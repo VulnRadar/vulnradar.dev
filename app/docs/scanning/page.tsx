@@ -7,6 +7,7 @@ import {
 import { APP_NAME } from "@/lib/config/constants";
 import { apiPath } from "@/lib/api/api-path";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
+import { NOT_TESTED } from "@/lib/seo/not-tested";
 import { MAX_SPEC_TARGETS } from "@/lib/scanner/spec-import";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import { CONFIG_BULK_SCAN_TIMEOUT_SECONDS } from "@/lib/config/config-values";
@@ -556,6 +557,35 @@ export default function ScanningDocsPage() {
             .
           </p>
         </DocsSubSection>
+      </DocsSection>
+
+      <DocsSection id="not-tested" title={`What ${APP_NAME} does not test`}>
+        <p>
+          A scan is a fast first pass, not a penetration test. It reads what the
+          target serves and, when you switch the active probes on, sends a small
+          set of canary requests. Everything below is outside that, so cover it
+          another way.
+        </p>
+        <ul>
+          {NOT_TESTED.map((item) => (
+            <li key={item.name}>
+              <strong className="text-foreground">{item.name}.</strong>{" "}
+              {item.fact}
+            </li>
+          ))}
+        </ul>
+        <p>
+          How the tool compares with ones that do these, and where it is the
+          weaker pick, is on{" "}
+          <Link href="/alternatives" className={LINK}>
+            the comparison page
+          </Link>
+          . The active probes and their limits are in the{" "}
+          <Link href="/docs/checks" className={LINK}>
+            list of checks
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="next" title="Next">

@@ -12,7 +12,12 @@
 // read-only: this generated label is what ships. See the SettingTier doc
 // comment in registry.ts.
 import { OG_IMAGE_HASH } from "./og-image.generated";
-import { GENERATED_CHECKS_LABEL } from "./check-stats.generated";
+import {
+  ACTIVE_PROBE_COUNT,
+  EXACT_DETERMINISTIC_CHECK_COUNT,
+  EXACT_HEURISTIC_CHECK_COUNT,
+  GENERATED_CHECKS_LABEL,
+} from "./check-stats.generated";
 
 // App metadata - UPDATE THESE FOR YOUR DEPLOYMENT
 export const CONFIG_APP_NAME = "VulnRadar";
@@ -190,11 +195,18 @@ export const CONFIG_ENGINE_VERSION = "3.5.0";
 // result, every link unfurl, and every AI answer. It said "instant reports
 // with severity ratings, actionable fix guidance, and team collaboration
 // tools", which any competitor could have pasted verbatim; it now names the
-// three things that are actually distinctive (deterministic checks, the
-// response evidence, a finding ID stable across runs). Keep it under ~200
+// three things that are actually distinctive (the check count with its
+// deterministic/heuristic split, the response evidence, a finding ID stable
+// across runs). Keep it under ~200
 // characters: search snippets truncate around 155, so the mechanism has to
 // land in the first clause.
-export const CONFIG_APP_DESCRIPTION = `Open-source web vulnerability scanner. Paste a URL, get ${GENERATED_CHECKS_LABEL} deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it.`;
+// The honest form of the check count: the rounded total and how many of them
+// stand on a fact the response proves (deterministic) versus a pattern that
+// usually means the problem (heuristic). The rule is in
+// scripts/knowledge/check-evidence-split.mjs and the docs page /docs/checks.
+export const CONFIG_CHECKS_SPLIT_LABEL = `${GENERATED_CHECKS_LABEL} checks: ${EXACT_DETERMINISTIC_CHECK_COUNT} deterministic, ${EXACT_HEURISTIC_CHECK_COUNT} heuristic`;
+export const CONFIG_ACTIVE_PROBE_COUNT = ACTIVE_PROBE_COUNT;
+export const CONFIG_APP_DESCRIPTION = `Open-source web vulnerability scanner. Paste a URL, get ${CONFIG_CHECKS_SPLIT_LABEL} back, each with the response evidence, a stable finding ID, and the config line that fixes it.`;
 export const CONFIG_TOTAL_CHECKS_LABEL = GENERATED_CHECKS_LABEL;
 // Canonical production origin. This is the fallback when NEXT_PUBLIC_APP_URL is
 // not set at build time; it flows into every canonical tag, sitemap URL, robots

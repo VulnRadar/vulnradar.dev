@@ -246,6 +246,7 @@ What the scan form does before you press Scan and what comes back after. The for
 - **Importing targets from an API spec** (`#spec-import`)
 - **Keeping pages out of a scan** (`#robots`)
 - **What the scanner sends and refuses** (`#sends-and-refuses`)
+- **What VulnRadar does not test** (`#not-tested`)
 - **Next** (`#next`)
 
 ### Callouts
@@ -312,6 +313,8 @@ What the scan form does before you press Scan and what comes back after. The for
 - To refuse requests outright instead, see Blocking VulnRadar : the exact User-Agent, firewall rules and the hosted block.
 - Anyone pointing a scanner at a site, yours or someone else's, should be able to tell what it will do. This is the short version; the failure messages themselves are on Troubleshooting Scans .
 - A target refused before the scan starts comes back at once and costs no daily quota. Your own robots.txt does not refuse a scan: a URL you enter directly is always scanned, as above .
+- A scan is a fast first pass, not a penetration test. It reads what the target serves and, when you switch the active probes on, sends a small set of canary requests. Everything below is outside that, so cover it another way.
+- How the tool compares with ones that do these, and where it is the weaker pick, is on the comparison page . The active probes and their limits are in the list of checks .
 
 ### Code examples
 ```text
@@ -831,12 +834,12 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 
 | Framework | References | What a mapping means |
 |---|---|---|
-| PCI DSS 4.0.1 | Requirement numbers (e.g. 6.2.4, 4.2.1) | The requirements a finding is relevant to, not an assessed pass or fail. |
-| SOC 2 (Trust Services Criteria) | 2017 Common Criteria, CC series (e.g. CC6.1) | The Common Criteria a Type II audit would gather evidence against. |
-| ISO/IEC 27001:2022 (Annex A) | Annex A controls (e.g. A.8.28) | The finding is in scope for that control, not that the control is implemented or broken. |
-| OWASP ASVS 4.0.3 | Verification chapters V1 to V14 (e.g. V5) | The verification requirements that cover this class of finding. |
-| HIPAA Security Rule | 45 CFR Part 164 safeguards (e.g. 164.312(e)(1)) | The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards. |
-| GDPR (Art. 32) | Security-of-processing articles (e.g. 32(1)(a)) | The security obligation a finding touches, not lawful basis or data-subject rights. |
+| PCI DSS 4.0.1 | Requirement numbers (e.g. 6.2.4, 4.2.1) | The requirements a finding is relevant to, not an assessed pass or fail. A mapping of findings to controls, not an assessment, audit or certification. |
+| SOC 2 (Trust Services Criteria) | 2017 Common Criteria, CC series (e.g. CC6.1) | The Common Criteria a Type II audit would gather evidence against. A mapping of findings to controls, not an assessment, audit or certification. |
+| ISO/IEC 27001:2022 (Annex A) | Annex A controls (e.g. A.8.28) | The finding is in scope for that control, not that the control is implemented or broken. A mapping of findings to controls, not an assessment, audit or certification. |
+| OWASP ASVS 4.0.3 | Verification chapters V1 to V14 (e.g. V5) | The verification requirements that cover this class of finding. A mapping of findings to controls, not an assessment, audit or certification. |
+| HIPAA Security Rule | 45 CFR Part 164 safeguards (e.g. 164.312(e)(1)) | The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards. A mapping of findings to controls, not an assessment, audit or certification. |
+| GDPR (Art. 32) | Security-of-processing articles (e.g. 32(1)(a)) | The security obligation a finding touches, not lawful basis or data-subject rights. A mapping of findings to controls, not an assessment, audit or certification. |
 
 ### Notes
 - VulnRadar stores each scan once and renders reports from it on demand. There is no separate "report" object to create or poll: if you can open a scan, you can export it in any of the formats below, from the app or over the API with the same scan id.
@@ -858,7 +861,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 - Faraday reads SARIF too, through faraday-cli: faraday-cli tool report vulnradar.sarif --plugin-id sarif . Use --workspace to pick the target workspace.
 - Both tools key on the SARIF partialFingerprints described above, so importing a later scan of the same target updates the existing findings and closes the ones that are gone, rather than piling up duplicates. Import on a schedule and the manager shows the trend on its own.
 - The compliance format expresses each finding as the framework controls it touches, so an engineer or a GRC reviewer can see "these findings are relevant to PCI requirement 6.2.4" without hand-mapping every result. The output is Markdown: a disclaimer, an overview, one section per framework grouped by control, an explicit list of findings that did not map to anything, and a short note on how the mapping is derived.
-- Every finding is routed through its OWASP Top 10 (2021) category first, then to the controls each framework uses to govern that class of weakness. That routing is the vetted backbone; the frameworks all hang off it.
+- Every finding is routed through its OWASP Top 10 (2021) category first, then to the controls each framework uses to govern that class of weakness. That routing is the vetted backbone; the frameworks all hang off it. The OWASP Top 10 routing carries the same note as every framework: A mapping of findings to controls, not an assessment, audit or certification.
 - A finding that resolves to no category is not dropped: it lands in the report's Unmapped findings section. DNS, email, and reputation findings live there by design, because those classes do not map cleanly onto these web-application frameworks and force-fitting them would be dishonest.
 - The crosswalk is indicative. It points an engineer or a reviewer at the requirements a finding is relevant to; it does not make a site compliant and it is not an audit, certification, or attestation. The report says exactly this in a disclaimer at the top of its output.
 
@@ -4324,7 +4327,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,105+ deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,105+ checks: 574 deterministic, 532 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
 - `TOTAL_CHECKS_LABEL` (build tier; string; default "1,105+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
@@ -5295,6 +5298,7 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 
 ### Sections
 - **The categories** (`#categories`)
+- **Deterministic and heuristic checks** (`#deterministic-heuristic`)
 - **The port sweep** (`#port-sweep`)
 - **The software inventory** (`#software-inventory`)
 
@@ -5325,6 +5329,10 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
+- Of the 1,105+ checks, 574 are deterministic and 532 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
+- The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never rounded up.
+- The opt-in active probes number 9: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods and X-Forwarded-Host. They need a verified domain and judge only the immediate response. What a scan does not test is listed on Scanning a site .
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
 - Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids.
 
@@ -5600,7 +5608,7 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 > The scanning screen's Try again keeps every option you chose (mode, check families, screenshot, port scan) and re-runs the same scan. Rescanning from your history is a plain rescan of the URL with default options, so if you need the same configuration, start it from the scan form instead.
 
 > **WARNING: A whole-scan timeout usually means the target is slow, not that the scan was too big**
-> The checks run in parallel, so a typical scan finishes in seconds. Hitting a five-minute ceiling almost always means individual requests to the target are each taking many seconds, which is worth knowing about the site in its own right. Try a Quick scan first to confirm the host responds at all.
+> The checks run in parallel, so a quick scan of one page typically finishes in seconds. Deep crawls and active probes take longer. Hitting a five-minute ceiling almost always means individual requests to the target are each taking many seconds, which is worth knowing about the site in its own right. Try a Quick scan first to confirm the host responds at all.
 
 > **WARNING: A User-Agent proves nothing**
 > Anyone can send this string, so use it to filter logs or let scans through, never as proof a request came from VulnRadar. The hosted service does not publish its scan IP addresses, so there is no IP allowlist to add; a self-hosted instance scans from your own address. The port sweep opens raw TCP connections and sends no User-Agent at all, which is one reason it needs a verified domain.
@@ -5695,7 +5703,7 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 - The scanning screen's Try again keeps every option you chose (mode, check families, screenshot, port scan) and re-runs the same scan. Rescanning from your history is a plain rescan of the URL with default options, so if you need the same configuration, start it from the scan form instead.
 - A watchdog gives every scan a hard ceiling, so a target that stalls cannot hold a slot open indefinitely. When it fires, in-flight requests are aborted and the scan is marked failed. The ceilings below are shipped defaults; on a self-hosted instance they are admin settings.
 - Separately, each individual request has its own much shorter timeout. The defaults are 15 seconds for a page fetch and 8 seconds for a crawled page, and both are admin settings: an instance can raise them, up to 120 and 60 seconds, for slow targets. A request hitting the limit does not fail the scan: the affected group of checks is reported as incomplete and the rest of the scan continues. That includes the page fetch itself, which is then reported as not checked while the checks that never read a page run.
-- The checks run in parallel, so a typical scan finishes in seconds. Hitting a five-minute ceiling almost always means individual requests to the target are each taking many seconds, which is worth knowing about the site in its own right. Try a Quick scan first to confirm the host responds at all.
+- The checks run in parallel, so a quick scan of one page typically finishes in seconds. Deep crawls and active probes take longer. Hitting a five-minute ceiling almost always means individual requests to the target are each taking many seconds, which is worth knowing about the site in its own right. Try a Quick scan first to confirm the host responds at all.
 - Some URLs are rejected before a scan starts. These come back immediately rather than after a wait, and they cost no daily quota.
 - VulnRadar will not scan anything that resolves inside a private network. That covers literal private and loopback addresses, localhost and anything under .local, .internal or .lan, cloud metadata ranges, and any public hostname whose DNS answer points at a private address. The check is re-run on every redirect hop, so a public URL cannot redirect the scanner onto an internal one.
 - This is not configurable, and it is the correct behaviour for a hosted scanner: without it, anyone could use the service to probe our own infrastructure. To scan an internal application, run a self-hosted instance inside that network.

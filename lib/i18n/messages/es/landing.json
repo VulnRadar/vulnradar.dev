@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Ejecútalo dos veces, obtén la misma respuesta dos veces",
-    "p1": "Cada comprobación es determinista. Misma URL, mismos ID de hallazgo, mismas gravedades, misma evidencia. No hay ningún modelo en la ruta de detección que decida hoy que algo es medio cuando ayer era bajo.",
+    "p1": "Cada comprobación es una regla fija. Misma URL, mismos ID de hallazgo, mismas gravedades, misma evidencia. No hay ningún modelo en la ruta de detección que decida hoy que algo es medio cuando ayer era bajo.",
     "p2": "Eso es lo que hace legible la diferencia entre el martes y el viernes, y lo que te permite hacer fallar un build por un ID concreto sin perseguir falsas alarmas cada dos semanas.",
     "install": {
       "title": "Nada que instalar",
@@ -222,7 +222,7 @@
     "hint": "{count} en total. Toca una para abrirla.",
     "what": {
       "q": "¿Qué es {app}?",
-      "a": "{app} es un analizador de vulnerabilidades web de código abierto. Pegas una URL y ejecuta {checks} comprobaciones deterministas en {categories} categorías desde nuestros servidores: cabeceras de seguridad, TLS y certificados, indicadores de cookies, registros DNS y de correo, secretos expuestos, errores de configuración del servidor, fuga de información, riesgos del lado del cliente y de la cadena de suministro, y los fallos habituales del código generado por IA. Un modo de sondeo activo, opcional, prueba además inyección SQL, cross-site scripting (XSS), inyección de plantillas e inyección de comandos. Cada hallazgo llega con una gravedad, la evidencia de la respuesta y una corrección concreta. Tiene licencia GPL-3.0 y se puede autoalojar."
+      "a": "{app} es un analizador de vulnerabilidades web de código abierto. Pegas una URL y ejecuta {checks} comprobaciones en {categories} categorías desde nuestros servidores: cabeceras de seguridad, TLS y certificados, indicadores de cookies, registros DNS y de correo, secretos expuestos, errores de configuración del servidor, fuga de información, riesgos del lado del cliente y de la cadena de suministro, y los fallos habituales del código generado por IA. Un modo de sondeo activo, opcional, prueba además inyección SQL, cross-site scripting (XSS), inyección de plantillas e inyección de comandos. Cada hallazgo llega con una gravedad, la evidencia de la respuesta y una corrección concreta. Tiene licencia GPL-3.0 y se puede autoalojar."
     },
     "openSource": {
       "q": "¿{app} es de código abierto?",

@@ -162,11 +162,11 @@
   },
   "emailVerified": {
     "subject": "Votre e-mail {app} est vérifié",
-    "preheader": "Collez une URL et la première analyse prend environ trois secondes.",
+    "preheader": "Collez une URL et une analyse rapide d'une page se termine en général en quelques secondes.",
     "heading": "Votre e-mail est vérifié",
     "leadNamed": "Bonjour {name}, votre adresse est confirmée et votre compte {app} est pleinement actif.",
     "lead": "Votre adresse est confirmée et votre compte {app} est pleinement actif.",
-    "body": "Collez une URL dans le tableau de bord et la première analyse prend environ trois secondes. Aucun agent à installer.",
+    "body": "Collez une URL dans le tableau de bord et une analyse rapide d'une page se termine en général en quelques secondes. Aucun agent à installer.",
     "button": "Lancer votre première analyse",
     "docs": "La {docs} couvre l'API, les analyses planifiées et les intégrations CI si vous en avez besoin.",
     "docsLink": "documentation",

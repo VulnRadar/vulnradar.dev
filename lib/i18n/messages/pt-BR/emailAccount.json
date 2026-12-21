@@ -162,11 +162,11 @@
   },
   "emailVerified": {
     "subject": "Seu e-mail do {app} foi confirmado",
-    "preheader": "Cole uma URL e a primeira varredura leva cerca de três segundos.",
+    "preheader": "Cole uma URL e uma varredura rápida de uma página costuma terminar em segundos.",
     "heading": "Seu e-mail foi confirmado",
     "leadNamed": "Olá, {name}: seu endereço está confirmado e sua conta do {app} está totalmente ativa.",
     "lead": "Seu endereço está confirmado e sua conta do {app} está totalmente ativa.",
-    "body": "Cole uma URL no painel e a primeira varredura leva cerca de três segundos. Não há agente para instalar.",
+    "body": "Cole uma URL no painel e uma varredura rápida de uma página costuma terminar em segundos. Não há agente para instalar.",
     "button": "Fazer sua primeira varredura",
     "docs": "A {docs} cobre a API, as varreduras agendadas e as integrações de CI, se você precisar.",
     "docsLink": "documentação",

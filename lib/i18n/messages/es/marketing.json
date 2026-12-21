@@ -126,7 +126,7 @@
         }
       },
       "ctaHeading": "Analiza tu API ahora",
-      "ctaBody": "{app} ejecuta el conjunto completo de comprobaciones de API contra una URL en segundos y luego muestra la evidencia exacta y la corrección de cada hallazgo. Nivel gratuito, sin tarjeta."
+      "ctaBody": "{app} ejecuta el conjunto completo de comprobaciones de API contra una URL y luego muestra la evidencia exacta y la corrección de cada hallazgo. Un análisis rápido de una página suele terminar en segundos. Nivel gratuito, sin tarjeta."
     },
     "link": {
       "title": "Comprueba adónde lleva realmente un enlace",

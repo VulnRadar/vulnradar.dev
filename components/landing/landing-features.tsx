@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { CHECKS_SPLIT_LABEL } from "@/lib/config/constants";
 import { PhoneDisclosure } from "./phone-disclosure";
 
 const SUPPORTING = ["install", "fixes", "audit", "api"] as const;
@@ -17,7 +18,7 @@ export function LandingFeatures() {
               {t("features.headline")}
             </h2>
             <p className="text-muted-foreground leading-relaxed mb-4">
-              {t("features.p1")}
+              {t("features.p1", { split: CHECKS_SPLIT_LABEL })}
             </p>
             <p className="text-muted-foreground leading-relaxed">
               {t("features.p2")}

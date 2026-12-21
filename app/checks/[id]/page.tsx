@@ -593,7 +593,7 @@ export default async function CheckPage({
       ) : (
         <ScanCta
           heading={`Scan your own site for ${check.title.toLowerCase()}`}
-          body={`${APP_NAME} runs this check and hundreds more against a URL in seconds. No agent to install, just paste a URL.`}
+          body={`${APP_NAME} runs this check and hundreds more against a URL. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover. No agent to install, just paste a URL.`}
         />
       )}
     </SeoPageShell>

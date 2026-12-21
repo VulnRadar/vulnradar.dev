@@ -126,7 +126,7 @@
         }
       },
       "ctaHeading": "Scan your API now",
-      "ctaBody": "{app} runs the full API check set against a URL in seconds, then shows the exact evidence and fix for every finding. Free tier, no card."
+      "ctaBody": "{app} runs the full API check set against a URL, then shows the exact evidence and fix for every finding. A quick scan of one page typically finishes in seconds. Free tier, no card."
     },
     "link": {
       "title": "Check where a link really goes",

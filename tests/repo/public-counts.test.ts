@@ -1,0 +1,143 @@
+import { describe, it, expect } from "vitest";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  ACTIVE_PROBE_COUNT,
+  EXACT_CHECK_COUNT,
+  EXACT_DETERMINISTIC_CHECK_COUNT,
+  EXACT_HEURISTIC_CHECK_COUNT,
+  GENERATED_CHECKS_LABEL,
+} from "@/lib/config/check-stats.generated";
+import { ACTIVE_PROBE_IDS } from "@/lib/scanner/active-probe-catalog";
+import {
+  ROOT,
+  relativePath,
+  sourceFiles,
+  stripComments,
+} from "./_source-files";
+
+/**
+ * Public copy states a check count only through the generated constants. A
+ * number typed into a page, a message file, the README or a public text file
+ * goes stale the next time a check is added, and two of them already had:
+ * "905+" and "5 active probes" were live while the code said otherwise. The
+ * README is the one file that cannot import, so its count sits between two
+ * markers that `npm run build:knowledge` rewrites, and this test pins them.
+ */
+
+const SCANNED_DIRS = [
+  "app",
+  "components",
+  "lib/i18n/messages",
+  "lib/seo",
+  "lib/reports",
+  "lib/tour",
+  "public",
+];
+const TEXT_FILE = /\.(ts|tsx|json|txt|md)$/;
+// docs-search-index.json is generated from the docs by build:knowledge.
+const SKIP = new Set(["public/docs-search-index.json"]);
+
+function files(dir: string): string[] {
+  const full = path.join(ROOT, dir);
+  if (!existsSync(full)) return [];
+  if (
+    dir === "app" ||
+    dir === "components" ||
+    dir === "lib/seo" ||
+    dir === "lib/reports" ||
+    dir === "lib/tour"
+  )
+    return sourceFiles(full);
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (TEXT_FILE.test(e.name)) out.push(p);
+    }
+  };
+  walk(full);
+  return out;
+}
+
+// A number of three or more digits next to the word "checks", a count beside
+// "deterministic" or "heuristic", a count of active probes, and the two stale
+// values the live site shows.
+const HARDCODED: [RegExp, string][] = [
+  [
+    /\b\d{1,3}(?:,\d{3})+\+?\s+(?:security\s+)?checks?\b/i,
+    "a typed check count",
+  ],
+  [/\b\d{3,}\+?\s+(?:security\s+)?checks\b/i, "a typed check count"],
+  [/\b\d[\d,]*\+?\s+(?:deterministic|heuristic)\b/i, "a typed split count"],
+  [/\b\d+\s+active probes\b/i, "a typed active-probe count"],
+  [/\b905\b/, "the stale 905 count"],
+  [/\b1,?105\b/, "a typed copy of the current label"],
+];
+
+function hardcodedIn(text: string, file: string): string[] {
+  const body = /\.tsx?$/.test(file) ? stripComments(text) : text;
+  const hits: string[] = [];
+  for (const [re, what] of HARDCODED) {
+    const m = re.exec(body);
+    if (m) hits.push(`${file}: ${what} ("${m[0]}")`);
+  }
+  return hits;
+}
+
+describe("public check counts", () => {
+  it("are never typed into app, components, messages, public files or seo copy", () => {
+    const hits: string[] = [];
+    for (const dir of SCANNED_DIRS) {
+      for (const file of files(dir)) {
+        const rel = relativePath(file);
+        if (SKIP.has(rel)) continue;
+        hits.push(...hardcodedIn(readFileSync(file, "utf8"), rel));
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("are not typed into the README outside the generated block", () => {
+    const readme = readFileSync(path.join(ROOT, "README.md"), "utf8");
+    const outside = readme.replace(
+      /<!-- checks-count:start -->[\s\S]*<!-- checks-count:end -->/,
+      "",
+    );
+    expect(hardcodedIn(outside, "README.md")).toEqual([]);
+  });
+
+  it("match the generated constants inside the README block", () => {
+    const readme = readFileSync(path.join(ROOT, "README.md"), "utf8");
+    const block =
+      /<!-- checks-count:start -->([\s\S]*)<!-- checks-count:end -->/.exec(
+        readme,
+      );
+    expect(block).not.toBeNull();
+    expect(block![1]).toContain(
+      `${GENERATED_CHECKS_LABEL} checks: ${EXACT_DETERMINISTIC_CHECK_COUNT} deterministic, ${EXACT_HEURISTIC_CHECK_COUNT} heuristic`,
+    );
+  });
+
+  it("add up: the split covers every check, and the probe count is the catalog's", () => {
+    expect(EXACT_DETERMINISTIC_CHECK_COUNT + EXACT_HEURISTIC_CHECK_COUNT).toBe(
+      EXACT_CHECK_COUNT,
+    );
+    expect(ACTIVE_PROBE_COUNT).toBe(ACTIVE_PROBE_IDS.length);
+  });
+
+  it("catches the shapes it exists for", () => {
+    for (const bad of [
+      "905+ checks",
+      "1,105+ deterministic checks",
+      "5 active probes",
+      "runs 810 security checks",
+    ]) {
+      expect(hardcodedIn(bad, "x.json")).not.toEqual([]);
+    }
+    expect(
+      hardcodedIn("{checks} checks, {count} active probes", "x.json"),
+    ).toEqual([]);
+  });
+});

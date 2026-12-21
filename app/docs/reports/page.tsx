@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { APP_NAME, APP_URL, APP_VERSION } from "@/lib/config/constants";
 import {
+  FRAMEWORK_NOTE,
   FRAMEWORKS,
   type FrameworkKey,
 } from "@/lib/reports/compliance-mappings";
@@ -478,7 +479,7 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
             data={FRAMEWORKS.map((framework) => ({
               framework: framework.name,
               refs: FRAMEWORK_REFS[framework.key],
-              meaning: FRAMEWORK_MEANINGS[framework.key],
+              meaning: `${FRAMEWORK_MEANINGS[framework.key]} ${FRAMEWORK_NOTE}`,
             }))}
           />
         </DocsSubSection>
@@ -488,7 +489,8 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
             Every finding is routed through its OWASP Top 10 (2021) category
             first, then to the controls each framework uses to govern that class
             of weakness. That routing is the vetted backbone; the frameworks all
-            hang off it.
+            hang off it. The OWASP Top 10 routing carries the same note as every
+            framework: {FRAMEWORK_NOTE}
           </p>
           <ol className="list-decimal pl-6 space-y-2 text-sm leading-relaxed text-muted-foreground marker:text-primary">
             <li>

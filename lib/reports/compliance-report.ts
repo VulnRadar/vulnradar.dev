@@ -4,6 +4,7 @@ import { mdText } from "./md-escape";
 import { formatReportDateTime } from "./format-instant";
 import { APP_NAME, APP_URL, SEVERITY_PRIORITY } from "@/lib/config/constants";
 import {
+  FRAMEWORK_NOTE,
   FRAMEWORKS,
   getControlsForFinding,
   type ControlRef,
@@ -126,7 +127,14 @@ function frameworkSection(
   blurb: string,
 ): string[] {
   const buckets = bucketByControl(findings, framework);
-  const lines: string[] = [`## ${name}`, "", blurb, ""];
+  const lines: string[] = [
+    `## ${name}`,
+    "",
+    blurb,
+    "",
+    `_${FRAMEWORK_NOTE}_`,
+    "",
+  ];
 
   if (buckets.length === 0) {
     lines.push(
@@ -253,6 +261,8 @@ export function generateComplianceReport(result: ScanResult): string {
     "## How this mapping works",
     "",
     "Each finding is routed through its OWASP Top 10 (2021) category, either from the tag the check assigned it or from a CWE-to-category crosswalk, then to the controls each framework uses to govern that class of weakness. Findings with no defensible mapping are listed under Unmapped findings above rather than force-fit. The mappings are indicative and are not a substitute for a qualified assessor's judgement.",
+    "",
+    `_${FRAMEWORK_NOTE}_`,
     "",
     "---",
     "",

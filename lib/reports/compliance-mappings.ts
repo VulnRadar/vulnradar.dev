@@ -39,6 +39,13 @@ import type { Category, Vulnerability } from "@/lib/scanner/types";
  * top of this module (compliance-report.ts) states that in its disclaimer.
  */
 
+/**
+ * The one sentence every framework carries, in the report and in the docs, so
+ * no framework reads as more than a mapping. Never reworded per framework.
+ */
+export const FRAMEWORK_NOTE =
+  "A mapping of findings to controls, not an assessment, audit or certification.";
+
 export type FrameworkKey =
   "pci" | "soc2" | "iso27001" | "asvs" | "hipaa" | "gdpr";
 

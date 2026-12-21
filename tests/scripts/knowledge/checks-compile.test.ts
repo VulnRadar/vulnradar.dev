@@ -38,6 +38,9 @@ function copySeoSources(to: string) {
     "lib/seo/checks-content.ts",
     "lib/seo/alternatives.ts",
     "lib/scanner/category-meta.ts",
+    "lib/scanner/evidence-class.ts",
+    "lib/scanner/confidence.ts",
+    "lib/scanner/active-probe-catalog.ts",
   ]) {
     cpSync(path.join(REAL_ROOT, file), path.join(to, file));
   }
@@ -78,7 +81,7 @@ let output = "";
 beforeAll(() => {
   root = inputsCopy("checks-compile-");
   output = compile(root);
-});
+}, 60_000);
 
 afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
@@ -91,6 +94,11 @@ describe("compile-checks-knowledge", () => {
       "utf8",
     );
     expect(stats).toMatch(/export const EXACT_CHECK_COUNT = \d+;/);
+    expect(stats).toMatch(
+      /export const EXACT_DETERMINISTIC_CHECK_COUNT = \d+;/,
+    );
+    expect(stats).toMatch(/export const EXACT_HEURISTIC_CHECK_COUNT = \d+;/);
+    expect(stats).toMatch(/export const ACTIVE_PROBE_COUNT = 9;/);
     expect(stats).toMatch(
       /export const GENERATED_CHECKS_LABEL = "\d{1,3}(,\d{3})*\+";/,
     );

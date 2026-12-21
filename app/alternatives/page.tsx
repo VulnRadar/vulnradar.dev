@@ -5,6 +5,11 @@ import { clampText, pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { SeoPageShell, Breadcrumbs, ScanCta } from "@/lib/seo/seo-ui";
 import { CHEAPEST_PAID, getAllAlternatives } from "@/lib/seo/alternatives";
+import {
+  NOT_TESTED,
+  TOOL_STRENGTHS,
+  VULNRADAR_STRENGTHS,
+} from "@/lib/seo/not-tested";
 import { APP_NAME } from "@/lib/config/constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
@@ -111,11 +116,84 @@ export default async function AlternativesIndexPage() {
             );
           })}
         </div>
+
+        {/* Prose and two plain lists, not a grid of cards: the point of this
+            block is the trade, and a trade reads better as sentences. */}
+        <section id="where-stronger" className="mt-12">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
+            Where the others are stronger
+          </h2>
+          <p className="text-muted-foreground leading-relaxed max-w-2xl">
+            {APP_NAME} is a scanner you run against a URL. Several of these
+            tools do something it does not, and for that job they are the better
+            pick.
+          </p>
+          <dl className="mt-6 divide-y divide-border/50 border-y border-border/50">
+            {TOOL_STRENGTHS.map((t) => (
+              <div
+                key={t.tool}
+                className="grid gap-1 py-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-6"
+              >
+                <dt className="text-sm font-medium text-foreground">
+                  {t.slug ? (
+                    <Link
+                      href={`/alternatives/${t.slug}`}
+                      className="-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {t.tool}
+                    </Link>
+                  ) : (
+                    t.tool
+                  )}
+                </dt>
+                <dd className="text-sm text-muted-foreground leading-relaxed">
+                  {t.stronger}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="where-vulnradar" className="mt-12">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
+            Where {APP_NAME} is stronger
+          </h2>
+          <ul className="space-y-2 text-muted-foreground leading-relaxed list-disc pl-5 max-w-2xl">
+            {VULNRADAR_STRENGTHS.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="not-tested" className="mt-12">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
+            What {APP_NAME} does not test
+          </h2>
+          <p className="text-muted-foreground leading-relaxed max-w-2xl">
+            A scan is a fast first pass, not a penetration test. These are the
+            gaps to cover another way.{" "}
+            <Link
+              href="/docs/scanning#not-tested"
+              className="text-primary underline underline-offset-4"
+            >
+              The scanning docs
+            </Link>{" "}
+            have the detail.
+          </p>
+          <ul className="mt-4 space-y-2 text-muted-foreground leading-relaxed list-disc pl-5 max-w-2xl">
+            {NOT_TESTED.map((n) => (
+              <li key={n.name}>
+                <span className="font-medium text-foreground">{n.name}.</span>{" "}
+                {n.fact}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <ScanCta
         heading={`Try ${APP_NAME} before you compare specs`}
-        body="Paste a URL and see the findings for yourself in seconds. The free tier needs no card, and the whole engine is open source if you would rather self-host."
+        body="Paste a URL and see the findings for yourself: a quick scan of one page typically finishes in seconds, and a deep crawl takes longer. The free tier needs no card, and the whole engine is open source if you would rather self-host."
       />
     </SeoPageShell>
   );
