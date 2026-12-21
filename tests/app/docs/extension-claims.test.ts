@@ -3,6 +3,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { PLANS } from "@/lib/billing/catalog";
+import {
+  planChangesInEffectOn,
+  withPre40Floor,
+} from "@/lib/billing/plan-transition";
+import { CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE } from "@/lib/config/config-values";
 import { escapeRegExp } from "@/lib/scanner/_helpers";
 import { EXTENSION_FACTS } from "../../fixtures/extension/facts";
 
@@ -85,13 +90,24 @@ describe("docs/extension states the extension's real numbers", () => {
 
   it("tells new users the free plan's daily scans, as the catalog has them", () => {
     // The welcome page states it in its own copy, so a catalog change has to
-    // reach the extension too.
+    // reach the extension too. Until the plan-changes date a free account
+    // still gets the pre-4.0 number, so either one is true until then; from
+    // that date only the catalog's is.
     const free = PLANS.find((p) => p.id === "free");
     expect(free, "a free plan in lib/billing/catalog.ts").toBeDefined();
+    const trueNow = new Set([free!.limits.dailyScans]);
+    if (
+      !planChangesInEffectOn(
+        CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
+        new Date(),
+      )
+    ) {
+      trueNow.add(withPre40Floor("free", free!.limits).dailyScans);
+    }
     expect(
-      EXTENSION_FACTS.welcomeFreeDailyScans,
-      "the extension's welcome page (VulnRadar/vulnradar-extension) and tests/fixtures/extension/facts.ts",
-    ).toBe(free!.limits.dailyScans);
+      trueNow.has(EXTENSION_FACTS.welcomeFreeDailyScans),
+      `the extension's welcome page (VulnRadar/vulnradar-extension) and tests/fixtures/extension/facts.ts say ${EXTENSION_FACTS.welcomeFreeDailyScans}, a free account gets ${[...trueNow].join(" or ")}`,
+    ).toBe(true);
   });
 
   it("has auto-scan off by default, as the page says", () => {
