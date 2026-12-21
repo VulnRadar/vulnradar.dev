@@ -25,6 +25,9 @@ import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 import { NotApplicableList } from "./not-applicable-list";
 import { TargetTypeChip } from "./target-type-chip";
+import { readApiQuality } from "./api-quality";
+import { ApiQualityGrade } from "./api-quality-grade";
+import { ApiQualityPanel } from "./api-quality-panel";
 import {
   readNotApplicable,
   readResultTarget,
@@ -165,7 +168,7 @@ export interface ScanResultDetailProps {
   onTargetTypeChanged?: (change: TargetTypeChange) => void;
 }
 
-type ResultTab = "findings" | "host" | "notes";
+type ResultTab = "findings" | "api" | "host" | "notes";
 
 /**
  * A titled panel of host rows: the panel draws the border and the rules, each
@@ -253,11 +256,15 @@ export function ScanResultDetail({
   const [savedType, setSavedType] = useState<TargetType | null>(null);
   const target = readResultTarget(result);
   const notApplicable = readNotApplicable(result);
+  const apiQuality = readApiQuality(result);
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
   const hasNotes = !!panelFooter;
   // A tab whose content is gone (the footer unmounted) falls back to findings.
-  const shownTab: ResultTab = tab === "notes" && !hasNotes ? "findings" : tab;
+  const shownTab: ResultTab =
+    (tab === "notes" && !hasNotes) || (tab === "api" && !apiQuality)
+      ? "findings"
+      : tab;
 
   // Branch keys the scanner records in ScanResult.incomplete, mapped to
   // words a user recognises. Anything unrecognised falls through as-is
@@ -326,6 +333,16 @@ export function ScanResultDetail({
         />
       )}
 
+      {/* Its own block, not a part of the verdict: the security grade above is
+          the one on badges, shares and the CI gate, and this one only says how
+          well the API is built. */}
+      {apiQuality && (
+        <ApiQualityGrade
+          report={apiQuality}
+          onSeeChecks={() => setTab("api")}
+        />
+      )}
+
       <Tabs
         value={shownTab}
         onValueChange={(v) => setTab(v as ResultTab)}
@@ -341,6 +358,11 @@ export function ScanResultDetail({
               {fmt.number(result.findings.length) ?? result.findings.length}
             </span>
           </TabsTrigger>
+          {apiQuality && (
+            <TabsTrigger value="api" className={tabClass}>
+              {t("apiQualityHeading")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="host" className={tabClass}>
             {t("hostTab")}
           </TabsTrigger>
@@ -414,6 +436,17 @@ export function ScanResultDetail({
 
           <NotApplicableList checks={notApplicable} />
         </TabsContent>
+
+        {apiQuality && (
+          <TabsContent
+            value="api"
+            forceMount
+            data-result-part="api-quality"
+            className={cn("min-w-0 max-w-3xl", panelClass)}
+          >
+            <ApiQualityPanel report={apiQuality} />
+          </TabsContent>
+        )}
 
         {/* The host context in headed panels, two columns where there is room.
             Each row inside still collapses to one line behind its own
