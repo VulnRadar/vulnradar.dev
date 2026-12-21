@@ -416,7 +416,7 @@
   "shareUnknownDate": "uma data desconhecida",
   "sharePublicLabel": "Listar em Escaneamentos públicos",
   "sharePublicOn": "Os achados deste escaneamento também ficam visíveis a qualquer pessoa no diretório de Escaneamentos públicos, não só a quem tem este link.",
-  "sharePublicOff": "Desativado: só quem tem exatamente este link pode ver o relatório.",
+  "sharePublicOff": "Desativado: só quem tem exatamente este link pode ver o relatório. Se você ativar, os achados aparecem publicamente em /public-scans.",
   "shareOrSend": "Ou envie diretamente",
   "shareVia": "Compartilhar por {name}",
   "shareMore": "Mais opções de compartilhamento",

@@ -416,7 +416,7 @@
   "shareUnknownDate": "einem unbekannten Datum",
   "sharePublicLabel": "In Öffentliche Scans auflisten",
   "sharePublicOn": "Die Funde dieses Scans sind auch für alle im Verzeichnis Öffentliche Scans sichtbar, nicht nur für Personen mit diesem Link.",
-  "sharePublicOff": "Aus: Nur wer genau diesen Link hat, kann den Bericht ansehen.",
+  "sharePublicOff": "Aus: Nur wer genau diesen Link hat, kann den Bericht ansehen. Wenn du es einschaltest, sind die Ergebnisse öffentlich unter /public-scans zu sehen.",
   "shareOrSend": "Oder direkt senden",
   "shareVia": "Über {name} teilen",
   "shareMore": "Weitere Optionen zum Teilen",

@@ -90,15 +90,12 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
-  it("generates and persists a new token for the owner, with no expiry by default", async () => {
+  it("generates and persists a new token for the owner, private by default, with no expiry", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
-    // resolveSharePubliclyListed's account-default lookup (scoped to the
-    // scan owner, id 7), then the UPDATE.
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ share_publicly_listed_by_default: true }],
-    });
+    // The account's stored share_publicly_listed_by_default is never read:
+    // the only query after the scan lookup is the UPDATE.
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
     const res = await POST(postRequest(), params());
@@ -108,24 +105,52 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(typeof json.token).toBe("string");
     expect(json.token).toMatch(/^[0-9a-f]{64}$/);
     expect(json.expiresAt).toBeNull();
-    expect(json.publiclyListed).toBe(true);
+    expect(json.publiclyListed).toBe(false);
 
-    const [resolverSql, resolverParams] = mockQuery.mock.calls[1];
-    expect(resolverSql).toContain("share_publicly_listed_by_default");
-    expect(resolverParams).toEqual([7]);
-
-    const [sql, sqlParams] = mockQuery.mock.calls[2];
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    const [sql, sqlParams] = mockQuery.mock.calls[1];
     expect(sql).toContain("UPDATE scan_history SET share_token = $1");
     expect(sql).toContain("share_publicly_listed = $3");
-    expect(sqlParams).toEqual([json.token, null, true, 55]);
+    expect(sqlParams).toEqual([json.token, null, false, 55]);
+  });
+
+  it("lists a new share only when the request says publiclyListed: true", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await POST(postRequest({ publiclyListed: true }), params());
+    const json = await res.json();
+
+    expect(json.publiclyListed).toBe(true);
+    expect(mockQuery.mock.calls[1][1]).toEqual([json.token, null, true, 55]);
+  });
+
+  it("leaves an already listed share listed when Share is pressed again with no body", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 55,
+          status: "completed",
+          share_token: "already-there",
+          share_expires_at: null,
+          share_publicly_listed: true,
+          user_id: 7,
+        },
+      ],
+    });
+
+    const res = await POST(postRequest({}), params());
+    const json = await res.json();
+
+    expect(json.publiclyListed).toBe(true);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
   it("stores a computed expiry when expiresInDays is provided", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
-    });
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ share_publicly_listed_by_default: true }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -139,16 +164,23 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(expiresMs).toBeGreaterThan(before + 29 * 86400000);
     expect(expiresMs).toBeLessThan(before + 31 * 86400000);
 
-    const [, sqlParams] = mockQuery.mock.calls[2];
-    expect(sqlParams).toEqual([json.token, json.expiresAt, true, 55]);
+    const [, sqlParams] = mockQuery.mock.calls[1];
+    expect(sqlParams).toEqual([json.token, json.expiresAt, false, 55]);
   });
 
-  it("resolves publiclyListed to false when the scan owner's account default is off", async () => {
+  it("does not list a share for an account that still stores share_publicly_listed_by_default = true", async () => {
+    // The stored column is never read, so there is nothing to mock for it:
+    // an old account's true cannot publish a scan.
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
-    });
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ share_publicly_listed_by_default: false }],
+      rows: [
+        {
+          id: 55,
+          status: "completed",
+          share_token: null,
+          user_id: 7,
+          share_publicly_listed_by_default: true,
+        },
+      ],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -156,8 +188,8 @@ describe("POST /api/v3/history/[id]/share", () => {
     const json = await res.json();
 
     expect(json.publiclyListed).toBe(false);
-    const [, sqlParams] = mockQuery.mock.calls[2];
-    expect(sqlParams).toEqual([json.token, null, false, 55]);
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery.mock.calls[1][1]).toEqual([json.token, null, false, 55]);
   });
 
   it("honors an explicit publiclyListed override in the request body, skipping the account-default lookup", async () => {
@@ -320,9 +352,6 @@ describe("POST /api/v3/history/[id]/share", () => {
         },
       ],
     });
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ share_publicly_listed_by_default: true }],
-    });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE share_token + share_expires_at + share_publicly_listed
 
     const res = await POST(postRequest(), params());
@@ -332,9 +361,9 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(json.token).not.toBe("stale-token");
     expect(json.token).toMatch(/^[0-9a-f]{64}$/);
 
-    const [sql, sqlParams] = mockQuery.mock.calls[2];
+    const [sql, sqlParams] = mockQuery.mock.calls[1];
     expect(sql).toContain("UPDATE scan_history SET share_token = $1");
-    expect(sqlParams).toEqual([json.token, null, true, 55]);
+    expect(sqlParams).toEqual([json.token, null, false, 55]);
   });
 
   // sec-authz-2: a teammate who can manage a team-shared scan used to be

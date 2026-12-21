@@ -28,7 +28,6 @@ export function ProfilePrivacyTab({
   saveKey,
   onTabChange,
   preloadedScansPrivateByDefault,
-  preloadedSharePubliclyListedByDefault,
 }: ProfileTabProps) {
   const t = useTranslations("profile.privacy");
   // "Scans are private by default" -- the account-level counterpart to the
@@ -48,19 +47,6 @@ export function ProfilePrivacyTab({
   const [originalScansPrivateByDefault, setOriginalScansPrivateByDefault] =
     useState<boolean | null>(preloadedScansPrivateByDefault ?? null);
 
-  // "List new shares in Public Scans by default" -- the account-level
-  // counterpart to the per-share "List publicly" / "Unlist" toggle on the
-  // Shared page (see lib/scanner/share-privacy.ts's
-  // resolveSharePubliclyListed). Independent of the scan-visibility setting
-  // above: same discard/save flow, same null tri-state, different setting
-  // entirely.
-  const [sharePubliclyListedByDefault, setSharePubliclyListedByDefault] =
-    useState<boolean | null>(preloadedSharePubliclyListedByDefault ?? null);
-  const [
-    originalSharePubliclyListedByDefault,
-    setOriginalSharePubliclyListedByDefault,
-  ] = useState<boolean | null>(preloadedSharePubliclyListedByDefault ?? null);
-
   // Both effects used to test `!== undefined`, which null passes, so a
   // failed request was actively coerced to a concrete boolean here. Only a
   // real boolean is a real setting.
@@ -71,27 +57,13 @@ export function ProfilePrivacyTab({
     setOriginalScansPrivateByDefault(preloadedScansPrivateByDefault);
   }, [preloadedScansPrivateByDefault]);
 
-  useEffect(() => {
-    if (typeof preloadedSharePubliclyListedByDefault !== "boolean") return;
-    // oxlint-disable-next-line react/set-state-in-effect -- syncs local state from a changed prop, gated so it only fires when the preloaded value actually arrives
-    setSharePubliclyListedByDefault(preloadedSharePubliclyListedByDefault);
-    setOriginalSharePubliclyListedByDefault(
-      preloadedSharePubliclyListedByDefault,
-    );
-  }, [preloadedSharePubliclyListedByDefault]);
-
   // Reset to original when discard is clicked (mirrors ProfileGeneralTab).
   useEffect(() => {
     if (discardKey && discardKey > 0) {
       // oxlint-disable-next-line react/set-state-in-effect -- resets to the already-known original value, gated to only fire when the parent bumps discardKey
       setScansPrivateByDefault(originalScansPrivateByDefault);
-      setSharePubliclyListedByDefault(originalSharePubliclyListedByDefault);
     }
-  }, [
-    discardKey,
-    originalScansPrivateByDefault,
-    originalSharePubliclyListedByDefault,
-  ]);
+  }, [discardKey, originalScansPrivateByDefault]);
 
   // Re-baseline the original value once a save actually goes through
   // (mirrors ProfileNotificationsTab's saveKey handling).
@@ -99,7 +71,6 @@ export function ProfilePrivacyTab({
     if (saveKey && saveKey > 0) {
       // oxlint-disable-next-line react/set-state-in-effect -- re-baselines the "original" value after a save, gated to only fire when the parent bumps saveKey
       setOriginalScansPrivateByDefault(scansPrivateByDefault);
-      setOriginalSharePubliclyListedByDefault(sharePubliclyListedByDefault);
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [saveKey]);
@@ -114,21 +85,6 @@ export function ProfilePrivacyTab({
     } else {
       setPendingChanges((prev) => {
         const { scansPrivateByDefault: _drop, ...rest } = prev;
-        return rest;
-      });
-    }
-  }
-
-  function handleToggleSharePubliclyListedByDefault(checked: boolean) {
-    setSharePubliclyListedByDefault(checked);
-    if (checked !== originalSharePubliclyListedByDefault) {
-      setPendingChanges((prev) => ({
-        ...prev,
-        sharePubliclyListedByDefault: checked,
-      }));
-    } else {
-      setPendingChanges((prev) => {
-        const { sharePubliclyListedByDefault: _drop, ...rest } = prev;
         return rest;
       });
     }
@@ -204,39 +160,6 @@ export function ProfilePrivacyTab({
                   handleTogglePrivateByDefault(!checked)
                 }
                 aria-label={t("scansTitle")}
-              />
-            )}
-          </SettingRow>
-          <SettingRow
-            title={
-              <span className="flex items-center gap-1.5">
-                {t("listTitle")}
-                {sharePubliclyListedByDefault !== null && (
-                  <InfoHint label={t("listHintLabel")}>
-                    {sharePubliclyListedByDefault
-                      ? t("listHintOn")
-                      : t("listHintOff")}
-                  </InfoHint>
-                )}
-              </span>
-            }
-            description={
-              sharePubliclyListedByDefault === null
-                ? t("listUnknown")
-                : sharePubliclyListedByDefault
-                  ? t("listedNow")
-                  : t("unlistedNow")
-            }
-          >
-            {sharePubliclyListedByDefault === null ? (
-              <span className="text-xs font-medium text-muted-foreground">
-                {t("unknown")}
-              </span>
-            ) : (
-              <Switch
-                checked={sharePubliclyListedByDefault}
-                onCheckedChange={handleToggleSharePubliclyListedByDefault}
-                aria-label={t("listTitle")}
               />
             )}
           </SettingRow>

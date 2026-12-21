@@ -246,9 +246,6 @@ export interface PendingChanges {
   /** Pending edit to the account-level "scans are private by default"
    *  setting (Privacy tab). See PUT /api/v3/account/privacy. */
   scansPrivateByDefault?: boolean;
-  /** Pending edit to the account-level "list new shares in Public Scans by
-   *  default" setting (Privacy tab). See PUT /api/v3/account/share-privacy. */
-  sharePubliclyListedByDefault?: boolean;
   /** Pending edit to the account-level posture-digest opt-in (Notifications
    *  tab). See PUT /api/v3/account/posture-digest. */
   digestEmailEnabled?: boolean;
@@ -267,7 +264,6 @@ export function countPendingChanges(pending: PendingChanges): number {
   return (
     notifications +
     (pending.scansPrivateByDefault !== undefined ? 1 : 0) +
-    (pending.sharePubliclyListedByDefault !== undefined ? 1 : 0) +
     (pending.digestEmailEnabled !== undefined ? 1 : 0)
   );
 }
@@ -292,9 +288,6 @@ export interface ProfileTabProps {
   preloadedDataReqInfo?: DataRequestInfo | null;
   /** Account-level "scans are private by default" setting (Privacy tab). */
   preloadedScansPrivateByDefault?: boolean | null;
-  /** Account-level "list new shares in Public Scans by default" setting
-   *  (Privacy tab). See PUT /api/v3/account/share-privacy. */
-  preloadedSharePubliclyListedByDefault?: boolean | null;
   /** Account-level posture-digest opt-in (Notifications tab). See
    *  PUT /api/v3/account/posture-digest. */
   preloadedDigestEmailEnabled?: boolean | null;

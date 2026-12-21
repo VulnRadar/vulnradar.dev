@@ -215,7 +215,6 @@ describe("every request the changed sections make is the one they made", () => {
       "API.BILLING": 1,
       "API.DATA_REQUEST": 1,
       "API.ACCOUNT_PRIVACY": 2,
-      "API.ACCOUNT_SHARE_PRIVACY": 2,
       "API.ACCOUNT_POSTURE_DIGEST": 2,
     },
     "components/profile/tabs/profile-general-tab.tsx": { "API.AUTH.UPDATE": 2 },

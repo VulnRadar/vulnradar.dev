@@ -236,6 +236,12 @@ const CHANGELOG: Release[] = [
       "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
+        icon: Share2,
+        label: "Sharing a Scan No Longer Lists It Publicly",
+        desc: "Pressing Share now makes a private link and nothing else. A scan appears in the Public Scans directory only if you turn on List in Public Scans in the share window, whatever your old account setting says. The API follows the same rule: a share is listed only when the request sets publiclyListed to true. Scans you already listed stay listed, and you can unlist any of them from the share menu or the Shared page.",
+        category: "security",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",

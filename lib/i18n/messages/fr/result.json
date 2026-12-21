@@ -416,7 +416,7 @@
   "shareUnknownDate": "une date inconnue",
   "sharePublicLabel": "Lister dans Analyses publiques",
   "sharePublicOn": "Les résultats de cette analyse sont aussi visibles par tous dans l'annuaire Analyses publiques, pas seulement par les personnes ayant ce lien.",
-  "sharePublicOff": "Désactivé : seule une personne disposant exactement de ce lien peut consulter le rapport.",
+  "sharePublicOff": "Désactivé : seule une personne disposant exactement de ce lien peut consulter le rapport. Si vous l'activez, les résultats s'affichent publiquement sur /public-scans.",
   "shareOrSend": "Ou envoyez-le directement",
   "shareVia": "Partager via {name}",
   "shareMore": "Plus d'options de partage",

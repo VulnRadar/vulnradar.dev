@@ -375,8 +375,6 @@ function ProfileContent() {
   const [scansPrivateByDefault, setScansPrivateByDefault] = useState<
     boolean | null
   >(null);
-  const [sharePubliclyListedByDefault, setSharePubliclyListedByDefault] =
-    useState<boolean | null>(null);
   const [digestEmailEnabled, setDigestEmailEnabled] = useState<boolean | null>(
     null,
   );
@@ -443,7 +441,6 @@ function ProfileContent() {
         billingRes,
         dataReqRes,
         privacyRes,
-        sharePrivacyRes,
         postureDigestRes,
       ] = await Promise.all([
         fetch(API.AUTH.ME),
@@ -452,7 +449,6 @@ function ProfileContent() {
         fetch(API.BILLING),
         fetch(API.DATA_REQUEST),
         fetch(API.ACCOUNT_PRIVACY),
-        fetch(API.ACCOUNT_SHARE_PRIVACY),
         fetch(API.ACCOUNT_POSTURE_DIGEST),
       ]);
 
@@ -488,7 +484,6 @@ function ProfileContent() {
       // tell someone their scans are public when they are not, or the
       // reverse. A privacy control must never display a guess.
       if (!privacyRes.ok) failedSections.push(t("page.failedScanPrivacy"));
-      if (!sharePrivacyRes.ok) failedSections.push(t("page.failedListing"));
       // The same rule for the three below, each of which used to fail
       // silently into something that reads as a settled answer: the twenty
       // notification switches fell back to every category ON (so someone who
@@ -540,14 +535,6 @@ function ProfileContent() {
       if (privacyRes.ok) {
         const privacyData = await privacyRes.json();
         setScansPrivateByDefault(Boolean(privacyData.scansPrivateByDefault));
-      }
-
-      // Parse the account-level Public Scans directory listing default
-      if (sharePrivacyRes.ok) {
-        const sharePrivacyData = await sharePrivacyRes.json();
-        setSharePubliclyListedByDefault(
-          sharePrivacyData.sharePubliclyListedByDefault ?? true,
-        );
       }
 
       // Parse the account-level posture-digest opt-in
@@ -657,25 +644,6 @@ function ProfileContent() {
         }
         const data = await res.json();
         setScansPrivateByDefault(Boolean(data.scansPrivateByDefault));
-      }
-
-      // Save the account-level Public Scans directory listing default, if changed
-      if (pendingChanges.sharePubliclyListedByDefault !== undefined) {
-        const res = await fetch(API.ACCOUNT_SHARE_PRIVACY, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sharePubliclyListedByDefault:
-              pendingChanges.sharePubliclyListedByDefault,
-          }),
-        });
-        if (!res.ok) {
-          return { ok: false, error: t("page.saveListing") };
-        }
-        const data = await res.json();
-        setSharePubliclyListedByDefault(
-          Boolean(data.sharePubliclyListedByDefault),
-        );
       }
 
       // Save the account-level posture-digest opt-in, if changed
@@ -1015,9 +983,6 @@ function ProfileContent() {
                   discardKey={discardKey}
                   saveKey={saveKey}
                   preloadedScansPrivateByDefault={scansPrivateByDefault}
-                  preloadedSharePubliclyListedByDefault={
-                    sharePubliclyListedByDefault
-                  }
                 />
               )}
 

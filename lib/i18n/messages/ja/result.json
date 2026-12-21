@@ -416,7 +416,7 @@
   "shareUnknownDate": "不明な日付",
   "sharePublicLabel": "公開スキャンに掲載",
   "sharePublicOn": "このスキャンの検出結果は、リンクを知っている人だけでなく、公開スキャンのディレクトリで誰でも見られます。",
-  "sharePublicOff": "オフ: このリンクを知っている人だけがレポートを閲覧できます。",
+  "sharePublicOff": "オフ: このリンクを知っている人だけがレポートを閲覧できます。オンにすると、検出結果が /public-scans で一般に公開されます。",
   "shareOrSend": "または直接送信",
   "shareVia": "{name} で共有",
   "shareMore": "その他の共有オプション",
