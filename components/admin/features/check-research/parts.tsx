@@ -126,12 +126,12 @@ export function ReferenceList({ urls }: { urls: readonly string[] }) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="-my-1 block rounded-sm py-1 break-all text-[hsl(var(--primary-text))] underline underline-offset-2 hover:text-foreground"
+                className="-my-1 block rounded-sm py-1 wrap-anywhere text-[hsl(var(--primary-text))] underline underline-offset-2 hover:text-foreground"
               >
                 {url}
               </a>
             ) : (
-              <span className="break-all text-muted-foreground">{url}</span>
+              <span className="wrap-anywhere text-muted-foreground">{url}</span>
             )}
           </li>
         );

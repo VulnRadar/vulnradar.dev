@@ -58,7 +58,7 @@ function Block({
           {done ? "Copied" : `Copy ${noun}`}
         </Button>
       </div>
-      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border/50 bg-muted/30 p-3 font-mono text-xs leading-relaxed">
+      <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg border border-border/50 bg-muted/30 p-3 font-mono text-xs leading-relaxed">
         {text}
       </pre>
     </section>

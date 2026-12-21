@@ -152,7 +152,7 @@ export function CheckDetailDialog({
       <DialogContent variant="shell" size="lg">
         <DialogHeader>
           <DialogTitle>{d.title}</DialogTitle>
-          <DialogDescription className="break-all">
+          <DialogDescription className="wrap-anywhere">
             {check.checkId}
           </DialogDescription>
         </DialogHeader>
