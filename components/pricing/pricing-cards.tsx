@@ -97,7 +97,7 @@ export function PricingCards({
   const fmt = useFormatters();
   // A bare YYYY-MM-DD is midnight UTC: print it in UTC or it reads a day early
   // west of Greenwich.
-  const changesDate = useFormatters({ timeZone: "UTC" }).date(
+  const changesDate = useFormatters({ timeZone: "UTC" }).longDate(
     changesEffectiveDate,
   );
   const isYearly = billing === "yearly";
