@@ -315,6 +315,12 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ShieldCheck,
+        label: "A Lapsed Domain Verification Stops Counting Sooner",
+        desc: "A verified domain whose DNS stopped answering stayed verified forever, because no answer was never treated as a failed check. One that has gone unconfirmed for twice the re-check interval is now marked as needing verification again. Blocking scans of your domain and unpublishing other people's scans of it also re-check the record first when it was last confirmed more than a day ago.",
+        category: "security",
+      },
+      {
+        icon: ShieldCheck,
         label: "Deleting a Webhook No Longer Reveals Which Ones Exist",
         desc: 'Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.',
         category: "security",

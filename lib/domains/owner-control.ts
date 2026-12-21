@@ -39,6 +39,7 @@ import pool from "@/lib/database/db";
 import { recordAuditEvent } from "@/lib/audit/record";
 import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { coveringDomainCandidates } from "./covering";
+import { freshVerifiedDomain } from "./reverify-worker";
 import { clearAccessRulesCache } from "@/lib/scanner/access-rules";
 import { OWNER_BLOCK_DESCRIPTION_PREFIX } from "@/lib/scanner/access-refusal";
 
@@ -55,18 +56,16 @@ export interface OwnedDomain {
  * reading. This gates unpublishing other people's scans and switching off
  * scanning for a whole zone, so it stays with the account that proved the
  * ownership rather than spreading to everyone who shares a team with them.
+ *
+ * The record is re-checked when it was last confirmed more than a day ago,
+ * since the re-verify worker can take weeks to come round to a domain that
+ * has changed hands, and these tools act on other people's scans.
  */
 export async function resolveOwnedDomain(
   domainId: number,
   userId: number,
 ): Promise<OwnedDomain | null> {
-  const result = await pool.query<{ id: number; domain: string }>(
-    `SELECT id, domain
-       FROM domains
-      WHERE id = $1 AND user_id = $2 AND status = 'verified'`,
-    [domainId, userId],
-  );
-  return result.rows[0] ?? null;
+  return freshVerifiedDomain(domainId, userId);
 }
 
 export interface DomainScan {

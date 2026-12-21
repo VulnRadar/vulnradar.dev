@@ -52,6 +52,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A domain with a wildcard DNS record answers every name, so discovery used to send a request to the same server for every common name it tried, several hundred in all. Discovery now notices a wildcard, drops the names that only found it, and checks that server once. It also skips any discovered subdomain that has been blocked from scanning.
 - [ShieldCheck] **[SECURITY]** **The Per-Site Scan Limit Counts the Server, Not Only the Name**
   The hourly limit on scans of one site was counted per domain name, so many cheap domains pointed at one server each got their own allowance. Every address a target resolves to now has an allowance too, shared by every name that points at it.
+- [ShieldCheck] **[SECURITY]** **A Lapsed Domain Verification Stops Counting Sooner**
+  A verified domain whose DNS stopped answering stayed verified forever, because no answer was never treated as a failed check. One that has gone unconfirmed for twice the re-check interval is now marked as needing verification again. Blocking scans of your domain and unpublishing other people's scans of it also re-check the record first when it was last confirmed more than a day ago.
 - [ShieldCheck] **[SECURITY]** **Deleting a Webhook No Longer Reveals Which Ones Exist**
   Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.
 - [Lock] **[SECURITY]** **Completing a Password Reset Is Now Rate Limited**
@@ -4995,6 +4997,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 2167
+- **Total changes documented:** 2168
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
