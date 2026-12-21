@@ -69,6 +69,8 @@ const { SETTINGS_REGISTRY, isSecretSetting } =
 const { openSetting } = await import("@/lib/config/secret-settings");
 
 const SQL_PHASES: Array<[string, (sql: string) => boolean]> = [
+  ["plan-ids", (sql) => sql.startsWith("UPDATE users SET plan")],
+  ["legacy-values", (sql) => sql.includes("UPDATE domains")],
   [
     "seal-secret-settings",
     (sql) => sql.includes("SELECT key, value FROM system_settings WHERE key"),
@@ -140,6 +142,10 @@ describe("runBootBackfills", () => {
     const { pool, release, onClient } = bootPool();
     await runBootBackfills(pool, "App");
     expect(order).toEqual([
+      // Before anything that writes a users row: the 4.0 CHECKs refuse an
+      // UPDATE to a row still holding a pre-4.0 value.
+      "plan-ids",
+      "legacy-values",
       "encrypted-secrets",
       "seal-secret-settings",
       "avatars-base64",

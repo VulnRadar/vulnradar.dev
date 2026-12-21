@@ -67,6 +67,12 @@ export async function runBootBackfills(
   pool: Pool,
   appName: string,
 ): Promise<void> {
+  // First: the 4.0 CHECKs (added NOT VALID by the boot schema) refuse any
+  // UPDATE to a row still holding a pre-4.0 value, so every backfill below
+  // that writes a users row (the TOTP encryption, the super_admin bootstrap)
+  // failed for those accounts on an in-place upgrade until these had run.
+  await migratePlanIds(pool);
+  await migrateLegacyValues(pool);
   await backfillEncryptedSecrets();
   await sealSecretSettings(pool, appName);
   await backfillAvatars(appName);
@@ -74,9 +80,6 @@ export async function runBootBackfills(
   // already had rather than an account this boot has just promoted.
   await decideStaffTwoFactorDefault(pool, appName);
   await bootstrapSuperAdmin(pool, appName);
-  // Before the staff reconcile, which reads plan ids.
-  await migratePlanIds(pool);
-  await migrateLegacyValues(pool);
   await reconcileStaffPlans(appName);
   await seedDefaultBadges(pool, appName);
   await backfillWebhookSecrets(appName);
