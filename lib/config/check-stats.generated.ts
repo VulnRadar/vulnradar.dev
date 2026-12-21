@@ -7,5 +7,5 @@ export const EXACT_CHECK_COUNT = 1112;
 export const EXACT_CHECK_CATEGORY_COUNT = 18;
 export const EXACT_DETERMINISTIC_CHECK_COUNT = 580;
 export const EXACT_HEURISTIC_CHECK_COUNT = 532;
-export const ACTIVE_PROBE_COUNT = 9;
+export const ACTIVE_PROBE_COUNT = 11;
 export const GENERATED_CHECKS_LABEL = "1,110+";

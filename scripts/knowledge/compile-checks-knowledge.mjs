@@ -106,16 +106,22 @@ function writeReadmeCounts(label, deterministic, heuristic) {
 }
 
 // The opt-in active probes, read from the catalog the scan form and the API
-// share (the `id:` lines inside ACTIVE_PROBE_OPTIONS).
+// share: the `id:` lines inside both option lists ACTIVE_PROBE_IDS spreads.
 function activeProbeIds() {
   const src = readFileSync(
     join(ROOT, "lib", "scanner", "active-probe-catalog.ts"),
     "utf8",
   );
-  const block = src.slice(src.indexOf("ACTIVE_PROBE_OPTIONS: "));
-  return [
-    ...block.slice(0, block.indexOf("\n];")).matchAll(/^\s+id:\s*"([^"]+)"/gm),
-  ];
+  return ["ACTIVE_PROBE_OPTIONS: ", "API_QUALITY_PROBE_OPTIONS: "].flatMap(
+    (name) => {
+      const block = src.slice(src.indexOf(name));
+      return [
+        ...block
+          .slice(0, block.indexOf("\n];"))
+          .matchAll(/^\s+id:\s*"([^"]+)"/gm),
+      ];
+    },
+  );
 }
 
 // Returns { data } or { error }. It used to swallow the parse error and hand

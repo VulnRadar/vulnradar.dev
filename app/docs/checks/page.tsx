@@ -132,8 +132,10 @@ export default function ChecksDocsPage() {
           The opt-in active probes number {ACTIVE_PROBE_COUNT}: reflected XSS,
           error-based SQL injection, template injection, command injection, open
           redirect, GraphQL introspection, CORS reflection, dangerous HTTP
-          methods and X-Forwarded-Host. They need a verified domain and judge
-          only the immediate response. What a scan does not test is listed on{" "}
+          methods, X-Forwarded-Host, and for API scans the API methods check
+          (one OPTIONS and one TRACE request) and GraphQL query depth. They need
+          a verified domain and judge only the immediate response. What a scan
+          does not test is listed on{" "}
           <Link href="/docs/scanning#not-tested" className={LINK}>
             Scanning a site
           </Link>

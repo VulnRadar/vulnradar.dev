@@ -98,7 +98,7 @@ describe("compile-checks-knowledge", () => {
       /export const EXACT_DETERMINISTIC_CHECK_COUNT = \d+;/,
     );
     expect(stats).toMatch(/export const EXACT_HEURISTIC_CHECK_COUNT = \d+;/);
-    expect(stats).toMatch(/export const ACTIVE_PROBE_COUNT = 9;/);
+    expect(stats).toMatch(/export const ACTIVE_PROBE_COUNT = 11;/);
     expect(stats).toMatch(
       /export const GENERATED_CHECKS_LABEL = "\d{1,3}(,\d{3})*\+";/,
     );
