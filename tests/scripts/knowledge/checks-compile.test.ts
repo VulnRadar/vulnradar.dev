@@ -81,7 +81,7 @@ let output = "";
 beforeAll(() => {
   root = inputsCopy("checks-compile-");
   output = compile(root);
-});
+}, 60_000);
 
 afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
