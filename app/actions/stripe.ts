@@ -158,20 +158,17 @@ export async function createSubscription(
   const billingDetails = billing ? parseBillingDetails(billing) : null;
 
   // billing: staff (lib/billing/staff-plan.ts) already hold a real,
-  // non-Stripe pro_supporter floor granted on promotion -- see that file
+  // non-Stripe Pro floor granted on promotion -- see that file
   // and scripts/migrate/versions/2.0.0-to-3.0.0.mjs's header comment on
   // users.pre_staff_plan. They are NOT allowed to self-downgrade below
   // that floor by buying a cheaper plan (that would undercut the plan
   // their staff role guarantees them), but they ARE allowed to pay for
-  // real if they want Elite Supporter on top of it -- a genuine purchase,
+  // real if they want Team or Business on top of it -- a genuine purchase,
   // let it through normally. Checked server-side, not just hidden in the
   // UI, since a staff member could otherwise call this action directly.
-  if (
-    isStaffRole(sessionUser.role) &&
-    !planMeetsMinimum(planId, "pro_supporter")
-  ) {
+  if (isStaffRole(sessionUser.role) && !planMeetsMinimum(planId, "pro")) {
     throw new Error(
-      "Staff accounts already have Pro Supporter access and cannot downgrade below it. You can still upgrade to Elite Supporter if you want to pay for it.",
+      "Staff accounts already have Pro access and cannot downgrade below it. You can still upgrade to Team or Business if you want to pay for it.",
     );
   }
 
@@ -190,13 +187,13 @@ export async function createSubscription(
   if (!user) throw new Error("User not found");
 
   // billing: a staff account holds its plan floor for FREE, with no Stripe
-  // customer or subscription (lib/billing/staff-plan.ts grants pro_supporter,
-  // or elite_supporter for super_admin). Changing to a plan at or below that
+  // customer or subscription (lib/billing/staff-plan.ts grants Pro,
+  // or Team for super_admin). Changing to a plan at or below that
   // floor is not a purchase -- there is nothing to bill -- so move users.plan
   // in the DB directly and skip Stripe, instead of opening a checkout that
   // would charge a staff member for a tier their role already grants (e.g. a
-  // super_admin "downgrading" their staff Elite to Pro). Staff genuinely buying
-  // UP past the floor (an admin paying for Elite) still falls through to the
+  // super_admin "downgrading" their staff Team to Pro). Staff genuinely buying
+  // UP past the floor (an admin paying for Team) still falls through to the
   // Stripe flow below. Gated on having no active subscription so a staff member
   // who DID buy up and later switches still goes through Stripe.
   const roleIsStaff =
@@ -205,8 +202,7 @@ export async function createSubscription(
     !!user.stripe_subscription_id &&
     LIVE_SUBSCRIPTION_STATUSES.includes(user.subscription_status);
   if (roleIsStaff && !hasActiveStripeSub) {
-    const staffFloor =
-      sessionUser.role === "super_admin" ? "elite_supporter" : "pro_supporter";
+    const staffFloor = sessionUser.role === "super_admin" ? "team" : "pro";
     if (planRank(planId) <= planRank(staffFloor)) {
       await pool.query(
         "UPDATE users SET plan = $1, updated_at = NOW() WHERE id = $2",

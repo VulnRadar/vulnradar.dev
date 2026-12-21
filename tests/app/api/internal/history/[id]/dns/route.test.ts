@@ -87,7 +87,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ id: 10, user_id: 42, url: "https://example.com" });
   mockGetSetting.mockReset().mockResolvedValue(true); // BILLING_ENABLED
-  mockGetUserPlan.mockReset().mockResolvedValue("pro_supporter"); // paid
+  mockGetUserPlan.mockReset().mockResolvedValue("pro"); // paid
   mockCheckRateLimit
     .mockReset()
     .mockResolvedValue({ allowed: true, remaining: 9, retryAfterSeconds: 0 });
@@ -128,8 +128,17 @@ describe("POST /api/v3/history/[id]/dns - premium plan gate (BUG 3)", () => {
     expect(mockResolveDnsRecords).not.toHaveBeenCalled();
   });
 
-  it("402s a plan below Pro (core_supporter)", async () => {
+  it("does not 402 an account still carrying a pre-4.0 plan id: core_supporter maps to Pro", async () => {
     mockGetUserPlan.mockResolvedValue("core_supporter");
+
+    const res = await POST(req(), params());
+
+    expect(res.status).toBe(200);
+    expect(mockResolveDnsRecords).toHaveBeenCalled();
+  });
+
+  it("402s a plan id that maps to nothing (a retired id stays below every real plan)", async () => {
+    mockGetUserPlan.mockResolvedValue("retired_tier");
 
     const res = await POST(req(), params());
 

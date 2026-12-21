@@ -9,11 +9,15 @@ import pool from "@/lib/database/db";
 import { BILLING_PLAN_LIMITS } from "@/lib/config/constants";
 import type { SettingKey } from "@/lib/config/registry";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
-import { PLANS } from "@/lib/billing/catalog";
+import { PLANS, normalizePlanId, type PlanId } from "@/lib/billing/catalog";
+import {
+  planChangesInEffectOn,
+  PRE_4_0_LIMITS,
+} from "@/lib/billing/plan-transition";
 
 // Staff roles that get resolved to the "staff" plan tag below (see
 // getUserPlan) -- NOT unlimited access. getDailyLimit resolves that tag to
-// the Pro Supporter plan's real numeric caps, same as a paying account. A
+// the Pro plan's real numeric caps, same as a paying account. A
 // staff member with a higher paid or gifted plan keeps that plan instead.
 // Exported so lib/billing/staff-plan.ts's role-transition grant/revoke
 // logic uses the exact same staff-role set as the dynamic-limits resolver
@@ -34,15 +38,15 @@ export const STAFF_ROLES = [
 // Plan-based daily limits (shipped defaults). Prefer getDailyLimit() over
 // reading this object directly: it resolves the live admin-configured
 // values through the settings resolver, this is only the fallback table.
-// staff mirrors pro_supporter here for the same reason getDailyLimit
-// substitutes "pro_supporter" for a "staff" plan tag: the tag means
-// the Pro Supporter plan's limits, not unlimited.
+// staff mirrors pro here for the same reason getDailyLimit substitutes
+// "pro" for a "staff" plan tag: the tag means the Pro plan's limits, not
+// unlimited.
 export const PLAN_LIMITS = {
   free: BILLING_PLAN_LIMITS.free,
-  core_supporter: BILLING_PLAN_LIMITS.core_supporter,
-  pro_supporter: BILLING_PLAN_LIMITS.pro_supporter,
-  elite_supporter: BILLING_PLAN_LIMITS.elite_supporter,
-  staff: BILLING_PLAN_LIMITS.pro_supporter,
+  pro: BILLING_PLAN_LIMITS.pro,
+  team: BILLING_PLAN_LIMITS.team,
+  business: BILLING_PLAN_LIMITS.business,
+  staff: BILLING_PLAN_LIMITS.pro,
 } as const;
 
 export type PlanType = keyof typeof PLAN_LIMITS;
@@ -53,9 +57,9 @@ const PLAN_LIMIT_SETTING_KEYS: Record<
   SettingKey
 > = {
   free: "BILLING_FREE_LIMIT",
-  core_supporter: "BILLING_CORE_SUPPORTER_LIMIT",
-  pro_supporter: "BILLING_PRO_SUPPORTER_LIMIT",
-  elite_supporter: "BILLING_ELITE_SUPPORTER_LIMIT",
+  pro: "BILLING_PRO_LIMIT",
+  team: "BILLING_TEAM_LIMIT",
+  business: "BILLING_BUSINESS_LIMIT",
 };
 
 /**
@@ -69,7 +73,8 @@ export async function isBillingEnabled(): Promise<boolean> {
 }
 
 /**
- * Rank a plan id by the catalog's own ordering (free < core < pro < elite).
+ * Rank a plan id by the catalog's own ordering (free < pro < team < business),
+ * after mapping a pre-4.0 id to the plan that replaced it.
  * An unknown or absent id ranks below every real plan.
  *
  * Deliberately a local copy of lib/billing/plan-limits.ts's planRank rather
@@ -79,7 +84,8 @@ export async function isBillingEnabled(): Promise<boolean> {
  */
 function planRankLocal(planId: unknown): number {
   if (typeof planId !== "string" || !planId) return -1;
-  return PLANS.findIndex((p) => p.id === planId);
+  const id = normalizePlanId(planId);
+  return PLANS.findIndex((p) => p.id === id);
 }
 
 /**
@@ -110,20 +116,20 @@ export function resolveEffectivePlan(row: {
 
   // Staff roles are tagged "staff" -- callers (getDailyLimit,
   // getUserPlanLimits, userMeetsScheduleFrequency) resolve that tag to
-  // the Pro Supporter plan's real limits, not unlimited. That is a floor, not
+  // the Pro plan's real limits, not unlimited. That is a floor, not
   // a ceiling: the tag used to win over every plan, so promoting an Elite
   // subscriber to moderator cut them to Pro limits while Stripe kept charging
   // for Elite, which is what staff-plan.ts already refuses to do to users.plan.
   if (
     row?.role &&
     STAFF_ROLES.includes(row.role) &&
-    planRankLocal(effectivePlan) <= planRankLocal("pro_supporter")
+    planRankLocal(effectivePlan) <= planRankLocal("pro")
   ) {
     return "staff";
   }
 
   if (effectivePlan && effectivePlan !== "free") {
-    return effectivePlan as PlanType;
+    return normalizePlanId(effectivePlan) as PlanType;
   }
   return "free";
 }
@@ -176,10 +182,10 @@ export async function getDailyLimit(userId: number): Promise<number> {
 
   const plan = await getUserPlan(userId);
 
-  // The "staff" tag means the Pro Supporter plan's limits, not unlimited --
+  // The "staff" tag means the Pro plan's limits, not unlimited --
   // substitute the real plan id and fall through to the same setting-key
-  // lookup a real Pro Supporter account would use.
-  const effectivePlan = plan === "staff" ? "pro_supporter" : plan;
+  // lookup a real Pro account would use.
+  const effectivePlan = plan === "staff" ? "pro" : plan;
 
   // Cast defensively: getUserPlan can return an unrecognized plan string
   // (e.g. a stale/custom value in the database), so fall back to the free
@@ -191,7 +197,20 @@ export async function getDailyLimit(userId: number): Promise<number> {
   // -1 is the documented "unlimited" sentinel (registry help: "Use -1 for
   // unlimited"). Map it to Infinity like the billing-disabled branch above,
   // or checkAndRecordRequest treats -1 as a <=0 cap and denies every scan.
-  const limit = Number(await getSetting(settingKey));
+  let limit = Number(await getSetting(settingKey));
+  // Until the 4.0 plan changes apply, nobody's daily cap drops below what
+  // their plan had before 4.0 (lib/billing/plan-transition.ts).
+  const before = PRE_4_0_LIMITS[effectivePlan as PlanId]?.dailyScans;
+  if (
+    before !== undefined &&
+    limit !== -1 &&
+    !planChangesInEffectOn(
+      await getSetting("BILLING_PLAN_CHANGES_EFFECTIVE_DATE"),
+      new Date(),
+    )
+  ) {
+    limit = Math.max(limit, before);
+  }
   return limit === -1 ? Infinity : limit;
 }
 
@@ -363,7 +382,7 @@ export async function checkAndRecordRequest(userId: number): Promise<{
   remaining: number;
   resetsAt: string;
 }> {
-  // Resolve the limit first. The "staff" tag resolves to the Pro Supporter
+  // Resolve the limit first. The "staff" tag resolves to the Pro
   // plan's real numeric cap (see getDailyLimit), not Infinity -- only a
   // genuinely disabled billing system still resolves to Infinity here.
   const limit = await getDailyLimit(userId);

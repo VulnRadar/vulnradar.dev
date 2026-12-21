@@ -62,12 +62,13 @@ export function useSchedulesManager() {
   const teams = useAssignableTeams();
   const { confirm, confirmDialog } = useConfirm();
 
-  // Staff get every premium limit this panel gates behind a plan, as the server
-  // does, so a staff account's own raw `plan` does not lock the frequencies.
+  // Staff are held to the Pro plan's limits, as the server does, whatever
+  // their own raw `plan` says. The frequencies come from /auth/me's
+  // scheduleMinIntervalHours, which the server already resolved.
   // `me?.plan ?? "free"` is a guess while /auth/me is in flight, so an
   // unresolved `me` is passed as null and nothing is gated on it.
   const planKnown = !authLoading && !!me;
-  const effectivePlan = isStaff ? "elite_supporter" : (me?.plan ?? "free");
+  const effectivePlan = isStaff ? "pro" : (me?.plan ?? "free");
 
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -352,6 +353,7 @@ export function useSchedulesManager() {
     onRequestConfirm: requestConfirm,
     scheduleTimestamp,
     userPlan: planKnown ? effectivePlan : null,
+    minIntervalHours: planKnown ? (me?.scheduleMinIntervalHours ?? 1) : null,
     onToggleSchedule: handleToggleSchedule,
     togglingScheduleId,
     currentUserId: me?.userId ?? null,

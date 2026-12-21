@@ -88,7 +88,7 @@ export const referralStripe = {
     retrieve: async (id: string) => ({
       id,
       status: "active",
-      metadata: { productId: "core_supporter_monthly" },
+      metadata: { productId: "pro_monthly" },
       items: { data: [{ price: { recurring: { interval: "month" } } }] },
       ...stripeState.subscription,
     }),

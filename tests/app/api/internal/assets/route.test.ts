@@ -28,24 +28,21 @@ vi.mock("@/lib/rate-limiting/rate-limit", () => ({
   RATE_LIMITS: { api: { limit: "api" } },
 }));
 
-// Mirrors tests/app/api/v3/dashboard/route.test.ts's approach: mock the
-// settings resolver directly rather than the underlying system_settings
-// table, since retention-window resolution is already covered by
-// tests/app/api/v3/history/route.test.ts, whose SQL branching this route
-// deliberately mirrors.
-let settingsOverride: Record<string, number> = {};
+// The history window is plan-limits' visibleHistoryDays (what cleanup deletes
+// outside of, floor and billing-off rules included; tested with the resolver in
+// tests/lib/billing/plan-limits.test.ts). Here it is a stand-in, so what this
+// file pins is that the route asks for the caller's window and builds its SQL
+// from the answer.
+let historyDays = -1;
+let maxRows = 100;
+const mockVisibleHistoryDays = vi.fn(async (_userId: number) => historyDays);
+vi.mock("@/lib/billing/plan-limits", () => ({
+  visibleHistoryDays: (userId: number) => mockVisibleHistoryDays(userId),
+}));
 vi.mock("@/lib/config/runtime-config", () => ({
-  getSettings: vi.fn(async (keys: string[]) => {
-    const defaults: Record<string, number> = {
-      BILLING_FREE_RETENTION: -1,
-      BILLING_CORE_SUPPORTER_RETENTION: -1,
-      BILLING_PRO_SUPPORTER_RETENTION: -1,
-      BILLING_ELITE_SUPPORTER_RETENTION: -1,
-      HISTORY_LIST_MAX_ROWS: 100,
-    };
-    const out: Record<string, number> = {};
-    for (const k of keys) out[k] = settingsOverride[k] ?? defaults[k];
-    return out;
+  getSetting: vi.fn(async (key: string) => {
+    if (key === "HISTORY_LIST_MAX_ROWS") return maxRows;
+    throw new Error(`unexpected setting ${key}`);
   }),
 }));
 
@@ -82,11 +79,11 @@ function hostRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const USER_ROW = { plan: "free", role: "user", disabled_at: null };
+const USER_ROW = { disabled_at: null };
 
 function installDefaultQueryMock(hostRows: unknown[], user = USER_ROW) {
   mockQuery.mockImplementation(async (sql: string) => {
-    if (sql.includes("SELECT plan, role, disabled_at FROM users")) {
+    if (sql.includes("SELECT disabled_at FROM users")) {
       return { rows: [user] };
     }
     if (sql.includes("DISTINCT ON (host)")) {
@@ -108,7 +105,7 @@ function reputationRow(host: string) {
 
 function installAllHostsMock(rows: unknown[]) {
   mockQuery.mockImplementation(async (sql: string) => {
-    if (sql.includes("SELECT plan, role, disabled_at FROM users")) {
+    if (sql.includes("SELECT disabled_at FROM users")) {
       return { rows: [USER_ROW] };
     }
     if (sql.includes("FROM host_reputation")) {
@@ -135,7 +132,9 @@ function reputationSql(): string {
 }
 
 beforeEach(() => {
-  settingsOverride = {};
+  historyDays = -1;
+  maxRows = 100;
+  mockVisibleHistoryDays.mockClear();
   mockQuery.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7 });
@@ -159,9 +158,9 @@ describe("GET /api/v3/assets", () => {
 
   it("rejects a disabled account without running the asset queries", async () => {
     mockQuery.mockImplementation(async (sql: string) => {
-      if (sql.includes("SELECT plan, role, disabled_at FROM users")) {
+      if (sql.includes("SELECT disabled_at FROM users")) {
         return {
-          rows: [{ plan: "free", role: "user", disabled_at: "2024-01-01" }],
+          rows: [{ disabled_at: "2024-01-01" }],
         };
       }
       throw new Error("asset queries should not run for a disabled account");
@@ -331,7 +330,7 @@ describe("GET /api/v3/assets", () => {
     });
 
     it("says truncated when more hosts exist than the cap returned", async () => {
-      settingsOverride.HISTORY_LIST_MAX_ROWS = 1;
+      maxRows = 1;
       installDefaultQueryMock([hostRow({ total_hosts: 3, total_scans: 9 })]);
 
       const json = await (await GET(getRequest())).json();
@@ -344,7 +343,7 @@ describe("GET /api/v3/assets", () => {
     });
 
     it("does not say truncated when the hosts exactly fill the cap", async () => {
-      settingsOverride.HISTORY_LIST_MAX_ROWS = 1;
+      maxRows = 1;
       installDefaultQueryMock([hostRow({ total_hosts: 1, total_scans: 40 })]);
 
       const json = await (await GET(getRequest())).json();
@@ -369,7 +368,7 @@ describe("GET /api/v3/assets", () => {
     });
 
     it("uses a dated retention window scoped to the caller when the plan's retention is finite", async () => {
-      settingsOverride.BILLING_FREE_RETENTION = 30;
+      historyDays = 30;
       installDefaultQueryMock([]);
 
       await GET(getRequest());
@@ -380,12 +379,13 @@ describe("GET /api/v3/assets", () => {
       expect(params).toEqual([7, 100, 30]);
     });
 
-    it("gives staff roles unlimited retention regardless of plan", async () => {
-      settingsOverride.BILLING_FREE_RETENTION = 30;
-      installDefaultQueryMock([], { ...USER_ROW, role: "admin" });
+    it("asks for the window of the signed-in caller, and shows everything when it is -1", async () => {
+      historyDays = -1;
+      installDefaultQueryMock([]);
 
       await GET(getRequest());
 
+      expect(mockVisibleHistoryDays).toHaveBeenCalledWith(7);
       const [sql, params] = hostsCall();
       expect(sql).not.toContain("scanned_at >");
       expect(params).toEqual([7, 100]);
@@ -405,7 +405,7 @@ describe("GET /api/v3/assets", () => {
     ] as const)(
       "filters on status in the %s query",
       async (_name, days, params) => {
-        settingsOverride.BILLING_FREE_RETENTION = days;
+        historyDays = days;
         installDefaultQueryMock([]);
 
         await GET(getRequest());
@@ -429,7 +429,7 @@ describe("GET /api/v3/assets", () => {
 
   it("returns 500 when a query throws", async () => {
     mockQuery.mockImplementation(async (sql: string) => {
-      if (sql.includes("SELECT plan, role, disabled_at FROM users")) {
+      if (sql.includes("SELECT disabled_at FROM users")) {
         return { rows: [USER_ROW] };
       }
       throw new Error("db unavailable");

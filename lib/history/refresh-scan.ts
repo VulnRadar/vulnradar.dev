@@ -59,7 +59,7 @@ export async function resolveOwnedScan(id: string): Promise<OwnedScanResult> {
  * that client component (which pulls in Dialog/Link and cannot be loaded into
  * a server route).
  */
-const REFRESH_MIN_PLAN: PlanId = "pro_supporter";
+const REFRESH_MIN_PLAN: PlanId = "pro";
 
 /**
  * Gate a refresh to a paid plan, matching the subdomain refresh's premium
@@ -77,7 +77,7 @@ export async function requireRefreshPlan(
     response: NextResponse.json(
       {
         error:
-          "Refreshing this capture is a premium feature. Upgrade to Pro Supporter or higher to re-run it.",
+          "Refreshing this capture is a premium feature. Upgrade to Pro or higher to re-run it.",
         statusCode: "UPGRADE_REQUIRED",
         code: "UPGRADE_REQUIRED",
       },

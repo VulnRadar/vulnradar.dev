@@ -13,6 +13,7 @@ import {
 } from "@/lib/ui/url-state";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { PlanChangeNotice } from "@/components/billing/plan-change-notice";
 import { ScanHero } from "@/components/scanner/scan-hero";
 import {
   ScanForm,
@@ -1246,6 +1247,7 @@ function DashboardContent() {
       {isIdle && (
         <>
           <ScanHero />
+          <PlanChangeNotice className="mb-4" />
           {scanAgainNeedsLogin && (
             <InlineAlert
               tone="info"

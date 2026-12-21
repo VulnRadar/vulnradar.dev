@@ -467,11 +467,11 @@ describe("getMyAccount", () => {
 
   it("reports the enforced limits, the price and the key count against the cap", async () => {
     mockQuery.mockResolvedValue({ rows: [{ ...user, active_keys: 2 }] });
-    mockUserPlan.mockResolvedValue("core_supporter");
-    mockLimits.mockResolvedValue({ dailyScans: 100, apiKeys: 3, teams: -1 });
+    mockUserPlan.mockResolvedValue("pro");
+    mockLimits.mockResolvedValue({ dailyScans: 200, apiKeys: 3, teams: -1 });
     const out = await account.getMyAccount(42);
-    expect(mockLimits).toHaveBeenCalledWith("core_supporter");
-    expect(out).toHaveProperty("planName", "Core Supporter");
+    expect(mockLimits).toHaveBeenCalledWith("pro");
+    expect(out).toHaveProperty("planName", "Pro");
     expect(out).toHaveProperty("priceUsdPerMonth");
     expect(out).toHaveProperty("limits.teams", "unlimited");
     expect(out).toHaveProperty("apiKeys", { active: 2, limit: 3 });

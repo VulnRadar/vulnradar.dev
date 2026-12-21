@@ -497,7 +497,7 @@ describe("POST /api/webhooks/stripe: idempotency", () => {
               customer: "cus_1",
               subscription: "sub_1",
               customer_email: null,
-              metadata: { userId: "42", planId: "pro_supporter" },
+              metadata: { userId: "42", planId: "pro" },
             },
           },
         }),
@@ -539,7 +539,7 @@ describe("POST /api/webhooks/stripe: checkout.session.completed", () => {
               customer: "cus_1",
               subscription: "sub_1",
               customer_email: "ignored@example.com",
-              metadata: { userId: "42", planId: "pro_supporter" },
+              metadata: { userId: "42", planId: "pro" },
             },
           },
         }),
@@ -550,7 +550,7 @@ describe("POST /api/webhooks/stripe: checkout.session.completed", () => {
 
     const [sql, params] = mockQuery.mock.calls[1];
     expect(sql).toContain("WHERE id = $5");
-    expect(params).toEqual(["pro_supporter", "cus_1", "sub_1", "active", 42]);
+    expect(params).toEqual(["pro", "cus_1", "sub_1", "active", 42]);
 
     const [badgeSelectSql] = mockQuery.mock.calls[2];
     expect(badgeSelectSql).toContain("badges WHERE name = 'premium'");
@@ -613,7 +613,7 @@ describe("POST /api/webhooks/stripe: checkout.session.completed", () => {
               subscription: "sub_1",
               customer_email: "ignored@example.com",
               payment_status: "unpaid",
-              metadata: { userId: "42", planId: "pro_supporter" },
+              metadata: { userId: "42", planId: "pro" },
             },
           },
         }),
@@ -656,7 +656,7 @@ describe("POST /api/webhooks/stripe: checkout.session.completed", () => {
               subscription: "sub_abandoned",
               customer_email: "a@b.com",
               payment_status: "unpaid",
-              metadata: { userId: "42", planId: "pro_supporter" },
+              metadata: { userId: "42", planId: "pro" },
             },
           },
         }),
@@ -863,7 +863,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               id: "sub_1",
               customer: "cus_1",
               status: "active",
-              metadata: { userId: "42", planId: "elite_supporter" },
+              metadata: { userId: "42", planId: "team" },
             },
           },
         }),
@@ -874,7 +874,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
     const [sql, params] = mockQuery.mock.calls[1];
     expect(sql).toContain("WHERE id = $7");
     expect(params).toEqual([
-      "elite_supporter",
+      "team",
       "sub_1",
       "active",
       "cus_1",
@@ -889,7 +889,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
       stripeEventId: "evt_sub_created_1",
       userId: 42,
       subscriptionId: "sub_1",
-      after: { plan: "elite_supporter", mrrCents: 2000 },
+      after: { plan: "team", mrrCents: 2900 },
       fallbackBefore: { mrrCents: 0 },
     });
   });
@@ -911,7 +911,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               customer: "cus_1",
               status: "active",
               cancel_at_period_end: false,
-              metadata: { userId: "42", planId: "core_supporter" },
+              metadata: { userId: "42", planId: "pro" },
               items: {
                 data: [
                   {
@@ -948,7 +948,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
       subscriptionId: "sub_y",
       // 4800 a year is 400 a month: the billed amount, not the catalog's.
       after: {
-        plan: "core_supporter",
+        plan: "pro",
         billingInterval: "year",
         mrrCents: 400,
         estimated: false,
@@ -1012,7 +1012,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               id: "sub_late",
               customer: "cus_late",
               status: "incomplete",
-              metadata: { userId: "42", planId: "elite_supporter" },
+              metadata: { userId: "42", planId: "team" },
             },
           },
         }),
@@ -1035,7 +1035,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
     withIdempotency("evt_sub_created_2");
     mockProductRetrieve.mockResolvedValue({
       id: "prod_REAL_STRIPE_ID",
-      metadata: { vulnradar_id: "elite_supporter_monthly" },
+      metadata: { vulnradar_id: "team_monthly" },
     });
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 55 }] }); // UPDATE by stripe_customer_id
     mockQuery.mockResolvedValueOnce(badgeRow); // badge SELECT
@@ -1063,7 +1063,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
     expect(mockProductRetrieve).toHaveBeenCalledWith("prod_REAL_STRIPE_ID");
     const [sql, params] = mockQuery.mock.calls[1];
     expect(sql).toContain("WHERE stripe_customer_id = $4");
-    expect(params[0]).toBe("elite_supporter");
+    expect(params[0]).toBe("team");
     const [badgeInsertSql] = mockQuery.mock.calls[3];
     expect(badgeInsertSql).toContain("user_badges");
   });
@@ -1088,13 +1088,13 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               id: "sub_pf",
               customer: "cus_pf",
               status: "active",
-              metadata: { userId: "42", planId: "core_supporter" },
+              metadata: { userId: "42", planId: "pro" },
               items: {
                 data: [
                   {
                     price: {
                       product: "prod_pf",
-                      metadata: { vulnradar_id: "pro_supporter_monthly" },
+                      metadata: { vulnradar_id: "pro_monthly" },
                     },
                   },
                 ],
@@ -1106,7 +1106,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
     );
     expect(res.status).toBe(200);
     const [, params] = mockQuery.mock.calls[1];
-    expect(params[0]).toBe("pro_supporter");
+    expect(params[0]).toBe("pro");
   });
 
   it("still resolves to free when neither the price, the product nor the metadata names a plan", async () => {
@@ -1157,7 +1157,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               id: "sub_3",
               customer: "cus_3",
               status: "active",
-              metadata: { planId: "pro_supporter" },
+              metadata: { planId: "pro" },
             },
           },
         }),
@@ -1193,7 +1193,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.created", () => {
               id: "sub_incomplete",
               customer: "cus_1",
               status: "incomplete",
-              metadata: { userId: "42", planId: "elite_supporter" },
+              metadata: { userId: "42", planId: "team" },
             },
           },
         }),
@@ -1224,7 +1224,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "active",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
               items: { data: [{ price: { product: "prod_unrelated" } }] },
             },
           },
@@ -1236,7 +1236,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
     const [sql, params] = mockQuery.mock.calls[2];
     expect(sql).toContain("WHERE stripe_customer_id = $3");
     expect(params).toEqual([
-      "elite_supporter",
+      "team",
       "active",
       "cus_5",
       null,
@@ -1244,6 +1244,74 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
       LIVE_STATUSES,
       ...NO_STAMP,
     ]);
+  });
+
+  // A subscription bought before 4.0 keeps billing a price whose vulnradar_id
+  // and checkout metadata still say core_supporter / pro_supporter /
+  // elite_supporter until it ends. The webhook must write the plan that
+  // replaced the old one (the users.plan CHECK only accepts the new ids).
+  it.each([
+    ["core_supporter_monthly", "pro"],
+    ["core_supporter_yearly", "pro"],
+    ["pro_supporter_monthly", "pro"],
+    ["elite_supporter_monthly", "team"],
+  ])(
+    "resolves the still-billing pre-4.0 price %s to the %s plan",
+    async (productId, expected) => {
+      withIdempotency("evt_sub_updated_legacy");
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // previous email/plan pre-read
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
+
+      const res = await POST(
+        signedRequest(
+          JSON.stringify({
+            id: "evt_sub_updated_legacy",
+            type: "customer.subscription.updated",
+            data: {
+              object: {
+                id: "sub_5",
+                customer: "cus_5",
+                status: "active",
+                metadata: { productId },
+                items: { data: [{ price: { product: "prod_unrelated" } }] },
+              },
+            },
+          }),
+        ),
+      );
+
+      expect(res.status).toBe(200);
+      const [sql, params] = mockQuery.mock.calls[2];
+      expect(sql).toContain("WHERE stripe_customer_id = $3");
+      expect(params[0]).toBe(expected);
+    },
+  );
+
+  it("resolves a pre-4.0 planId in the subscription metadata to the plan that replaced it", async () => {
+    withIdempotency("evt_sub_updated_legacy_plan");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_sub_updated_legacy_plan",
+          type: "customer.subscription.updated",
+          data: {
+            object: {
+              id: "sub_5",
+              customer: "cus_5",
+              status: "active",
+              metadata: { planId: "core_supporter" },
+              items: { data: [{ price: { product: "prod_unrelated" } }] },
+            },
+          },
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockQuery.mock.calls[2][1][0]).toBe("pro");
   });
 
   it("persists the recurring interval so the admin MRR estimate can amortize yearly subs", async () => {
@@ -1261,7 +1329,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "active",
-              metadata: { productId: "elite_supporter_yearly" },
+              metadata: { productId: "team_yearly" },
               items: {
                 data: [
                   {
@@ -1281,7 +1349,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
     const [sql, params] = mockQuery.mock.calls[2];
     expect(sql).toContain("billing_interval = $4");
     expect(params).toEqual([
-      "elite_supporter",
+      "team",
       "active",
       "cus_5",
       "year",
@@ -1312,7 +1380,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "active",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
             },
           },
         }),
@@ -1346,7 +1414,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "incomplete_expired",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
             },
           },
         }),
@@ -1392,7 +1460,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "incomplete",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
             },
           },
         }),
@@ -1434,7 +1502,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "past_due",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
             },
           },
         }),
@@ -1443,7 +1511,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
     expect(res.status).toBe(200);
     const [, updateParams] = mockQuery.mock.calls[2];
     expect(updateParams).toEqual([
-      "elite_supporter",
+      "team",
       "past_due",
       "cus_5",
       null,
@@ -1477,7 +1545,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
               id: "sub_5",
               customer: "cus_5",
               status: "incomplete_expired",
-              metadata: { productId: "elite_supporter_monthly" },
+              metadata: { productId: "team_monthly" },
             },
           },
         }),
@@ -1496,7 +1564,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
         {
           id: 42,
           email: "payer@example.com",
-          plan: "elite_supporter",
+          plan: "team",
           stripe_subscription_id: "sub_5",
           subscription_status: "active",
         },
@@ -1521,7 +1589,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated", () => {
                 id: "sub_5",
                 customer: "cus_5",
                 status: "active",
-                metadata: { productId: "elite_supporter_monthly" },
+                metadata: { productId: "team_monthly" },
               },
             },
           }),
@@ -1558,7 +1626,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
     id: "sub_late",
     customer: "cus_late",
     status: "active",
-    metadata: { productId: "elite_supporter_monthly" },
+    metadata: { productId: "team_monthly" },
   };
 
   it("keeps a cancelled account on free when an older active snapshot arrives after the cancellation", async () => {
@@ -1585,7 +1653,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
       }),
     );
     for (const [, params] of mockQuery.mock.calls) {
-      expect(params ?? []).not.toContain("elite_supporter");
+      expect(params ?? []).not.toContain("team");
     }
     const writes = mockQuery.mock.calls.filter(([sql]) =>
       String(sql).startsWith("UPDATE users"),
@@ -1626,7 +1694,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
 
     expect(res.status).toBe(200);
     for (const [, params] of mockQuery.mock.calls) {
-      expect(params ?? []).not.toContain("elite_supporter");
+      expect(params ?? []).not.toContain("team");
     }
   });
 
@@ -1651,7 +1719,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
   it("takes the plan from the live billed price over stale subscription metadata", async () => {
     liveSubscriptions.set("sub_late", {
       ...eliteSnapshot,
-      metadata: { productId: "core_supporter_monthly" },
+      metadata: { productId: "pro_monthly" },
       items: {
         data: [
           {
@@ -1660,7 +1728,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
               product: {
                 id: "prod_elite",
                 object: "product",
-                metadata: { vulnradar_id: "elite_supporter_monthly" },
+                metadata: { vulnradar_id: "team_monthly" },
               },
             },
           },
@@ -1674,13 +1742,13 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
     const res = await POST(
       updatedEvent("evt_up_price_first", {
         ...eliteSnapshot,
-        metadata: { productId: "core_supporter_monthly" },
+        metadata: { productId: "pro_monthly" },
       }),
     );
 
     expect(res.status).toBe(200);
     const [, params] = mockQuery.mock.calls[2];
-    expect(params[0]).toBe("elite_supporter");
+    expect(params[0]).toBe("team");
     // The product came back expanded on the live read: no second lookup.
     expect(mockProductRetrieve).not.toHaveBeenCalled();
   });
@@ -1699,7 +1767,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
               product: {
                 id: "prod_pro",
                 object: "product",
-                metadata: { vulnradar_id: "pro_supporter_yearly" },
+                metadata: { vulnradar_id: "pro_yearly" },
               },
               recurring: { interval: "year" },
             },
@@ -1723,12 +1791,7 @@ describe("POST /api/webhooks/stripe: customer.subscription.updated reads the liv
 
     expect(res.status).toBe(200);
     const [, params] = mockQuery.mock.calls[2];
-    expect(params.slice(0, 4)).toEqual([
-      "pro_supporter",
-      "active",
-      "cus_bare",
-      "year",
-    ]);
+    expect(params.slice(0, 4)).toEqual(["pro", "active", "cus_bare", "year"]);
   });
 });
 
@@ -1757,8 +1820,8 @@ describe("POST /api/webhooks/stripe: customer.subscription.deleted", () => {
     // free. The CASE is built from lib/billing/staff-plan.ts's own constants:
     // the previous inline version listed three of the seven staff roles and
     // left super_admin out entirely, so those accounts dropped to free.
-    expect(sql).toContain("WHEN role = 'super_admin' THEN 'elite_supporter'");
-    expect(sql).toContain("WHEN role = ANY($3::text[]) THEN 'pro_supporter'");
+    expect(sql).toContain("WHEN role = 'super_admin' THEN 'team'");
+    expect(sql).toContain("WHEN role = ANY($3::text[]) THEN 'pro'");
     expect(sql).toContain("ELSE 'free' END");
     expect(sql).toContain("stripe_subscription_id = NULL");
     expect(params[0]).toBe("cus_7");
@@ -1836,7 +1899,7 @@ describe("POST /api/webhooks/stripe: invoice events", () => {
       rows: [
         {
           user_id: 7,
-          plan: "pro_supporter",
+          plan: "pro",
           subscription_status: "active",
           billing_interval: "month",
           subscription_amount_cents: 900,
@@ -1913,7 +1976,7 @@ describe("POST /api/webhooks/stripe: invoice events", () => {
       occurredAt: expect.any(Date),
       kind: "payment_succeeded",
       userId: 7,
-      plan: "pro_supporter",
+      plan: "pro",
       // The subscription's MRR after the payment: the stamped amount, not
       // the invoice (which a coupon or proration can move either way).
       billingInterval: "month",
@@ -2264,7 +2327,7 @@ describe("POST /api/webhooks/stripe: invoice.payment_failed, two strikes", () =>
   }
 
   const recipient = {
-    rows: [{ email: "payer@example.com", plan: "pro_supporter" }],
+    rows: [{ email: "payer@example.com", plan: "pro" }],
   };
 
   // What Stripe reports for a renewal that is still failing.
@@ -2571,7 +2634,7 @@ describe("POST /api/webhooks/stripe: invoice.payment_failed, two strikes", () =>
             object: {
               id: "sub_dun",
               customer: "cus_dun",
-              metadata: { planId: "pro_supporter" },
+              metadata: { planId: "pro" },
               cancellation_details: {
                 reason: "cancellation_requested",
                 comment: "Renewal payment failed twice",
@@ -3574,7 +3637,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         customer: "cus_1",
         subscription: "sub_1",
         customer_email: null,
-        metadata: { userId: "42", planId: "pro_supporter" },
+        metadata: { userId: "42", planId: "pro" },
       });
 
       expect(res.status).toBe(200);
@@ -3617,7 +3680,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         customer: "cus_3",
         subscription: "sub_3",
         customer_email: "nobody@example.com",
-        metadata: { planId: "pro_supporter" },
+        metadata: { planId: "pro" },
       });
 
       expectReported("evt_co_email", "checkout.session.completed", {
@@ -3644,7 +3707,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         subscription: "sub_abandoned",
         customer_email: "a@b.com",
         payment_status: "unpaid",
-        metadata: { userId: "42", planId: "pro_supporter" },
+        metadata: { userId: "42", planId: "pro" },
       });
 
       expectQuiet();
@@ -3660,7 +3723,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         subscription: "sub_1",
         customer_email: null,
         payment_status: "unpaid",
-        metadata: { userId: "42", planId: "pro_supporter" },
+        metadata: { userId: "42", planId: "pro" },
       });
 
       expectQuiet();
@@ -3679,7 +3742,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         customer: "cus_1",
         subscription: "sub_1",
         customer_email: null,
-        metadata: { userId: "42", planId: "pro_supporter" },
+        metadata: { userId: "42", planId: "pro" },
       });
 
       expectQuiet();
@@ -3697,7 +3760,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         id: "sub_n",
         customer: "cus_n",
         status: "active",
-        metadata: { planId: "pro_supporter" },
+        metadata: { planId: "pro" },
       });
 
       expect(res.status).toBe(200);
@@ -3719,7 +3782,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         id: "sub_k",
         customer: "cus_k",
         status: "active",
-        metadata: { userId: "42", planId: "pro_supporter" },
+        metadata: { userId: "42", planId: "pro" },
       });
 
       const [, params] = mockQuery.mock.calls[mockQuery.mock.calls.length - 1];
@@ -3745,7 +3808,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
           id: "sub_late",
           customer: "cus_late",
           status: "active",
-          metadata: { userId: "42", planId: "elite_supporter" },
+          metadata: { userId: "42", planId: "team" },
         },
       );
 
@@ -3763,7 +3826,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
         id: "sub_i",
         customer: "cus_i",
         status: "incomplete",
-        metadata: { planId: "pro_supporter" },
+        metadata: { planId: "pro" },
       });
 
       expectQuiet();
@@ -3775,7 +3838,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
       id: "sub_u",
       customer: "cus_u",
       status: "active",
-      metadata: { productId: "elite_supporter_monthly" },
+      metadata: { productId: "team_monthly" },
       ...over,
     });
 
@@ -3804,7 +3867,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
           {
             id: 42,
             email: "a@b.com",
-            plan: "elite_supporter",
+            plan: "team",
             stripe_subscription_id: "sub_other",
             subscription_status: "active",
           },
@@ -3828,7 +3891,7 @@ describe("POST /api/webhooks/stripe: a paid event that matches no account", () =
           {
             id: 42,
             email: "a@b.com",
-            plan: "elite_supporter",
+            plan: "team",
             stripe_subscription_id: "sub_u",
             subscription_status: "active",
           },
@@ -3952,7 +4015,7 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
     id: "sub_led",
     customer: "cus_led",
     status: "active",
-    metadata: { planId: "elite_supporter" },
+    metadata: { planId: "team" },
     items: {
       data: [
         {
@@ -3974,7 +4037,7 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
         {
           id: 42,
           email: "payer@example.com",
-          plan: "elite_supporter",
+          plan: "team",
           stripe_subscription_id: "sub_led",
           subscription_status: "active",
           billing_interval: "month",
@@ -4004,8 +4067,8 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
       stripeEventId: "evt_led_renewal",
       userId: 42,
       subscriptionId: "sub_led",
-      after: { plan: "elite_supporter", mrrCents: 2000 },
-      fallbackBefore: { plan: "elite_supporter", mrrCents: 2000 },
+      after: { plan: "team", mrrCents: 2000 },
+      fallbackBefore: { plan: "team", mrrCents: 2000 },
     });
     expect(
       subscriptionMovementKind(movement.fallbackBefore, movement.after, false),
@@ -4019,7 +4082,7 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
         {
           id: 42,
           email: "payer@example.com",
-          plan: "pro_supporter",
+          plan: "pro",
           stripe_subscription_id: "sub_other",
           subscription_status: "active",
         },
@@ -4081,7 +4144,7 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
       },
       // Only used when the ledger has nothing for this subscription yet.
       fallbackBefore: {
-        plan: "elite_supporter",
+        plan: "team",
         billingInterval: "month",
         mrrCents: 2000,
         estimated: false,
@@ -4373,7 +4436,7 @@ describe("POST /api/webhooks/stripe: the billing ledger", () => {
       rows: [{ role: "user", has_gift: false }],
     });
     mockQuery.mockResolvedValueOnce({
-      rows: [{ email: "payer@example.com", plan: "elite_supporter" }],
+      rows: [{ email: "payer@example.com", plan: "team" }],
     });
 
     const res = await send(
@@ -4442,7 +4505,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
       id: "sub_a1",
       customer: "cus_a1",
       status: "active",
-      metadata: { userId: "42", planId: "elite_supporter" },
+      metadata: { userId: "42", planId: "team" },
     });
 
     expect(res.status).toBe(200);
@@ -4452,7 +4515,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
       targetUserId: 42,
       targetRef: "evt_aud_created",
       metadata: {
-        plan: "elite_supporter",
+        plan: "team",
         interval: undefined,
         stripeEventId: "evt_aud_created",
       },
@@ -4467,7 +4530,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
       id: "sub_a2",
       customer: "cus_a2",
       status: "incomplete",
-      metadata: { userId: "42", planId: "elite_supporter" },
+      metadata: { userId: "42", planId: "team" },
     });
 
     expect(mockEmitAuditEvent).not.toHaveBeenCalled();
@@ -4505,36 +4568,31 @@ describe("POST /api/webhooks/stripe: audit events", () => {
   }
 
   it("records the activation of a checkout as the subscription starting", async () => {
-    await updated("evt_aud_activate", "free", "elite_supporter");
+    await updated("evt_aud_activate", "free", "team");
 
     expect(onlyRow()).toMatchObject({
       event: "billing.subscription_started",
       targetUserId: 42,
-      metadata: { plan: "elite_supporter", stripeEventId: "evt_aud_activate" },
+      metadata: { plan: "team", stripeEventId: "evt_aud_activate" },
     });
   });
 
   it("records a move between paid plans as a plan change", async () => {
-    await updated("evt_aud_change", "elite_supporter", "pro_supporter");
+    await updated("evt_aud_change", "team", "pro");
 
     expect(onlyRow()).toMatchObject({
       event: "billing.plan_changed",
       targetUserId: 42,
       metadata: {
-        from: "elite_supporter",
-        to: "pro_supporter",
+        from: "team",
+        to: "pro",
         stripeEventId: "evt_aud_change",
       },
     });
   });
 
   it("records nothing for a renewal that only moved the period", async () => {
-    await updated(
-      "evt_aud_renewal",
-      "elite_supporter",
-      "elite_supporter",
-      false,
-    );
+    await updated("evt_aud_renewal", "team", "team", false);
 
     expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
@@ -4547,14 +4605,14 @@ describe("POST /api/webhooks/stripe: audit events", () => {
     await send("evt_aud_deleted", "customer.subscription.deleted", {
       id: "sub_a4",
       customer: "cus_a4",
-      metadata: { planId: "pro_supporter" },
+      metadata: { planId: "pro" },
     });
 
     expect(onlyRow()).toMatchObject({
       event: "billing.subscription_canceled",
       targetUserId: 77,
       metadata: {
-        previousPlan: "pro_supporter",
+        previousPlan: "pro",
         stripeEventId: "evt_aud_deleted",
       },
     });
@@ -4576,7 +4634,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
     withIdempotency("evt_aud_failed");
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
     mockQuery.mockResolvedValueOnce({
-      rows: [{ email: "payer@example.com", plan: "pro_supporter" }],
+      rows: [{ email: "payer@example.com", plan: "pro" }],
     });
 
     await send("evt_aud_failed", "invoice.payment_failed", {
@@ -4593,7 +4651,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
       targetUserId: 5,
       targetRef: "evt_aud_failed",
       metadata: {
-        plan: "pro_supporter",
+        plan: "pro",
         amountCents: 1000,
         currency: "usd",
         pastDue: true,
@@ -4688,7 +4746,7 @@ describe("POST /api/webhooks/stripe: audit events", () => {
       id: "sub_a1",
       customer: "cus_a1",
       status: "active",
-      metadata: { userId: "42", planId: "elite_supporter" },
+      metadata: { userId: "42", planId: "team" },
     });
 
     expect(await res.json()).toEqual({ received: true, replay: true });
@@ -4919,7 +4977,7 @@ describe("POST /api/webhooks/stripe: the trial lifecycle", () => {
     trial_end: 1_800_604_800,
     metadata: {
       userId: "7",
-      productId: "pro_supporter_monthly",
+      productId: "pro_monthly",
       trialClaimId: "41",
     },
   };

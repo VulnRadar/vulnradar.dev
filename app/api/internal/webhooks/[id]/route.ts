@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  planFeatureMessage,
+  userHasPlanFeature,
+} from "@/lib/billing/plan-limits";
 import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { parseRowId } from "@/lib/teams/parse-id";
 import { parseIdParam } from "@/lib/api/path-id";
@@ -254,6 +258,21 @@ export const PATCH = withErrorHandling(
           : detectWebhookType(url as string);
     } else if (hasType && isWebhookType(userType)) {
       resolvedType = userType;
+    }
+    if (
+      resolvedType &&
+      resolvedType !== "generic" &&
+      !(await userHasPlanFeature(webhook.user_id, "chat_alerts"))
+    ) {
+      return NextResponse.json(
+        {
+          error: planFeatureMessage(
+            "Slack, Discord and Microsoft Teams alerts",
+            "chat_alerts",
+          ),
+        },
+        { status: 403 },
+      );
     }
 
     let teamIdUpdate: number | null | undefined;

@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  planFeatureMessage,
+  userHasPlanFeature,
+} from "@/lib/billing/plan-limits";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import crypto from "crypto";
@@ -53,6 +57,22 @@ export async function POST(
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Invalid expiresInDays" },
       { status: 400 },
+    );
+  }
+  // A link that expires on a date the owner picks is a Pro feature from the
+  // 4.0 plan-changes date on; a link that never expires is on every plan.
+  if (
+    expiresAt &&
+    !(await userHasPlanFeature(session.userId, "share_expiry"))
+  ) {
+    return NextResponse.json(
+      {
+        error: planFeatureMessage(
+          "Choosing when a share link expires",
+          "share_expiry",
+        ),
+      },
+      { status: 403 },
     );
   }
 

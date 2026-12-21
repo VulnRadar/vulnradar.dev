@@ -233,9 +233,9 @@ describeIntegration("two-strike exemptions", () => {
     const gifted = await createUser();
     const expired = await createUser();
     const revoked = await createUser();
-    await gift(gifted.id, "pro_supporter", { expiresIn: "7 days" });
-    await gift(expired.id, "pro_supporter", { expiresIn: "-1 day" });
-    await gift(revoked.id, "pro_supporter", {
+    await gift(gifted.id, "pro", { expiresIn: "7 days" });
+    await gift(expired.id, "pro", { expiresIn: "-1 day" });
+    await gift(revoked.id, "pro", {
       expiresIn: "7 days",
       revoked: true,
     });
@@ -264,9 +264,9 @@ describeIntegration(
       subscriptionId: string | null;
       status: string | null;
     }): Promise<{ id: number; plan: () => Promise<string> }> {
-      const user = await createUser({ plan: "pro_supporter", role: "admin" });
+      const user = await createUser({ plan: "pro", role: "admin" });
       await pool.query(
-        `UPDATE users SET pre_staff_plan = 'core_supporter', stripe_subscription_id = $1,
+        `UPDATE users SET pre_staff_plan = 'pro', stripe_subscription_id = $1,
               subscription_status = $2
         WHERE id = $3`,
         [state.subscriptionId, state.status, user.id],
@@ -295,7 +295,7 @@ describeIntegration(
         status: "active",
       });
       await syncPlanForRoleChange(user.id, "admin", "user");
-      expect(await user.plan()).toBe("core_supporter");
+      expect(await user.plan()).toBe("pro");
     });
 
     it("leaves a live gift to plan resolution instead of writing the saved plan, which would outlast it", async () => {
@@ -306,13 +306,13 @@ describeIntegration(
       };
 
       const covered = await demote({ subscriptionId: null, status: null });
-      await gift(covered.id, "pro_supporter", { expiresIn: "7 days" });
+      await gift(covered.id, "pro", { expiresIn: "7 days" });
       await demoteToUser(covered.id);
       expect(await covered.plan()).toBe("free");
-      expect(await getUserPlan(covered.id)).toBe("pro_supporter");
+      expect(await getUserPlan(covered.id)).toBe("pro");
 
       const lapsed = await demote({ subscriptionId: null, status: null });
-      await gift(lapsed.id, "pro_supporter", { expiresIn: "-1 day" });
+      await gift(lapsed.id, "pro", { expiresIn: "-1 day" });
       await demoteToUser(lapsed.id);
       expect(await lapsed.plan()).toBe("free");
       expect(await getUserPlan(lapsed.id)).toBe("free");

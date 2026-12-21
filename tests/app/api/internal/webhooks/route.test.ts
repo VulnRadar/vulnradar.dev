@@ -42,6 +42,10 @@ vi.mock("@/lib/notifications/notifications", () => ({
 
 const mockGetSetting = vi.fn();
 const mockGetFeatureWebhooks = vi.fn();
+// Which side of BILLING_PLAN_CHANGES_EFFECTIVE_DATE the run is on. Past by
+// default: the plan numbers asserted below are the new plans' own, and the
+// chat-alert gate applies. Cases about "before the date" set it ahead.
+let planChangesDate = "2026-01-01";
 async function resolveFromRegistry(keys: string[]) {
   const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
   return Object.fromEntries(
@@ -55,6 +59,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: async (key: string) => {
     if (key === "BILLING_ENABLED") return mockGetSetting();
     if (key === "FEATURE_WEBHOOKS") return mockGetFeatureWebhooks();
+    if (key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE") return planChangesDate;
     const [resolved] = Object.values(await resolveFromRegistry([key]));
     return resolved;
   },
@@ -106,12 +111,13 @@ beforeEach(() => {
   mockValidateScanTarget.mockResolvedValue({ safe: true });
   mockSendNotificationEmail.mockReset();
   mockSendNotificationEmail.mockResolvedValue(undefined);
+  planChangesDate = "2026-01-01";
   mockGetSetting.mockReset();
   mockGetSetting.mockResolvedValue(true); // billing enabled
   mockGetFeatureWebhooks.mockReset();
   mockGetFeatureWebhooks.mockResolvedValue(true);
   mockGetUserPlan.mockReset();
-  mockGetUserPlan.mockResolvedValue("pro_supporter"); // webhooks: 5
+  mockGetUserPlan.mockResolvedValue("pro"); // webhooks: 5
   mockCheckRateLimit.mockReset();
   mockCheckRateLimit.mockResolvedValue({
     allowed: true,
@@ -981,7 +987,7 @@ describe("POST /api/v3/webhooks: plan-tier limit", () => {
     const [sql, params] = mockQuery.mock.calls[1];
     expect(sql).toContain("INSERT INTO webhooks");
     expect(sql).toContain("SELECT COUNT(*) FROM webhooks WHERE user_id = $1");
-    // Pro Supporter's cap, bound as the last parameter.
+    // Pro's cap, bound as the last parameter.
     expect(params[5]).toBe(5);
   });
 
@@ -1009,7 +1015,7 @@ describe("POST /api/v3/webhooks: plan-tier limit", () => {
     expect(mockQuery.mock.calls[1][1][5]).toBeNull();
   });
 
-  it("blocks creation once a Pro Supporter (limit 5) already has 5 webhooks", async () => {
+  it("blocks creation once a Pro account (limit 5) already has 5 webhooks", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 5 }] });
 
     const res = await POST(postRequest({ url: "https://example.com/hook-6" }));
@@ -1024,7 +1030,7 @@ describe("POST /api/v3/webhooks: plan-tier limit", () => {
   it("free plan (limit 1) can create its first webhook but not a second", async () => {
     // Free used to allow 0 webhooks; it now gets a real, if modest,
     // allowance (webhooks: 1) like every other limit free is eligible
-    // for -- mirrors the core_supporter (limit 1) test below exactly,
+    // for -- mirrors the pro (limit 1) test below exactly,
     // since they now share the same numeric cap.
     mockGetUserPlan.mockResolvedValue("free");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
@@ -1053,13 +1059,27 @@ describe("POST /api/v3/webhooks: plan-tier limit", () => {
     expect(json2.error).toContain("1 Webhooks");
   });
 
-  it("core_supporter (limit 1) can create its first webhook but not a second", async () => {
-    mockGetUserPlan.mockResolvedValue("core_supporter");
-    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+  it("business (limit 100) is refused at its 101st webhook", async () => {
+    mockGetUserPlan.mockResolvedValue("business");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 100 }] });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com/hook-101" }),
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(json.error).toContain("100 Webhooks");
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("team (limit 25) can create webhook 25 and is refused 26", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 24 }] });
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          id: 1,
+          id: 99,
           url: "https://example.com/hook",
           name: "Default",
           type: "generic",
@@ -1069,20 +1089,20 @@ describe("POST /api/v3/webhooks: plan-tier limit", () => {
         },
       ],
     });
-
-    const res = await POST(postRequest({ url: "https://example.com/hook" }));
-    expect(res.status).toBe(201);
+    expect(
+      (await POST(postRequest({ url: "https://example.com/hook" }))).status,
+    ).toBe(201);
 
     mockQuery.mockReset();
-    mockQuery.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 25 }] });
     const res2 = await POST(postRequest({ url: "https://example.com/hook-2" }));
-    const json2 = await res2.json();
     expect(res2.status).toBe(400);
-    expect(json2.error).toContain("1 Webhooks");
+    expect((await res2.json()).error).toContain("25 Webhooks");
   });
 
-  it("does not cap creation for an unlimited (elite) plan", async () => {
-    mockGetUserPlan.mockResolvedValue("elite_supporter");
+  it("before the plan-changes date a team account keeps its pre-4.0 unlimited webhooks", async () => {
+    planChangesDate = "2999-01-01";
+    mockGetUserPlan.mockResolvedValue("team");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 42 }] });
     mockQuery.mockResolvedValueOnce({
       rows: [
@@ -1266,5 +1286,86 @@ describe("webhook URLs at rest", () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(vi.mocked(safeFetch)).not.toHaveBeenCalled();
     expect(mockValidateScanTarget).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v3/webhooks: chat alerts are a Pro feature (chat_alerts)", () => {
+  const SLACK_URL = "https://hooks.slack.com/services/T000/B000/XXXX";
+  const row = (type: string, url: string) => ({
+    id: 1,
+    url,
+    name: "Default",
+    type,
+    active: true,
+    created_at: new Date().toISOString(),
+    secret: "x".repeat(64),
+  });
+
+  it("refuses a Slack URL on the free plan after the date, naming the plan that includes it", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+
+    const res = await POST(postRequest({ url: SLACK_URL }));
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.error).toBe(
+      "Slack, Discord and Microsoft Teams alerts is included from the Pro plan. Upgrade to use it.",
+    );
+    // Refused before the count or the INSERT.
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("refuses a pinned chat type the same way, even when the URL is generic", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+
+    const res = await POST(
+      postRequest({ url: "https://example.com/hook", type: "discord" }),
+    );
+
+    expect(res.status).toBe(403);
+  });
+
+  it("lets a generic webhook through on the free plan after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [row("generic", "https://example.com/hook")],
+    });
+
+    const res = await POST(postRequest({ url: "https://example.com/hook" }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("lets a Pro account add a Slack webhook after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("pro");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [row("slack", SLACK_URL)] });
+
+    const res = await POST(postRequest({ url: SLACK_URL }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("lets the free plan add a Slack webhook before the date: nothing is taken away early", async () => {
+    planChangesDate = "2999-01-01";
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [row("slack", SLACK_URL)] });
+
+    const res = await POST(postRequest({ url: SLACK_URL }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("lets a free account add a Slack webhook with billing off", async () => {
+    mockGetSetting.mockResolvedValue(false);
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [row("slack", SLACK_URL)] });
+
+    const res = await POST(postRequest({ url: SLACK_URL }));
+
+    expect(res.status).toBe(201);
   });
 });

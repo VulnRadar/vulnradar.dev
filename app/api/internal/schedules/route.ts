@@ -321,11 +321,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  // Sub-day cadences (hourly, 6hourly) are additionally gated by plan tier
-  // -- see FREQUENCIES' minPlan in schedule-timing.ts. Checked here (create
-  // time) and again by the worker at run time, since a plan can be
-  // downgraded after a schedule already exists.
-  if (!(await userMeetsScheduleFrequency(session.userId, freqDef.minPlan))) {
+  // How often a schedule may run is a plan limit too (weekly on Free up to
+  // hourly on Business). Checked here (create time) and again by the worker
+  // at run time, since a plan can be downgraded after a schedule exists.
+  if (!(await userMeetsScheduleFrequency(session.userId, freqDef.hours))) {
     return NextResponse.json(
       {
         error: `${freqDef.label} scans require a higher plan. Upgrade to unlock this frequency.`,
@@ -643,7 +642,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     frequencyChanged &&
     !(await userMeetsScheduleFrequency(
       schedule.user_id,
-      FREQUENCIES[newFrequency].minPlan,
+      FREQUENCIES[newFrequency].hours,
     ))
   ) {
     return bad(

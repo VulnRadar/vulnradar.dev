@@ -661,7 +661,7 @@ describe("GET /api/internal/admin/health: payments", () => {
       user_id: userId,
       email: `u${userId}@example.test`,
       name: null,
-      plan: "pro_supporter",
+      plan: "pro",
       stripe_customer_id: null,
       stripe_invoice_id: null,
       attempt_count: attempts,

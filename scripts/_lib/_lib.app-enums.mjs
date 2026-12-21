@@ -41,7 +41,7 @@ export const APP_ENUM_COLUMNS = [
     // NULL/'free' both mean "no paid plan" in practice (billing.ts falls
     // back to "free" when the column is falsy), so NULL is not corruption.
     nullable: true,
-    values: ["free", "core_supporter", "pro_supporter", "elite_supporter"],
+    values: ["free", "pro", "team", "business"],
     source: "lib/config/constants.ts BILLING_PLAN_LIMITS keys (+ 'free')",
   },
   {

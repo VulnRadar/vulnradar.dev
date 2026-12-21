@@ -25,6 +25,15 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (...args: unknown[]) => mockGetSetting(...args),
 }));
 
+// The plan resolver has its own tests (tests/lib/billing/plan-limits.test.ts);
+// here only the verified-domain allowance it hands the route matters. The
+// real planLimitMessage stays, so the 400's wording is the shipped one.
+const mockGetUserPlanLimits = vi.fn();
+vi.mock("@/lib/billing/plan-limits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/plan-limits")>()),
+  getUserPlanLimits: (...args: unknown[]) => mockGetUserPlanLimits(...args),
+}));
+
 const mockCheckRateLimit = vi.fn();
 // RATE_LIMITS is passed through from the real module, not stubbed: the point
 // of AUDIT-014#magic-08 was that the route names its limit so checkRateLimit
@@ -59,6 +68,8 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue(SESSION);
   mockGetSetting.mockReset();
   mockGetSetting.mockResolvedValue(true); // FEATURE_DOMAIN_VERIFICATION
+  mockGetUserPlanLimits.mockReset();
+  mockGetUserPlanLimits.mockResolvedValue({ verifiedDomains: 3 });
   mockCheckRateLimit.mockReset();
   mockCheckRateLimit.mockResolvedValue({
     allowed: true,
@@ -294,6 +305,33 @@ describe("POST /api/v3/domains", () => {
     expect(insertSql).toContain("INSERT INTO domains");
     expect(insertParams[0]).toBe(42);
     expect(insertParams[1]).toBe("example.com");
+    // The plan's allowance rides along as $4 for the guarded INSERT.
+    expect(insertParams[3]).toBe(3);
+    expect(insertSql).toContain(
+      "SELECT COUNT(*) FROM domains WHERE user_id = $1",
+    );
+  });
+
+  it("refuses with 400 and the plan's message when the guarded INSERT finds the allowance used up", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // existing-row check
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // INSERT ... WHERE count < cap: no row
+    const res = await POST(postRequest({ domain: "example.com" }));
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toBe(
+      "Your plan allows up to 3 Verified domains. Upgrade for more.",
+    );
+  });
+
+  it("sends a negative cap (billing off, or the pre-4.0 floor's -1) so the INSERT always runs", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(null);
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 9, domain: "example.com", status: "pending" }],
+    });
+    const res = await POST(postRequest({ domain: "example.com" }));
+    expect(res.status).toBe(201);
+    expect(mockQuery.mock.calls[1][1][3]).toBe(-1);
   });
 
   it("returns the existing row's instructions instead of creating a duplicate", async () => {

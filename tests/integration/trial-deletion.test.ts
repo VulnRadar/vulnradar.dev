@@ -43,7 +43,7 @@ describeIntegration("trial claims across account deletion", () => {
       userId: user.id,
       email: user.email,
       cardFingerprint: card,
-      plan: "core_supporter",
+      plan: "pro",
       billingInterval: "year",
     });
     expect(claim.ok).toBe(true);
@@ -60,7 +60,7 @@ describeIntegration("trial claims across account deletion", () => {
       user_id: null,
       email_hash: trialHash(normaliseEmail(user.email)),
       card_fp_hash: trialHash(card),
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "year",
       state: "claimed",
     });
@@ -73,7 +73,7 @@ describeIntegration("trial claims across account deletion", () => {
       userId: user.id,
       email: user.email,
       cardFingerprint: unique("card"),
-      plan: "pro_supporter",
+      plan: "pro",
       billingInterval: "month",
     });
     const grant = await grantExtraTrial({

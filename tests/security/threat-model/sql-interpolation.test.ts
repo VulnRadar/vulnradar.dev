@@ -212,6 +212,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 6,
     why: "boot schema probe: names from the schema steps quoted with sqlLiteral, and conditions this file builds from them",
   },
+  "lib/database/schema/plan-id-migration.mjs": {
+    sites: 1,
+    why: "table and column names from the fixed list of plan columns written in this file",
+  },
   "lib/domains/owner-control.ts": {
     sites: 1,
     why: "SET, precondition and purge are fixed strings picked by the action; the id filter is a placeholder",

@@ -31,7 +31,7 @@ async function seed() {
   );
   const gift = await pool.query<{ id: number }>(
     `INSERT INTO gifted_subscriptions (user_id, gifted_by, plan, expires_at)
-     VALUES ($1, $2, 'pro_supporter', NOW() + INTERVAL '30 days') RETURNING id`,
+     VALUES ($1, $2, 'pro', NOW() + INTERVAL '30 days') RETURNING id`,
     [member.id, admin.id],
   );
   return {

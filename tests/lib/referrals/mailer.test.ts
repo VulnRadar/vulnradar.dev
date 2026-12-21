@@ -319,7 +319,7 @@ describe("runReferralMailPass", () => {
     expect(sent.to).toBe("referee@example.com");
     expect(sent.input.percent).toBe(50);
     // 50% of the cheapest paid plan's month.
-    expect(sent.input.discountCents).toBe(250);
+    expect(sent.input.discountCents).toBe(450);
     expect(sent.input.until).toEqual(new Date("2027-03-01T10:00:00Z"));
   });
 

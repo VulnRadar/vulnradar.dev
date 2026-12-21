@@ -45,12 +45,12 @@ describe("scheduleStatus", () => {
         row({
           frequency: "hourly",
           last_outcome: "plan_gated",
-          last_outcome_reason: "Hourly needs Elite. Switch to Every 6 hours",
+          last_outcome_reason: "Hourly needs Business. Switch to Every 6 hours",
         }),
       ),
     ).toEqual({
       kind: "not-running",
-      text: "Not running: Hourly needs Elite. Switch to Every 6 hours",
+      text: "Not running: Hourly needs Business. Switch to Every 6 hours",
     });
   });
 

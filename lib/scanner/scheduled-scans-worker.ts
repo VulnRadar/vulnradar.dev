@@ -69,6 +69,7 @@ import { executeCrawlScan } from "./execute-crawl-scan";
 import { finalizeScanFailureQuietly } from "./scan-jobs";
 import {
   computeNextRunAt,
+  fastestAllowedFrequency,
   isScheduleFrequency,
   FREQUENCIES,
   type ScheduleFrequency,
@@ -76,10 +77,7 @@ import {
 import { parseScannerSelection } from "./scanner-selection";
 import { requestsActiveProbing } from "./active-probe-catalog";
 import { DAILY_LIMIT_MESSAGE } from "./failure-messages";
-import {
-  getUserPlanLimits,
-  userMeetsScheduleFrequency,
-} from "@/lib/billing/plan-limits";
+import { getUserPlanLimits } from "@/lib/billing/plan-limits";
 import { checkAccessRules } from "./access-rules";
 import { ACCESS_REFUSAL_TEXT } from "./access-refusal";
 import {
@@ -581,7 +579,7 @@ export async function processSchedule(
     }
 
     const normalizedUrl = normalizeUrl(schedule.url);
-    const frequency = scheduleFrequency(schedule);
+    let frequency = scheduleFrequency(schedule);
 
     // ssrf: re-validate at run time. A target that was safe when the
     // schedule was created can resolve to something blocked later (DNS
@@ -605,19 +603,37 @@ export async function processSchedule(
       );
     }
 
-    // billing: re-check the frequency's plan gate at run time too, not just
-    // at creation -- the user's plan could have been downgraded since. Not
-    // a permanent problem the way an unsafe target is, so this reschedules
-    // normally rather than deactivating; if the user re-upgrades, the next
-    // occurrence just runs.
-    const minPlan = FREQUENCIES[frequency].minPlan;
-    if (!(await userMeetsScheduleFrequency(schedule.user_id, minPlan))) {
-      return skipRun(
-        schedule,
-        owner,
-        "plan_gated",
-        `${FREQUENCIES[frequency].label} scans are not included in your current plan.`,
-      );
+    // billing: re-check the plan at run time too, not just at creation --
+    // the plan could have been downgraded since. A schedule past the plan's
+    // monitored-site count is skipped (and its owner told once); one that runs
+    // more often than the plan allows is slowed to the fastest pace it does
+    // allow. Before the 4.0 plan-changes date the limits carry the pre-4.0
+    // floor, so nothing an account had is cut early.
+    const limits = await getUserPlanLimits(schedule.user_id);
+    if (limits) {
+      if (limits.scheduledScans !== -1) {
+        const { rows } = await pool.query<{ ahead: number }>(
+          `SELECT COUNT(*)::int AS ahead FROM scheduled_scans
+            WHERE user_id = $1 AND active AND id < $2`,
+          [schedule.user_id, schedule.id],
+        );
+        if ((rows[0]?.ahead ?? 0) >= limits.scheduledScans) {
+          return skipRun(
+            schedule,
+            owner,
+            "plan_gated",
+            `Your plan monitors up to ${limits.scheduledScans} sites and this one is past that, so it is paused. Upgrade, or remove another monitored site, to run it again.`,
+          );
+        }
+      }
+      if (FREQUENCIES[frequency].hours < limits.scheduleMinIntervalHours) {
+        frequency = fastestAllowedFrequency(limits.scheduleMinIntervalHours);
+        schedule.frequency = frequency;
+        await pool.query(
+          `UPDATE scheduled_scans SET frequency = $2 WHERE id = $1`,
+          [schedule.id, frequency],
+        );
+      }
     }
 
     // security: honour the admin blocklist at run time, the same way the

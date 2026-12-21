@@ -304,7 +304,7 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
         discord_id: null,
       };
       giftedRow = {
-        plan: "pro_supporter",
+        plan: "pro",
         expires_at: "2027-01-01T00:00:00.000Z",
       };
 
@@ -312,12 +312,12 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
       const json = await res.json();
 
       expect(res.status).toBe(200);
-      expect(json.plan).toBe("pro_supporter");
+      expect(json.plan).toBe("pro");
       // The paid subscription under the gift is still there to switch or
       // cancel, so its status is reported as Stripe has it.
       expect(json.subscriptionStatus).toBe("active");
       expect(json.giftedSubscription).toEqual({
-        plan: "pro_supporter",
+        plan: "pro",
         expiresAt: "2027-01-01T00:00:00.000Z",
       });
     });
@@ -523,21 +523,22 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
       const billingOn = (extra: { key: string; value: string }[] = []) => [
         { key: "BILLING_ENABLED", value: "true" },
         { key: "BILLING_FREE_API_KEYS", value: "2" },
-        { key: "BILLING_CORE_SUPPORTER_API_KEYS", value: "7" },
-        { key: "BILLING_PRO_SUPPORTER_API_KEYS", value: "11" },
-        { key: "BILLING_ELITE_SUPPORTER_API_KEYS", value: "-1" },
+        { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+        { key: "BILLING_PRO_API_KEYS", value: "7" },
+        { key: "BILLING_TEAM_API_KEYS", value: "11" },
+        { key: "BILLING_BUSINESS_API_KEYS", value: "-1" },
         ...extra,
       ];
 
       it("is -1 (unlimited) when billing is off", async () => {
-        signIn({ plan: "core_supporter" });
+        signIn({ plan: "pro" });
         settingsRows = [{ key: "BILLING_ENABLED", value: "false" }];
         const json = await (await GET(meRequest())).json();
         expect(json.apiKeys).toBe(-1);
       });
 
       it("reads an admin's edited limit for the account's own plan", async () => {
-        signIn({ plan: "core_supporter" });
+        signIn({ plan: "pro" });
         settingsRows = billingOn();
         const json = await (await GET(meRequest())).json();
         expect(json.apiKeys).toBe(7);
@@ -545,24 +546,58 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
 
       it("follows a higher gifted plan", async () => {
         signIn({ plan: "free" });
-        giftedRow = { plan: "pro_supporter", expires_at: "2099-01-01" };
+        giftedRow = { plan: "team", expires_at: "2099-01-01" };
         settingsRows = billingOn();
         const json = await (await GET(meRequest())).json();
         expect(json.apiKeys).toBe(11);
       });
 
-      it("gives a staff account on the free plan the Pro Supporter floor", async () => {
+      it("gives a staff account on the free plan the Pro floor", async () => {
         signIn({ plan: "free", role: "admin" });
         settingsRows = billingOn();
         const json = await (await GET(meRequest())).json();
-        expect(json.apiKeys).toBe(11);
+        expect(json.apiKeys).toBe(7);
       });
 
-      it("passes an unlimited plan through as -1", async () => {
-        signIn({ plan: "elite_supporter" });
+      it("reports the schedule interval the plan allows", async () => {
+        signIn({ plan: "pro" });
         settingsRows = billingOn();
         const json = await (await GET(meRequest())).json();
-        expect(json.apiKeys).toBe(-1);
+        expect(json.scheduleMinIntervalHours).toBe(24);
+      });
+
+      it("reports 1 (hourly) as the schedule interval with billing off", async () => {
+        signIn({ plan: "pro" });
+        settingsRows = [{ key: "BILLING_ENABLED", value: "false" }];
+        const json = await (await GET(meRequest())).json();
+        expect(json.scheduleMinIntervalHours).toBe(1);
+      });
+
+      it("carries the plan-change notice before the effective date", async () => {
+        signIn({ plan: "free" });
+        settingsRows = [
+          { key: "BILLING_ENABLED", value: "true" },
+          { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
+        ];
+        const json = await (await GET(meRequest())).json();
+        expect(json.planChangeNotice).toEqual({
+          effectiveDate: "2999-01-01",
+          historyRetentionDays: 183,
+        });
+      });
+
+      it("carries no plan-change notice once the effective date has passed", async () => {
+        signIn({ plan: "free" });
+        settingsRows = billingOn();
+        const json = await (await GET(meRequest())).json();
+        expect(json.planChangeNotice).toBeNull();
+      });
+
+      it("ignores a stored -1: no plan is unlimited, so the shipped number applies", async () => {
+        signIn({ plan: "business" });
+        settingsRows = billingOn();
+        const json = await (await GET(meRequest())).json();
+        expect(json.apiKeys).toBe(100);
       });
     });
   });

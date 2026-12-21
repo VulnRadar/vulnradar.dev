@@ -126,7 +126,8 @@ function section(
       onAddSchedule={NOOP}
       onRequestConfirm={NOOP}
       scheduleTimestamp={() => null}
-      userPlan="elite_supporter"
+      userPlan="business"
+      minIntervalHours={1}
       onToggleSchedule={NOOP}
       togglingScheduleId={null}
       currentUserId={7}
@@ -165,12 +166,12 @@ describe("a row", () => {
           ...ROW,
           frequency: "hourly",
           last_outcome: "plan_gated",
-          last_outcome_reason: "Hourly needs Elite. Switch to Every 6 hours",
+          last_outcome_reason: "Hourly needs Business. Switch to Every 6 hours",
         },
       ]),
     );
     expect(html).toContain(
-      "Not running: Hourly needs Elite. Switch to Every 6 hours",
+      "Not running: Hourly needs Business. Switch to Every 6 hours",
     );
     expect(html).toContain('href="/history?q=https%3A%2F%2Fexample.com"');
   });
@@ -226,7 +227,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner
-        userPlan="elite_supporter"
+        userPlan="business"
+        minIntervalHours={1}
         onSave={async () => null}
         onClose={onClose}
       />,
@@ -248,7 +250,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner
-        userPlan="elite_supporter"
+        userPlan="business"
+        minIntervalHours={1}
         onSave={onSave}
         onClose={onClose}
       />
@@ -270,7 +273,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner
-        userPlan="elite_supporter"
+        userPlan="business"
+        minIntervalHours={1}
         onSave={onSave}
         onClose={onClosed}
       />
@@ -304,7 +308,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner
-        userPlan="elite_supporter"
+        userPlan="business"
+        minIntervalHours={1}
         onSave={onSave}
         onClose={onClose}
       />
@@ -322,7 +327,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner
-        userPlan="pro_supporter"
+        userPlan="team"
+        minIntervalHours={6}
         onSave={async () => null}
         onClose={onClose}
       />
@@ -340,7 +346,8 @@ describe("the edit dialog", () => {
       <ScheduleEditDialog
         schedule={ROW}
         isOwner={false}
-        userPlan="elite_supporter"
+        userPlan="business"
+        minIntervalHours={1}
         onSave={async () => null}
         onClose={onClose}
       />,

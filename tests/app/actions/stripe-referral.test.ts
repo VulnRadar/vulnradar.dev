@@ -61,7 +61,7 @@ const payingUser = {
 };
 const discount = {
   referralId: "41",
-  couponId: "vr_referral_core_supporter_250",
+  couponId: "vr_referral_pro_250",
   amountCents: 250,
 };
 
@@ -87,9 +87,7 @@ describe("createSubscription with a referral", () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(discount);
 
-    await expect(
-      createSubscription("core_supporter_monthly", BILLING),
-    ).resolves.toEqual({
+    await expect(createSubscription("pro_monthly", BILLING)).resolves.toEqual({
       kind: "new",
       clientSecret: "secret_abc",
       subscriptionId: "sub_new",
@@ -100,9 +98,7 @@ describe("createSubscription with a referral", () => {
       expect.objectContaining({ customerId: "cus_1" }),
     );
     const params = subscriptionsCreate.mock.calls[0][0];
-    expect(params.discounts).toEqual([
-      { coupon: "vr_referral_core_supporter_250" },
-    ]);
+    expect(params.discounts).toEqual([{ coupon: "vr_referral_pro_250" }]);
     expect(params.metadata).toMatchObject({ referral_id: "41", userId: "7" });
   });
 
@@ -110,7 +106,7 @@ describe("createSubscription with a referral", () => {
     mockGetSession.mockResolvedValue({ userId: 12 });
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(null);
-    await createSubscription("core_supporter_monthly", BILLING);
+    await createSubscription("pro_monthly", BILLING);
     expect(createSubscription.length).toBe(2);
     expect(referralDiscountFor.mock.calls[0][0]).toBe(12);
   });
@@ -118,7 +114,7 @@ describe("createSubscription with a referral", () => {
   it("creates the subscription without the discount when there is none", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(null);
-    const result = await createSubscription("core_supporter_monthly", BILLING);
+    const result = await createSubscription("pro_monthly", BILLING);
     expect(result).not.toHaveProperty("discountCents");
     const params = subscriptionsCreate.mock.calls[0][0];
     expect(params).not.toHaveProperty("discounts");
@@ -129,7 +125,7 @@ describe("createSubscription with a referral", () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockRejectedValue(new Error("stripe timeout"));
     await expect(
-      createSubscription("core_supporter_monthly", BILLING),
+      createSubscription("pro_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "new", subscriptionId: "sub_new" });
     expect(subscriptionsCreate.mock.calls[0][0]).not.toHaveProperty(
       "discounts",
@@ -151,7 +147,7 @@ describe("createSubscription with a referral", () => {
           {
             id: "si_1",
             price: {
-              metadata: { vulnradar_id: "core_supporter_monthly" },
+              metadata: { vulnradar_id: "pro_monthly" },
               recurring: { interval: "month", interval_count: 1 },
             },
           },
@@ -161,7 +157,7 @@ describe("createSubscription with a referral", () => {
     subscriptionsUpdate.mockResolvedValue({ id: "sub_existing" });
 
     await expect(
-      createSubscription("pro_supporter_monthly", BILLING),
+      createSubscription("pro_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "switched" });
     expect(referralDiscountFor).not.toHaveBeenCalled();
     expect(subscriptionsCreate).not.toHaveBeenCalled();
@@ -174,7 +170,7 @@ describe("createSubscription with a referral", () => {
     mockGetSession.mockResolvedValue({ userId: 7, role: "admin" });
     mockQuery.mockResolvedValue({ rows: [newUser] });
     await expect(
-      createSubscription("pro_supporter_monthly", BILLING),
+      createSubscription("pro_monthly", BILLING),
     ).resolves.toMatchObject({ kind: "db_updated" });
     expect(referralDiscountFor).not.toHaveBeenCalled();
   });
@@ -184,38 +180,32 @@ describe("previewReferralDiscount", () => {
   it("answers the amount for an account with no live subscription", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockResolvedValue(discount);
-    await expect(
-      previewReferralDiscount("core_supporter_yearly"),
-    ).resolves.toEqual({ discountCents: 250 });
+    await expect(previewReferralDiscount("pro_yearly")).resolves.toEqual({
+      discountCents: 250,
+    });
   });
 
   it("is null for an account already paying, which can only switch", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [payingUser] });
     referralDiscountFor.mockResolvedValue(discount);
-    await expect(
-      previewReferralDiscount("core_supporter_monthly"),
-    ).resolves.toBeNull();
+    await expect(previewReferralDiscount("pro_monthly")).resolves.toBeNull();
     expect(referralDiscountFor).not.toHaveBeenCalled();
   });
 
   it("is null signed out, for an unknown product, and on any failure", async () => {
     mockGetSession.mockResolvedValueOnce(null);
-    await expect(
-      previewReferralDiscount("core_supporter_monthly"),
-    ).resolves.toBeNull();
+    await expect(previewReferralDiscount("pro_monthly")).resolves.toBeNull();
     await expect(previewReferralDiscount("nope")).resolves.toBeNull();
     mockQuery.mockResolvedValueOnce({ rows: [newUser] });
     referralDiscountFor.mockRejectedValue(new Error("db down"));
-    await expect(
-      previewReferralDiscount("core_supporter_monthly"),
-    ).resolves.toBeNull();
+    await expect(previewReferralDiscount("pro_monthly")).resolves.toBeNull();
   });
 
   it("refuses an impersonation session before reading anything", async () => {
     mockGetSession.mockResolvedValue({ userId: 7, impersonatedBy: 1 });
-    await expect(
-      previewReferralDiscount("core_supporter_monthly"),
-    ).rejects.toThrow(/impersonation/);
+    await expect(previewReferralDiscount("pro_monthly")).rejects.toThrow(
+      /impersonation/,
+    );
     expect(mockQuery).not.toHaveBeenCalled();
   });
 });

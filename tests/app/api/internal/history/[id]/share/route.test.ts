@@ -21,6 +21,29 @@ vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
 }));
 
+// The gate (userHasPlanFeature) is the real one: only its inputs are stand-ins,
+// the settings resolver and the caller's plan.
+let settingOverrides: Record<string, unknown> = {};
+vi.mock("@/lib/config/runtime-config", async () => {
+  const resolve = async (key: string) => {
+    if (key in settingOverrides) return settingOverrides[key];
+    const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+    return SETTINGS_REGISTRY[key as keyof typeof SETTINGS_REGISTRY].default;
+  };
+  return {
+    getSetting: resolve,
+    getSettings: async (keys: string[]) =>
+      Object.fromEntries(
+        await Promise.all(keys.map(async (k) => [k, await resolve(k)])),
+      ),
+  };
+});
+
+const mockGetUserPlan = vi.fn();
+vi.mock("@/lib/rate-limiting/daily-limits", () => ({
+  getUserPlan: (...args: unknown[]) => mockGetUserPlan(...args),
+}));
+
 const { POST, DELETE } =
   await import("@/app/api/internal/history/[id]/share/route");
 
@@ -50,6 +73,10 @@ beforeEach(() => {
   mockQuery.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7 });
+  // After the plan-changes date, on a plan that includes custom share expiry.
+  settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01" };
+  mockGetUserPlan.mockReset();
+  mockGetUserPlan.mockResolvedValue("pro");
 });
 
 describe("POST /api/v3/history/[id]/share", () => {
@@ -166,6 +193,48 @@ describe("POST /api/v3/history/[id]/share", () => {
 
     const [, sqlParams] = mockQuery.mock.calls[1];
     expect(sqlParams).toEqual([json.token, json.expiresAt, false, 55]);
+  });
+
+  it("refuses a custom expiry on the free plan after the date, naming the plan that includes it", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+
+    const res = await POST(postRequest({ expiresInDays: 30 }), params());
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.error).toBe(
+      "Choosing when a share link expires is included from the Pro plan. Upgrade to use it.",
+    );
+    // Nothing was written: no token, no UPDATE.
+    expect(
+      mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE")),
+    ).toBe(false);
+  });
+
+  it("still shares without an expiry on the free plan after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await POST(postRequest({}), params());
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).expiresAt).toBeNull();
+  });
+
+  it("lets the free plan set an expiry before the date: nothing is taken away early", async () => {
+    settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2999-01-01" };
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await POST(postRequest({ expiresInDays: 30 }), params());
+
+    expect(res.status).toBe(200);
   });
 
   it("does not list a share for an account that still stores share_publicly_listed_by_default = true", async () => {

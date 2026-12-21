@@ -9,6 +9,7 @@ import {
   getPaidPlans,
   getPlanById,
   getPlanFromProductId,
+  normalizePlanId,
   type PlanId,
 } from "@/lib/billing/catalog";
 import {
@@ -162,8 +163,9 @@ function mrrState(
 
 /** The plan a subscription's checkout stamped on it, if any. */
 function checkoutPlan(subscription: Stripe.Subscription): string | null {
+  const planId = subscription.metadata?.planId;
   return (
-    subscription.metadata?.planId ||
+    (planId && normalizePlanId(planId)) ||
     getPlanFromProductId(subscription.metadata?.productId || "") ||
     null
   );
@@ -645,9 +647,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         const userId = session.metadata?.userId
           ? parseInt(session.metadata.userId, 10)
           : null;
-        let plan = session.metadata?.planId || "";
+        // normalizePlanId: a checkout started before 4.0 names a pre-4.0 plan.
+        let plan = normalizePlanId(session.metadata?.planId || "");
 
-        // Validate the plan is a valid supporter plan
+        // Validate the plan is a valid paid plan
         if (!plan || !PAID_PLAN_IDS.includes(plan as PlanId)) {
           // Fall back to what the subscription is billed for. This used to
           // guess from the price's nickname, which nothing in this app ever

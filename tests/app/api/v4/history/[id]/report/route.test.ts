@@ -35,6 +35,23 @@ vi.mock("@/lib/config/runtime-config", () => ({
     mockGetSetting(...(a as Parameters<typeof mockGetSetting>)),
 }));
 
+// The compliance-report gate (userHasPlanFeature) is the real one: its inputs
+// are the setting above and the caller's plan, stood in here.
+const mockGetUserPlan = vi.fn();
+vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/rate-limiting/daily-limits")
+  >()),
+  getUserPlan: (...a: unknown[]) => mockGetUserPlan(...a),
+}));
+
+/** Every switch on, and the 4.0 plan-changes date on the given side. */
+function settingsWithDate(date: string) {
+  mockGetSetting.mockImplementation(async (key: string) =>
+    key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE" ? date : true,
+  );
+}
+
 // The session branch is now metered too (the API-key branch always was), so
 // a signed-in user cannot loop a synchronous PDF build and pin the event
 // loop. Mocked at the module boundary for the same reason as the resolver
@@ -138,7 +155,9 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 7, role: "user" });
   mockResolveScanRow.mockResolvedValue(SCAN);
   mockTeamAccess.mockResolvedValue({ canRead: false });
-  mockGetSetting.mockResolvedValue(true);
+  // After the plan-changes date, on a plan that includes compliance reports.
+  settingsWithDate("2026-01-01");
+  mockGetUserPlan.mockResolvedValue("team");
   mockSessionRateLimit.mockResolvedValue({
     allowed: true,
     retryAfterSeconds: 0,
@@ -250,6 +269,36 @@ describe("GET /api/v3/history/[id]/report", () => {
     const res = await GET(req("sarif"), params);
     expect(res.status).toBe(200);
     mockGetSetting.mockResolvedValue(true);
+  });
+
+  it("403s the compliance report for a Pro account after the date, naming the plan that includes it", async () => {
+    mockGetUserPlan.mockResolvedValue("pro");
+
+    const res = await GET(req("compliance"), params);
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(json)).toContain(
+      "The compliance-mapped report is included from the Team plan. Upgrade to use it.",
+    );
+  });
+
+  it("keeps every other format on the free plan after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+
+    for (const format of ["sarif", "csv", "json", "md", "pdf"]) {
+      const res = await GET(req(format), params);
+      expect(res.status, format).toBe(200);
+    }
+  });
+
+  it("serves the compliance report to a free account before the date: nothing is taken away early", async () => {
+    settingsWithDate("2999-01-01");
+    mockGetUserPlan.mockResolvedValue("free");
+
+    const res = await GET(req("compliance"), params);
+
+    expect(res.status).toBe(200);
   });
 
   it("returns markdown and compliance", async () => {

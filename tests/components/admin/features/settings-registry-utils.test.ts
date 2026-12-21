@@ -236,8 +236,8 @@ describe("buildSettingBlocks", () => {
   it("leaves a limit that is missing a plan as separate fields", () => {
     const partial: SettingKey[] = [
       "BILLING_FREE_LIMIT",
-      "BILLING_CORE_SUPPORTER_LIMIT",
-      "BILLING_PRO_SUPPORTER_LIMIT",
+      "BILLING_PRO_LIMIT",
+      "BILLING_TEAM_LIMIT",
     ];
     expect(buildSettingBlocks(partial).map((b) => b.kind)).toEqual([
       "field",

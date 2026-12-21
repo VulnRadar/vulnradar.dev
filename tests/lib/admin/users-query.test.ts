@@ -72,7 +72,7 @@ describe("parseUserFilters, billing", () => {
   });
 
   it("numbers its parameters after the filters before it", () => {
-    const both = parse("plan=pro_supporter&billing=comped");
+    const both = parse("plan=pro&billing=comped");
     expect(both.where).toContain("u.plan = $1");
     expect(both.where).toContain("<> ALL($2::text[])");
     expect(both.where).toContain("<> ALL($3::text[])");
@@ -91,9 +91,9 @@ describe("parseUserFilters, billing", () => {
 
 describe("parseUserFilters, plan and role", () => {
   it("binds a plan the catalog knows and rejects the rest", () => {
-    const ok = parse("plan=pro_supporter");
+    const ok = parse("plan=pro");
     expect(ok.where).toBe("WHERE u.plan = $1");
-    expect(ok.params).toEqual(["pro_supporter"]);
+    expect(ok.params).toEqual(["pro"]);
     expect(parseUserFilters(new URLSearchParams("plan=platinum"))).toEqual({
       ok: false,
       error: "Unknown plan.",

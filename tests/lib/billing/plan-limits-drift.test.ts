@@ -6,7 +6,7 @@
  *   - `lib/billing/catalog.ts` PLANS[].limits, the shipped copy. It is what
  *     Stripe product descriptions read and what every advertising surface
  *     falls back to before the live values arrive.
- *   - the 48 `BILLING_*` entries in `lib/config/registry.ts`, which
+ *   - the 64 `BILLING_*` entries in `lib/config/registry.ts`, which
  *     `lib/billing/plan-limits.ts` resolves and every route enforces against.
  *
  * The pricing table used to render the first while the API charged the
@@ -52,57 +52,65 @@ const PLAN_LIMIT_SETTING: Record<
     aiTokensPerWindow: "BILLING_FREE_AI_TOKENS_PER_WINDOW",
     browserbaseMinutesPerMonth: "BILLING_FREE_BROWSERBASE_MINUTES_PER_MONTH",
     concurrentScans: "BILLING_FREE_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_FREE_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_FREE_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_FREE_RETENTION",
   },
-  core_supporter: {
-    dailyScans: "BILLING_CORE_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_CORE_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_CORE_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_CORE_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_CORE_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_CORE_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_CORE_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_CORE_SUPPORTER_CRAWL_PAGES",
-    githubReviewTokensPerWindow:
-      "BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW",
-    browserbaseMinutesPerMonth:
-      "BILLING_CORE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_CORE_SUPPORTER_CONCURRENT_SCANS",
+  pro: {
+    dailyScans: "BILLING_PRO_LIMIT",
+    apiKeys: "BILLING_PRO_API_KEYS",
+    apiRequestsPerDay: "BILLING_PRO_API_REQUESTS_PER_DAY",
+    teams: "BILLING_PRO_TEAMS",
+    teamMembers: "BILLING_PRO_TEAM_MEMBERS",
+    webhooks: "BILLING_PRO_WEBHOOKS",
+    scheduledScans: "BILLING_PRO_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_PRO_BULK_SCAN_URLS",
+    crawlPages: "BILLING_PRO_CRAWL_PAGES",
+    githubReviewTokensPerWindow: "BILLING_PRO_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_PRO_AI_TOKENS_PER_WINDOW",
+    browserbaseMinutesPerMonth: "BILLING_PRO_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_PRO_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_PRO_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_PRO_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_PRO_RETENTION",
   },
-  pro_supporter: {
-    dailyScans: "BILLING_PRO_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_PRO_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_PRO_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_PRO_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_PRO_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_PRO_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_PRO_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_PRO_SUPPORTER_CRAWL_PAGES",
-    githubReviewTokensPerWindow:
-      "BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW",
-    browserbaseMinutesPerMonth:
-      "BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_PRO_SUPPORTER_CONCURRENT_SCANS",
+  team: {
+    dailyScans: "BILLING_TEAM_LIMIT",
+    apiKeys: "BILLING_TEAM_API_KEYS",
+    apiRequestsPerDay: "BILLING_TEAM_API_REQUESTS_PER_DAY",
+    teams: "BILLING_TEAM_TEAMS",
+    teamMembers: "BILLING_TEAM_TEAM_MEMBERS",
+    webhooks: "BILLING_TEAM_WEBHOOKS",
+    scheduledScans: "BILLING_TEAM_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_TEAM_BULK_SCAN_URLS",
+    crawlPages: "BILLING_TEAM_CRAWL_PAGES",
+    githubReviewTokensPerWindow: "BILLING_TEAM_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_TEAM_AI_TOKENS_PER_WINDOW",
+    browserbaseMinutesPerMonth: "BILLING_TEAM_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_TEAM_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_TEAM_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_TEAM_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_TEAM_RETENTION",
   },
-  elite_supporter: {
-    dailyScans: "BILLING_ELITE_SUPPORTER_LIMIT",
-    apiKeys: "BILLING_ELITE_SUPPORTER_API_KEYS",
-    apiRequestsPerDay: "BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY",
-    teams: "BILLING_ELITE_SUPPORTER_TEAMS",
-    teamMembers: "BILLING_ELITE_SUPPORTER_TEAM_MEMBERS",
-    webhooks: "BILLING_ELITE_SUPPORTER_WEBHOOKS",
-    scheduledScans: "BILLING_ELITE_SUPPORTER_SCHEDULED_SCANS",
-    bulkScanUrls: "BILLING_ELITE_SUPPORTER_BULK_SCAN_URLS",
-    crawlPages: "BILLING_ELITE_SUPPORTER_CRAWL_PAGES",
+  business: {
+    dailyScans: "BILLING_BUSINESS_LIMIT",
+    apiKeys: "BILLING_BUSINESS_API_KEYS",
+    apiRequestsPerDay: "BILLING_BUSINESS_API_REQUESTS_PER_DAY",
+    teams: "BILLING_BUSINESS_TEAMS",
+    teamMembers: "BILLING_BUSINESS_TEAM_MEMBERS",
+    webhooks: "BILLING_BUSINESS_WEBHOOKS",
+    scheduledScans: "BILLING_BUSINESS_SCHEDULED_SCANS",
+    bulkScanUrls: "BILLING_BUSINESS_BULK_SCAN_URLS",
+    crawlPages: "BILLING_BUSINESS_CRAWL_PAGES",
     githubReviewTokensPerWindow:
-      "BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
-    aiTokensPerWindow: "BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW",
+      "BILLING_BUSINESS_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    aiTokensPerWindow: "BILLING_BUSINESS_AI_TOKENS_PER_WINDOW",
     browserbaseMinutesPerMonth:
-      "BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH",
-    concurrentScans: "BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS",
+      "BILLING_BUSINESS_BROWSERBASE_MINUTES_PER_MONTH",
+    concurrentScans: "BILLING_BUSINESS_CONCURRENT_SCANS",
+    scheduleMinIntervalHours: "BILLING_BUSINESS_SCHEDULE_MIN_INTERVAL_HOURS",
+    verifiedDomains: "BILLING_BUSINESS_VERIFIED_DOMAINS",
+    historyRetentionDays: "BILLING_BUSINESS_RETENTION",
   },
 };
 

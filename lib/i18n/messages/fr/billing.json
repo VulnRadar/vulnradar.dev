@@ -114,13 +114,12 @@
   "checkout": {
     "nothingToPay": "Il n’y a rien à payer",
     "billingOff": "La facturation est désactivée sur ce déploiement de {app}, donc tous les comptes ont déjà un accès complet.",
-    "staffFloor": "Les comptes de l’équipe ont déjà accès à {pro}, inutile donc de s’abonner à une offre inférieure. Vous pouvez toujours passer à {elite} depuis la page des tarifs si vous le souhaitez.",
+    "staffFloor": "Les comptes de l’équipe ont déjà accès à {pro}, inutile donc de s’abonner à une offre inférieure. Vous pouvez toujours passer à {team} depuis la page des tarifs si vous le souhaitez.",
     "unknownTitle": "Cette offre n’existe pas",
     "unknownBody": "Le lien que vous avez suivi ne correspond à aucune offre actuelle. Rien n’a été débité.",
     "headingYearly": "Passer à la facturation annuelle",
     "headingNew": "Démarrez votre abonnement",
-    "lead": "{product} permet {count, plural, one {# scan} other {# scans}} par jour, dès que le paiement est validé.",
-    "scansPerDay": "{count, plural, one {# scan/jour} other {# scans/jour}}",
+    "lead": "{product} démarre dès que le paiement est passé.",
     "yearlySubscription": "Abonnement annuel",
     "monthlySubscription": "Abonnement mensuel",
     "perYear": "{price}/an",
@@ -187,5 +186,12 @@
     },
     "intervalMonthly": "par mois",
     "intervalYearly": "par an"
+  },
+  "planChange": {
+    "title": "Les nouvelles offres s'appliquent à partir du {date}",
+    "bodyYears": "À partir du {date}, votre offre conserve {count, plural, one {# an} other {# ans}} d'historique d'analyses, et les analyses plus anciennes sont supprimées. D'ici là, rien ne change et rien n'est supprimé. Téléchargez d'abord une copie de vos données si vous voulez tout garder.",
+    "bodyMonths": "À partir du {date}, votre offre conserve {count, plural, one {# mois} other {# mois}} d'historique d'analyses, et les analyses plus anciennes sont supprimées. D'ici là, rien ne change et rien n'est supprimé. Téléchargez d'abord une copie de vos données si vous voulez tout garder.",
+    "export": "Exporter mes données",
+    "plans": "Voir les offres"
   }
 }

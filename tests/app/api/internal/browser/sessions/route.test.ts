@@ -407,7 +407,7 @@ describe("POST /api/v3/browser/sessions", () => {
     });
 
     it("requests a priority slot for a paid-plan caller", async () => {
-      mockGetUserPlan.mockResolvedValue("elite_supporter");
+      mockGetUserPlan.mockResolvedValue("team");
       mockCreateBrowserSession.mockResolvedValue({
         id: "sess_elite",
         status: "RUNNING",

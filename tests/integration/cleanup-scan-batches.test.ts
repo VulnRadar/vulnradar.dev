@@ -50,11 +50,15 @@ describeIntegration("scan retention in batches", () => {
   }
 
   beforeAll(async () => {
-    // Free is on a 30 day window. Core is left at its shipped -1 (keep
-    // forever), so its old scans must survive every batch the free plan runs.
-    await setSettings({ BILLING_FREE_RETENTION: 30 });
+    // Free is on a 30 day window, from the plan-changes date on. Pro keeps its
+    // shipped 730 days, so its 90-day-old scans must survive every batch the
+    // free plan runs.
+    await setSettings({
+      BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
+      BILLING_FREE_RETENTION: 30,
+    });
     freeUserId = (await createUser({ plan: "free" })).id;
-    coreUserId = (await createUser({ plan: "core_supporter" })).id;
+    coreUserId = (await createUser({ plan: "pro" })).id;
     await seedScans(freeUserId, FREE_BACKLOG, 90);
     await seedScans(freeUserId, 3, 1);
     await seedScans(coreUserId, CORE_OLD, 90);
@@ -79,7 +83,7 @@ describeIntegration("scan retention in batches", () => {
     expect(stats.oldScans).toBeGreaterThanOrEqual(FREE_BACKLOG);
   });
 
-  it("never touches a plan whose retention is unlimited, in any batch", async () => {
+  it("never touches a plan whose window is longer than the scans are old, in any batch", async () => {
     expect(await countFor(coreUserId, 30)).toBe(CORE_OLD);
   });
 });

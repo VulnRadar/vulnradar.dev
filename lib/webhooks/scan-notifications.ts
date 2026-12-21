@@ -46,6 +46,7 @@ import {
   checkForNewCriticalOrHighFindings,
   type RegressionCheckResult,
 } from "@/lib/scanner/regression-alert";
+import { userHasPlanFeature } from "@/lib/billing/plan-limits";
 import {
   getSafetyRating,
   type SafetyRating,
@@ -846,10 +847,17 @@ export async function notifyScanComplete(
   // webhook event. Running it twice would double the queries and could
   // disagree with itself if a scan landed in between.
   const regression = await runRegressionCheck(params);
+  // The scan.regressed webhook event is a Pro feature from the 4.0
+  // plan-changes date on. The regression email stays on every plan: email
+  // alerts are always free.
+  const regressedEvent = await userHasPlanFeature(
+    params.userId,
+    "regression_alerts",
+  ).catch(() => true);
 
   const results = await Promise.allSettled([
     sendScanEmails(params, regression),
-    deliverScanWebhooks(params, regression),
+    deliverScanWebhooks(params, regressedEvent ? regression : null),
   ]);
   for (const result of results) {
     if (result.status === "rejected") {

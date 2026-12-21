@@ -253,42 +253,42 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     // free and core own no team, pro one with three seats, elite three.
     const member = await user("member", {
       name: "Priya Nair",
-      plan: "elite_supporter",
+      plan: "team",
     });
     const colleague = await user("colleague", {
       name: "Dana Okafor",
-      plan: "elite_supporter",
+      plan: "team",
     });
     const kettleAdmin = await user("kettle-admin", {
       name: "Sam Rivera",
-      plan: "pro_supporter",
+      plan: "pro",
     });
     const kettleMember = await user("kettle-member", { name: "Lee Park" });
     const viewer = await user("viewer", { name: "Ana Costa" });
     await user("fresh", { onboarding: false });
     await user("free");
-    await user("teamless", { plan: "pro_supporter" });
-    await user("invitee", { plan: "pro_supporter" });
-    const solo = await user("solo", { plan: "pro_supporter" });
-    const seats = await user("seats-full", { plan: "pro_supporter" });
-    const watcher = await user("watcher", { plan: "pro_supporter" });
-    const watched = await user("watched", { plan: "pro_supporter" });
+    await user("teamless", { plan: "pro" });
+    await user("invitee", { plan: "pro" });
+    const solo = await user("solo", { plan: "pro" });
+    const seats = await user("seats-full", { plan: "pro" });
+    const watcher = await user("watcher", { plan: "pro" });
+    const watched = await user("watched", { plan: "pro" });
     const profile = await user("profile", {
       name: "Rae Kim",
-      plan: "pro_supporter",
+      plan: "pro",
     });
-    await user("profile-plain", { plan: "pro_supporter" });
+    await user("profile-plain", { plan: "pro" });
     const staff = await user("staff", {
       name: "Morgan Admin",
       role: "admin",
-      plan: "elite_supporter",
+      plan: "team",
     });
     await user("ref-never");
-    const refJoined = await user("ref-joined", { plan: "core_supporter" });
+    const refJoined = await user("ref-joined", { plan: "pro" });
     const refLeft = await user("ref-left");
     await user("ref-unverified", { unverified: true });
     const trialUsed = await user("trial-used");
-    const trialEnding = await user("trial-ending", { plan: "pro_supporter" });
+    const trialEnding = await user("trial-ending", { plan: "pro" });
 
     // A page of ordinary accounts, so the admin user list is long enough to
     // scroll (ui-refresh-admin task 1b).
@@ -758,7 +758,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
           extra.credit_expires_at ?? null,
           extra.reversed_at ?? null,
           extra.reject_reason ?? null,
-          extra.converted_at ? "core_supporter" : null,
+          extra.converted_at ? "pro" : null,
           extra.converted_at ? "month" : null,
           extra.converted_at ? 500 : null,
         ],
@@ -770,12 +770,12 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     // inside the reminder window (lib/billing/trial-offer.ts reads both here).
     await q(
       `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval, state, trial_end)
-       VALUES ($1, $2, $3, 'pro_supporter', 'month', 'ended', NOW() - INTERVAL '30 days')`,
+       VALUES ($1, $2, $3, 'pro', 'month', 'ended', NOW() - INTERVAL '30 days')`,
       [trialUsed, sha256(accounts["trial-used"].email), sha256("card-used")],
     );
     await q(
       `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval, state, trial_end)
-       VALUES ($1, $2, $3, 'pro_supporter', 'month', 'trialing', NOW() + INTERVAL '40 hours')`,
+       VALUES ($1, $2, $3, 'pro', 'month', 'trialing', NOW() + INTERVAL '40 hours')`,
       [
         trialEnding,
         sha256(accounts["trial-ending"].email),
