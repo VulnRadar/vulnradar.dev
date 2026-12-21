@@ -364,6 +364,21 @@ export function classifyTarget(
   const shownType = ct || "no Content-Type";
 
   const page = classifyPageResponse(status, headers, body);
+  // An API that wants a credential refuses the anonymous scanner, and says so
+  // in a scheme and a JSON error: that refusal is the API, not a gate in front.
+  const scheme = headers.get("www-authenticate");
+  if (
+    page.kind === "blocked" &&
+    (status === 401 || status === 403) &&
+    scheme &&
+    isJsonMediaType(ct) &&
+    parseJson(body) !== undefined
+  ) {
+    return verdict("rest-api", "observed", [
+      ev("Status", `HTTP ${status}, ${shownType}.`),
+      ev("Credential", `The API asks for a credential: ${scheme}.`),
+    ]);
+  }
   if (page.kind === "challenge" || page.kind === "blocked") {
     return verdict("unknown", "heuristic", [
       ev(

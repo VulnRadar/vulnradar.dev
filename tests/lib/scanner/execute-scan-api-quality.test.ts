@@ -104,12 +104,17 @@ function storedMeta(): Record<string, unknown> {
 }
 
 /** The main page answers `main`; every other path is the API's 404. */
-function respond(main: { body: string; type: string }) {
+function respond(main: {
+  body: string;
+  type: string;
+  status?: number;
+  headers?: Record<string, string>;
+}) {
   mockSafeFetch.mockImplementation(async (url: string) =>
     new URL(url).pathname === new URL(URL_).pathname
       ? new Response(main.body, {
-          status: 200,
-          headers: { "content-type": main.type },
+          status: main.status ?? 200,
+          headers: { "content-type": main.type, ...main.headers },
         })
       : new Response('{"title":"Not Found","status":404}', {
           status: 404,
@@ -211,6 +216,47 @@ describe("on an API", () => {
       errors.mock.calls.filter(([m]) => String(m).includes("API quality")),
     ).toHaveLength(1);
     errors.mockRestore();
+  });
+});
+
+describe("on an API that wants a credential", () => {
+  // The page gate keeps page checks off a 401, but it is the answer the
+  // authentication item grades, so the report is still built.
+  it("stores the report, and the 401 with its scheme passes authentication", async () => {
+    respond({
+      status: 401,
+      type: "application/problem+json",
+      headers: { "www-authenticate": 'Bearer realm="widgets"' },
+      body: '{"type":"about:blank","title":"Unauthorized","status":401}',
+    });
+    await run();
+    const meta = storedMeta();
+    expect(meta.pageBlocked).toBeDefined();
+    const report = meta.apiQuality as {
+      items: { id: string; status: string; evidence: string[] }[];
+    };
+    expect(report).toBeDefined();
+    const auth = report.items.find(
+      (i) => i.id === "api-quality-authentication",
+    );
+    expect(auth?.status).toBe("pass");
+    expect(auth?.evidence[0]).toContain("WWW-Authenticate: Bearer");
+    expect((meta.target as { type: string }).type).toBe("rest-api");
+  });
+
+  it("stores nothing for a bot challenge", async () => {
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("<html><title>Just a moment...</title></html>", {
+          status: 403,
+          headers: {
+            "content-type": "text/html",
+            "cf-mitigated": "challenge",
+          },
+        }),
+    );
+    await run();
+    expect(storedMeta()).not.toHaveProperty("apiQuality");
   });
 });
 

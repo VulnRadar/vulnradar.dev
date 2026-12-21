@@ -1,0 +1,5 @@
+{
+  "kind": "true-case",
+  "type": "rest-api",
+  "note": "An API that wants a credential refuses the anonymous scanner with a scheme and a JSON error: the refusal is the API itself."
+}

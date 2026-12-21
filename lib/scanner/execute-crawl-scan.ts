@@ -78,6 +78,7 @@ import { BOT_CHALLENGE_INCOMPLETE } from "./bot-challenge";
 import {
   classifyPageResponse,
   detectUnusablePage,
+  isCredentialRefusal,
 } from "./response-classifier";
 import { describeResponse, type ResponseInfo } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
@@ -110,7 +111,11 @@ import {
 import { scoreFindings, scoreMeta } from "./score-findings";
 import { getFalsePositiveIds } from "./remediation-store";
 import { ScanTargetError, classifyTargetFailure } from "./target-failure";
-import { finishApiQuality, startApiQuality } from "./api-quality";
+import {
+  finishApiQuality,
+  startApiQuality,
+  wantsApiQuality,
+} from "./api-quality";
 import type { ApiQualityEvidence } from "./api-quality/items";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 
@@ -360,6 +365,59 @@ async function scanSingleUrl(
   // scanner: redact sensitive headers.
   const redactedHeaders = redactSensitiveResponseHeaders(capturedHeaders);
 
+  // Capped at the SAME resolved setting the body was READ with, rather
+  // than at a second hardcoded literal. This used to re-cap at 1,000,000
+  // bytes: both settings ship a 1 MiB default and both describe themselves
+  // as "bytes read from the response body BEFORE body-based checks run",
+  // so the literal was a redundant second ceiling sitting 48 KB under the
+  // shipped default and ignoring the setting outright. Raising the setting
+  // to 5 MB read 5 MB off the wire and threw 4 MB away before any check
+  // saw it.
+  const bodyForChecks =
+    responseBody.length > maxBodySize
+      ? responseBody.slice(0, maxBodySize)
+      : responseBody;
+
+  // A crawl can mix HTML pages with JSON endpoints, so each page is split by
+  // its own response, not by the start page's type.
+  const typeOfPage = () => {
+    const classified = detectedTarget(
+      classifyTarget({
+        url,
+        response: { status: response.status, headers, body: bodyForChecks },
+      }),
+    );
+    // shortcut: a chosen type covers the start page only, the page the person
+    // described; other pages keep their own type until a crawl can say which
+    // of its pages share the start page's kind.
+    return chosenType
+      ? chosenTarget(chosenType, {
+          type: classified.target.type,
+          confidence: classified.target.confidence,
+        })
+      : classified;
+  };
+
+  // The crawl's report is about the API the person pointed it at: the start
+  // page only.
+  const startApiQualityFor = (target: ScanTarget) =>
+    isStartPage
+      ? startApiQuality({
+          target,
+          url,
+          main: {
+            url: response.url || url,
+            status: response.status,
+            headers,
+            body: bodyForChecks,
+          },
+          scanners,
+          tier: "deep",
+          signal: cancelSignal,
+          timeoutMs: asyncBranchTimeoutMs,
+        })
+      : undefined;
+
   // Something other than this page answered (lib/scanner/response-classifier
   // .ts). Every check below would grade it as the page, so none run and the
   // page is listed as not read, like one that could not be fetched.
@@ -373,6 +431,14 @@ async function scanSingleUrl(
     const challenged =
       classifyPageResponse(response.status, headers, responseBody).kind ===
       "challenge";
+    // A 401 or 403 on the start page is how an API that wants a credential
+    // answers: no page to grade, but the API quality pass reads it.
+    const refused =
+      isStartPage && isCredentialRefusal(response.status, headers, responseBody)
+        ? typeOfPage().target
+        : undefined;
+    const refusedApi = wantsApiQuality(refused) ? refused : undefined;
+    const apiQuality = refusedApi ? startApiQualityFor(refusedApi) : undefined;
     return {
       url,
       findings: [],
@@ -383,21 +449,10 @@ async function scanSingleUrl(
       unreachable: challenged
         ? BOT_CHALLENGE_REASON
         : `HTTP ${response.status}`,
+      ...(refusedApi ? { target: refusedApi } : {}),
+      ...(apiQuality ? { apiQuality } : {}),
     };
   }
-
-  // Capped at the SAME resolved setting the body was READ with, rather
-  // than at a second hardcoded literal. This used to re-cap at 1,000,000
-  // bytes: both settings ship a 1 MiB default and both describe themselves
-  // as "bytes read from the response body BEFORE body-based checks run",
-  // so the literal was a redundant second ceiling sitting 48 KB under the
-  // shipped default and ignoring the setting outright. Raising the setting
-  // to 5 MB read 5 MB off the wire and threw 4 MB away before any check
-  // saw it.
-  const bodyForChecks =
-    responseBody.length > maxBodySize
-      ? responseBody.slice(0, maxBodySize)
-      : responseBody;
 
   // Software inventory fingerprint (pure, no network), returned with the page.
   // The crawl merges its pages' fingerprints once and correlates the result to
@@ -449,23 +504,7 @@ async function scanSingleUrl(
   // Worst first. SEVERITY_PRIORITY counts UP with severity, so this comparator
   // subtracts b from a, unlike the local table it replaced (which counted
   // critical down from 0). ref: AUDIT-013#dup-02
-  // A crawl can mix HTML pages with JSON endpoints, so each page is split by
-  // its own response, not by the start page's type.
-  const classified = detectedTarget(
-    classifyTarget({
-      url,
-      response: { status: response.status, headers, body: bodyForChecks },
-    }),
-  );
-  // shortcut: a chosen type covers the start page only, the page the person
-  // described; other pages keep their own type until a crawl can say which
-  // of its pages share the start page's kind.
-  const { target, profile } = chosenType
-    ? chosenTarget(chosenType, {
-        type: classified.target.type,
-        confidence: classified.target.confidence,
-      })
-    : classified;
+  const { target, profile } = typeOfPage();
   const { findings, notApplicable } = splitNotApplicable(
     dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
       (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
@@ -475,24 +514,7 @@ async function scanSingleUrl(
 
   const summary = summarizeFindings(findings);
 
-  // The crawl's report is about the API the person pointed it at: the start
-  // page only.
-  const apiQuality = isStartPage
-    ? startApiQuality({
-        target,
-        url,
-        main: {
-          url: response.url || url,
-          status: response.status,
-          headers,
-          body: bodyForChecks,
-        },
-        scanners,
-        tier: "deep",
-        signal: cancelSignal,
-        timeoutMs: asyncBranchTimeoutMs,
-      })
-    : undefined;
+  const apiQuality = startApiQualityFor(target);
 
   return {
     url,
@@ -1041,8 +1063,11 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // The crawl is the start page's kind of target. What each page's own
     // type set aside is merged the same way as its findings, one entry per
     // problem, with the reason its check was given.
+    // A start page refused for want of a credential is not read, but its type
+    // is known, and it is the type the API quality report was built for.
     const pageTarget = (
-      readPages.find((pr) => pr.url === startPage) ?? readPages[0]
+      pageResults.find((pr) => pr.url === startPage && pr.target) ??
+      readPages[0]
     )?.target;
     // A start page that could not be read leaves another page's type here,
     // and the person's choice still names the crawl.
@@ -1182,7 +1207,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
 
     // The start page's API quality report, from the whole crawl's findings.
     // Nothing that scores the crawl reads it.
-    const startApi = readPages.find((pr) => pr.url === startPage)?.apiQuality;
+    const startApi = pageResults.find((pr) => pr.url === startPage)?.apiQuality;
     const apiQuality = startApi
       ? await finishApiQuality(startApi, [
           ...allFindings,

@@ -161,6 +161,34 @@ describe("a crawl of an API", () => {
   });
 });
 
+describe("a crawl of an API that wants a credential", () => {
+  it("stores the start page's report although the page gate left it unread", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) =>
+      url === START || url === OTHER
+        ? new Response('{"title":"Unauthorized","status":401}', {
+            status: 401,
+            headers: {
+              "content-type": "application/problem+json",
+              "www-authenticate": "Bearer",
+            },
+          })
+        : new Response('{"title":"Not Found","status":404}', {
+            status: 404,
+            headers: { "content-type": "application/problem+json" },
+          }),
+    );
+    await crawl();
+    const meta = completedMeta();
+    const report = meta.apiQuality as {
+      items: { id: string; status: string }[];
+    };
+    expect(
+      report.items.find((i) => i.id === "api-quality-authentication")?.status,
+    ).toBe("pass");
+    expect((meta.target as { type: string }).type).toBe("rest-api");
+  });
+});
+
 describe("a crawl of a website", () => {
   it("stores no report", async () => {
     const html = {

@@ -31,7 +31,7 @@ import {
 import { HAS_SCHEME, canonicalScanUrl } from "./scan-identity";
 import { parsedFormOf } from "./canonical-url";
 import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
-import { detectUnusablePage } from "./response-classifier";
+import { detectUnusablePage, isCredentialRefusal } from "./response-classifier";
 import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
@@ -892,10 +892,18 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // The API quality report (lib/scanner/api-quality): on an API target its
     // requests run beside the checks, inside the same branch ceiling, and the
     // report is built from the findings below. Fail-open; never rejects.
-    // A page the site refused or never served has nothing to report on, and
-    // asking it for more paths would only be refused again.
+    // A page the site never served, or a bot challenge, has nothing to report
+    // on. A 401 or 403 does: the page gate keeps page checks off it, but it is
+    // how an API that wants a credential answers, and the authentication item
+    // grades exactly that.
+    const apiQualityReads =
+      response !== null &&
+      !isRawIpTarget &&
+      pageUnreachable === null &&
+      (pageBlocked === null ||
+        isCredentialRefusal(response.status, headers, responseBody));
     const apiQualityPromise = startApiQuality({
-      target: response && !noPage ? detected?.target : null,
+      target: apiQualityReads ? detected?.target : null,
       url: normalizedUrl,
       main: response
         ? {
