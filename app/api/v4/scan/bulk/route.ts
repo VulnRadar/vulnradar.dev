@@ -458,7 +458,7 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     // which is the right granularity: a 100-URL batch really is 100 scans
     // aimed at whatever domains those URLs name. A verified owner of the
     // domain is exempt. ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(scanUrl);
+    const targetLimit = await checkTargetScanLimit(scanUrl, authedUserId!);
     if (!targetLimit.allowed) {
       // The server proof, not only the zone (see POST /scan), and so per host:
       // two names in one zone can point at two different servers.

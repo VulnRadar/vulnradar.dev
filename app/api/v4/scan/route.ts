@@ -374,7 +374,7 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       // counts here, inside the same wave as the other gates, so a request
       // that is refused further down still contributes: over-counting a
       // protection limiter fails safe, under-counting it does not.
-      checkTargetScanLimit(normalizedUrl),
+      checkTargetScanLimit(normalizedUrl, authedUserId),
     ]);
 
     if (!safetyCheck.safe) {

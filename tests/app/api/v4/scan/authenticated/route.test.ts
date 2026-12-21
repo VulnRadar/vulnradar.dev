@@ -363,7 +363,10 @@ describe("POST /api/v3/scan/authenticated - per-target limit", () => {
     expect(json.statusCode).toBe("TARGET_RATE_LIMIT");
     expect(json.code).toBe("TARGET_RATE_LIMIT");
     expect(json.error).toMatch(/example\.com is temporarily rate limited/);
-    expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(HEADER_AUTH_BODY.url);
+    expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(
+      HEADER_AUTH_BODY.url,
+      42,
+    );
     expect(mockInlineSlot).not.toHaveBeenCalled();
     expect(mockEstablishScanSession).not.toHaveBeenCalled();
   });

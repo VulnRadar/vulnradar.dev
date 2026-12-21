@@ -310,7 +310,7 @@ const CHANGELOG: Release[] = [
       {
         icon: ShieldCheck,
         label: "The Per-Site Scan Limit Counts the Server, Not Only the Name",
-        desc: "The hourly limit on scans of one site was counted per domain name, so many cheap domains pointed at one server each got their own allowance. Every address a target resolves to now has an allowance too, shared by every name that points at it.",
+        desc: "The hourly limit on scans of one site was counted per domain name, so many cheap domains pointed at one server each got their own allowance. Each account now also has an allowance per server address, shared by every name it points at that address, so one account cannot multiply its budget for a server with extra domains. It is per account because thousands of unrelated sites share one address at Cloudflare, Fastly or CloudFront, and a shared allowance would let a few people scanning different sites lock everyone else out. Demo scans count per visitor.",
         category: "security",
       },
       {

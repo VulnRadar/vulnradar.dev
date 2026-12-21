@@ -382,7 +382,10 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
   let targetProof: Promise<TargetProofResult> | undefined;
   const proveTarget = () =>
     (targetProof ??= proveUrlTarget(normalizedMainUrl, authedUserId));
-  const crawlTargetLimit = await checkTargetScanLimit(normalizedMainUrl);
+  const crawlTargetLimit = await checkTargetScanLimit(
+    normalizedMainUrl,
+    authedUserId,
+  );
   if (!crawlTargetLimit.allowed && !(await proveTarget()).ok) {
     return NextResponse.json(
       {

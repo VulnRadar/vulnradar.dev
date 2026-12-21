@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
   const [safetyCheck, accessCheck, targetLimit, ownsUrl] = await Promise.all([
     validateScanTarget(url),
     checkAccessRules(url),
-    checkTargetScanLimit(url),
+    checkTargetScanLimit(url, session.userId),
     wantsActiveProbing
       ? isUrlOwnedByUser(url, session.userId)
       : Promise.resolve(true),

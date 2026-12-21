@@ -343,6 +343,7 @@ describe("POST /api/v3/scan/crawl/discover: access rules and target volume", () 
     expect(json.statusCode).toBe("TARGET_RATE_LIMIT");
     expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(
       "https://example.com/",
+      42,
     );
     expect(mockSafeFetch).not.toHaveBeenCalled();
   });

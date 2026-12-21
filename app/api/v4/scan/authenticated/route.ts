@@ -458,7 +458,7 @@ async function createAuthenticatedScan(
   }
   const provenTarget = serverProof?.ok ? serverProof.target : undefined;
 
-  const targetLimit = await checkTargetScanLimit(url);
+  const targetLimit = await checkTargetScanLimit(url, authedUserId);
   if (!targetLimit.allowed && !(await proveTarget()).ok) {
     return burstLimitedResponse(
       targetLimit,

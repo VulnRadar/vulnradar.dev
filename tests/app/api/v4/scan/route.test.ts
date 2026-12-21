@@ -1153,6 +1153,7 @@ describe("per-target scan volume limit", () => {
 
     expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(
       "https://example.com/",
+      42,
     );
     expect(mockIsUrlOwnedByUser).not.toHaveBeenCalled();
   });

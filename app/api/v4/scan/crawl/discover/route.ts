@@ -134,7 +134,7 @@ async function handler(request: NextRequest) {
   // Counted as one, like the crawl itself, and a verified owner is exempt.
   // Uncounted, discovery was a way to send a crawl's worth of requests at a
   // third party without touching its bucket.
-  const targetLimit = await checkTargetScanLimit(startUrl.href);
+  const targetLimit = await checkTargetScanLimit(startUrl.href, userId);
   if (
     !targetLimit.allowed &&
     !(await proveUrlTarget(startUrl.href, userId)).ok

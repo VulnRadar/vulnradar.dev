@@ -700,7 +700,10 @@ export async function processSchedule(
     // exempt, as on every route. Over the limit is transient, so the run is
     // deferred to its next occurrence and the schedule stays active.
     // ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(normalizedUrl);
+    const targetLimit = await checkTargetScanLimit(
+      normalizedUrl,
+      schedule.user_id,
+    );
     if (!targetLimit.allowed && !(await proveTarget()).ok) {
       return skipRun(
         schedule,

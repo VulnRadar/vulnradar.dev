@@ -21,7 +21,12 @@
  * record for a server they do not own, so N cheap domains pointed at one
  * address were N separate budgets for it. Every address the name resolves to
  * is counted in a bucket of its own as well, and the scan is refused when any
- * of them is spent.
+ * of them is spent. That bucket belongs to the caller (the account, or the
+ * client address for the anonymous demo), not to everyone: thousands of
+ * unrelated sites share one CDN anycast address, and a global per-address
+ * budget let a few users scanning different sites behind it refuse every
+ * other account. The threat it answers is one caller pointing many names at
+ * one server, and that is what it counts.
  */
 
 import { lookup } from "node:dns/promises";
@@ -72,8 +77,14 @@ export interface TargetScanLimitResult {
  */
 export function checkTargetScanLimit(
   url: string,
+  userId: number,
 ): Promise<TargetScanLimitResult> {
-  return countTargetScan(url, "scantarget", TARGET_SCANS_PER_HOUR);
+  return countTargetScan(
+    url,
+    "scantarget",
+    `user:${userId}`,
+    TARGET_SCANS_PER_HOUR,
+  );
 }
 
 /**
@@ -89,15 +100,23 @@ export function checkTargetScanLimit(
  */
 const DEMO_TARGET_SCANS_PER_HOUR = 15;
 
+/** `clientKey` is the demo limiter's own key for the caller (rateLimitIpKey). */
 export function checkDemoTargetScanLimit(
   url: string,
+  clientKey: string,
 ): Promise<TargetScanLimitResult> {
-  return countTargetScan(url, "scantarget-demo", DEMO_TARGET_SCANS_PER_HOUR);
+  return countTargetScan(
+    url,
+    "scantarget-demo",
+    `ip:${clientKey}`,
+    DEMO_TARGET_SCANS_PER_HOUR,
+  );
 }
 
 async function countTargetScan(
   url: string,
   keyPrefix: string,
+  principal: string,
   maxAttempts: number,
 ): Promise<TargetScanLimitResult> {
   let hostname: string;
@@ -114,7 +133,9 @@ async function countTargetScan(
 
   const keys = [
     `${keyPrefix}:${rootDomain}`,
-    ...(await serverAddresses(hostname)).map((ip) => `${keyPrefix}-ip:${ip}`),
+    ...(await serverAddresses(hostname)).map(
+      (ip) => `${keyPrefix}-ip:${principal}:${ip}`,
+    ),
   ];
   const results = await Promise.all(
     keys.map((key) =>

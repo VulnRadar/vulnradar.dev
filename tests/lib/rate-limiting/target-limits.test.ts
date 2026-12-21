@@ -52,7 +52,10 @@ describe("checkTargetScanLimit", () => {
   it("keys the bucket on the registrable domain, not the caller and not the hostname", async () => {
     // Per-hostname keying would be defeated by pointing at subdomains, and the
     // victim is the domain, not the label in front of it.
-    const result = await checkTargetScanLimit("https://a.b.example.com/deep");
+    const result = await checkTargetScanLimit(
+      "https://a.b.example.com/deep",
+      7,
+    );
 
     expect(result.rootDomain).toBe("example.com");
     const [config] = mockCheckRateLimit.mock.calls[0];
@@ -61,8 +64,8 @@ describe("checkTargetScanLimit", () => {
   });
 
   it("gives two different subdomains of one site the same bucket", async () => {
-    await checkTargetScanLimit("https://www.example.com/");
-    await checkTargetScanLimit("https://staging.example.com/login");
+    await checkTargetScanLimit("https://www.example.com/", 7);
+    await checkTargetScanLimit("https://staging.example.com/login", 7);
 
     expect(keys()).toEqual([
       "scantarget:example.com",
@@ -70,34 +73,76 @@ describe("checkTargetScanLimit", () => {
     ]);
   });
 
-  it("gives every name that points at one server that server's bucket too", async () => {
+  it("gives every name one caller points at one server that caller's bucket for it too", async () => {
     // Anyone can publish an A record for a server they do not own, so N cheap
     // domains aimed at one address were N separate budgets for it.
     aRecords.set("one.example.com", ["93.184.216.34"]);
     aRecords.set("two.example.net", ["93.184.216.34"]);
 
-    await checkTargetScanLimit("https://one.example.com/");
-    await checkTargetScanLimit("https://two.example.net/");
+    await checkTargetScanLimit("https://one.example.com/", 7);
+    await checkTargetScanLimit("https://two.example.net/", 7);
 
     expect(keys()).toEqual([
       "scantarget:example.com",
-      "scantarget-ip:93.184.216.34",
+      "scantarget-ip:user:7:93.184.216.34",
       "scantarget:example.net",
-      "scantarget-ip:93.184.216.34",
+      "scantarget-ip:user:7:93.184.216.34",
     ]);
   });
 
-  it("refuses a fresh domain once the server it points at has used its budget", async () => {
+  describe("against a real counter", () => {
+    // Counts per key the way the shared limiter does, so these are about who
+    // shares a budget, not about which strings the keys happen to be.
+    beforeEach(() => {
+      const counts = new Map<string, number>();
+      mockCheckRateLimit.mockImplementation(
+        async ({ key, maxAttempts }: { key: string; maxAttempts: number }) => {
+          const n = (counts.get(key) ?? 0) + 1;
+          counts.set(key, n);
+          return {
+            allowed: n <= maxAttempts,
+            remaining: Math.max(0, maxAttempts - n),
+            retryAfterSeconds: n <= maxAttempts ? 0 : 600,
+          };
+        },
+      );
+      // Two unrelated sites behind one CDN address.
+      aRecords.set("shop.example.com", ["151.101.65.10"]);
+      aRecords.set("blog.example.net", ["151.101.65.10"]);
+    });
+
+    async function spendBudget(url: string, userId: number) {
+      for (let i = 0; i < 120; i++) await checkTargetScanLimit(url, userId);
+    }
+
+    it("shares the address budget across one account's domains on that address", async () => {
+      await spendBudget("https://shop.example.com/", 7);
+
+      const second = await checkTargetScanLimit("https://blog.example.net/", 7);
+
+      expect(second.allowed).toBe(false);
+    });
+
+    it("does not share it between two accounts scanning different domains on that address", async () => {
+      await spendBudget("https://shop.example.com/", 7);
+
+      const other = await checkTargetScanLimit("https://blog.example.net/", 8);
+
+      expect(other.allowed).toBe(true);
+    });
+  });
+
+  it("refuses a fresh domain once the caller has used its budget for the server", async () => {
     aRecords.set("fresh.example.org", ["93.184.216.34", "2001:db8::1"]);
     mockCheckRateLimit.mockImplementation(async ({ key }: { key: string }) =>
-      key === "scantarget-ip:93.184.216.34"
+      key === "scantarget-ip:user:7:93.184.216.34"
         ? { allowed: false, remaining: 0, retryAfterSeconds: 600 }
         : { allowed: true, remaining: 50, retryAfterSeconds: 0 },
     );
 
-    const result = await checkTargetScanLimit("https://fresh.example.org/");
+    const result = await checkTargetScanLimit("https://fresh.example.org/", 7);
 
-    expect(keys()).toContain("scantarget-ip:2001:db8::1");
+    expect(keys()).toContain("scantarget-ip:user:7:2001:db8::1");
     expect(result).toEqual({
       allowed: false,
       retryAfterSeconds: 600,
@@ -105,17 +150,17 @@ describe("checkTargetScanLimit", () => {
     });
   });
 
-  it("counts a raw address in its server bucket without a lookup", async () => {
-    await checkTargetScanLimit("http://93.184.216.34/");
+  it("counts a raw address in the caller's bucket for it without a lookup", async () => {
+    await checkTargetScanLimit("http://93.184.216.34/", 7);
 
-    expect(keys()).toContain("scantarget-ip:93.184.216.34");
+    expect(keys()).toContain("scantarget-ip:user:7:93.184.216.34");
   });
 
   it("uses an hourly window sized above the largest legitimate bulk batch", async () => {
     // The Elite tier sells a 100-URL batch and those URLs are commonly 100
     // paths on one domain, so a cap at or under 100 would reject a paid
     // feature.
-    await checkTargetScanLimit("https://example.com/");
+    await checkTargetScanLimit("https://example.com/", 7);
 
     const [config] = mockCheckRateLimit.mock.calls[0];
     expect(config.windowSeconds).toBe(3600);
@@ -129,14 +174,14 @@ describe("checkTargetScanLimit", () => {
       retryAfterSeconds: 1234,
     });
 
-    const result = await checkTargetScanLimit("https://example.com/");
+    const result = await checkTargetScanLimit("https://example.com/", 7);
 
     expect(result.allowed).toBe(false);
     expect(result.retryAfterSeconds).toBe(1234);
   });
 
   it("fails open on an unparseable URL, leaving that refusal to the SSRF guard", async () => {
-    const result = await checkTargetScanLimit("not a url");
+    const result = await checkTargetScanLimit("not a url", 7);
 
     expect(result.allowed).toBe(true);
     expect(mockCheckRateLimit).not.toHaveBeenCalled();
@@ -153,7 +198,10 @@ describe("targetScanLimitMessage", () => {
 
 describe("checkDemoTargetScanLimit", () => {
   it("counts anonymous demo scans in their own bucket on the registrable domain", async () => {
-    const result = await checkDemoTargetScanLimit("https://www.example.com/");
+    const result = await checkDemoTargetScanLimit(
+      "https://www.example.com/",
+      "203.0.113.9",
+    );
 
     expect(result.rootDomain).toBe("example.com");
     const [config] = mockCheckRateLimit.mock.calls[0];
@@ -162,9 +210,17 @@ describe("checkDemoTargetScanLimit", () => {
     expect(config.key).toBe("scantarget-demo:example.com");
   });
 
+  it("keys the demo's address budget on the visitor, as the demo limiter does", async () => {
+    aRecords.set("www.example.com", ["93.184.216.34"]);
+
+    await checkDemoTargetScanLimit("https://www.example.com/", "203.0.113.9");
+
+    expect(keys()).toContain("scantarget-demo-ip:ip:203.0.113.9:93.184.216.34");
+  });
+
   it("allows a handful of demo scans of one site an hour, far fewer than the shared bucket", async () => {
-    await checkDemoTargetScanLimit("https://example.com/");
-    await checkTargetScanLimit("https://example.com/");
+    await checkDemoTargetScanLimit("https://example.com/", "203.0.113.9");
+    await checkTargetScanLimit("https://example.com/", 7);
 
     const [demo, shared] = mockCheckRateLimit.mock.calls.map(([c]) => c);
     expect(demo.windowSeconds).toBe(3600);
@@ -180,7 +236,10 @@ describe("checkDemoTargetScanLimit", () => {
       retryAfterSeconds: 99,
     });
 
-    const result = await checkDemoTargetScanLimit("https://example.com/");
+    const result = await checkDemoTargetScanLimit(
+      "https://example.com/",
+      "203.0.113.9",
+    );
 
     expect(result).toEqual({
       allowed: false,
@@ -190,7 +249,7 @@ describe("checkDemoTargetScanLimit", () => {
   });
 
   it("fails open on an unparseable URL, like the shared bucket", async () => {
-    const result = await checkDemoTargetScanLimit("not a url");
+    const result = await checkDemoTargetScanLimit("not a url", "203.0.113.9");
 
     expect(result.allowed).toBe(true);
     expect(mockCheckRateLimit).not.toHaveBeenCalled();
