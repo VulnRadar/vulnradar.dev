@@ -53,7 +53,7 @@ const SEARCH_TOTAL_CHARS = 5_500;
 const MIN_TOP_TEXT_CHARS = 400;
 const RELEASE_PART_CHARS = 4_000;
 /** The highest part either reader accepts. It only bounds the input: the
- *  4.0.0 release runs to about 80 parts of release notes and the
+ *  4.0.0 release runs to about 30 parts of release notes and the
  *  Configuration page to over 20, and a lower cap made their ends
  *  unreachable. */
 const MAX_PART = 200;

@@ -17,8 +17,7 @@ const ROOT = path.resolve(__dirname, "../..");
 function entry() {
   for (const release of CHANGELOG) {
     for (const change of release.changes) {
-      if (change.label === "Stripe Webhooks Need the Dispute Closed Event")
-        return change;
+      if (change.desc.includes("charge.dispute.closed")) return change;
     }
   }
   return undefined;

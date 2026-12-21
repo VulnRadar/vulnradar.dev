@@ -341,7 +341,7 @@ describe("the knowledge tools as the model sees them", () => {
     const release = tools.getReleaseNotes("4.0.0");
     const page = tools.readKnowledge("docs/Configuration");
     if (!release.found || !page.found) throw new Error("not found");
-    expect(release.parts).toBeGreaterThan(60);
+    expect(release.parts).toBeGreaterThan(20);
     expect(page.parts).toBeGreaterThan(20);
     expect(
       (get_release_notes.inputSchema as import("zod").ZodType).safeParse({

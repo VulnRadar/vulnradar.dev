@@ -3518,7 +3518,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 > Uncomment ALLOW_INSECURE_HTTP=1 to reach the app over plain HTTP. Without it every request redirects to an https port nothing is listening on. Traffic and the session cookie are then unencrypted, so use it only on a trusted network, and take it out once a proxy terminates TLS. Compose publishes the port on 127.0.0.1 only, so reaching it from another machine also needs HOST_BIND=0.0.0.0.
 
 > **INFO: Configured Google sign-in before 4.0?**
-> Google sign-in was removed in 4.0. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read: the app starts with them set and logs one warning, and you can delete them. Accounts that only ever signed in with Google keep their scans and settings; when email is configured, each gets one email with a link to set a password, and Forgot password on the sign-in page sends the same link. Without SMTP nothing is sent, so see the upgrade notes before you upgrade. Once nothing else uses it, the OAuth client in Google Cloud can be deleted too.
+> Google sign-in was removed in 4.0. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read: the app starts with them set and logs one warning, and you can delete them. Accounts that only ever signed in with Google keep their scans and settings; when email is configured, each gets one email with a link to set a password, and Forgot password on the sign-in page sends the same link. Without SMTP nothing is sent, so see the breaking changes before you upgrade. Once nothing else uses it, the OAuth client in Google Cloud can be deleted too.
 
 > **INFO: Note**
 > Lock the file down (chmod 600 .env, outside any web root); the app reads plain environment variables only.
@@ -3644,7 +3644,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 - After any later edit to .env, apply it with docker compose up -d app: restart reuses the container's old environment; up -d recreates it with the new .env.
 - There is no DATABASE_URL to fill in here. docker-compose builds it for the bundled Postgres from POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB, and sets it on the app service, where it wins over anything in .env. The password goes into that URL as-is, which is why the example uses hex: an @, / or : in it breaks the connection string. Postgres only reads POSTGRES_PASSWORD the first time it initialises its volume, so changing it later does not change the database's password; set it before the first docker compose up.
 - GitHub and Discord sign-in only work once the provider has this instance's callback URL registered, character for character. The addresses to register, and how the app decides what its own address is behind a proxy, are in Configuration, OAuth redirect URIs .
-- Google sign-in was removed in 4.0. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read: the app starts with them set and logs one warning, and you can delete them. Accounts that only ever signed in with Google keep their scans and settings; when email is configured, each gets one email with a link to set a password, and Forgot password on the sign-in page sends the same link. Without SMTP nothing is sent, so see the upgrade notes before you upgrade. Once nothing else uses it, the OAuth client in Google Cloud can be deleted too.
+- Google sign-in was removed in 4.0. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read: the app starts with them set and logs one warning, and you can delete them. Accounts that only ever signed in with Google keep their scans and settings; when email is configured, each gets one email with a link to set a password, and Forgot password on the sign-in page sends the same link. Without SMTP nothing is sent, so see the breaking changes before you upgrade. Once nothing else uses it, the OAuth client in Google Cloud can be deleted too.
 - The default docker-compose.yml provisions Postgres and the app container, each with a healthcheck, and the app waits for Postgres to report healthy before it starts. The app reads .env via env_file, so every variable in that file reaches the container; the values compose derives itself, such as the in-network database URL, are set on the service and take precedence.
 - Because compose sets DATABASE_URL itself, putting your provider's URL in .env does nothing on its own: the app keeps talking to the bundled database. The repository ships docker-compose.managed-db.yml for this. It hands the app your DATABASE_URL, turns SSL on by default, and moves the bundled Postgres behind a profile so it does not start. Add to .env:
 - With DATABASE_SSL=true the app and the db scripts verify the certificate and ignore any TLS setting in the URL, such as sslmode. A URL that sets sslcert or sslkey is refused at startup. On a source install the database commands read .env.local and then .env, and a variable already set in the shell wins over both. Keep the POSTGRES_* lines from .env.example, since the base file still names them. This needs Docker Compose 2.24 or newer. Check what compose will actually run with docker compose config --services, which should list app and not postgres.
@@ -3655,7 +3655,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 - It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/health/ready for anything that restarts or reroutes.
 - The move to API v4 keeps every v3 URL answering for six calendar months after the release, so your own scripts and CI jobs have time to move. During that window each v3 answer carries Deprecation, Sunset and Link headers that name the date and the v4 address to use instead.
 - Nothing on your instance is switched off unless you ask for it. Set API_V3_SUNSET_ENFORCE=true in .env and run docker compose up -d app, and a v3 call to a public operation answers 410 in the short brownout windows before the Sunset date and for good after it. Leave it out and v3 keeps answering. Either way the permanent URLs, such as the health check above, never retire. The old v3 addresses they had before 4.0.0 do retire with v3: see addresses that moved for what to change first.
-- Moving to a new version is more than a pull: follow Upgrade .
+- Moving to a new version is more than a pull: follow Upgrade . From 3.9, start with Upgrading from 3.9 to 4.0 , which covers the in-place and the side-by-side path and every change you have to act on.
 - The first account created on a fresh instance is given the super_admin role automatically, so signing up is all it takes to get an admin account.
 - On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
 - What your server calls, read off the code that calls it: the fixed hosts below, plus the addresses you configure yourself. It is the server's traffic only. What a visitor's browser loads is a separate list, set by the Content-Security-Policy in middleware.ts and never relayed through your server. Everything is HTTPS on port 443 unless the row says otherwise.
@@ -3930,6 +3930,10 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - **Backups** (`#backups`)
 - **Restore a backup** (`#restore`)
 - **Upgrade** (`#upgrade`)
+- **Upgrading from 3.9 to 4.0** (`#upgrade-3-9`)
+- **Breaking changes in 4.0** (`#breaking-4-0`)
+- **What the first boot changes on its own** (`#first-boot`)
+- **With billing off** (`#billing-off`)
 - **Roll back** (`#rollback`)
 - **Schema migration** (`#migration`)
 - **Version check** (`#version`)
@@ -3970,6 +3974,9 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 > **WARNING: Upgrade note: staff SSO needs email_verified**
 > Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password. The details are in the staff SSO section of the administration docs .
 
+> **WARNING: Do not use the 3.9 in-app updater for this path**
+> The 3.9 updater ends by running npm run db:migrate as a child of the running server, and that child inherits the server's environment. The database scripts read .env.local and .env but never replace a variable the shell already set, so it migrates whatever DATABASE_URL the server started with: the old database, which is the one this path exists to leave alone. Do the steps above by hand.
+
 ### Tables
 **Table: Backups, upgrades and rollback table 1**
 
@@ -3981,6 +3988,36 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 | BACKUP_ENCRYPTION_KEY | API_KEY_ENCRYPTION_KEY | 64-hex-char AES-256 key. Unset falls back to the app base key, so backups are encrypted by default. |
 | BACKUP_OFFSITE_UPLOAD_URL | (none) | Presigned PUT URL (S3/R2/B2 or any receiver). It receives exactly one object after the local write: the encrypted file, with the IV and auth tag inside it. |
 
+**Table: Actions for a self-hosted upgrade from 3.9**
+
+| What changed | Was | Is now | You |
+|---|---|---|---|
+| Stripe webhook endpoint | /api/v3/webhooks/stripe | /api/webhooks/stripe | Change the URL on the endpoint in the Stripe dashboard. The signing secret is the same. The old address answers until API v3 retires. |
+| GitHub and Discord sign-in, and the GitHub repository connection |  |  | Register the new redirect address in the GitHub OAuth app and the Discord portal. The GitHub repository connection uses the same GitHub address as sign-in. |
+| Discord server-join connection | /api/v3/auth/discord/callback | /api/auth/discord/callback | Add it as a second redirect in the Discord portal. |
+| Staff single sign-on | /api/v3/auth/staff-oidc/callback | /api/auth/staff-oidc/callback | Add the new redirect URI at your identity provider. |
+| Google sign-in | A sign-in and link option, with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET | Gone. Those two variables are no longer read | Have Google-only accounts set a password before you upgrade, see the warning above. Delete the variables and the Google Cloud client when you like. |
+| Commands inside the Docker image | npm run db:migrate and the other npm scripts | node scripts/..., because the image has no npm, npx, corepack or yarn | Change anything of yours that runs npm in the container: cron jobs, aliases, runbooks. A source install keeps npm. |
+| Encryption keys | API_KEY_ENCRYPTION_KEY | The same key, protecting more of the database | Do not change it during the upgrade. |
+
+**Table: npm scripts and their node commands**
+
+| On a source install | In the image |
+|---|---|
+| npm run db:migrate | node scripts/migrate/migrate.mjs |
+| npm run db:migrate:dry-run | node scripts/migrate/migrate.mjs --dry-run |
+| npm run db:create | node scripts/create-fresh-db/create-fresh-db.mjs |
+| npm run db:create:dry-run | node scripts/create-fresh-db/create-fresh-db.mjs --dry-run |
+| npm run db:backup | node scripts/backup-db.mjs |
+| npm run db:restore | node scripts/restore-db.mjs |
+| npm run db:diagnose | node scripts/maintenance/db-diagnose.mjs |
+| npm run db:diagnose-2fa | node scripts/maintenance/db-diagnose-2fa.mjs |
+| npm run db:repair | node scripts/maintenance/db-repair.mjs |
+| npm run db:repair-2fa | node scripts/maintenance/db-repair-2fa.mjs |
+| npm run db:repair-sequences | node scripts/maintenance/db-repair-sequences.mjs |
+| npm run db:rotate-key | node scripts/maintenance/db-rotate-key.mjs |
+| npm run db:privatize-extension-scans | node scripts/maintenance/privatize-extension-scans.mjs |
+
 **Table: The status values of the version check**
 
 | status | Meaning |
@@ -3990,7 +4027,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 | ahead | Running a version newer than the latest release (development or a release candidate). |
 | unknown | GitHub is unreachable or rate-limited, or the repository does not exist. |
 
-**Table: Backups, upgrades and rollback table 3**
+**Table: Backups, upgrades and rollback table 5**
 
 | Command | What it does |
 |---|---|
@@ -4041,7 +4078,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - Restoring puts a backup into a database. It stops without --yes and prints what it would do, it decrypts the whole file and checks its authentication tag before a single byte reaches the database, and afterwards it prints row counts for the main tables so you have evidence the restore landed. The key that wrote the backup has to be in .env, as BACKUP_ENCRYPTION_KEY or, when that is unset, API_KEY_ENCRYPTION_KEY.
 - A restore into a database that still has tables refuses to start unless you pass --replace. Do not reach for --force instead: it only lets the attempt start on a database that already has tables and replaces nothing, so the dump then stops at its first CREATE. Afterwards, if inserts fail with duplicate-key errors, run node scripts/maintenance/db-repair-sequences.mjs , see Database diagnostics and repair .
 - A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
-- There is no deploy pipeline that does this for you, and no automatic rollback. Upgrading is five steps, in this order, and the first one is not optional. Always go to a release tag, never to main. The in-app Updater is disabled in the published image (VULNRADAR_UPDATER_DISABLED), so an image upgrades with the steps below.
+- There is no deploy pipeline that does this for you, and no automatic rollback. Upgrading is five steps, in this order, and the first one is not optional. Coming from 3.9? The step-by-step for 4.0, in place or side by side, is Upgrading from 3.9 to 4.0 . Always go to a release tag, never to main. The in-app Updater is disabled in the published image ( VULNRADAR_UPDATER_DISABLED), so an image upgrades with the steps below.
 - Take the backup in step 1 and keep it: it is your way back. Four changes in 4.0.0 are one-way. API keys are stored as a digest, so a 3.9.1 binary on the upgraded database accepts no API key. Webhook addresses and the secret admin settings are stored as ciphertext, so 3.9.1 delivers no webhook and loses staff single sign-on and the admin alert webhook. The stored Google sign-in data is deleted, so 3.9.1 on the upgraded database cannot sign an account in with Google. To go back, restore the backup taken just before the upgrade, as in Roll back .
 - Everyone is signed out once, because over HTTPS the session cookie is now __Host-vulnradar_session. An install without HTTPS keeps the old name and signs nobody out. Tell your users before you start, and expect to sign in again yourself.
 - Google sign-in is gone, and the way back into an account that only ever used it is a password, set from an email link. With no SMTP configured nothing is sent, and forgot-password cannot send either, so an instance whose super admin only signs in with Google would be locked out. Before you upgrade, have every such account, staff first, set a password under Profile, Security. Without SMTP a fresh sign-in is enough to do that. Or configure SMTP first, and each account gets one email with the link.
@@ -4062,6 +4099,21 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.
 - It stops there. It does not build and it does not restart: when the log says it is done, run npm run build and restart the process yourself. It also refuses to install a release older than the one running.
 - The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
+- There are two ways to do it, and the difference is what happens to the database you have now. In place boots 4.0 on the database DATABASE_URL already points at, so that database changes, and the backup you took first is the only way back. Side by side copies it into a new database with db:create and boots 4.0 on the copy, so the old database is never written to and going back is starting the old version again. In place is shorter. Side by side costs a second database and a few minutes of downtime, and is the one to pick when the instance matters more than the time.
+- Either way, read the breaking changes first: two of them (the Stripe endpoint and the sign-in redirect addresses) are settings in other people's dashboards that you change by hand.
+- This is the in-place path with the risk taken out: 4.0 never runs against the database you have now. The only 4.0 code that touches the old database is the copy, and the copy only reads it.
+- To see for yourself that the old database was left alone, snapshot the counters before the copy and compare after. Row counts must match, and the three write counters must not move:
+- Run it connected to the old database, once before and once after. Postgres publishes these counters a moment late, so wait several seconds after the copy ends. Reading does not change them, and the old schema's vulnradar_schema_meta row still says what it said.
+- The 3.9 updater ends by running npm run db:migrate as a child of the running server, and that child inherits the server's environment. The database scripts read .env.local and .env but never replace a variable the shell already set, so it migrates whatever DATABASE_URL the server started with: the old database, which is the one this path exists to leave alone. Do the steps above by hand.
+- What you have to do, checked against the 3.9.6 and 4.0 code. Anything not on this list needs nothing from you.
+- The same table is on the versioning page for every address that moved, including the ones that need nothing from you. The steps for each are above, including the order that avoids a failed sign-in.
+- The 3.9 image had npm, and the 3.9 docs ran the database commands through it. In 4.0 an npm command in the container fails with "npm: not found", because the image carries only Node. Every db:* script is a plain node scripts/... command:
+- Run them as docker compose exec app node ... against the running container, or docker compose run --rm app node ... for a throwaway one. The image also turns the in-app updater off.
+- Four secrets decide whether stored data still opens. None of them may change during the upgrade, and changing one afterwards is a rotation with its own steps, see Rotating the encryption key .
+- v3 keeps answering on your instance after its sunset date unless you set API_V3_SUNSET_ENFORCE in the environment. It is off by default, so nothing you have calling v3 stops on the day you upgrade, and nothing stops later unless you choose it. Every v3 reply carries Deprecation and Sunset headers. The v4 migration guide has the rest.
+- Nothing here needs you, but it is why a 4.0 database cannot be handed back to 3.9 without the backup. Each step is safe to repeat, and each one runs on the first boot of 4.0 against a 3.9 database, whether you got there in place or by copy.
+- Billing is controlled by CONFIG_BILLING_ENABLED in lib/config/config-values.ts. The file ships with it true, so a self-hosted instance has plan limits until you set it to false and rebuild (the install page shows the line). With it false:
+- With billing on, the plans are the new four, and nothing changes before that date: every account keeps the higher of its old and new limits, no feature moves behind a plan, and no history is deleted. The date, the limits and the retention windows are settings under Admin, Settings, Billing.
 - Roll back by restoring the backup you took just before the upgrade, then putting the previous release back. Reverting the image alone is only safe when the new version changed nothing in the database. If it did, the old code will not tolerate the new schema, so the database has to go back too, and an upgrade across 4.0.0 changed data that cannot be converted back: API keys, webhook addresses and the secret settings.
 - On a managed database, run docker compose stop app first, then restore into a new empty one and keep the old database until the app is back. If your provider gives you only the one, run DROP DATABASE vulnradar and CREATE DATABASE vulnradar OWNER vulnradar from psql, connected to any other database: Postgres refuses to drop the one you are in, or one the app still holds open. Then point DATABASE_URL at it and restore:
 - The migrator does ship reversible transitions (every version file exports both an upgrade and a downgrade plan, and node scripts/migrate/migrate.mjs lets you pick an older target), but a downgrade changes the schema and nothing else, and it drops tables and columns and makes you type yes-delete-data to confirm. It cannot turn a digest back into an API key or ciphertext back into a webhook address. Restoring the backup you took in step 1 is the safer route and is the one to reach for unless you know exactly what the downgrade removes.
@@ -4158,30 +4210,14 @@ docker compose logs -f app
 ```
 
 ```bash
-# Stop only the app, so Postgres stays up for the restore.
-docker compose stop app
-
-# --replace drops what is in the public schema and loads the backup in one
-# transaction, after --yes confirms it. A backup that does not apply leaves
-# the database as it was.
-docker compose run --rm app node scripts/restore-db.mjs \
-  --file=./backups/<the dump from step 1> --replace --yes
-
-# Then the code. <previous-tag> is what git describe printed in step 1. On a
-# local-config branch it names your commit, so your config edits come back
-# with it.
-git checkout <previous-tag>
-docker compose build app && docker compose up -d
-
-# Prebuilt image: put the previous tag back in docker-compose.yml instead.
-docker compose pull app && docker compose up -d
+docker compose exec postgres pg_dump -U vulnradar -Fc vulnradar > before-4.0.dump
+docker compose exec app node scripts/backup-db.mjs
 ```
 
-```bash
-docker compose run --rm app node scripts/restore-db.mjs \
-  --file=./backups/<the dump from step 1> --yes
-git checkout <previous-tag>
-docker compose build app && docker compose up -d
+```text
+[VulnRadar] Schema version: v3.0.0 (required: v3.0.0) ✓
+[VulnRadar] Staff plan floor: user 1 (super_admin) team -> business
+[VulnRadar] Carried 12 verdict(s) and 3 remediation status(es) over to the new finding ids.
 ```
 
 ## Configuration

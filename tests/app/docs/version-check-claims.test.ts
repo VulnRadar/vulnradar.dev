@@ -32,9 +32,9 @@ describe("what anonymous callers get from /api/version", () => {
   it("the changelog does not claim the release number is hidden", () => {
     const source = read("lib/changelog/data.ts");
     const entry = source.slice(
-      source.indexOf(`label: "Server Version No Longer Public"`),
+      source.indexOf("The version check shows the engine version"),
     );
-    expect(entry.slice(0, 900)).toMatch(/page footers and the health probe/);
+    expect(entry.slice(0, 900)).toMatch(/footers and the health probe/i);
   });
 });
 

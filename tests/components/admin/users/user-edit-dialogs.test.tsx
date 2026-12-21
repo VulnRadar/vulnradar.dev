@@ -112,9 +112,9 @@ describe("EditAccountDialog", () => {
   it("the changelog does not count an email change into the one email", async () => {
     const { CHANGELOG } = await import("@/lib/changelog/data");
     const entry = CHANGELOG.flatMap((release) => release.changes).find(
-      (change) => change.label === "Admin Account Edits Always Tell the User",
+      (change) => change.desc.includes("unticking the box on one save"),
     );
-    expect(entry?.desc).toContain("Name and plan changes now always send");
+    expect(entry?.desc).toContain("name and plan changes now always send");
     expect(entry?.desc).toContain(
       "an email change sends its own notice to both the old and the new address",
     );
