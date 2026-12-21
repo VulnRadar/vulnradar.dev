@@ -13,6 +13,11 @@ import {
 } from "@/lib/billing/catalog";
 import { cadenceLabel, historyLabel } from "./plan-words";
 import { cn } from "@/lib/ui/utils";
+import {
+  approxJobs,
+  TOKENS_PER_GITHUB_REVIEW,
+  TOKENS_PER_VERIFICATION,
+} from "@/lib/billing/ai-estimates";
 import { useFormatters } from "@/lib/i18n/hooks";
 import type { Formatters } from "@/lib/i18n/format";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
@@ -52,7 +57,12 @@ function quota(n: number, { t, fmt }: Words): CellValue {
  * same window through its own separate cap (see githubReviewQuota below).
  */
 function aiUsageQuota(n: number, { t }: Words): CellValue {
-  return { text: t("aiWindow", { count: n, hours: AI_USAGE_WINDOW_HOURS }) };
+  return {
+    text: t("aiVerifyWindow", {
+      count: approxJobs(n, TOKENS_PER_VERIFICATION),
+      hours: AI_USAGE_WINDOW_HOURS,
+    }),
+  };
 }
 
 /**
@@ -69,7 +79,12 @@ function githubReviewQuota(n: number, { t }: Words): CellValue {
       text: t("freeReview", { hours: GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS }),
     };
   }
-  return { text: t("aiWindow", { count: n, hours: AI_USAGE_WINDOW_HOURS }) };
+  return {
+    text: t("aiReviewWindow", {
+      count: approxJobs(n, TOKENS_PER_GITHUB_REVIEW),
+      hours: AI_USAGE_WINDOW_HOURS,
+    }),
+  };
 }
 
 function retention(days: number, { t }: Words): CellValue {

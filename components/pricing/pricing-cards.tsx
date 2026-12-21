@@ -56,6 +56,8 @@ interface PricingCardsProps {
   /** The trial on offer, from the server: null when trials are off or this
    *  member is not eligible. Never worked out here. */
   trial?: { days: number } | null;
+  /** BILLING_PLAN_CHANGES_EFFECTIVE_DATE, YYYY-MM-DD. */
+  changesEffectiveDate: string;
 }
 
 /**
@@ -89,13 +91,19 @@ export function PricingCards({
   selectedPlanId,
   onSelectPlan,
   trial = null,
+  changesEffectiveDate,
 }: PricingCardsProps) {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
+  // A bare YYYY-MM-DD is midnight UTC: print it in UTC or it reads a day early
+  // west of Greenwich.
+  const changesDate = useFormatters({ timeZone: "UTC" }).date(
+    changesEffectiveDate,
+  );
   const isYearly = billing === "yearly";
   const getPrice = (basePrice: number) => {
     if (basePrice === 0) return 0;
-    return billing === "yearly" ? Math.round(basePrice * 0.8 * 12) : basePrice;
+    return billing === "yearly" ? basePrice * 10 : basePrice;
   };
 
   const getStripeProductId = (planId: string) =>
@@ -205,7 +213,7 @@ export function PricingCards({
                   </h3>
                   {plan.popular && (
                     <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                      {t("mostPicked")}
+                      {t("recommended")}
                     </span>
                   )}
                 </div>
@@ -379,7 +387,7 @@ export function PricingCards({
         <div className="space-y-1.5">
           <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            {t("changesNote")}
+            {t("changesNote", { date: changesDate ?? changesEffectiveDate })}
           </p>
         </div>
         <a

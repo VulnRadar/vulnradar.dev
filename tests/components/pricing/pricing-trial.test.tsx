@@ -54,6 +54,7 @@ function rail(
       universal="x"
       selectedPlanId={DEFAULT_PHONE_PLAN_ID}
       onSelectPlan={() => {}}
+      changesEffectiveDate="2027-03-02"
       {...over}
     />,
     locale,
@@ -150,10 +151,10 @@ describe("the trial question in the pricing FAQ", () => {
   it("answers yes with the trial length while a trial is offered", () => {
     const out = html(<PricingFaq trialDays={7} />);
     expect(out).toContain("Yes: a 7-day free trial on any paid plan");
-    expect(out).not.toContain("the free tier is the trial");
+    expect(out).not.toContain("Trials are not available yet");
   });
 
   it("keeps the no answer when there is no offer", () => {
-    expect(html(<PricingFaq />)).toContain("the free tier is the trial");
+    expect(html(<PricingFaq />)).toContain("Trials are not available yet");
   });
 });

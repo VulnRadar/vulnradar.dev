@@ -69,6 +69,13 @@ describe("GET /api/v3/config/client", () => {
     expect(body.contactMessageMaxLength).toBe("CONTACT_MESSAGE_MAX_LENGTH");
   });
 
+  it("sends the date the plan changes take effect", async () => {
+    const body = await (await GET()).json();
+    expect(body.planChangesEffectiveDate).toBe(
+      "BILLING_PLAN_CHANGES_EFFECTIVE_DATE",
+    );
+  });
+
   it("says whether this server can send mail", async () => {
     // The Security tab hides email codes on a server without mail, and an
     // account with no password is offered a fresh sign-in instead of a code.

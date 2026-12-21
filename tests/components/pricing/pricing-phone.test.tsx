@@ -199,6 +199,7 @@ describe("the plan rail on a phone", () => {
           universal="Same engine on every plan."
           selectedPlanId={selectedPlanId}
           onSelectPlan={() => {}}
+          changesEffectiveDate="2027-03-02"
         />
       </Intl>,
     );
@@ -256,7 +257,7 @@ describe("the pricing keep-list", () => {
     // of them, and the discount badge is a number, not a sentence.
     const hero = read("components/pricing/pricing-hero.tsx");
     for (const key of ["monthly", "yearly"]) expect(hero).toContain(`"${key}"`);
-    expect(hero).toContain("-20%");
+    expect(hero).toContain("twoMonthsFree");
     expect(pricing.monthly).toBe("Monthly");
     expect(pricing.yearly).toBe("Yearly");
 

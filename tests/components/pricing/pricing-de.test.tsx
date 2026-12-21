@@ -75,9 +75,10 @@ describe("/pricing in German", () => {
         universal="x"
         selectedPlanId={DEFAULT_PHONE_PLAN_ID}
         onSelectPlan={() => {}}
+        changesEffectiveDate="2027-03-02"
       />,
     );
-    expect(out).toContain(de.mostPicked);
+    expect(out).toContain(de.recommended);
     expect(out).toContain(de.everyPlanTitle);
     expect(out).toContain(escaped(de.startFreeLater));
     expect(out).toContain(de.freeForever);
