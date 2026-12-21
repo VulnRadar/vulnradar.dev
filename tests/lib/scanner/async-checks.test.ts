@@ -3570,6 +3570,16 @@ describe("getPlannedAsyncBranches", () => {
       ).not.toContain("active-probes");
     });
 
+    it("plans no active-probes branch when only the API quality probes are named", () => {
+      expect(
+        getPlannedAsyncBranches(
+          "https://example.com",
+          ["active-probes:api-methods", "active-probes:graphql-depth"],
+          "page",
+        ),
+      ).not.toContain("active-probes");
+    });
+
     it("keeps the default scope identical to the union of the two halves", () => {
       const all = getPlannedAsyncBranches("https://example.com");
       const split = new Set([
