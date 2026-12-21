@@ -712,6 +712,15 @@ export const CONFIG_RATE_LIMIT_SCAN_WINDOW_MINUTES = 60;
 export const CONFIG_RATE_LIMIT_BULK_SCAN_REQUESTS = 10;
 export const CONFIG_RATE_LIMIT_BULK_SCAN_WINDOW_MINUTES = 60;
 
+// Scans of one server address per hour, across every account and demo
+// visitor (lib/rate-limiting/target-limits.ts). The tight per-address budget
+// there (120 an hour) is per account, because unrelated sites share CDN
+// anycast addresses; this is the total ceiling over all of them, so many
+// accounts each pointing a few names at one server still meet a limit. Sized
+// so a shared Cloudflare, Fastly or CloudFront address never reaches it at
+// today's volume.
+export const CONFIG_TARGET_ADDRESS_SCANS_PER_HOUR = 2000;
+
 // Per-user cap on BrowserBase session creation. BrowserBase is a paid
 // metered service, so without this a compromised session cookie can rack
 // up real cost.

@@ -12,6 +12,15 @@ vi.mock("@/lib/rate-limiting/rate-limit", () => ({
   checkRateLimit: (...args: unknown[]) => mockCheckRateLimit(...args),
 }));
 
+// The all-accounts ceiling per address, at its shipped default.
+vi.mock("@/lib/config/runtime-config", async () => {
+  const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+  return {
+    getSetting: async (key: keyof typeof SETTINGS_REGISTRY) =>
+      SETTINGS_REGISTRY[key].default,
+  };
+});
+
 // The names a test points at a server, and the addresses they resolve to.
 const aRecords = new Map<string, string[]>();
 vi.mock("node:dns/promises", () => ({
@@ -85,8 +94,10 @@ describe("checkTargetScanLimit", () => {
     expect(keys()).toEqual([
       "scantarget:example.com",
       "scantarget-ip:user:7:93.184.216.34",
+      "scantarget-address:93.184.216.34",
       "scantarget:example.net",
       "scantarget-ip:user:7:93.184.216.34",
+      "scantarget-address:93.184.216.34",
     ]);
   });
 
@@ -129,6 +140,50 @@ describe("checkTargetScanLimit", () => {
       const other = await checkTargetScanLimit("https://blog.example.net/", 8);
 
       expect(other.allowed).toBe(true);
+    });
+
+    /** A site of its own on the shared address, so its domain budget is fresh. */
+    function site(n: number): string {
+      aRecords.set(`www.site${n}.com`, ["151.101.65.10"]);
+      return `https://www.site${n}.com/`;
+    }
+
+    it("refuses everyone once many accounts together reach the address's total", async () => {
+      // 25 accounts, each within its own 120 for the address and each on a
+      // domain of its own, add up to the 2,000 an hour the server gets.
+      for (let account = 1; account <= 25; account++) {
+        for (let i = 0; i < 80; i++) {
+          const r = await checkTargetScanLimit(site(account), account);
+          expect(r.allowed).toBe(true);
+        }
+      }
+
+      const fresh = await checkTargetScanLimit(site(26), 26);
+
+      expect(fresh.allowed).toBe(false);
+      expect(keys()).toContain("scantarget-address:151.101.65.10");
+    });
+
+    it("does not reach the total at ordinary multi-account volume", async () => {
+      // 10 accounts scanning 100 different-site pages each behind one CDN
+      // address: 1,000 scans, half the ceiling.
+      for (let account = 1; account <= 10; account++) {
+        for (let i = 0; i < 100; i++) {
+          const r = await checkTargetScanLimit(site(account), account);
+          expect(r.allowed).toBe(true);
+        }
+      }
+    });
+
+    it("stops one account at its own 120 long before the total", async () => {
+      // Spread over two domains, so neither domain budget is the reason.
+      for (let i = 0; i < 60; i++) {
+        expect((await checkTargetScanLimit(site(1), 7)).allowed).toBe(true);
+        expect((await checkTargetScanLimit(site(2), 7)).allowed).toBe(true);
+      }
+
+      expect((await checkTargetScanLimit(site(3), 7)).allowed).toBe(false);
+      expect((await checkTargetScanLimit(site(3), 8)).allowed).toBe(true);
     });
   });
 

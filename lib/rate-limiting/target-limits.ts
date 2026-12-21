@@ -26,12 +26,16 @@
  * unrelated sites share one CDN anycast address, and a global per-address
  * budget let a few users scanning different sites behind it refuse every
  * other account. The threat it answers is one caller pointing many names at
- * one server, and that is what it counts.
+ * one server, and that is what it counts. Many callers each pointing a few
+ * names at one server are bounded by a third bucket, keyed on the address
+ * alone and shared by everyone, with a ceiling high enough
+ * (TARGET_ADDRESS_SCANS_PER_HOUR) that a shared CDN address never reaches it.
  */
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { checkRateLimit } from "./rate-limit";
+import { getSetting } from "@/lib/config/runtime-config";
 import { extractRootDomain } from "@/lib/scanner/root-domain";
 
 /**
@@ -131,19 +135,26 @@ async function countTargetScan(
     return { allowed: true, retryAfterSeconds: 0, rootDomain: "" };
   }
 
-  const keys = [
-    `${keyPrefix}:${rootDomain}`,
-    ...(await serverAddresses(hostname)).map(
-      (ip) => `${keyPrefix}-ip:${principal}:${ip}`,
-    ),
+  const addresses = await serverAddresses(hostname);
+  const addressCeiling =
+    addresses.length > 0
+      ? await getSetting("TARGET_ADDRESS_SCANS_PER_HOUR")
+      : 0;
+  const buckets = [
+    { key: `${keyPrefix}:${rootDomain}`, maxAttempts },
+    ...addresses.map((ip) => ({
+      key: `${keyPrefix}-ip:${principal}:${ip}`,
+      maxAttempts,
+    })),
+    // Shared by accounts and demo visitors alike: it is the server's total.
+    ...addresses.map((ip) => ({
+      key: `scantarget-address:${ip}`,
+      maxAttempts: addressCeiling,
+    })),
   ];
   const results = await Promise.all(
-    keys.map((key) =>
-      checkRateLimit({
-        key,
-        maxAttempts,
-        windowSeconds: TARGET_WINDOW_SECONDS,
-      }),
+    buckets.map((bucket) =>
+      checkRateLimit({ ...bucket, windowSeconds: TARGET_WINDOW_SECONDS }),
     ),
   );
 
