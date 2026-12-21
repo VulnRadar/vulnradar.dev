@@ -3,14 +3,20 @@
  * tests/fixtures/scanner-corpus/api-quality/, with no network. Each case is
  * the corpus format (response.json, probes.json and the answer files it
  * names) plus api-quality.json: the target type, the scan's `scanners`, the
- * check ids its findings carry, the recorded answers to the active requests by
- * method, and the grade and item statuses it must produce. It has no
- * expect.json, so the check corpus does not run it.
+ * check ids its findings carry (or "checks": run the real page checks and the
+ * scan's dedupe over the scanned answer, as a scan does), the recorded answers
+ * to the active requests by method, and the grade and item statuses it must
+ * produce. It has no expect.json, so the check corpus does not run it.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildApiQuality, collectApiEvidence } from "@/lib/scanner/api-quality";
+import {
+  buildApiQuality,
+  collectApiEvidence,
+  finishApiQuality,
+} from "@/lib/scanner/api-quality";
+import { dedupeScanFindings, runSyncChecks } from "@/lib/scanner/engine";
 import { readApiQuality } from "@/components/scanner/api-quality";
 import type { ApiQualityItemId } from "@/lib/scanner/api-quality/grade";
 import type { RawSend } from "@/lib/scanner/active-probes/api-methods";
@@ -31,7 +37,7 @@ interface ApiQualityCase {
   note: string;
   targetType: TargetType;
   scanners: string[] | null;
-  findings: string[];
+  findings: string[] | "checks";
   active?: Partial<Record<"OPTIONS" | "TRACE" | "POST", string>>;
   expect: {
     grade?: string | null;
@@ -85,11 +91,12 @@ const cases = readdirSync(ROOT).filter((n) =>
 );
 
 describe("the API quality corpus", () => {
-  it("has the five cases the plan names", () => {
+  it("has the plan's five cases and the real-checks one", () => {
     expect(cases.sort()).toEqual([
       "gateway-rate-limit-on-429-only",
       "graphql-persisted-queries-only",
       "public-read-only-api",
+      "python-traceback-in-detail",
       "weak-open-api",
       "well-built-bearer-api",
     ]);
@@ -112,7 +119,16 @@ describe("the API quality corpus", () => {
       fetch: storedProbeFetch(stored),
       send,
     });
-    const report = buildApiQuality(evidence, new Set(spec.findings));
+    const report =
+      spec.findings === "checks"
+        ? (await finishApiQuality(
+            Promise.resolve(evidence),
+            dedupeScanFindings(
+              runSyncChecks(stored.response.url, stored.headers, stored.body)
+                .findings,
+            ),
+          ))!
+        : buildApiQuality(evidence, new Set(spec.findings));
     const statuses = Object.fromEntries(
       report.items.map((i) => [i.id, i.status]),
     );

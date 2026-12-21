@@ -383,14 +383,21 @@ export function startApiQuality(
 /** The report, once the findings are known. Null when there is none. */
 export async function finishApiQuality(
   started: Promise<ApiQualityEvidence | null>,
-  findings: readonly Pick<Vulnerability, "id">[],
+  findings: readonly Pick<Vulnerability, "id" | "alsoReportedBy">[],
 ): Promise<ApiQualityReport | null> {
   const evidence = await started;
   if (!evidence) return null;
   try {
+    // A check that lost a dedupe merge still fired: its id lives on in the
+    // survivor's alsoReportedBy.
     return buildApiQuality(
       evidence,
-      new Set(findings.map((f) => extractCheckId(f.id))),
+      new Set(
+        findings.flatMap((f) => [
+          extractCheckId(f.id),
+          ...(f.alsoReportedBy ?? []),
+        ]),
+      ),
     );
   } catch (err) {
     logFailure(err, evidence.url);

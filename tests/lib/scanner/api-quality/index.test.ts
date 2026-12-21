@@ -373,6 +373,30 @@ describe("the security grade", () => {
   });
 });
 
+describe("the findings the report reads", () => {
+  it("counts a check that lost a dedupe merge, through alsoReportedBy", async () => {
+    const evidence = {
+      url: URL_,
+      targetType: "rest-api" as const,
+      main,
+      notFound: null,
+      openapi: { document: null, asked: [], matches: [], answers: [] },
+      methods: { selected: false as const },
+      graphqlDepth: { selected: false as const },
+      introspectionProbed: false,
+    };
+    const report = await finishApiQuality(Promise.resolve(evidence), [
+      { id: "unrelated-check-abc123", alsoReportedBy: ["exposed-stack-trace"] },
+    ]);
+    expect(
+      report?.items.find((i) => i.id === "api-quality-verbose-errors"),
+    ).toMatchObject({
+      status: "fail",
+      evidence: ["Error-disclosure findings: exposed-stack-trace."],
+    });
+  });
+});
+
 describe("failing open", () => {
   it("leaves the report out and logs once when the report cannot be built", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});

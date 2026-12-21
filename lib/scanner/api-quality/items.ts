@@ -209,9 +209,14 @@ function paginationHint(answer: ApiAnswer, body: unknown): string | null {
   return field ? `the "${field}" field` : null;
 }
 
+// The whole stack-trace-in-response dedupe group, not only its Node member:
+// a Python, PHP, Java or .NET trace is reported by page-stack-trace-disclosed.
 const VERBOSE_ERROR_IDS: ReadonlySet<string> = new Set([
   "api-verbose-error-internal-path",
   "exposed-stack-trace",
+  "page-stack-trace-disclosed",
+  "page-debug-mode-enabled",
+  "vibe-expose-stacktrace",
   "api-graphql-error-stack-trace",
   "api-problem-json-trace-exposed",
   ...errorDisclosure.pageChecks.map((c) => c.id),
