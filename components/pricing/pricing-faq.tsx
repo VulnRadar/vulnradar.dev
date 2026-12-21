@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   APP_NAME,
   BILLING_HISTORY_RETENTION,
   BILLING_PLAN_LIMITS,
+  LEGAL_ENTITY,
+  ROUTES,
 } from "@/lib/config/client-constants";
 
 const FREE_SCANS = BILLING_PLAN_LIMITS.free;
@@ -55,6 +58,19 @@ export function PricingFaq({ trialDays }: { trialDays?: number } = {}) {
             </h2>
             <p className="text-sm text-muted-foreground max-w-[30ch] leading-relaxed">
               {t("faqCount", { count: PRICING_FAQ_IDS.length })}
+            </p>
+            <p className="mt-6 text-sm text-muted-foreground max-w-[30ch] leading-relaxed">
+              {t("fairUseNote")}
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground max-w-[30ch] leading-relaxed">
+              {LEGAL_ENTITY.billedBy}
+              <br />
+              <Link
+                href={ROUTES.LEGAL_REFUNDS}
+                className="underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground"
+              >
+                {t("refundPolicyLink")}
+              </Link>
             </p>
           </div>
 

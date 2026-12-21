@@ -204,6 +204,14 @@ export default async function SecurityPage() {
           </p>
         </LegalSection>
 
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Researchers we credit are listed in the{" "}
+          <InlineLink href={ROUTES.HALL_OF_FAME}>
+            security hall of fame
+          </InlineLink>
+          .
+        </p>
+
         <div className="max-w-prose border-t border-border/50 pt-6">
           <p className="text-xs text-muted-foreground">
             {t.rich("footer", {

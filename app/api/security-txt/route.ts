@@ -47,7 +47,7 @@ Expires: ${expiresJustUnderOneYearFromNow()}
 Preferred-Languages: en
 Canonical: ${appUrl}/.well-known/security.txt
 Policy: ${appUrl}/security
-Acknowledgments: ${appUrl}${ROUTES.CHANGELOG}
+Acknowledgments: ${appUrl}${ROUTES.HALL_OF_FAME}
 `;
 
   return new Response(body, {

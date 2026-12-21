@@ -788,8 +788,8 @@
     "optionPeriodEndBody": "Conservez l’accès jusqu’au {date}",
     "optionPeriodEndBodyNoDate": "Conservez l’accès jusqu’à la fin de votre période de facturation",
     "optionImmediate": "Résilier immédiatement",
-    "optionImmediateGifted": "Mettez fin à l’abonnement payant maintenant. Votre offre offerte reste active jusqu’au {date}. Aucun remboursement ne sera effectué.",
-    "optionImmediateBody": "Perdez l’accès maintenant et passez à l’offre gratuite. Aucun remboursement ne sera effectué.",
+    "optionImmediateGifted": "Mettez fin à l’abonnement payant maintenant. Votre offre offerte reste active jusqu’au {date}. Les renouvellements ne sont pas remboursés. Un premier achat peut être remboursé dans les 14 jours, voir la politique de remboursement sur /legal/refunds.",
+    "optionImmediateBody": "Perdez l’accès maintenant et passez à l’offre gratuite. Les renouvellements ne sont pas remboursés. Un premier achat peut être remboursé dans les 14 jours, voir la politique de remboursement sur /legal/refunds.",
     "threeDSecure": "3D Secure",
     "interval": {
       "day": "jour",

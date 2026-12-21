@@ -204,7 +204,12 @@ export async function meForSession() {
         `SELECT discord_id, discord_username, discord_avatar FROM discord_connections WHERE user_id = $1`,
         [session.userId],
       ),
-      getSettings(["TERMS_UPDATED_AT", "TERMS_CHANGE_SUMMARY"] as const),
+      getSettings([
+        "TERMS_UPDATED_AT",
+        "TERMS_CHANGE_SUMMARY",
+        "TERMS_REVISED_AT",
+        "TERMS_REVISION_SUMMARY",
+      ] as const),
     ]);
   const user = userResult.rows[0];
   const badges = badgesResult.rows;
@@ -267,6 +272,8 @@ export async function meForSession() {
     isImpersonating: !!session.impersonatedBy,
     termsUpdatedAt: termsSettings.TERMS_UPDATED_AT,
     termsChangeSummary: termsSettings.TERMS_CHANGE_SUMMARY,
+    termsRevisedAt: termsSettings.TERMS_REVISED_AT,
+    termsRevisionSummary: termsSettings.TERMS_REVISION_SUMMARY,
     totpEnabled: user?.totp_enabled || false,
     twoFactorMethod: user?.two_factor_method || null,
     role: user?.role || STAFF_ROLES.USER,

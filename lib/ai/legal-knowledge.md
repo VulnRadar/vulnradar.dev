@@ -64,10 +64,27 @@ including the Computer Fraud and Abuse Act (CFAA).
 
 By using VulnRadar, you represent and warrant that:
 
-- You have proper authorization from the website owner to perform security scans.
+- You have permission from the owner or operator of every target you submit to scan it.
 - You are using the Service for legitimate security research, testing, or educational purposes only.
 - You will not use the Service to discover vulnerabilities for exploitation or malicious activity.
 - You will comply with all applicable laws and regulations.
+
+Permission to scan is your responsibility, not ours.
+
+You alone are responsible for having permission from the owner or
+operator of every target you submit, whether you submit it through the
+website, the API, the browser extension or the CLI, and for every
+target submitted with your account or your API keys. Nothing
+VulnRadar does gives you that permission: a scan that is allowed to
+run, a target that is not blocked, or a verified domain does not mean
+you are allowed to scan it. If you scan something you were not allowed
+to, you bear the liability for it, not VulnRadar, and you indemnify
+VulnRadar against any claim that results, as set out in Section 9.
+The
+
+Acceptable Use Policy
+
+says the same.
 
 ### 5. Prohibited Activities
 You agree NOT to:
@@ -91,14 +108,22 @@ and the endpoints themselves on the
 API Reference.
 
 ### 7. Data Retention &amp; Deletion
-Scan history is kept for as long as your account is active. API usage
-logs are retained for 90 days. Data export requests are
-retained for 60 days. You may delete your account and
-all associated data at any time from your profile page; see the
+Scan history is kept until you delete it or delete your account,
+unless a retention period is set for your plan. That period is an
+administrator setting, and where one is set, a cleanup job deletes
+scans older than it. API usage logs are retained for 90
+days. Data export requests are retained for 60 days.
+You may delete your account and all associated data at any time from
+your profile page; see the
 
 Privacy Policy's Data Retention section
 
-for the full list of retention windows.
+for the full list of retention windows. What we keep after you delete
+your account, and why, is in
+
+section 13 of the Privacy Policy
+
+.
 
 Data Deletion Rights: We reserve the right to delete
 any scan data, user account data, or other information associated with
@@ -107,28 +132,37 @@ limited to) policy violations, security concerns, content moderation,
 or routine maintenance. Such deletion may be performed without prior
 notice and without liability.
 
-You agree that VulnRadar is under no obligation to retain, restore,
-or provide backup copies of deleted data. We are not responsible for
-any loss or damages resulting from data deletion.
+You agree that {LEGAL_ENTITY.nameWithDba} is under no obligation to
+retain, restore, or provide backup copies of deleted data. We are not
+responsible for any loss or damages resulting from data deletion.
 
 ### 8. Limitation of Liability
 THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE"
 WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
 
-VulnRadar shall not be liable for any direct, indirect, incidental,
-special, consequential, or exemplary damages resulting from your use
-of the Service, including damages from unauthorized scanning, legal
-consequences from misuse, or false positives/negatives in scan
-results.
+{LEGAL_ENTITY.nameWithDba} shall not be liable for any direct,
+indirect, incidental, special, consequential, or exemplary damages
+resulting from your use of the Service, including damages from
+unauthorized scanning, legal consequences from misuse, or false
+positives/negatives in scan results.
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR TOTAL LIABILITY SHALL NOT
 EXCEED THE GREATER OF (A) THE AMOUNT YOU PAID US IN THE TWELVE (12)
 MONTHS PRECEDING THE CLAIM, OR (B) $100 USD.
 
 ### 9. Indemnification
-You agree to indemnify, defend, and hold harmless VulnRadar and its
-operators from any claims, damages, or expenses arising from your use
-of the Service or violation of these Terms.
+You agree to indemnify, defend, and hold harmless
+{LEGAL_ENTITY.nameWithDba} and its operators from any claims, damages,
+or expenses arising from your use of the Service or violation of these
+Terms.
+
+That specifically includes any claim, demand, investigation or legal
+action, whether by the owner or operator of a target or by a
+government or law enforcement body, that arises from a scan of a
+target you did not have permission to scan, run with your account or
+your API keys through the website, the API, the browser extension or
+the CLI. You will cover the costs VulnRadar incurs as a result,
+including reasonable legal fees.
 
 ### 10. Termination
 We reserve the right to suspend or terminate your access at any time
@@ -151,15 +185,15 @@ version governs and is what any legal action is decided on.
 ### 12. Dispute Resolution
 PLEASE READ THIS SECTION CAREFULLY. IT AFFECTS YOUR LEGAL RIGHTS.
 
-You and VulnRadar agree that any dispute will be resolved through
-binding arbitration, rather than in court, except for claims in small
-claims court. Before initiating arbitration, contact us at
-the support email address listed on this page to attempt informal resolution.
+You and {LEGAL_ENTITY.nameWithDba} agree that any dispute will be
+resolved through binding arbitration, rather than in court, except for
+claims in small claims court. Before initiating arbitration, contact
+us at the support email address listed on this page to attempt informal resolution.
 
 ### 13. Class Action Waiver
-YOU AND {APP_NAME.toUpperCase()} AGREE THAT EACH MAY BRING CLAIMS ONLY
-IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN
-ANY CLASS OR REPRESENTATIVE PROCEEDING.
+YOU AND {LEGAL_ENTITY.nameWithDba.toUpperCase()} AGREE THAT EACH MAY
+BRING CLAIMS ONLY IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF
+OR CLASS MEMBER IN ANY CLASS OR REPRESENTATIVE PROCEEDING.
 
 ### 14. Changes to Terms
 We may update these Terms at any time. When we make material changes,
@@ -172,7 +206,12 @@ For questions about these Terms, please contact us at
 
 our legal team
 
-.
+. Our postal address is {LEGAL_ENTITY.addressLine}.
+
+Related policies: the
+Refund Policy,
+Support Terms and
+the DMCA Policy.
 
 ## Privacy Policy
 Route: /legal/privacy
@@ -399,7 +438,11 @@ necessary to perform their functions:
 
 - Payment Processing (Stripe): If you subscribe to
 a paid plan, Stripe processes your payment. We do not store credit
-card numbers.
+card numbers. When you subscribe, start a trial or buy credits, we
+collect your billing name and address through our payment
+processor, Stripe, which stores it with your payment details so it
+appears on your invoices and receipts; VulnRadar does not keep
+its own copy.
 - Email Service (SMTP Provider): We use an email
 service for transactional emails. Only your email and name are
 shared.
@@ -414,8 +457,21 @@ GitHub's OAuth apps have no read-only scope for private
 repositories, so the token is technically capable of read/write
 access to whatever repos you authorize, even though the feature
 itself only reads the files you select.
+- Cloudflare (proxy and CDN): traffic to the
+Service passes through Cloudflare, which acts as a proxy and a
+subprocessor. It handles the requests you make, including your IP
+address and the pages you ask for, in order to deliver the Service
+and filter abusive traffic.
 - Cloudflare Turnstile (CAPTCHA): Cloudflare may
 collect limited device data to prevent abuse.
+- Gravatar: when you sign up with an email and
+password, our server sends an MD5 hash of your email address to
+Gravatar (gravatar.com) to check whether you have a Gravatar
+profile picture. If you do, we save its address as your avatar,
+and your browser then loads the image from Gravatar whenever your
+avatar is shown. Gravatar receives the hash, and your IP address
+when your browser fetches the image. No other account details are
+sent.
 - Threat reputation lookups: a scan checks the
 target against public abuse feeds, which means the URL or its
 hostname leaves our infrastructure. Google Web Risk receives the
@@ -476,9 +532,11 @@ Authentication section
 of the architecture docs.
 
 ### 6. Data Retention
-- Scan history: kept for as long as your account is
-active, on every plan. Deleting your account deletes your scan
-history immediately.
+- Scan history: kept until you delete it or delete
+your account, unless a retention period is set for your plan. The
+period for each plan is an administrator setting, and where one is
+set, a cleanup job deletes scans older than it. Deleting your
+account deletes your scan history immediately.
 - API usage logs: 90 days, then
 automatically deleted.
 - AI chat history: 90 days, then
@@ -497,7 +555,9 @@ your account exists and deleted when you delete your account. A
 record of each payment is kept after that for accounting, in
 anonymised form: the amount, currency, dates, plan and the Stripe
 ids of the customer, subscription, invoice and payment, with no
-name, no email and no link to your account.
+name, no email and no link to your account. See
+section 13 for
+what is kept after deletion.
 - Referral program: if you join, we keep your
 referral code and, for each day, a count of how many times your
 link was opened. The count is a number and nothing else: nothing
@@ -758,7 +818,8 @@ Each change is also posted to a staff log channel.
 - Bot logs: the bot's server logs can contain
 user IDs and error details. Only a limited number of recent log
 files are kept.
-- Retention: transcripts do not expire
+- Retention: closed-ticket transcripts are kept
+until you ask for them to be deleted. They do not expire
 automatically.
 - Your access and deletion: you can read your own
 closed tickets at
@@ -780,23 +841,71 @@ privacy policy
 , and your direct messages with the bot remain in your Discord
 history.
 
-### 13. Changes to This Policy
+### 13. What We Keep After You Delete Your Account
+When you delete your account, everything tied to it is deleted as
+described in section 6. A payment record is the exception, and it
+exists in two places.
+
+- Our side: an anonymised payment record. It holds
+the amount, currency, dates, plan and the Stripe ids of the
+customer, subscription, invoice and payment, with no name, no
+email and no link to your account.
+- Stripe: we do not delete your customer record at
+Stripe. Stripe, as our payment processor, keeps the payment and
+invoice records, including your name, your email and the billing
+name and address you give at checkout. That is the record tax and
+accounting law requires.
+
+Why: tax, accounting and
+other legal obligations, resolving disputes and chargebacks,
+preventing fraud, and establishing or defending legal claims.
+
+How long: these records
+are kept for as long as the law requires, typically up to 7 years for
+tax and accounting records, and then deleted.
+
+### 14. Changes to This Policy
 We may update this Privacy Policy at any time. When we make material
 changes, we will notify you by displaying a prominent notice within
 the Service or by sending you an email.
 
-### 14. Contact
+### 15. Contact
 For questions about this Privacy Policy, please contact us at
 
 our legal team
 
-.
+. Our postal address is {LEGAL_ENTITY.addressLine}.
 
 ## Acceptable Use Policy
 Route: /legal/acceptable-use
 Last updated: 2026-08-14
 
-### 1. Permitted Uses
+### 1. Your Responsibility for What You Scan
+You are solely responsible for having permission to scan every
+target you submit.
+
+That permission has to come from the owner or operator of the target,
+and it applies the same whether you submit the target through the
+website, the API, the browser extension or the CLI. Whether you are
+allowed to scan something is between you and its owner, not something
+VulnRadar decides for you.
+
+- Submitting a target, or letting anyone submit one with your account or your API keys, is your statement that you have permission to scan it.
+- Nothing VulnRadar does gives you that permission. A scan that is
+allowed to run, a target that is not blocked, or a verified domain
+does not mean you are allowed to scan it.
+- If you scan something you were not allowed to, you bear the
+liability for it, not VulnRadar. That includes claims from the
+target's owner or operator and any investigation or action by
+law enforcement.
+- You indemnify VulnRadar against any claim that results, including
+its legal costs, as set out in the
+
+Terms of Service
+
+.
+
+### 2. Permitted Uses
 You may use VulnRadar to:
 
 - Scan websites that you own and operate.
@@ -805,7 +914,7 @@ You may use VulnRadar to:
 - Conduct security research on your own infrastructure or test environments.
 - Educate yourself about web security best practices using your own test sites.
 
-### 2. Prohibited Uses
+### 3. Prohibited Uses
 You may NOT use
 VulnRadar to:
 
@@ -819,7 +928,7 @@ VulnRadar to:
 - Share scan results publicly that could enable exploitation before remediation.
 - Use scan results to blackmail, extort, or coerce website owners.
 
-### 3. Authorization Documentation
+### 4. Authorization Documentation
 When scanning websites you do not own, you must maintain
 documentation. Acceptable forms include:
 
@@ -834,7 +943,7 @@ for obtaining and maintaining proof of authorization. VulnRadar may
 request proof at any time. Failure to provide adequate documentation
 may result in account suspension.
 
-### 4. Bug Bounty Programs
+### 5. Bug Bounty Programs
 If you use VulnRadar for bug bounty hunting:
 
 - Verify that the program scope explicitly permits automated scanning tools.
@@ -847,7 +956,7 @@ Disclaimer: VulnRadar
 does not guarantee that any particular bug bounty program permits our
 service. You are responsible for verifying program rules.
 
-### 5. Security Research Safe Harbor
+### 6. Security Research Safe Harbor
 We support good-faith security research. If conducting legitimate
 research in compliance with this policy:
 
@@ -860,7 +969,7 @@ Important: This safe
 harbor applies only to your use of VulnRadar. We cannot provide legal
 protection for your interactions with third-party targets.
 
-### 6. Responsible Disclosure
+### 7. Responsible Disclosure
 If you discover vulnerabilities while performing authorized testing,
 we encourage responsible disclosure:
 
@@ -869,7 +978,7 @@ we encourage responsible disclosure:
 - Do not exploit discovered vulnerabilities beyond demonstrating the issue.
 - Follow the target's vulnerability disclosure policy if one exists.
 
-### 7. Rate Limits and Fair Use
+### 8. Rate Limits and Fair Use
 Your account has a daily scan quota and a cap on how many API keys you
 may have at once, both set by your subscription plan. These limits
 prevent abuse and ensure fair access. Attempting to circumvent rate
@@ -879,7 +988,7 @@ Full quota table: see
 Rate Limits in the
 docs.
 
-### 8. Enforcement
+### 9. Enforcement
 Violations of this Acceptable Use Policy may result in:
 
 - Temporary or permanent suspension of your account.
@@ -888,7 +997,7 @@ Violations of this Acceptable Use Policy may result in:
 - Legal action to recover damages.
 - Cooperation with law enforcement investigations.
 
-### 9. Reporting Abuse
+### 10. Reporting Abuse
 If you believe VulnRadar is being used in violation of this policy,
 please report it to
 
@@ -949,17 +1058,18 @@ You are solely responsible for:
 - Any damages to systems or data resulting from actions based on scan results.
 
 ### 5. Limitation of Liability
-IN NO EVENT SHALL {APP_NAME.toUpperCase()}, ITS OPERATORS,
-CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT,
-INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
+IN NO EVENT SHALL {LEGAL_ENTITY.nameWithDba.toUpperCase()}, ITS
+OPERATORS, CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
 
 OUR TOTAL AGGREGATE LIABILITY SHALL NOT EXCEED THE GREATER OF (A) THE
 AMOUNTS YOU HAVE PAID IN THE TWELVE (12) MONTHS PRIOR TO THE CLAIM, OR
 (B) $100 USD.
 
 ### 6. Indemnification
-You agree to indemnify, defend, and hold harmless VulnRadar and its
-operators from any claims, damages, or expenses arising from:
+You agree to indemnify, defend, and hold harmless
+{LEGAL_ENTITY.nameWithDba} and its operators from any claims, damages,
+or expenses arising from:
 
 - Your use of and access to the Service.
 - Your violation of any term of these Terms or related policies.
@@ -996,61 +1106,169 @@ our legal team
 
 .
 
-VulnRadar is operated from Missouri, United States.
+VulnRadar is operated by {LEGAL_ENTITY.nameWithDba},
+{LEGAL_ENTITY.addressLine}.
 
 ## DMCA Policy
 Route: /legal/dmca
 Last updated: 2026-08-14
 
-### 1. Reporting Copyright Infringement
-If you believe that your copyrighted work has been copied in a way
-that constitutes copyright infringement and is accessible through our
-Service, please notify our designated DMCA agent. For your complaint
-to be valid under the DMCA, you must provide:
+### 1. Designated Agent
+Send copyright infringement notices to our designated agent:
 
-- A physical or electronic signature of a person authorized to act on behalf of the copyright owner.
-- Identification of the copyrighted work claimed to have been infringed.
-- Identification of the material that is claimed to be infringing and where it is located on the Service.
-- Your contact information, including address, telephone number, and email address.
-- A statement that you have a good faith belief that use of the material is not authorized.
-- A statement, made under penalty of perjury, that the information is accurate and that you are authorized to act on the copyright owner's behalf.
+{agent.name}
 
-### 2. Designated DMCA Agent
-Please send DMCA notices to our designated agent:
+{agent.company}
+
+{agent.address.street}
+
+{agent.address.city}, {agent.address.state} {agent.address.zip}
+
+{agent.address.country}
+
+Phone: {agent.phone}
 
 Email:
 
-our legal team
+{agent.email}
 
-Subject Line: DMCA Takedown Notice
+Our designated agent is listed in the U.S. Copyright Office's
+DMCA Designated Agent Directory under {LEGAL_ENTITY.name}, with
+{LEGAL_ENTITY.doingBusinessAs} and vulnradar.dev as alternate names.
 
-### 3. Counter-Notification
-If you believe that your material was removed or disabled by mistake
-or misidentification, you may submit a counter-notification. Your
-counter-notification must include:
+This contact is only for copyright notices. To report a security
+vulnerability in VulnRadar, please use the contact in our
+security.txt
+or our
+security advisories
+page. For other questions, please use our normal support channels.
 
-- Your physical or electronic signature.
-- Identification of the material that was removed and where it appeared before removal.
-- A statement under penalty of perjury that you have a good faith belief the material was removed by mistake.
-- Your name, address, telephone number, and consent to the jurisdiction of the federal district court (Missouri if outside the US).
+### 2. Filing a Notice of Infringement
+If you believe content on VulnRadar infringes your copyright, for
+example a user-uploaded image, a shared report or a public scan page,
+send a written notice to our designated agent that includes:
+
+Your physical or electronic signature, as the copyright owner or a
+person authorized to act for them.
+
+A description of the copyrighted work you believe has been
+infringed. If several works are covered by one notice, a
+representative list of them.
+
+The exact location of the infringing material, such as the full URL,
+so we can find it.
+
+Your contact information: name, mailing address, phone number and
+email address.
+
+A statement that you have a good faith belief that the use of the
+material is not authorized by the copyright owner, its agent or the
+law.
+
+A statement that the information in your notice is accurate and,
+under penalty of perjury, that you are the copyright owner or are
+authorized to act on the owner's behalf.
+
+Notices that are missing required information may not be acted on.
+When we receive a valid notice, we will remove or disable access to
+the reported material and notify the user responsible for it.
+
+### 3. Filing a Counter-Notice
+If you are a VulnRadar user and believe your content was removed by
+mistake or misidentification, you may send a counter-notice to our
+designated agent that includes:
+
+Your physical or electronic signature.
+
+Identification of the material that was removed or disabled, and
+where it appeared before it was removed.
+
+A statement, under penalty of perjury, that you have a good faith
+belief the material was removed or disabled as a result of mistake
+or misidentification.
+
+Your name, address and phone number, and a statement that you
+consent to the jurisdiction of the federal district court for the
+judicial district where your address is located (or, if you are
+outside the United States, any judicial district in which
+{LEGAL_ENTITY.name} may be found), and that you will accept service
+of process from the person who filed the original notice or their
+agent.
+
+When we receive a valid counter-notice, we will forward it to the
+person who filed the original notice. If that person does not tell us
+within 10 business days that they have filed a court action seeking to
+restrain the alleged infringement, we may restore the removed material
+within 10 to 14 business days after receiving the counter-notice.
 
 ### 4. Repeat Infringers
-In accordance with the DMCA and other applicable law, we have adopted
-a policy of terminating, in appropriate circumstances, users who are
-deemed to be repeat infringers. We may also limit access to the
-Service and/or terminate accounts of users who infringe intellectual
-property rights of others.
+{LEGAL_ENTITY.name} will, in appropriate circumstances, suspend or
+terminate the accounts of users who are repeat infringers.
 
-### 5. Good Faith
-Please note that under Section 512(f) of the DMCA, any person who
-knowingly materially misrepresents that material or activity is
-infringing, or that material was removed by mistake or
-misidentification, may be subject to liability for damages, including
-costs and attorneys' fees.
+### 5. False Claims
+Under 17 U.S.C. § 512(f), anyone who knowingly misrepresents that
+material is infringing, or that material was removed by mistake, may
+be liable for damages, including costs and attorneys' fees. If
+you are unsure whether material infringes your copyright, consider
+speaking with a lawyer before sending a notice.
 
-### 6. Modifications
-We reserve the right to modify this DMCA Policy at any time. Changes
-will be posted on this page with an updated revision date.
+### 6. Open-Source Code
+VulnRadar's source code is licensed under GPL-3.0. Questions
+about using or redistributing the code under that license are not DMCA
+matters; please see the LICENSE file in our repository.
+
+### 7. Changes to This Policy
+We may update this policy from time to time. The current version is
+always available on this page.
+
+## Refund Policy
+Route: /legal/refunds
+Last updated: 2026-08-14
+
+### 1. Your First Purchase
+The first purchase of a paid plan is fully refundable for 14 days. You
+get a full refund and we do not ask why.
+
+### 2. Renewals and Cancelling
+- Renewals are not refundable.
+- You can cancel anytime. You keep access to the end of the period you already paid for.
+
+### 3. Credit Packs
+- Unused credits are refundable within the same 14 days.
+- Used credits are not refundable.
+
+### 4. How to Ask
+Send the request through the
+contact page or a
+support ticket. See the
+Support Terms for
+reply times, and the
+Terms of Service
+for everything else about your account. Please open a ticket rather
+than disputing the charge with your bank: a dispute removes any
+credits the payment bought.
+
+## Support Terms
+Route: /legal/support
+Last updated: 2026-08-14
+
+### 1. Reply Times
+We reply within 2 business days, on the Free plan and on every paid
+plan.
+
+### 2. Hours
+Monday to Friday, US Central Time.
+
+### 3. Security Reports
+Reports of security vulnerabilities follow the timeline in the
+disclosure policy,
+not the reply times above.
+
+### 4. How to Reach Us
+- The contact page
+for anything.
+- A support ticket to
+follow a conversation in your account.
 
 ## Accessibility Statement
 Route: /legal/accessibility

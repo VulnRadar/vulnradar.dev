@@ -303,6 +303,13 @@ export default function ConfigPage() {
               when terms change. API-key creation refuses keys from users who
               have not accepted this date.
             </li>
+            <li>
+              <InlineCode>CONFIG_TERMS_REVISED_AT</InlineCode>: ISO date shown
+              as the terms&apos; last-updated date. Signed-in users who accepted
+              before it get a one-time notice, with{" "}
+              <InlineCode>CONFIG_TERMS_REVISION_SUMMARY</InlineCode> as its
+              text. Nobody has to re-accept.
+            </li>
           </ul>
         </DocsSubSection>
 

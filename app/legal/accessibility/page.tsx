@@ -1,4 +1,4 @@
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME, APP_URL, LEGAL_ENTITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
@@ -6,6 +6,7 @@ import {
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
@@ -21,8 +22,15 @@ const SECTIONS = [
 ];
 
 export default async function AccessibilityPage() {
-  const { SUPPORT_EMAIL: supportEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["SUPPORT_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const {
+    SUPPORT_EMAIL: supportEmail,
+    TERMS_UPDATED_AT: termsUpdatedAt,
+    TERMS_REVISED_AT: termsRevisedAt,
+  } = await getSettings([
+    "SUPPORT_EMAIL",
+    "TERMS_UPDATED_AT",
+    "TERMS_REVISED_AT",
+  ] as const);
   const createdAt = new Date(`${termsUpdatedAt}T00:00:00Z`).toLocaleDateString(
     "en-US",
     {
@@ -36,15 +44,16 @@ export default async function AccessibilityPage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Accessibility Statement"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="accessibility"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {APP_NAME} is committed to ensuring digital accessibility for people
-        with disabilities. We are continually improving the user experience for
-        everyone and applying the relevant accessibility standards to ensure we
-        provide equal access to all users.
+        {APP_NAME}, operated by {LEGAL_ENTITY.nameWithDba}, is committed to
+        ensuring digital accessibility for people with disabilities. We are
+        continually improving the user experience for everyone and applying the
+        relevant accessibility standards to ensure we provide equal access to
+        all users.
       </p>
 
       <LegalToc items={SECTIONS} />

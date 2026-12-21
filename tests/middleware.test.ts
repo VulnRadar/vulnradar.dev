@@ -362,10 +362,12 @@ describe("middleware: public path / auth redirects", () => {
     ).toBeNull();
   });
 
-  it("sends /terms and /privacy to the legal pages, signed in or not", () => {
+  it("sends /terms, /privacy, /dmca and /refunds to the legal pages, signed in or not", () => {
     for (const [from, to] of [
       ["/terms", "/legal/terms"],
       ["/privacy", "/legal/privacy"],
+      ["/dmca", "/legal/dmca"],
+      ["/refunds", "/legal/refunds"],
     ]) {
       for (const cookie of [undefined, "vulnradar_session=abc123"]) {
         const res = middleware(makeRequest(from, cookie ? { cookie } : {}));

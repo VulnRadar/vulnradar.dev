@@ -302,12 +302,22 @@ export const CONFIG_SECURITY_EMAIL = "security@vulnradar.dev";
 export const CONFIG_ENTERPRISE_EMAIL = "enterprise@vulnradar.dev";
 export const CONFIG_NOREPLY_EMAIL = "noreply@vulnradar.dev";
 export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
+// The date the Terms and the Acceptable Use Policy show as "last updated", and
+// the revision signed-in users are told about once in a dismissible notice.
+// Moving it never asks anyone to re-accept: CONFIG_TERMS_UPDATED_AT does that,
+// and it also signs out the browser extension until they do.
+// The Effective date shown on the Terms and the Privacy Policy, and the date
+// the one-time notice compares against. Set it to the release date before
+// shipping: it is the one place to change (the privacy date reads it too).
+export const CONFIG_TERMS_REVISED_AT = "2026-12-20";
+export const CONFIG_TERMS_REVISION_SUMMARY =
+  "VulnRadar is now operated by WSLATL LLC, a Missouri company. The product, your account, your data and the free plan stay the same. The privacy policy and terms now name WSLATL LLC as the company responsible for VulnRadar.";
 // The date the privacy page shows as its "last updated". It is separate from
 // CONFIG_TERMS_UPDATED_AT on purpose: that one decides who must re-accept the
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-14";
+export const CONFIG_PRIVACY_UPDATED_AT = CONFIG_TERMS_REVISED_AT;
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
@@ -1764,7 +1774,7 @@ export const CONFIG_BILLING_ELITE_SUPPORTER_API_KEYS = -1;
 export const CONFIG_BILLING_FREE_API_REQUESTS_PER_DAY = 25;
 export const CONFIG_BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY = 100;
 export const CONFIG_BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY = 5000;
-export const CONFIG_BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = -1;
+export const CONFIG_BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = 20_000;
 
 export const CONFIG_BILLING_FREE_TEAMS = 0;
 export const CONFIG_BILLING_CORE_SUPPORTER_TEAMS = 0;

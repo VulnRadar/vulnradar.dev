@@ -39,6 +39,8 @@ const PAGES = [
   },
   { slug: "disclaimer", label: "Disclaimer", route: "/legal/disclaimer" },
   { slug: "dmca", label: "DMCA Policy", route: "/legal/dmca" },
+  { slug: "refunds", label: "Refund Policy", route: "/legal/refunds" },
+  { slug: "support", label: "Support Terms", route: "/legal/support" },
   {
     slug: "accessibility",
     label: "Accessibility Statement",

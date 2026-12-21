@@ -415,7 +415,7 @@ export default function BillingDocsPage() {
             {
               option: "Cancel immediately",
               effect:
-                "The subscription ends now, the plan drops to free immediately, and the remainder of the period is not refunded. Not reversible: starting again means a new subscription.",
+                "The subscription ends now, the plan drops to free immediately, and the remainder of the period is not refunded unless you are inside the 14-day first-purchase refund window. Not reversible: starting again means a new subscription.",
             },
           ]}
         />
@@ -469,10 +469,18 @@ export default function BillingDocsPage() {
 
       <DocsSection id="refunds" title="Refunds">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Purchases are final. The free tier exists so you can find out whether
-          the tool works for you before paying, and cancelling immediately does
-          not refund the remainder of the period. If something has gone wrong
-          with a charge, open a{" "}
+          Your first purchase of a paid plan is fully refundable for 14 days, no
+          questions asked. Renewals are not refundable, but you can cancel
+          anytime and keep access to the end of the period. Unused credit packs
+          are refundable within the same 14 days; used credits are not. The full
+          terms are in the{" "}
+          <Link
+            href="/legal/refunds"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Refund Policy
+          </Link>
+          . If something has gone wrong with a charge, open a{" "}
           <Link
             href="/docs/support#open-ticket"
             className="text-primary underline-offset-2 hover:underline"
@@ -485,9 +493,9 @@ export default function BillingDocsPage() {
         </p>
         <DocsCallout variant="info" title="Where the policy lives">
           <p>
-            The refund position is stated on the pricing page and repeated in
-            the cancellation dialog. Payment processing, card handling and what
-            billing data is retained are covered in the{" "}
+            The refund position is stated on the pricing page. Payment
+            processing, card handling and what billing data is retained are
+            covered in the{" "}
             <Link
               href="/legal/privacy"
               className="text-primary underline-offset-2 hover:underline"

@@ -135,7 +135,7 @@
     },
     "refunds": {
       "q": "Vocês fazem reembolsos?",
-      "a": "Todas as compras são definitivas. O plano grátis existe para você descobrir se a ferramenta serve antes de qualquer dinheiro trocar de mãos."
+      "a": "Sim. A primeira compra de um plano pago é reembolsada integralmente em até 14 dias, sem perguntas. Renovações não são reembolsáveis, mas você pode cancelar a qualquer momento e manter o acesso até o fim do período. Pacotes de créditos não usados são reembolsáveis nos mesmos 14 dias; créditos usados não."
     },
     "payment": {
       "q": "Quais formas de pagamento funcionam?",
@@ -159,5 +159,7 @@
   "loading": "Carregando os preços",
   "referralLine": "Indique alguém: a pessoa ganha {percent}% de desconto no primeiro mês e você ganha crédito.",
   "startTrial": "Começar teste de {days} dias",
-  "trialLine": "Teste grátis de {days} dias, cartão obrigatório. Cancele quando quiser antes do fim e você não paga nada"
+  "trialLine": "Teste grátis de {days} dias, cartão obrigatório. Cancele quando quiser antes do fim e você não paga nada",
+  "fairUseNote": "O limite da API é um limite de uso justo, revisado com base no uso real.",
+  "refundPolicyLink": "Política de reembolso"
 }

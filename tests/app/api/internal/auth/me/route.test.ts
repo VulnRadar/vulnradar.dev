@@ -5,7 +5,10 @@ import {
   makeHeaderStore,
   defaultSessionRow,
 } from "../_test-harness";
-import { CONFIG_TERMS_UPDATED_AT } from "@/lib/config/config-values";
+import {
+  CONFIG_TERMS_REVISED_AT,
+  CONFIG_TERMS_UPDATED_AT,
+} from "@/lib/config/config-values";
 
 /**
  * Route-level tests for GET /api/v3/auth/me.
@@ -459,6 +462,8 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
       expect(res.status).toBe(200);
       expect(json.termsUpdatedAt).toBe(CONFIG_TERMS_UPDATED_AT);
       expect(json.termsChangeSummary).toEqual(expect.any(String));
+      expect(json.termsRevisedAt).toBe(CONFIG_TERMS_REVISED_AT);
+      expect(json.termsRevisionSummary).toEqual(expect.any(String));
     });
 
     it("reflects an admin's database-saved terms update immediately -- no rebuild needed", async () => {
@@ -491,6 +496,7 @@ describe("GET /api/internal/auth/me, and /api/v3/auth/me without a key", () => {
       expect(json.termsChangeSummary).toBe(
         "Added a new data retention clause.",
       );
+      expect(json.termsRevisedAt).toBe(CONFIG_TERMS_REVISED_AT);
     });
 
     // The Developer tab gates its Create button on this number, so it has to

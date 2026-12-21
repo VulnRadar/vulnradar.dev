@@ -22,6 +22,14 @@ Page title: VulnRadar: Open-Source Website Security Scanner
 
 Paste a URL and get 1,105+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
+### About VulnRadar: Who Builds It and Why
+Route: /about
+Access: public, no account needed
+Page title: About VulnRadar: Who Builds It and Why
+Heading on the page: About VulnRadar
+
+VulnRadar started in February 2026 as a fun project. I wanted to get into cybersecurity, and building a scanner seemed like the best way to learn how websites actually break. It kept growing from there. Today it's an open-source scanner that shows the evidence behind every finding and is upfront about what it doesn't test.
+
 ### Webhooks
 Route: /alerts
 Access: signed in (or a share token)
@@ -252,6 +260,14 @@ Heading on the page: Report a security issue
 
 VulnRadar is a security scanner, so we hold our own code to the same bar. If you have found a vulnerability, we want to hear about it before anyone else does. This page is the one place that tells you how to reach us, what we treat as in scope, and what you can expect once you hit send.
 
+### Security Hall of Fame: Thanks to Our Reporters
+Route: /security/hall-of-fame
+Access: public, no account needed
+Page title: Security Hall of Fame: Thanks to Our Reporters
+Heading on the page: Security Hall of Fame
+
+This page thanks people who report valid vulnerabilities in VulnRadar responsibly. There is no paid bug bounty: a credit here is the thanks.
+
 ### Shared Scan Report
 Route: /shared/[token]
 Access: signed in (or a share token)
@@ -431,6 +447,20 @@ Access: public, no account needed
 Page title: Referral Program Terms: How Referral Credit Works
 
 Who can join the referral program, how a referral is counted, what the new member and the referrer get and when, and when credit is taken back.
+
+### Refund Policy: 14 Days on Your First Purchase
+Route: /legal/refunds
+Access: public, no account needed
+Page title: Refund Policy: 14 Days on Your First Purchase
+
+The 14-day refund on the first purchase of a paid plan, how renewals and credit packs are treated, and how to cancel.
+
+### Support Terms: Reply Times and Hours
+Route: /legal/support
+Access: public, no account needed
+Page title: Support Terms: Reply Times and Hours
+
+How quickly VulnRadar support replies, the hours it covers, and where security reports go instead.
 
 ### Terms of Service: Authorized Use and Limits
 Route: /legal/terms

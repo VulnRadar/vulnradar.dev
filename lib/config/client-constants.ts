@@ -641,6 +641,12 @@ export const ROUTES = {
   LEGAL_PRIVACY: "/legal/privacy",
   LEGAL_DISCLAIMER: "/legal/disclaimer",
   LEGAL_ACCEPTABLE_USE: "/legal/acceptable-use",
+  LEGAL_DMCA: "/legal/dmca",
+  LEGAL_REFUNDS: "/legal/refunds",
+  LEGAL_SUPPORT: "/legal/support",
+  ABOUT: "/about",
+  SECURITY: "/security",
+  HALL_OF_FAME: "/security/hall-of-fame",
   /** The referral program terms, versioned apart from the main Terms. */
   REFERRAL_TERMS: "/legal/referral-program",
   /** A referral link is this base plus the member's code. */
@@ -756,6 +762,44 @@ export const OG_INSPECT_URL_TEMPLATE: string =
 // whole block, so server callers are unaffected.
 
 export const APP_NAME = CONFIG_APP_NAME;
+
+/**
+ * Who operates the service. Every page, email and policy that names the
+ * company or its DMCA agent renders from here, so the legal name and address
+ * are written once. tests/lib/config/legal-entity.test.ts pins the strings.
+ */
+const ENTITY_ADDRESS = {
+  street: "2414 County Road 1310",
+  city: "Moberly",
+  state: "MO",
+  zip: "65270",
+  country: "United States",
+} as const;
+const ENTITY_ADDRESS_LINE = `${ENTITY_ADDRESS.street}, ${ENTITY_ADDRESS.city}, ${ENTITY_ADDRESS.state} ${ENTITY_ADDRESS.zip}, ${ENTITY_ADDRESS.country}`;
+
+export const LEGAL_ENTITY = {
+  name: "WSLATL LLC",
+  description: "a Missouri limited liability company",
+  doingBusinessAs: "VulnRadar",
+  address: ENTITY_ADDRESS,
+  /** The one-line postal address. */
+  addressLine: ENTITY_ADDRESS_LINE,
+  /** "WSLATL LLC, doing business as VulnRadar". */
+  nameWithDba: "WSLATL LLC, doing business as VulnRadar",
+  /** The line receipts and the pricing page carry. */
+  billedBy: "Billed by WSLATL LLC (VulnRadar)",
+  dmcaAgent: {
+    name: "Liam Henry",
+    company: "WSLATL LLC",
+    address: ENTITY_ADDRESS,
+    addressLine: ENTITY_ADDRESS_LINE,
+    phone: "660-353-9467",
+    email: "dmca@wslatl.com",
+  },
+} as const;
+
+/** "VulnRadar is operated by WSLATL LLC, a Missouri limited liability company ("VulnRadar", "we", "us"), 2414 ...". */
+export const LEGAL_OPERATOR_SENTENCE = `${APP_NAME} is operated by ${LEGAL_ENTITY.name}, ${LEGAL_ENTITY.description} ("${APP_NAME}", "we", "us"), ${LEGAL_ENTITY.addressLine}.`;
 export const APP_SLUG = CONFIG_APP_SLUG;
 export const AI_BOT_NAME = CONFIG_AI_BOT_NAME;
 export const APP_VERSION = CONFIG_APP_VERSION;

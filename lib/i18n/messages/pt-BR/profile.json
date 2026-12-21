@@ -788,8 +788,8 @@
     "optionPeriodEndBody": "Mantenha o acesso até {date}",
     "optionPeriodEndBodyNoDate": "Mantenha o acesso até o fim do seu período de cobrança",
     "optionImmediate": "Cancelar imediatamente",
-    "optionImmediateGifted": "Encerre a assinatura paga agora. Seu plano de presente continua até {date}. Nenhum reembolso será feito.",
-    "optionImmediateBody": "Perca o acesso agora e passe para o plano gratuito. Nenhum reembolso será feito.",
+    "optionImmediateGifted": "Encerre a assinatura paga agora. Seu plano de presente continua até {date}. Renovações não são reembolsadas. A primeira compra pode ser reembolsada em até 14 dias, veja a política de reembolso em /legal/refunds.",
+    "optionImmediateBody": "Perca o acesso agora e passe para o plano gratuito. Renovações não são reembolsadas. A primeira compra pode ser reembolsada em até 14 dias, veja a política de reembolso em /legal/refunds.",
     "threeDSecure": "3D Secure",
     "interval": {
       "day": "dia",

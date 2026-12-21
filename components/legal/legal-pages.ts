@@ -6,6 +6,8 @@ import {
   Accessibility,
   Copyright,
   Gift,
+  Receipt,
+  LifeBuoy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -58,6 +60,18 @@ export const LEGAL_NAV_PAGES: readonly LegalNavPage[] = [
     label: "DMCA Policy",
     shortLabel: "DMCA",
     icon: Copyright,
+  },
+  {
+    href: "/legal/refunds",
+    label: "Refund Policy",
+    shortLabel: "Refunds",
+    icon: Receipt,
+  },
+  {
+    href: "/legal/support",
+    label: "Support Terms",
+    shortLabel: "Support",
+    icon: LifeBuoy,
   },
   {
     href: "/legal/referral-program",

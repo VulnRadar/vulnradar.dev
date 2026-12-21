@@ -135,7 +135,7 @@
     },
     "refunds": {
       "q": "Faites-vous des remboursements ?",
-      "a": "Tous les achats sont définitifs. L'offre gratuite existe pour que vous puissiez voir si l'outil vous convient avant tout paiement."
+      "a": "Oui. Le premier achat d'un forfait payant est remboursé intégralement pendant 14 jours, sans condition. Les renouvellements ne sont pas remboursables, mais vous pouvez résilier à tout moment et garder l'accès jusqu'à la fin de la période. Les packs de crédits inutilisés sont remboursables dans les mêmes 14 jours ; les crédits utilisés ne le sont pas."
     },
     "payment": {
       "q": "Quels moyens de paiement sont acceptés ?",
@@ -159,5 +159,7 @@
   "loading": "Chargement des tarifs",
   "referralLine": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit.",
   "startTrial": "Démarrer l’essai de {days} jours",
-  "trialLine": "Essai gratuit de {days} jours, carte requise. Résiliez à tout moment avant la fin et vous n’êtes pas débité"
+  "trialLine": "Essai gratuit de {days} jours, carte requise. Résiliez à tout moment avant la fin et vous n’êtes pas débité",
+  "fairUseNote": "Le plafond de l'API est une limite d'usage raisonnable, revue d'après l'usage réel.",
+  "refundPolicyLink": "Politique de remboursement"
 }

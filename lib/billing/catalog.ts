@@ -229,7 +229,7 @@ export const PLANS: readonly Plan[] = [
     priceInCents: 2000,
     features: [
       "Everything in Pro",
-      "Unlimited API access",
+      "20,000 API requests per day",
       "Unlimited webhooks and scheduled scans",
       "Teams, up to 10 members",
       `5M AI review tokens / ${AI_USAGE_WINDOW_HOURS}hr window`,
@@ -240,7 +240,7 @@ export const PLANS: readonly Plan[] = [
     limits: {
       dailyScans: 500,
       apiKeys: -1,
-      apiRequestsPerDay: -1,
+      apiRequestsPerDay: 20_000,
       teams: 3,
       teamMembers: 10,
       webhooks: -1,

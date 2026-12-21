@@ -46,6 +46,8 @@ export const PUBLIC_PATHS = [
 
   // ─── Public Information Pages ──────────────────────────────────
   ROUTES.PRICING,
+  // The About page (app/about/page.tsx), public like /pricing.
+  ROUTES.ABOUT,
   ROUTES.DOCS,
   // The interactive API explorer now lives at /docs/api/playground, already
   // covered by the ROUTES.DOCS ("/docs") prefix match above, so it needs no

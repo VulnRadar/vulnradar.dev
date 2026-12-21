@@ -55,11 +55,13 @@ describe("GET /api/security-txt", () => {
     }
   });
 
-  it("points Policy at the site's security page and Acknowledgments at the changelog", async () => {
+  it("points Policy at the site's security page and Acknowledgments at the hall of fame", async () => {
     const body = await (await GET()).text();
 
     expect(field(body, "Policy")).toEqual([`${APP_URL}/security`]);
-    expect(field(body, "Acknowledgments")).toEqual([`${APP_URL}/changelog`]);
+    expect(field(body, "Acknowledgments")).toEqual([
+      `${APP_URL}/security/hall-of-fame`,
+    ]);
     expect(field(body, "Canonical")).toEqual([
       `${APP_URL}/.well-known/security.txt`,
     ]);
