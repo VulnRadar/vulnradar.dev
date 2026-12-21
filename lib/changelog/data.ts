@@ -236,6 +236,12 @@ const CHANGELOG: Release[] = [
       "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
+        icon: CreditCard,
+        label: "Stripe Setup Moves Into the Admin Panel",
+        desc: "Creating the Stripe webhook endpoint and the plan products used to happen by opening an admin web address, which another site could trigger by sending a signed-in admin's browser to it. Both now run from a Stripe setup panel on Admin > Revenue, only for admins, after the admin password and a second factor, and a request from another site is refused. The webhook's signing secret is no longer shown by the app at all, not even when it creates the endpoint. Copy it from Developers > Webhooks > your endpoint > Signing secret in the Stripe dashboard into STRIPE_WEBHOOK_SECRET.",
+        category: "security",
+      },
+      {
         icon: Bot,
         label: "Vera's Chat Bubble on Phones",
         desc: "Phones now get the same round chat bubble desktop has, sitting above the tab bar in the bottom right corner. Tap it and Vera opens full screen, the same as the Ask Vera tile in the More menu. It lifts clear of page action bars and the cookie notice. While a notification is showing the bubble slides away and the notification takes its corner, then the bubble comes back once the last one closes. An open chat is left alone.",

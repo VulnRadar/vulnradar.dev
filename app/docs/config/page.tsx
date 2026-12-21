@@ -1089,10 +1089,10 @@ export default function ConfigPage() {
               <InlineCode>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</InlineCode>
             </li>
             <li>
-              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: set after running{" "}
-              <InlineCode>
-                GET {internalPath("/stripe/setup-webhook")}
-              </InlineCode>
+              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: the
+              endpoint&rsquo;s Signing secret, read from Developers &gt;
+              Webhooks in the Stripe dashboard. The app never shows it, not even
+              when it creates the endpoint
             </li>
           </ul>
           <p>

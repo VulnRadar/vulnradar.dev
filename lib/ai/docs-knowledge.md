@@ -3624,9 +3624,6 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 > **INFO: Note**
 > Skip this section if CONFIG_BILLING_ENABLED = false.
 
-> **WARNING: Note**
-> Using curl against this endpoint without an admin session cookie will get 403. Log in as admin in a browser, copy the session cookie, and pass it as -b "cookie.txt" in curl.
-
 > **INFO: When the event list gets backfilled onto a live endpoint**
 > That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
 
@@ -3666,7 +3663,9 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - VulnRadar sends password resets, address verification, emailed sign-in codes, scan alerts and billing notices through the SMTP relay you give it. With none configured it sends nothing, and new accounts are verified as they are created. Add the relay to .env once you have working credentials:
 - With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. Leave the lines commented out until the credentials work. Already locked out? See Troubleshooting.
 - Check it with a password reset to an address you control. Admin, Email logs lists every attempt with the mail server's answer, which says the relay accepted or rejected the message, not that it arrived. Spam filters read the name the server gives when it greets the relay, so if your sending address does not resolve to your app URL's host, set SMTP_EHLO_NAME as described in Configuration, Email (SMTP) .
-- GET registers the webhook in Stripe and returns the signing secret, but only when the secret is not yet stored. After first run it returns { success: true, configured: true } with no secret. Every call needs an admin session, including after the webhook is configured, because even that answer tells a caller the instance uses Stripe.
+- Admin > Revenue has a Stripe setup panel until the first webhook event arrives. Its Create webhook endpoint button calls POST , which registers the endpoint in Stripe with the events above. It asks for your admin password and a second factor first, because it writes to your live Stripe account.
+- It never returns the signing secret, not even on the call that creates the endpoint: a secret in a response ends up in browser history, proxy logs and terminal scrollback. Read it from Stripe instead:
+- Once the secret is set the route answers { success: true, configured: true } without calling Stripe. Create products and prices beside it does the same for the plan catalog, behind the same confirmation.
 - That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
 - Chat, finding verification, and audit summaries are off unless you point them at an AI endpoint. Add to .env: AI_BASE_URL (or the AI_PROVIDER shorthand), AI_MODEL, and AI_API_KEY. Full variable reference and a real per-model context-window / max-output-token table are on Configuration → AI Providers & Models .
 - These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
@@ -3740,19 +3739,28 @@ docker compose up -d app
 ```
 
 ```bash
-# Log in via the web UI as an admin user, then export the cookie:
-curl -b cookies.txt https://scanner.yourdomain.com<value>
-# First call: returns { success: true, webhookSecret: "whsec_..." }
-# Paste the secret into STRIPE_WEBHOOK_SECRET in .env, then:
-docker compose up -d app
-```
-
-```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
 ```bash
 npm run db:restore -- --file=./backups/<the file you downloaded>
+```
+
+```ini
+[Unit]
+Description=VulnRadar server
+After=network.target postgresql.service
+
+[Service]
+User=vulnradar
+WorkingDirectory=/opt/vulnradar.dev
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
 ```
 
 ## Backups, upgrades and rollback

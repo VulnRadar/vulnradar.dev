@@ -16,6 +16,7 @@ import { PaymentsPanel } from "./revenue/payments-panel";
 import { PlanMixPanel } from "./revenue/plan-mix-panel";
 import { RenewalsPanel } from "./revenue/renewals-panel";
 import { RevenueHeadline } from "./revenue/revenue-headline";
+import { StripeSetupPanel } from "./revenue/stripe-setup-panel";
 import { TrendPanel } from "./revenue/trend-panel";
 import type { RevenueOverview } from "./revenue/types";
 
@@ -144,10 +145,14 @@ export function BillingOverviewManager() {
               </InlineAlert>
             )}
             {!data.hasWebhookHistory && (
-              <InlineAlert tone="info" live="off">
-                No Stripe webhook events have been received on this deployment,
-                so these figures come from the plan columns and catalog prices.
-              </InlineAlert>
+              <>
+                <InlineAlert tone="info" live="off">
+                  No Stripe webhook events have been received on this
+                  deployment, so these figures come from the plan columns and
+                  catalog prices.
+                </InlineAlert>
+                <StripeSetupPanel />
+              </>
             )}
             <RevenueHeadline data={data} />
             <AttentionPanel data={data} />

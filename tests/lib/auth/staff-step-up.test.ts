@@ -93,8 +93,12 @@ const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { encryptApiKey } = await import("@/lib/auth/crypto");
 const { generateSecret, generateTOTP } = await import("@/lib/auth/totp");
 const { signStepUpToken, STEP_UP_COOKIE } = await import("@/lib/auth/reauth");
-const { verifyStaffSecondFactor, secondFactorRefusal, SECOND_FACTOR_REQUIRED } =
-  await import("@/lib/auth/staff-step-up");
+const {
+  verifyStaffSecondFactor,
+  secondFactorRefusal,
+  refuseWithoutStaffStepUp,
+  SECOND_FACTOR_REQUIRED,
+} = await import("@/lib/auth/staff-step-up");
 
 const SESSION_TOKEN = "session-token-of-the-staff-browser";
 const SESSION_ID = createHash("sha256").update(SESSION_TOKEN).digest("hex");
@@ -339,5 +343,32 @@ describe("secondFactorRefusal", () => {
     });
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("240");
+  });
+});
+
+describe("refuseWithoutStaffStepUp", () => {
+  it("is a 429 once the account's re-auth bucket is spent, before any password is read", async () => {
+    row = totpAccount();
+    guessesLeft = false;
+    const res = await refuseWithoutStaffStepUp(
+      7,
+      { currentAdminPassword: "anything", totpCode: generateTOTP(SECRET) },
+      "a test gate",
+    );
+    expect(res?.status).toBe(429);
+    expect(limiterKeys).toEqual([expect.stringMatching(/^staff-step-up:7:/)]);
+    expect(lastCounter).toBeNull();
+  });
+
+  it("refuses a missing password before it looks at the second factor", async () => {
+    row = totpAccount();
+    const res = await refuseWithoutStaffStepUp(
+      7,
+      { totpCode: generateTOTP(SECRET) },
+      "a test gate",
+    );
+    expect(res?.status).toBe(403);
+    expect((await res!.json()).error).toMatch(/Re-enter your password/);
+    expect(lastCounter).toBeNull();
   });
 });

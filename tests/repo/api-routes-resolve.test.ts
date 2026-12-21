@@ -47,6 +47,10 @@ const permalinkTemplates = new Set(
 const METHODS_REMOVED_SINCE: Record<string, string> = {
   "POST /api/v3/billing":
     "the duplicate subscription cancel, deleted so one implementation is left (owner decision D8, sec-money-6)",
+  "GET /api/v3/stripe/setup-products":
+    "a state-changing GET any site could trigger by navigation; it is a POST behind the password and a second factor now",
+  "GET /api/v3/stripe/setup-webhook":
+    "a state-changing GET any site could trigger by navigation, which also returned the signing secret; it is a POST behind the password and a second factor now",
 };
 
 /** The session half of auth/me is new in 4.0.0; a v3 call without a key lands there. */
