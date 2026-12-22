@@ -288,7 +288,7 @@ export function ErrorLogsManager() {
                   className="h-9 px-3 gap-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmOpen(true)}
                   disabled={loading || total === 0}
-                  aria-label="Clear all error logs"
+                  aria-label="Clear logs"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Clear logs</span>
@@ -538,7 +538,7 @@ export function ErrorLogsManager() {
                     {isExpanded && log.detail && (
                       <div className="px-5 pb-4 bg-muted/10 border-t border-border/30">
                         <ScrollArea className="h-48 rounded-md border border-border/40 bg-muted/20 mt-3">
-                          <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground">
+                          <pre className="p-3 text-xs font-mono whitespace-pre-wrap wrap-anywhere text-muted-foreground">
                             {log.detail}
                           </pre>
                         </ScrollArea>

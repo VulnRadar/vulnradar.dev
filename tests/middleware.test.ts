@@ -279,6 +279,70 @@ describe("middleware: public path / auth redirects", () => {
     );
   });
 
+  describe("Markdown twins", () => {
+    const BROWSER =
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    const rewrite = (path: string, accept?: string) =>
+      middleware(
+        makeRequest(path, accept ? { headers: { accept } } : {}),
+      ).headers.get("x-middleware-rewrite");
+
+    it("rewrites a .md URL to its renderer, for anyone, signed in or not", () => {
+      for (const [path, to] of [
+        ["/docs.md", "/md/docs"],
+        ["/docs/api/quickstart.md", "/md/docs/api/quickstart"],
+        ["/checks/clickjack-missing.md", "/md/checks/clickjack-missing"],
+        ["/checks/category/headers.md", "/md/checks/category/headers"],
+        [`/shared/${"a".repeat(64)}.md`, `/md/shared/${"a".repeat(64)}`],
+      ]) {
+        expect(rewrite(path), path).toBe(`https://vulnradar.dev${to}`);
+      }
+    });
+
+    it("serves the page URL as Markdown only when Accept prefers it", () => {
+      expect(rewrite("/docs/teams", "text/markdown")).toBe(
+        "https://vulnradar.dev/md/docs/teams",
+      );
+      expect(rewrite("/docs/teams", "text/markdown, text/html;q=0.9")).toBe(
+        "https://vulnradar.dev/md/docs/teams",
+      );
+      expect(rewrite("/docs/teams", BROWSER)).toBeNull();
+      expect(rewrite("/docs/teams")).toBeNull();
+      expect(rewrite("/pricing", "text/markdown")).toBeNull();
+    });
+
+    it("says a page with a twin varies by Accept, and one without does not", () => {
+      const vary = (path: string) =>
+        middleware(makeRequest(path)).headers.get("vary") ?? "";
+      expect(vary("/docs/teams")).toContain("Accept");
+      expect(vary("/checks/clickjack-missing")).toContain("Accept");
+      expect(vary("/pricing")).not.toContain("Accept");
+    });
+
+    it("keeps a negotiated twin out of shared caches; only the .md URL is public", () => {
+      const cache = (path: string, accept?: string) =>
+        middleware(
+          makeRequest(path, accept ? { headers: { accept } } : {}),
+        ).headers.get("cache-control");
+      // Cloudflare ignores Vary: Accept, so the page URL's Markdown must not
+      // be stored where a browser could be handed it.
+      expect(cache("/docs/teams", "text/markdown")).toBe(
+        "private, max-age=3600",
+      );
+      expect(cache(`/shared/${"a".repeat(64)}`, "text/markdown")).toBe(
+        "private, no-store",
+      );
+      // The .md URL keeps the route's own public cache header.
+      expect(cache("/docs/teams.md")).toBeNull();
+    });
+
+    it("keeps noindex and the security headers on a shared report's twin", () => {
+      const res = middleware(makeRequest(`/shared/${"a".repeat(64)}.md`));
+      expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      expect(res.headers.get("content-security-policy")).toBeTruthy();
+    });
+  });
+
   it("sends a retired check page to its replacement with a 301", () => {
     const res = middleware(makeRequest("/checks/csp-frame-ancestors"));
     expect(res.status).toBe(301);
@@ -287,16 +351,23 @@ describe("middleware: public path / auth redirects", () => {
     );
     const live = middleware(makeRequest("/checks/clickjack-missing"));
     expect(live.headers.get("location")).toBeNull();
+    const twin = middleware(makeRequest("/checks/csp-frame-ancestors.md"));
+    expect(twin.status).toBe(301);
+    expect(twin.headers.get("location")).toBe(
+      "https://vulnradar.dev/checks/clickjack-missing.md",
+    );
     // An inherited property name is not a retired check.
     expect(
       middleware(makeRequest("/checks/constructor")).headers.get("location"),
     ).toBeNull();
   });
 
-  it("sends /terms and /privacy to the legal pages, signed in or not", () => {
+  it("sends /terms, /privacy, /dmca and /refunds to the legal pages, signed in or not", () => {
     for (const [from, to] of [
       ["/terms", "/legal/terms"],
       ["/privacy", "/legal/privacy"],
+      ["/dmca", "/legal/dmca"],
+      ["/refunds", "/legal/refunds"],
     ]) {
       for (const cookie of [undefined, "vulnradar_session=abc123"]) {
         const res = middleware(makeRequest(from, cookie ? { cookie } : {}));

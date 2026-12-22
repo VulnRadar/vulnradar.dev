@@ -10,7 +10,7 @@ import type { Vulnerability } from "@/lib/scanner/types";
 import type { V4ScanSummary } from "@/lib/api/v4/public-types";
 import {
   hasUnreadPages,
-  readOtherPages,
+  readPages,
   unreachablePages,
   unreadPageCounts,
   unreadSummary,
@@ -64,11 +64,8 @@ export function CrawlPagesInfo({
   const [open, setOpen] = useState(false);
   const [expandedPage, setExpandedPage] = useState<string | null>(null);
 
-  const otherPages = readOtherPages(crawlInfo.pages, crawlInfo);
-  const totalOtherIssues = otherPages.reduce(
-    (sum, p) => sum + p.findings_count,
-    0,
-  );
+  const pages = readPages(crawlInfo.pages, crawlInfo);
+  const pageFindings = pages.reduce((sum, p) => sum + p.findings_count, 0);
   const unreachable = unreachablePages(crawlInfo);
   const { skipped } = unreadPageCounts(crawlInfo);
   const unreadLine = unreadSummary(crawlInfo, t);
@@ -83,7 +80,7 @@ export function CrawlPagesInfo({
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="flex-1 text-sm font-medium text-foreground">
-          {t("crawlOtherPages")}
+          {t("crawlPages")}
         </span>
         {/* Two lines when part of the crawl was not read: the second one is
             the reason the first line's "0 findings" cannot be taken as a
@@ -91,8 +88,8 @@ export function CrawlPagesInfo({
         <span className="flex shrink-0 flex-col items-end text-xs tabular-nums">
           <span className="text-muted-foreground">
             {t("crawlPagesFindings", {
-              pages: otherPages.length,
-              findings: totalOtherIssues,
+              pages: pages.length,
+              findings: pageFindings,
             })}
           </span>
           {unreadLine && (
@@ -112,8 +109,11 @@ export function CrawlPagesInfo({
 
       {open && (
         <div id={panelId} className="border-t border-border">
+          <p className="border-b border-border px-4 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            {t("crawlHostNote")}
+          </p>
           <ul className="divide-y divide-border">
-            {otherPages.map((page) => {
+            {pages.map((page) => {
               const isOpen = expandedPage === page.url;
               return (
                 <li key={page.url}>
@@ -132,7 +132,7 @@ export function CrawlPagesInfo({
                     />
                     <span
                       title={page.url}
-                      className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                      className="min-w-0 flex-1 wrap-anywhere font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
                     >
                       {getPath(page.url)}
                     </span>
@@ -215,7 +215,7 @@ export function CrawlPagesInfo({
                         <div className="flex items-baseline gap-3">
                           <span
                             title={page.url}
-                            className="min-w-0 flex-1 break-all font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
+                            className="min-w-0 flex-1 wrap-anywhere font-mono text-[11px] text-foreground sm:truncate sm:text-xs"
                           >
                             {getPath(page.url)}
                           </span>

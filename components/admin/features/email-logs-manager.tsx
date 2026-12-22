@@ -475,7 +475,7 @@ export function EmailLogsManager() {
                 className="h-9 px-3 gap-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => setConfirmOpen(true)}
                 disabled={loading || total === 0}
-                aria-label="Clear all email logs"
+                aria-label="Clear logs"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Clear logs</span>
@@ -819,7 +819,7 @@ export function EmailLogsManager() {
                     </span>
                   </MetaField>
                   <MetaField label="Message-ID">
-                    <span className="font-mono text-sm break-all">
+                    <span className="font-mono text-sm wrap-anywhere">
                       {recorded(detail?.message_id)}
                     </span>
                   </MetaField>

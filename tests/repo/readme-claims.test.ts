@@ -147,10 +147,15 @@ describe("README.md", () => {
     expect(read("lib/config/env.ts")).toMatch(
       /RequiredSchema = z\.object\(\{[\s\S]*?API_KEY_ENCRYPTION_KEY/,
     );
+    // instrumentation.ts hands the schema to runDatabaseBoot
+    // (lib/database/boot/run-boot.ts), which applies it.
     const boot = read("instrumentation.ts");
     expect(boot.indexOf("validateEnv()")).toBeGreaterThan(-1);
     expect(boot.indexOf("validateEnv()")).toBeLessThan(
-      boot.indexOf("applyBootSchema"),
+      boot.indexOf("runDatabaseBoot("),
+    );
+    expect(read("lib/database/boot/run-boot.ts")).toContain(
+      "applyBootSchema(pool",
     );
   });
 
@@ -237,7 +242,10 @@ describe("the architecture page", () => {
     expect(
       existsSync(path.join(ROOT, "lib/database/boot/apply-boot-schema.ts")),
     ).toBe(true);
-    expect(read("instrumentation.ts")).toContain("applyBootSchema");
+    expect(read("instrumentation.ts")).toContain("runDatabaseBoot(");
+    expect(read("lib/database/boot/run-boot.ts")).toContain(
+      "applyBootSchema(pool",
+    );
   });
 
   it("does not tell the schema's edit history on a reference page", () => {

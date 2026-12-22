@@ -262,7 +262,10 @@ export function EditDialog({
               )}
             </DialogHeader>
             <DialogBody>
-              <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
+              <fieldset
+                disabled={busy}
+                className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+              >
                 <EditDialogErrorContext.Provider value={errorContext}>
                   {children}
                 </EditDialogErrorContext.Provider>

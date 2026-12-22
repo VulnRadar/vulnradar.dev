@@ -1,0 +1,15 @@
+{
+  "note": "Look-alike: a GraphQL endpoint that runs persisted queries only. A client cannot send a deep query at all, so the depth item does not apply.",
+  "targetType": "graphql",
+  "scanners": ["active-probes:graphql-depth"],
+  "findings": [],
+  "active": { "POST": "depth-answer.json" },
+  "expect": {
+    "items": {
+      "api-quality-graphql-depth": "not_applicable",
+      "api-quality-openapi": "not_applicable",
+      "api-quality-versioning": "not_applicable",
+      "api-quality-graphql-introspection": "not_checked"
+    }
+  }
+}

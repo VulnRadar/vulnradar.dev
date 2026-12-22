@@ -141,9 +141,11 @@ describe("skeletons are the region's own shape", () => {
   });
 
   it("draws the deep-link team in the loaded page's own sections and grid", () => {
-    for (const name of ["team-header", "members", "team-rail"]) {
+    for (const name of ["team-header", "members"]) {
       expect(SKELETON).toContain(`data-skeleton-section="${name}"`);
     }
+    // The rail needs no data, so the skeleton draws the real one.
+    expect(SKELETON).toContain("<TeamSideRail");
     expect(HEADER).toContain('data-skeleton-section="team-header"');
     expect(read("components/teams/team-side-rail.tsx")).toContain(
       'data-skeleton-section="team-rail"',

@@ -62,7 +62,7 @@
           }
         }
       ],
-      "mustInclude": ["postgresql-client", "db:backup"],
+      "mustInclude": ["postgresql-client", "backup-db.mjs"],
       "note": "The same long callout section as selfhost-pterodactyl: the top hit is right, its text is cut before the backup paragraph, and the model opens it by its ref."
     },
     {

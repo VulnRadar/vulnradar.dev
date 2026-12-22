@@ -36,6 +36,12 @@ describe("IssueDetail's layout", () => {
     expect(view).toContain("lg:[grid-area:rest]");
   });
 
+  it("keeps the evidence row to its own height so the rest follows it directly", () => {
+    // The side column spans both rows. Without auto_1fr its extra height was
+    // shared out and opened a gap under a short evidence block.
+    expect(view).toContain("lg:grid-rows-[auto_1fr]");
+  });
+
   it("reads evidence, then the call, then the rest, in that order on a phone", () => {
     const evidence = at("<Evidence");
     const feedback = at("<FindingFeedback");

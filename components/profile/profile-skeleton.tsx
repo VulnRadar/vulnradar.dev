@@ -1,77 +1,52 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
+import {
+  PROFILE_SECTION_GROUPS,
+  resolveProfileTab,
+} from "@/components/profile/profile-sections";
+import { PROFILE_TAB_SKELETONS } from "@/components/profile/tab-skeletons";
 
 /**
  * The section column only. The title and the section nav beside it need no
  * data, so ProfileContent renders both for real from its first frame and
- * swaps only this column: the section you picked stays clickable while the
- * account loads.
+ * swaps only this column.
  *
- * Shaped as General, which is where /profile lands unless ?tab= says
- * otherwise (profile-general-loading.html): the personal information panel
- * with its avatar row and the name and email rows, then the language panel.
- * Each part carries the data-skeleton-section name of the loaded section it
- * stands in for. The other sections draw their own loading state once their
- * code has arrived; this is what shows while it is on its way.
+ * Shaped as the section ?tab= names. useSearchParams answers on the server
+ * too, so app/profile/loading.tsx's first HTML is already that section's
+ * picture rather than a neutral block the browser paints until hydration. An
+ * old link to content that moved to its own page stays neutral.
  */
 export function ProfileDataSkeleton() {
   const t = useTranslations("profile.loading");
+  const params = useSearchParams();
+  const target = resolveProfileTab(
+    params?.get("tab") ?? "general",
+    params?.get("dtab") ?? "",
+  );
+  const Section =
+    target?.kind === "section" ? PROFILE_TAB_SKELETONS[target.id] : null;
+  // Developer, privacy, data, AI and referrals are whole regions already (the
+  // tab shows the same one while its own data loads), so they are not wrapped
+  // in a second announcement.
+  if (Section && target?.kind === "section" && OWN_REGION.has(target.id)) {
+    return <Section />;
+  }
   return (
     <SkeletonRegion label={t("account")}>
-      <div className="flex flex-col gap-8">
-        <div data-skeleton-section="personal" className="flex flex-col gap-3">
-          <SectionHeadingSkeleton titleWidth={170} />
-          <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
-            <div className="flex items-start gap-4 px-4 py-4 sm:px-[18px]">
-              <SkeletonBlock width={56} height={56} className="rounded-full" />
-              <div className="flex flex-1 flex-col gap-1">
-                <SkeletonBlock width={110} height={20} />
-                <SkeletonBlock width={170} height={18} />
-                <div className="mt-2.5 flex gap-2">
-                  <SkeletonBlock className="h-11 w-24 sm:h-8" />
-                  <SkeletonBlock className="h-11 w-32 sm:h-8" />
-                </div>
-              </div>
-            </div>
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3.5 sm:px-[18px]"
-              >
-                <div className="flex min-w-0 flex-1 basis-[60%] flex-col gap-1">
-                  <SkeletonBlock width={90} height={18} />
-                  <SkeletonBlock width="50%" height={20} />
-                </div>
-                {i === 1 && <SkeletonBlock className="h-11 w-44 sm:h-8" />}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div data-skeleton-section="language" className="flex flex-col gap-3">
-          <SectionHeadingSkeleton titleWidth={90} />
-          <div className="rounded-xl border border-border bg-card px-4 py-4 sm:px-[18px]">
-            <SkeletonBlock height={40} className="max-w-[280px]" />
-            <div className="mt-3.5 flex flex-col gap-1 border-t border-border/50 pt-3">
-              <SkeletonBlock width="95%" height={16} />
-              <SkeletonBlock width="70%" height={16} />
-            </div>
-          </div>
-        </div>
-      </div>
+      {Section ? (
+        <Section />
+      ) : (
+        <SkeletonBlock width="100%" height={240} className="rounded-xl" />
+      )}
     </SkeletonRegion>
   );
 }
 
-function SectionHeadingSkeleton({ titleWidth }: { titleWidth: number }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <SkeletonBlock width={titleWidth} height={24} />
-      <SkeletonBlock width="55%" height={20} />
-    </div>
-  );
-}
+const OWN_REGION = new Set(["developer", "privacy", "data", "ai", "referrals"]);
 
 /**
  * The same column inside the app chrome, for app/profile/loading.tsx, which
@@ -85,15 +60,18 @@ function SectionHeadingSkeleton({ titleWidth }: { titleWidth: number }) {
  * that widens its gutter at lg, and the two must not disagree.
  */
 export function ProfileSkeleton() {
+  const tp = useTranslations("profile.page");
   return (
     <AppPageShell
       maxWidth="max-w-5xl"
       padding="py-8 sm:py-10"
       className="lg:px-8 flex flex-col gap-6"
     >
-      <div className="flex flex-col gap-1">
-        <SkeletonBlock width={210} className="h-7 sm:h-8" />
-        <SkeletonBlock width={300} height={20} />
+      <div>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+          {tp("title")}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">{tp("subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[188px_minmax(0,1fr)] sm:gap-10">

@@ -18,6 +18,7 @@ vi.mock("@/app/actions/stripe", () => ({
 const refreshAuthCache = vi.fn();
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: () => refreshAuthCache(),
+  useAuth: () => ({ me: null }),
 }));
 
 import {
@@ -61,7 +62,7 @@ function info(
 ): BillingInfo {
   return {
     billingEnabled: true,
-    plan: "pro_supporter",
+    plan: "pro",
     subscriptionStatus: "trialing",
     stripeCustomerId: "cus_1",
     subscription: { ...trialing, ...sub },
@@ -75,9 +76,9 @@ function info(
     },
     limits: {
       free: 5,
-      core_supporter: 25,
-      pro_supporter: 100,
-      elite_supporter: -1,
+      pro: 25,
+      team: 100,
+      business: -1,
     },
     aiUsage: {
       used: 0,

@@ -156,7 +156,7 @@ describe("why it is different", () => {
   it('keeps "Run it twice, get the same answer twice"', () => {
     expectAll(html, [
       "Run it twice, get the same answer twice",
-      "Every check is deterministic",
+      "Every check is a fixed rule",
       "fail a build on a specific ID",
     ]);
   });

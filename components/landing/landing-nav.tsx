@@ -148,7 +148,7 @@ export function LandingNav({ badge }: LandingNavProps) {
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
                 className={cn(
-                  "text-sm rounded-sm",
+                  "-my-1 py-1 text-sm rounded-sm",
                   link.inlineFrom === "xl" && "hidden xl:inline",
                   transitions.colors,
                   focus.ring,
@@ -265,10 +265,10 @@ export function LandingNav({ badge }: LandingNavProps) {
                   {t(link.label)}
                 </Link>
               ))}
-              {/* The way into the chat on a phone. There is no floating
-                  launcher below sm (components/ai-chat/chat-launcher.tsx), and
-                  a public page has no tab bar or More sheet to hold it, so it
-                  lives here, wherever the chat is available at all. The menu
+              {/* A second way into the chat on a phone, beside the floating
+                  launcher (components/ai-chat/chat-launcher.tsx): a public
+                  page has no tab bar or More sheet, so the menu lists it,
+                  wherever the chat is available at all. The menu
                   closes first so the sheet does not open over it. */}
               {!chatHiddenOn(pathname) && (
                 <button

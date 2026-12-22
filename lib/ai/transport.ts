@@ -58,9 +58,8 @@ export interface ChatCompletionRequest {
    * is for ("verify" asks for the most, "summary" for little), or false for a
    * call that must not think at all, such as a translation that is sent to a
    * customer as written. The purpose decides what goes on the wire:
-   * reasoning_effort or Gemini's thinking config for an OpenAI-compatible
-   * endpoint, a thinking budget for an Anthropic-shaped one. A model that takes
-   * neither is sent neither.
+   * reasoning_effort for an OpenAI-compatible endpoint, a thinking field for
+   * an Anthropic-shaped one. A model that takes neither is sent neither.
    */
   reasoning: ReasoningPurpose | false;
   /**
@@ -199,6 +198,21 @@ const wantsCompletionTokens = globalSingleton(
   () => new Set<string>(),
 );
 
+/**
+ * The answer in a chat completion's message.content. Mistral's reasoning
+ * models send a list of chunks there, the thinking and the text apart, where
+ * every other provider sends the text itself.
+ */
+function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return (content as Array<{ type?: unknown; text?: unknown } | null>)
+    .map((c) =>
+      c?.type === "text" && typeof c.text === "string" ? c.text : "",
+    )
+    .join("");
+}
+
 async function postToChatCompletionsApi(
   endpoint: AiEndpoint,
   request: ChatCompletionRequest,
@@ -210,13 +224,10 @@ async function postToChatCompletionsApi(
   // Ollama and LM Studio take no key.
   if (endpoint.apiKey) headers["Authorization"] = `Bearer ${endpoint.apiKey}`;
 
-  const extras = request.reasoning
-    ? resolveOpenAiCompatReasoningExtras(
-        endpoint.baseUrl,
-        endpoint.model,
-        request.reasoning,
-      )
-    : {};
+  const extras = resolveOpenAiCompatReasoningExtras(
+    endpoint.model,
+    request.reasoning,
+  );
   const modelKey = `${endpoint.baseUrl}|${endpoint.model}`;
   let withReasoning = Object.keys(extras).length > 0;
   let completionTokens = wantsCompletionTokens.has(modelKey);
@@ -268,7 +279,7 @@ async function postToChatCompletionsApi(
   }
 
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ message?: { content?: unknown } }>;
     usage?: {
       prompt_tokens?: number;
       completion_tokens?: number;
@@ -283,7 +294,7 @@ async function postToChatCompletionsApi(
       : (usage?.prompt_tokens ?? 0) + (usage?.completion_tokens ?? 0);
   return {
     ok: true,
-    text: typeof content === "string" ? content : "",
+    text: contentText(content),
     tokensUsed,
   };
 }

@@ -224,13 +224,13 @@ describe("account changes always tell the user", () => {
       find(tree, (el) => el.props.name === "plan").props.onChange as (
         e: unknown,
       ) => void
-    )({ target: { value: "pro_supporter" } });
+    )({ target: { value: "team" } });
     tree = account.render();
     expect(await editDialog(tree).onSave()).toEqual({ ok: true });
 
     expect(calls().map((c) => [c[1], c[2]])).toEqual([
       ["update_name", { name: "Grace", notifyUser: false }],
-      ["update_plan", { plan: "pro_supporter", notifyUser: false }],
+      ["update_plan", { plan: "team", notifyUser: false }],
       [
         "notify_account_changes",
         {
@@ -320,7 +320,7 @@ describe("account changes always tell the user", () => {
     let tree = account.render();
     for (const [name, value] of [
       ["name", "Grace"],
-      ["plan", "pro_supporter"],
+      ["plan", "team"],
     ]) {
       (
         find(tree, (el) => el.props.name === name).props.onChange as (
@@ -335,7 +335,7 @@ describe("account changes always tell the user", () => {
     });
     expect(calls().map((c) => [c[1], c[2]])).toEqual([
       ["update_name", { name: "Grace", notifyUser: false }],
-      ["update_plan", { plan: "pro_supporter", notifyUser: false }],
+      ["update_plan", { plan: "team", notifyUser: false }],
       [
         "notify_account_changes",
         {

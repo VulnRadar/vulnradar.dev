@@ -28,13 +28,19 @@ export const TRIAL_CANCEL_HREF = `${ROUTES.PROFILE}?tab=billing&cancel=1`;
  * and its one action is the signed-in Billing section, never a link that
  * cancels by itself.
  */
-export function TrialEndingNotice() {
+export function TrialEndingNotice({
+  initial,
+}: {
+  /** The notice the server already read for the first paint. */
+  initial?: Notice | null;
+}) {
   const t = useTranslations("dashboard");
   const fmt = useFormatters();
   const now = useNow();
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(initial ?? null);
 
   useEffect(() => {
+    if (initial !== undefined) return;
     let cancelled = false;
     getTrialNotice()
       .then((n) => {
@@ -46,7 +52,7 @@ export function TrialEndingNotice() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initial]);
 
   if (!notice) return null;
   const left = new Date(notice.endsAt).getTime() - now;

@@ -40,7 +40,7 @@ import { severityCounts } from "./severity-summary";
 import {
   resultMetaIsIncomplete,
   scoreFindings,
-  scoreMeta,
+  rescoreMeta,
 } from "./score-findings";
 import { chosenTarget, splitNotApplicable } from "./scan-profile";
 import type {
@@ -143,9 +143,9 @@ export async function recomputeScanScore(
     // A scan whose findings carry no reasons was scored on the registry's old
     // per-type numbers; stamping it with the current curve would let it into
     // the benchmark and the previous-grade line as if it were comparable.
-    const { scoreVersion, ...meta } = scoreMeta(score);
+    const { scoreVersion, ...meta } = rescoreMeta(score, result_meta);
     const current = allFindings.some((f) => f.confidenceFactors?.length);
-    const merged = current ? { ...meta, scoreVersion } : meta;
+    const merged = current && scoreVersion ? { ...meta, scoreVersion } : meta;
 
     await pool.query(
       `UPDATE scan_history
@@ -312,10 +312,10 @@ export async function applyTargetType(
       new Set(fpRes.rows.map((r) => r.finding_id)),
       { incomplete: resultMetaIsIncomplete(meta) },
     );
-    const { scoreVersion, ...scored } = scoreMeta(score);
+    const { scoreVersion, ...scored } = rescoreMeta(score, meta);
     const merged = {
       ...scored,
-      ...(findings.some((f) => f.confidenceFactors?.length)
+      ...(scoreVersion && findings.some((f) => f.confidenceFactors?.length)
         ? { scoreVersion }
         : {}),
       target,

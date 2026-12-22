@@ -29,6 +29,13 @@
       "p1": "Schreib <mail>unserem Sicherheitsteam</mail> mit genug Details, damit wir das Problem nachstellen können. Wenn du lieber keine E-Mail schreiben willst, erreicht uns auch das <contact>Kontaktformular</contact>, es landet aber im allgemeinen Support-Postfach statt bei dieser Adresse und kann keinen Anhang tragen. Per E-Mail geht es schneller, und du kannst einen Proof of Concept mitschicken.",
       "p2": "Ein Bericht pro Problem lässt sich für uns beide leichter nachverfolgen. Wenn du mehrere voneinander unabhängige Probleme gefunden hast, schick sie getrennt, damit jedes seinen eigenen Faden und seinen eigenen Fix bekommt."
     },
+    "noEmail": {
+      "title": "Melde es uns vertraulich, eröffne kein öffentliches Issue",
+      "send": "Schick deinen Bericht über das <contact>Kontaktformular</contact> und wähle die Option für Sicherheit, damit ihn der Betreiber dieser Instanz als solchen erkennt.",
+      "noPublic": "Bitte eröffne kein öffentliches GitHub-Issue, poste es nicht in einer Diskussion und wirf es nicht in Discord. Ein öffentlicher Bericht warnt Angreifer, solange die Lücke offen ist. Über das Kontaktformular bleibt es unter uns, bis es einen Fix gibt.",
+      "pgp": "Wir veröffentlichen noch keinen PGP-Schlüssel. Muss ein Bericht verschlüsselt sein, sag das in einer ersten Nachricht (ohne Geheimnisse darin), dann richten wir einen Kanal ein.",
+      "p1": "Nutze das <contact>Kontaktformular</contact> und gib genug Details an, damit wir das Problem nachstellen können. Es kann keinen Anhang tragen. Wenn du einen Proof of Concept schicken willst, sag das in der Nachricht."
+    },
     "include": {
       "lead": "Je mehr davon du angibst, desto schneller können wir es bestätigen und beheben:",
       "what": "Was die Schwachstelle ist und was ein Angreifer damit tatsächlich anrichten könnte.",
@@ -126,7 +133,7 @@
         }
       },
       "ctaHeading": "Scanne jetzt deine API",
-      "ctaBody": "{app} führt den vollständigen Satz an API-Prüfungen in Sekunden gegen eine URL aus und zeigt dann den genauen Beleg und den Fix für jeden Fund. Kostenloser Tarif, keine Karte."
+      "ctaBody": "{app} führt den vollständigen Satz an API-Prüfungen gegen eine URL aus und zeigt dann den genauen Beleg und den Fix für jeden Fund. Ein Schnellscan einer Seite ist in der Regel in Sekunden fertig. Kostenloser Tarif, keine Karte."
     },
     "link": {
       "title": "Prüfe, wohin ein Link wirklich führt",

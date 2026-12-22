@@ -1,6 +1,8 @@
 # Contributing to VulnRadar
 
 Thanks for your interest in contributing! This document covers the essentials.
+VulnRadar is operated by WSLATL LLC (a Missouri limited liability company, doing
+business as VulnRadar).
 
 ## Development setup
 

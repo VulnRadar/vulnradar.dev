@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useAccountShape } from "@/components/profile/account-shape";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import {
@@ -821,7 +822,7 @@ function SecretKey({ secret }: { secret: string }) {
   const { copied, copy } = useCopyFeedback();
   return (
     <div className="flex items-start gap-2 min-w-0">
-      <code className="min-w-0 flex-1 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-primary break-all select-all">
+      <code className="min-w-0 flex-1 rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-primary wrap-anywhere select-all">
         {secret}
       </code>
       <Button
@@ -1034,9 +1035,12 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
   // null = not confirmed yet (either still loading or the check failed).
   // Defaulting this to 0 would read as "no codes left" before the real
   // count arrives, which falsely tells people to regenerate.
+  const shape = useAccountShape();
+  // The server's count, so the low-codes warning is in place from the first
+  // paint; the request below confirms it.
   const [backupCodesRemaining, setBackupCodesRemaining] = useState<
     number | null
-  >(null);
+  >(shape?.twoFactor === "app" ? shape.backupCodes : null);
   const [backupCodesCheckFailed, setBackupCodesCheckFailed] = useState(false);
   // Whether the codes have EVER been copied, for as long as this set is on
   // screen -- distinct from `copied` below, which is the transient
@@ -1214,7 +1218,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
         // in-memory state belonged to a session that was just revoked.
         setTimeout(() => (window.location.href = ROUTES.LOGIN), 2000);
       } else {
-        setLogoutError(t("logoutFailed"));
+        // An impersonation session is refused with a sentence that says why.
+        const data = (await res.json().catch(() => null)) as {
+          error?: unknown;
+        } | null;
+        setLogoutError(
+          typeof data?.error === "string" ? data.error : t("logoutFailed"),
+        );
       }
     } catch {
       setLogoutError(t("networkError"));
@@ -1669,10 +1679,13 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                   onTabChange("notifications");
                 }
               }}
-              className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {chunks}
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronRight
+                className="ml-0.5 inline h-3.5 w-3.5 align-text-bottom"
+                aria-hidden="true"
+              />
             </a>
           ),
         })}
@@ -1719,12 +1732,12 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
                     >
                       {i + 1}
                     </span>
-                    {/* break-all, not truncate. This is the one screen where a
+                    {/* wrap-anywhere, not truncate. This is the one screen where a
                         backup code is ever shown, and a clipped code is a code
                         the reader cannot write down. Breaking is the safe
                         failure, and it keeps a long code from widening the
                         dialog (ledger 6k14). */}
-                    <span className="min-w-0 break-all">{code}</span>
+                    <span className="min-w-0 wrap-anywhere">{code}</span>
                   </li>
                 ))}
               </ul>

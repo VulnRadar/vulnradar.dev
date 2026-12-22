@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/use-toast";
+import { usePublishToastPresence } from "@/components/ui/toast-presence";
 import {
   Toast,
   ToastAction,
@@ -47,6 +48,8 @@ export function Toaster() {
     (expanded ? open : open.slice(0, MAX_VISIBLE_TOASTS)).map((t) => t.id),
   );
   const shown = toasts.filter((t) => t.open === false || drawn.has(t.id));
+
+  usePublishToastPresence(shown.length > 0);
 
   return (
     <ToastProvider>

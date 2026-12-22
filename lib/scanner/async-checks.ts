@@ -71,7 +71,8 @@ import {
   checkCommandInjectionProbe,
   checkOpenRedirectProbe,
 } from "@/lib/scanner/active-probes";
-import { resolveSelectedActiveProbes } from "@/lib/scanner/active-probe-catalog";
+import { branchProbeIds } from "@/lib/scanner/active-probe-catalog";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   checkNsProviderConcentration,
@@ -2548,9 +2549,11 @@ export function checkDNSSecurity(
   url: string,
   mailDomain: string = domain,
   mainResponse: () => Promise<PackMainResponse | null> = async () => null,
+  /** Called when a check was dropped, so the branch reports as not complete. */
+  onDropped: () => void = () => {},
 ): Promise<Vulnerability[]> {
   return withDnsMemo(() =>
-    runDNSSecurityChecks(domain, url, mailDomain, mainResponse),
+    runDNSSecurityChecks(domain, url, mailDomain, mainResponse, onDropped),
   );
 }
 
@@ -2559,6 +2562,7 @@ async function runDNSSecurityChecks(
   url: string,
   mailDomain: string,
   mainResponse: () => Promise<PackMainResponse | null>,
+  onDropped: () => void,
 ): Promise<Vulnerability[]> {
   const startedAt = Date.now();
   // Run SPF first (its result gates the MX check)
@@ -2727,14 +2731,16 @@ async function runDNSSecurityChecks(
       await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS"),
       Date.now() - startedAt,
     );
-    if (budget > 0)
-      findings.push(
-        ...(await resolveWithin(
-          runDnsPacks({ records, url, mainResponse }),
-          budget,
-          [],
-        ).catch(() => [])),
-      );
+    const packs =
+      budget > 0
+        ? await resolveWithin<Vulnerability[] | null>(
+            runDnsPacks({ records, url, mainResponse }),
+            budget,
+            null,
+          ).catch(() => null)
+        : null;
+    if (packs) findings.push(...packs);
+    else onDropped();
   }
 
   return findings;
@@ -4772,6 +4778,7 @@ function buildBranches(
   categories?: string[] | null,
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
+  provenTarget?: ProvenTarget,
 ): AsyncBranch[] {
   const wantsHost = scope !== "page";
   const wantsPage = scope !== "host" && scope !== "network";
@@ -4804,59 +4811,71 @@ function buildBranches(
       // owner's to configure: every record the branch would judge belongs to
       // the platform. The branch keeps its label so progress denominators do
       // not change; it just has nothing to say.
-      run: () =>
-        isPlatformSubdomain(hostname)
-          ? Promise.resolve([])
-          : Promise.allSettled([
-              checkDNSSecurity(
-                hostname,
-                url,
-                mailDomain,
-                wantsHttp ? () => readPage(url) : undefined,
-              ),
-              // The DNSSEC-parameter, zone-hygiene and email-policy-content
-              // probes in checks/dns.ts and checks/email.ts. They run in their
-              // own withDnsMemo scope rather than checkDNSSecurity's, because
-              // that one is opened inside checkDNSSecurity and a nested scope
-              // would not be shared either way; the memo still collapses the
-              // repeats WITHIN this group, which is where they are (four of
-              // these read the same apex TXT set).
-              //
-              // Bounded by a budget well under the branch ceiling. Several of
-              // these are two- or three-round probes (SPF include chains, the
-              // DMARC report authorization lookup, MTA-STS policy fetch then MX),
-              // so their worst case is a multiple of one DNS timeout. Without
-              // this race that worst case would take the WHOLE dns branch past
-              // SCANNER_ASYNC_BRANCH_TIMEOUT_MS and discard checkDNSSecurity's 28
-              // sub-checks along with it: a slow resolver would cost the scan the
-              // findings it already had. Timing out here costs only this group.
-              resolveWithin<Vulnerability[]>(
-                withDnsMemo(() =>
-                  Promise.allSettled([
-                    checkDnssecAlgorithmStrength(hostname, url),
-                    checkDsDigestAlgorithm(hostname, url),
-                    checkNsecParameters(hostname, url),
-                    checkCnameChain(hostname, url),
-                    checkCaaIodef(hostname, url),
-                    checkVerificationTokenSprawl(hostname, url),
-                    checkSpfRecordQuality(mailDomain, url),
-                    checkDmarcReporting(mailDomain, url),
-                    checkDkimSelectorFlags(mailDomain, url),
-                    checkBimiVmc(mailDomain, url),
-                    checkMxIpLiteral(mailDomain, url),
-                    checkMtaStsPolicyContent(mailDomain, url),
-                  ]).then((results) =>
-                    results.flatMap((r) =>
-                      r.status === "fulfilled" ? r.value : [],
-                    ),
-                  ),
+      run: async () => {
+        if (isPlatformSubdomain(hostname)) return [];
+        // A group that ran out of its budget used to come back as no findings,
+        // which reads as "checked and clean". The branch says it did not finish.
+        let dropped = false;
+        const onDropped = () => {
+          dropped = true;
+        };
+        const [core, extended] = await Promise.allSettled([
+          checkDNSSecurity(
+            hostname,
+            url,
+            mailDomain,
+            wantsHttp ? () => readPage(url) : undefined,
+            onDropped,
+          ),
+          // The DNSSEC-parameter, zone-hygiene and email-policy-content
+          // probes in checks/dns.ts and checks/email.ts. They run in their
+          // own withDnsMemo scope rather than checkDNSSecurity's, because
+          // that one is opened inside checkDNSSecurity and a nested scope
+          // would not be shared either way; the memo still collapses the
+          // repeats WITHIN this group, which is where they are (four of
+          // these read the same apex TXT set).
+          //
+          // Bounded by a budget well under the branch ceiling. Several of
+          // these are two- or three-round probes (SPF include chains, the
+          // DMARC report authorization lookup, MTA-STS policy fetch then MX),
+          // so their worst case is a multiple of one DNS timeout. Without
+          // this race that worst case would take the WHOLE dns branch past
+          // SCANNER_ASYNC_BRANCH_TIMEOUT_MS and discard checkDNSSecurity's 28
+          // sub-checks along with it: a slow resolver would cost the scan the
+          // findings it already had. Timing out here costs only this group.
+          resolveWithin<Vulnerability[] | null>(
+            withDnsMemo(() =>
+              Promise.allSettled([
+                checkDnssecAlgorithmStrength(hostname, url),
+                checkDsDigestAlgorithm(hostname, url),
+                checkNsecParameters(hostname, url),
+                checkCnameChain(hostname, url),
+                checkCaaIodef(hostname, url),
+                checkVerificationTokenSprawl(hostname, url),
+                checkSpfRecordQuality(mailDomain, url),
+                checkDmarcReporting(mailDomain, url),
+                checkDkimSelectorFlags(mailDomain, url),
+                checkBimiVmc(mailDomain, url),
+                checkMxIpLiteral(mailDomain, url),
+                checkMtaStsPolicyContent(mailDomain, url),
+              ]).then((results) =>
+                results.flatMap((r) =>
+                  r.status === "fulfilled" ? r.value : [],
                 ),
-                EXTENDED_DNS_BUDGET_MS,
-                [],
               ),
-            ]).then((results) =>
-              results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
             ),
+            EXTENDED_DNS_BUDGET_MS,
+            null,
+          ),
+        ]);
+        const findings = [core, extended].flatMap((r) =>
+          r.status === "fulfilled" && r.value ? r.value : [],
+        );
+        if (core.status === "rejected") onDropped();
+        if (extended.status === "rejected" || extended.value === null)
+          onDropped();
+        return dropped ? { findings, incomplete: true } : findings;
+      },
     });
   }
 
@@ -4966,31 +4985,49 @@ function buildBranches(
   // in scan-jobs.ts) — the form-submission probes check it between requests,
   // and every probe here threads it into its request so a cancelled scan
   // stops sending payloads to the target immediately.
-  const selectedProbes = new Set(resolveSelectedActiveProbes(categories));
+  //
+  // The probes only ever reach the server the caller proved is theirs
+  // (lib/domains/target-proof.ts), and only at the address that served the
+  // proof: onProvenTarget fixes every request inside it to that address.
+  // Without a proof for this host nothing is sent and the branch reports as
+  // not checked, so no entry point can run probes by forgetting the gate.
+  // The API quality probes answer the API quality pass (under the same proof,
+  // lib/scanner/api-quality), not this branch, so naming only those must not
+  // plan a branch that runs nothing.
+  const selectedProbes = new Set(branchProbeIds(categories));
   if (wantsPage && selectedProbes.size > 0) {
+    const runProbes = () => {
+      const tasks: Promise<Vulnerability[]>[] = [];
+      if (selectedProbes.has("xss")) tasks.push(checkActiveProbes(url, signal));
+      if (selectedProbes.has("sqli"))
+        tasks.push(checkSqlInjectionProbe(url, signal));
+      if (selectedProbes.has("ssti")) tasks.push(checkSstiProbe(url, signal));
+      if (selectedProbes.has("command-injection"))
+        tasks.push(checkCommandInjectionProbe(url, signal));
+      if (selectedProbes.has("open-redirect"))
+        tasks.push(checkOpenRedirectProbe(url, signal));
+      if (selectedProbes.has("graphql"))
+        tasks.push(checkGraphQLIntrospection(origin, url));
+      if (selectedProbes.has("cors")) tasks.push(checkActiveCORS(url, signal));
+      if (selectedProbes.has("http-methods"))
+        tasks.push(checkActiveHttpMethods(origin, signal));
+      if (selectedProbes.has("x-forwarded-host"))
+        tasks.push(checkXForwardedHostInjection(url, signal));
+      return Promise.allSettled(tasks).then((results) =>
+        results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+      );
+    };
     branches.push({
       label: "active-probes",
-      run: () => {
-        const tasks: Promise<Vulnerability[]>[] = [];
-        if (selectedProbes.has("xss"))
-          tasks.push(checkActiveProbes(url, signal));
-        if (selectedProbes.has("sqli"))
-          tasks.push(checkSqlInjectionProbe(url, signal));
-        if (selectedProbes.has("ssti")) tasks.push(checkSstiProbe(url, signal));
-        if (selectedProbes.has("command-injection"))
-          tasks.push(checkCommandInjectionProbe(url, signal));
-        if (selectedProbes.has("open-redirect"))
-          tasks.push(checkOpenRedirectProbe(url, signal));
-        if (selectedProbes.has("graphql"))
-          tasks.push(checkGraphQLIntrospection(origin, url));
-        if (selectedProbes.has("cors"))
-          tasks.push(checkActiveCORS(url, signal));
-        if (selectedProbes.has("http-methods"))
-          tasks.push(checkActiveHttpMethods(origin, signal));
-        if (selectedProbes.has("x-forwarded-host"))
-          tasks.push(checkXForwardedHostInjection(url, signal));
-        return Promise.allSettled(tasks).then((results) =>
-          results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+      // Imported lazily, as port-scan.ts does: target-proof reaches the
+      // database, and this module is loaded by callers that never probe.
+      run: async () => {
+        const { onProvenTarget } = await import("@/lib/domains/target-proof");
+        return (
+          (await onProvenTarget(provenTarget, url, runProbes)) ?? {
+            findings: [],
+            incomplete: true,
+          }
         );
       },
     });
@@ -5048,8 +5085,9 @@ export async function runAsyncChecksDetailed(
   onProgress?: ScanProgressHook,
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
+  provenTarget?: ProvenTarget,
 ): Promise<AsyncCheckResult> {
-  const branches = buildBranches(url, categories, signal, scope);
+  const branches = buildBranches(url, categories, signal, scope, provenTarget);
   if (branches.length === 0) return { findings: [], incomplete: [] };
 
   const results = await Promise.allSettled(

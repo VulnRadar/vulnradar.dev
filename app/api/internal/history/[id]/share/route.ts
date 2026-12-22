@@ -55,13 +55,9 @@ export async function POST(
       { status: 400 },
     );
   }
-
   // Optional per-share override for the Public Scans directory listing,
   // resolved below (only for a genuinely new share) via
-  // resolveSharePubliclyListed. `undefined` when the field is absent --
-  // the existing one-click "Share this scan" action doesn't send it, so it
-  // falls through to the account default, same as expiresInDays' handling
-  // above.
+  // resolveSharePubliclyListed. Absent means not listed.
   const requestedPubliclyListed =
     body && typeof body === "object" && "publiclyListed" in body
       ? (body as Record<string, unknown>).publiclyListed
@@ -83,8 +79,8 @@ export async function POST(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Publishing a share link puts the scan on the internet (and, by the
-  // account default, in the public directory) under its owner's name, so it
+  // Publishing a share link puts the scan on the internet (and, when the
+  // owner ticks it, in the public directory) under its owner's name, so it
   // is the owner's call alone. A teammate who can manage the scan used to be
   // able to do it (sec-authz-2). Anyone without write access still gets the
   // same 404 as a missing id; only a teammate who already manages the scan
@@ -122,10 +118,9 @@ export async function POST(
     // Apply it, so a caller that sends it on an existing live share gets what
     // it asked for instead of a success response reporting the old value.
     //
-    // Only an explicit boolean counts. An omitted field must NOT be re-resolved
-    // through the account default the way a brand-new share is below: that
-    // would clobber a per-share choice the owner made through
-    // PUT .../share/publicly-listed just by pressing Share again.
+    // Only an explicit boolean counts. An omitted field keeps the share's
+    // current listing, so pressing Share again never changes a per-share
+    // choice the owner made through PUT .../share/publicly-listed.
     const nextPubliclyListed =
       typeof requestedPubliclyListed === "boolean"
         ? requestedPubliclyListed
@@ -160,11 +155,8 @@ export async function POST(
   const finalExpiresAt = expiresAt !== undefined ? expiresAt : null;
 
   // Public Scans directory: decided exactly once, right here, for a
-  // genuinely new share -- see lib/scanner/share-privacy.ts's own comment
-  // on why this resolves against the SCAN OWNER's account default (scan.
-  // user_id), not necessarily the session user issuing this request.
-  const publiclyListed = await resolveSharePubliclyListed(
-    scan.user_id,
+  // genuinely new share, and only listed when the request asks for it.
+  const publiclyListed = resolveSharePubliclyListed(
     typeof requestedPubliclyListed === "boolean"
       ? requestedPubliclyListed
       : undefined,

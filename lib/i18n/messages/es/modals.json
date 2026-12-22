@@ -20,14 +20,13 @@
   "tosDeleteTitle": "Política de eliminación de datos",
   "tosDeleteLabel": "Reconozco que {app} <strong>puede eliminar los datos de mi cuenta, mi historial de escaneos o cualquier otra información en cualquier momento y por cualquier motivo</strong>, incluidas infracciones de las normas, problemas de seguridad o mantenimiento rutinario. {app} no responde por ninguna pérdida de datos derivada de la eliminación.",
   "tosLiabilityTitle": "Asunción de responsabilidad y jurisdicción",
-  "tosLiabilityLabel": "Reconozco que {app} y sus operadores <strong>no asumen responsabilidad por el mal uso, los daños ni las consecuencias legales</strong>. Acepto toda la responsabilidad personal y acepto que las disputas se rijan por la ley de Misuri con arbitraje vinculante.",
+  "tosLiabilityLabel": "Reconozco que {app} y sus operadores <strong>no asumen responsabilidad por el mal uso, los daños ni las consecuencias legales</strong>. Acepto toda la responsabilidad personal y acepto que las disputas se {state, select, none {resuelvan mediante arbitraje vinculante} Missouri {rijan por la ley de Misuri con arbitraje vinculante} other {rijan por la ley de {state} con arbitraje vinculante}}.",
   "tosProcessing": "Procesando",
   "tosAccept": "Acepto y continúo",
   "tosAcceptUpdated": "Aceptar los términos actualizados",
   "tosByContinuing": "Al continuar, aceptas los <link>términos completos</link>.",
   "tosSaveFailed": "No se pudo guardar tu aceptación. Vuelve a intentarlo.",
   "tosOffline": "No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
-
   "syncConnected": "{provider} conectado",
   "syncLinked": "Tu cuenta ya está vinculada",
   "syncSelect": "Elige qué sincronizar desde {provider}",
@@ -41,7 +40,6 @@
   "syncSelected": "Sincronizar lo elegido",
   "syncSkip": "Omitir",
   "syncFailed": "No se pudo actualizar el perfil",
-
   "cropTitle": "Editar la foto de perfil",
   "cropDescription": "Arrastra o usa las flechas del teclado para reubicar la imagen, y el control deslizante para ampliar. La foto se recortará en círculo.",
   "cropPosition": "Posición de la foto. Usa las flechas del teclado para moverla, y Mayús para moverla más lejos.",
@@ -50,7 +48,6 @@
   "cropCancel": "Cancelar",
   "cropSaving": "Guardando...",
   "cropSave": "Guardar",
-
   "features": {
     "scan_limit": {
       "name": "Límite diario de escaneos alcanzado",
@@ -85,21 +82,16 @@
   "maybeLater": "Quizá luego",
   "close": "Cerrar",
   "benefitScansPerDay": "{count, plural, one {# escaneo al día} other {# escaneos al día}}",
-  "benefitRetentionUnlimited": "Historial de escaneos ilimitado",
-  "benefitRetentionDays": "Historial de escaneos de {count, plural, one {# día} other {# días}}",
-  "benefitWebhookAlerts": "{count, plural, one {# alerta por webhook} other {# alertas por webhook}}",
-  "benefitWebhookAlertsUnlimited": "Alertas por webhook ilimitadas",
   "benefitAi": "{tokens, number} tokens de verificación con IA por {hours, plural, one {# hora} other {# horas}}",
-  "benefitEarlyAccess": "Funciones de acceso anticipado",
-  "benefitTeams": "Equipos de hasta {count} miembros",
+  "benefitTeams": "Equipos de hasta {count} personas, con roles",
   "benefitApi": "{count, number} solicitudes de API al día",
-  "benefitApiUnlimited": "Acceso ilimitado a la API",
-  "benefitBothUnlimited": "Webhooks y escaneos programados ilimitados",
-  "benefitWebhooksScheduled": "{webhooks}, {scheduled}",
-  "partWebhooks": "{count, plural, one {# Webhook} other {# Webhooks}}",
-  "partWebhooksUnlimited": "Webhooks ilimitados",
-  "partScheduled": "{count, plural, one {# escaneo programado} other {# escaneos programados}}",
-  "partScheduledUnlimited": "escaneos programados ilimitados",
-  "benefitAllCore": "Todas las funciones de Core",
-  "benefitAllPro": "Todas las funciones de Pro"
+  "benefitAllPro": "Todas las funciones de Pro",
+  "termsRevisionTitle": "Actualizamos nuestra política de privacidad y los términos",
+  "termsRevisionBody": "{operator, select, none {Actualizamos la política de privacidad y los términos. El producto, tu cuenta, tus datos y el plan gratuito siguen igual.} other {VulnRadar ahora lo opera {operator}. El producto, tu cuenta, tus datos y el plan gratuito siguen igual. La política de privacidad y los términos ahora nombran a {operator} como responsable de VulnRadar.}}",
+  "termsRevisionLinks": "Lee la <privacy>política de privacidad</privacy> y los <terms>términos</terms> actualizados. No tienes que aceptar nada.",
+  "benefitMonitored": "{count, plural, one {# sitio monitorizado} other {# sitios monitorizados}}, revisados {cadence}",
+  "benefitHistory": "{span} de historial de análisis",
+  "benefitChatAlerts": "Alertas en Slack, Discord y Microsoft Teams",
+  "benefitShareBadge": "Insignias personalizadas",
+  "benefitAllTeam": "Todas las funciones de Team"
 }

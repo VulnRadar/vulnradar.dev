@@ -10,7 +10,12 @@ import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
  * heading over a line of text, and three actions that wrap to their own row
  * below sm, at the loaded sizes.
  */
-export function SharedScanSkeleton() {
+export function SharedScanSkeleton({
+  trend = false,
+}: {
+  /** The host report draws its risk score chart under the verdict. */
+  trend?: boolean;
+}) {
   const t = useTranslations("result");
   return (
     <SkeletonRegion label={t("loadingReport")}>
@@ -31,7 +36,13 @@ export function SharedScanSkeleton() {
           </div>
         </div>
 
-        <ScanDetailBlocks />
+        <ScanDetailBlocks
+          afterSummary={
+            trend && (
+              <SkeletonBlock width="100%" height={180} className="rounded-xl" />
+            )
+          }
+        />
 
         {/* The sign-up band the loaded page ends with. */}
         <div data-skeleton-section="cta">

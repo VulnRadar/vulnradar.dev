@@ -13,9 +13,16 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
+import BadgePage from "@/app/badge/page";
 import { BadgePreview } from "@/components/badge/badge-preview";
 import { BadgeScanList } from "@/components/badge/badge-scan-list";
 import type { ScanEntry } from "@/components/badge/badge-types";
+
+vi.mock("@/components/shared/app-page-shell", () => ({
+  AppPageShell: ({ children }: { children: React.ReactNode }) => (
+    <main>{children}</main>
+  ),
+}));
 
 const read = (rel: string) =>
   readFileSync(path.resolve(__dirname, "../../..", rel), "utf8");
@@ -91,6 +98,67 @@ describe("Select a scan", () => {
     );
     expect(screen.getAllByText("Clean").length).toBe(2);
     expect(container.querySelectorAll("button svg").length).toBe(0);
+  });
+});
+
+describe("choosing a scan", () => {
+  const scrollIntoView = vi.fn();
+  const phone = (matches: boolean, previewTop: number) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("min-width: 1024px") ? !matches : false,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          scans: [entry(1, "https://a.test"), entry(2, "https://b.test")],
+        }),
+      ),
+    );
+    Element.prototype.scrollIntoView = scrollIntoView;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, previewTop, 390, 600),
+    );
+  };
+  const row = async (host: string) =>
+    (await screen.findByText(host)).closest("button")!;
+  beforeEach(() => scrollIntoView.mockClear());
+  afterEach(() => vi.restoreAllMocks());
+
+  it("goes to the badge when that is off screen, and marks the row", async () => {
+    phone(true, 1085);
+    render(<BadgePage />);
+    const chosen = await row("a.test");
+    fireEvent.click(chosen);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "smooth",
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: "Badge preview" }),
+    );
+    expect(chosen.getAttribute("aria-pressed")).toBe("true");
+    expect(chosen.querySelector("svg")).not.toBeNull();
+    // The same row again, from the list the reader scrolled back up to.
+    fireEvent.click(chosen);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays put when the badge is already in view", async () => {
+    phone(true, 200);
+    render(<BadgePage />);
+    fireEvent.click(await row("a.test"));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("stays put on a wide screen, where the two sit side by side", async () => {
+    phone(false, 1085);
+    render(<BadgePage />);
+    fireEvent.click(await row("a.test"));
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
 

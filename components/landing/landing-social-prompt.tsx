@@ -99,7 +99,7 @@ export function LandingSocialPrompt() {
       // its real height as --vr-cookie-h precisely so fixed bottom elements
       // stop guessing. z-40 keeps it under the notice's z-60, which is the
       // one thing that should win if they ever overlap.
-      style={{ bottom: "calc(var(--vr-cookie-h, 0px) + 1rem)" }}
+      style={{ bottom: "calc(var(--vr-cookie-right-h, 0px) + 1rem)" }}
       className={cn(
         "fixed inset-x-4 z-40 sm:inset-x-auto sm:right-6 sm:w-80",
         "rounded-lg border border-border bg-card/95 p-4 shadow-lg backdrop-blur",

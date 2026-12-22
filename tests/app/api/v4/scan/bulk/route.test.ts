@@ -110,6 +110,32 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). It starts
+// from zone ownership, as the real one does, and then proves the server; a
+// test that needs the server itself to refuse says so.
+const mockProveUrlTarget = vi.fn();
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+function proofFollowsOwnership() {
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockIsUrlOwnedByUser(url, userId))
+      ? { ok: true, target: PROOF }
+      : {
+          ok: false,
+          code: "DOMAIN_NOT_VERIFIED",
+          reason: "No verified domain covers this host.",
+        },
+  );
+}
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+
 vi.mock("@/lib/scanner/engine", () => ({
   getPlannedSyncCategories: () => ["headers", "ssl"],
 }));
@@ -293,6 +319,7 @@ beforeEach(() => {
   });
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(false);
+  proofFollowsOwnership();
 
   mockGetUserPlanLimits.mockReset();
   mockGetUserPlanLimits.mockResolvedValue(null);
@@ -681,6 +708,23 @@ describe("POST /api/v3/scan/bulk - queueing", () => {
     releaseBatch?.();
   });
 
+  it("ignores a scanners selection, so a batch never runs active probes", async () => {
+    const res = await POST(
+      postRequest({
+        urls: ["https://one.example.com", "https://two.example.com"],
+        scanners: ["active-probes"],
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const [batchArgs] = mockRunBulkBatch.mock.calls[0];
+    expect(JSON.stringify(batchArgs)).not.toMatch(/active-probes|scanners/);
+    const inserted = insertedRows().flatMap(
+      ([, params]) => params as unknown[],
+    );
+    expect(JSON.stringify(inserted)).not.toMatch(/active-probes/);
+  });
+
   it("records source='api' and still enforces dailyScans quota for API-key auth", async () => {
     mockValidateApiKey.mockResolvedValue({
       keyId: 1,
@@ -959,9 +1003,11 @@ describe("POST /api/v3/scan/bulk - per-batch work is not repeated per URL", () =
     expect(res.status).toBe(200);
     expect(mockValidateScanTarget).toHaveBeenCalledWith(
       "https://example.com/a",
+      expect.anything(),
     );
     expect(mockValidateScanTarget).toHaveBeenCalledWith(
       "https://example.com/b",
+      expect.anything(),
     );
   });
 });

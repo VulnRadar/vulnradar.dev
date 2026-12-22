@@ -26,6 +26,7 @@ import {
   InlineCode,
 } from "@/components/docs";
 import { DOCS_ANCHOR_OFFSET } from "@/components/docs/docs-prose";
+import { API_QUALITY_WEIGHTS } from "@/lib/scanner/api-quality/grade";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { v3Window } from "./versioning/versioning-data";
 import {
@@ -145,9 +146,12 @@ export default function APIDocsPage() {
               <Link href={apiPath("/openapi.json")} className={LINK}>
                 the OpenAPI document
               </Link>{" "}
-              are the supported integrator surface. Every other route is the web
-              app&apos;s back end: unversioned, unsupported, and free to change
-              in any release. The old cards for those routes are listed under{" "}
+              are the supported integrator surface. Every answer links the
+              document in a <InlineCode>Link</InlineCode> header with{" "}
+              <InlineCode>rel=&quot;service-desc&quot;</InlineCode>. Every other
+              route is the web app&apos;s back end: unversioned, unsupported,
+              and free to change in any release. The old cards for those routes
+              are listed under{" "}
               <a href="#moved-to-internal" className={LINK}>
                 Moved to internal
               </a>
@@ -308,6 +312,20 @@ export default function APIDocsPage() {
             </p>
           </div>
         </div>
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          A scan of an API also carries <InlineCode>apiQuality</InlineCode>{" "}
+          beside its findings: the API quality report, with a grade of its own
+          from A to F, a score out of 100, and one entry for each of its{" "}
+          {Object.keys(API_QUALITY_WEIGHTS).length} items with a status, the
+          evidence and the fix. It never changes{" "}
+          <InlineCode>siteGrade</InlineCode>,{" "}
+          <InlineCode>dangerScore</InlineCode>, the badge or a CI gate, and it
+          is absent on any target that is not an API. How it is worked out is in{" "}
+          <Link href="/docs/results#api-quality" className={LINK}>
+            API quality
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="endpoints" title="Endpoints">
@@ -315,7 +333,7 @@ export default function APIDocsPage() {
           <div className="flex min-w-0 items-baseline gap-1.5">
             <dt>Base URL</dt>
             <dd>
-              <InlineCode className="break-all text-foreground">
+              <InlineCode className="wrap-anywhere text-foreground">
                 {BASE}
               </InlineCode>
             </dd>

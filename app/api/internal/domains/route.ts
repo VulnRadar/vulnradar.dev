@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
+import { getUserPlanLimits, planLimitMessage } from "@/lib/billing/plan-limits";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
   getAssignableTeamIds,
@@ -162,15 +163,29 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
+  // The plan's verified-domain allowance counts every domain the account
+  // has added, verified or pending. Re-checked inside the INSERT so two
+  // requests at once cannot both take the last slot. -1 (only the pre-4.0
+  // floor still produces it) and billing off mean no cap.
+  const limits = await getUserPlanLimits(session.userId);
+  const cap = limits?.verifiedDomains ?? -1;
   const token = generateVerificationToken();
   const result = await pool.query(
     `INSERT INTO domains (user_id, domain, status, verification_token)
-     VALUES ($1, $2, 'pending', $3)
+     SELECT $1, $2, 'pending', $3
+      WHERE $4::int < 0
+         OR (SELECT COUNT(*) FROM domains WHERE user_id = $1) < $4::int
      RETURNING id, domain, user_id, team_id, status, verification_method, created_at,
                verified_at, last_checked_at, last_check_error`,
-    [session.userId, normalized.domain, token],
+    [session.userId, normalized.domain, token, cap],
   );
   const row = result.rows[0];
+  if (!row) {
+    return NextResponse.json(
+      { error: planLimitMessage("Verified domains", cap) },
+      { status: 400 },
+    );
+  }
 
   return NextResponse.json(
     {

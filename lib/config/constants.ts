@@ -125,6 +125,7 @@ import {
   CONFIG_RATE_LIMIT_AUTH_ME_REQUESTS,
   CONFIG_RATE_LIMIT_AUTH_ME_WINDOW_MINUTES,
 } from "./config-values";
+import { OG_IMAGE_APP_URL } from "./og-image.generated";
 // Imported for local use below (LOGO_URL, TOTP_ISSUER, VERSION_CHECK_URL);
 // the same names are re-exported wholesale at the bottom of this file.
 import {
@@ -185,7 +186,12 @@ export const BRANDING_BACKGROUND_DARK = CONFIG_BACKGROUND_COLOR_DARK;
 
 export const SEO_TAGLINE = CONFIG_SEO_TAGLINE;
 export const SEO_KEYWORDS = CONFIG_SEO_KEYWORDS;
-export const SEO_OG_IMAGE = CONFIG_SEO_OG_IMAGE;
+// The shipped picture has one address drawn on it. Any other instance links the
+// same card with its own (app/site-card.png/route.tsx).
+export const SEO_OG_IMAGE =
+  APP_URL === OG_IMAGE_APP_URL
+    ? CONFIG_SEO_OG_IMAGE
+    : CONFIG_SEO_OG_IMAGE.replace(/^\/og-image\.png/, "/site-card.png");
 export const SEO_OG_IMAGE_WIDTH = CONFIG_SEO_OG_IMAGE_WIDTH;
 export const SEO_OG_IMAGE_HEIGHT = CONFIG_SEO_OG_IMAGE_HEIGHT;
 export const SEO_OG_IMAGE_ALT = CONFIG_SEO_OG_IMAGE_ALT;
@@ -666,6 +672,8 @@ export {
   APP_VERSION,
   ENGINE_VERSION,
   TOTAL_CHECKS_LABEL,
+  CHECKS_SPLIT_LABEL,
+  ACTIVE_PROBE_COUNT,
   APP_URL,
   APP_REPO,
   EXTENSION_REPO,
@@ -701,6 +709,8 @@ export {
   AI_USAGE_WINDOW_HOURS,
   GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
   BILLING_ENABLED,
+  LEGAL_ENTITY,
+  OPERATOR_PAGE_DATA,
   BILLING_PLAN_LIMITS,
   BILLING_HISTORY_RETENTION,
   FEATURES,

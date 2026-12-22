@@ -105,9 +105,10 @@ describe("SeverityStrip", () => {
     expect(html).toMatch(/<div aria-hidden="true"[^>]*h-1\.5/);
   });
 
-  it("is one inline legend that wraps, count beside label", () => {
+  it("is five equal columns on a phone and one inline legend from sm up (ledger 1)", () => {
     const html = renderToStaticMarkup(<SeverityStrip counts={counts()} />);
-    expect(html).toContain("flex flex-wrap gap-x-4 gap-y-1");
+    expect(html).toContain("grid grid-cols-5");
+    expect(html).toContain("sm:flex sm:flex-wrap sm:gap-x-4");
     expect(html).not.toContain("--cols");
   });
 

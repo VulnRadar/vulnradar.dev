@@ -105,6 +105,9 @@ const clientConfig = vi.hoisted(() => ({
   value: { emailConfigured: true } as Record<string, unknown>,
 }));
 
+vi.mock("@/components/profile/account-shape", () => ({
+  useAccountShape: () => null,
+}));
 vi.mock("@/lib/hooks/use-client-config", () => ({
   useClientConfig: () => clientConfig.value,
 }));

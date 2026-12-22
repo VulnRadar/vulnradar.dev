@@ -107,7 +107,7 @@ describe("the bell in German", () => {
     stubFetch([INVITE, REPLY, OLD]);
     render(inGerman(<NotificationBell />));
     const trigger = await screen.findByRole("button", {
-      name: "Benachrichtigungen (3 ungelesen)",
+      name: "Benachrichtigungen, 3 ungelesen",
     });
     fireEvent.click(trigger);
     expect(

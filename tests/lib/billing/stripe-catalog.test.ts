@@ -11,8 +11,8 @@ const { getOrCreateStripePriceId, resolvePlanFromStripeSubscription } =
   await import("@/lib/billing/stripe-catalog");
 
 const product: Product = {
-  id: "core_supporter_monthly",
-  planId: "core_supporter",
+  id: "pro_monthly",
+  planId: "pro",
   name: "Core Supporter",
   description: "Support VulnRadar development + 100 scans/day",
   priceInCents: 500,
@@ -157,12 +157,12 @@ describe("resolvePlanFromStripeSubscription", () => {
       priced(
         {
           product: "prod_1",
-          metadata: { vulnradar_id: "pro_supporter_monthly" },
+          metadata: { vulnradar_id: "pro_monthly" },
         },
-        { planId: "elite_supporter" },
+        { planId: "team" },
       ),
     );
-    expect(plan).toBe("pro_supporter");
+    expect(plan).toBe("pro");
     expect(mockProductsRetrieve).not.toHaveBeenCalled();
   });
 
@@ -174,39 +174,39 @@ describe("resolvePlanFromStripeSubscription", () => {
           product: {
             id: "prod_1",
             object: "product",
-            metadata: { vulnradar_id: "elite_supporter_yearly" },
+            metadata: { vulnradar_id: "team_yearly" },
           },
         },
-        { productId: "core_supporter_monthly" },
+        { productId: "pro_monthly" },
       ),
     );
-    expect(plan).toBe("elite_supporter");
+    expect(plan).toBe("team");
     expect(mockProductsRetrieve).not.toHaveBeenCalled();
   });
 
   it("fetches a product given only by id and reads its vulnradar_id", async () => {
     mockProductsRetrieve.mockResolvedValue({
       id: "prod_1",
-      metadata: { vulnradar_id: "core_supporter_monthly" },
+      metadata: { vulnradar_id: "pro_monthly" },
     });
     const plan = await resolvePlanFromStripeSubscription(
       stripe,
       priced({ product: "prod_1" }),
     );
     expect(mockProductsRetrieve).toHaveBeenCalledWith("prod_1");
-    expect(plan).toBe("core_supporter");
+    expect(plan).toBe("pro");
   });
 
   it("still understands the productId key older products were stamped with", async () => {
     mockProductsRetrieve.mockResolvedValue({
       id: "prod_old",
-      metadata: { productId: "pro_supporter_monthly" },
+      metadata: { productId: "pro_monthly" },
     });
     const plan = await resolvePlanFromStripeSubscription(
       stripe,
       priced({ product: "prod_old" }),
     );
-    expect(plan).toBe("pro_supporter");
+    expect(plan).toBe("pro");
   });
 
   it("falls back to the subscription's metadata only when the price names nothing", async () => {
@@ -214,15 +214,15 @@ describe("resolvePlanFromStripeSubscription", () => {
     expect(
       await resolvePlanFromStripeSubscription(
         stripe,
-        priced({ product: "prod_1" }, { planId: "elite_supporter" }),
+        priced({ product: "prod_1" }, { planId: "team" }),
       ),
-    ).toBe("elite_supporter");
+    ).toBe("team");
     expect(
       await resolvePlanFromStripeSubscription(
         stripe,
-        priced({ product: "prod_1" }, { productId: "core_supporter_yearly" }),
+        priced({ product: "prod_1" }, { productId: "pro_yearly" }),
       ),
-    ).toBe("core_supporter");
+    ).toBe("pro");
   });
 
   it("answers empty, not free, when nothing names a paid plan", async () => {
@@ -248,9 +248,9 @@ describe("resolvePlanFromStripeSubscription", () => {
     expect(
       await resolvePlanFromStripeSubscription(
         stripe,
-        priced({ product: "prod_gone" }, { planId: "pro_supporter" }),
+        priced({ product: "prod_gone" }, { planId: "pro" }),
       ),
-    ).toBe("pro_supporter");
+    ).toBe("pro");
   });
 
   it("lets an unreachable Stripe fail rather than guess", async () => {
@@ -267,9 +267,9 @@ describe("resolvePlanFromStripeSubscription", () => {
       stripe,
       priced(
         { product: { id: "prod_1", object: "product", deleted: true } },
-        { planId: "core_supporter" },
+        { planId: "pro" },
       ),
     );
-    expect(plan).toBe("core_supporter");
+    expect(plan).toBe("pro");
   });
 });

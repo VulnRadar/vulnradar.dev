@@ -1,0 +1,22 @@
+{
+  "note": "Synthetic. A user list with no credential, a wildcard origin with credentials, errors served with 200 and a stack trace the error-disclosure checks reported.",
+  "targetType": "rest-api",
+  "scanners": null,
+  "findings": ["exposed-stack-trace"],
+  "expect": {
+    "grade": "F",
+    "items": {
+      "api-quality-authentication": "fail",
+      "api-quality-rate-limits": "warn",
+      "api-quality-cors": "fail",
+      "api-quality-openapi": "warn",
+      "api-quality-versioning": "warn",
+      "api-quality-error-format": "pass",
+      "api-quality-status-codes": "fail",
+      "api-quality-content-type": "warn",
+      "api-quality-pagination": "warn",
+      "api-quality-https": "warn",
+      "api-quality-verbose-errors": "fail"
+    }
+  }
+}

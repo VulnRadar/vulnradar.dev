@@ -266,7 +266,7 @@ function SnippetRow({
         {label}
       </span>
       <pre className="min-w-0 flex-1 overflow-x-auto pt-1">
-        <code className="text-xs font-mono text-foreground/80 whitespace-pre-wrap break-all">
+        <code className="text-xs font-mono text-foreground/80 whitespace-pre-wrap wrap-anywhere">
           {code}
         </code>
       </pre>

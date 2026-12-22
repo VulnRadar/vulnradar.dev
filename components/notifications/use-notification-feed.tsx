@@ -21,6 +21,7 @@ import {
   STAFF_ROLES,
   VERSION_COOKIE_NAME,
 } from "@/lib/config/client-constants";
+import { useQuerySeededState } from "@/lib/ui/url-state";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { matchesPathPattern } from "@/lib/notifications/match-path";
@@ -42,6 +43,29 @@ const STAFF_ROLE_VALUES: readonly string[] = Object.values(STAFF_ROLES);
 const FEED_CHANGED_EVENT = "vr:notifications-changed";
 
 const dismissedCookie = (cookieId: string) => `dismissed_${cookieId}`;
+
+/**
+ * The last answer of each fetch. The header is part of every page, so the bell
+ * mounts again on each navigation: starting empty, it counted 1, 3, 5 on every
+ * page as the pieces came in. It starts from here instead, and the fetch only
+ * replaces what changed. Written from fetches alone, which run in the browser,
+ * so on the server it is always empty and never shared between visitors.
+ */
+let lastFeed: {
+  userId: number | string | undefined;
+  broadcasts?: BroadcastNotification[];
+  userRows?: UserNotification[];
+} = { userId: undefined };
+
+function remember(
+  userId: number | string | undefined,
+  part: Pick<typeof lastFeed, "broadcasts" | "userRows">,
+) {
+  lastFeed = {
+    ...(lastFeed.userId === userId ? lastFeed : { userId }),
+    ...part,
+  };
+}
 
 interface FeedOptions {
   /** Poll for new notifications. Only the bell does: it is mounted everywhere. */
@@ -67,7 +91,7 @@ export function useNotificationFeed({
   poll = false,
   pathname,
 }: FeedOptions = {}) {
-  const { me } = useAuth();
+  const { me, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const t = useTranslations("notifications") as Translate;
   const clientConfig = useClientConfig();
@@ -80,15 +104,33 @@ export function useNotificationFeed({
   // Tells this hook's own announcements from another surface's.
   const instanceId = useId();
 
-  const [broadcasts, setBroadcasts] = useState<BroadcastNotification[]>([]);
-  const [userRows, setUserRows] = useState<UserNotification[]>([]);
-  const [loading, setLoading] = useState(true);
+  // useQuerySeededState applies the remembered value before the first paint
+  // without a hydration mismatch; nothing here comes from the query string.
+  const last = () => (lastFeed.userId === userId ? lastFeed : undefined);
+  const [broadcasts, setBroadcasts] = useQuerySeededState<
+    BroadcastNotification[]
+  >(() => last()?.broadcasts ?? [], []);
+  const [userRows, setUserRows] = useQuerySeededState<UserNotification[]>(
+    () => last()?.userRows ?? [],
+    [],
+  );
+  const [loading, setLoading] = useQuerySeededState(
+    () => !last()?.broadcasts,
+    true,
+  );
+  const [rowsLoading, setRowsLoading] = useQuerySeededState(
+    () => !last()?.userRows,
+    true,
+  );
   // One flag per fetch: they resolve in either order, and a shared flag let a
   // good poll clear the failure of the invite load that had already failed.
   const [broadcastError, setBroadcastError] = useState(false);
   const [inviteError, setInviteError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [showVersion, setShowVersion] = useState(false);
+  const [showVersion] = useQuerySeededState(
+    () => getCookie(VERSION_COOKIE_NAME) !== APP_VERSION,
+    false,
+  );
   /** Keys read or answered during this visit, kept listed as read. */
   const [readKeys, setReadKeys] = useState<ReadonlySet<string>>(new Set());
   /** Keys the user removed with the X. */
@@ -104,11 +146,6 @@ export function useNotificationFeed({
   );
   const userReq = useRef(0);
 
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- reads a cookie (unavailable during SSR) to seed initial value
-    setShowVersion(getCookie(VERSION_COOKIE_NAME) !== APP_VERSION);
-  }, []);
-
   const fetchBroadcasts = useCallback(
     async (force = false) => {
       try {
@@ -119,7 +156,9 @@ export function useNotificationFeed({
         );
         // Only "bell" notices belong in the bell. The route filter is applied
         // below, at render time, so it stays current as the user navigates.
-        setBroadcasts(data.filter((n) => n.type === "bell"));
+        const bell = data.filter((n) => n.type === "bell");
+        remember(userId, { broadcasts: bell });
+        setBroadcasts(bell);
         setBroadcastError(false);
       } catch (err) {
         console.error("Failed to fetch notifications:", err);
@@ -128,7 +167,7 @@ export function useNotificationFeed({
         setLoading(false);
       }
     },
-    [userId, isStaff],
+    [userId, isStaff, setBroadcasts, setLoading],
   );
 
   useEffect(() => {
@@ -147,6 +186,7 @@ export function useNotificationFeed({
         API.NOTIFICATIONS,
       );
       if (reqId !== userReq.current) return;
+      remember(userId, { userRows: data.notifications });
       setUserRows(data.notifications);
       setInviteError(false);
     } catch (err) {
@@ -154,8 +194,10 @@ export function useNotificationFeed({
       // Team invites arrive on this endpoint, so a failure here is the one
       // that most needs saying out loud rather than showing an empty list.
       if (reqId === userReq.current) setInviteError(true);
+    } finally {
+      if (reqId === userReq.current) setRowsLoading(false);
     }
-  }, [userId]);
+  }, [userId, setUserRows, setRowsLoading]);
 
   useEffect(() => {
     if (!userId) {
@@ -167,7 +209,17 @@ export function useNotificationFeed({
       return;
     }
     void fetchUserRows();
-  }, [userId, fetchUserRows, reloadKey]);
+  }, [userId, fetchUserRows, reloadKey, setUserRows]);
+
+  // A row read, answered or removed here must not count again on the next page
+  // until its fetch lands.
+  useEffect(() => {
+    if (lastFeed.userId !== userId || !lastFeed.userRows) return;
+    lastFeed.userRows = lastFeed.userRows.filter((n) => {
+      const key = `user-${n.id}`;
+      return !readKeys.has(key) && !removedKeys.has(key) && !accepted.has(key);
+    });
+  }, [userId, userRows, readKeys, removedKeys, accepted]);
 
   // Stops while the tab is hidden and refreshes once on the way back in.
   useVisibleInterval(
@@ -234,7 +286,12 @@ export function useNotificationFeed({
       )
         continue;
       const item = broadcastItem(n, t);
-      const dismissed = dismissedCookies.has(n.cookie_id);
+      // Read the cookie here too: the effect above lands a render after the
+      // notices, and in that render a dismissed notice flashed an unread 1.
+      // Notices only arrive from a client fetch, so document exists here.
+      const dismissed =
+        dismissedCookies.has(n.cookie_id) ||
+        getCookie(dismissedCookie(n.cookie_id)) === "1";
       // Under a route filter (the bell) a dismissed notice is gone, as it has
       // always been; on the page it is listed again as read.
       if (dismissed && pathname !== undefined) continue;
@@ -255,7 +312,9 @@ export function useNotificationFeed({
     t,
   ]);
 
-  const unreadCount = items.filter((i) => !i.read).length;
+  // One number, once every part of it is in, rather than counting up to it.
+  const counting = loading || (!!userId && rowsLoading);
+  const unreadCount = counting ? 0 : items.filter((i) => !i.read).length;
   const loadError = broadcastError || inviteError;
 
   const rowOf = useCallback(
@@ -437,6 +496,9 @@ export function useNotificationFeed({
     items,
     unreadCount,
     loading,
+    /** Either fetch still out: a list shown before both landed grew rows at
+     *  its top and pushed the ones already on screen down. */
+    pending: counting || authLoading,
     loadError,
     actingKey,
     reload: () => setReloadKey((k) => k + 1),

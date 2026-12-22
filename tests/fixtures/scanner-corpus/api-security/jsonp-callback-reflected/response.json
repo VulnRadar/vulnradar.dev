@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic API that serves JSONP on /api.",
+  "url": "https://api.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

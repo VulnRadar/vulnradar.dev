@@ -53,6 +53,7 @@ import {
   CONFIG_SCAN_AUTH_MAX_COOKIE_AGE_SECONDS,
 } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
+import { isIP } from "node:net";
 import { safeFetch, validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { SCANNER_UA_AUTHENTICATED } from "@/lib/scanner/user-agent";
 import { extractMetaCsrfToken, findLoginFormCandidates } from "./form-parser";
@@ -251,8 +252,16 @@ async function navigateAndWaitForLoad(
   cdp: CdpConnection,
   url: string,
   timings: BrowserAuthTimings = DEFAULT_TIMINGS,
-): Promise<{ settled: boolean; responses: NetworkResponseInfo[] }> {
+): Promise<{
+  settled: boolean;
+  responses: NetworkResponseInfo[];
+  /** The address the top frame's document came from, as the browser saw it. */
+  documentIp: string | null;
+}> {
   const responses: NetworkResponseInfo[] = [];
+  // remoteIPAddress of each frame's document, by frame id. The browser does
+  // its own DNS, so this is the only record of where the page really came from.
+  const documentIps = new Map<string, string>();
   let loadFired = false;
   let lastActivity = Date.now();
 
@@ -265,8 +274,20 @@ async function navigateAndWaitForLoad(
   cdp.on("Network.responseReceived", (params) => {
     lastActivity = Date.now();
     const response = params.response as
-      | { url?: string; status?: number; headers?: Record<string, string> }
+      | {
+          url?: string;
+          status?: number;
+          headers?: Record<string, string>;
+          remoteIPAddress?: string;
+        }
       | undefined;
+    if (params.type === "Document" && typeof params.frameId === "string") {
+      if (response?.remoteIPAddress) {
+        documentIps.set(params.frameId, response.remoteIPAddress);
+      } else {
+        documentIps.delete(params.frameId);
+      }
+    }
     if (response?.url) {
       responses.push({
         url: response.url,
@@ -276,7 +297,11 @@ async function navigateAndWaitForLoad(
     }
   });
 
-  await cdp.send("Page.navigate", { url });
+  const navigated = await cdp.send("Page.navigate", { url });
+  const topFrameId =
+    typeof navigated.frameId === "string" ? navigated.frameId : null;
+  const documentIp = () =>
+    topFrameId ? (documentIps.get(topFrameId) ?? null) : null;
 
   const deadline = Date.now() + timings.maxWaitMs;
   const navDeadline = Date.now() + timings.navTimeoutMs;
@@ -287,21 +312,43 @@ async function navigateAndWaitForLoad(
   }
 
   if (!loadFired) {
-    return { settled: false, responses };
+    return { settled: false, responses, documentIp: documentIp() };
   }
 
   // Settle: wait until the network has been quiet for the settle window,
   // capped by the overall deadline.
   while (Date.now() < deadline) {
     if (Date.now() - lastActivity >= timings.settleMs) {
-      return { settled: true, responses };
+      return { settled: true, responses, documentIp: documentIp() };
     }
     await sleep(100);
   }
 
   // Ran out of time waiting for the network to go quiet, but `load` did
   // fire, so there is a real page to inspect.
-  return { settled: true, responses };
+  return { settled: true, responses, documentIp: documentIp() };
+}
+
+/**
+ * One spelling per address, so the browser's report and the proof compare
+ * equal however each was written: IPv6 compressed and lowercased, and an
+ * IPv4-mapped IPv6 address (::ffff:192.0.2.1) as the IPv4 it carries. Null for
+ * anything that is not an address.
+ */
+export function canonicalIp(ip: string): string | null {
+  const bare = ip
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .toLowerCase();
+  const version = isIP(bare);
+  if (version === 4) return bare;
+  if (version !== 6) return null;
+  const host = new URL(`http://[${bare}]/`).hostname.slice(1, -1);
+  const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+  if (!mapped) return host;
+  const hi = parseInt(mapped[1], 16);
+  const lo = parseInt(mapped[2], 16);
+  return [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
 }
 
 function sleep(ms: number): Promise<void> {
@@ -364,6 +411,8 @@ export async function runLoginOverCdp(
   cdp: CdpConnection,
   auth: EphemeralFormAuth,
   origin: string,
+  /** The address that served the target proof; the page has to come from it. */
+  provenIp: string,
   timings: BrowserAuthTimings = DEFAULT_TIMINGS,
 ): Promise<EstablishSessionResult> {
   const loginUrl = auth.loginUrl || `${origin}/login`;
@@ -383,11 +432,21 @@ export async function runLoginOverCdp(
     return fail("Could not prepare the browser session for navigation.");
   }
 
-  const { settled, responses } = await navigateAndWaitForLoad(
+  const { settled, responses, documentIp } = await navigateAndWaitForLoad(
     cdp,
     loginUrl,
     timings,
   );
+  // The browser resolved the name itself, so the proof's pin did not reach
+  // it. Its own report of where the page came from has to match the proven
+  // address before the page is read, let alone anything sent back to it. A
+  // missing report is a refusal too.
+  const expected = canonicalIp(provenIp);
+  if (!expected || !documentIp || canonicalIp(documentIp) !== expected) {
+    return fail(
+      "The login page was served from a different address than the one that proved control.",
+    );
+  }
   if (!settled) {
     return fail(
       `The login page at ${loginUrl} did not finish loading within ${Math.round(
@@ -542,6 +601,8 @@ export async function establishBrowserFormSession(
   auth: EphemeralFormAuth,
   origin: string,
   userId: number,
+  /** The address that served the target proof (see runLoginOverCdp). */
+  provenIp: string,
 ): Promise<EstablishSessionResult> {
   // Plan/meter gate before anything is reserved or opened. Same check, same
   // message, as a live viewer session's.
@@ -599,7 +660,7 @@ export async function establishBrowserFormSession(
       );
     }
     try {
-      return await runLoginOverCdp(cdp, auth, origin, timings);
+      return await runLoginOverCdp(cdp, auth, origin, provenIp, timings);
     } finally {
       cdp.close();
     }

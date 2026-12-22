@@ -12,7 +12,7 @@ import {
 } from "@/components/changelog/release-meta";
 
 const LINK_CLASS =
-  "rounded-sm text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "rounded-sm text-primary underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The body of page 1 of the changelog and of every numbered page after it. */
 export function ChangelogIndex({ page }: { page: number }) {

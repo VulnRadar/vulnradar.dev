@@ -1,6 +1,9 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { CreditsOverview } from "./credits-overview";
 
 /**
  * Loading states for /credits and the three top-up pages.
@@ -22,70 +25,13 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
  * its own.
  */
 
-/** The allowance track and its one-line caption, under whatever balance
- *  figure the caller draws above it. */
-function BalanceBlockSkeleton() {
-  return (
-    <>
-      <SkeletonBlock height={8} className="w-full max-w-md rounded-full" />
-      <SkeletonBlock height={16} className="w-full max-w-xs" />
-    </>
-  );
-}
-
 export function CreditsHubSkeleton() {
   const t = useTranslations("billing");
   return (
     <AppPageShell maxWidth="max-w-5xl">
       <SkeletonRegion label={t("skeleton.credits")}>
-        <div className="flex flex-col gap-8">
-          <div data-skeleton-section="header" className="max-w-2xl">
-            <SkeletonBlock width={112} className="h-7 sm:h-8" />
-            <SkeletonBlock height={22.75} className="mt-2 w-full" />
-            <SkeletonBlock height={22.75} className="w-2/3" />
-          </div>
-
-          <div
-            data-skeleton-section="kinds"
-            className="divide-y divide-border rounded-xl border border-border bg-card"
-          >
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="p-5 sm:p-6">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
-                  <div className="min-w-0 flex-1">
-                    <SkeletonBlock width={176} height={24} />
-                    <SkeletonBlock
-                      height={22.75}
-                      className="mt-1.5 w-full max-w-lg"
-                    />
-                    <div className="mt-4 flex max-w-md flex-col gap-2">
-                      <BalanceBlockSkeleton />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 sm:w-44 sm:shrink-0 sm:flex-col sm:items-end sm:justify-start sm:gap-3">
-                    <div className="sm:text-right">
-                      <SkeletonBlock
-                        width={112}
-                        height={24}
-                        className="sm:ml-auto"
-                      />
-                      <SkeletonBlock
-                        width={96}
-                        height={16}
-                        className="mt-1.5 sm:ml-auto"
-                      />
-                    </div>
-                    <SkeletonBlock width={128} height={44} />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div data-skeleton-section="footnote" className="max-w-2xl">
-            <SkeletonBlock height={20} className="w-full" />
-            <SkeletonBlock height={20} className="mt-2 w-4/5" />
-          </div>
+        <div inert>
+          <CreditsOverview />
         </div>
       </SkeletonRegion>
     </AppPageShell>

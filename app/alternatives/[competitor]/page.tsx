@@ -102,7 +102,13 @@ export default async function AlternativePage({
           >
             Side by side
           </h2>
-          <div className="relative overflow-x-auto rounded-lg border border-border/60">
+          <div
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+            tabIndex={0}
+            role="region"
+            aria-labelledby="table"
+            className="relative overflow-x-auto rounded-lg border border-border/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
             <table className="w-full text-sm border-collapse min-w-136">
               {/* Without a caption and scope="col", a screen reader reading
                   cell by cell announces the value but not which product it

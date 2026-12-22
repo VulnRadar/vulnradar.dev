@@ -40,6 +40,9 @@ describeIntegration("credit ledgers", () => {
   beforeAll(async () => {
     await setSettings({
       BILLING_ENABLED: true,
+      // Past, so the caps below apply: before the plan-changes date every
+      // account keeps the larger pre-4.0 allowance (lib/billing/plan-transition.ts).
+      BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
       BILLING_FREE_AI_TOKENS_PER_WINDOW: 100,
     });
   });

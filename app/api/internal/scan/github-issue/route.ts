@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  planFeatureMessage,
+  userHasPlanFeature,
+} from "@/lib/billing/plan-limits";
 import { getSession } from "@/lib/auth";
 import { ERROR_MESSAGES, APP_NAME, APP_URL } from "@/lib/config/constants";
 import {
@@ -171,6 +175,17 @@ export async function POST(request: NextRequest) {
   // it into someone else's (or their own) repo on the owner's behalf.
   if (scan.user_id !== session.userId) {
     return NextResponse.json({ error: "Scan not found." }, { status: 404 });
+  }
+  if (!(await userHasPlanFeature(session.userId, "github_issues"))) {
+    return NextResponse.json(
+      {
+        error: planFeatureMessage(
+          "Opening GitHub issues from findings",
+          "github_issues",
+        ),
+      },
+      { status: 403 },
+    );
   }
 
   const findings = (scan.findings || []) as Vulnerability[];

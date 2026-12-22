@@ -91,7 +91,7 @@ describeIntegration("findAccountForSubscriptionEvent", () => {
     const customerId = unique("cus");
     const liveSub = unique("sub");
     const lateCreatedSub = unique("sub");
-    const user = await createUser({ plan: "elite_supporter" });
+    const user = await createUser({ plan: "team" });
     await bind(user.id, {
       customerId,
       subscriptionId: liveSub,
@@ -129,7 +129,7 @@ describeIntegration("findAccountForSubscriptionEvent", () => {
     const write = {
       subscriptionId: unique("sub"),
       customerId: unique("cus_ghost"),
-      plan: "pro_supporter",
+      plan: "pro",
       status: "active",
       billingInterval: "month",
     };

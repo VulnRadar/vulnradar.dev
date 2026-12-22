@@ -45,7 +45,7 @@ function Rows({
           >
             {label}
           </dt>
-          <dd className="min-w-0 text-[13px] leading-relaxed text-foreground">
+          <dd className="min-w-0 text-[13px] leading-relaxed text-foreground [&_a]:-my-1.5 [&_a]:inline-block [&_a]:py-1.5">
             {value}
           </dd>
         </div>

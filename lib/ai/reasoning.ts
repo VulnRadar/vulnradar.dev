@@ -1,53 +1,51 @@
-import { resolveProviderName, isAnthropicProvider } from "./provider";
+import { isAnthropicProvider } from "./provider";
 import { logValue } from "@/lib/logging/log-value";
 
 /**
- * Per-provider "native reasoning" wiring. Models like MiniMax-M2.x,
- * DeepSeek-R1 and QwQ need no request param at all: they reason inline as
- * <think>...</think> text, which the chat strips (lib/ai/chat/model.ts) and
- * the one-shot callers ignore.
+ * Whether a model reasons before it answers, and what this app sends to ask
+ * for it.
  *
- * - Anthropic: a `thinking` request param plus `thinking` content blocks in
- *   the response, kept apart from the answer by lib/ai/anthropic.ts and by the
- *   AI SDK's Anthropic provider.
- * - OpenAI o-series: a `reasoning_effort` request param. Chat Completions
- *   never returns the reasoning text itself (that's a Responses-API-only
- *   field) — the param only controls how hard the model reasons
- *   internally, so there is nothing to fold into a <think> tag here.
- * - Gemini via the OpenAI-compatible endpoint: `thinkingConfig` isn't a
- *   Chat Completions field, but Google's compat layer accepts the same
- *   `extra_body` passthrough shape the OpenAI SDKs send, which lands as a
- *   top-level `google.thinking_config` object in the JSON request body.
+ * - Anthropic-shaped endpoints: a `thinking` field, chosen per model by
+ *   anthropicThinkingFields (lib/ai/anthropic.ts).
+ * - OpenAI-compatible endpoints: `reasoning_effort`, for the models below that
+ *   take it. Chat Completions does not return the reasoning text, so the field
+ *   only controls how hard the model thinks.
+ * - Models that reason unasked and take no field we can rely on. Those that
+ *   write it inline as <think>...</think> have it stripped by the chat
+ *   (lib/ai/chat/model.ts) and ignored by the one-shot callers.
  */
 
-export type OpenAiCompatExtras = Record<string, unknown>;
+export type OpenAiCompatExtras = {
+  reasoning_effort?: "low" | "medium" | "high";
+};
 
 /**
- * The reasoning fields to merge into an OpenAI-COMPATIBLE request body.
+ * The reasoning field to merge into an OpenAI-COMPATIBLE request body, or
+ * nothing. `false` is a call that must not think.
  *
- * One function for all three callers (chat, verification, summary) so the
- * question "does this model reason, and how hard" has a single answer. It
- * previously keyed off resolveProviderName, which meant only endpoints this
- * app recognises by hostname could reason at all: Grok got nothing, and so
- * did every model reached through a gateway that namespaces its ids.
- * resolveOpenAiReasoningEffort below matches on the MODEL instead, which is
- * what actually decides whether the field is accepted.
+ * One function for every caller, so "does this model reason, and how hard" has
+ * a single answer. It is decided by the MODEL and not by the host: that is
+ * what decides whether the field is accepted, and it is the only thing that
+ * holds for a model reached through a gateway.
  */
 export function resolveOpenAiCompatReasoningExtras(
-  baseUrl: string | null,
   model: string,
-  purpose: ReasoningPurpose = "chat",
+  purpose: ReasoningPurpose | false = "chat",
 ): OpenAiCompatExtras {
-  // Gemini takes its own shape rather than reasoning_effort when reached
-  // through Google's own OpenAI-compatibility layer. Not for chat:
-  // include_thoughts asks for the thought text back, and a chat reply must
-  // never be able to carry it. Chat takes reasoning_effort below, which that
-  // layer also accepts and which reasons without returning the thoughts.
-  if (resolveProviderName(baseUrl) === "Gemini" && purpose !== "chat") {
-    return { google: { thinking_config: { include_thoughts: true } } };
+  if (!purpose) {
+    return minimaxThinksAtMaxEffort(model) ? { reasoning_effort: "low" } : {};
   }
   const effort = resolveOpenAiReasoningEffort(model, purpose);
   return effort ? { reasoning_effort: effort } : {};
+}
+
+/**
+ * MiniMax M4 and M3.1 Flash cannot be told not to think, and think at "max"
+ * effort when the request does not say, so saying nothing is the most
+ * expensive request there is. "minimax/" is OpenRouter's name for them.
+ */
+export function minimaxThinksAtMaxEffort(model: string): boolean {
+  return /^(minimax\/)?minimax-(m4|m3\.1)/i.test(model);
 }
 
 /**
@@ -87,39 +85,68 @@ export function resolveAnthropicThinkingBudget(maxTokens: number): number {
  */
 export type ReasoningPurpose = "verify" | "summary" | "chat";
 
+/** Take reasoning_effort at low, medium and high, by the provider's own docs. */
+const TAKES_REASONING_EFFORT = [
+  /^gpt-[56]/,
+  /^gpt-oss-\d/,
+  /^o[1-9](-|$)/,
+  /^gemini-(2\.5|3|4|helium)/,
+  // Not 4.20, which comes as separate reasoning and non-reasoning models.
+  /^grok-4\.[3-9]/,
+  /^mistral-large-(4|latest)/,
+  /^qwen3\.8-27b/,
+  /^glm-5\.3$/,
+  // DeepSeek's own names for its two models. It has no "medium".
+  /^deepseek-(flash|v4-pro)$/,
+];
+
+/** The id without the vendor a gateway puts before it ("openai/gpt-5.4"). */
+function bareModelId(model: string): string {
+  return model.toLowerCase().split("/").pop() ?? "";
+}
+
 export function resolveOpenAiReasoningEffort(
   model: string,
   purpose: ReasoningPurpose,
 ): "low" | "medium" | "high" | null {
-  // OpenRouter and similar gateways namespace the id as "vendor/model".
-  const id = model.toLowerCase().split("/").pop() ?? "";
+  const id = bareModelId(model);
   const reasons =
-    id.startsWith("gpt-5") ||
-    /^o[1-9](-|$)/.test(id) ||
-    /^gemini-(2.5|3)/.test(id) ||
-    id.startsWith("grok-4");
+    TAKES_REASONING_EFFORT.some((family) => family.test(id)) ||
+    minimaxThinksAtMaxEffort(model) ||
+    // Claude through OpenRouter, which turns the field into a thinking field.
+    /^anthropic\/claude-[a-z]+-(4\.[6-9]|[5-9])/i.test(model);
   if (!reasons) return null;
   if (purpose === "verify") return "high";
+  if (purpose === "summary") return "low";
   // Chat sits between the two: a support answer benefits from some thought,
   // but the reply streams to someone watching it appear.
-  return purpose === "chat" ? "medium" : "low";
+  return id.startsWith("deepseek-") ? null : "medium";
 }
 
 /**
- * Models that reason on every request whether or not you ask, and take no
- * parameter to control it.
+ * Models that reason on every request whether or not they are asked, and are
+ * not sent anything about it: they take no such field, or their provider does
+ * not say which values it takes.
  *
  * These are NOT a gap in the wiring, they are the opposite: sending
- * reasoning_effort to one is at best ignored and at worst a 400. The set
+ * reasoning_effort to one is at best ignored and at worst a 400. The list
  * exists so that "this model thinks" and "this app asks it to think" can be
  * told apart, which is what the catalog's supportsThinking flag is checked
- * against.
+ * against, and so that these calls get a reasoning model's time and tokens.
  */
-const ALWAYS_REASONS = new Set(["deepseek-reasoner"]);
+const ALWAYS_REASONS =
+  /^(deepseek-(reasoner|flash|v4)|kimi-k3|(zai-)?glm-5|minimax-m3|qwen3\.5-9b|grok-4\.20-\d+-reasoning)/;
 
 export function modelReasonsWithoutRequest(model: string): boolean {
-  return ALWAYS_REASONS.has(model.toLowerCase().split("/").pop() ?? "");
+  return ALWAYS_REASONS.test(bareModelId(model));
 }
+
+/**
+ * The least output a call that reasons is given. A reasoning model spends its
+ * thinking out of the same allowance as its answer, so a cap sized for a few
+ * words (a tag, a language code) runs out mid-thought and answers nothing.
+ */
+export const REASONING_MIN_OUTPUT_TOKENS = 2048;
 
 /**
  * Whether this call will actually spend time reasoning before it answers.
@@ -138,8 +165,7 @@ export function callWillReason(
   if (isAnthropicProvider(baseUrl)) return true;
   if (modelReasonsWithoutRequest(model)) return true;
   return (
-    Object.keys(resolveOpenAiCompatReasoningExtras(baseUrl, model, purpose))
-      .length > 0
+    Object.keys(resolveOpenAiCompatReasoningExtras(model, purpose)).length > 0
   );
 }
 

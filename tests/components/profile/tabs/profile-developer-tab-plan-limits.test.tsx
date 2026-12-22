@@ -55,11 +55,20 @@ describe("profile tabs read plan limits from the server", () => {
   });
 
   it("has no catalog `.limits` read anywhere under components/profile", () => {
-    const offenders = files.flatMap((file) =>
-      limitsReads(fs.readFileSync(file, "utf8")).map(
-        (read) => `${path.relative(PROFILE_DIR, file)}: ${read}`,
-      ),
+    // The one exception names a plan: the schedule form labels a locked
+    // frequency with the cheapest plan whose interval allows it, which is a
+    // name lookup and not a quota (the lock itself comes from /auth/me).
+    const NAMES_A_PLAN = path.join(
+      PROFILE_DIR,
+      "tabs/developer/schedules-section.tsx",
     );
+    const offenders = files
+      .filter((file) => file !== NAMES_A_PLAN)
+      .flatMap((file) =>
+        limitsReads(fs.readFileSync(file, "utf8")).map(
+          (read) => `${path.relative(PROFILE_DIR, file)}: ${read}`,
+        ),
+      );
     expect(offenders).toEqual([]);
   });
 
@@ -85,18 +94,13 @@ describe("profile tabs read plan limits from the server", () => {
     expect(shell).not.toContain("@/lib/billing/catalog");
   });
 
-  it("prices the billing tab's plan cards from the catalog but counts their scans from /billing", () => {
+  it("prices the billing tab's plan cards from the catalog but counts their monitored sites from the live limits", () => {
     const billing = fs.readFileSync(
       path.join(PROFILE_DIR, "tabs/profile-billing-tab.tsx"),
       "utf8",
     );
     expect(billing).toMatch(
-      /t\("scansPerDay", \{\s*count: billingInfo\.limits\[paidPlan\.id\],?\s*\}\)/,
-    );
-    // A live limit can be -1 (the registry's "unlimited"), which the catalog's
-    // numbers never were, so the card must not print "-1 scans/day".
-    expect(billing).toMatch(
-      /billingInfo\.limits\[paidPlan\.id\] === -1\s*\?\s*t\("unlimitedScans"\)/,
+      /tp\("monitoredSitesUnit", \{\s*count: planLimits\[paidPlan\.id\]\.scheduledScans,?\s*\}\)/,
     );
   });
 

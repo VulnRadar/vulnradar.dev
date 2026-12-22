@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
+import { useAccountShape } from "@/components/profile/account-shape";
 import { useReferralStatus } from "@/components/referrals/use-referral-status";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
@@ -33,8 +34,17 @@ export function ReferralEntryLine({
   const tReferrals = useTranslations("referrals");
   const tPricing = useTranslations("pricing");
   const { status } = useReferralStatus(signedIn);
-  if (status.kind !== "ready" || !status.data.program) return null;
-  const values = { percent: status.data.program.discountPercent };
+  // On the profile the server already read the program, so the line is there
+  // from the start instead of pushing the meters down when the status answers.
+  const hint = useAccountShape()?.referral?.discountPercent;
+  const percent =
+    status.kind === "ready"
+      ? status.data.program?.discountPercent
+      : status.kind === "loading"
+        ? hint
+        : undefined;
+  if (percent === undefined) return null;
+  const values = { percent };
   const href = `${ROUTES.PROFILE}?tab=referrals`;
 
   if (variant === "billing" && onOpen) {

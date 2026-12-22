@@ -159,10 +159,16 @@ export function TeamMembersBody({
             avatarUrl={member.avatar_url}
           />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">
+            <p
+              title={member.name || member.email.split("@")[0]}
+              className="text-sm font-medium text-foreground truncate"
+            >
               {member.name || member.email.split("@")[0]}
             </p>
-            <p className="text-xs text-muted-foreground truncate font-mono">
+            <p
+              title={member.email}
+              className="text-xs text-muted-foreground truncate font-mono"
+            >
               {member.email}
             </p>
           </div>
@@ -422,10 +428,16 @@ export function TeamsList({
                                   {team.name.slice(0, 2)}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="text-sm font-medium text-foreground truncate">
+                                  <p
+                                    title={team.name}
+                                    className="text-sm font-medium text-foreground truncate"
+                                  >
                                     {team.name}
                                   </p>
-                                  <p className="text-xs text-muted-foreground font-mono truncate">
+                                  <p
+                                    title={team.slug}
+                                    className="text-xs text-muted-foreground font-mono truncate"
+                                  >
                                     {team.slug}
                                   </p>
                                 </div>
@@ -440,11 +452,20 @@ export function TeamsList({
                                   avatarUrl={team.owner_avatar_url}
                                 />
                                 <div className="min-w-0">
-                                  <p className="text-sm text-muted-foreground truncate max-w-[140px]">
+                                  <p
+                                    title={
+                                      team.owner_name ||
+                                      team.owner_email.split("@")[0]
+                                    }
+                                    className="text-sm text-muted-foreground truncate max-w-[140px]"
+                                  >
                                     {team.owner_name ||
                                       team.owner_email.split("@")[0]}
                                   </p>
-                                  <p className="text-xs text-muted-foreground truncate max-w-[140px] font-mono">
+                                  <p
+                                    title={team.owner_email}
+                                    className="text-xs text-muted-foreground truncate max-w-[140px] font-mono"
+                                  >
                                     {team.owner_email}
                                   </p>
                                 </div>
@@ -566,10 +587,16 @@ export function TeamsList({
                             {team.name.slice(0, 2)}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate">
+                            <p
+                              title={team.name}
+                              className="text-sm font-medium text-foreground truncate"
+                            >
                               {team.name}
                             </p>
-                            <p className="text-xs text-muted-foreground font-mono truncate">
+                            <p
+                              title={team.slug}
+                              className="text-xs text-muted-foreground font-mono truncate"
+                            >
                               {team.slug}
                             </p>
                           </div>
@@ -586,10 +613,18 @@ export function TeamsList({
                           avatarUrl={team.owner_avatar_url}
                         />
                         <div className="min-w-0">
-                          <p className="text-sm text-muted-foreground truncate">
+                          <p
+                            title={
+                              team.owner_name || team.owner_email.split("@")[0]
+                            }
+                            className="text-sm text-muted-foreground truncate"
+                          >
                             {team.owner_name || team.owner_email.split("@")[0]}
                           </p>
-                          <p className="text-xs text-muted-foreground truncate font-mono">
+                          <p
+                            title={team.owner_email}
+                            className="text-xs text-muted-foreground truncate font-mono"
+                          >
                             {team.owner_email}
                           </p>
                         </div>

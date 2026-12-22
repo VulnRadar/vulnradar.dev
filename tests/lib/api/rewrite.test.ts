@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { aliasRewrite } from "@/lib/api/rewrite";
+import { aliasRewrite, markdownTwinRewrite } from "@/lib/api/rewrite";
 import { PREFIX } from "@/lib/api/route-registry";
 
 const ORIGIN = "http://localhost:3000";
@@ -117,6 +117,42 @@ describe("aliasRewrite", () => {
       "https://evil.example/api/x",
     ]) {
       expect(() => aliasRewrite(request, bad, init(request)), bad).toThrow();
+    }
+  });
+});
+
+describe("markdownTwinRewrite", () => {
+  it("stays on the request's own origin, whatever the Host headers say", () => {
+    const hostile: Record<string, string> = {
+      host: "evil.example",
+      "x-forwarded-host": "evil.example",
+    };
+    for (const headers of [{}, hostile]) {
+      const request = new NextRequest(`${ORIGIN}/docs/teams.md?x=1`, {
+        headers,
+      });
+      const destination = destinationOf(
+        markdownTwinRewrite(request, "/md/docs/teams", init(request)),
+      );
+      expect(destination.origin).toBe(ORIGIN);
+      expect(destination.pathname).toBe("/md/docs/teams");
+      expect(destination.search).toBe("");
+    }
+  });
+
+  it("refuses a destination outside /md", () => {
+    const request = new NextRequest(`${ORIGIN}/docs/teams.md`);
+    for (const bad of [
+      "",
+      "/api/internal/x",
+      "/docs/teams",
+      "//evil.example/md/x",
+      "https://evil.example/md/x",
+    ]) {
+      expect(
+        () => markdownTwinRewrite(request, bad, init(request)),
+        bad,
+      ).toThrow();
     }
   });
 });

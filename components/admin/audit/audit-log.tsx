@@ -250,7 +250,16 @@ export function AuditLog({
           />
         </div>
       ) : (
-        <StatBarSkeleton segments={4} />
+        <StatBarSkeleton
+          items={[
+            [
+              "Last 24 hours",
+              "Last 7 days",
+              "Staff active (7d)",
+              "On accounts (7d)",
+            ].map((label) => ({ label })),
+          ]}
+        />
       )}
 
       {/* Filters */}

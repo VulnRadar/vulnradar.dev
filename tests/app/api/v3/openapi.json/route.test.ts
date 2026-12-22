@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import * as route from "@/app/api/v3/openapi.json/route";
 
 describe("GET /api/v3/openapi.json", () => {
-  it("is rendered at build, not per request", () => {
-    expect(route.dynamic).toBe("force-static");
+  it("is rendered at run time: a build does not know the instance's URL", () => {
+    expect(route.dynamic).toBe("force-dynamic");
   });
 
   it("serves the document with an hour's Cache-Control", async () => {

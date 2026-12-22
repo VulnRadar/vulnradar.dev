@@ -103,7 +103,7 @@ export default function Error({
                 </button>
                 <CopiedAnnouncement copied={copied} noun={t("errorIdNoun")} />
               </div>
-              <p className="px-3 py-2.5 text-xs font-mono text-foreground break-all">
+              <p className="px-3 py-2.5 text-xs font-mono text-foreground wrap-anywhere">
                 {error.digest}
               </p>
             </div>

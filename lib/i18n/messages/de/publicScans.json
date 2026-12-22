@@ -2,7 +2,7 @@
   "badge": "Öffentliche Scans",
   "title": "Öffentliche Scans",
   "aboutLabel": "Über öffentliche Scans",
-  "aboutBody": "Jeder aufgelistete Scan verweist auf den vollständigen schreibgeschützten Bericht. Wer einen Scan teilt, listet ihn standardmäßig auf, sofern du oder deine Kontoeinstellungen nichts anderes festlegen.",
+  "aboutBody": "Jeder aufgelistete Scan verweist auf den vollständigen schreibgeschützten Bericht. Ein geteilter Scan erscheint hier nur, wenn sein Eigentümer die Auflistung für diesen Freigabelink einschaltet.",
   "subtitle": "Jeder Scan, den jemand hier auflisten wollte, der neueste zuerst.",
   "listed": "{count, number} aufgelistet",
   "loadFailed": "Das Verzeichnis der öffentlichen Scans konnte nicht geladen werden.",

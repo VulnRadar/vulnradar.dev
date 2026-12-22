@@ -65,7 +65,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** One line for the account's latest trial: "Core Supporter: trialing until Jan 9, 2027". */
+/** One line for the account's latest trial: "Pro: trialing until Jan 9, 2027". */
 export function trialStatusLine(last: UserTrial["last"]): string {
   if (!last) return "None";
   const on = (date: string | null) => (date ? ` on ${formatDate(date)}` : "");

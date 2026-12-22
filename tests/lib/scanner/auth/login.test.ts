@@ -82,6 +82,29 @@ describe("establishScanSession: invalid target", () => {
   });
 });
 
+describe("establishScanSession: a form login without a server proof", () => {
+  it("sends nothing and says the server has to prove itself first", async () => {
+    // A form login submits the caller's password to the target and reports
+    // whether it worked. Without a proof that the server is the caller's
+    // (lib/domains/target-proof.ts), that is a credential-checking service
+    // aimed at anyone, so no browser is opened and no request is made.
+    const auth: EphemeralAuthInput = {
+      method: "form",
+      username: "alice",
+      password: "hunter2",
+    };
+    const result = await establishScanSession(
+      auth,
+      "https://app.example.com/",
+      USER_ID,
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/prove it is yours/);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+});
+
 describe("header credential: verified via the generic heuristic", () => {
   it("succeeds when the authenticated page differs enough from the anonymous one", async () => {
     const fetchMock = vi.mocked(fetch);

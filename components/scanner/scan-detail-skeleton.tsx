@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /** One grey block of the loading picture. */
 function Bone({ className }: { className: string }) {
@@ -21,11 +21,22 @@ function Bone({ className }: { className: string }) {
  * detail, the shared and host reports (through their own header skeletons)
  * and the renderer itself, which re-exports this as ScanResultSkeleton.
  */
-export function ScanDetailBlocks() {
+export function ScanDetailBlocks({
+  afterSummary,
+  standIn = false,
+}: {
+  /** Whatever the surface draws between the verdict and the tabs. */
+  afterSummary?: ReactNode;
+  /** Draw the shape but name no section: the page opens on something else. */
+  standIn?: boolean;
+} = {}) {
+  // Spread after the literal markers, which stay readable in the source.
+  const unnamed = standIn ? { "data-skeleton-section": undefined } : {};
   return (
     <div className="flex flex-col gap-4">
       <div
         data-skeleton-section="verdict"
+        {...unnamed}
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         <div className="grid gap-5 p-4 sm:px-[22px] sm:py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-8">
@@ -41,6 +52,7 @@ export function ScanDetailBlocks() {
             <Bone className="h-[30px] w-32" />
             <Bone className="h-1.5 w-full rounded-full" />
             <Bone className="h-5 w-full max-w-xs" />
+            <Bone className="h-4 w-40" />
           </div>
         </div>
         <div className="overflow-hidden border-t border-border/50">
@@ -61,6 +73,11 @@ export function ScanDetailBlocks() {
         </div>
       </div>
 
+      {afterSummary}
+
+      {/* The target type line above the tabs. */}
+      <Bone className="h-7 w-64 max-w-full" />
+
       <div
         data-skeleton-tabs
         className="flex gap-1 rounded-md bg-muted p-1 sm:w-fit"
@@ -72,6 +89,7 @@ export function ScanDetailBlocks() {
 
       <div
         data-skeleton-section="findings"
+        {...unnamed}
         className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
       >
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">

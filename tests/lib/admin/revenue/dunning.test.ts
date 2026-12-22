@@ -8,7 +8,7 @@ const row = (attempts: number | null) => ({
   user_id: 6,
   email: "u6@example.test",
   name: null,
-  plan: "pro_supporter",
+  plan: "pro",
   stripe_customer_id: "cus_6",
   stripe_invoice_id: attempts == null ? null : "in_6",
   attempt_count: attempts,

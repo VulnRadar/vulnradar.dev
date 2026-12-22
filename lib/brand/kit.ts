@@ -395,7 +395,7 @@ export const UI_PALETTE = [
   {
     token: "primary",
     name: "Primary",
-    use: "Buttons, focus rings, the one accent",
+    use: "Primary buttons, links, the one accent",
     light: { hsl: "213 94% 68%", hex: "#61a6fa" },
     dark: { hsl: "213 94% 68%", hex: "#61a6fa" },
   },
@@ -434,6 +434,13 @@ export const UI_PALETTE = [
     light: { hsl: "213 16% 78%", hex: "#bec6d0" },
     dark: { hsl: "224 15% 16%", hex: "#23262f" },
   },
+  {
+    token: "ring",
+    name: "Focus ring",
+    use: "Keyboard focus. A neutral grey, never the brand blue",
+    light: { hsl: "220 12% 30%", hex: "#434956" },
+    dark: { hsl: "210 10% 60%", hex: "#8f99a3" },
+  },
 ] as const;
 
 export const SEVERITY_PALETTE = [
@@ -464,8 +471,8 @@ export const SEVERITY_PALETTE = [
   {
     token: "severity-info",
     name: "Info",
-    light: { hsl: "220 10% 41%", hex: "#5e6573" },
-    dark: { hsl: "215 15% 55%", hex: "#7b899d" },
+    light: { hsl: "220 10% 36%", hex: "#535965" },
+    dark: { hsl: "215 15% 60%", hex: "#8a96a8" },
   },
 ] as const;
 

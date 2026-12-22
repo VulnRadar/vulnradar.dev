@@ -13,7 +13,7 @@
 /** Matches Tailwind's `sm` breakpoint: at or below it the layout is the phone one. */
 export const PHONE_MAX_WIDTH = 639;
 
-/** The Ask AI launcher: a 48px round icon button, `inset` px from the right and bottom edges. Desktop only. */
+/** The Ask AI launcher: a 48px round icon button, `inset` px from the right edge and (on desktop) the bottom edge. */
 export const CHAT_LAUNCHER = { size: 48, inset: 20 } as const;
 
 /**
@@ -24,8 +24,25 @@ export const CHAT_LAUNCHER = { size: 48, inset: 20 } as const;
  */
 export const LAUNCHER_BOTTOM_VAR = "--vr-launcher-bottom";
 
+/** The same, for a phone, where the launcher rides above the tab bar. */
+export const LAUNCHER_BOTTOM_PHONE_VAR = "--vr-launcher-bottom-phone";
+
 /** The phone tab bar's height, before the safe-area inset the bar adds under itself. */
 export const TAB_BAR_HEIGHT = 64;
+
+/**
+ * Root property holding the room a toast stack must leave above the launcher:
+ * 0 while the launcher is hidden (a toast is showing, and takes its place),
+ * and the launcher's size plus the gap while the chat panel is open and the
+ * launcher stays on screen as its close control.
+ */
+export const LAUNCHER_CLEAR_VAR = "--vr-launcher-clear";
+
+/** Root attribute set while any toast is on screen: the closed launcher hides. */
+export const TOAST_PRESENT_ATTR = "data-vr-toast";
+
+/** Phones: clear space between the top of the tab bar and the launcher. */
+export const PHONE_LAUNCHER_GAP = 16;
 
 /** Clear space between a toast stack and whatever it stacks above. */
 export const TOAST_GAP = 12;
@@ -54,16 +71,24 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
 }
 
 /**
- * The launcher's box, or null where it is not drawn (phones). `bottom` is its
- * distance from the viewport's bottom edge: the resting inset unless a footer
- * or an action bar has lifted it.
+ * The resting `bottom` of the launcher: the inset on desktop, and above the
+ * tab bar (safe-area inset excluded) on a phone.
+ */
+export function launcherRestingBottom(viewportWidth: number): number {
+  return isPhoneWidth(viewportWidth)
+    ? TAB_BAR_HEIGHT + PHONE_LAUNCHER_GAP
+    : CHAT_LAUNCHER.inset;
+}
+
+/**
+ * The launcher's box. `bottom` is its distance from the viewport's bottom
+ * edge: the resting one unless a footer or an action bar has lifted it.
  */
 export function chatLauncherRect(
   viewportWidth: number,
   viewportHeight: number,
-  bottom: number = CHAT_LAUNCHER.inset,
-): Rect | null {
-  if (isPhoneWidth(viewportWidth)) return null;
+  bottom: number = launcherRestingBottom(viewportWidth),
+): Rect {
   const { size, inset } = CHAT_LAUNCHER;
   return {
     left: viewportWidth - inset - size,
@@ -88,16 +113,34 @@ export function tabBarRect(
 }
 
 /**
+ * The launcher's box while a toast is showing or not: null when a toast has
+ * hidden it, so a hidden launcher reserves no space.
+ */
+export function shownLauncherRect(
+  viewportWidth: number,
+  viewportHeight: number,
+  toastVisible: boolean,
+  bottom?: number,
+): Rect | null {
+  return toastVisible
+    ? null
+    : chatLauncherRect(viewportWidth, viewportHeight, bottom);
+}
+
+/**
  * Distance from the viewport's bottom edge to the toast stack's bottom edge.
- * `launcherBottom` is where the launcher currently is (desktop only).
+ * A showing toast takes the launcher's place (`launcherBottom` is where it is
+ * now), unless the chat panel is open and the launcher stays on screen as its
+ * close control, when the stack sits above it.
  */
 export function toastBottomOffset(
   viewportWidth: number,
-  launcherBottom: number = CHAT_LAUNCHER.inset,
+  launcherBottom: number = launcherRestingBottom(viewportWidth),
+  panelOpen = false,
 ): number {
-  return isPhoneWidth(viewportWidth)
-    ? TAB_BAR_HEIGHT + TOAST_GAP
-    : launcherBottom + CHAT_LAUNCHER.size + TOAST_GAP;
+  return panelOpen
+    ? launcherBottom + CHAT_LAUNCHER.size + TOAST_GAP
+    : launcherBottom;
 }
 
 /** The toast stack's box for a stack `stackHeight` px tall. */
@@ -105,10 +148,12 @@ export function toastStackRect(
   viewportWidth: number,
   viewportHeight: number,
   stackHeight: number,
-  launcherBottom: number = CHAT_LAUNCHER.inset,
+  launcherBottom: number = launcherRestingBottom(viewportWidth),
+  panelOpen = false,
 ): Rect {
   const bottom =
-    viewportHeight - toastBottomOffset(viewportWidth, launcherBottom);
+    viewportHeight -
+    toastBottomOffset(viewportWidth, launcherBottom, panelOpen);
   if (isPhoneWidth(viewportWidth)) {
     return {
       left: TOAST_SIDE_MARGIN,
@@ -137,6 +182,8 @@ export const toastViewportMetrics = {
   right: CHAT_LAUNCHER.inset,
   /** The launcher's resting bottom, and the room above it the stack keeps. */
   launcherInset: CHAT_LAUNCHER.inset,
+  /** Phones: the launcher's gap above the tab bar, which the CSS adds to the bar's own height. */
+  launcherPhoneGap: PHONE_LAUNCHER_GAP,
   launcherClearance: CHAT_LAUNCHER.size + TOAST_GAP,
   side: TOAST_SIDE_MARGIN,
   width: TOAST_WIDTH,

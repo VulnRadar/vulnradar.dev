@@ -17,7 +17,6 @@
   "hostsNoneTitle": "比較できるホストはまだありません",
   "hostsNoneBody": "比較には、同じ URL の完了したスキャンが 2 回分必要です。今 1 回実行し、次のデプロイ後にもう 1 回実行してください。",
   "hostsScanAHost": "ホストをスキャン",
-  "hostRowLabel": "{host} のスキャンを比較",
   "hostScanCount": "{count, plural, other {# 件のスキャン}}",
   "hostLatest": "最新: {when}",
   "unavailableIncomplete": "一部のチェックが実行されませんでした",

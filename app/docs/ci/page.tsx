@@ -80,7 +80,7 @@ const ACTION_INPUTS = [
   },
   {
     input: "api-base-url",
-    default: "this site's API",
+    default: "the hosted service's API",
     what: "Where the gate sends its calls. Self-hosting? Set it to your own instance's API base, written the way the default is.",
   },
   {
@@ -164,7 +164,7 @@ const GITLAB_VARIABLES = [
   { variable: "VR_URL", default: "required", what: "The URL to scan." },
   {
     variable: "VR_API_BASE",
-    default: "this site's API",
+    default: "the hosted service's API",
     what: "Self-hosting? Your own instance's API base.",
   },
   {

@@ -113,9 +113,24 @@ function isSameOriginPageUrl(resolved: URL, entryHostname: string): boolean {
   return true;
 }
 
-/** Drop the hash and a trailing slash, keep origin + path + query. */
+/** Query parameters that only say where to go after a login or a form. */
+const RETURN_PARAMS =
+  /^(redirect|redirect_?(to|uri|url)|return|return_?(to|uri|url|path)|next|continue|callback_?url|dest|destination|from)$/i;
+
+/**
+ * Drop the hash, a trailing slash and a return address; keep origin, path and
+ * the rest of the query. /login?redirect=/history and /login?redirect=/docs are
+ * one login page, and listing both charged the quota twice for it. Only a value
+ * that is itself a path or an http(s) URL goes, so ?next=2 stays its own page.
+ */
 function normalizePageUrl(u: URL): string {
-  return canonicalPageUrl(u);
+  const page = new URL(u);
+  for (const [name, value] of u.searchParams) {
+    if (RETURN_PARAMS.test(name) && /^(\/|https?:\/\/)/i.test(value)) {
+      page.searchParams.delete(name);
+    }
+  }
+  return canonicalPageUrl(page);
 }
 
 /**
@@ -594,8 +609,16 @@ export async function discoverPages(
       const actualUrl = respellHost(res.url, entryHostname);
       const redirectedUrl = new URL(actualUrl);
 
-      // A same-host redirect to a new path is itself a discovered page.
+      // A same-host redirect to a new path is itself a discovered page, and
+      // the address that only redirects there is not: a signed-out crawl listed
+      // /dashboard, /history and /login, and scanned the login page three
+      // times. The start page stays, it is the address the person gave.
       const redirectNormalized = normalizePageUrl(redirectedUrl);
+      const listedAs = canonicalPageUrl(url);
+      if (redirectNormalized !== listedAs && listedAs !== seedUrl) {
+        const at = found.indexOf(listedAs);
+        if (at !== -1) found.splice(at, 1);
+      }
       if (!visited.has(redirectNormalized) && found.length < maxPages) {
         visited.add(redirectNormalized);
         found.push(redirectNormalized);

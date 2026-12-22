@@ -137,7 +137,7 @@ export interface Detection {
   /** The distro token from the Server header parentheses, such as "Ubuntu". */
   patchedBy?: string;
   /**
-   * Labels only, strongest first: "cookie wslatl-llc-session",
+   * Labels only, strongest first: "cookie acme-inc-session",
    * "asset /livewire-3f8a23f8/livewire.min.js", "implied by Laravel". Never a
    * cookie value, a query string or a token.
    */

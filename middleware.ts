@@ -9,10 +9,13 @@ import {
 import { SOCIAL_REDIRECTS } from "./lib/config/client-constants";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "./lib/config/config-values";
 import { RETIRED_CHECK_REDIRECTS } from "./lib/seo/retired-checks";
+import { markdownAlternate, markdownRewrite } from "./lib/seo/markdown-twin";
 import { parseBearer } from "./lib/api/bearer";
 import { buildError, type ErrorSpace } from "./lib/api/error-envelope";
 import type { ErrorCode } from "./lib/api/error-codes";
-import { aliasRewrite } from "./lib/api/rewrite";
+import { V3_ADDRESSES } from "./lib/api/frozen-paths";
+import { apiPathNotFound } from "./lib/api/not-found";
+import { aliasRewrite, markdownTwinRewrite } from "./lib/api/rewrite";
 import {
   currentSchedule,
   deprecationHeaders,
@@ -123,6 +126,8 @@ const NOINDEX_HEADER = "x-vr-noindex";
 const LEGAL_SHORT_PATHS: Record<string, string> = {
   "/terms": ROUTES.LEGAL_TERMS,
   "/privacy": ROUTES.LEGAL_PRIVACY,
+  "/dmca": ROUTES.LEGAL_DMCA,
+  "/refunds": ROUTES.LEGAL_REFUNDS,
 };
 
 /**
@@ -588,6 +593,27 @@ function deprecationOf(r: Resolved): { successorPath?: string } | null {
   return r.documentedSessionOnly ? {} : null;
 }
 
+/**
+ * The OpenAPI document that covers a public API request, for the RFC 8631 Link
+ * every such answer carries: the document sits under a version, where no
+ * client would think to look for it. Dashboard routes are in no document.
+ */
+function descriptionOf(r: Resolved): string | null {
+  if (r.kind === "page" || reachesInternal(r)) return null;
+  const v3 =
+    r.kind === "alias" || (r.kind === "permalink" && !!r.link.successor);
+  return v3 ? V3_ADDRESSES.OPENAPI : `${PREFIX.V4}/openapi.json`;
+}
+
+/**
+ * A path that exists nowhere, in a space whose routes are all published: v4
+ * and the unversioned addresses. Never an internal one or the v3 alias of it,
+ * where saying so would tell a stranger which dashboard routes exist.
+ */
+function isPublicDeadEnd(r: Resolved): boolean {
+  return r.kind === "other-api" || (r.kind === "v4" && r.route === null);
+}
+
 /** The spaces a Bearer key belongs to: v4 and its v3 aliases. */
 function acceptsBearer(r: Resolved): boolean {
   return reachesV4(r);
@@ -734,11 +760,6 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   const unprefixed = unprefixedAuthCookieNames().filter((name) =>
     request.cookies.has(name),
   );
-  const finish = (response: NextResponse) => {
-    for (const name of unprefixed) deleteAuthCookie(response.cookies, name);
-    return applySecurityHeaders(response, nonce, requestId);
-  };
-
   // Normalize pathname: remove trailing slash except for root '/'
   const { pathname: rawPathname } = request.nextUrl;
   const trimmed =
@@ -761,6 +782,14 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   const decisionPath = r.kind === "alias" ? r.to : pathname;
   const isApi = r.kind !== "page";
   const space = errorSpaceOf(r);
+  const description = descriptionOf(r);
+  const finish = (response: NextResponse) => {
+    for (const name of unprefixed) deleteAuthCookie(response.cookies, name);
+    if (description) {
+      response.headers.append("Link", `<${description}>; rel="service-desc"`);
+    }
+    return applySecurityHeaders(response, nonce, requestId);
+  };
   const fail = (
     status: number,
     code: ErrorCode,
@@ -993,14 +1022,20 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // A check page this release removed. 301, unlike the short links above:
   // the old URL is gone for good and search engines should move its standing
   // to the target. Own-origin target, so there is nothing to move later.
+  // A ".md" twin of a retired page follows it to the replacement's twin.
+  const checkTwin = pathname.endsWith(".md") ? ".md" : "";
+  const retiredId = pathname.slice(8, pathname.length - checkTwin.length);
   const retiredCheck = pathname.startsWith("/checks/")
-    ? Object.hasOwn(RETIRED_CHECK_REDIRECTS, pathname.slice(8))
-      ? RETIRED_CHECK_REDIRECTS[pathname.slice(8)]
+    ? Object.hasOwn(RETIRED_CHECK_REDIRECTS, retiredId)
+      ? RETIRED_CHECK_REDIRECTS[retiredId]
       : undefined
     : undefined;
   if (retiredCheck) {
     return finish(
-      NextResponse.redirect(new URL(retiredCheck, request.url), 301),
+      NextResponse.redirect(
+        new URL(`${retiredCheck}${checkTwin}`, request.url),
+        301,
+      ),
     );
   }
 
@@ -1073,11 +1108,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // After CSRF, so a cross-site write to a made-up version is still refused
   // first. /api/v4 answers this until it is switched on.
   if (r.kind === "unsupported-version") {
-    return fail(
-      404,
-      "UNSUPPORTED_API_VERSION",
-      `API version ${r.version} is not served by this instance.`,
-    );
+    return finish(apiPathNotFound(pathname, requestId));
   }
 
   if (!isApi) {
@@ -1106,7 +1137,31 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
         (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
         request.nextUrl.searchParams.has("redirect");
       if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
-      const publicResponse = passThrough();
+      // A docs, check or share page asked for as Markdown, by its ".md" URL
+      // or by an Accept header that prefers text/markdown (lib/seo/markdown-twin.ts).
+      // The page URL answers in two formats, so it says it varies by Accept.
+      const markdown = markdownRewrite(pathname, request.headers.get("accept"));
+      const publicResponse = markdown
+        ? finish(
+            markdownTwinRewrite(request, markdown, {
+              request: { headers: requestHeaders },
+            }),
+          )
+        : passThrough();
+      if (markdownAlternate(pathname)) {
+        publicResponse.headers.append("Vary", "Accept");
+      }
+      // Reached by Accept on the page URL, the reply shares that URL with the
+      // HTML. Cloudflare ignores Vary: Accept, so a public cache could hand the
+      // Markdown to a browser. Only the explicit .md URL is publicly cacheable.
+      if (markdown && !pathname.endsWith(".md")) {
+        publicResponse.headers.set(
+          "Cache-Control",
+          markdown.startsWith("/md/shared/")
+            ? "private, no-store"
+            : "private, max-age=3600",
+        );
+      }
       // A protected page bounces an anonymous visitor (and a crawler following
       // a footer link) to /login?redirect=<path>. Each of those is the login
       // page again under another URL. The header keeps them out of the index
@@ -1140,6 +1195,9 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   ) {
     return passThrough();
   }
+
+  // A credential would not help here, so asking for one is the wrong answer.
+  if (isPublicDeadEnd(r)) return finish(apiPathNotFound(pathname, requestId));
 
   // A credential-less API call is answered in JSON. It used to be a 307 to
   // the login page, which fetch follows: res.ok came back true on the login

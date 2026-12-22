@@ -18,6 +18,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import { APP_URL_PLACEHOLDER } from "../../lib/ai/knowledge-tokens.mjs";
+
 const PAIRS = { "(": ")", "[": "]", "{": "}" };
 const CLOSERS = new Set([")", "]", "}"]);
 
@@ -704,6 +706,8 @@ export function fileScope(src, fallback) {
   const ctx = {
     has: (name) => decls.has(name),
     lookup: (name) => {
+      // Known only to the running server, which fills it in.
+      if (name === "APP_URL") return APP_URL_PLACEHOLDER;
       if (cache.has(name)) return cache.get(name);
       if (decls.has(name) && !resolving.has(name)) {
         resolving.add(name);

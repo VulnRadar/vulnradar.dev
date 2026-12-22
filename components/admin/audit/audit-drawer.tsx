@@ -189,7 +189,7 @@ function ChangeBlock({ log }: { log: AuditEntry }) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="max-w-full break-all border-destructive/20 bg-destructive/10 font-mono text-xs font-normal text-destructive"
+            className="max-w-full wrap-anywhere border-destructive/20 bg-destructive/10 font-mono text-xs font-normal text-destructive"
           >
             {show(diff.from)}
           </Badge>
@@ -199,7 +199,7 @@ function ChangeBlock({ log }: { log: AuditEntry }) {
           />
           <Badge
             variant="outline"
-            className="max-w-full break-all border-primary/20 bg-primary/10 font-mono text-xs font-normal text-primary"
+            className="max-w-full wrap-anywhere border-primary/20 bg-primary/10 font-mono text-xs font-normal text-primary"
           >
             {show(diff.to)}
           </Badge>
@@ -321,7 +321,7 @@ export function AuditDrawerPanel({
                 <span>{log.target_name || log.target_email}</span>
               )
             ) : log.target_type && log.target_ref ? (
-              <span className="break-all font-mono text-xs">
+              <span className="wrap-anywhere font-mono text-xs">
                 {log.target_type}: {log.target_ref}
               </span>
             ) : (
@@ -336,7 +336,7 @@ export function AuditDrawerPanel({
           <Fact label="Severity">{AUDIT_SEVERITY_META[severity].label}</Fact>
           {log.ip_address && (
             <Fact label="IP">
-              <span className="break-all font-mono text-xs">
+              <span className="wrap-anywhere font-mono text-xs">
                 {log.ip_address}
               </span>
               {onFilterIp && (
@@ -352,7 +352,7 @@ export function AuditDrawerPanel({
           )}
           {log.request_id && (
             <Fact label="Request">
-              <span className="block break-all font-mono text-xs">
+              <span className="block wrap-anywhere font-mono text-xs">
                 {log.request_id}
               </span>
               <span className="mt-1 flex flex-wrap gap-x-4">

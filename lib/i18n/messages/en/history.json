@@ -32,6 +32,7 @@
   "stateUnfinished": "Did not finish",
   "statePartial": "Partly checked",
   "partialHint": "Part of this host was never checked, so nothing found does not mean nothing is there. Open the scan to see which areas.",
+  "crawlPageRow": "Page of a crawl, page checks only",
   "selectRowLabel": "Select {domain}",
   "rowActionsLabel": "Scan actions",
   "rowViewDetails": "View details",

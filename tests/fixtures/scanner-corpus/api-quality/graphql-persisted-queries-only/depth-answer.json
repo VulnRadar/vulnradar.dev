@@ -1,0 +1,6 @@
+{
+  "url": "https://api.example.test/graphql",
+  "status": 200,
+  "headers": { "content-type": "application/json" },
+  "body": "{\"errors\":[{\"message\":\"PersistedQueryNotFound\",\"extensions\":{\"code\":\"PERSISTED_QUERY_NOT_FOUND\"}}]}"
+}

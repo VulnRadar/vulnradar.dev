@@ -1,4 +1,7 @@
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
+import {
+  StatStripSkeleton,
+  type StatSkeletonItem,
+} from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { HEALTH_ROW_COUNT } from "@/components/admin/features/health-overview-utils";
 import {
@@ -32,14 +35,24 @@ export function StatBarSkeleton({
   segments = 5,
   groups,
   headings,
+  items,
+  headingText,
 }: {
+  items?: StatSkeletonItem[][];
+  headingText?: string[];
   segments?: number;
   groups?: number[];
   headings?: boolean;
 }) {
   return (
     <div data-skeleton-section="stats">
-      <StatStripSkeleton cells={segments} groups={groups} headings={headings} />
+      <StatStripSkeleton
+        cells={segments}
+        groups={groups}
+        headings={headings}
+        items={items}
+        headingText={headingText}
+      />
     </div>
   );
 }
@@ -89,6 +102,7 @@ export function HealthCardSkeleton() {
           <div className="flex min-w-0 flex-col gap-0.5">
             <SkeletonBlock width={112} height={24} />
             <SkeletonBlock width={224} height={16} />
+            <SkeletonBlock width={96} height={16} className="sm:hidden" />
           </div>
         </div>
         <SkeletonBlock className="size-9 sm:w-[6.5rem]" />

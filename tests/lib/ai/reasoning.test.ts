@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { isAnthropicProvider } from "@/lib/ai/provider";
-import { anthropicUsesAdaptiveThinking } from "@/lib/ai/anthropic";
+import { anthropicThinkingFields } from "@/lib/ai/anthropic";
 import { AI_MODEL_CATALOG } from "@/lib/ai/model-catalog";
 import {
   resolveOpenAiCompatReasoningExtras,
@@ -12,57 +12,50 @@ import {
 } from "@/lib/ai/reasoning";
 
 describe("resolveOpenAiCompatReasoningExtras", () => {
-  it("adds reasoning_effort for OpenAI o-series models", () => {
-    expect(
-      resolveOpenAiCompatReasoningExtras("https://api.openai.com/v1", "o1"),
-    ).toEqual({ reasoning_effort: "medium" });
-    expect(
-      resolveOpenAiCompatReasoningExtras(
-        "https://api.openai.com/v1",
-        "o3-mini",
-      ),
-    ).toEqual({ reasoning_effort: "medium" });
+  it("asks for reasoning_effort by what the call is for", () => {
+    expect(resolveOpenAiCompatReasoningExtras("o1")).toEqual({
+      reasoning_effort: "medium",
+    });
+    expect(resolveOpenAiCompatReasoningExtras("gpt-5.4", "verify")).toEqual({
+      reasoning_effort: "high",
+    });
   });
 
-  it("does not add reasoning_effort for non-reasoning OpenAI models", () => {
-    expect(
-      resolveOpenAiCompatReasoningExtras("https://api.openai.com/v1", "gpt-4o"),
-    ).toEqual({});
+  // It used to send a top-level `google` object, which is not where Google's
+  // compatibility layer reads it from, and asked for the thoughts back.
+  it.each(["verify", "summary", "chat"] as const)(
+    "sends Gemini only reasoning_effort, for %s",
+    (purpose) => {
+      expect(
+        Object.keys(
+          resolveOpenAiCompatReasoningExtras("gemini-4-neon", purpose),
+        ),
+      ).toEqual(["reasoning_effort"]);
+    },
+  );
+
+  it("sends nothing for a model that takes no such field", () => {
+    for (const id of [
+      "gpt-4o",
+      "MiniMax-M2.7-highspeed",
+      "llama-3.3-70b-versatile",
+    ]) {
+      expect(resolveOpenAiCompatReasoningExtras(id, "verify")).toEqual({});
+    }
   });
 
-  it("adds google.thinking_config for Gemini outside chat", () => {
-    expect(
-      resolveOpenAiCompatReasoningExtras(
-        "https://generativelanguage.googleapis.com/v1beta/openai",
-        "gemini-2.5-flash",
-        "verify",
-      ),
-    ).toEqual({ google: { thinking_config: { include_thoughts: true } } });
+  it("does not send DeepSeek a level it does not have", () => {
+    expect(resolveOpenAiReasoningEffort("deepseek-flash", "chat")).toBeNull();
   });
 
-  it("never asks Gemini to return its thoughts for chat", () => {
+  // Left alone these think at "max" and can spend the whole reply on it.
+  it("turns MiniMax down on a call that should not think, and says nothing to the rest", () => {
     expect(
-      resolveOpenAiCompatReasoningExtras(
-        "https://generativelanguage.googleapis.com/v1beta/openai",
-        "gemini-2.5-flash",
-        "chat",
-      ),
-    ).toEqual({ reasoning_effort: "medium" });
-  });
-
-  it("returns nothing for providers with no native reasoning wiring here", () => {
-    expect(
-      resolveOpenAiCompatReasoningExtras(
-        "https://api.minimax.io/v1",
-        "MiniMax-M2.7-highspeed",
-      ),
-    ).toEqual({});
-    expect(
-      resolveOpenAiCompatReasoningExtras(
-        "https://api.groq.com/openai/v1",
-        "llama-3.3-70b-versatile",
-      ),
-    ).toEqual({});
+      resolveOpenAiCompatReasoningExtras("MiniMax-M3.1-Flash", false),
+    ).toEqual({ reasoning_effort: "low" });
+    expect(resolveOpenAiCompatReasoningExtras("gpt-6.3-astra", false)).toEqual(
+      {},
+    );
   });
 });
 
@@ -118,8 +111,19 @@ describe("resolveOpenAiReasoningEffort", () => {
       "gpt-5",
       "gpt-5.4-mini",
       "o3-mini",
+      "gpt-6.3-astra",
       "gemini-3-pro-preview",
-      "grok-4.6",
+      "gemini-4-carbon",
+      "gemini-helium",
+      "grok-4.7",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b",
+      "mistral-large-latest",
+      "zai-org/GLM-5.3",
+      "MiniMax-M4",
+      "minimax/minimax-m4",
+      "deepseek-v4-pro",
+      "anthropic/claude-opus-5.6",
     ]) {
       expect(
         resolveOpenAiReasoningEffort(id, "verify"),
@@ -141,6 +145,10 @@ describe("resolveOpenAiReasoningEffort", () => {
       "llama-3.3-70b-versatile",
       "deepseek-chat",
       "MiniMax-M3",
+      "grok-4.20-0309-non-reasoning",
+      "gpt-oss-safeguard-20b",
+      "anthropic/claude-haiku-4.5",
+      "a-model-nobody-here-knows",
     ]) {
       expect(
         resolveOpenAiReasoningEffort(id, "verify"),
@@ -267,7 +275,9 @@ describe("production config: MiniMax M3 over the Anthropic-compatible route", ()
   it("requests thinking in the dialect this model accepts", () => {
     // M3 rejects {type: "enabled", budget_tokens} and defaults thinking OFF,
     // so omitting the field would leave it answering cold.
-    expect(anthropicUsesAdaptiveThinking(MODEL)).toBe(true);
+    expect(anthropicThinkingFields(MODEL, 2000)).toEqual({
+      thinking: { type: "adaptive" },
+    });
   });
 
   it("gets a thinking budget large enough to be requested at all", () => {

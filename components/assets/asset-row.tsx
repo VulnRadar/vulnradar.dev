@@ -64,7 +64,7 @@ export function AssetRowItem({
       <div className="min-w-0">
         <Link
           href={owned ? assetHistoryHref(asset.host) : ROUTES.HOST(asset.host)}
-          className="block truncate rounded-sm font-mono text-sm font-medium text-foreground outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          className="-my-1 block truncate rounded-sm py-1 font-mono text-sm font-medium text-foreground outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
           {asset.host}
         </Link>

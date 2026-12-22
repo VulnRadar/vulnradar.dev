@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Served over HTTPS, and every pagination link names the same host with http://.",
+  "mustFire": ["api-pagination-links-downgrade-to-http"],
+  "mustNotFire": ["api-response-link-carries-credential"]
+}

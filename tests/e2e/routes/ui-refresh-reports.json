@@ -23,12 +23,14 @@
         },
         {
           "name": "status-filter",
-          "open": "button[aria-label='Filter shared reports by verdict']",
+          "open": {
+            "see": "select[aria-label='Filter shared reports by verdict']"
+          },
           "mockup": "shares-menu-status.html"
         },
         {
           "name": "sort-menu",
-          "open": "button[aria-label='Sort shared reports']",
+          "open": { "see": "select[aria-label='Sort shared reports']" },
           "mockup": "shares-menu-sort.html"
         }
       ],

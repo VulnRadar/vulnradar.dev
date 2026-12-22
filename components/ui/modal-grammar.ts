@@ -30,9 +30,12 @@
  * in the light theme, so a `bg-black/80` scrim dimmed the page to near black in
  * dark mode and a `bg-background/80` one washed it to near white in light mode.
  * Opening one of each in sequence read as a rendering bug.
+ *
+ * No blur on a phone: it is redrawn over the whole screen on every frame of
+ * the fade, and at 4px behind an 80% scrim nobody sees it.
  */
 export const modalScrim =
-  "fixed inset-0 z-50 bg-background/80 backdrop-blur-xs";
+  "fixed inset-0 z-50 bg-background/80 sm:backdrop-blur-xs";
 
 /** Centering layer. The p-4 is why the panel can be `rounded-lg` on mobile: it
  *  never touches the viewport edge, so square corners would be arbitrary.
@@ -85,15 +88,12 @@ export const modalPanel =
  * top, at most 85dvh, the safe area under the last row). The positioner's
  * 1rem of padding would otherwise float it, so the panel is pushed to the
  * bottom edge, widened by that padding (a negative margin takes the room back)
- * and squared off below. From sm up none of it applies and the dialog is the
- * centred panel it always was.
+ * and squared off below. It slides like a sheet too, instead of the panel's
+ * fade and zoom. From sm up none of it applies and the dialog is the centred
+ * panel it always was.
  */
 export const modalPhoneSheet =
-  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)]";
-
-/** The grab handle a phone sheet shows; the same drawing as BottomSheet's. */
-export const modalPhoneSheetHandle =
-  "mx-auto mb-1 mt-2 h-1 w-9 shrink-0 rounded-full bg-muted sm:hidden";
+  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)] ease-out max-sm:data-[state=open]:duration-200 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:fade-in-100 max-sm:data-[state=closed]:fade-out-100";
 
 /** Tier bodies. `shell` is a flex column so the middle band can scroll on its
  *  own; `compact` scrolls as one box. */

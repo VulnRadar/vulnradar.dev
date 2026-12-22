@@ -79,7 +79,10 @@ export function SharesRow({
 
       {/* Report */}
       <div className="min-w-0">
-        <p className="truncate font-mono text-sm font-medium text-foreground">
+        <p
+          title={share.url}
+          className="truncate font-mono text-sm font-medium text-foreground"
+        >
           {share.url}
         </p>
         {/* A div, not a p with truncate: the hint is a button, and a clipped

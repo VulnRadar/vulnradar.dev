@@ -236,8 +236,8 @@ describe("buildSettingBlocks", () => {
   it("leaves a limit that is missing a plan as separate fields", () => {
     const partial: SettingKey[] = [
       "BILLING_FREE_LIMIT",
-      "BILLING_CORE_SUPPORTER_LIMIT",
-      "BILLING_PRO_SUPPORTER_LIMIT",
+      "BILLING_PRO_LIMIT",
+      "BILLING_TEAM_LIMIT",
     ];
     expect(buildSettingBlocks(partial).map((b) => b.kind)).toEqual([
       "field",
@@ -320,7 +320,7 @@ describe("compiledSourceFor", () => {
     path.join(ROOT, "lib/config/registry.ts"),
     "utf8",
   );
-  const configSources = ["constants.ts", "client-constants.ts"]
+  const configSources = ["constants.ts", "client-constants.ts", "operator.ts"]
     .map((f) => fs.readFileSync(path.join(ROOT, "lib/config", f), "utf8"))
     .join("\n");
 
@@ -341,9 +341,12 @@ describe("compiledSourceFor", () => {
     for (const key of REGISTRY_KEYS) {
       const env = compiledSourceFor(key).env;
       if (!env) continue;
-      expect(configSources, `${key} names ${env}`).toContain(
-        `process.env.${env}`,
-      );
+      // operatorSettings() (lib/config/operator-env.ts) reads by object key.
+      const reads = [`process.env.${env}`, `  ${env}: CONFIG_${key},`];
+      expect(
+        reads.some((read) => configSources.includes(read)),
+        `${key} names ${env}`,
+      ).toBe(true);
     }
   });
 });

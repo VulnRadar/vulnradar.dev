@@ -47,7 +47,7 @@ function request(path: string, body: unknown) {
 beforeEach(() => {
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({
-    rows: [{ stripe_subscription_id: "sub_1", plan: "pro_supporter" }],
+    rows: [{ stripe_subscription_id: "sub_1", plan: "pro" }],
   });
   subscriptions.cancel.mockReset().mockResolvedValue({});
   subscriptions.update.mockReset().mockResolvedValue({ cancel_at: null });

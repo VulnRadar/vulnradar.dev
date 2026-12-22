@@ -1,48 +1,116 @@
 import { useTranslations } from "next-intl";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { Pencil, RotateCcw } from "lucide-react";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonGhost,
+  SkeletonText,
+} from "@/components/shared/skeleton";
+import { useAccountShape } from "@/components/profile/account-shape";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { APP_NAME } from "@/lib/config/client-constants";
 
 /**
- * Mirrors ProfileAiSettingsTab's real layout (the on/off toggle card, then
- * the AI provider choice cards) so the config fetch's loading state doesn't
- * reflow into a differently-shaped tab once it resolves. Built from the
- * shared primitives: a still tint under reduced motion, one announcement.
+ * Mirrors ProfileAiSettingsTab: the on/off card, the two provider choices with
+ * their real words, then the card under them (the built-in line, or the saved
+ * provider's summary).
  */
 export function AiSettingsTabSkeleton() {
-  const t = useTranslations("profile.loading");
+  const t = useTranslations("profile.ai");
+  const tl = useTranslations("profile.loading");
+  const shape = useAccountShape();
+  const ownAi = shape?.ownAi ?? false;
   return (
-    <SkeletonRegion label={t("ai")}>
+    <SkeletonRegion label={tl("ai")}>
       <div className="flex flex-col gap-8">
-        <div
-          data-skeleton-section="toggle"
-          className="flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-card/50 p-4"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <SkeletonBlock width={32} height={32} className="rounded-lg" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <SkeletonBlock width={96} height={20} />
-              <SkeletonBlock width={224} height={16} />
-            </div>
-          </div>
-          <SkeletonBlock width={36} height={20} className="rounded-full" />
-        </div>
+        <section data-skeleton-section="toggle">
+          <Card className="border-border/50 bg-card/50">
+            <CardContent className="flex items-center justify-between gap-4 py-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <SkeletonBlock width={32} height={32} className="rounded-lg" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">
+                    {t("featuresTitle")}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t(shape?.aiDisabled ? "featuresOff" : "featuresOn")}
+                  </p>
+                </div>
+              </div>
+              <SkeletonBlock width={44} height={24} className="rounded-full" />
+            </CardContent>
+          </Card>
+        </section>
 
-        <div data-skeleton-section="provider">
-          <div className="mb-4 flex flex-col gap-1">
-            <SkeletonBlock width={112} height={20} />
-            <SkeletonBlock width={256} height={20} />
+        <section data-skeleton-section="provider">
+          <div className="mb-4">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              {t("providerTitle")}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {t("providerDescription")}
+            </p>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="flex flex-col gap-2 rounded-xl border border-border p-4"
-              >
-                <SkeletonBlock width={128} height={20} />
-                <SkeletonBlock width="100%" height={16} />
+          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              [
+                t("builtInName", { app: APP_NAME }),
+                t("builtInBlurb", { app: APP_NAME }),
+              ],
+              [t("ownName"), t("ownBlurb")],
+            ].map(([name, blurb]) => (
+              <div key={name} className="rounded-xl border border-border p-4">
+                <p className="text-sm font-semibold text-foreground">{name}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {blurb}
+                </p>
               </div>
             ))}
           </div>
-        </div>
+          <Card className="border-border/50 bg-card/50">
+            {ownAi ? (
+              <CardContent className="flex flex-col gap-4 pb-5 pt-5">
+                <div className="flex items-start justify-between gap-3">
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                    {(["provider", "model", "apiKey"] as const).map((k) => (
+                      <div key={k} className="contents">
+                        <dt className="text-muted-foreground">{t(k)}</dt>
+                        <dd>
+                          <SkeletonText width={88} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <SkeletonGhost className="shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 max-sm:h-11"
+                    >
+                      <Pencil className="h-3 w-3" aria-hidden="true" />
+                      {t("editProvider")}
+                    </Button>
+                  </SkeletonGhost>
+                </div>
+                <div>
+                  <SkeletonGhost>
+                    <Button variant="ghost" size="sm" className="h-7 gap-1.5">
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      {t("resetTo", { app: APP_NAME })}
+                    </Button>
+                  </SkeletonGhost>
+                </div>
+              </CardContent>
+            ) : (
+              <CardContent className="pb-5 pt-5">
+                <p className="text-sm text-muted-foreground">
+                  {t("builtInActive", { app: APP_NAME })}
+                </p>
+              </CardContent>
+            )}
+          </Card>
+        </section>
       </div>
     </SkeletonRegion>
   );

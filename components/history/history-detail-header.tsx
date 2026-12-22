@@ -87,7 +87,7 @@ export function HistoryDetailHeader({
             )}
             {isPublic ? th("visibilityPublic") : th("visibilityPrivate")}
           </span>
-          <span className="hidden min-w-0 break-all font-mono text-[12.5px] leading-5 sm:inline">
+          <span className="hidden min-w-0 wrap-anywhere font-mono text-[12.5px] leading-5 sm:inline">
             {scanDetail.url}
           </span>
         </p>

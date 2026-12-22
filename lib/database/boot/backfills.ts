@@ -34,6 +34,8 @@ import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
 import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
+import { PLAN_ID_MIGRATION_STATEMENTS } from "@/lib/database/schema/plan-id-migration.mjs";
+import { LEGACY_VALUE_MIGRATION_STATEMENTS } from "@/lib/database/schema/legacy-value-migration.mjs";
 import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
@@ -65,6 +67,12 @@ export async function runBootBackfills(
   pool: Pool,
   appName: string,
 ): Promise<void> {
+  // First: the 4.0 CHECKs (added NOT VALID by the boot schema) refuse any
+  // UPDATE to a row still holding a pre-4.0 value, so every backfill below
+  // that writes a users row (the TOTP encryption, the super_admin bootstrap)
+  // failed for those accounts on an in-place upgrade until these had run.
+  await migratePlanIds(pool);
+  await migrateLegacyValues(pool);
   await backfillEncryptedSecrets();
   await sealSecretSettings(pool, appName);
   await backfillAvatars(appName);
@@ -163,46 +171,72 @@ const LEGACY_TRIAGE_LOCK_KEY = "vulnradar.legacy-triage-carry-over";
  * the connection, so two processes starting together do not both walk the
  * tables. Never throws.
  */
+/**
+ * Waits before each retry of the carry-over. A first boot opens many
+ * connections at once (the schema, the backfills, the cleanup), and a 4.0
+ * dry run on a production copy saw this pass time out waiting for one and
+ * give up until the next restart, leaving every verdict on its old finding
+ * id meanwhile. The pass is safe to repeat, so it tries again.
+ */
+export const LEGACY_TRIAGE_RETRY_DELAYS_MS = [2_000, 10_000, 30_000] as const;
+
 export async function carryOverLegacyTriage(
   pool: Pool,
   appName: string,
+  retryDelaysMs: readonly number[] = LEGACY_TRIAGE_RETRY_DELAYS_MS,
 ): Promise<void> {
-  try {
-    await withBootClient(pool, async (executor) => {
-      const lock = await executor.query<{ locked: boolean }>(
-        "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
-        [LEGACY_TRIAGE_LOCK_KEY],
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await carryOverLegacyTriageOnce(pool, appName);
+      return;
+    } catch (err) {
+      if (attempt >= retryDelaysMs.length) {
+        logError(
+          "scan",
+          "Failed to carry triage over to the new finding ids (non-fatal)",
+          err,
+        );
+        return;
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, retryDelaysMs[attempt]),
       );
-      if (lock.rows[0]?.locked !== true) return;
+    }
+  }
+}
 
-      const meta = await executor.query<{ done_at: Date | null }>(
-        "SELECT legacy_triage_done_at AS done_at FROM vulnradar_schema_meta WHERE id = 1",
-      );
-      // No meta row means nowhere to record a finished pass, and a pass that
-      // cannot be recorded would run on every boot, which is the bug this
-      // exists to stop. ensureSchemaVersion writes the row before the schema.
-      if (meta.rows.length === 0 || meta.rows[0].done_at !== null) return;
+async function carryOverLegacyTriageOnce(
+  pool: Pool,
+  appName: string,
+): Promise<void> {
+  await withBootClient(pool, async (executor) => {
+    const lock = await executor.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      [LEGACY_TRIAGE_LOCK_KEY],
+    );
+    if (lock.rows[0]?.locked !== true) return;
 
-      const counts = await remapLegacyFindingIds(executor);
-      if (!counts.complete) return;
-      await executor.query(
-        `UPDATE vulnradar_schema_meta
+    const meta = await executor.query<{ done_at: Date | null }>(
+      "SELECT legacy_triage_done_at AS done_at FROM vulnradar_schema_meta WHERE id = 1",
+    );
+    // No meta row means nowhere to record a finished pass, and a pass that
+    // cannot be recorded would run on every boot, which is the bug this
+    // exists to stop. ensureSchemaVersion writes the row before the schema.
+    if (meta.rows.length === 0 || meta.rows[0].done_at !== null) return;
+
+    const counts = await remapLegacyFindingIds(executor);
+    if (!counts.complete) return;
+    await executor.query(
+      `UPDATE vulnradar_schema_meta
             SET legacy_triage_done_at = NOW()
           WHERE id = 1 AND legacy_triage_done_at IS NULL`,
-      );
-      if (counts.feedback + counts.remediation > 0) {
-        console.log(
-          `[${appName}] Carried ${counts.feedback} verdict(s) and ${counts.remediation} remediation status(es) over to the new finding ids.`,
-        );
-      }
-    });
-  } catch (err) {
-    logError(
-      "scan",
-      "Failed to carry triage over to the new finding ids (non-fatal)",
-      err,
     );
-  }
+    if (counts.feedback + counts.remediation > 0) {
+      console.log(
+        `[${appName}] Carried ${counts.feedback} verdict(s) and ${counts.remediation} remediation status(es) over to the new finding ids.`,
+      );
+    }
+  });
 }
 
 /** Read from the registry, so a setting marked secret later is covered too. */
@@ -283,6 +317,43 @@ export async function clearGoogleSignIn(pool: BackfillExecutor): Promise<void> {
       "Failed to clear the stored Google sign-in data (non-fatal)",
       err,
     );
+  }
+}
+
+/**
+ * Move every stored pre-4.0 plan id to the plan that replaced it, on a
+ * database that boots 4.0 without running db:migrate first. The statements
+ * and the mapping are in lib/database/schema/plan-id-migration.mjs; the
+ * migration runs the same ones. Idempotent: a second boot matches no row.
+ */
+export async function migratePlanIds(pool: BackfillExecutor): Promise<void> {
+  let changed = 0;
+  try {
+    for (const sql of PLAN_ID_MIGRATION_STATEMENTS) {
+      changed += (await pool.query(sql)).rowCount ?? 0;
+    }
+    recordBackfill("plan_ids_migrated", changed);
+  } catch (err) {
+    logError("db", "Failed to move the pre-4.0 plan ids (non-fatal)", err);
+  }
+}
+
+/**
+ * Move stored values a 4.0 CHECK rule refuses to the value that replaced
+ * them (lib/database/schema/legacy-value-migration.mjs), so the app can
+ * still UPDATE those rows. Idempotent: a second boot matches no row.
+ */
+export async function migrateLegacyValues(
+  pool: BackfillExecutor,
+): Promise<void> {
+  let changed = 0;
+  try {
+    for (const sql of LEGACY_VALUE_MIGRATION_STATEMENTS) {
+      changed += (await pool.query(sql)).rowCount ?? 0;
+    }
+    recordBackfill("legacy_values_migrated", changed);
+  } catch (err) {
+    logError("db", "Failed to move the pre-4.0 stored values (non-fatal)", err);
   }
 }
 
@@ -671,7 +742,7 @@ function recordBackfill(name: string, count: number): void {
  * NOT NULL, which read as the account promoting itself.
  *
  * lib/billing/staff-plan.ts's syncPlanForRoleChange also grants the promoted
- * account elite_supporter (super_admin's plan tier, above the pro_supporter
+ * account the Business plan (super_admin's plan tier, above the Pro plan
  * the rest of staff get), the same real, non-Stripe grant/revoke bookkeeping
  * (pre_staff_plan) every other staff promotion uses. After the commit: it
  * writes on the app pool and would wait on this transaction's row lock.
@@ -752,17 +823,20 @@ export async function promoteFirstAccount(
  * Self-heals any staff role assigned by directly editing users.role in the
  * database (hand-run SQL to grant super_admin on an existing account, say):
  * see lib/billing/staff-plan.ts's reconcileStaffPlans for why that bypasses
- * the real plan grant. Runs every boot; fully idempotent once reconciled.
+ * the real plan grant. Also raises a staff row the floor has moved above
+ * (4.0: super_admin's Elite grant mapped to Team, its floor is Business),
+ * never lowers one, and logs one line per account it changes. Runs every
+ * boot; fully idempotent once reconciled.
  */
 async function reconcileStaffPlans(appName: string): Promise<void> {
   try {
     const { reconcileStaffPlans: reconcile } =
       await import("@/lib/billing/staff-plan");
-    const reconciled = await reconcile();
+    const reconciled = await reconcile(appName);
     recordBackfill("staff_plans", reconciled);
     if (reconciled > 0) {
       console.log(
-        `[${appName}] Reconciled staff plan grant for ${reconciled} account(s) promoted outside the admin panel.`,
+        `[${appName}] Reconciled the staff plan floor for ${reconciled} account(s).`,
       );
     }
   } catch (err) {

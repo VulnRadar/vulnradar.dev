@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The key travels in a header. A query scheme is defined and no operation requires it. token and cursor parameters are one-time links and cursors. The only OAuth2 flow is authorization code.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-openapi-credential-sent-in-url",
+    "api-openapi-write-operations-bypass-security",
+    "api-openapi-oauth2-password-flow-declared"
+  ]
+}

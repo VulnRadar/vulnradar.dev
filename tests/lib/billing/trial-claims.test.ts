@@ -35,7 +35,7 @@ const input = {
   userId: 7,
   email: "Some.One+trial@googlemail.com",
   cardFingerprint: "fp_abc",
-  plan: "pro_supporter",
+  plan: "pro",
   billingInterval: "month",
 };
 
@@ -81,7 +81,7 @@ describe("claimTrial", () => {
       7,
       trialHash("someone@gmail.com"),
       trialHash("fp_abc"),
-      "pro_supporter",
+      "pro",
       "month",
     ]);
   });

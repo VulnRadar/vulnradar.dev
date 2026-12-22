@@ -46,7 +46,8 @@ type Reason =
   | "webhook-signature"
   | "owned-scan"
   | "health"
-  | "not-found";
+  | "not-found"
+  | "retired";
 
 interface Gate {
   name: string;
@@ -107,6 +108,10 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
   // New in 4.0.0: API and client versions, the same body for every caller.
   "app/api/health/route.ts": { GET: "health" },
   "app/api/security-txt/route.ts": { GET: "public-read" },
+  "app/api/v3/account/share-privacy/route.ts": {
+    GET: "retired",
+    PUT: "retired",
+  },
   "app/api/v3/account/unsubscribe/route.ts": {
     GET: "signed-token",
     POST: "signed-token",
@@ -155,6 +160,7 @@ const REASONS: readonly Reason[] = [
   "owned-scan",
   "health",
   "not-found",
+  "retired",
 ];
 
 const HTTP_METHODS = new Set([
@@ -915,6 +921,26 @@ describe("every API handler reaches a gate or is on the reviewed anonymous list"
         }),
       );
       expect(response.status, `${file} ${method}`).toBe(404);
+    }
+  });
+
+  it("answers 410 from every handler it lists as retired", async () => {
+    const rows = Object.entries(ANONYMOUS).flatMap(([key, methods]) =>
+      Object.entries(methods)
+        .filter(([, reason]) => reason === "retired")
+        .map(([method]) => [currentFileOf(key), method] as const),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [file, method] of rows) {
+      const abs = join(REPO_ROOT, ...file.split("/"));
+      const route = (await import(pathToFileURL(abs).href)) as Record<
+        string,
+        (request: NextRequest) => Promise<Response> | Response
+      >;
+      const response = await route[method](
+        new NextRequest("https://vulnradar.dev/api/v3/retired", { method }),
+      );
+      expect(response.status, `${file} ${method}`).toBe(410);
     }
   });
 

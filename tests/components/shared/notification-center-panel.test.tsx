@@ -96,7 +96,7 @@ describe("the bell panel", () => {
       </Intl>,
     );
     expect(
-      await screen.findByRole("button", { name: "Notifications (1 unread)" }),
+      await screen.findByRole("button", { name: "Notifications, 1 unread" }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
     fireEvent.click(

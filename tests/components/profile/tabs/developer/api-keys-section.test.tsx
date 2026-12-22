@@ -251,7 +251,7 @@ describe("the new key, shown once (ledger 6k14)", () => {
     const box = Array.from(dialog.querySelectorAll("code")).find(
       (c) => c.textContent === RAW,
     )!;
-    expect(box.className).toContain("break-all");
+    expect(box.className).toContain("wrap-anywhere");
     expect(box.className).toContain("w-full");
     const copy = screen.getByRole("button", { name: "Copy key" });
     expect(copy.className).toContain("w-full");

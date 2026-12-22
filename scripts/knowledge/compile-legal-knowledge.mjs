@@ -23,6 +23,10 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve as pathResolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  OPERATOR_EXPRESSIONS,
+  operatorPlaceholder,
+} from "../../lib/ai/knowledge-tokens.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = pathResolve(__dirname, "..", "..");
@@ -39,6 +43,8 @@ const PAGES = [
   },
   { slug: "disclaimer", label: "Disclaimer", route: "/legal/disclaimer" },
   { slug: "dmca", label: "DMCA Policy", route: "/legal/dmca" },
+  { slug: "refunds", label: "Refund Policy", route: "/legal/refunds" },
+  { slug: "support", label: "Support Terms", route: "/legal/support" },
   {
     slug: "accessibility",
     label: "Accessibility Statement",
@@ -56,7 +62,7 @@ const PAGES = [
 // Bare {Identifier} JSX expressions used in the legal pages' own prose
 // (not component props) that resolve to a fixed string worth inlining so
 // the compiled text reads naturally instead of showing "{APP_NAME}"
-// literally. Email/date variables (legalEmail, supportEmail, createdAt,
+// literally. Contact/date variables (legalContact, feedbackEmail, createdAt,
 // termsUpdatedAt) are admin-configurable/runtime values, not static, so
 // they're replaced with a readable placeholder instead of a specific
 // value that could be wrong for a given deployment.
@@ -64,11 +70,26 @@ const STATIC_SUBSTITUTIONS = {
   APP_NAME: "VulnRadar",
   APP_URL: "the VulnRadar website",
   TOTAL_CHECKS_LABEL: "the current check count (see /checks)",
-  legalEmail: "the support email address listed on this page",
-  supportEmail: "the support email address listed on this page",
-  securityEmail: "the security contact email listed on this page",
+  legalContact: "through the legal contact listed on this page",
+  legalInquiries: "the legal contact listed on this page",
+  rightsContact: "contact us through the legal contact listed on this page",
+  disputeContact: "through the legal contact listed on this page",
+  abuseContact: "through the security contact listed on this page",
+  captchaContact: "through the support contact listed on this page",
+  feedbackEmail: "the support address, if this page lists one",
   createdAt: "the effective date shown on this page",
   termsUpdatedAt: "the last-updated date shown on this page",
+  // Printed by the page only when this instance's owner has set them, and
+  // personal details the assistant has no reason to repeat.
+  postalAddress: "",
+  operatorLine: "",
+  agentOnlyNote: "",
+  agentDetails:
+    "Send copyright infringement notices to the contact shown on this page.",
+  noticeRecipient: "the contact shown on this page",
+  ...Object.fromEntries(
+    OPERATOR_EXPRESSIONS.map((e) => [e, operatorPlaceholder(e)]),
+  ),
 };
 
 // Retention windows. The Privacy Policy and the Terms used to type these as
@@ -135,7 +156,7 @@ function usd(cents) {
 
 /**
  * The referral page's money bindings, which the page computes from the plan
- * catalog and the referral defaults: "Core $2.50, Pro $5, Elite $10" at a
+ * catalog and the referral defaults: "Pro $4.50, Team $14.50, Business $39.50" at a
  * percent of each paid plan's monthly price, and the lifetime cap in dollars.
  */
 function readReferralAmounts() {
@@ -144,9 +165,9 @@ function readReferralAmounts() {
     return {};
   const plans = [
     ...readFileSync(catalogPath, "utf8").matchAll(
-      /name:\s*"([^"]+) Supporter",[\s\S]*?priceInCents:\s*(\d+),/g,
+      /name:\s*"([^"]+)",\s*description:[\s\S]*?priceInCents:\s*(\d+),/g,
     ),
-  ];
+  ].filter(([, , cents]) => Number(cents) > 0);
   const at = (percent) =>
     plans
       .map(
@@ -163,7 +184,7 @@ function readReferralAmounts() {
 const REFERRAL_AMOUNTS = readReferralAmounts();
 
 function substituteBareExpressions(s) {
-  return s.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (full, name) => {
+  return s.replace(/\{([A-Za-z][A-Za-z0-9_.]*(?:\(\))?)\}/g, (full, name) => {
     if (name in STATIC_SUBSTITUTIONS) return STATIC_SUBSTITUTIONS[name];
     if (name in RETENTION_DEFAULTS) return RETENTION_DEFAULTS[name];
     if (name in REFERRAL_AMOUNTS) return REFERRAL_AMOUNTS[name];

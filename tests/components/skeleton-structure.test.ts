@@ -65,16 +65,23 @@ function slice(src: string, name: string): string | null {
 /** A component that is a loading picture, as opposed to real page parts. */
 const SKELETONISH = /Skeleton|Bones$|Blocks$/;
 
-/**
- * Pictures whose sections are not counted. What fills the admin content area depends on
- * ?tab=, which the admin chrome's skeleton cannot know, so it reads as the
- * chrome alone; admin-skeletons.test.ts checks each tab's picture against its
- * own panel.
- */
-const SECTIONS_NOT_COUNTED = new Set([
-  "AdminPanelSkeleton",
-  "ChromeOnlyPanelSkeleton",
+/** Loaded components a picture draws as they are, so their sections are its own. */
+const REUSED = new Set([
+  "CompareRail",
+  "CompareSeverityTable",
+  "CreditsOverview",
+  "HistoryFilters",
+  "SupportRail",
+  "TeamsList",
+  "TeamSideRail",
 ]);
+
+/**
+ * Pictures whose sections are not counted. What fills the admin content area
+ * depends on ?tab=, so it reads as the chrome alone here;
+ * admin-skeletons.test.ts checks each tab's picture against its own panel.
+ */
+const SECTIONS_NOT_COUNTED = new Set(["AdminPanelSkeleton"]);
 
 /** Where `name` is defined, starting from `file`: itself, an import, a barrel. */
 function definition(file: string, name: string): string | null {
@@ -136,10 +143,13 @@ function read(file: string, name?: string, expand = false, depth = 0): Read {
     // A part this file defines for itself is drawn here whatever its name; one
     // it imports is followed only when it is a loading picture.
     const local = slice(whole, tag) !== null;
-    if (!local && !SKELETONISH.test(tag)) continue;
+    if (!local && !SKELETONISH.test(tag) && !REUSED.has(tag)) continue;
     const from = definition(file, tag);
     if (!from) continue;
-    const inner = read(from, tag, true, depth + 1);
+    // A reused loaded component is read as the loaded side reads it: whole.
+    const inner = REUSED.has(tag)
+      ? read(from)
+      : read(from, tag, true, depth + 1);
     if (!SECTIONS_NOT_COUNTED.has(tag)) sections.push(...inner.sections);
     text += `\n${inner.text}`;
   }
@@ -220,6 +230,7 @@ const SKELETON_PAIRS: Pair[] = [
   {
     skeleton: "app/compare/loading.tsx",
     loaded: [
+      "components/compare/compare-host-picker.tsx",
       "components/compare/compare-verdict.tsx",
       "components/compare/compare-severity-table.tsx",
       "components/compare/compare-findings-list.tsx",
@@ -257,21 +268,11 @@ const SKELETON_PAIRS: Pair[] = [
     loaded: ["components/notifications/notifications-page.tsx"],
   },
   {
-    skeleton: "app/pricing/loading.tsx",
-    loaded: [
-      "components/pricing/pricing-hero.tsx",
-      "components/pricing/pricing-cards.tsx",
-    ],
-  },
-  {
+    // The section column is picked by ?tab= at run time (each tab's picture
+    // is paired below, and profile-tab-skeletons.test.tsx draws every one), so
+    // the source reads as the frame alone.
     skeleton: "app/profile/loading.tsx",
-    loaded: [
-      "app/profile/page.tsx",
-      "components/profile/tabs/profile-general-tab.tsx",
-    ],
-    // The general tab ends with the tours and the checklist, which the profile
-    // skeleton stops short of: it draws the two panels above the fold.
-    ignore: ["tours", "checklist"],
+    loaded: ["app/profile/page.tsx"],
   },
   {
     skeleton: "app/repos/loading.tsx",
@@ -291,6 +292,7 @@ const SKELETON_PAIRS: Pair[] = [
   },
   {
     skeleton: "app/support/loading.tsx",
+    via: "TicketListRouteSkeleton",
     loaded: [
       "components/support/support-tickets.tsx",
       "components/support/support-rail.tsx",
@@ -299,8 +301,25 @@ const SKELETON_PAIRS: Pair[] = [
     ignore: ["thread-header", "messages", "composer"],
   },
   {
+    skeleton: "app/support/loading.tsx",
+    via: "TicketThreadRouteSkeleton",
+    loaded: ["components/support/support-tickets.tsx"],
+    ignore: ["tabs", "tickets"],
+  },
+  {
     skeleton: "app/teams/loading.tsx",
+    via: "TeamsSkeleton",
     loaded: ["components/teams/teams-list.tsx"],
+  },
+  {
+    skeleton: "app/teams/loading.tsx",
+    via: "TeamDetailRouteSkeleton",
+    loaded: [
+      "components/teams/team-detail-header.tsx",
+      "components/teams/team-members-list.tsx::TeamMembersList",
+      "components/teams/team-side-rail.tsx",
+    ],
+    ignore: ["pending-invites"],
   },
   {
     skeleton: "app/admin/loading.tsx",
@@ -436,17 +455,34 @@ const COMPONENT_PAIRS: Pair[] = [
     loaded: ["components/shared/notification-center.tsx"],
   },
   {
-    skeleton: "components/pricing/pricing-skeleton.tsx",
-    loaded: [
-      "components/pricing/pricing-hero.tsx",
-      "components/pricing/pricing-cards.tsx",
-    ],
+    skeleton: "components/profile/tab-skeletons.tsx",
+    via: "GeneralSkeleton",
+    loaded: ["components/profile/tabs/profile-general-tab.tsx"],
   },
   {
-    skeleton: "components/profile/profile-skeleton.tsx",
-    via: "ProfileDataSkeleton",
-    loaded: ["components/profile/tabs/profile-general-tab.tsx"],
-    ignore: ["tours", "checklist"],
+    skeleton: "components/profile/tab-skeletons.tsx",
+    via: "SecuritySkeleton",
+    loaded: ["components/profile/tabs/profile-security-tab.tsx"],
+    // Trusted devices are listed only for an account with two-factor on.
+    ignore: ["trusted-devices"],
+  },
+  {
+    skeleton: "components/profile/tab-skeletons.tsx",
+    via: "SocialSkeleton",
+    loaded: ["components/profile/tabs/profile-social-tab.tsx"],
+  },
+  {
+    skeleton: "components/profile/tab-skeletons.tsx",
+    via: "BillingSkeleton",
+    loaded: ["components/profile/tabs/profile-billing-tab.tsx"],
+  },
+  {
+    skeleton: "components/profile/tabs/privacy-tab-skeleton.tsx",
+    loaded: ["components/profile/tabs/profile-privacy-tab.tsx"],
+  },
+  {
+    skeleton: "components/profile/tabs/data-tab-skeleton.tsx",
+    loaded: ["components/profile/tabs/profile-data-tab.tsx"],
   },
   {
     skeleton: "components/profile/tabs/ai-settings-tab-skeleton.tsx",
@@ -466,6 +502,7 @@ const COMPONENT_PAIRS: Pair[] = [
     skeleton: "components/profile/tabs/developer/developer-tab-skeleton.tsx",
     loaded: [
       "components/profile/tabs/developer/api-keys-section.tsx",
+      "components/profile/tabs/developer/ci-next-step.tsx",
       "components/profile/tabs/profile-developer-tab.tsx",
     ],
   },
@@ -563,6 +600,10 @@ const COMPONENT_PAIRS: Pair[] = [
     via: "NotificationsSkeleton",
     loaded: ["components/admin/notifications/notifications-manager.tsx"],
   },
+  {
+    skeleton: "components/admin/users/user-detail-fallback.tsx",
+    loaded: ["components/admin/users/user-detail-panel.tsx"],
+  },
 ];
 
 /**
@@ -570,6 +611,12 @@ const COMPONENT_PAIRS: Pair[] = [
  * primitives and the admin shape table are what pictures are made from.
  */
 const NOT_A_PAIR: Record<string, string> = {
+  "components/pricing/pricing-skeleton.tsx":
+    "renders the real hero and plan rail, so their section names are its own",
+  "components/profile/profile-skeleton.tsx":
+    "the frame and the ?tab= switch; its pictures are tab-skeletons, paired above",
+  "components/referrals/referrals-skeleton.tsx":
+    "one heading and one panel, shared by the section and its profile fallback",
   "components/admin/shared/panel-skeleton.tsx":
     "the admin shape table, checked panel by panel in admin-skeletons",
   "components/admin/ai-chats/conversation-skeleton.tsx":
@@ -587,6 +634,8 @@ const NOT_A_PAIR: Record<string, string> = {
  * than here. They are still regions.
  */
 const UNMARKED_ROUTES: Record<string, string> = {
+  "app/pricing/loading.tsx":
+    "renders PricingSkeleton, which is the page's own components",
   "app/admin/ai-chats/[id]/loading.tsx":
     "the conversation picture, checked against the page in admin-skeletons",
   "app/admin/scans/[id]/loading.tsx":
@@ -698,14 +747,12 @@ describe("each skeleton carries the sections of its loaded twin, in order", () =
  */
 const INLINE_BRANCHES = [
   "app/history/page.tsx",
-  "components/compare/compare-host-picker.tsx",
   "components/host/danger-score-trend.tsx",
   "components/repos/repo-detail.tsx",
   "components/teams/team-members-list.tsx",
   "components/admin/features/backup-targets-panel.tsx",
   "components/admin/features/email-logs-manager.tsx",
   "components/admin/users/account-history.tsx",
-  "components/admin/users/user-detail-panel.tsx",
 ];
 
 describe("an in-component loading branch carries the sections it replaces", () => {

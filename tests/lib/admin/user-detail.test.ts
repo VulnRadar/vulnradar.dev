@@ -204,7 +204,7 @@ describe("fetchUserDetailBundle", () => {
                 occurred_at: "2026-11-01T10:00:00+00:00",
                 amount_cents: 2000,
                 currency: "usd",
-                plan: "elite_supporter",
+                plan: "team",
                 stripe_invoice_id: "in_0",
               },
             ],
@@ -226,7 +226,7 @@ describe("fetchUserDetailBundle", () => {
         {
           at: "2026-11-01T10:00:00.000Z",
           amountCents: 2000,
-          plan: "elite_supporter",
+          plan: "team",
           stripeInvoiceId: "in_0",
         },
       ],

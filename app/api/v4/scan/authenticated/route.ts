@@ -65,6 +65,10 @@ import { validateScanTarget, safeFetch } from "@/lib/scanner/safe-fetch";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
 import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
 import { redactSensitiveResponseHeaders } from "@/lib/scanner/response-headers";
@@ -416,12 +420,10 @@ async function createAuthenticatedScan(
   //    submitting credentials to a login form for validation.
   const submitsCredentials = auth.method === "form";
   const wantsActiveProbing = requestsActiveProbing(scanners);
-  // Asked at most once per request: both the gate below and the per-target
-  // exemption after it want the same answer.
-  let ownsTarget: boolean | undefined;
-  const ownsUrl = async () =>
-    (ownsTarget ??= await isUrlOwnedByUser(url, authedUserId));
-  if ((wantsActiveProbing || submitsCredentials) && !(await ownsUrl())) {
+  if (
+    (wantsActiveProbing || submitsCredentials) &&
+    !(await isUrlOwnedByUser(url, authedUserId))
+  ) {
     return NextResponse.json(
       {
         error: wantsActiveProbing
@@ -440,8 +442,24 @@ async function createAuthenticatedScan(
   // the others enforce. Checked before the slot and the login, so a refused
   // target costs neither. A verified owner of the domain is exempt.
   // ref: AUDIT-012#abuse-05
-  const targetLimit = await checkTargetScanLimit(url);
-  if (!targetLimit.allowed && !(await ownsUrl())) {
+  // Owning the zone is not owning the server a name in it points at, and the
+  // probes and the login are aimed at that server. Both go to the address that
+  // served the proof (lib/domains/target-proof.ts). The per-target exemption
+  // takes the same proof. Asked at most once per request.
+  let targetProof: Promise<TargetProofResult> | undefined;
+  const proveTarget = () => (targetProof ??= proveUrlTarget(url, authedUserId));
+  const serverProof =
+    wantsActiveProbing || submitsCredentials ? await proveTarget() : null;
+  if (serverProof && !serverProof.ok) {
+    return NextResponse.json(
+      { error: serverProof.reason, statusCode: serverProof.code },
+      { status: 403 },
+    );
+  }
+  const provenTarget = serverProof?.ok ? serverProof.target : undefined;
+
+  const targetLimit = await checkTargetScanLimit(url, authedUserId);
+  if (!targetLimit.allowed && !(await proveTarget()).ok) {
     return burstLimitedResponse(
       targetLimit,
       targetScanLimitMessage(targetLimit.rootDomain),
@@ -456,7 +474,12 @@ async function createAuthenticatedScan(
   // concurrentScans cap simply did not apply here. Taken after the target
   // and ownership gates so a rejected request never holds a slot.
   const slotted = await withInlineScanSlot(authedUserId, async () => {
-    const loginResult = await establishScanSession(auth, url, authedUserId);
+    const loginResult = await establishScanSession(
+      auth,
+      url,
+      authedUserId,
+      provenTarget,
+    );
     if (!loginResult.ok) {
       const authReport: ScanAuthReport = {
         status: "failed",
@@ -615,6 +638,7 @@ async function createAuthenticatedScan(
         scanners: scanners ?? null,
         scope: asyncScope,
         checksTimeoutMs: asyncChecksTimeoutMs,
+        ...(wantsActiveProbing ? { provenTarget } : {}),
       });
 
     const checkOverrides = await snapshotCheckOverrides();

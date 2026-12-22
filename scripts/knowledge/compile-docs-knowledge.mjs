@@ -36,6 +36,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve as pathResolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { APP_URL_PLACEHOLDER } from "../../lib/ai/knowledge-tokens.mjs";
 import {
   evaluate,
   fence,
@@ -571,6 +572,7 @@ const SEARCH_TEXT_CHARS = 280;
 
 function searchText(text) {
   const flat = text
+    .replaceAll(APP_URL_PLACEHOLDER, "your instance's URL")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/\s+/g, " ")
     .trim();

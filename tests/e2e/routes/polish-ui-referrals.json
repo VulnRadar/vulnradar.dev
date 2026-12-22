@@ -52,7 +52,9 @@
       "states": [
         {
           "name": "referral line under the plan",
-          "open": "[data-qa=\"profile-sections\"] button",
+          "open": {
+            "see": "button:has-text('Refer someone')"
+          },
           "mockup": null
         }
       ],
@@ -97,7 +99,7 @@
       ]
     },
     {
-      "path": "/checkout/{coreMonthlyProductId}",
+      "path": "/checkout/{proMonthlyProductId}",
       "auth": "user",
       "seed": "A referee who signed up with the code, has never paid, inside the discount window.",
       "states": [

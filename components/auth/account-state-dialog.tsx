@@ -47,7 +47,9 @@ const ICON_TONE = {
  */
 function emailTag(chunks: React.ReactNode) {
   return (
-    <strong className="font-medium text-foreground break-all">{chunks}</strong>
+    <strong className="font-medium text-foreground wrap-anywhere">
+      {chunks}
+    </strong>
   );
 }
 

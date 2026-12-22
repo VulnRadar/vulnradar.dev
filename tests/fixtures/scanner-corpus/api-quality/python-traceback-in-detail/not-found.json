@@ -1,0 +1,6 @@
+{
+  "url": "https://api.example.test/{{path}}",
+  "status": 404,
+  "headers": { "content-type": "application/problem+json" },
+  "body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404}"
+}

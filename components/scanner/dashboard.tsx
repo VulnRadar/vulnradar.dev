@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Globe,
@@ -25,12 +26,22 @@ import {
   severityTone,
 } from "@/components/scanner/severity-badge";
 import { Button } from "@/components/ui/button";
-import { GettingStarted } from "@/components/dashboard/getting-started";
+import {
+  fetchChecklist,
+  GettingStarted,
+  orderChecklist,
+} from "@/components/dashboard/getting-started";
+import { fetchSchedules } from "@/components/scanner/watch-site-card";
+import { useDashboardSeed } from "@/components/dashboard/dashboard-seed";
 import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonText,
+} from "@/components/shared/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -174,77 +185,142 @@ const LINK_FOCUS =
  * section it stands in for.
  */
 export function DashboardPanelsSkeleton() {
+  const t = useTranslations("dashboard");
+  const severityLabel = useSeverityLabel();
+  // The panels only some accounts have, drawn as themselves (switched off).
+  const seed = useDashboardSeed();
+  const checklist = useMemo(
+    () => (seed ? orderChecklist(seed.checklist) : null),
+    [seed],
+  );
+  const link = (text: string) => (
+    <span className="inline-flex min-h-6 items-center text-xs font-medium">
+      <SkeletonText>{text}</SkeletonText>
+    </span>
+  );
   return (
-    <div className="flex flex-col gap-4 pt-6">
+    <div className="flex flex-col gap-4 pt-4">
+      {seed && (
+        <div inert className="contents">
+          <TrialEndingNotice initial={seed.trial} />
+        </div>
+      )}
       <section data-skeleton-section="totals" className={PANEL}>
         <div className={PANEL_HEAD}>
-          <SkeletonBlock className="h-6 w-20" />
-          <SkeletonBlock className="h-4 w-16" />
+          <h2 className={PANEL_TITLE}>{t("panelTotals")}</h2>
+          {link(t("allHistory"))}
         </div>
-        <StatStripSkeleton cells={4} subLine className="p-4" />
+        <StatStripSkeleton
+          className="p-4"
+          items={[
+            {
+              label: t("scansRun"),
+              sub: t("subInTheLast", {
+                scans: t("scansCount", { count: 10 }),
+                days: t("daysCount", { count: 14 }),
+              }),
+            },
+            { label: t("hostsCovered"), sub: t("subDistinctAddresses") },
+            { label: t("criticalAndHigh"), sub: t("subLatestPerHost") },
+            {
+              label: t("startedFromApi"),
+              sub: t("subApiShare", { api: 0, total: 10 }),
+            },
+          ]}
+        />
       </section>
+      {seed && (
+        <div inert className="contents">
+          <GettingStarted initial={checklist} />
+        </div>
+      )}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-4">
           <section data-skeleton-section="recent-scans" className={PANEL}>
             <div className={PANEL_HEAD}>
-              <SkeletonBlock className="h-6 w-32" />
-              <SkeletonBlock className="h-4 w-16" />
+              <h2 className={PANEL_TITLE}>{t("recentScans")}</h2>
+              {link(t("allHistory"))}
             </div>
             <div className="flex flex-col divide-y divide-border">
               {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                  <SkeletonBlock className="h-8 w-8 shrink-0" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <SkeletonBlock className="h-4 w-2/5" />
-                    <SkeletonBlock className="h-3 w-1/4" />
-                  </div>
-                  <SkeletonBlock className="h-4 w-16 shrink-0" />
+                  <SkeletonBlock className="h-8 w-8" />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate font-mono text-sm">
+                      <SkeletonText>https://example.com</SkeletonText>
+                    </span>
+                    <span className="mt-0.5 flex text-xs">
+                      <SkeletonText>00 00 0000</SkeletonText>
+                    </span>
+                  </span>
+                  <SkeletonBlock className="h-4 w-16" />
                 </div>
               ))}
             </div>
           </section>
           <section data-skeleton-section="activity" className={PANEL}>
             <div className={PANEL_HEAD}>
-              <SkeletonBlock className="h-6 w-24" />
+              <h2 className={PANEL_TITLE}>{t("panelActivity")}</h2>
               <SkeletonBlock className="h-4 w-20" />
             </div>
             <div className="px-4 py-3">
               <SkeletonBlock className="h-14 w-full" />
-              <div className="mt-1.5 flex justify-between">
-                <SkeletonBlock className="h-3 w-10" />
-                <SkeletonBlock className="h-3 w-10" />
+              <div className="mt-1.5 flex justify-between text-[11px]">
+                <SkeletonText>00 000</SkeletonText>
+                <SkeletonText>00 000</SkeletonText>
               </div>
             </div>
           </section>
         </div>
         <div className="flex flex-col gap-4">
+          {seed && (
+            <div inert className="contents">
+              <WatchedSitesPanel
+                latestUrl={seed.latestUrl}
+                initial={seed.schedules}
+              />
+            </div>
+          )}
           <section data-skeleton-section="severity" className={PANEL}>
             <div className={PANEL_HEAD}>
-              <SkeletonBlock className="h-6 w-44" />
-              <SkeletonBlock className="h-4 w-14" />
+              <h2 className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-foreground">
+                {t("findingsBySeverity")}
+                <span className="text-xs font-medium text-muted-foreground">
+                  {t("subLatestPerHost")}
+                </span>
+              </h2>
+              <span className="shrink-0 text-xs tabular-nums">
+                <SkeletonText>{t("totalCount", { count: 100 })}</SkeletonText>
+              </span>
             </div>
-            <div className="flex flex-col px-4 py-2">
+            <ul className="flex flex-col px-4 py-2">
               {SEVERITY_ORDER.map((sev) => (
-                <div key={sev} className="flex items-center gap-3 py-1.5">
-                  <SkeletonBlock className="h-4 w-14 shrink-0" />
+                <li key={sev} className="flex items-center gap-3 py-1.5">
+                  <span className="min-w-14 shrink-0 text-xs">
+                    <SkeletonText>{severityLabel(sev)}</SkeletonText>
+                  </span>
                   <SkeletonBlock className="h-1.5 flex-1 rounded-full" />
-                  <SkeletonBlock className="h-4 w-10 shrink-0" />
-                </div>
+                  <span className="w-10 shrink-0 text-right font-mono text-xs">
+                    <SkeletonText>00</SkeletonText>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
           <section data-skeleton-section="common-findings" className={PANEL}>
             <div className={PANEL_HEAD}>
-              <SkeletonBlock className="h-6 w-44" />
+              <h2 className={PANEL_TITLE}>{t("mostCommonFindings")}</h2>
             </div>
-            <div className="flex flex-col px-4 py-2">
+            <ol className="flex flex-col px-4 py-2">
               {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 py-1.5">
-                  <SkeletonBlock className="h-5 flex-1" />
-                  <SkeletonBlock className="h-4 w-8 shrink-0" />
-                </div>
+                <li key={i} className="flex items-center gap-3 py-1.5">
+                  <span className="min-w-0 flex-1 text-sm leading-snug">
+                    <SkeletonText>{"x".repeat(23)}</SkeletonText>
+                  </span>
+                  <SkeletonBlock className="h-4 w-8" />
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
         </div>
       </div>
@@ -262,11 +338,16 @@ export function DashboardSkeleton() {
   );
 }
 
-function FirstRunPanel() {
+type Extras = {
+  checklist: Awaited<ReturnType<typeof fetchChecklist>>;
+  schedules: Awaited<ReturnType<typeof fetchSchedules>>;
+};
+
+function FirstRunPanel({ checklist }: { checklist: Extras["checklist"] }) {
   const t = useTranslations("dashboard");
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <GettingStarted />
+      <GettingStarted initial={checklist} />
       <div className="rounded-xl border border-dashed border-border bg-card/50 p-5 sm:p-6">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           {t("firstRunTitle")}
@@ -309,6 +390,9 @@ export function Dashboard() {
   const severityLabel = useSeverityLabel();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  // Fetched with the data: each sits above a panel, and arriving later it
+  // pushed the page down.
+  const [extras, setExtras] = useState<Extras | null>(null);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
@@ -339,7 +423,19 @@ export function Dashboard() {
     load();
   }, [load]);
 
-  if (loading) return <DashboardSkeleton />;
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchChecklist(), fetchSchedules()]).then(
+      ([checklist, schedules]) => {
+        if (!cancelled) setExtras({ checklist, schedules });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading || !extras) return <DashboardSkeleton />;
   // A failed /api/internal/dashboard used to return null, leaving the scan form
   // followed by blank space with no message and no way to retry.
   if (failed || !data) {
@@ -362,7 +458,9 @@ export function Dashboard() {
       />
     );
   }
-  if (data.totalScans === 0) return <FirstRunPanel />;
+  if (data.totalScans === 0) {
+    return <FirstRunPanel checklist={extras.checklist} />;
+  }
 
   // Every array below was read unguarded while only severityBreakdown was
   // ever checked, so a partial payload (one field missing, an older API, a
@@ -412,7 +510,7 @@ export function Dashboard() {
       <section data-skeleton-section="totals" className={PANEL}>
         <div className={PANEL_HEAD}>
           <h2 className={PANEL_TITLE}>{t("panelTotals")}</h2>
-          <a
+          <Link
             href={ROUTES.HISTORY}
             className={cn(
               "inline-flex min-h-6 items-center rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80",
@@ -420,7 +518,7 @@ export function Dashboard() {
             )}
           >
             {t("allHistory")}
-          </a>
+          </Link>
         </div>
         <StatStrip
           className="p-4"
@@ -469,7 +567,7 @@ export function Dashboard() {
         />
       </section>
 
-      <GettingStarted />
+      <GettingStarted initial={extras.checklist} />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-4">
@@ -479,7 +577,7 @@ export function Dashboard() {
             <div className={PANEL_HEAD}>
               <h2 className={PANEL_TITLE}>{t("recentScans")}</h2>
               {recentScans.length > 0 && (
-                <a
+                <Link
                   href={ROUTES.HISTORY}
                   className={cn(
                     "inline-flex min-h-6 items-center rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80",
@@ -487,7 +585,7 @@ export function Dashboard() {
                   )}
                 >
                   {t("allHistory")}
-                </a>
+                </Link>
               )}
             </div>
 
@@ -508,8 +606,9 @@ export function Dashboard() {
                   const grade = scan.site_grade?.trim();
                   return (
                     <li key={scan.public_id}>
-                      <a
+                      <Link
                         href={`${ROUTES.HISTORY}?scan=${scan.public_id}`}
+                        prefetch={false}
                         className={cn(
                           "group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-inset",
                           LINK_FOCUS,
@@ -583,7 +682,7 @@ export function Dashboard() {
                                   : tResult("didNotFinish")}
                           </span>
                         )}
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}
@@ -688,7 +787,10 @@ export function Dashboard() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <WatchedSitesPanel latestUrl={recentScans[0]?.url ?? null} />
+          <WatchedSitesPanel
+            latestUrl={recentScans[0]?.url ?? null}
+            initial={extras.schedules}
+          />
 
           {/* Severity totals: the parts of one whole, so a proportional bar
               per level. The count is the latest scan per host. */}

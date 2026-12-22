@@ -5,14 +5,19 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { clearAiInfoCache } from "@/components/shared/ai-info";
-import { EditDialog } from "@/components/shared/edit-dialog";
+import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/ui/utils";
 import { API, APP_NAME } from "@/lib/config/client-constants";
-import { AI_MODEL_CATALOG, getModelSpec } from "@/lib/ai/model-catalog";
+import {
+  AI_MODEL_CATALOG,
+  getModelSpec,
+  isValidModelId,
+  MAX_MODEL_ID_LENGTH,
+} from "@/lib/ai/model-catalog";
 import {
   Loader2,
   Eye,
@@ -23,6 +28,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { AiSettingsTabSkeleton } from "./ai-settings-tab-skeleton";
+import type { Say } from "../say";
 import type { ProfileTabProps } from "../types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -93,7 +99,7 @@ export function aiProviderCanSave(
   draft: AiProviderDraft,
   config: AiConfig,
 ): boolean {
-  if (!draft.provider || !draft.model) return false;
+  if (!draft.provider || !isValidModelId(draft.model.trim())) return false;
   return draft.apiKey.trim() !== "" || aiProviderHasExistingKey(draft, config);
 }
 
@@ -116,7 +122,7 @@ export function aiProviderRequestBody(
   const body: Record<string, unknown> = {
     useVulnradarAi: false,
     provider: draft.provider,
-    modelId: draft.model,
+    modelId: draft.model.trim(),
     baseUrl: providerDef?.baseUrl ?? null,
   };
   const key = draft.apiKey.trim();
@@ -125,12 +131,14 @@ export function aiProviderRequestBody(
 }
 
 export type AiProviderSaveResult =
-  { ok: true; config: AiConfig } | { ok: false; error: string };
+  | { ok: true; config: AiConfig }
+  /** `field` when the error is about one field and belongs beside it. */
+  | { ok: false; error: string; field?: "model" };
 
 export async function saveAiProvider(
   draft: AiProviderDraft,
   config: AiConfig,
-  say: (key: string) => string,
+  say: Say,
 ): Promise<AiProviderSaveResult> {
   const body = aiProviderRequestBody(draft);
   try {
@@ -141,7 +149,20 @@ export async function saveAiProvider(
     });
     const data = (await res.json().catch(() => ({}))) as {
       error?: unknown;
+      field?: unknown;
     };
+    if (!res.ok && data.field === "model") {
+      return {
+        ok: false,
+        field: "model",
+        error: say("modelNotFound", {
+          provider:
+            AI_MODEL_CATALOG.find((p) => p.id === draft.provider)?.name ??
+            draft.provider,
+          model: draft.model.trim(),
+        }),
+      };
+    }
     if (!res.ok) {
       return {
         ok: false,
@@ -161,7 +182,7 @@ export async function saveAiProvider(
       useVulnradarAi: false,
       aiDisabled: config.aiDisabled,
       provider: draft.provider,
-      modelId: draft.model,
+      modelId: draft.model.trim(),
       apiKeyLast4: key ? key.slice(-4) : config.apiKeyLast4,
       baseUrl: (body.baseUrl as string | null) ?? null,
     },
@@ -250,11 +271,17 @@ export function AiProviderSummary({
         <div className="flex items-start justify-between gap-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm min-w-0">
             <dt className="text-muted-foreground">{t("provider")}</dt>
-            <dd className="text-foreground font-medium truncate">
+            <dd
+              title={providerDef?.name ?? config.provider ?? undefined}
+              className="text-foreground font-medium truncate"
+            >
               {providerDef?.name ?? config.provider}
             </dd>
             <dt className="text-muted-foreground">{t("model")}</dt>
-            <dd className="text-foreground truncate">
+            <dd
+              title={model?.label ?? config.modelId ?? undefined}
+              className="text-foreground truncate"
+            >
               {model?.label ?? config.modelId}
             </dd>
             <dt className="text-muted-foreground">{t("apiKey")}</dt>
@@ -298,6 +325,9 @@ export function AiProviderSummary({
   );
 }
 
+/** The model select's last option. Not a possible model id, so it never collides. */
+const OTHER_MODEL = "?other";
+
 const selectClass =
   "w-full h-10 rounded-md border border-border bg-card px-3 py-2 text-base sm:text-sm text-foreground focus:outline-hidden";
 
@@ -320,6 +350,22 @@ export function AiProviderDialog({
   const locale = useLocale();
   const [draft, setDraft] = useState(() => aiProviderDraftFrom(config));
   const [showApiKeyText, setShowApiKeyText] = useState(false);
+  // A saved model that is not in the list (typed, or since removed from it)
+  // opens in the text field, so it is shown and kept as it is.
+  const [otherModel, setOtherModel] = useState(
+    () => draft.model !== "" && !getModelSpec(draft.provider, draft.model),
+  );
+  const [modelError, setModelError] = useState<string | null>(null);
+  const typedModel = draft.model.trim();
+  const modelMessage =
+    modelError ??
+    (otherModel && typedModel !== "" && !isValidModelId(typedModel)
+      ? t("modelIdInvalid", { max: MAX_MODEL_ID_LENGTH })
+      : null);
+  const setModel = (model: string) => {
+    setModelError(null);
+    setDraft({ ...draft, model });
+  };
   const providerDef = AI_MODEL_CATALOG.find((p) => p.id === draft.provider);
   const modelSpec = getModelSpec(draft.provider, draft.model);
   const hasExistingKey = aiProviderHasExistingKey(draft, config);
@@ -351,7 +397,12 @@ export function AiProviderDialog({
       dirty={aiProviderDirty(draft, config)}
       canSave={aiProviderCanSave(draft, config)}
       onSave={async () => {
+        setModelError(null);
         const result = await saveAiProvider(draft, config, t);
+        if (!result.ok && result.field === "model") {
+          setModelError(result.error);
+          return KEEP_OPEN;
+        }
         if (!result.ok) return result.error;
         onSaved(result.config);
         return null;
@@ -363,7 +414,11 @@ export function AiProviderDialog({
           <select
             id="ai-provider-select"
             value={draft.provider}
-            onChange={(e) => setDraft(withDraftProvider(draft, e.target.value))}
+            onChange={(e) => {
+              setOtherModel(false);
+              setModelError(null);
+              setDraft(withDraftProvider(draft, e.target.value));
+            }}
             className={selectClass}
             autoFocus
           >
@@ -381,9 +436,17 @@ export function AiProviderDialog({
             <Label htmlFor="ai-model-select">{t("model")}</Label>
             <select
               id="ai-model-select"
-              value={draft.model}
-              onChange={(e) => setDraft({ ...draft, model: e.target.value })}
+              value={otherModel ? OTHER_MODEL : draft.model}
+              onChange={(e) => {
+                const other = e.target.value === OTHER_MODEL;
+                setOtherModel(other);
+                setModel(other ? "" : e.target.value);
+              }}
               className={selectClass}
+              aria-invalid={!otherModel && !!modelMessage}
+              aria-describedby={
+                !otherModel && modelMessage ? "ai-model-error" : undefined
+              }
             >
               <option value="">{t("chooseModel")}</option>
               {providerDef?.models.map((m) => (
@@ -391,7 +454,57 @@ export function AiProviderDialog({
                   {m.label}
                 </option>
               ))}
+              <option value={OTHER_MODEL}>{t("otherModel")}</option>
             </select>
+            {otherModel && providerDef && (
+              <>
+                <Label htmlFor="ai-model-id-input">{t("modelId")}</Label>
+                <Input
+                  id="ai-model-id-input"
+                  value={draft.model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder={providerDef.models[0].id}
+                  className="bg-card font-mono"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={!!modelMessage}
+                  aria-describedby={
+                    modelMessage
+                      ? "ai-model-error ai-model-id-hint"
+                      : "ai-model-id-hint"
+                  }
+                />
+                <p
+                  id="ai-model-id-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t.rich("modelIdHint", {
+                    provider: providerDef.name,
+                    link: (chunks) => (
+                      <a
+                        href={providerDef.docsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline underline-offset-2 hover:text-primary/80"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
+                </p>
+              </>
+            )}
+            {modelMessage && (
+              <p
+                id="ai-model-error"
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {modelMessage}
+              </p>
+            )}
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
         )}

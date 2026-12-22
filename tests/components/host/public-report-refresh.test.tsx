@@ -123,7 +123,7 @@ describe.each([
   });
 
   it("uses the shared skeleton for its loading state", () => {
-    expect(src).toContain("<SharedScanSkeleton />");
+    expect(src).toMatch(/<SharedScanSkeleton\b/);
   });
 });
 

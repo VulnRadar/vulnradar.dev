@@ -260,7 +260,12 @@ describe("checkRateLimit", () => {
       allowed: true,
       remaining: 0,
       retryAfterSeconds: 0,
+      limit: 3,
+      windowSeconds: 60,
+      resetSeconds: expect.any(Number),
     });
+    expect(result.resetSeconds).toBeGreaterThanOrEqual(1);
+    expect(result.resetSeconds).toBeLessThanOrEqual(60);
   });
 
   // A fresh INSERT is not subject to the DO UPDATE's WHERE, so without this

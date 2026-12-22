@@ -8,6 +8,7 @@ import {
   resultMetaIsIncomplete,
   SCORE_VERSION,
   scoreFindings,
+  rescoreMeta,
   scoreMeta,
 } from "@/lib/scanner/score-findings";
 import {
@@ -78,6 +79,17 @@ describe("scoreFindings", () => {
   it("stamps the grade curve's version, so old and new grades are never compared", () => {
     expect(SCORE_VERSION).toBe(2);
     expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(2);
+  });
+});
+
+describe("rescoreMeta", () => {
+  it("never gives a crawl's page row a grade: the host's checks are not in it", () => {
+    const score = scoreFindings([X], new Set());
+    expect(rescoreMeta(score, { crawlPage: { crawlId: null } })).toEqual({
+      engineConfidence: score.engineConfidence,
+    });
+    expect(rescoreMeta(score, {})).toEqual(scoreMeta(score));
+    expect(rescoreMeta(score, null)).toEqual(scoreMeta(score));
   });
 });
 

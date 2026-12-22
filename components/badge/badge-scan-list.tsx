@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -108,7 +108,9 @@ export function BadgeScanList({
                 className={cn(
                   "flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors",
                   focus.ring,
-                  isSelected ? "bg-primary/10" : "hover:bg-muted/50",
+                  isSelected
+                    ? "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]"
+                    : "hover:bg-muted/50",
                 )}
               >
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -129,6 +131,12 @@ export function BadgeScanList({
                   />
                   {t(getSeverityLabelKey(scan))}
                 </span>
+                {isSelected && (
+                  <Check
+                    aria-hidden
+                    className="h-4 w-4 shrink-0 text-primary"
+                  />
+                )}
               </button>
             );
           })

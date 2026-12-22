@@ -100,15 +100,15 @@ export const GET = withErrorHandling(async () => {
     // shipped defaults.
     const resolvedScanLimits = await getSettings([
       "BILLING_FREE_LIMIT",
-      "BILLING_CORE_SUPPORTER_LIMIT",
-      "BILLING_PRO_SUPPORTER_LIMIT",
-      "BILLING_ELITE_SUPPORTER_LIMIT",
+      "BILLING_PRO_LIMIT",
+      "BILLING_TEAM_LIMIT",
+      "BILLING_BUSINESS_LIMIT",
     ] as const);
     const planDailyScanLimits = {
       free: resolvedScanLimits.BILLING_FREE_LIMIT,
-      core_supporter: resolvedScanLimits.BILLING_CORE_SUPPORTER_LIMIT,
-      pro_supporter: resolvedScanLimits.BILLING_PRO_SUPPORTER_LIMIT,
-      elite_supporter: resolvedScanLimits.BILLING_ELITE_SUPPORTER_LIMIT,
+      pro: resolvedScanLimits.BILLING_PRO_LIMIT,
+      team: resolvedScanLimits.BILLING_TEAM_LIMIT,
+      business: resolvedScanLimits.BILLING_BUSINESS_LIMIT,
     };
 
     // Get subscription details from Stripe if user has one
@@ -226,7 +226,7 @@ export const GET = withErrorHandling(async () => {
           stripeErr.code === "resource_missing"
         ) {
           // billing: a staff account (lib/billing/staff-plan.ts) already
-          // holds a real, granted floor -- pro_supporter, or elite_supporter
+          // holds a real, granted floor -- Pro, or Team
           // for super_admin -- so a dangling subscription reference clears
           // back to that floor, not all the way to free, same as every other
           // cancel/lapse path.

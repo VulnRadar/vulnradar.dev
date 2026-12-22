@@ -59,9 +59,6 @@ vi.mock("@/lib/database/boot/workers", () => ({
 vi.mock("@/lib/database/boot/safety-nets", () => ({
   runBootSafetyNets: h.step("runBootSafetyNets"),
 }));
-vi.mock("@/lib/database/boot/app-url-drift", () => ({
-  reportAppUrlDrift: h.step("reportAppUrlDrift"),
-}));
 vi.mock("@/lib/scanner/scan-jobs", () => ({
   staleScanGraceSeconds: vi.fn(async () => 1800),
 }));
@@ -150,14 +147,6 @@ describe("register()", () => {
     await register();
     expect(h.order.indexOf("startBackgroundWorkers")).toBeLessThan(
       h.order.indexOf("runInitialCleanup"),
-    );
-  });
-
-  it("compares the build-time URL once the settings table exists", async () => {
-    await register();
-    expect(h.order).toContain("reportAppUrlDrift");
-    expect(h.order.indexOf("applyBootSchema")).toBeLessThan(
-      h.order.indexOf("reportAppUrlDrift"),
     );
   });
 

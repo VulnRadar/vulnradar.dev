@@ -9,7 +9,10 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { NotificationsHeader } from "@/components/notifications/notifications-header";
 import { NotificationRow } from "@/components/notifications/notification-row";
-import { NotificationsPageSkeleton } from "@/components/notifications/notification-skeletons";
+import {
+  NotificationsPageSkeleton,
+  NotificationsSummarySkeleton,
+} from "@/components/notifications/notification-skeletons";
 import { useNotificationFeed } from "@/components/notifications/use-notification-feed";
 import { useRemovalFocus } from "@/components/notifications/use-removal-focus";
 import {
@@ -88,14 +91,17 @@ export function NotificationsPage() {
     <>
       <NotificationsHeader
         summary={
-          feed.loading
-            ? t("page.summaryLoading")
-            : t("page.summary", { count: unread.length })
+          feed.pending ? (
+            <NotificationsSummarySkeleton />
+          ) : (
+            t("page.summary", { count: unread.length })
+          )
         }
       >
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-          {unread.length > 0 && (
+          {(feed.pending || unread.length > 0) && (
             <Button
+              disabled={feed.pending}
               variant="outline"
               size="sm"
               className="h-11 gap-1.5 px-3 max-sm:flex-1 sm:h-8"
@@ -122,7 +128,7 @@ export function NotificationsPage() {
         </div>
       </NotificationsHeader>
 
-      {feed.loading ? (
+      {feed.pending ? (
         <NotificationsPageSkeleton />
       ) : failed ? (
         <EmptyState

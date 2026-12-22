@@ -70,6 +70,7 @@ vi.mock("@/lib/email/email", () => ({
 // directly rather than the whole pool -- no test here asserts on the
 // resolved from-address itself.
 const mockGetSettingImpl = vi.fn();
+let supportSetting = "";
 vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (key: string) => mockGetSettingImpl(key),
 }));
@@ -86,6 +87,8 @@ mockFetch.mockImplementation(async () => {
 
 const { POST } = await import("@/app/api/internal/contact/route");
 const { SUPPORT_EMAIL } = await import("@/lib/config/constants");
+const mockAppUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/config/server-app-url", () => ({ serverAppUrl: mockAppUrl }));
 const CONTACT_NAME_MAX = 120;
 const CONTACT_SUBJECT_MAX = 160;
 const TURNSTILE_UNAVAILABLE_MESSAGE =
@@ -131,9 +134,14 @@ beforeEach(() => {
   mockContactConfirmationEmail.mockReset();
   mockFetch.mockClear();
   turnstileSuccess = true;
+  supportSetting = "help@example.org";
   mockGetSettingImpl.mockReset();
   mockGetSettingImpl.mockImplementation(async (key: string) =>
-    key === "CONTACT_MESSAGE_MAX_LENGTH" ? 5000 : "noreply@example.com",
+    key === "CONTACT_MESSAGE_MAX_LENGTH"
+      ? 5000
+      : key === "SUPPORT_EMAIL"
+        ? supportSetting
+        : "noreply@example.com",
   );
 
   mockGetClientIp.mockResolvedValue("203.0.113.7");
@@ -277,10 +285,26 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
       (c) => c[0].subject === "[Contact] Found a bug",
     );
     expect(staffCall).toBeDefined();
-    expect(staffCall?.[0].to).toBe(SUPPORT_EMAIL);
+    expect(staffCall?.[0].to).toBe("help@example.org");
     expect(
       mockSendEmail.mock.calls.some((c) => c[0].to === "noreply@example.com"),
     ).toBe(false);
+  });
+
+  it("tells the admin inbox, and not vulnradar.dev, when no support address is set", async () => {
+    supportSetting = SUPPORT_EMAIL;
+    mockAppUrl.mockResolvedValue("https://scanner.example.org");
+    const res = await POST(postRequest(VALID_BODY));
+    await flushMicrotasks();
+
+    expect(res.status).toBe(200);
+    expect(mockSendEmail.mock.calls.map((c) => c[0].to)).toEqual([
+      "alex.morgan@example.com",
+    ]);
+    expect(mockRecordEmailOutcome.mock.calls[0][1]).toMatchObject({
+      delivered: false,
+      error: expect.stringContaining("SUPPORT_EMAIL is not set"),
+    });
   });
 
   it("normalizes the email to lowercase before sending", async () => {

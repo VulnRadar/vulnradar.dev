@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The health endpoint ignores the callback parameter, the root is a docs page that quotes a JSONP example, /api echoes the name inside JSON, and nothing else answers.",
+  "mustFire": [],
+  "mustNotFire": ["api-jsonp-callback-reflected-at-path"]
+}

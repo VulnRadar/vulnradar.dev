@@ -220,6 +220,32 @@ describe("postChatCompletion: an OpenAI-compatible endpoint", () => {
     });
   });
 
+  // Mistral's reasoning models answer with the thinking and the text as
+  // separate chunks. Read as "not a string", every answer was empty.
+  it("joins the text chunks of a list answer and leaves the thinking out", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        choices: [
+          {
+            message: {
+              content: [
+                { type: "thinking", thinking: [{ type: "text", text: "hmm" }] },
+                { type: "text", text: "Hel" },
+                null,
+                { type: "text", text: "lo." },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(await postChatCompletion(OPENAI, request)).toMatchObject({
+      ok: true,
+      text: "Hello.",
+    });
+  });
+
   it("returns empty text for a reply with no choices at all", async () => {
     fetchMock.mockResolvedValueOnce(json({}));
 
@@ -271,21 +297,19 @@ describe("postChatCompletion: which reasoning field an OpenAI-compatible endpoin
     expect(sent().body).not.toHaveProperty("reasoning_effort");
   });
 
-  it("merges whatever shape the reasoning rules resolve, such as Gemini's thinking config", async () => {
+  it("sends an unknown model neither a reasoning nor a thinking field", async () => {
     fetchMock.mockResolvedValueOnce(chatReply("Hello."));
 
     await postChatCompletion(
-      {
-        baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-        apiKey: "test-key",
-        model: "gemini-2.5-flash",
-      },
-      { ...request, reasoning: "summary" },
+      { ...OPENAI_GPT5, model: "some-older-model" },
+      { ...request, reasoning: "verify" },
     );
 
-    expect(sent().body.google).toEqual({
-      thinking_config: { include_thoughts: true },
-    });
+    expect(Object.keys(sent().body).sort()).toEqual([
+      "max_tokens",
+      "messages",
+      "model",
+    ]);
   });
 });
 
@@ -659,7 +683,7 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
       );
 
     const result = await postChatCompletion(
-      { ...ANTHROPIC, model: "claude-haiku-anthropic-retry" },
+      { ...ANTHROPIC, model: "claude-haiku-4-5-gateway-retry" },
       { ...request, maxTokens: 4000, reasoning: "verify", scope: "AI-VERIFY" },
     );
 
@@ -672,7 +696,7 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
     expect(sent(1).body).not.toHaveProperty("thinking");
     const { thinking: _field, ...firstWithoutField } = sent(0).body;
     expect(sent(1).body).toEqual(firstWithoutField);
-    expect(noticesFor("claude-haiku-anthropic-retry")[0]).toContain(
+    expect(noticesFor("claude-haiku-4-5-gateway-retry")[0]).toContain(
       "[AI-VERIFY]",
     );
   });

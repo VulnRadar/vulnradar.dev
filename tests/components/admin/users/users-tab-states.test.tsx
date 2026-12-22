@@ -69,11 +69,11 @@ describe("User Directory", () => {
   it("marks a past-due row and a leaving row beside the plan, on both layouts", () => {
     const html = render({
       users: [
-        { ...user, plan: "core_supporter", subscription_status: "past_due" },
+        { ...user, plan: "pro", subscription_status: "past_due" },
         {
           ...user,
           id: 8,
-          plan: "pro_supporter",
+          plan: "team",
           subscription_status: "active",
           cancel_at_period_end: true,
         },

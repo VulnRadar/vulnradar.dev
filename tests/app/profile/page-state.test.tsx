@@ -34,7 +34,10 @@ import { Intl } from "@/tests/_helpers/intl";
 // One router for the whole run, as Next hands out: fetchData depends on it,
 // so a fresh object per render would refetch the page on every render.
 const router = vi.hoisted(() => ({ push: () => {}, replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 // next/dynamic as React.lazy, so the page's real chunk map still decides
 // which module each tab comes from.
@@ -63,6 +66,7 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
   useClientConfig: () => ({}),
 }));
 vi.mock("@/lib/config/feature-surfaces", () => ({
+  isSurfaceEnabled: () => true,
   profileTabEnabled: () => true,
 }));
 vi.mock("@/components/shared/app-page-shell", () => ({

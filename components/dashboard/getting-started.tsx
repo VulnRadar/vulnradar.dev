@@ -11,6 +11,7 @@ import {
   refreshAuthCache,
   useAuth,
 } from "@/components/providers/auth-provider";
+import { useDashboardSeed } from "@/components/dashboard/dashboard-seed";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { tourSession } from "@/lib/tour/tour-session";
 import { cn } from "@/lib/ui/utils";
@@ -87,7 +88,7 @@ export function orderChecklist(items: unknown): ChecklistEntry[] {
   }));
 }
 
-async function fetchChecklist(): Promise<ChecklistEntry[] | null> {
+export async function fetchChecklist(): Promise<ChecklistEntry[] | null> {
   try {
     const res = await fetch(API.ACCOUNT_GETTING_STARTED);
     if (!res.ok) return null;
@@ -118,16 +119,26 @@ export async function setChecklistDismissed(
  * shown until it is dismissed. Each step is a row: a tick, what it gets you and
  * the control that does it. Done steps stay, ticked, so the bar counts them.
  */
-export function GettingStarted() {
+export function GettingStarted({
+  initial,
+}: {
+  /** The list when the page already fetched it with its own data. */
+  initial?: Awaited<ReturnType<typeof fetchChecklist>>;
+}) {
   const t = useTranslations("dashboard");
   const { me } = useAuth();
-  const signedIn = Boolean(me?.userId);
-  const hiddenByAccount = me?.uiState?.checklistDismissed === true;
-  const [entries, setEntries] = useState<ChecklistEntry[] | null>(null);
+  // Before /auth/me answers, the server's copy says what it will.
+  const seed = useDashboardSeed();
+  const signedIn = Boolean(me?.userId || seed);
+  const uiState = me ? me.uiState : seed?.uiState;
+  const hiddenByAccount = uiState?.checklistDismissed === true;
+  const [entries, setEntries] = useState<ChecklistEntry[] | null>(
+    initial ?? null,
+  );
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    if (!signedIn || hiddenByAccount) return;
+    if (!signedIn || hiddenByAccount || initial !== undefined) return;
     let cancelled = false;
     fetchChecklist().then((list) => {
       if (!cancelled) setEntries(list);
@@ -135,13 +146,13 @@ export function GettingStarted() {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, hiddenByAccount]);
+  }, [signedIn, hiddenByAccount, initial]);
 
   if (!signedIn || hiddenByAccount || hidden) return null;
   if (entries === null || entries.length === 0) return null;
 
   // Answered either way: a person who ended the tour has said no already.
-  const tourTaken = me?.uiState?.tours?.dashboard !== undefined;
+  const tourTaken = uiState?.tours?.dashboard !== undefined;
   const rows: { id: GettingStartedItemId | typeof TOUR_ROW; done: boolean }[] =
     [...entries, { id: TOUR_ROW, done: tourTaken }];
   const total = rows.length;

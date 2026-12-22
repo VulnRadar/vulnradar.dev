@@ -80,8 +80,8 @@ describeIntegration("user list filters", () => {
       );
       return email;
     };
-    const ops = await mk("ops", "ops", "pro_supporter");
-    const billing = await mk("billing", "billing", "pro_supporter");
+    const ops = await mk("ops", "ops", "pro");
+    const billing = await mk("billing", "billing", "pro");
     const plain = await mk("plain", "user", "free");
 
     const base = `search=${label}`;
@@ -93,7 +93,7 @@ describeIntegration("user list filters", () => {
     expect(emails((await users(`${base}&role=user`)).users)).toEqual([plain]);
     expect(emails((await users(`${base}&plan=free`)).users)).toEqual([plain]);
     expect(
-      emails((await users(`${base}&plan=pro_supporter&role=billing`)).users),
+      emails((await users(`${base}&plan=pro&role=billing`)).users),
     ).toEqual([billing]);
   });
 
@@ -164,40 +164,40 @@ describeIntegration("user list filters", () => {
       if (row.gift) {
         await pool.query(
           `INSERT INTO gifted_subscriptions (user_id, plan, expires_at)
-           VALUES ($1, 'pro_supporter', NOW() + INTERVAL '30 days')`,
+           VALUES ($1, 'pro', NOW() + INTERVAL '30 days')`,
           [rows[0].id],
         );
       }
       return email;
     };
     const pastDue = await mk("pastdue", {
-      plan: "core_supporter",
+      plan: "pro",
       status: "past_due",
     });
     const canceling = await mk("canceling", {
-      plan: "core_supporter",
+      plan: "pro",
       status: "canceling",
     });
     const flagged = await mk("flagged", {
-      plan: "pro_supporter",
+      plan: "pro",
       status: "active",
       cancelAtPeriodEnd: true,
     });
     const active = await mk("active", {
-      plan: "elite_supporter",
+      plan: "team",
       status: "active",
     });
     const trialing = await mk("trialing", {
-      plan: "pro_supporter",
+      plan: "pro",
       status: "trialing",
     });
     const comped = await mk("comped", {
-      plan: "pro_supporter",
+      plan: "pro",
       status: "canceled",
     });
     // Paid plans that are not comped: a gift, a staff floor, and a free row.
-    await mk("gifted", { plan: "pro_supporter", gift: true });
-    await mk("staff", { plan: "pro_supporter", role: "support" });
+    await mk("gifted", { plan: "pro", gift: true });
+    await mk("staff", { plan: "pro", role: "support" });
     await mk("free", {});
 
     const base = `search=${label}`;

@@ -56,7 +56,7 @@ export function DemoResultsHeader({
             {t("scanComplete")}
           </p>
 
-          <h1 className="break-all font-mono text-xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="wrap-anywhere font-mono text-xl font-semibold tracking-tight sm:text-3xl">
             {target}
           </h1>
 
@@ -72,7 +72,7 @@ export function DemoResultsHeader({
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {t.rich("keepResultRich", {
                 mono: (chunks) => (
-                  <span className="break-all font-mono">{chunks}</span>
+                  <span className="wrap-anywhere font-mono">{chunks}</span>
                 ),
                 host: links.host,
               })}

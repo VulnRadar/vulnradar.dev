@@ -153,8 +153,8 @@ const PLAN_NAMES: Record<PlanKeyToken, string> = Object.fromEntries(
 /**
  * Per-plan limits as a matrix: a row per limit, a column per plan.
  *
- * Sixty rows of "Free plan daily scans", "Core supporter daily scans", "Pro
- * supporter daily scans" hid the one thing an operator comparing tiers wants,
+ * Sixty rows of "Free plan daily scans", "Pro plan daily scans", "Team
+ * plan daily scans" hid the one thing an operator comparing tiers wants,
  * which is the four numbers side by side. Below md there is no room for five
  * columns, so each limit becomes a two-by-two grid with the plan named above
  * each box; `md:contents` lets the same cells join the parent grid from md up.

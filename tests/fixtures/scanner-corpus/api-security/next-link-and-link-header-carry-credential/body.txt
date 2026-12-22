@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "id": 1
+    },
+    {
+      "id": 2
+    }
+  ],
+  "links": {
+    "self": "https://api.example.test/v1/items?page=1",
+    "next": "https://api.example.test/v1/items?page=2&access_token=demo9f8e7d6c5b4a3210"
+  }
+}

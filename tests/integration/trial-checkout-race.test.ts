@@ -108,12 +108,12 @@ describeIntegration("trial checkout: concurrent starts", () => {
     const results = await Promise.all([
       startTrial(
         account.id,
-        "pro_supporter_monthly",
+        "pro_monthly",
         verifiedCard(account, unique("fp")),
       ),
       startTrial(
         account.id,
-        "core_supporter_monthly",
+        "pro_monthly",
         verifiedCard(account, unique("fp")),
       ),
     ]);
@@ -135,8 +135,8 @@ describeIntegration("trial checkout: concurrent starts", () => {
     const b = await eligibleAccount();
     const card = unique("fp");
     const results = await Promise.all([
-      startTrial(a.id, "pro_supporter_monthly", verifiedCard(a, card)),
-      startTrial(b.id, "pro_supporter_monthly", verifiedCard(b, card)),
+      startTrial(a.id, "pro_monthly", verifiedCard(a, card)),
+      startTrial(b.id, "pro_monthly", verifiedCard(b, card)),
     ]);
 
     expect(results.filter((r) => r.ok)).toHaveLength(1);

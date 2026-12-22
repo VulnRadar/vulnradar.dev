@@ -497,46 +497,42 @@ function ClearSpace() {
       </div>
 
       <dl className="grid grid-cols-1 divide-y divide-border/50 border-y border-border/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="flex items-center gap-4 py-5 sm:px-6 sm:first:pl-0">
-          <KitImage
-            path={logoFile(MARK_MIN_PX)}
-            alt=""
-            width={MARK_MIN_PX}
-            height={MARK_MIN_PX}
-            className="h-4 w-4 shrink-0"
-          />
-          <div>
-            <dt className="text-sm text-muted-foreground">Mark, at least</dt>
-            <dd className="text-lg font-semibold tabular-nums text-foreground">
-              {MARK_MIN_PX} px
-            </dd>
-          </div>
+        <div className="py-5 sm:px-6 sm:first:pl-0">
+          <dt className="text-sm text-muted-foreground">Mark, at least</dt>
+          <dd className="flex items-center gap-4 text-lg font-semibold tabular-nums text-foreground">
+            <KitImage
+              path={logoFile(MARK_MIN_PX)}
+              alt=""
+              width={MARK_MIN_PX}
+              height={MARK_MIN_PX}
+              className="h-4 w-4 shrink-0"
+            />
+            {MARK_MIN_PX} px
+          </dd>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-5 sm:px-6">
-          <KitImage
-            path={SOURCE_FILES.lockup.horizontal["on-light"]}
-            alt=""
-            width={LOCKUP_MIN_WIDTH_PX}
-            height={Math.round(
-              LOCKUP_MIN_WIDTH_PX / lockupBox("horizontal").width,
-            )}
-            className="shrink-0 dark:hidden"
-          />
-          <KitImage
-            path={SOURCE_FILES.lockup.horizontal["on-dark"]}
-            alt=""
-            width={LOCKUP_MIN_WIDTH_PX}
-            height={Math.round(
-              LOCKUP_MIN_WIDTH_PX / lockupBox("horizontal").width,
-            )}
-            className="hidden shrink-0 dark:block"
-          />
-          <div>
-            <dt className="text-sm text-muted-foreground">Lockup, at least</dt>
-            <dd className="text-lg font-semibold tabular-nums text-foreground">
-              {LOCKUP_MIN_WIDTH_PX} px wide
-            </dd>
-          </div>
+        <div className="py-5 sm:px-6">
+          <dt className="text-sm text-muted-foreground">Lockup, at least</dt>
+          <dd className="flex flex-wrap items-center gap-x-4 gap-y-2 text-lg font-semibold tabular-nums text-foreground">
+            <KitImage
+              path={SOURCE_FILES.lockup.horizontal["on-light"]}
+              alt=""
+              width={LOCKUP_MIN_WIDTH_PX}
+              height={Math.round(
+                LOCKUP_MIN_WIDTH_PX / lockupBox("horizontal").width,
+              )}
+              className="shrink-0 dark:hidden"
+            />
+            <KitImage
+              path={SOURCE_FILES.lockup.horizontal["on-dark"]}
+              alt=""
+              width={LOCKUP_MIN_WIDTH_PX}
+              height={Math.round(
+                LOCKUP_MIN_WIDTH_PX / lockupBox("horizontal").width,
+              )}
+              className="hidden shrink-0 dark:block"
+            />
+            {LOCKUP_MIN_WIDTH_PX} px wide
+          </dd>
         </div>
         <div className="py-5 sm:px-6">
           <dt className="text-sm text-muted-foreground">

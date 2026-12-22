@@ -215,6 +215,10 @@ const SCRIPT_ROWS = [
     what: "Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case",
   },
   {
+    cmd: "npm run check:ai-models",
+    what: "Compare the AI model list with what each provider serves now. OpenRouter needs no key, the others are checked when their key is in the environment",
+  },
+  {
     cmd: "npm run audit:new",
     what: "Start a new entry in audits/. The other audit:* scripts (add-finding, list, show, close) work the same record",
   },

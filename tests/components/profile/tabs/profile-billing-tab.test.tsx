@@ -9,6 +9,7 @@ vi.mock("@/app/actions/stripe", () => ({
 }));
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
+  useAuth: () => ({ me: null }),
 }));
 
 const { ProfileBillingTab } =
@@ -40,7 +41,7 @@ const subscription: NonNullable<BillingInfo["subscription"]> = {
 function billingInfo(over: Partial<BillingInfo> = {}): BillingInfo {
   return {
     billingEnabled: true,
-    plan: "core_supporter",
+    plan: "pro",
     subscriptionStatus: "active",
     stripeCustomerId: "cus_1",
     subscription,
@@ -54,9 +55,9 @@ function billingInfo(over: Partial<BillingInfo> = {}): BillingInfo {
     },
     limits: {
       free: 5,
-      core_supporter: 25,
-      pro_supporter: 100,
-      elite_supporter: -1,
+      pro: 25,
+      team: 100,
+      business: -1,
     },
     aiUsage: {
       used: 100,
@@ -102,7 +103,7 @@ function render(info: BillingInfo): string {
 }
 
 const gift = {
-  plan: "elite_supporter",
+  plan: "business",
   startedAt: "2026-11-01T00:00:00.000Z",
   expiresAt: "2027-02-01T00:00:00.000Z",
 };
@@ -111,7 +112,7 @@ describe("ProfileBillingTab with a gift on top of a paid subscription", () => {
   // sec-money-7. Every paid-subscription control was gated on there being no
   // gift, so a customer still being charged had nothing in-product to stop it.
   const html = render(
-    billingInfo({ plan: "elite_supporter", giftedSubscription: gift }),
+    billingInfo({ plan: "business", giftedSubscription: gift }),
   );
 
   it("still offers to cancel the subscription that is being charged", () => {
@@ -131,7 +132,7 @@ describe("ProfileBillingTab with a gift on top of a paid subscription", () => {
 describe("ProfileBillingTab with only a gift", () => {
   const html = render(
     billingInfo({
-      plan: "elite_supporter",
+      plan: "business",
       subscriptionStatus: null,
       stripeCustomerId: null,
       subscription: null,

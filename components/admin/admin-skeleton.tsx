@@ -1,11 +1,16 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { SkeletonBlock } from "@/components/shared/skeleton";
+import { UserDetailFallback } from "@/components/admin/users/user-detail-fallback";
 import { AdminPanelSkeleton } from "@/components/admin/shared/panel-skeleton";
 import {
-  CardBones,
-  PanelHeaderBones,
-} from "@/components/admin/shared/skeleton-parts";
-import { ADMIN_NAV_GROUPS, type AdminTabKey } from "@/components/admin/nav";
+  ADMIN_NAV_GROUPS,
+  VALID_TABS,
+  type AdminTabKey,
+} from "@/components/admin/nav";
+import { resolveAdminTab } from "@/components/admin/tab-aliases";
 
 /**
  * Two exports over one shape, because a skeleton has two callers that want
@@ -27,7 +32,10 @@ import { ADMIN_NAV_GROUPS, type AdminTabKey } from "@/components/admin/nav";
  * after the section. Wrapping both in one region as well would announce the
  * same load twice.
  */
-export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
+export function AdminDataSkeleton({ tab }: { tab: AdminTabKey }) {
+  // ?tab=users&user=N opens an account, not the directory.
+  const userParam = useSearchParams()?.get("user") ?? "";
+  const account = tab === "users" && Number.parseInt(userParam, 10) > 0;
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       <aside aria-hidden className="w-full min-w-0 shrink-0 lg:w-52">
@@ -68,40 +76,27 @@ export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
         data-skeleton-section="content"
         className="flex min-w-0 flex-1 flex-col gap-6"
       >
-        {/* The section the URL asked for, when the caller knows it. Without
-            `tab` this cannot be more than the one element every section's
-            first card has. */}
-        {tab ? <AdminPanelSkeleton tab={tab} /> : <ChromeOnlyPanelSkeleton />}
+        {/* The section the URL asked for. */}
+        {account ? <UserDetailFallback /> : <AdminPanelSkeleton tab={tab} />}
       </div>
     </div>
   );
 }
 
 /**
- * What a caller that cannot know the section draws instead.
- *
- * app/admin/loading.tsx is a route fallback, and Next gives loading.tsx no
- * searchParams, so from there the tab is genuinely unknown. Reading it would
- * mean making the fallback a client component that touches the query string,
- * which is a hydration mismatch waiting to happen for the sake of a
- * placeholder that is on screen only until the page chunk lands.
- *
- * So this draws the one element every section's first card has, a panel
- * header, and stops. Under-reserving is the lesser error: the alternative is
- * to guess a body, and a guessed body is wrong for most of the destinations.
- * AdminContent takes over within a frame of mounting and it does know the tab.
+ * The section ?tab= names, as AdminContent resolves it, or Overview. It reads
+ * useSearchParams, which answers on the server as well, so the route fallback
+ * draws the right section from its first HTML.
  */
-function ChromeOnlyPanelSkeleton() {
-  return (
-    <SkeletonRegion label="Loading admin panel">
-      <CardBones section="panel">
-        <PanelHeaderBones />
-      </CardBones>
-    </SkeletonRegion>
-  );
+export function useAdminTabFromUrl(): AdminTabKey {
+  const tab = resolveAdminTab(useSearchParams()?.get("tab") ?? undefined);
+  return VALID_TABS.includes(tab as AdminTabKey)
+    ? (tab as AdminTabKey)
+    : "overview";
 }
 
 export function AdminSkeleton() {
+  const tab = useAdminTabFromUrl();
   return (
     <AppPageShell padding="py-8">
       {/* Real text, not bars: this heading and subtitle are constants in
@@ -116,7 +111,7 @@ export function AdminSkeleton() {
         </p>
       </div>
 
-      <AdminDataSkeleton />
+      <AdminDataSkeleton tab={tab} />
     </AppPageShell>
   );
 }

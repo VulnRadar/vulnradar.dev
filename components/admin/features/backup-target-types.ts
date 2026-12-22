@@ -133,7 +133,7 @@ export function providerLabel(
 
 /** Fallback when the server does not name the command: the bare file name. */
 export function restoreCommand(name: string): string {
-  return `npm run db:restore -- --file=${name}`;
+  return `node scripts/restore-db.mjs --file=${name}`;
 }
 
 /** The SHA256:... fingerprint a failed SFTP test names, or null. */

@@ -39,8 +39,8 @@ describe("the footer", () => {
   });
 
   it("credits the host from config, as a followed link in the server HTML", () => {
-    // From HOSTING_PROVIDER, so a self-hosted deployment that changes or
-    // blanks the config does not keep vulnradar.dev's host in its footer.
+    // From HOSTING_PROVIDER, which ships empty, so a self-hosted deployment
+    // never credits somebody else's host.
     expect(src).toContain("const host = HOSTING_PROVIDER;");
     expect(src).toContain("{host && (");
     expect(src).toContain("href={host.url}");

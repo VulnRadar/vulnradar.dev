@@ -104,6 +104,26 @@ export function burstLimitedResponse(
 }
 
 /**
+ * What a per-address limit leaves the caller, as the IETF RateLimit fields
+ * (draft-ietf-httpapi-ratelimit-headers). Not X-RateLimit-*: those describe
+ * the two daily budgets everywhere in this API, and a client that paces itself
+ * by them must not read a one-minute window there.
+ *
+ * They describe one caller, so an answer carrying them must not be `public`.
+ */
+export function rateLimitFields(rl: {
+  limit: number;
+  windowSeconds: number;
+  remaining: number;
+  resetSeconds: number;
+}): Record<string, string> {
+  return {
+    "RateLimit-Policy": `"per-ip";q=${rl.limit};w=${rl.windowSeconds}`,
+    RateLimit: `"per-ip";r=${rl.remaining};t=${rl.resetSeconds}`,
+  };
+}
+
+/**
  * Too many scans already running. The wait is fixed rather than computed
  * because nothing knows when a running scan will finish; a short poll is the
  * honest answer. statusCode is the key v3 clients already branch on.

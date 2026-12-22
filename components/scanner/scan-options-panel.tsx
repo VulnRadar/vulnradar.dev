@@ -99,6 +99,11 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
 
   const familiesTotal = CHECK_FAMILIES.length;
   const probesTotal = ACTIVE_PROBE_OPTIONS.length;
+  // Only the probes listed here: one named by link (the API quality pass's
+  // two) has no row to untick, so counting it read as "1 of 9" with none on.
+  const probesOn = ACTIVE_PROBE_OPTIONS.filter((o) =>
+    props.selectedProbes.has(o.id),
+  ).length;
 
   const portsReason: ReactNode = props.authDropsExtras ? (
     tf("notWithLogin")
@@ -241,13 +246,13 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
               title={tf("probesHeading")}
               description={tf("probesNote")}
               value={tf("optOf", {
-                enabled: props.selectedProbes.size,
+                enabled: probesOn,
                 total: probesTotal,
               })}
               open={open === "probes"}
               onToggle={() => toggle("probes")}
               ariaLabel={tf("probesAria", {
-                enabled: props.selectedProbes.size,
+                enabled: probesOn,
                 total: probesTotal,
               })}
             >

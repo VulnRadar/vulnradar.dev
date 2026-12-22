@@ -426,7 +426,7 @@ export function ContactForm({
               link: (chunks) => (
                 <Link
                   href={ROUTES.LEGAL_PRIVACY}
-                  className="text-primary hover:underline underline-offset-4"
+                  className="text-primary underline underline-offset-4"
                 >
                   {chunks}
                 </Link>

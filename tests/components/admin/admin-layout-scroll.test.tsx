@@ -54,9 +54,7 @@ describe("sidebar and content scroll independently", () => {
     const hook = read("components/admin/hooks/use-admin-scroll.ts");
     expect(hook).toContain('[aria-current="page"]');
     expect(hook).toContain('block: "nearest"');
-    expect(hook).toContain(
-      "window.scrollTo(0, positions.current[activeTab] ?? 0)",
-    );
+    expect(hook).toContain("jumpTo(positions.current[activeTab] ?? 0)");
     expect(PAGE).toContain("useAdminScroll(activeTab, adminNavRef");
   });
 

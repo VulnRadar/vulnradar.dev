@@ -42,9 +42,8 @@ export interface BulkScanOutcome {
 /** Rows listed in the body. A 1000-URL batch must not become a 1000-line email. */
 const MAX_LISTED = 25;
 
-/** `historyUrl` comes from the sender, which can await serverAppUrl(): the
- *  build-time APP_URL is the upstream origin on a pulled image. `locale` is
- *  the recipient's, and has no default: a caller that forgets to look it up
+/** `historyUrl` comes from the sender, which can await serverAppUrl(). `locale`
+ *  is the recipient's, and has no default: a caller that forgets to look it up
  *  should not compile. */
 export async function bulkScanCompleteEmail(
   outcomes: BulkScanOutcome[],

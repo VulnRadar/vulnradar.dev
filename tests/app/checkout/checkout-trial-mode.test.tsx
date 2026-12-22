@@ -20,9 +20,9 @@ const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/hooks/use-plan-limits", () => ({
   usePlanLimits: () => ({
-    core_supporter: { dailyScans: 25 },
-    pro_supporter: { dailyScans: 100 },
-    elite_supporter: { dailyScans: 500 },
+    pro: { scheduledScans: 10 },
+    team: { scheduledScans: 30 },
+    business: { scheduledScans: 100 },
   }),
 }));
 
@@ -89,7 +89,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function open(productId = "pro_supporter_monthly") {
+async function open(productId = "team_monthly") {
   await act(async () => {
     render(
       <Intl>
@@ -109,7 +109,7 @@ describe("checkout in trial mode", () => {
     );
     const summary = screen.getByText(/^Today: \$0\.00\. On /);
     expect(summary.textContent).toContain(
-      "$10.00 for Pro, monthly, unless you cancel before then.",
+      "$29.00 for Team, monthly, unless you cancel before then.",
     );
     expect(
       document.querySelector('[data-qa="trial-card-step"]'),
@@ -128,7 +128,7 @@ describe("checkout in trial mode", () => {
     expect(screen.getByText("-$5")).toBeTruthy();
     // The first payment after the trial is the discounted one.
     expect(screen.getByText(/^Today: \$0\.00\. On /).textContent).toContain(
-      "$5.00 for Pro, monthly",
+      "$24.00 for Team, monthly",
     );
   });
 
@@ -164,7 +164,7 @@ describe("checkout in trial mode", () => {
       "fetch",
       vi.fn(async () => me({ role: "admin" })),
     );
-    await open("elite_supporter_monthly");
+    await open("business_monthly");
     expect(document.querySelector('[data-qa="trial-card-step"]')).toBeNull();
   });
 

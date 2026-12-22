@@ -7,7 +7,7 @@ import { SiDiscord } from "react-icons/si";
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const SURFACES = [
   "components/auth/oauth-buttons.tsx",
-  "components/profile/tabs/profile-social-tab.tsx",
+  "components/profile/community-card.tsx",
   "components/modals/discord-profile-modal.tsx",
   "components/profile/tabs/developer/webhooks-section.tsx",
 ];

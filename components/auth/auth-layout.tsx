@@ -5,6 +5,7 @@ import {
   APP_NAME,
   APP_VERSION,
   HOSTING_PROVIDER,
+  OPERATOR_MESSAGE_VALUES,
   ROUTES,
 } from "@/lib/config/client-constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
@@ -74,6 +75,8 @@ export function AuthWordmark({ className }: { className?: string }) {
   );
 }
 
+const COPYRIGHT_YEAR = new Date().getFullYear();
+
 const FOOTER_LINKS = [
   { href: ROUTES.LEGAL_TERMS, key: "footerTerms" },
   { href: ROUTES.LEGAL_PRIVACY, key: "footerPrivacy" },
@@ -97,6 +100,7 @@ const footerLinkClass = cn(
  */
 export function AuthFooter({ className }: { className?: string }) {
   const t = useTranslations("auth");
+  const tFooter = useTranslations("footer");
   const host = HOSTING_PROVIDER;
   return (
     <footer
@@ -119,8 +123,14 @@ export function AuthFooter({ className }: { className?: string }) {
           </Link>
         ))}
       </nav>
+      <p className="mt-1.5">
+        {tFooter("copyright", {
+          year: COPYRIGHT_YEAR,
+          ...OPERATOR_MESSAGE_VALUES,
+        })}
+      </p>
       {host && (
-        <p className="mt-1.5">
+        <p className="mt-0.5">
           {t.rich("hostedBy", {
             name: host.name,
             host: (chunks) => (

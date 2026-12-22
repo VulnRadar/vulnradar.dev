@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
     "stripeSilent": "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
-    "startFailed": "We could not start checkout. Nothing has been charged. Try again in a moment."
+    "startFailed": "We could not start checkout. Nothing has been charged. Try again in a moment.",
+    "addressIncomplete": "Your billing address is incomplete. Fill in the highlighted fields, then submit again. Nothing has been charged."
   },
   "skeleton": {
     "checkout": "Loading checkout",
@@ -113,18 +114,17 @@
   "checkout": {
     "nothingToPay": "There is nothing to pay for",
     "billingOff": "Billing is switched off on this {app} deployment, so every account already has full access.",
-    "staffFloor": "Staff accounts already have {pro} access, so there is no need to subscribe to a lower plan. You can still upgrade to {elite} from the pricing page if you want it.",
+    "staffFloor": "Staff accounts already have {pro} access, so there is no need to subscribe to a lower plan. You can still upgrade to {team} from the pricing page if you want it.",
     "unknownTitle": "That plan does not exist",
     "unknownBody": "The link you followed does not match a current plan. Nothing has been charged.",
     "headingYearly": "Switch to yearly billing",
     "headingNew": "Start your subscription",
-    "lead": "{product} runs {count, plural, one {# scan} other {# scans}} a day, starting the moment payment goes through.",
-    "scansPerDay": "{count, plural, one {# scan/day} other {# scans/day}}",
+    "lead": "{product} starts the moment payment goes through.",
     "yearlySubscription": "Yearly subscription",
     "monthlySubscription": "Monthly subscription",
     "perYear": "{price}/yr",
     "perMonth": "{price}/mo",
-    "discount": "Annual discount ({percent} off)",
+    "discount": "Annual billing: 2 months free",
     "discountIncluded": "Included",
     "referralDiscount": "Referral discount, this first payment only",
     "referralDiscountAmount": "-{price}",
@@ -186,5 +186,12 @@
     },
     "intervalMonthly": "monthly",
     "intervalYearly": "yearly"
+  },
+  "planChange": {
+    "title": "The new plans apply from {date}",
+    "bodyYears": "From {date}, your plan keeps {count, plural, one {# year} other {# years}} of scan history, and older scans are deleted. Until then nothing changes and nothing is deleted. Take a copy of your data first if you want to keep all of it.",
+    "bodyMonths": "From {date}, your plan keeps {count, plural, one {# month} other {# months}} of scan history, and older scans are deleted. Until then nothing changes and nothing is deleted. Take a copy of your data first if you want to keep all of it.",
+    "export": "Export my data",
+    "plans": "See the plans"
   }
 }

@@ -1,4 +1,6 @@
 import { TOTAL_CHECKS_LABEL, APP_NAME } from "@/lib/config/constants";
+import { DISCLAIMER_GOVERNING_LAW, OPERATOR } from "@/lib/config/operator";
+import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
@@ -7,8 +9,8 @@ import {
   LegalCallout,
   LegalToc,
 } from "@/components/legal";
-import { EmailLink } from "@/components/shared/email-link";
-import { inlineLinkClass } from "@/components/shared/inline-link";
+import { ContactBy } from "@/app/legal/contact-by";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const SECTIONS = [
   { id: "no-warranty", label: "1. No Warranty" },
@@ -26,13 +28,23 @@ const SECTIONS = [
 ];
 
 export default async function DisclaimerPage() {
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
+  const operatorLine = OPERATOR.name && (
+    <p className="mt-2">
+      {APP_NAME} is operated by{" "}
+      {[OPERATOR.legalParty, OPERATOR.addressLine].filter(Boolean).join(", ")}.
+    </p>
+  );
+  const legalEmail = await ownEmail("LEGAL_EMAIL");
+  const legalContact = (
+    <ContactBy address={legalEmail}>our legal team</ContactBy>
+  );
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Disclaimer"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="disclaimer"
       />
 
@@ -42,10 +54,13 @@ export default async function DisclaimerPage() {
           <strong>
             authorized security testing, research, and educational purposes
           </strong>
-          . The operators of {APP_NAME} are <strong>NOT responsible</strong> for
-          any misuse, damages, legal consequences, or any other outcome
-          resulting from the use of this tool. You use {APP_NAME} entirely at
-          your own risk.
+          . The operators of{" "}
+          {OPERATOR.name
+            ? `${APP_NAME}, ${OPERATOR.legalParty},`
+            : "this instance"}{" "}
+          are <strong>NOT responsible</strong> for any misuse, damages, legal
+          consequences, or any other outcome resulting from the use of this
+          tool. You use {APP_NAME} entirely at your own risk.
         </p>
       </LegalCallout>
 
@@ -127,7 +142,7 @@ export default async function DisclaimerPage() {
         title="5. Limitation of Liability"
       >
         <p className="uppercase text-xs font-medium text-foreground">
-          IN NO EVENT SHALL {APP_NAME.toUpperCase()}, ITS OPERATORS,
+          IN NO EVENT SHALL {OPERATOR.legalParty.toUpperCase()}, ITS OPERATORS,
           CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT,
           INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
         </p>
@@ -140,8 +155,9 @@ export default async function DisclaimerPage() {
 
       <LegalSection id="indemnification" title="6. Indemnification">
         <p>
-          You agree to indemnify, defend, and hold harmless {APP_NAME} and its
-          operators from any claims, damages, or expenses arising from:
+          You agree to indemnify, defend, and hold harmless{" "}
+          {OPERATOR.legalParty} and its operators from any claims, damages, or
+          expenses arising from:
         </p>
         <LegalList
           items={[
@@ -189,24 +205,14 @@ export default async function DisclaimerPage() {
       </LegalSection>
 
       <LegalSection id="governing-law" title="8. Governing Law">
-        <p>
-          This Disclaimer shall be governed by the laws of the State of
-          Missouri, United States. Any disputes shall be subject to the
-          exclusive jurisdiction of the courts located in Missouri.
-        </p>
+        <p>{DISCLAIMER_GOVERNING_LAW}</p>
       </LegalSection>
 
       <LegalSection id="contact" title="9. Contact">
         <p>
-          For questions about this Disclaimer, please contact us at{" "}
-          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
-            our legal team
-          </EmailLink>
-          .
+          For questions about this Disclaimer, please contact us {legalContact}.
         </p>
-        <p className="mt-2">
-          {APP_NAME} is operated from Missouri, United States.
-        </p>
+        {operatorLine}
       </LegalSection>
     </article>
   );

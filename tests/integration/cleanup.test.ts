@@ -34,6 +34,8 @@ describeIntegration("retention cleanup", () => {
   beforeAll(async () => {
     await setSettings({
       BILLING_ENABLED: true,
+      // Scan history is only pruned from the plan-changes date on.
+      BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
       BILLING_FREE_RETENTION: RETENTION_DAYS,
       AI_CHAT_HISTORY_DAYS: RETENTION_DAYS,
       SUBDOMAIN_CACHE_TTL_HOURS: 24,

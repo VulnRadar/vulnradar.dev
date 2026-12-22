@@ -1,4 +1,6 @@
 import { APP_NAME } from "@/lib/config/constants";
+import { OPERATOR } from "@/lib/config/operator";
+import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
@@ -7,46 +9,58 @@ import {
   LegalCallout,
   LegalToc,
 } from "@/components/legal";
-import { EmailLink } from "@/components/shared/email-link";
-import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
+import { ContactBy } from "@/app/legal/contact-by";
+import { InlineLink } from "@/components/shared/inline-link";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const SECTIONS = [
-  { id: "permitted-uses", label: "1. Permitted Uses" },
-  { id: "prohibited-uses", label: "2. Prohibited Uses" },
+  {
+    id: "scanning-responsibility",
+    label: "1. Your Responsibility for What You Scan",
+  },
+  { id: "permitted-uses", label: "2. Permitted Uses" },
+  { id: "prohibited-uses", label: "3. Prohibited Uses" },
   {
     id: "authorization-documentation",
-    label: "3. Authorization Documentation",
+    label: "4. Authorization Documentation",
   },
-  { id: "bug-bounty-programs", label: "4. Bug Bounty Programs" },
-  { id: "safe-harbor", label: "5. Security Research Safe Harbor" },
-  { id: "responsible-disclosure", label: "6. Responsible Disclosure" },
-  { id: "rate-limits", label: "7. Rate Limits and Fair Use" },
-  { id: "enforcement", label: "8. Enforcement" },
-  { id: "reporting-abuse", label: "9. Reporting Abuse" },
+  { id: "bug-bounty-programs", label: "5. Bug Bounty Programs" },
+  { id: "safe-harbor", label: "6. Security Research Safe Harbor" },
+  { id: "responsible-disclosure", label: "7. Responsible Disclosure" },
+  { id: "rate-limits", label: "8. Rate Limits and Fair Use" },
+  { id: "enforcement", label: "9. Enforcement" },
+  { id: "reporting-abuse", label: "10. Reporting Abuse" },
 ];
 
 export default async function AcceptableUsePage() {
-  const {
-    LEGAL_EMAIL: legalEmail,
-    SECURITY_EMAIL: securityEmail,
-    TERMS_UPDATED_AT: termsUpdatedAt,
-  } = await getSettings([
-    "LEGAL_EMAIL",
-    "SECURITY_EMAIL",
-    "TERMS_UPDATED_AT",
-  ] as const);
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
+  const abuseContact = (
+    <ContactBy address={await ownEmail("SECURITY_EMAIL")} before="to ">
+      our security team
+    </ContactBy>
+  );
+  const legalInquiries = (
+    <ContactBy
+      address={await ownEmail("LEGAL_EMAIL")}
+      before=""
+      otherwise="us through the "
+    >
+      our legal team
+    </ContactBy>
+  );
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Acceptable Use Policy"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="acceptable-use"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
         This Acceptable Use Policy (&quot;AUP&quot;) outlines the rules and
-        guidelines for using {APP_NAME}. By using the Service, you agree to
-        comply with this policy.
+        guidelines for using {APP_NAME}, {OPERATOR.operatedBy}. By using the
+        Service, you agree to comply with this policy.
       </p>
 
       <LegalCallout variant="warning" title="Authorization Requirement">
@@ -60,7 +74,48 @@ export default async function AcceptableUsePage() {
 
       <LegalToc items={SECTIONS} />
 
-      <LegalSection id="permitted-uses" title="1. Permitted Uses">
+      <LegalSection
+        id="scanning-responsibility"
+        title="1. Your Responsibility for What You Scan"
+      >
+        <p>
+          <strong className="text-foreground">
+            You are solely responsible for having permission to scan every
+            target you submit.
+          </strong>{" "}
+          That permission has to come from the owner or operator of the target,
+          and it applies the same whether you submit the target through the
+          website, the API, the browser extension or the CLI. Whether you are
+          allowed to scan something is between you and its owner, not something{" "}
+          {APP_NAME} decides for you.
+        </p>
+        <LegalList
+          items={[
+            "Submitting a target, or letting anyone submit one with your account or your API keys, is your statement that you have permission to scan it.",
+            <>
+              Nothing {APP_NAME} does gives you that permission. A scan that is
+              allowed to run, a target that is not blocked, or a verified domain
+              does not mean you are allowed to scan it.
+            </>,
+            <>
+              If you scan something you were not allowed to, you bear the
+              liability for it, not {APP_NAME}. That includes claims from the
+              target&apos;s owner or operator and any investigation or action by
+              law enforcement.
+            </>,
+            <>
+              You indemnify {APP_NAME} against any claim that results, including
+              its legal costs, as set out in the{" "}
+              <InlineLink href="/legal/terms#indemnification">
+                Terms of Service
+              </InlineLink>
+              .
+            </>,
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection id="permitted-uses" title="2. Permitted Uses">
         <p>You may use {APP_NAME} to:</p>
         <LegalList
           items={[
@@ -73,7 +128,7 @@ export default async function AcceptableUsePage() {
         />
       </LegalSection>
 
-      <LegalSection id="prohibited-uses" title="2. Prohibited Uses">
+      <LegalSection id="prohibited-uses" title="3. Prohibited Uses">
         <p>
           You may <strong className="text-foreground">NOT</strong> use{" "}
           {APP_NAME} to:
@@ -95,7 +150,7 @@ export default async function AcceptableUsePage() {
 
       <LegalSection
         id="authorization-documentation"
-        title="3. Authorization Documentation"
+        title="4. Authorization Documentation"
       >
         <p>
           When scanning websites you do not own, you must maintain
@@ -119,7 +174,7 @@ export default async function AcceptableUsePage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="bug-bounty-programs" title="4. Bug Bounty Programs">
+      <LegalSection id="bug-bounty-programs" title="5. Bug Bounty Programs">
         <p>If you use {APP_NAME} for bug bounty hunting:</p>
         <LegalList
           items={[
@@ -137,7 +192,7 @@ export default async function AcceptableUsePage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="safe-harbor" title="5. Security Research Safe Harbor">
+      <LegalSection id="safe-harbor" title="6. Security Research Safe Harbor">
         <p>
           We support good-faith security research. If conducting legitimate
           research in compliance with this policy:
@@ -159,7 +214,7 @@ export default async function AcceptableUsePage() {
 
       <LegalSection
         id="responsible-disclosure"
-        title="6. Responsible Disclosure"
+        title="7. Responsible Disclosure"
       >
         <p>
           If you discover vulnerabilities while performing authorized testing,
@@ -175,7 +230,7 @@ export default async function AcceptableUsePage() {
         />
       </LegalSection>
 
-      <LegalSection id="rate-limits" title="7. Rate Limits and Fair Use">
+      <LegalSection id="rate-limits" title="8. Rate Limits and Fair Use">
         <p>
           Your account has a daily scan quota and a cap on how many API keys you
           may have at once, both set by your subscription plan. These limits
@@ -189,7 +244,7 @@ export default async function AcceptableUsePage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="enforcement" title="8. Enforcement">
+      <LegalSection id="enforcement" title="9. Enforcement">
         <p>Violations of this Acceptable Use Policy may result in:</p>
         <LegalList
           items={[
@@ -202,18 +257,11 @@ export default async function AcceptableUsePage() {
         />
       </LegalSection>
 
-      <LegalSection id="reporting-abuse" title="9. Reporting Abuse">
+      <LegalSection id="reporting-abuse" title="10. Reporting Abuse">
         <p>
           If you believe {APP_NAME} is being used in violation of this policy,
-          please report it to{" "}
-          <EmailLink address={securityEmail} reveal className={inlineLinkClass}>
-            our security team
-          </EmailLink>
-          . For general legal inquiries, contact{" "}
-          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
-            our legal team
-          </EmailLink>
-          .
+          please report it {abuseContact}. For general legal inquiries, contact{" "}
+          {legalInquiries}.
         </p>
       </LegalSection>
     </article>

@@ -30,6 +30,7 @@
     "test:coverage": "vitest run --coverage",
     "i18n:catalog": "node lib/i18n/build-catalog.mjs",
     "eval:verify": "node scripts/ai/run-verify-eval.mjs",
+    "check:ai-models": "node scripts/ai/check-models.mjs",
     "docs:compile": "node scripts/knowledge/compile-docs-knowledge.mjs",
     "docs:last-modified": "node scripts/docs/last-modified.mjs",
     "changelog:compile": "node scripts/knowledge/compile-changelog-knowledge.mjs",

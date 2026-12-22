@@ -61,9 +61,9 @@ export function selectBroadcastAudience(
       conditions.push("u.plan != 'free'");
     } else if (
       segment === "free" ||
-      segment === "core_supporter" ||
-      segment === "pro_supporter" ||
-      segment === "elite_supporter"
+      segment === "pro" ||
+      segment === "team" ||
+      segment === "business"
     ) {
       params.push(segment);
       conditions.push(`u.plan = $${params.length}`);

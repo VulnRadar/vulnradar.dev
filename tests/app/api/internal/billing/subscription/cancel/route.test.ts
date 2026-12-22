@@ -128,7 +128,7 @@ describe("POST /api/v3/billing/subscription/cancel", () => {
   it("downgrades a stuck-on-paid account to free when there's no subscription ID to cancel, even though it still 404s", async () => {
     mockGetStripe.mockReturnValue({ subscriptions: { update: vi.fn() } });
     mockQuery.mockResolvedValueOnce({
-      rows: [{ plan: "core_supporter", stripe_subscription_id: null }],
+      rows: [{ plan: "pro", stripe_subscription_id: null }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
@@ -144,9 +144,7 @@ describe("POST /api/v3/billing/subscription/cancel", () => {
   it("skips the free-downgrade correction for a staff account -- a granted plan with no subscription ID is intentional, not stale", async () => {
     mockGetStripe.mockReturnValue({ subscriptions: { update: vi.fn() } });
     mockQuery.mockResolvedValueOnce({
-      rows: [
-        { plan: "pro_supporter", role: "admin", stripe_subscription_id: null },
-      ],
+      rows: [{ plan: "pro", role: "admin", stripe_subscription_id: null }],
     });
 
     const res = await POST(postRequest({ immediate: false }));
@@ -178,16 +176,16 @@ describe("POST /api/v3/billing/subscription/cancel", () => {
     expect(update).not.toHaveBeenCalled();
 
     // billing: plan is now a CASE on role (staff falls back to
-    // pro_supporter, their granted floor, instead of free) -- see the
+    // pro, their granted floor, instead of free) -- see the
     // matching staff test below.
     const [sql, params] = mockQuery.mock.calls[1];
     // The staff floor is derived from lib/billing/staff-plan.ts's own
     // constants, not a hand-written role triple: the old inline CASE listed
     // three of the seven staff roles and omitted super_admin entirely, so
     // four staff roles dropped to free and super_admin lost its
-    // elite_supporter floor.
-    expect(sql).toContain("WHEN role = 'super_admin' THEN 'elite_supporter'");
-    expect(sql).toContain("WHEN role = ANY($2::text[]) THEN 'pro_supporter'");
+    // team floor.
+    expect(sql).toContain("WHEN role = 'super_admin' THEN 'business'");
+    expect(sql).toContain("WHEN role = ANY($2::text[]) THEN 'pro'");
     expect(sql).toContain("ELSE 'free' END");
     expect(sql).toContain("subscription_status = 'canceled'");
     expect(sql).toContain("stripe_subscription_id = NULL");

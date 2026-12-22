@@ -41,6 +41,7 @@ vi.mock("@/lib/webhooks/delivery", () => ({
   deliverWebhook: (...args: unknown[]) => mockDeliverWebhook(...args),
 }));
 
+const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const {
   notifyScanComplete,
   buildScanCompletedBody,
@@ -104,6 +105,10 @@ function installQueryMock(
     previousFindings?: unknown[] | null;
     userEmail?: string | null;
     userLocale?: string | null;
+    /** system_settings rows, e.g. the plan-changes date. */
+    settings?: { key: string; value: string }[];
+    /** The plan the owner is on, for the plan-gated scan.regressed event. */
+    plan?: string;
   } = {},
 ) {
   const {
@@ -111,8 +116,16 @@ function installQueryMock(
     previousFindings = null,
     userEmail = "owner@example.com",
     userLocale = null,
+    settings = [],
+    plan = "free",
   } = opts;
   mockQuery.mockImplementation(async (sql: string) => {
+    if (sql.trim().startsWith("SELECT key, value FROM system_settings")) {
+      return { rows: settings };
+    }
+    if (sql.includes("LEFT JOIN gifted_subscriptions gs")) {
+      return { rows: [{ plan, role: "user", gifted_plan: null }] };
+    }
     if (sql.includes("SELECT email, locale FROM users")) {
       return userEmail === null
         ? { rows: [], rowCount: 0 }
@@ -163,6 +176,7 @@ function baseParams(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  invalidateSettingsCache();
   mockCriticalFindingsEmail.mockReset();
   mockQuery.mockReset();
   mockSendNotificationEmail.mockReset();
@@ -604,6 +618,94 @@ describe("notifyScanComplete: scan.regressed", () => {
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ type: "severity_alerts" }),
     );
+  });
+
+  describe("is a Pro feature (regression_alerts)", () => {
+    const hook = {
+      id: 1,
+      url: "https://hook.example/a",
+      type: "generic",
+      secret: null,
+    };
+    const run = () =>
+      notifyScanComplete(
+        baseParams({ summary: SUMMARY, findings: [finding()] }),
+      );
+    const eventsSent = () => mockDeliverWebhook.mock.calls.map((c) => c[1]);
+
+    it("sends scan.completed but not scan.regressed on the free plan after the plan-changes date", async () => {
+      installQueryMock({
+        webhooks: [hook],
+        previousFindings: [],
+        plan: "free",
+        settings: [
+          { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+        ],
+      });
+
+      await run();
+
+      expect(eventsSent()).toEqual([SCAN_COMPLETED_EVENT]);
+      // The email alert for the same regression stays on every plan.
+      expect(mockSendNotificationEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "severity_alerts" }),
+      );
+    });
+
+    it("sends scan.regressed to a Pro account after the date", async () => {
+      installQueryMock({
+        webhooks: [hook],
+        previousFindings: [],
+        plan: "pro",
+        settings: [
+          { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+        ],
+      });
+
+      await run();
+
+      expect(eventsSent()).toEqual([
+        SCAN_COMPLETED_EVENT,
+        SCAN_REGRESSED_EVENT,
+      ]);
+    });
+
+    it("sends scan.regressed on the free plan before the date: nothing is taken away early", async () => {
+      installQueryMock({
+        webhooks: [hook],
+        previousFindings: [],
+        plan: "free",
+        settings: [
+          { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
+        ],
+      });
+
+      await run();
+
+      expect(eventsSent()).toEqual([
+        SCAN_COMPLETED_EVENT,
+        SCAN_REGRESSED_EVENT,
+      ]);
+    });
+
+    it("sends scan.regressed with billing off, whatever the plan", async () => {
+      installQueryMock({
+        webhooks: [hook],
+        previousFindings: [],
+        plan: "free",
+        settings: [
+          { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+          { key: "BILLING_ENABLED", value: "false" },
+        ],
+      });
+
+      await run();
+
+      expect(eventsSent()).toEqual([
+        SCAN_COMPLETED_EVENT,
+        SCAN_REGRESSED_EVENT,
+      ]);
+    });
   });
 
   it("does not fire when the same critical finding was already in the previous scan", async () => {

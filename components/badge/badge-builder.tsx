@@ -533,7 +533,7 @@ export function BadgeBuilderControls({
               onChange={() => builder.setOption("label", label)}
             >
               {label === "host" ? (
-                <span className="break-all font-mono text-[13px]">
+                <span className="wrap-anywhere font-mono text-[13px]">
                   {badgeLabelText(label, host)}
                 </span>
               ) : (

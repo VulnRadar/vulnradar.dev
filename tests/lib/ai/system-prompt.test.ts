@@ -160,7 +160,7 @@ describe("buildSystemPrompt: the small core", () => {
       "ORIGIN AND OWNERSHIP",
       "WEBHOOKS",
       "Pterodactyl",
-      "Liam Henry",
+      "Zero-Trace",
     ]) {
       expect(withTools, gone).not.toContain(gone);
       expect(without, gone).not.toContain(gone);

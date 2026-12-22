@@ -526,7 +526,7 @@ export function QueueStatusManager() {
                                 className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 text-xs"
                               >
                                 <div className="min-w-0 flex-1">
-                                  {/* break-all: a scanned URL is a single
+                                  {/* wrap-anywhere: a scanned URL is a single
                                       unbroken token with no spaces to wrap
                                       at, and it is exactly the value that
                                       pushes a panel past the viewport on a
@@ -534,7 +534,7 @@ export function QueueStatusManager() {
                                   <Link
                                     href={ROUTES.ADMIN_SCAN(scan.id)}
                                     className={cn(
-                                      "block break-all font-mono text-foreground",
+                                      "block wrap-anywhere font-mono text-foreground",
                                       ROW_LINK,
                                     )}
                                   >
@@ -724,7 +724,7 @@ export function QueueStatusManager() {
                                           than truncates: the tail of a pg or
                                           socket error is usually the part
                                           that identifies it. break-words, not
-                                          break-all, because these are
+                                          wrap-anywhere, because these are
                                           sentences. */}
                                       <p
                                         className={cn(
@@ -748,7 +748,7 @@ export function QueueStatusManager() {
                                             <Link
                                               href={ROUTES.ADMIN_SCAN(scan.id)}
                                               className={cn(
-                                                "block break-all font-mono text-foreground",
+                                                "block wrap-anywhere font-mono text-foreground",
                                                 ROW_LINK,
                                               )}
                                             >

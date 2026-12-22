@@ -11,6 +11,8 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
+import type { CrawlProgress } from "@/lib/scanner/crawl-progress";
+
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: {
@@ -119,6 +121,7 @@ vi.mock("@/lib/scanner/software-inventory", async (importOriginal) => ({
 const { recordSslGrade } = await import("@/lib/scanner/ssl-grade");
 const { executeCrawlScan, crawlSoftDeadlineMs } =
   await import("@/lib/scanner/execute-crawl-scan");
+const { readCrawlProgress } = await import("@/lib/scanner/crawl-progress");
 const { userAgentOf } = await import("./_user-agent-of");
 const { SCANNER_UA } = await import("@/lib/scanner/user-agent");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
@@ -269,7 +272,7 @@ describe("executeCrawlScan", () => {
   it("inherits the tracker row's team_id onto every per-page child row", async () => {
     const defaultImpl = mockQuery.getMockImplementation()!;
     mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
-      if (sql.includes("SELECT team_id FROM scan_history")) {
+      if (sql.includes("SELECT team_id, public_id FROM scan_history")) {
         return { rows: [{ team_id: 8 }], rowCount: 1 };
       }
       return defaultImpl(sql, params);
@@ -288,27 +291,91 @@ describe("executeCrawlScan", () => {
     }
   });
 
-  it("gives every per-page row its own result stats, not just a duration", async () => {
-    // Child rows used to be saved with summary, findings and duration only, so
-    // opening one from History showed "Duration" and "Scanned" and nothing
-    // else: risk score, site grade, confidence and checks-run all render only
-    // when result_meta has them, and it was never written.
+  // A page row held only page checks and said nothing about it, so its grade
+  // was better than the site's and a nameserver finding a single scan of the
+  // same host reports was nowhere to be seen (owner, 2026-12-21).
+  it("puts the host's findings and the grade on the crawl, and marks each page row as page checks only", async () => {
+    const defaultImpl = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("SELECT team_id, public_id FROM scan_history")) {
+        return { rows: [{ team_id: null, public_id: "c".repeat(32) }] };
+      }
+      return defaultImpl(sql, params);
+    });
+    const title = "All Nameservers Concentrated at a Single Provider";
+    mockRunAsyncChecks.mockImplementation(async (...args: unknown[]) => ({
+      findings:
+        args[4] === "host"
+          ? [
+              {
+                id: generateId(
+                  "ns-provider-concentration",
+                  "https://example.com/",
+                ),
+                title,
+                severity: "low",
+                category: "dns",
+                evidence: "ns1.example.net, ns2.example.net",
+              },
+            ]
+          : [],
+      incomplete: [],
+    }));
+
     await executeCrawlScan(baseParams());
+
+    const completed = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("status = 'completed'"),
+    );
+    const written = JSON.stringify(completed![1]);
+    expect(written.split(title)).toHaveLength(2);
+    expect(written).toContain("siteGrade");
 
     const tuples = childInsertTuples();
     expect(tuples.length).toBe(2);
     for (const tuple of tuples) {
+      expect(JSON.stringify(tuple)).not.toContain(title);
       const meta = JSON.parse(tuple[CHILD_RESULT_META] as string);
-      expect(typeof meta.dangerScore).toBe("number");
-      expect(typeof meta.siteGrade).toBe("string");
+      expect(meta.crawlPage).toEqual({ crawlId: "c".repeat(32) });
+      expect(meta).not.toHaveProperty("siteGrade");
+      expect(meta).not.toHaveProperty("dangerScore");
       expect(typeof meta.engineConfidence).toBe("number");
     }
+  });
+
+  it("shows the first finished page while a later one is still being scanned, and nothing once it is over", async () => {
+    let second: CrawlProgress | undefined;
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/about")) {
+        await vi.waitFor(() =>
+          expect(readCrawlProgress("live")?.firstResult).toBeDefined(),
+        );
+        second = structuredClone(readCrawlProgress("live"));
+      }
+      return new Response("<html></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    });
+    await executeCrawlScan(baseParams({ publicId: "live" }));
+
+    expect(second?.pages[1].state).toBe("scanning");
+    expect(second?.pages[0]).toEqual({
+      url: "https://example.com/",
+      state: "done",
+      findingsCount: 0,
+    });
+    expect(second?.firstResult).toMatchObject({
+      url: "https://example.com/",
+      findings: [],
+    });
+    expect(readCrawlProgress("live")).toBeUndefined();
   });
 
   it("writes a null team_id on the child rows of a personal crawl", async () => {
     const defaultImpl = mockQuery.getMockImplementation()!;
     mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
-      if (sql.includes("SELECT team_id FROM scan_history")) {
+      if (sql.includes("SELECT team_id, public_id FROM scan_history")) {
         return { rows: [{ team_id: null }], rowCount: 1 };
       }
       return defaultImpl(sql, params);
@@ -522,6 +589,26 @@ describe("executeCrawlScan", () => {
     expect(failedCall![1][2]).toBe("not_run");
   });
 
+  it("drops a pre-selected same-origin page the access rules refuse, and scans the rest", async () => {
+    mockCheckAccessRules.mockImplementation(async (u: string) => ({
+      allowed: !u.endsWith("/blocked"),
+    }));
+
+    await executeCrawlScan(
+      baseParams({
+        scanId: 13,
+        selectedUrls: ["https://example.com/", "https://example.com/blocked"],
+      }),
+    );
+
+    const tuples = childInsertTuples();
+    expect(tuples).toHaveLength(1);
+    const cells = tuples.flat();
+    expect(cells).toContain("https://example.com/");
+    expect(cells.some((c) => String(c).includes("/blocked"))).toBe(false);
+    expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
+  });
+
   it("caps pre-selected pages to the plan's crawlPageLimit", async () => {
     await executeCrawlScan(baseParams({ scanId: 14, crawlPageLimit: 1 }));
 
@@ -614,8 +701,6 @@ describe("executeCrawlScan: admin check overrides", () => {
       const summary = JSON.parse(tuple[SUMMARY] as string);
       expect(summary.high).toBe(0);
       expect(summary.medium).toBe(1);
-      const meta = JSON.parse(tuple[CHILD_RESULT_META] as string);
-      expect(meta.dangerScore).toBeLessThan(10);
     }
   });
 
@@ -1455,7 +1540,7 @@ describe("executeCrawlScan: the cancel window", () => {
     // The team lookup is the last thing before the page-row INSERT, which is
     // exactly the stretch where a cancel used to go unnoticed.
     mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
-      if (sql.includes("SELECT team_id FROM scan_history")) {
+      if (sql.includes("SELECT team_id, public_id FROM scan_history")) {
         requestCancel(80);
         return { rows: [{ team_id: null }], rowCount: 1 };
       }

@@ -54,7 +54,10 @@ describe("/history?scan=", () => {
 
   it("keeps selectedScanId typed as a validated id", () => {
     const src = code(PAGE);
-    expect(src).toMatch(/useState<ScanId \| null>\(null\)/);
+    // Seeded from the URL, through the same check.
+    expect(src).toMatch(
+      /useState<ScanId \| null>\(\(\) =>\s*parseScanId\(\s*searchParams\?\.get\(\s*"scan"\s*\)\s*\)/,
+    );
     // v4 has one scan id: the page keeps no numeric copy beside it.
     expect(src).not.toMatch(/scanNumericId|data\.id === "number"/);
   });
@@ -76,8 +79,8 @@ describe("/history?scan= loading skeleton", () => {
   it("picks the detail shape with the same check the page uses", () => {
     const src = code("app/history/loading.tsx");
     expect(src).toMatch(
-      /parseScanId\(\s*getQueryParam\(\s*"scan"\s*\)\s*\)\s*!==\s*null/,
+      /parseScanId\(\s*useSearchParams\(\)\?\.get\(\s*"scan"\s*\)\s*\)\s*!==\s*null/,
     );
-    expect(src).not.toMatch(/getQueryParam\(\s*"scan"\s*\)\s*!==\s*null/);
+    expect(src).not.toMatch(/get\(\s*"scan"\s*\)\s*!==\s*null/);
   });
 });

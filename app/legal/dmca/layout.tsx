@@ -5,7 +5,7 @@ import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 
 const TITLE = "DMCA & Copyright Policy";
 const DESCRIPTION =
-  "How to file a copyright infringement notice or a counter-notification, and the designated agent to send it to.";
+  "How to file a copyright infringement notice or a counter-notification, and where to send it.";
 
 export const metadata: Metadata = pageMetadata({
   title: "DMCA & Copyright: How to File a Notice",

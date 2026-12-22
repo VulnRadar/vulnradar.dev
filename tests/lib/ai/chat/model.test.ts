@@ -208,6 +208,12 @@ describe("resolveChatModel: an Anthropic-shaped endpoint", () => {
     ).toEqual({ anthropic: { thinking: { type: "adaptive" } } });
   });
 
+  it("asks a model that always thinks for little of it, and never to stop", () => {
+    expect(
+      resolveChatModel(anthropic({ model: "claude-opus-5-6" })).providerOptions,
+    ).toEqual({ anthropic: { effort: "low" } });
+  });
+
   it("says so out loud to a model that thinks unless told not to", () => {
     expect(
       resolveChatModel(anthropic({ model: "claude-sonnet-5" })).providerOptions,

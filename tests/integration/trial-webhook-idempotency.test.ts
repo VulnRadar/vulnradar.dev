@@ -119,7 +119,7 @@ async function trialingMember() {
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO trial_claims
        (user_id, email_hash, card_fp_hash, plan, billing_interval, state)
-     VALUES ($1, $2, $3, 'pro_supporter', 'month', 'claimed')
+     VALUES ($1, $2, $3, 'pro', 'month', 'claimed')
      RETURNING id`,
     [user.id, hash(), hash()],
   );
@@ -134,7 +134,7 @@ async function trialingMember() {
     trial_end: start + 7 * 86_400,
     metadata: {
       userId: String(user.id),
-      planId: "pro_supporter",
+      planId: "pro",
       trialClaimId: rows[0].id,
     },
     items: {
@@ -241,7 +241,7 @@ describeIntegration("Stripe webhook: the trial ledger", () => {
       const s = t.sub(over);
       return {
         ...s,
-        metadata: { ...(s.metadata as object), planId: "core_supporter" },
+        metadata: { ...(s.metadata as object), planId: "pro" },
         items: {
           data: [
             {
@@ -269,7 +269,7 @@ describeIntegration("Stripe webhook: the trial ledger", () => {
       t.claimId,
     ]);
     expect(rows[0]).toEqual({
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "year",
       state: "trialing",
     });
@@ -293,11 +293,11 @@ describeIntegration("Stripe webhook: the trial ledger", () => {
       [t.claimId],
     );
     const yearly = PRODUCTS.find(
-      (p) => p.planId === "core_supporter" && p.interval === "year",
+      (p) => p.planId === "pro" && p.interval === "year",
     )!;
     const notice = await trialNoticeFor(t.user.id);
-    expect(notice).toMatchObject({ planName: "Core", interval: "year" });
-    expect(notice?.amountCents).toBe(yearly.priceInCents - 250);
+    expect(notice).toMatchObject({ planName: "Pro", interval: "year" });
+    expect(notice?.amountCents).toBe(yearly.priceInCents - 450);
     await clearSettings();
     live.set(t.subId, switched({ status: "active" }));
     await deliver(
@@ -311,7 +311,7 @@ describeIntegration("Stripe webhook: the trial ledger", () => {
         WHERE action = 'billing.trial_converted' AND target_user_id = $1`,
       [t.user.id],
     );
-    expect(audit.rows[0]?.metadata.plan).toBe("core_supporter");
+    expect(audit.rows[0]?.metadata.plan).toBe("pro");
   });
 
   it("cancels once, returns to trialing, and ends once when the trial runs out unpaid", async () => {

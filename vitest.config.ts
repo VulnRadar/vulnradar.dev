@@ -221,6 +221,27 @@ export default defineConfig({
         // entirely), so the glob matched nothing and the four 100%
         // thresholds under it were checked against an empty set. A
         // threshold on a deleted file is a gate that always passes.
+        "lib/config/app-url.ts": {
+          // Decides which origin every page, email and report names.
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
+        "lib/config/operator-env.ts": {
+          // Decides what the browser is told about the operator.
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
+        "lib/config/operator.ts": {
+          // Decides whose name and address the legal pages print.
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
         "lib/config/client-constants.ts": {
           // 78.82 / 95 / 22.72 / 79.01 actual, remeasured after the
           // client/server split moved a large body of client-safe values
@@ -332,6 +353,21 @@ export default defineConfig({
           statements: 95,
           functions: 100,
           branches: 80,
+        },
+        "lib/seo/markdown-twin.ts": {
+          // 100% / 96% / 100% / 100% actual.
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 90,
+        },
+        "lib/shared/load-shared-scan.ts": {
+          // 100% / 94.87% / 100% / 100% actual, from the share route's suite
+          // and the Markdown twin's.
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 90,
         },
         "lib/reports/markdown-report.ts": {
           // 89.28% / 88.52% / 100% / 58.33% actual. The uncovered branches
@@ -651,6 +687,18 @@ export default defineConfig({
           functions: 100,
           branches: 90,
         },
+        "lib/ai/model-catalog.ts": {
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
+        "lib/ai/model-check.ts": {
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 90,
+        },
         "lib/ai/complete.ts": {
           lines: 95,
           statements: 95,
@@ -827,6 +875,18 @@ export default defineConfig({
           statements: 77,
           functions: 67,
           branches: 71,
+        },
+        "lib/scanner/crawl-progress.ts": {
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
+        "app/dashboard/use-bulk-progress.ts": {
+          lines: 90,
+          statements: 90,
+          functions: 90,
+          branches: 75,
         },
         "lib/scanner/scan-jobs.ts": {
           lines: 93,

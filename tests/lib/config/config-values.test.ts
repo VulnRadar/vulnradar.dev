@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { CHANGELOG } from "@/lib/changelog/data";
@@ -26,30 +23,14 @@ describe("CONFIG_SEO_ORG_FOUNDING_YEAR", () => {
 });
 
 describe("CONFIG_SEO_OG_IMAGE_ALT", () => {
-  const svg = readFileSync(
-    join(process.cwd(), "public", "og-image.svg"),
-    "utf8",
-  );
-
   it("is exported as SEO_OG_IMAGE_ALT", () => {
     expect(SEO_OG_IMAGE_ALT).toBe(CONFIG_SEO_OG_IMAGE_ALT);
   });
 
-  it("names the app, the report and its risk score out of 10", () => {
+  it("names the app, the headline and the sample result the card draws", () => {
     expect(CONFIG_SEO_OG_IMAGE_ALT).toContain(CONFIG_APP_NAME);
-    expect(CONFIG_SEO_OG_IMAGE_ALT).toMatch(/scan report/);
+    expect(CONFIG_SEO_OG_IMAGE_ALT).toMatch(/Nothing exploitable found/);
     expect(CONFIG_SEO_OG_IMAGE_ALT).toMatch(/risk score of 2 out of 10/);
-    expect(svg).toMatch(/>2<tspan[^>]*> \/ 10<\/tspan>/);
-  });
-
-  it("names only findings the picture draws as text", () => {
-    const listed = CONFIG_SEO_OG_IMAGE_ALT.split("the top findings ")[1]
-      ?.replace(/\.$/, "")
-      .split(/, | and /);
-    expect(listed?.length).toBeGreaterThan(1);
-    for (const finding of listed ?? []) {
-      expect(svg, finding).toContain(`>${finding}</text>`);
-    }
   });
 
   it("stays under 420 characters with no em dash, en dash or middle dot", () => {

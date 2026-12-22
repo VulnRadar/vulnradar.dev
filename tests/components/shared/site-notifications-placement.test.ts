@@ -23,7 +23,7 @@ const SRC = fs.readFileSync(
 describe("site notification toast placement", () => {
   it("is placed from overlay-offsets, not from literal pixel offsets", () => {
     expect(SRC).toContain('from "@/lib/ui/overlay-offsets"');
-    expect(SRC).toContain("metrics.launcherClearance");
+    expect(SRC).toContain("LAUNCHER_CLEAR_VAR");
     expect(SRC).toContain("LAUNCHER_BOTTOM_VAR");
   });
 
@@ -32,9 +32,8 @@ describe("site notification toast placement", () => {
     // bar, as on public pages) plus the stack gap, and the gap is the shared
     // 12px written as 0.75rem.
     expect(TOAST_GAP).toBe(12);
-    expect(SRC).toContain(
-      "max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+0.75rem+env(safe-area-inset-bottom,0px)+var(--vr-cookie-h,0px))]",
-    );
+    expect(SRC).toContain("LAUNCHER_BOTTOM_PHONE_VAR");
+    expect(SRC).toContain("bottom-(--vr-toast-bottom-phone)");
     expect(TAB_BAR_HEIGHT).toBe(64);
     expect(toastViewportMetrics.launcherClearance).toBeGreaterThanOrEqual(
       CHAT_LAUNCHER.size,

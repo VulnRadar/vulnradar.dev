@@ -69,7 +69,7 @@ describe("landing social prompt", () => {
     // it is roughly 125px tall on a phone. A hardcoded bottom would put this
     // card underneath it.
     expect(COOKIE_NOTICE).toContain("--vr-cookie-h");
-    expect(COMPONENT).toContain("var(--vr-cookie-h");
+    expect(COMPONENT).toContain("var(--vr-cookie-right-h");
     // And loses to it on paint order if they ever do overlap.
     expect(COOKIE_NOTICE).toMatch(/z-60/);
     expect(COMPONENT).toMatch(/z-40/);

@@ -141,7 +141,10 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
     // checkDemoTargetScanLimit). The per-IP limit above bounds one visitor;
     // this bounds what visitors together can aim at one domain, which the
     // per-IP key cannot see.
-    const targetLimit = await checkDemoTargetScanLimit(urlObj.href);
+    const targetLimit = await checkDemoTargetScanLimit(
+      urlObj.href,
+      rateLimitIpKey(ip),
+    );
     if (!targetLimit.allowed) {
       return burstLimitedResponse(
         targetLimit,

@@ -1,30 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { PRODUCTS } from "@/lib/billing/catalog";
+import { parseBody } from "@/lib/api/api-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { requireAdmin } from "@/lib/auth/authorization";
+import { refuseWithoutStaffStepUp } from "@/lib/auth/staff-step-up";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 
 /**
- * GET /api/v3/stripe/setup-products
+ * POST /api/internal/stripe/setup-products
  *
- * Automatically creates all subscription products and prices in Stripe.
- * Run this once to set up your Stripe catalog.
- *
- * This endpoint:
- * 1. Creates products if they don't exist
- * 2. Creates prices for each product
- * 3. Returns the created product/price IDs
+ * Creates every subscription product and price in Stripe, reusing the ones
+ * that already exist, and returns their IDs. A POST, not a GET, so the
+ * middleware's Origin check applies: as a GET a link on any site could make a
+ * signed-in admin's browser write to the live Stripe catalog.
  */
-export async function GET() {
-  // Setup endpoints must be admin-only: they write to the live Stripe
-  // catalog. This used to be a hand-rolled `session.role !== "admin"`, which
-  // had two holes. It skipped requireAdmin's ENFORCE_STAFF_2FA check, so an
-  // admin without 2FA who is refused everywhere else in the admin surface
-  // could still create live Stripe products and prices here; and an exact
-  // string comparison excludes super_admin, which every other admin route
-  // accepts through the role hierarchy.
+export async function POST(request: NextRequest) {
+  // requireAdmin, not a hand-rolled `session.role !== "admin"`: that skipped
+  // ENFORCE_STAFF_2FA and excluded super_admin.
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -32,6 +26,17 @@ export async function GET() {
       { status: 403 },
     );
   }
+
+  const parsed = await parseBody<Record<string, unknown>>(request);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+  const refused = await refuseWithoutStaffStepUp(
+    admin.userId,
+    parsed.data,
+    "Stripe product setup",
+  );
+  if (refused) return refused;
 
   const billingEnabled = await getSetting("BILLING_ENABLED");
   if (!billingEnabled) {

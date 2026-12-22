@@ -14,7 +14,6 @@ import {
   modalMotion,
   modalPanel,
   modalPhoneSheet,
-  modalPhoneSheetHandle,
   modalPositioner,
   modalScrim,
   modalSize,
@@ -27,6 +26,7 @@ import {
   DialogFocusOrigin,
   useDialogFocusRestore,
 } from "@/components/ui/dialog-focus";
+import { GrabHandle } from "@/components/ui/grab-handle";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -97,6 +97,7 @@ const DialogContent = React.forwardRef<
     // here open from state. See components/ui/dialog-focus.ts.
     const focus = useDialogFocusRestore(onCloseAutoFocus);
     const t = useTranslations("common");
+    const closeRef = React.useRef<HTMLButtonElement>(null);
     return (
       <DialogPortal>
         <DialogFocusOrigin originRef={focus.originRef} />
@@ -140,12 +141,15 @@ const DialogContent = React.forwardRef<
             {...props}
           >
             {phoneSheet && (
-              <div aria-hidden className={modalPhoneSheetHandle} />
+              <GrabHandle
+                onClose={() => closeRef.current?.click()}
+                className="pointer-coarse:hidden max-sm:pointer-coarse:block"
+              />
             )}
             <DialogTierContext.Provider value={variant}>
               {children}
             </DialogTierContext.Provider>
-            <DialogPrimitive.Close className={modalCloseChip}>
+            <DialogPrimitive.Close ref={closeRef} className={modalCloseChip}>
               <X className="h-4 w-4" />
               <span className="sr-only">{t("close")}</span>
             </DialogPrimitive.Close>

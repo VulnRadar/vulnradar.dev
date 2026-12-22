@@ -5,16 +5,14 @@
   "goToScanner": "Aller au scanner",
   "createAccount": "Créer un compte",
   "offPricedTitle": "Comment {app} est facturé",
-  "offPricedBody": "À titre indicatif, le service hébergé {app} est facturé au volume d'analyses et non par cible. Le prix de l'évaluation de vulnérabilités reste simple : une offre gratuite, puis des forfaits payants qui achètent {buys}. Le même moteur de détection tourne sur tous les forfaits.",
-  "buysCapacity": "plus d'analyses par jour, plus d'analyses simultanées et des limites d'API et d'équipe plus élevées",
-  "buysCapacityHistory": "plus d'analyses par jour et un historique d'analyses plus long",
+  "offPricedBody": "À titre indicatif, le service hébergé {app} est facturé selon le nombre de sites qu'il surveille et leur fréquence, et non à l'analyse. Le prix de l'évaluation de vulnérabilités reste simple : une offre gratuite, puis des forfaits payants qui achètent {buys}. Le même moteur de détection tourne sur tous les forfaits.",
+  "buysCapacity": "plus de sites surveillés, vérifiés plus souvent, et des limites d'API et d'équipe plus élevées",
+  "buysCapacityHistory": "plus de sites surveillés, vérifiés plus souvent, des alertes dans votre messagerie d'équipe et un historique d'analyses plus long",
   "perMonth": "{price}/mois",
   "unitMonth": "/mois",
   "unitYear": "/an",
   "free": "Gratuit",
-  "offPlanLine": "{price}, {scans}",
-  "scansPerDayUnit": "{count, plural, one {# analyse/jour} other {# analyses/jour}}",
-  "scansPerDayUnlimited": "analyses illimitées par jour",
+  "offPlanLine": "{price}, {sites}",
   "offFaqTitle": "Questions sur les tarifs",
   "offFaq": {
     "free": {
@@ -23,7 +21,7 @@
     },
     "cost": {
       "q": "Combien coûte l'évaluation de vulnérabilités hébergée de {app} ?",
-      "a": "Le service hébergé est facturé au volume d'analyses, pas par cible : une offre gratuite, puis des offres payantes qui n'achètent que {buys}. Le moteur de détection est identique sur toutes les offres."
+      "a": "Le service hébergé est facturé au nombre de sites surveillés, pas à l'analyse ni par cible : une offre gratuite, puis des offres payantes qui n'achètent que {buys}. Le moteur de détection est identique sur toutes les offres."
     },
     "more": {
       "q": "Les forfaits payants détectent-ils plus de vulnérabilités ?",
@@ -31,26 +29,21 @@
     }
   },
   "positioning": {
-    "free": "Assez pour surveiller tout ce que vous publiez.",
-    "core_supporter": "Pour plusieurs sites. C'est aussi ce qui paie l'hébergement.",
-    "pro_supporter": "Assez pour bloquer un pipeline, avec une équipe qui lit les résultats.",
-    "elite_supporter": "Pour une agence, ou pour le portefeuille que personne n'a recompté récemment."
+    "free": "Toutes les vérifications, et assez de surveillance pour garder un œil sur ce que vous publiez.",
+    "pro": "Pour les sites qui comptent : vérifiés selon un calendrier, avec des alertes dans Slack, Discord ou Teams.",
+    "team": "Pour une équipe qui partage les mêmes sites, avec des rôles.",
+    "business": "Pour une agence, ou le portefeuille que personne n'a compté récemment : le plus de sites, vérifiés le plus souvent."
   },
   "universalEngine": "Tous les forfaits utilisent le même moteur : les {checks} vérifications, toutes les catégories, les mêmes niveaux de gravité et les mêmes identifiants de résultat.",
-  "universalFeatures": "Le chat IA et les résumés d'analyse par IA, l'API REST et les jetons bearer, l'export PDF, JSON, SARIF et Markdown, la comparaison de deux exécutions d'une URL et les domaines vérifiés illimités sont aussi dans l'offre gratuite.",
+  "universalFeatures": "Le chat IA et les résumés d'analyse par IA, l'API REST et les jetons bearer, l'export PDF, JSON, SARIF, CSV, Markdown et avec correspondance de conformité, les liens de partage qui expirent quand vous le décidez, la comparaison de deux exécutions d'une URL, la CLI, la GitHub Action, un badge de base et les alertes par e-mail sont aussi dans l'offre gratuite, et vous pouvez supprimer vos propres données sur n'importe quel forfait.",
   "universalHistory": "L'historique des analyses est conservé indéfiniment sur les quatre forfaits, et le tout est auto-hébergeable sous GPL-3.0 sans aucune limite de forfait.",
   "universalSelfHost": "Le tout est auto-hébergeable sous GPL-3.0 sans aucune limite de forfait.",
-  "universalClose": "Payer augmente les quotas, cela ne débloque pas de résultats.",
-  "specScans": "Analyses par jour",
-  "specRunning": "Simultanées",
-  "specApi": "Requêtes API par jour",
-  "specTeam": "Membres de l'équipe",
-  "specBadge": "Badge de profil",
+  "universalClose": "Payer relève les limites et ajoute des alertes et des fonctions d'équipe, cela ne débloque pas de résultats.",
   "unlimited": "Illimité",
   "none": "Aucun",
   "plansHeading": "Forfaits",
   "planShown": "Forfait affiché",
-  "mostPicked": "Le plus choisi",
+  "recommended": "Recommandé",
   "freeForever": "Gratuit pour toujours",
   "billedAnnually": "{price}/mois facturé annuellement",
   "currentPlan": "Forfait actuel",
@@ -65,11 +58,12 @@
   "everyPlanTitle": "Sur tous les forfaits, gratuit compris",
   "usdNote": "Les prix sont en USD. Résiliez quand vous voulez : l'accès court jusqu'à la fin de la période déjà payée.",
   "lineByLineLink": "Chaque limite, ligne par ligne",
-  "heroTitle": "Gratuit jusqu'à ce que l'offre gratuite soit épuisée.",
-  "heroBody": "Tous les forfaits utilisent le même moteur de détection avec les mêmes vérifications. Ne payez que si vous voulez {buys}. Rien n'est gardé derrière un palier.",
+  "heroTitle": "Chaque vérification est gratuite. Vous payez pour surveiller davantage.",
+  "heroBody": "Tous les forfaits utilisent le même moteur de détection avec les mêmes vérifications. Ne payez que si vous voulez {buys}. Aucune vérification n'est gardée derrière un palier.",
   "billingPeriod": "Période de facturation",
   "monthly": "Mensuel",
   "yearly": "Annuel",
+  "twoMonthsFree": "2 mois offerts",
   "lineByLine": "Ligne par ligne",
   "aboutLimits": "À propos de ces limites",
   "limitsHint": "Ce sont les limites appliquées par ce déploiement, lues dans les mêmes réglages que ceux vérifiés par l'API. Votre page de facturation fait toujours foi pour ce que reçoit votre compte.",
@@ -81,9 +75,9 @@
   "notIncluded": "Non inclus",
   "cellIncluded": "{label} : inclus",
   "cellNotIncluded": "{label} : non inclus",
-  "aiWindow": "{count, number} / {hours} h",
-  "freeReview": "1 revue gratuite / {hours} h",
-  "days": "{count, plural, one {# jour} other {# jours}}",
+  "aiVerifyWindow": "Environ {count, plural, one {# vérification} other {# vérifications}} / {hours} h",
+  "aiReviewWindow": "Environ {count, plural, one {# revue} other {# revues}} / {hours} h",
+  "freeReview": "1 revue / {hours} h",
   "secScanning": "Analyse",
   "secAi": "IA",
   "secBrowser": "Navigateur en direct",
@@ -93,7 +87,6 @@
   "rowRunning": "Analyses simultanées",
   "rowBulk": "URL par requête groupée",
   "rowCrawl": "Pages par exploration",
-  "rowScheduled": "Analyses planifiées",
   "rowHistory": "Historique d'analyses conservé",
   "rowAiVerify": "Vérification des résultats par IA",
   "rowGithubReview": "Revue de code GitHub par IA",
@@ -103,7 +96,7 @@
   "rowApiKeys": "Clés API",
   "rowWebhooks": "Points de terminaison webhook",
   "rowTeams": "Équipes que vous pouvez créer",
-  "rowTeamMembers": "Membres par équipe",
+  "rowTeamMembers": "Personnes par équipe que vous possédez",
   "faqTitle": "Avant de saisir une carte",
   "faqCount": "Il y en a {count}. Touchez-en une pour l'ouvrir.",
   "faq": {
@@ -113,17 +106,17 @@
     },
     "trial": {
       "q": "Y a-t-il un essai pour les forfaits payants ?",
-      "a": "Non, car l'offre gratuite est l'essai. {scans} analyses par jour avec un historique illimité, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite.",
-      "aDays": "Non, car l'offre gratuite est l'essai. {scans} analyses par jour avec {days} jours d'historique, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite.",
-      "aOn": "Oui : un essai gratuit de {trialDays} jours sur chaque forfait payant, un par personne. Une carte est nécessaire pour le démarrer, et rien n'est débité si vous résiliez avant la fin. L'offre gratuite reste gratuite, avec {scans} analyses par jour et sans carte."
+      "a": "Non. Les forfaits payants n'ont pas encore d'essai. L'offre gratuite comprend toutes les vérifications, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous voulez surveiller plus de sites.",
+      "aDays": "Non. Les forfaits payants n'ont pas encore d'essai. L'offre gratuite comprend toutes les vérifications, une surveillance hebdomadaire et {retention} d'historique d'analyses, sans carte, aussi longtemps que vous voulez. Passez à un forfait quand vous atteignez la limite.",
+      "aOn": "Oui : un essai gratuit de {trialDays} jours sur chaque forfait payant, un par personne. Une carte est nécessaire pour le démarrer, et rien n'est débité si vous résiliez avant la fin. L'offre gratuite reste gratuite, avec toutes les vérifications et sans carte."
     },
     "switching": {
       "q": "Que se passe-t-il si je change de forfait en cours de mois ?",
-      "a": "Le changement s'applique immédiatement et Stripe calcule la différence au prorata. Passer à un forfait supérieur relève votre limite quotidienne tout de suite, pas au prochain renouvellement."
+      "a": "Le changement s'applique immédiatement et Stripe calcule la différence au prorata. Passer à un forfait supérieur relève vos limites tout de suite, pas au prochain renouvellement."
     },
     "detectMore": {
       "q": "Les forfaits payants détectent-ils plus que le gratuit ?",
-      "a": "Non. Le moteur de détection est identique sur tous les forfaits, jusqu'aux identifiants de vérification. Payer relève les quotas quotidiens d'analyses, cela ne débloque pas de résultats."
+      "a": "Non. Le moteur de détection est identique sur tous les forfaits, jusqu'aux identifiants de vérification. Payer relève les limites et ajoute des alertes et des fonctions d'équipe, cela ne débloque pas de résultats."
     },
     "concurrency": {
       "q": "Pourquoi y a-t-il une limite d'analyses simultanées ?",
@@ -135,7 +128,7 @@
     },
     "refunds": {
       "q": "Faites-vous des remboursements ?",
-      "a": "Tous les achats sont définitifs. L'offre gratuite existe pour que vous puissiez voir si l'outil vous convient avant tout paiement."
+      "a": "Oui. Le premier achat d'un forfait payant est remboursé intégralement pendant 14 jours, sans condition. Les renouvellements ne sont pas remboursables, mais vous pouvez résilier à tout moment et garder l'accès jusqu'à la fin de la période. Les packs de crédits inutilisés sont remboursables dans les mêmes 14 jours ; les crédits utilisés ne le sont pas."
     },
     "payment": {
       "q": "Quels moyens de paiement sont acceptés ?",
@@ -144,20 +137,50 @@
     "downgrade": {
       "q": "Que devient mon historique d'analyses si je rétrograde ?",
       "a": "Rien. Tous les forfaits conservent l'historique des analyses indéfiniment par défaut ; rétrograder ne le réduit pas.",
-      "aDays": "Les analyses hors de votre nouvelle fenêtre de conservation ne sont plus listées. Sur l'offre gratuite, cela concerne tout ce qui a plus de {days} jours."
+      "aDays": "Les analyses plus anciennes que la fenêtre d'historique de votre nouveau forfait ne sont plus listées, puis sont supprimées : exportez d'abord ce que vous voulez garder, depuis Profil > Données. Sur l'offre gratuite, cela concerne tout ce qui a plus de {retention}."
     },
     "selfHost": {
       "q": "Puis-je plutôt l'auto-héberger ?",
       "a": "Oui. C'est du GPL-3.0, le moteur de détection est dans le même dépôt, et une instance auto-hébergée n'a aucune limite de forfait."
+    },
+    "monitored": {
+      "q": "Qu'est-ce qu'un site surveillé ?",
+      "a": "Une URL que vous mettez sur un calendrier, pour qu'elle soit analysée de nouveau toute seule et que vous soyez prévenu quand quelque chose change. Les forfaits diffèrent par le nombre de sites et la fréquence de chacun. Les analyses lancées à la main ne sont pas des sites surveillés : elles comptent seulement dans vos analyses par jour."
     }
   },
   "ctaTitle": "Collez une URL. Recevez un rapport. Décidez plus tard.",
-  "ctaBody": "{free} analyses par jour avec l'offre gratuite, sans carte, sans agent à installer.",
-  "ctaBodyPaid": "{free} analyses par jour avec l'offre gratuite, sans carte, sans agent à installer. {plan} commence à {price} par mois quand il vous en faut plus.",
+  "ctaBody": "Toutes les vérifications avec l'offre gratuite, sans carte, sans agent à installer.",
+  "ctaBodyPaid": "Toutes les vérifications avec l'offre gratuite, sans carte, sans agent à installer. {plan} commence à {price} par mois quand il faut surveiller plus de sites.",
   "ctaStart": "Commencer à analyser gratuitement",
   "ctaDocs": "Lire la documentation",
   "loading": "Chargement des tarifs",
   "referralLine": "Parrainez quelqu'un : cette personne obtient {percent} % de réduction sur le premier mois, vous gagnez un crédit.",
   "startTrial": "Démarrer l’essai de {days} jours",
-  "trialLine": "Essai gratuit de {days} jours, carte requise. Résiliez à tout moment avant la fin et vous n’êtes pas débité"
+  "trialLine": "Essai gratuit de {days} jours, carte requise. Résiliez à tout moment avant la fin et vous n’êtes pas débité",
+  "fairUseNote": "Le plafond de l'API est une limite d'usage raisonnable, revue d'après l'usage réel.",
+  "refundPolicyLink": "Politique de remboursement",
+  "monitoredSitesUnit": "{count, plural, one {# site surveillé} other {# sites surveillés}}",
+  "specSites": "Sites surveillés",
+  "specHistory": "Historique d'analyses",
+  "specBrowser": "Minutes de navigateur en direct par mois",
+  "specWebhooks": "Webhooks",
+  "specTeams": "Équipes",
+  "teamsJoinOnly": "Rejoindre seulement",
+  "teamsValue": "{teams}, jusqu'à {seats} personnes chacune",
+  "monitoredValue": "{count}, {cadence}",
+  "cadenceWeekly": "chaque semaine",
+  "cadenceDaily": "chaque jour",
+  "cadenceHourly": "chaque heure",
+  "cadenceEvery": "toutes les {hours} heures",
+  "historyMonths": "{count, plural, one {# mois} other {# mois}}",
+  "historyYears": "{count, plural, one {# an} other {# ans}}",
+  "changesNote": "Les comptes existants gardent tout ce qu'ils ont aujourd'hui jusqu'au {date}, date d'entrée en vigueur des changements de forfaits. Avant cela, vous recevez un avis dans l'application et la possibilité d'exporter votre historique d'analyses.",
+  "secMonitoring": "Surveillance",
+  "secAlerts": "Alertes et partage",
+  "rowMonitored": "Sites surveillés (analyses planifiées)",
+  "rowDomains": "Domaines vérifiés",
+  "rowChatAlerts": "Alertes Slack, Discord et Microsoft Teams",
+  "rowRegressionAlerts": "Événement webhook quand une analyse revient en moins bon état",
+  "rowBadgeBuilder": "Générateur de badge personnalisé",
+  "rowGithubIssues": "Ouvrir des tickets GitHub depuis les résultats"
 }

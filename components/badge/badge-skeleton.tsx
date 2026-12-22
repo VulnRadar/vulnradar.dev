@@ -1,4 +1,8 @@
+"use client";
+
 import { useTranslations } from "next-intl";
+import { InfoHint } from "@/components/shared/info-hint";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import {
   SkeletonBlock,
@@ -41,8 +45,16 @@ export function BadgeDataSkeleton() {
             <SkeletonBlock width={110} height={24} />
             <SkeletonBlock width={56} height={16} />
           </div>
-          <div className="border-b border-border px-4 py-3">
-            <SkeletonBlock className="h-10 w-full rounded-md" />
+          {/* The search box needs no data, so it is the real one, off. */}
+          <div inert className="border-b border-border px-4 py-3">
+            <ListSearchInput
+              value=""
+              onChange={() => {}}
+              placeholder={t("searchPlaceholder")}
+              label={t("searchLabel")}
+              className="flex-none"
+              disabled
+            />
           </div>
           <div className="divide-y divide-border/50">
             {Array.from({ length: ROW_COUNT }).map((_, i) => (
@@ -65,15 +77,20 @@ export function BadgeDataSkeleton() {
 /** The same region inside the app chrome, for app/badge/loading.tsx, which
  *  runs before BadgePage exists and so has no header of its own to keep. */
 export function BadgeSkeleton() {
+  const t = useTranslations("badge");
   return (
     <AppPageShell padding="py-8 sm:py-10">
-      <div className="mb-6 max-w-2xl">
-        <SkeletonBlock className="h-7 w-24 sm:h-8" />
-        <div className="mt-2 space-y-2.5">
-          <SkeletonBlock className="h-4 w-full" />
-          <SkeletonBlock className="h-4 w-3/4" />
+      <header className="mb-6 max-w-2xl">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+            {t("heading")}
+          </h1>
+          <InfoHint label={t("aboutUpdates")}>{t("aboutUpdatesBody")}</InfoHint>
         </div>
-      </div>
+        <p className="text-muted-foreground mt-2 leading-relaxed">
+          {t("intro")}
+        </p>
+      </header>
       <BadgeDataSkeleton />
     </AppPageShell>
   );

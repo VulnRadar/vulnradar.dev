@@ -44,6 +44,8 @@ function TermsDialogUnavailable() {
     </div>
   );
 }
+import { TermsRevisionNotice } from "@/components/auth/terms-revision-notice";
+import { needsTermsReaccept } from "@/lib/auth/terms-revision";
 
 // Paths the terms modal must never cover. Beyond the auth entry points, these
 // are the flows a signed-in account with pending or needs_reaccept status still
@@ -89,8 +91,9 @@ export function TosGate({ children }: { children: React.ReactNode }) {
       // (returned by /api/v3/auth/me) rather than a build-time constant, so
       // an admin's edit to the terms date is picked up on the next check,
       // no rebuild required.
-      if (!me.termsUpdatedAt) return "accepted";
-      return new Date(me.tosAcceptedAt) < new Date(me.termsUpdatedAt)
+      // TERMS_REVISED_AT is deliberately not part of this: it only drives
+      // the dismissible notice below.
+      return needsTermsReaccept(me.tosAcceptedAt, me.termsUpdatedAt)
         ? "needs_reaccept"
         : "accepted";
     })();
@@ -104,7 +107,10 @@ export function TosGate({ children }: { children: React.ReactNode }) {
             without it the page looks ready but eats all input until the check
             resolves (and forever if it hangs). The real ToS gate is the modal
             below once the status is known. */}
-        <div className="pointer-events-none fixed inset-0 z-50" aria-hidden />
+        <div
+          className="vr-terms-checking pointer-events-none fixed inset-0 z-50"
+          aria-hidden
+        />
       </>
     );
   }
@@ -131,5 +137,12 @@ export function TosGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {/* Only once the terms are accepted, so it never sits beside the modal,
+          and not right after accepting there, which already covered it. */}
+      {status === "accepted" && !acceptedNow && <TermsRevisionNotice />}
+    </>
+  );
 }

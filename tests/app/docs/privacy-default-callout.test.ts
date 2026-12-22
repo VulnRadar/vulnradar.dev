@@ -40,13 +40,12 @@ describe("the public-by-default callout", () => {
     const privacyTab = englishSource(
       readFileSync("components/profile/tabs/profile-privacy-tab.tsx", "utf8"),
     ).replace(/\s+/g, " ");
-    for (const name of [
-      "Scans are public by default",
-      "List new shares in the Public Scans directory",
-    ]) {
-      expect(privacyTab).toContain(name);
-      expect(callout).toContain(name.split(" ").slice(0, 3).join(" "));
-    }
+    const name = "Scans are public by default";
+    expect(privacyTab).toContain(name);
+    expect(callout).toContain(name);
+    // The account-level share listing default was removed in 4.0.0.
+    expect(callout).not.toContain("List new shares");
+    expect(privacyTab).not.toContain("List new shares");
   });
 
   it("names the per-scan control the form really has", () => {

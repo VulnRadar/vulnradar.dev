@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "No se pudieron validar los datos de tu tarjeta. Revisa el número, la fecha de caducidad y el CVC, y vuelve a enviar. No se ha cobrado nada.",
     "stripeSilent": "Stripe no pudo procesar el pago y no dijo por qué. No se ha cobrado nada. Vuelve a enviar o usa otra tarjeta.",
-    "startFailed": "No pudimos iniciar el pago. No se ha cobrado nada. Inténtalo de nuevo en un momento."
+    "startFailed": "No pudimos iniciar el pago. No se ha cobrado nada. Inténtalo de nuevo en un momento.",
+    "addressIncomplete": "Tu dirección de facturación está incompleta. Completa los campos marcados y vuelve a enviar. No se ha cobrado nada."
   },
   "skeleton": {
     "checkout": "Cargando el pago",
@@ -113,18 +114,17 @@
   "checkout": {
     "nothingToPay": "No hay nada que pagar",
     "billingOff": "La facturación está desactivada en esta instalación de {app}, así que todas las cuentas ya tienen acceso completo.",
-    "staffFloor": "Las cuentas del equipo ya tienen acceso a {pro}, así que no hace falta suscribirse a un plan inferior. Si lo quieres, aún puedes mejorar a {elite} desde la página de precios.",
+    "staffFloor": "Las cuentas del equipo ya tienen acceso a {pro}, así que no hace falta suscribirse a un plan inferior. Si lo quieres, aún puedes mejorar a {team} desde la página de precios.",
     "unknownTitle": "Ese plan no existe",
     "unknownBody": "El enlace que has seguido no coincide con ningún plan actual. No se ha cobrado nada.",
     "headingYearly": "Cambiar a facturación anual",
     "headingNew": "Empieza tu suscripción",
-    "lead": "{product} permite {count, plural, one {# escaneo} other {# escaneos}} al día, desde el momento en que se confirma el pago.",
-    "scansPerDay": "{count, plural, one {# escaneo/día} other {# escaneos/día}}",
+    "lead": "{product} empieza en el momento en que se completa el pago.",
     "yearlySubscription": "Suscripción anual",
     "monthlySubscription": "Suscripción mensual",
     "perYear": "{price}/año",
     "perMonth": "{price}/mes",
-    "discount": "Descuento anual ({percent})",
+    "discount": "Facturación anual: 2 meses gratis",
     "discountIncluded": "Incluido",
     "referralDiscount": "Descuento por recomendación, solo en este primer pago",
     "referralDiscountAmount": "-{price}",
@@ -186,5 +186,12 @@
     },
     "intervalMonthly": "mensual",
     "intervalYearly": "anual"
+  },
+  "planChange": {
+    "title": "Los nuevos planes se aplican desde el {date}",
+    "bodyYears": "Desde el {date}, tu plan conserva {count, plural, one {# año} other {# años}} de historial de escaneos y los escaneos más antiguos se eliminan. Hasta entonces no cambia nada y no se elimina nada. Descarga antes una copia de tus datos si quieres conservarlos todos.",
+    "bodyMonths": "Desde el {date}, tu plan conserva {count, plural, one {# mes} other {# meses}} de historial de escaneos y los escaneos más antiguos se eliminan. Hasta entonces no cambia nada y no se elimina nada. Descarga antes una copia de tus datos si quieres conservarlos todos.",
+    "export": "Exportar mis datos",
+    "plans": "Ver los planes"
   }
 }

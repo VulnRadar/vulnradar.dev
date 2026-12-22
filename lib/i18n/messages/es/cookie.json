@@ -1,7 +1,7 @@
 {
   "label": "Aviso de cookies",
-  "body": "Solo usamos cookies esenciales para mantener tu sesión y el funcionamiento de la aplicación, sin publicidad ni seguimiento de terceros. Consulta nuestra <link>Política de privacidad</link>.",
-  "bodyShort": "Solo cookies esenciales, sin publicidad ni seguimiento. <link>Política de privacidad</link>.",
-  "gotIt": "Entendido",
-  "dismiss": "Cerrar el aviso de cookies"
+  "title": "Sin cookies de publicidad ni de seguimiento",
+  "body": "Las cookies mantienen tu sesión iniciada y recuerdan tus preferencias. La <link>Política de privacidad</link> las enumera todas.",
+  "privacy": "Política de privacidad",
+  "gotIt": "Entendido"
 }

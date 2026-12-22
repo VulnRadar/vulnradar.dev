@@ -1,8 +1,13 @@
 import Link from "next/link";
 
+import {
+  BreadcrumbStructuredData,
+  TechArticleStructuredData,
+} from "@/components/seo/structured-data";
 import { APP_NAME } from "@/lib/config/constants";
 import { apiPath } from "@/lib/api/api-path";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
+import { NOT_TESTED } from "@/lib/seo/not-tested";
 import { MAX_SPEC_TARGETS } from "@/lib/scanner/spec-import";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import { CONFIG_BULK_SCAN_TIMEOUT_SECONDS } from "@/lib/config/config-values";
@@ -44,6 +49,18 @@ const SCAN_MODES = [
 export default function ScanningDocsPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
+      <BreadcrumbStructuredData
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Docs", path: "/docs" },
+          { name: "Scanning a Site", path: "/docs/scanning" },
+        ]}
+      />
+      <TechArticleStructuredData
+        title="Scanning a Site"
+        description="Quick, Deep and Bulk scans, what each result panel shows and where its data comes from, scanning behind a login, and importing targets from an API spec."
+        path="/docs/scanning"
+      />
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -102,6 +119,14 @@ export default function ScanningDocsPage() {
           </Link>{" "}
           is what happens next.
         </p>
+        <p>
+          DNS, TLS, email and reputation belong to a host, not to a page, so a
+          Deep scan checks them once. Those findings and the site grade are on
+          the crawl&apos;s own result, which merges what every page turned up.
+          The pages are in your history too, each marked as page checks only and
+          without a grade. While the crawl runs, the first page to finish shows
+          its findings and the other pages show where they stand.
+        </p>
       </DocsSection>
 
       <DocsSection id="bulk" title="Bulk scanning">
@@ -110,8 +135,10 @@ export default function ScanningDocsPage() {
           many URLs, once. On the Bulk tab, paste a list with one full URL per
           line, or <InlineCode>POST {apiPath("/scan/bulk")}</InlineCode> with an
           array. Either way you get a scan id per URL back immediately and the
-          batch drains in the background, so you can close the tab and read the
-          results from your history later.
+          batch drains in the background. The Bulk tab lists every URL as
+          waiting, being scanned or done, and each result opens as soon as it is
+          ready. You can also close the tab and read the results from your
+          history later.
         </p>
 
         <DocsSubSection id="bulk-size" title="How many URLs">
@@ -149,8 +176,8 @@ export default function ScanningDocsPage() {
               URLs run{" "}
               <strong className="text-foreground">one at a time</strong>,
               deliberately: a batch of 100 must not become 100 simultaneous
-              scans. Each one runs the same engine and the same watchdog as a
-              single scan, and lands in your history the same way.
+              scans. Each one runs the same checks and the same watchdog as a
+              single scan of that URL, and lands in your history the same way.
             </li>
             <li>
               The whole batch has its own time budget,{" "}
@@ -201,13 +228,18 @@ export default function ScanningDocsPage() {
             needs a{" "}
             <Link href="/docs/sharing#domain-owner-controls" className={LINK}>
               verified domain
+            </Link>{" "}
+            and the server to serve your{" "}
+            <Link href="/docs/sharing#server-token" className={LINK}>
+              token file
             </Link>
             .
           </li>
           <li>
             <strong className="text-foreground">Scan common ports</strong>{" "}
             sweeps {COMMON_PORT_COUNT} well-known ports. It also needs a
-            verified domain, and only runs on Quick and Deep.
+            verified domain and the server&apos;s token file, and only runs on
+            Quick and Deep.
           </li>
           <li>
             <strong className="text-foreground">Capture page screenshot</strong>{" "}
@@ -314,7 +346,7 @@ export default function ScanningDocsPage() {
           <InlineCode>isPublic: true</InlineCode>.
         </p>
         <DocsTable
-          caption="The three ways to sign in and whether each needs a verified domain"
+          caption="The three ways to sign in and what each needs"
           columns={[
             { key: "method", header: "Method" },
             { key: "what", header: "What you give it", className: "w-full" },
@@ -323,8 +355,8 @@ export default function ScanningDocsPage() {
           data={[
             {
               method: "Form login",
-              what: "A username and password, which the scanner submits to the target's own login page.",
-              verified: "Required",
+              what: "A username and password, which the scanner submits to the target's own login page. The page has to come from the server that serves your token file, at the address that served it.",
+              verified: "Required, plus the token file",
             },
             {
               method: "Header / token",
@@ -338,6 +370,14 @@ export default function ScanningDocsPage() {
             },
           ]}
         />
+        <p>
+          A form login sends your password to whatever server the name points
+          at, so owning the DNS is not enough: the server serves your{" "}
+          <Link href="/docs/sharing#server-token" className={LINK}>
+            token file
+          </Link>
+          , and the login goes to the address that served it.
+        </p>
         <p>
           A signed-in Quick scan does not take a screenshot or sweep ports,
           because the authenticated scan path has neither.
@@ -409,6 +449,13 @@ export default function ScanningDocsPage() {
           directly is always scanned, robots.txt or not: the rule shapes what
           the crawler wanders into, not what you deliberately point it at.
         </p>
+        <p>
+          To refuse requests outright instead, see{" "}
+          <Link href="/docs/scanning/blocking" className={LINK}>
+            Blocking {APP_NAME}
+          </Link>
+          : the exact User-Agent, firewall rules and the hosted block.
+        </p>
       </DocsSection>
 
       <DocsSection
@@ -452,12 +499,18 @@ export default function ScanningDocsPage() {
             <li>
               Active probes are the exception to read-only: they send canary
               payloads at a form or an endpoint. They are off unless you turn
-              them on, and they need a verified domain.
+              them on, and they need a verified domain and the server&apos;s
+              token file.
             </li>
             <li>
               A User-Agent proves nothing, because anyone can send one. The
               hosted service does not publish its scan addresses, so there is no
-              allowlist to build; filter your logs on the token instead.
+              allowlist to build; filter your logs on the token instead, or use
+              the rules on{" "}
+              <Link href="/docs/scanning/blocking" className={LINK}>
+                Blocking {APP_NAME}
+              </Link>
+              .
             </li>
           </ul>
         </DocsSubSection>
@@ -528,6 +581,35 @@ export default function ScanningDocsPage() {
             .
           </p>
         </DocsSubSection>
+      </DocsSection>
+
+      <DocsSection id="not-tested" title={`What ${APP_NAME} does not test`}>
+        <p>
+          A scan is a fast first pass, not a penetration test. It reads what the
+          target serves and, when you switch the active probes on, sends a small
+          set of canary requests. Everything below is outside that, so cover it
+          another way.
+        </p>
+        <ul>
+          {NOT_TESTED.map((item) => (
+            <li key={item.name}>
+              <strong className="text-foreground">{item.name}.</strong>{" "}
+              {item.fact}
+            </li>
+          ))}
+        </ul>
+        <p>
+          How the tool compares with ones that do these, and where it is the
+          weaker pick, is on{" "}
+          <Link href="/alternatives" className={LINK}>
+            the comparison page
+          </Link>
+          . The active probes and their limits are in the{" "}
+          <Link href="/docs/checks" className={LINK}>
+            list of checks
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="next" title="Next">

@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "unknown",
+  "note": "A password-protected site also answers 401 with a scheme, but with an HTML page: what is behind the prompt is not known."
+}

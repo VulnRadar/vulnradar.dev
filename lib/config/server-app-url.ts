@@ -6,12 +6,15 @@
 //
 // Next.js replaces every `process.env.NEXT_PUBLIC_*` it can see with the value
 // it had at `next build`, in server bundles as well as browser ones. The
-// published image is built with it empty, so on a self-hosted instance the
-// APP_URL export in client-constants.ts is CONFIG_APP_URL, the upstream origin,
-// whatever the container is started with, and a password-reset or
-// verification link built from it hands a live token to a domain the operator
-// does not own. Reading the variable by a name held in an array is something
-// the build cannot rewrite, so both readers see the container's environment.
+// published image is built with it empty, so a password-reset or verification
+// link built from that value hands a live token to upstream's domain. Reading
+// the variable by a name held in an array is something the build cannot
+// rewrite, so both readers see the container's environment.
+//
+// The APP_URL export in client-constants.ts reads the environment the same way
+// (lib/config/app-url.ts), but it falls back to the build value and to
+// CONFIG_APP_URL where these would pass on what the operator typed, so a link
+// with a token in it still comes from here.
 //
 // There are two because the saved row and the environment are changed in
 // different places. Only the super admin can save the row, from the settings
@@ -27,13 +30,10 @@
 //
 // Server only: serverAppUrl() reads the settings table through runtime-config.
 
+import { RUNTIME_ENV_NAMES } from "@/lib/config/app-url";
 import { CONFIG_APP_URL } from "@/lib/config/config-values";
 import { coerceSettingValue } from "@/lib/config/registry";
 import { getStoredSetting } from "@/lib/config/runtime-config";
-
-// APP_URL first: it is the server-side name, so an operator who sets it means
-// it to win over a NEXT_PUBLIC_APP_URL left over from the build.
-const RUNTIME_ENV_NAMES = ["APP_URL", "NEXT_PUBLIC_APP_URL"];
 
 function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, "");

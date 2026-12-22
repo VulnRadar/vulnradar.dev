@@ -32,7 +32,7 @@ import {
   checkTargetScanLimit,
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
-import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import { proveUrlTarget } from "@/lib/domains/target-proof";
 import { getUserPlanLimits, planLimitMessage } from "@/lib/billing/plan-limits";
 import {
   isBrowserExtensionRequest,
@@ -136,7 +136,9 @@ async function validateBulkTarget(
   // Asked only once a target is refused, and once per request.
   seesRule: () => Promise<boolean> = async () => false,
 ): Promise<BulkResultEntry | null> {
-  const safetyCheck = await validateScanTarget(url);
+  const safetyCheck = await validateScanTarget(url, {
+    schemes: SUPPORTED_PROTOCOLS,
+  });
   if (!safetyCheck.safe) {
     return {
       url,
@@ -330,6 +332,9 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
   // imap://, pop3://, ssh://, sftp:// or mongodb:// target quietly came back
   // short, and nothing told the caller which entries went missing or why.
   const validUrls: string[] = [];
+  // The entries typed as a bare IP. The canonical URL has a scheme, so asking
+  // it later always said no and a batch ran the page checks POST /scan skips.
+  const rawIpUrls = new Set<string>();
   const unscannable: string[] = [];
   for (const u of urls) {
     try {
@@ -344,7 +349,9 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
       // Stored in the canonical form POST /scan, crawl and authenticated
       // store, so a site scanned in a batch shares one history, one baseline
       // and one set of finding ids with the same site scanned on its own.
-      validUrls.push(canonicalScanUrl(parsed.href) ?? parsed.href);
+      const canonical = canonicalScanUrl(parsed.href) ?? parsed.href;
+      validUrls.push(canonical);
+      if (isRawIpv4(u)) rawIpUrls.add(canonical);
     } catch {
       unscannable.push(u);
     }
@@ -438,10 +445,10 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     isRawIpTarget: boolean;
     categoriesTotal: number;
   }[] = [];
-  // Verified-ownership answers, cached per registrable domain for this
-  // request. Only consulted when a URL's target bucket is already exhausted,
-  // and a batch is usually many paths on a handful of domains, so this is at
-  // most a query or two rather than one per URL.
+  // Server-proof answers, cached per host for this request. Only consulted
+  // when a URL's target bucket is already exhausted, and a batch is usually
+  // many paths on a handful of hosts, so this is a few proofs rather than one
+  // per URL.
   const ownershipCache = new Map<string, boolean>();
   let seesRule: Promise<boolean> | undefined;
   for (const scanUrl of urlsToScan) {
@@ -458,12 +465,15 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     // which is the right granularity: a 100-URL batch really is 100 scans
     // aimed at whatever domains those URLs name. A verified owner of the
     // domain is exempt. ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(scanUrl);
+    const targetLimit = await checkTargetScanLimit(scanUrl, authedUserId!);
     if (!targetLimit.allowed) {
-      let ownsTarget = ownershipCache.get(targetLimit.rootDomain);
+      // The server proof, not only the zone (see POST /scan), and so per host:
+      // two names in one zone can point at two different servers.
+      const host = new URL(scanUrl).hostname;
+      let ownsTarget = ownershipCache.get(host);
       if (ownsTarget === undefined) {
-        ownsTarget = await isUrlOwnedByUser(scanUrl, authedUserId!);
-        ownershipCache.set(targetLimit.rootDomain, ownsTarget);
+        ownsTarget = (await proveUrlTarget(scanUrl, authedUserId!)).ok;
+        ownershipCache.set(host, ownsTarget);
       }
       if (!ownsTarget) {
         results.push({
@@ -475,7 +485,7 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
         continue;
       }
     }
-    const isRawIpTarget = isRawIpv4(scanUrl);
+    const isRawIpTarget = rawIpUrls.has(scanUrl);
     // Progress denominator, computed from exactly what will run, never
     // estimated -- the same derivation POST /api/v3/scan does, so a bulk
     // scan's progress bar behaves identically to a single scan's.

@@ -33,17 +33,18 @@
  *
  * Encryption, gzip, retention and offsite upload are identical on both paths.
  *
- * Restore with: npm run db:restore -- --file=<path>
+ * Restore with: node scripts/restore-db.mjs --file=<path>
  *
  * Usage:
- *   npm run db:backup
- *   npm run db:backup -- --dir=/custom/backups
- *   npm run db:backup -- --js       force the built-in dumper even if pg_dump
- *                                   is installed (same as BACKUP_FORCE_JS=1)
- *   npm run db:backup -- --allow-incomplete
- *                                   let the built-in dumper write a file even
- *                                   though the database holds objects it
- *                                   cannot represent (it refuses by default)
+ *   node scripts/backup-db.mjs
+ *   node scripts/backup-db.mjs --dir=/custom/backups
+ *   node scripts/backup-db.mjs --js
+ *                       force the built-in dumper even if pg_dump is installed
+ *                       (same as BACKUP_FORCE_JS=1)
+ *   node scripts/backup-db.mjs --allow-incomplete
+ *                       let the built-in dumper write a file even though the
+ *                       database holds objects it cannot represent (it
+ *                       refuses by default)
  *
  * Env vars (all optional except DATABASE_URL):
  *   BACKUP_DIR                 Local directory for backups. Default: ./backups
@@ -399,7 +400,7 @@ async function runBackup() {
     warn(
       "pg_dump is not installed here, so the built-in JavaScript dumper is " +
         "being used instead. It writes plain SQL that psql, pgAdmin, DBeaver " +
-        "and npm run db:restore can all import.",
+        "and node scripts/restore-db.mjs can all import.",
     );
   }
   if (!usePgDump) for (const line of DUMP_LIMITS_NOTICE) info(line);

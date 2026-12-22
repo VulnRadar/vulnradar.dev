@@ -400,6 +400,25 @@ describe("MANAGE_CHECK_OVERRIDES", () => {
   });
 });
 
+describe("MANAGE_CHECK_RESEARCH", () => {
+  it("is held by admin and super admin only, since an enabled instance check changes every scan", () => {
+    const p = STAFF_PERMISSIONS.MANAGE_CHECK_RESEARCH;
+    expect(hasStaffPermission(STAFF_ROLES.ADMIN, p)).toBe(true);
+    expect(hasStaffPermission(STAFF_ROLES.SUPER_ADMIN, p)).toBe(true);
+    for (const role of [
+      STAFF_ROLES.OPS,
+      STAFF_ROLES.MODERATOR,
+      STAFF_ROLES.SUPPORT,
+      STAFF_ROLES.BILLING,
+      STAFF_ROLES.SECURITY_ANALYST,
+      STAFF_ROLES.CONTENT_MANAGER,
+      STAFF_ROLES.USER,
+    ]) {
+      expect(hasStaffPermission(role, p)).toBe(false);
+    }
+  });
+});
+
 describe("ADMIN_ACTIONS stays in sync with app/api/internal/admin/route.ts", () => {
   const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const caseIds = [

@@ -321,17 +321,14 @@ describe("HOSTING_PROVIDER (footer hosting credit)", () => {
     vi.resetModules();
   });
 
-  it("ships vulnradar.dev's own host", async () => {
+  it("ships no host", async () => {
     const fresh = await reimport();
-    expect(fresh.HOSTING_PROVIDER).toEqual({
-      name: "WSLATL",
-      url: "https://wslatl.com",
-    });
+    expect(fresh.HOSTING_PROVIDER).toBeNull();
   });
 
   it("lets a deployment name its own host", async () => {
-    vi.stubEnv("NEXT_PUBLIC_HOSTING_PROVIDER_NAME", "  Example Host ");
-    vi.stubEnv("NEXT_PUBLIC_HOSTING_PROVIDER_URL", "https://host.example.test");
+    vi.stubEnv("HOSTING_PROVIDER_NAME", "  Example Host ");
+    vi.stubEnv("HOSTING_PROVIDER_URL", "https://host.example.test");
     const fresh = await reimport();
     expect(fresh.HOSTING_PROVIDER).toEqual({
       name: "Example Host",
@@ -341,12 +338,13 @@ describe("HOSTING_PROVIDER (footer hosting credit)", () => {
 
   it("drops the credit when the URL is not absolute https", async () => {
     for (const bad of [
-      "wslatl.com",
-      "http://wslatl.com",
+      "host.example",
+      "http://host.example",
       "javascript:alert(1)",
-      "//wslatl.com",
+      "//host.example",
     ]) {
-      vi.stubEnv("NEXT_PUBLIC_HOSTING_PROVIDER_URL", bad);
+      vi.stubEnv("HOSTING_PROVIDER_NAME", "Example Host");
+      vi.stubEnv("HOSTING_PROVIDER_URL", bad);
       const fresh = await reimport();
       expect(fresh.HOSTING_PROVIDER, bad).toBeNull();
       vi.unstubAllEnvs();
@@ -354,7 +352,8 @@ describe("HOSTING_PROVIDER (footer hosting credit)", () => {
   });
 
   it("drops the credit when the name is only whitespace", async () => {
-    vi.stubEnv("NEXT_PUBLIC_HOSTING_PROVIDER_NAME", "   ");
+    vi.stubEnv("HOSTING_PROVIDER_NAME", "   ");
+    vi.stubEnv("HOSTING_PROVIDER_URL", "https://host.example.test");
     const fresh = await reimport();
     expect(fresh.HOSTING_PROVIDER).toBeNull();
   });
@@ -500,6 +499,11 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["ADMIN_TEAM", (v) => API.ADMIN_TEAM(v)],
     ["ADMIN_TEAM_TRANSFER", (v) => API.ADMIN_TEAM_TRANSFER(v)],
     ["ADMIN_NOTIFICATION", (v) => API.ADMIN_NOTIFICATION(v)],
+    ["ADMIN_CHECK_RESEARCH_CHECK", (v) => API.ADMIN_CHECK_RESEARCH_CHECK(v)],
+    [
+      "ADMIN_CHECK_RESEARCH_CHECK_EXPORT",
+      (v) => API.ADMIN_CHECK_RESEARCH_CHECK_EXPORT(v),
+    ],
     ["ADMIN_SCAN", (v) => API.ADMIN_SCAN(v)],
     ["ACCOUNT_OAUTH_DISCONNECT", (v) => API.ACCOUNT_OAUTH_DISCONNECT(v)],
     ["AVATAR", (v) => API.AVATAR(v)],

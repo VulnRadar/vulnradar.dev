@@ -42,6 +42,10 @@ import {
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { finalizeScanFailureQuietly } from "@/lib/scanner/scan-jobs";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
 import { parseTargetTypeChoice } from "@/lib/scanner/target-type-choice";
@@ -370,7 +374,7 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       // counts here, inside the same wave as the other gates, so a request
       // that is refused further down still contributes: over-counting a
       // protection limiter fails safe, under-counting it does not.
-      checkTargetScanLimit(normalizedUrl),
+      checkTargetScanLimit(normalizedUrl, authedUserId),
     ]);
 
     if (!safetyCheck.safe) {
@@ -386,17 +390,19 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       });
     }
 
+    // Asked at most once per request: the active-probes gate and the
+    // per-target exemption below want the same answer.
+    let targetProof: Promise<TargetProofResult> | undefined;
+    const proveTarget = () =>
+      (targetProof ??= proveUrlTarget(normalizedUrl, authedUserId));
+
     if (!targetLimit.allowed) {
-      // A verified owner of the domain is exempt: this limit exists to stop
-      // VulnRadar being pointed at a THIRD party in volume, and someone who
-      // has proven control of the domain is not a third party. The ownership
-      // lookup is paid for only on this rejection path (and reuses the one the
-      // wave above already ran when active probing or a port scan was asked
-      // for), so an ordinary scan never adds a query for it.
-      const ownsTarget = needsOwnershipCheck
-        ? ownsUrl
-        : await isUrlOwnedByUser(normalizedUrl, authedUserId);
-      if (!ownsTarget) {
+      // The owner of the server is exempt: this limit exists to stop
+      // VulnRadar being pointed at a THIRD party in volume. Owning the zone is
+      // not enough, since a zone owner can point a name at anyone's server, so
+      // the exemption takes the same server proof active probes do. Paid for
+      // only on this rejection path, so an ordinary scan never adds a query.
+      if (!(await proveTarget()).ok) {
         return NextResponse.json(
           {
             error: targetScanLimitMessage(targetLimit.rootDomain),
@@ -420,6 +426,17 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
             : "Port scanning requires a verified domain. Verify ownership of this domain (or its parent) on the Attack surface page (/attack-surface) before requesting a port scan.",
           statusCode: "DOMAIN_NOT_VERIFIED",
         },
+        { status: 403 },
+      );
+    }
+
+    // Owning the zone is not owning the server a name in it points at, and
+    // the probes are aimed at that server. They run only against the address
+    // that served the proof (lib/domains/target-proof.ts).
+    const activeProbeProof = wantsActiveProbing ? await proveTarget() : null;
+    if (activeProbeProof && !activeProbeProof.ok) {
+      return NextResponse.json(
+        { error: activeProbeProof.reason, statusCode: activeProbeProof.code },
         { status: 403 },
       );
     }
@@ -570,6 +587,9 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       portScan,
       source: isApiKeyAuth ? "api" : "web",
       ...(chosenTargetType === null ? {} : { targetType: chosenTargetType }),
+      ...(activeProbeProof?.ok
+        ? { provenTarget: activeProbeProof.target }
+        : {}),
     }).catch(async (err) => {
       const message =
         err instanceof Error ? err.message : "Scan failed to start.";

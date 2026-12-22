@@ -139,8 +139,8 @@ function selfHosting(): string {
 // Stops "who made this" being answered from a model's guess, and keeps the
 // history from being volunteered when nobody asked.
 function about(): string {
-  return `${APP_NAME} is open source under GPL-3.0, at https://github.com/${APP_REPO}. It is built and maintained by Liam Henry (rejectmodders.dev).
-History: Liam started Zero-Trace in mid-2025, a CLI security scanner for finding hidden vulnerabilities. It grew into ${APP_NAME} in late 2025, a full platform with severity-rated reports instead of a CLI-only tool.
+  return `${APP_NAME} is open source under GPL-3.0, at https://github.com/${APP_REPO}. It is built and maintained by RejectModders (rejectmodders.dev).
+History: RejectModders started Zero-Trace in mid-2025, a CLI security scanner for finding hidden vulnerabilities. It grew into ${APP_NAME} in late 2025, a full platform with severity-rated reports instead of a CLI-only tool.
 Give this only when asked who makes or owns ${APP_NAME} or about its background. Keep it factual and brief, not a pitch.`;
 }
 

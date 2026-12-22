@@ -196,7 +196,10 @@ export function ResponseReadout({
                 rowDelayClass(isLg, i),
               )}
             >
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">
+              <span
+                title={row.header}
+                className="min-w-0 flex-1 truncate text-muted-foreground"
+              >
                 {row.header}
               </span>
               <span className={cn("shrink-0 font-medium", rowTone(row))}>

@@ -7,19 +7,19 @@ import ts from "typescript";
  * Server code does not read the build-time app URL.
  *
  * Next.js replaces `process.env.NEXT_PUBLIC_APP_URL` with the value it had at
- * `next build`, in server bundles as well as browser ones, and the APP_URL
- * export of lib/config/client-constants.ts is built from it. The published
- * image was built with the upstream origin, so on a self-hosted instance every
- * server-side reader of either one sent links to https://vulnradar.dev: a
- * password-reset or verification email handed its live token to a domain the
- * operator does not own. Server code asks lib/config/server-app-url.ts
+ * `next build`, in server bundles as well as browser ones. The APP_URL export
+ * of lib/config/client-constants.ts reads the running environment first
+ * (lib/config/app-url.ts), but still falls back to that value and then to
+ * https://vulnradar.dev. When it was only the build value, a password-reset or
+ * verification email from a self-hosted instance handed its live token to a
+ * domain the operator does not own. Server code asks lib/config/server-app-url.ts
  * instead, which reads the environment of the running process:
  * secretLinkAppUrl() for a link that carries a token, serverAppUrl() (which
  * prefers the setting only the super admin can save) for everything else.
  *
  * Covers lib/, app/api/ and instrumentation.ts. Pages and components are not
- * scanned: what they render is built for the browser, where the build value is
- * the only one there is.
+ * scanned: what they render has to match what the browser hydrates, and
+ * APP_URL is the one value both sides resolve to the same string.
  *
  * Parsed with the TypeScript compiler, so a comment that names the variable is
  * not a read. A read is a `process.env.NEXT_PUBLIC_APP_URL` access, or the
@@ -48,10 +48,9 @@ const TEST_FILE = /\.(?:test|spec)\./;
 
 /** The modules whose job is to hold one of the two values. */
 const HOMES: Record<string, string> = {
-  "lib/config/client-constants.ts": "defines the build-time APP_URL",
+  "lib/config/client-constants.ts":
+    "defines APP_URL, with the build value as its fallback",
   "lib/config/server-app-url.ts": "reads the variables at runtime",
-  "lib/database/boot/app-url-drift.ts":
-    "compares the build value with the runtime one at boot, builds no link",
 };
 
 /** Reads that predate this test, by file. Lower a count as reads move. */

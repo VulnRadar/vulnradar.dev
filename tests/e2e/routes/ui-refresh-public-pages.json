@@ -39,7 +39,8 @@
         {
           "name": "on this page sheet",
           "open": "button[data-primary-action]:has-text('On this page')",
-          "mockup": "legal.html"
+          "mockup": "legal.html",
+          "widths": [320, 390]
         }
       ]
     },
@@ -51,7 +52,8 @@
         {
           "name": "on this page sheet",
           "open": "button[data-primary-action]:has-text('On this page')",
-          "mockup": "legal-terms.html"
+          "mockup": "legal-terms.html",
+          "widths": [320, 390]
         }
       ]
     },
@@ -143,7 +145,8 @@
         {
           "name": "docs picker sheet",
           "open": "button[aria-controls='docs-mobile-nav']",
-          "mockup": "docs-picker.html"
+          "mockup": "docs-picker.html",
+          "widths": [320, 390]
         }
       ]
     },
@@ -155,7 +158,8 @@
         {
           "name": "docs picker sheet",
           "open": "button[aria-controls='docs-mobile-nav']",
-          "mockup": "docs-picker.html"
+          "mockup": "docs-picker.html",
+          "widths": [320, 390]
         }
       ]
     }

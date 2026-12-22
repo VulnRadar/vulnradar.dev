@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { TeamsSeed } from "@/components/teams/teams-seed";
+import { getSession } from "@/lib/auth";
+import { firstPaint } from "@/lib/database/first-paint";
+import { loadTeamsSeed } from "@/lib/teams/first-paint-seed";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -8,6 +12,19 @@ export const metadata: Metadata = privatePageMetadata("Teams", "/teams", {
   isSectionRoot: true,
 });
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+async function seed() {
+  const session = await getSession();
+  return session ? loadTeamsSeed(session.userId) : null;
+}
+
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <TeamsSeed value={await firstPaint("teams", seed, null)}>
+      {children}
+    </TeamsSeed>
+  );
 }

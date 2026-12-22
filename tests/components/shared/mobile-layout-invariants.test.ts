@@ -105,7 +105,8 @@ const HOST_BAR_PANELS = [
 
 describe("bottom-pinned overlays clear the cookie notice", () => {
   it.each(BOTTOM_PINNED)("%s offsets by --vr-cookie-h", (rel) => {
-    expect(code(rel)).toContain("--vr-cookie-h");
+    // --vr-cookie-right-h is the same height, 0 on desktop for the right corner.
+    expect(code(rel)).toMatch(/--vr-cookie-(right-)?h\b/);
   });
 
   it("cookie-notice.tsx is the one publishing that height", () => {
@@ -122,15 +123,16 @@ describe("bottom-pinned overlays clear the cookie notice", () => {
  * (max-sm: only, because the variable is set at every width but the bar is
  * hidden from sm), or it sits behind the bar and its actions cannot be
  * reached. Listed files are the ones pinned there on purpose: the bar itself,
- * the cookie notice that deliberately covers it, overlays that cover the whole
- * page, and the browser viewer, which has no app shell and so no tab bar.
+ * overlays that cover the whole page, and the browser viewer, which has no app shell and so no tab bar.
  */
 const TAB_BAR_EXEMPT = new Set([
   "components/shared/mobile-tab-bar.tsx",
-  "components/shared/cookie-notice.tsx",
   "components/shared/floating-save-bar.tsx",
   "components/docs/docs-mobile-nav.tsx",
   "components/auth/account-state-dialog.tsx",
+  // Its phone offset is --vr-toast-bottom-phone, built from --vr-tab-bar-h in
+  // the style prop (the launcher's place, above the tab bar).
+  "components/shared/site-notifications.tsx",
   "app/browser/[id]/page.tsx",
 ]);
 
@@ -387,7 +389,7 @@ describe("opaque identifiers can break", () => {
     "components/admin/features/updater-manager.tsx",
     "app/admin/ai-chats/[id]/page.tsx",
   ])("%s breaks its ids", (rel) => {
-    expect(code(rel)).toContain("break-all");
+    expect(code(rel)).toContain("wrap-anywhere");
   });
 });
 
@@ -425,9 +427,6 @@ describe("icon-only controls clear 44px on a phone", () => {
     // form. Both were padding around a 14px glyph.
     "components/teams/team-detail-header.tsx",
     "components/teams/team-invite-form.tsx",
-    // Sits over the bottom of every page in the product, and both of its
-    // dismiss controls were under 44px.
-    "components/shared/cookie-notice.tsx",
   ])("%s steps its icon buttons down from h-11 w-11", (rel) => {
     // Two separate contains rather than one regex: the two halves are not
     // always adjacent in the class string (a shrink-0 or a colour token often

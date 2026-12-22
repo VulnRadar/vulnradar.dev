@@ -159,7 +159,7 @@ export function AuditSubject({
   }
   if (log.target_type && log.target_ref) {
     return (
-      <span className="block max-w-[160px] break-all font-mono text-xs text-muted-foreground">
+      <span className="block max-w-[160px] wrap-anywhere font-mono text-xs text-muted-foreground">
         {log.target_type}: {log.target_ref}
       </span>
     );

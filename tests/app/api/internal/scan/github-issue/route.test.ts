@@ -27,6 +27,33 @@ vi.mock("@/lib/github/github-api", async (importOriginal) => ({
   createRepoIssue: (...a: unknown[]) => mockCreateIssue(...a),
 }));
 
+// The gate (userHasPlanFeature) is the real one: only its inputs are stand-ins,
+// the settings resolver and the caller's plan.
+let settingOverrides: Record<string, unknown> = {};
+vi.mock("@/lib/config/runtime-config", async (importOriginal) => {
+  const resolve = async (key: string) => {
+    if (key in settingOverrides) return settingOverrides[key];
+    const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+    return SETTINGS_REGISTRY[key as keyof typeof SETTINGS_REGISTRY].default;
+  };
+  return {
+    ...(await importOriginal<typeof import("@/lib/config/runtime-config")>()),
+    getSetting: resolve,
+    getSettings: async (keys: string[]) =>
+      Object.fromEntries(
+        await Promise.all(keys.map(async (k) => [k, await resolve(k)])),
+      ),
+  };
+});
+
+const mockGetUserPlan = vi.fn();
+vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/rate-limiting/daily-limits")
+  >()),
+  getUserPlan: (...a: unknown[]) => mockGetUserPlan(...a),
+}));
+
 const { POST } = await import("@/app/api/internal/scan/github-issue/route");
 
 function req(body: unknown) {
@@ -50,6 +77,9 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 7 });
   mockGetToken.mockResolvedValue("gho_token");
   mockResolveScanRow.mockResolvedValue(SCAN);
+  // After the plan-changes date, on a plan that includes GitHub issues.
+  settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01" };
+  mockGetUserPlan.mockResolvedValue("pro");
   mockCreateIssue.mockResolvedValue({
     number: 12,
     htmlUrl: "https://github.com/o/r/issues/12",
@@ -79,6 +109,23 @@ describe("POST /api/v3/scan/github-issue", () => {
     mockResolveScanRow.mockResolvedValueOnce({ ...SCAN, user_id: 999 });
     expect((await POST(req({ scanId: "p1", repo: "o/r" }))).status).toBe(404);
     expect(mockCreateIssue).not.toHaveBeenCalled();
+  });
+
+  it("403s a free account after the plan-changes date, naming the plan, and files nothing", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    const res = await POST(req({ scanId: "p1", repo: "o/r" }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe(
+      "Opening GitHub issues from findings is included from the Pro plan. Upgrade to use it.",
+    );
+    expect(mockCreateIssue).not.toHaveBeenCalled();
+  });
+
+  it("still files the issue for a free account before the date", async () => {
+    settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2999-01-01" };
+    mockGetUserPlan.mockResolvedValue("free");
+    expect((await POST(req({ scanId: "p1", repo: "o/r" }))).status).toBe(200);
+    expect(mockCreateIssue).toHaveBeenCalledTimes(1);
   });
 
   it("creates a branded issue and returns its URL", async () => {

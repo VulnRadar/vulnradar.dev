@@ -420,7 +420,7 @@ export function BackupTargetDialog({
                     The server offered this key. Check it against the
                     fingerprint on the server itself before you pin it:
                   </p>
-                  <p className="mt-2 break-all font-mono text-xs text-foreground">
+                  <p className="mt-2 wrap-anywhere font-mono text-xs text-foreground">
                     {offeredKey}
                   </p>
                   <Button

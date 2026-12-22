@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { ScanHero } from "@/components/scanner/scan-hero";
 import { DashboardPanelsSkeleton } from "@/components/scanner/dashboard";
 import { SCAN_AUTH } from "@/lib/config/client-constants";
 
@@ -25,14 +26,9 @@ export function DashboardDataSkeleton() {
   const t = useTranslations("loading");
   return (
     <SkeletonRegion label={t("scanner")}>
-      <div data-skeleton-section="hero" className="pb-5 pt-8 sm:pt-10">
-        <SkeletonBlock width={160} className="h-7 sm:h-8" />
-        {/* ScanHero's subtitle is a text-sm leading-relaxed sentence that
-            wraps to two lines wherever max-w-2xl applies. */}
-        <div className="mt-1.5 max-w-2xl">
-          <SkeletonBlock height={22.75} className="w-full" />
-          <SkeletonBlock height={22.75} className="w-3/4" />
-        </div>
+      {/* The hero needs no data, so it is the real one. */}
+      <div data-skeleton-section="hero">
+        <ScanHero />
       </div>
 
       {/* ScanForm: the address field and Scan, then the mode switch with the

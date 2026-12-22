@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Ejecútalo dos veces, obtén la misma respuesta dos veces",
-    "p1": "Cada comprobación es determinista. Misma URL, mismos ID de hallazgo, mismas gravedades, misma evidencia. No hay ningún modelo en la ruta de detección que decida hoy que algo es medio cuando ayer era bajo.",
+    "p1": "Cada comprobación es una regla fija y no hay ningún modelo en la ruta de detección. El conjunto es {split}: una comprobación determinista lee un dato directamente de la respuesta, una heurística detecta un patrón y muestra una confianza menor. Misma URL, mismos ID de hallazgo, mismas gravedades, misma evidencia, así que nada es medio hoy y bajo mañana.",
     "p2": "Eso es lo que hace legible la diferencia entre el martes y el viernes, y lo que te permite hacer fallar un build por un ID concreto sin perseguir falsas alarmas cada dos semanas.",
     "install": {
       "title": "Nada que instalar",
@@ -222,7 +222,7 @@
     "hint": "{count} en total. Toca una para abrirla.",
     "what": {
       "q": "¿Qué es {app}?",
-      "a": "{app} es un analizador de vulnerabilidades web de código abierto. Pegas una URL y ejecuta {checks} comprobaciones deterministas en {categories} categorías desde nuestros servidores: cabeceras de seguridad, TLS y certificados, indicadores de cookies, registros DNS y de correo, secretos expuestos, errores de configuración del servidor, fuga de información, riesgos del lado del cliente y de la cadena de suministro, y los fallos habituales del código generado por IA. Un modo de sondeo activo, opcional, prueba además inyección SQL, cross-site scripting (XSS), inyección de plantillas e inyección de comandos. Cada hallazgo llega con una gravedad, la evidencia de la respuesta y una corrección concreta. Tiene licencia GPL-3.0 y se puede autoalojar."
+      "a": "{app} es un analizador de vulnerabilidades web de código abierto. Pegas una URL y ejecuta {checks} comprobaciones ({deterministic} deterministas, {heuristic} heurísticas) en {categories} categorías desde nuestros servidores: cabeceras de seguridad, TLS y certificados, indicadores de cookies, registros DNS y de correo, secretos expuestos, errores de configuración del servidor, fuga de información, riesgos del lado del cliente y de la cadena de suministro, y los fallos habituales del código generado por IA. Un modo de sondeo activo, opcional, prueba además inyección SQL, cross-site scripting (XSS), inyección de plantillas e inyección de comandos. Cada hallazgo llega con una gravedad, la evidencia de la respuesta y una corrección concreta. Tiene licencia GPL-3.0 y se puede autoalojar."
     },
     "openSource": {
       "q": "¿{app} es de código abierto?",
@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "¿Es gratis?",
-      "aLimited": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva los resultados {days, plural, one {# día} other {# días}}. Los planes de pago suben el límite diario y amplían la retención. El motor de detección es idéntico en todos los planes.",
+      "aLimited": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva los resultados {months, plural, one {# mes} other {# meses}}. Los planes de pago vigilan más sitios con más frecuencia, añaden alertas en el chat y funciones de equipo, y conservan el historial más tiempo. El motor de detección es idéntico en todos los planes.",
       "aUnlimitedHistory": "Sí. El plan gratuito permite {scans, plural, one {# análisis} other {# análisis}} al día sin tarjeta y conserva todos los resultados, sin límite de historial. Los planes de pago suben el límite diario. El motor de detección es idéntico en todos los planes.",
       "aNoBilling": "Sí. La facturación está desactivada en este despliegue, así que cada cuenta tiene acceso completo al analizador y a la API."
     },

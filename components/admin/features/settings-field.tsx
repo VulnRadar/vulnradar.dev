@@ -236,7 +236,7 @@ export function SettingStatePill({
 
 export function SettingKeyName({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-1.5 break-all font-mono text-[11px] leading-4 text-muted-foreground/70">
+    <p className="mt-1.5 wrap-anywhere font-mono text-[11px] leading-4 text-muted-foreground">
       {children}
     </p>
   );

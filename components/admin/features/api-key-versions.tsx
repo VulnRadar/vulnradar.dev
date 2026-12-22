@@ -257,7 +257,7 @@ export function ApiKeyVersionsManager() {
                           {key.keyPrefix}
                         </span>
                       </p>
-                      <p className="text-xs text-muted-foreground break-all">
+                      <p className="text-xs text-muted-foreground wrap-anywhere">
                         {key.ownerEmail}
                       </p>
                     </div>

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/ui/utils";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
 import { ChevronDown, Search, X } from "lucide-react";
+import { GrabHandle } from "@/components/ui/grab-handle";
 import {
   DOCS_SECTION_HEADING,
   docsAudienceGroups,
@@ -231,10 +232,7 @@ function DocsDrawer({
         // on a control behind a blurred bar (SC 2.4.11).
         className="absolute inset-x-0 bottom-0 z-40 flex max-h-[78dvh] flex-col rounded-t-xl border-t border-border bg-card"
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-1 mt-2 h-1 w-9 shrink-0 rounded-full bg-muted"
-        />
+        <GrabHandle onClose={onClose} />
         <div className="flex shrink-0 gap-2 px-4 pt-1 sm:px-6">
           <button
             type="button"

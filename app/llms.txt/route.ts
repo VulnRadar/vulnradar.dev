@@ -7,7 +7,7 @@ import {
   SEO_LICENSE,
   SEO_GITHUB_URL,
   DISCORD_INVITE_URL,
-  TOTAL_CHECKS_LABEL,
+  CHECKS_SPLIT_LABEL,
 } from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
@@ -30,9 +30,14 @@ import { languagesSection } from "@/lib/seo/llms-languages";
 // in the more detailed /llms-full.txt instead.
 //
 // Two numbers, kept apart because they answer different questions: the checks
-// the engine runs (TOTAL_CHECKS_LABEL, the figure the whole site states) and
+// the engine runs (CHECKS_SPLIT_LABEL, the figure the whole site states) and
 // the ones with a page of their own (getAllChecks), which is fewer.
-export const dynamic = "force-static";
+//
+// Not force-static: every link carries this deployment's URL, which an image
+// learns when it starts, not when it is built. Rendered once per process.
+export const dynamic = "force-dynamic";
+
+let body: string | undefined;
 
 /** Collapse any whitespace so a description never breaks a Markdown line. */
 function oneLine(text: string): string {
@@ -41,6 +46,11 @@ function oneLine(text: string): string {
 
 function abs(path: string): string {
   return `${APP_URL}${path}`;
+}
+
+/** The page's Markdown twin (lib/seo/markdown-twin.ts), as a link after the page's own. */
+function md(path: string): string {
+  return `([Markdown](${abs(`${path}.md`)}))`;
 }
 
 // Not exported: a Next.js route module may only export route handlers (GET,
@@ -55,7 +65,7 @@ function buildLlmsTxt(): string {
   lines.push(`# ${APP_NAME}`);
   lines.push("");
   lines.push(
-    `> ${APP_NAME} is an open-source (${SEO_LICENSE}) ${SEO_TAGLINE.toLowerCase()}: paste a URL and it runs ${TOTAL_CHECKS_LABEL} deterministic checks across ${EXACT_CHECK_CATEGORY_COUNT} categories from its own servers, then returns a structured report with a severity, the response evidence, and a concrete fix for every finding.`,
+    `> ${APP_NAME} is an open-source (${SEO_LICENSE}) ${SEO_TAGLINE.toLowerCase()}: paste a URL and it runs ${CHECKS_SPLIT_LABEL} across ${EXACT_CHECK_CATEGORY_COUNT} categories from its own servers, then returns a structured report with a severity, the response evidence, and a concrete fix for every finding.`,
   );
   lines.push("");
   lines.push(
@@ -67,12 +77,17 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
 
+  lines.push(
+    `Every documentation page, check page and check category below, and every shared scan report, is also served as Markdown: add .md to its URL, or request the page itself with an Accept header that prefers text/markdown.`,
+  );
+  lines.push("");
+
   // Documentation
   lines.push("## Documentation");
   lines.push("");
   for (const page of DOCS_PAGES) {
     lines.push(
-      `- [${page.label}](${abs(page.href)})${page.summary ? `: ${oneLine(page.summary)}` : ""}`,
+      `- [${page.label}](${abs(page.href)}) ${md(page.href)}${page.summary ? `: ${oneLine(page.summary)}` : ""}`,
     );
   }
   lines.push(
@@ -89,7 +104,7 @@ function buildLlmsTxt(): string {
   for (const cat of SEO_CATEGORIES) {
     const seo = getCategorySeo(cat);
     lines.push(
-      `- [${seo.heading}](${abs(`/checks/category/${cat}`)}): ${oneLine(seo.intro)} (${counts[cat]} with a fix guide)`,
+      `- [${seo.heading}](${abs(`/checks/category/${cat}`)}) ${md(`/checks/category/${cat}`)}: ${oneLine(seo.intro)} (${counts[cat]} with a fix guide)`,
     );
   }
   lines.push("");
@@ -178,7 +193,8 @@ function buildLlmsTxt(): string {
 }
 
 export function GET(): Response {
-  return new Response(buildLlmsTxt(), {
+  body ??= buildLlmsTxt();
+  return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, must-revalidate",

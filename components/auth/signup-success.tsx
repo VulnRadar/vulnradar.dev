@@ -124,7 +124,7 @@ export function SignupSuccess({ email, redirectTo }: SignupSuccessProps) {
         {t.rich("signupSentBody", {
           email,
           strong: (chunks) => (
-            <span className="font-medium text-foreground break-all">
+            <span className="font-medium text-foreground wrap-anywhere">
               {chunks}
             </span>
           ),

@@ -59,9 +59,7 @@ export function GiftSubscriptionModal({
   isLoading,
   existingGift,
 }: GiftSubscriptionModalProps) {
-  const [giftPlan, setGiftPlan] = useState(
-    existingGift?.plan || "pro_supporter",
-  );
+  const [giftPlan, setGiftPlan] = useState(existingGift?.plan || "pro");
   const [giftEndDate, setGiftEndDate] = useState(
     giftEndDateInputValue(existingGift?.end_date),
   );
@@ -76,7 +74,7 @@ export function GiftSubscriptionModal({
   useEffect(() => {
     if (open) {
       // oxlint-disable-next-line react/set-state-in-effect -- resets this modal's editable form fields from the existingGift prop whenever it reopens for a (possibly different) record
-      setGiftPlan(existingGift?.plan || "pro_supporter");
+      setGiftPlan(existingGift?.plan || "pro");
       setGiftEndDate(giftEndDateInputValue(existingGift?.end_date));
     }
   }, [open, existingGift]);

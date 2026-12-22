@@ -55,13 +55,8 @@ const ROWS: Row[] = [
     moved: ["You can still make a single scan public", "Turn this off to keep"],
     kept: ["New scans skip the public page", "We could not load this setting"],
   },
-  {
-    id: "PT-05",
-    file: PRIVACY,
-    label: "About listing new shares",
-    moved: ["Unlist any single share", "The link itself still works"],
-    kept: ["A new share link is listed at /public-scans"],
-  },
+  // PT-05 (About listing new shares) went with the account-level share
+  // listing default in 4.0.0.
   {
     id: "PT-06",
     file: NOTIFICATIONS,
@@ -146,7 +141,7 @@ describe("conditions that gate team copy", () => {
 
 describe("the Language hint is translated", () => {
   it("builds its label from common.aboutLabel, not an English literal", () => {
-    const [hint] = findInfoHints(GENERAL);
+    const [hint] = findInfoHints("components/profile/language-section.tsx");
     expect(hint.hasLabel).toBe(true);
     expect(hint.label).toBeNull();
   });

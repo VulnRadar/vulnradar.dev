@@ -234,7 +234,7 @@ describe("where these surfaces are mounted", () => {
 
   it("mounts the checklist and the watched sites on the dashboard", () => {
     const dashboard = source("components/scanner/dashboard.tsx");
-    expect(dashboard).toContain("<GettingStarted />");
+    expect(dashboard).toContain("<GettingStarted ");
     expect(dashboard).toContain("<WatchedSitesPanel");
   });
 });

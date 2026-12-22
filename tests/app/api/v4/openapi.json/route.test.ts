@@ -22,8 +22,8 @@ async function document(): Promise<any> {
 }
 
 describe("GET /api/v4/openapi.json", () => {
-  it("is rendered at build, not per request", () => {
-    expect(route.dynamic).toBe("force-static");
+  it("is rendered at run time: a build does not know the instance's URL", () => {
+    expect(route.dynamic).toBe("force-dynamic");
   });
 
   it("points clients at /api/v4, relative first", async () => {

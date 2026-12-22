@@ -162,11 +162,11 @@
   },
   "emailVerified": {
     "subject": "Your {app} email is verified",
-    "preheader": "Paste a URL and the first scan takes about three seconds.",
+    "preheader": "Paste a URL and a quick scan of one page typically finishes in seconds.",
     "heading": "Your email is verified",
     "leadNamed": "Hi {name}, your address is confirmed and your {app} account is fully active.",
     "lead": "Your address is confirmed and your {app} account is fully active.",
-    "body": "Paste a URL on the dashboard and the first scan takes about three seconds. There is no agent to install.",
+    "body": "Paste a URL on the dashboard and a quick scan of one page typically finishes in seconds. There is no agent to install.",
     "button": "Run your first scan",
     "docs": "The {docs} cover the API, scheduled scans, and the CI integrations if you want them.",
     "docsLink": "docs",

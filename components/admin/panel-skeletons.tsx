@@ -1,3 +1,4 @@
+import { InfoHint } from "@/components/shared/info-hint";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import {
@@ -172,8 +173,27 @@ function RevenueBones() {
   return (
     <div className="space-y-4">
       <div data-skeleton-section="headline" className="space-y-2">
-        <StatStripSkeleton cells={5} />
-        <SkeletonBlock width="55%" height={16} />
+        <StatStripSkeleton
+          items={[
+            "MRR",
+            "Subscribers",
+            "At risk",
+            "Net, 30 days",
+            "Leaving",
+          ].map((label) => ({ label }))}
+        />
+        {/* The footnote's fixed words and hint buttons: they set its height
+            and where it wraps. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {["What counts as MRR", "At risk", "Leaving"].map((label) => (
+            <span key={label} className="inline-flex items-center">
+              {label}
+              <InfoHint label={label} size="lg" align="start">
+                {label}
+              </InfoHint>
+            </span>
+          ))}
+        </div>
       </div>
       <RevenuePanelBones section="attention">
         <RevenueRowsBones rows={2} />

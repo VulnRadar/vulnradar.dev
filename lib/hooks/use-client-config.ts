@@ -11,6 +11,7 @@ import {
   FEATURES,
 } from "@/lib/config/client-constants";
 import { CONTACT_MESSAGE_MAX_DEFAULT } from "@/lib/support/contact-limits";
+import { CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE } from "@/lib/config/config-values";
 
 export interface ClientConfig {
   versionCookieMaxAgeSeconds: number;
@@ -45,6 +46,9 @@ export interface ClientConfig {
   // the textarea capped typing at the default while the server accepted a
   // raised limit.
   contactMessageMaxLength: number;
+  // BILLING_PLAN_CHANGES_EFFECTIVE_DATE as YYYY-MM-DD, so the pricing page
+  // names the same date the billing code enforces.
+  planChangesEffectiveDate: string;
 }
 
 // Compiled-constant fallback: same values a client component used before
@@ -73,6 +77,7 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
   // assuming it works until the answer arrives costs a refusal, never a lockout.
   emailConfigured: true,
   contactMessageMaxLength: CONTACT_MESSAGE_MAX_DEFAULT,
+  planChangesEffectiveDate: CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
 };
 
 /**
@@ -144,6 +149,11 @@ export function parseClientConfig(data: unknown): ClientConfig {
       d.contactMessageMaxLength,
       DEFAULT_CLIENT_CONFIG.contactMessageMaxLength,
     ),
+    planChangesEffectiveDate:
+      typeof d.planChangesEffectiveDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(d.planChangesEffectiveDate)
+        ? d.planChangesEffectiveDate
+        : DEFAULT_CLIENT_CONFIG.planChangesEffectiveDate,
   };
 }
 

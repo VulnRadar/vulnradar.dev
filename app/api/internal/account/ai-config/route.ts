@@ -6,8 +6,9 @@ import { clearAiProviderConfig } from "@/lib/ai/user-ai-config";
 import { encryptApiKey, decryptApiKey } from "@/lib/auth/crypto";
 import {
   getProviderCatalogEntry,
-  isKnownProviderModel,
+  isValidModelId,
 } from "@/lib/ai/model-catalog";
+import { providerLacksModel } from "@/lib/ai/model-check";
 
 // GET /api/v3/account/ai-config — return current AI config for the user
 export async function GET() {
@@ -133,9 +134,12 @@ export async function PUT(req: Request) {
       { status: 400 },
     );
   }
-  if (!isKnownProviderModel(provider, modelId)) {
+  // Any model the provider has, not only the catalog's: someone may want one we
+  // do not list. What it may look like is still fixed, because it is stored,
+  // logged and sent on every AI call.
+  if (!isValidModelId(modelId)) {
     return NextResponse.json(
-      { error: "Unknown model for that provider." },
+      { error: "That is not a valid model id." },
       { status: 400 },
     );
   }
@@ -166,13 +170,35 @@ export async function PUT(req: Request) {
         ? (stored.api_key_encrypted ?? null)
         : null;
 
+    let plainKey: string | null = null;
     if (apiKey && apiKey.trim().length > 0) {
-      encryptedKey = encryptApiKey(apiKey.trim());
+      plainKey = apiKey.trim();
+      encryptedKey = encryptApiKey(plainKey);
     }
 
     if (!encryptedKey) {
       return NextResponse.json(
         { error: "An API key is required for custom AI providers." },
+        { status: 400 },
+      );
+    }
+
+    if (!plainKey) {
+      try {
+        plainKey = decryptApiKey(encryptedKey);
+      } catch {
+        // GET already tells the user their saved key cannot be read.
+      }
+    }
+    if (
+      plainKey &&
+      (await providerLacksModel(catalogEntry, plainKey, modelId))
+    ) {
+      return NextResponse.json(
+        {
+          error: `${catalogEntry.name} has no model with the id ${modelId} for this key.`,
+          field: "model",
+        },
         { status: 400 },
       );
     }

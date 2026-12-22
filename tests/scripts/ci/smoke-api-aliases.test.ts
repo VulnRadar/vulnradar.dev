@@ -90,6 +90,10 @@ function good(spec: Spec): Res {
       return spec.headers?.Origin
         ? res(403, { code: "CSRF_REJECTED" })
         : res(401, { error: "Invalid API key" });
+    case "GET /api/v4/finding-types":
+      return res(200, {}, { ratelimit: '"per-ip";r=59;t=42' });
+    case "GET /api/v4/no-such-route":
+      return res(404, { code: "NOT_IN_V4" });
     case "GET /api/v3/admin":
       return res(401, { code: "UNAUTHENTICATED" });
     case "GET /api/v3/scan/status/x":

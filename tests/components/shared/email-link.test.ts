@@ -87,16 +87,23 @@ describe("EmailLink", () => {
   it("is used by the pages that used to carry addresses", () => {
     // The 16 links that were broken by Cloudflare's blocked decoder.
     for (const rel of [
-      "app/legal/dmca/page.tsx",
-      "app/legal/privacy/page.tsx",
-      "app/legal/terms/page.tsx",
-      "app/legal/disclaimer/page.tsx",
-      "app/legal/acceptable-use/page.tsx",
+      "app/legal/contact-by.tsx",
       "app/legal/accessibility/page.tsx",
       "app/security/page.tsx",
       "components/contact/contact-quick-links.tsx",
     ]) {
       expect(read(rel), `${rel} should use EmailLink`).toContain("<EmailLink");
+    }
+    // The rest of the legal pages reach it through ContactBy.
+    for (const page of [
+      "dmca",
+      "privacy",
+      "terms",
+      "disclaimer",
+      "acceptable-use",
+    ]) {
+      const rel = `app/legal/${page}/page.tsx`;
+      expect(read(rel), `${rel} should use ContactBy`).toContain("<ContactBy");
     }
   });
 });

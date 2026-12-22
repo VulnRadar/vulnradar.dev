@@ -81,9 +81,9 @@ vi.mock("@/lib/scanner/cve-enrichment", async (importOriginal) => {
 vi.stubGlobal(
   "fetch",
   vi.fn(async (url: string) => {
-    if (url.includes("known_exploited_vulnerabilities"))
+    if (new URL(url).hostname === "www.cisa.gov")
       return Response.json({ vulnerabilities: [{ cveID: CVE }] });
-    if (url.includes("first.org"))
+    if (new URL(url).hostname === "api.first.org")
       return Response.json({ data: [{ cve: CVE, epss: "0.42" }] });
     return new Response("", { status: 404 });
   }),

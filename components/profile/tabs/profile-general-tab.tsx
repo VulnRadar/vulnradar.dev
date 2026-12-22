@@ -2,19 +2,14 @@
 
 import React, { useState, useRef } from "react";
 import { InfoHint } from "@/components/shared/info-hint";
-import { LanguageSelect } from "@/components/shared/language-select";
+import { LanguageSection } from "@/components/profile/language-section";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Pencil, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  API,
-  APP_REPO,
-  ROUTES,
-  MAX_AVATAR_UPLOAD_BYTES,
-} from "@/lib/config/client-constants";
+import { API, MAX_AVATAR_UPLOAD_BYTES } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { ProfileTours } from "@/components/shared/tour/profile-tours";
 import { GettingStartedSwitch } from "@/components/dashboard/getting-started";
@@ -387,9 +382,7 @@ export function ProfileGeneralTab({
   onAvatarCrop,
   onSetCropDialog,
 }: ProfileGeneralTabProps) {
-  const t = useTranslations("language");
   const tg = useTranslations("profile.general");
-  const tCommon = useTranslations("common");
   const { confirm, confirmDialog } = useConfirm();
   const [editingDetails, setEditingDetails] = useState(false);
   // The address typed in the dialog, until its link is opened. Only this
@@ -591,7 +584,7 @@ export function ProfileGeneralTab({
               </span>
             }
             description={
-              <span className="block break-all font-mono text-[13.5px] font-semibold text-foreground">
+              <span className="block wrap-anywhere font-mono text-[13.5px] font-semibold text-foreground">
                 {user?.email}
               </span>
             }
@@ -628,48 +621,7 @@ export function ProfileGeneralTab({
         </SettingsPanel>
       </SettingsSection>
 
-      <SettingsSection
-        title={t("label")}
-        description={t("description")}
-        hint={
-          <InfoHint label={tCommon("aboutLabel", { topic: t("hintTopic") })}>
-            {t("appliesEverywhere")}
-          </InfoHint>
-        }
-        skeletonName="language"
-      >
-        <SettingsPanel className="px-4 py-4 sm:px-[18px]">
-          <div className="max-w-[280px]">
-            <LanguageSelect className="shrink-0" />
-          </div>
-          {/* Translation is a thing readers are better at than we are, and
-              the files are in the open repo, so the ask belongs where
-              somebody has just noticed the problem. */}
-          <p className="mt-3.5 border-t border-border/50 pt-3 text-xs leading-relaxed text-muted-foreground">
-            {t.rich("help", {
-              repo: (chunks) => (
-                <a
-                  href={`https://github.com/${APP_REPO}/tree/main/lib/i18n/messages`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary underline underline-offset-2 hover:text-primary/80"
-                >
-                  {chunks}
-                </a>
-              ),
-              code: (chunks) => <code className="font-mono">{chunks}</code>,
-              contact: (chunks) => (
-                <a
-                  href={ROUTES.CONTACT}
-                  className="text-primary underline underline-offset-2 hover:text-primary/80"
-                >
-                  {chunks}
-                </a>
-              ),
-            })}
-          </p>
-        </SettingsPanel>
-      </SettingsSection>
+      <LanguageSection />
 
       <SettingsSection
         title={tg("toursTitle")}

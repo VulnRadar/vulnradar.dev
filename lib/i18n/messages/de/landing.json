@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Zweimal ausführen, zweimal dieselbe Antwort",
-    "p1": "Jede Prüfung ist deterministisch. Dieselbe URL, dieselben Fund-IDs, dieselben Schweregrade, dieselben Belege. Im Erkennungspfad sitzt kein Modell, das heute etwas als mittel einstuft, was gestern niedrig war.",
+    "p1": "Jede Prüfung ist eine feste Regel, und im Erkennungspfad sitzt kein Modell. Der Bestand: {split}. Eine deterministische Prüfung liest eine Tatsache direkt aus der Antwort, eine heuristische erkennt ein Muster und zeigt eine geringere Konfidenz. Dieselbe URL, dieselben Fund-IDs, dieselben Schweregrade, dieselben Belege, also ist nichts heute mittel und morgen niedrig.",
     "p2": "Genau das macht den Vergleich zwischen Dienstag und Freitag lesbar, und deshalb kannst du einen Build an einer bestimmten ID scheitern lassen, ohne alle paar Wochen Fehlalarmen nachzulaufen.",
     "install": {
       "title": "Nichts zu installieren",
@@ -222,7 +222,7 @@
     "hint": "{count} davon. Tippe auf eine, um sie zu öffnen.",
     "what": {
       "q": "Was ist {app}?",
-      "a": "{app} ist ein Open-Source-Scanner für Schwachstellen in Webanwendungen. Du fügst eine URL ein, und er führt von unseren Servern aus {checks} deterministische Prüfungen in {categories} Kategorien durch: Sicherheits-Header, TLS und Zertifikate, Cookie-Flags, DNS- und E-Mail-Einträge, offengelegte Geheimnisse, Server-Fehlkonfiguration, Informationsoffenlegung, clientseitige Risiken und Lieferkettenrisiken sowie die Lücken, die in KI-generiertem Code häufig sind. Ein optionaler Modus für aktive Tests prüft zusätzlich auf SQL-Injection, Cross-Site-Scripting (XSS), Template-Injection und Command-Injection. Jeder Fund kommt mit Schweregrad, dem Beleg aus der Antwort und einer konkreten Lösung. Er steht unter GPL-3.0 und lässt sich selbst hosten."
+      "a": "{app} ist ein Open-Source-Scanner für Schwachstellen in Webanwendungen. Du fügst eine URL ein, und er führt von unseren Servern aus {checks} Prüfungen ({deterministic} deterministisch, {heuristic} heuristisch) in {categories} Kategorien durch: Sicherheits-Header, TLS und Zertifikate, Cookie-Flags, DNS- und E-Mail-Einträge, offengelegte Geheimnisse, Server-Fehlkonfiguration, Informationsoffenlegung, clientseitige Risiken und Lieferkettenrisiken sowie die Lücken, die in KI-generiertem Code häufig sind. Ein optionaler Modus für aktive Tests prüft zusätzlich auf SQL-Injection, Cross-Site-Scripting (XSS), Template-Injection und Command-Injection. Jeder Fund kommt mit Schweregrad, dem Beleg aus der Antwort und einer konkreten Lösung. Er steht unter GPL-3.0 und lässt sich selbst hosten."
     },
     "openSource": {
       "q": "Ist {app} Open Source?",
@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "Ist die Nutzung kostenlos?",
-      "aLimited": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt Ergebnisse {days, plural, one {# Tag} other {# Tage}} auf. Bezahlte Tarife erhöhen das Tageslimit und verlängern die Aufbewahrung. Die Erkennungs-Engine ist in jedem Tarif identisch.",
+      "aLimited": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt Ergebnisse {months, plural, one {# Monat} other {# Monate}} auf. Bezahlte Tarife überwachen mehr Websites häufiger, bringen Chat-Benachrichtigungen und Team-Funktionen mit und bewahren den Verlauf länger auf. Die Erkennungs-Engine ist in jedem Tarif identisch.",
       "aUnlimitedHistory": "Ja. Der kostenlose Tarif erlaubt {scans, plural, one {# Scan} other {# Scans}} pro Tag ohne Karte und bewahrt jedes Ergebnis ohne Verlaufsgrenze auf. Bezahlte Tarife erhöhen das Tageslimit. Die Erkennungs-Engine ist in jedem Tarif identisch.",
       "aNoBilling": "Ja. Die Abrechnung ist in dieser Installation deaktiviert, daher hat jedes Konto vollen Zugriff auf den Scanner und die API."
     },

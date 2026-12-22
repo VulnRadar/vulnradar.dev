@@ -28,35 +28,41 @@ export const OG_CONTENT_TYPE = "image/png";
  * hash this with the text they draw (./check-card.ts), and cached copies of a
  * card live for a year, so a redesign nobody bumped this for never reaches them.
  */
-export const OG_CARD_VERSION = "3";
+export const OG_CARD_VERSION = "4";
 
+// The app's dark theme tokens from app/globals.css, as hex because satori has
+// no hsl(var(--x)). Same values the result page draws with, so a card and the
+// page it links to read as one product.
 const INK = {
-  bg: "#0c0e13",
-  panel: "#12151d",
-  stroke: "#252a38",
-  track: "#242a36",
-  text: "#f1f4f8",
-  muted: "#9aa3b2",
-  zero: "#6b7384",
-  accent: "#60a5fa",
-  good: "#4ade80",
+  bg: "#0c0e12", // --background
+  panel: "#13151b", // --card
+  stroke: "#23262f", // --border
+  track: "#25272d", // --muted, the empty part of a bar
+  text: "#f0f2f5", // --foreground
+  muted: "#9fa3ad", // --muted-foreground
+  zero: "#6b7384", // a count of zero, dimmer than --muted-foreground
+  accent: "#60a5fa", // --primary
+  good: "#22c35d", // --success
+  bad: "#f87272", // --destructive
 };
 
-// Brand blue goes on text and on the logo; these are the severity ramp as the
-// share-card mockups draw it, a step lighter than the app's own tokens so a
-// 14px bar stays readable on a 600px thumbnail.
 const SEVERITY_INK = {
-  critical: "#f26b6b",
-  high: "#f97316",
-  medium: "#e6b30d",
-  low: "#5aa2f5",
-  info: "#7b8494",
+  critical: "#f7a1a1", // --severity-critical
+  high: "#f97415", // --severity-high
+  medium: "#e7b008", // --severity-medium
+  low: "#429cf5", // --severity-low
+  info: "#8a96a8", // --severity-info
 } as const;
 
 export type OgSeverityKey = keyof typeof SEVERITY_INK;
 
 const SANS = "system-ui, sans-serif";
 const MONO = "ui-monospace, monospace";
+
+// One type scale for every card, so a check, a host, a shared report and the
+// site card are set the same way: headline, a step down for a long one, body,
+// label.
+const TYPE = { headline: 72, long: 56, longest: 44, body: 32, label: 26 };
 
 // Past this the headline is cut, not shrunk further: a DNS name tops out at
 // 253 characters and nothing a person scans is near it.
@@ -74,7 +80,11 @@ export const OG_APP_HOST = (() => {
 
 function cut(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max - 3).trimEnd()}...` : clean;
+  if (clean.length <= max) return clean;
+  const head = clean.slice(0, max - 3);
+  // Back up to a word boundary unless that would throw away most of the line.
+  const space = head.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? head.slice(0, space) : head).trimEnd()}...`;
 }
 
 export interface OgSeverityCount {
@@ -107,12 +117,19 @@ export function severityRow(counts: {
   }));
 }
 
-/** Grade tile colours: the mockup's green and amber, extended down the scale. */
-function gradeInk(grade: SiteGrade): string {
+/** Grade colours as the result page tiers them: A green, B brand, C amber, D and F red. */
+function gradeInk(grade: string): string {
   if (grade === "A+" || grade === "A") return INK.good;
-  if (grade === "B") return SEVERITY_INK.medium;
-  if (grade === "C") return SEVERITY_INK.high;
-  return SEVERITY_INK.critical;
+  if (grade === "B") return INK.accent;
+  if (grade === "C") return SEVERITY_INK.medium;
+  return INK.bad;
+}
+
+/** The risk score's tier, as the result page colours it. */
+function riskInk(score: number): string {
+  if (score >= 8) return SEVERITY_INK.critical;
+  if (score >= 5) return SEVERITY_INK.medium;
+  return INK.good;
 }
 
 function Logo({ size }: { size: number }) {
@@ -165,7 +182,7 @@ function Frame({ where, children }: { where: string; children: ReactNode }) {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        padding: "56px 72px 60px",
+        padding: "52px 72px 56px",
         backgroundColor: INK.bg,
         color: INK.text,
         fontFamily: SANS,
@@ -184,10 +201,9 @@ function Frame({ where, children }: { where: string; children: ReactNode }) {
             style={{
               display: "flex",
               marginLeft: 14,
-              fontSize: 32,
+              fontSize: 34,
               fontWeight: 600,
               letterSpacing: -0.5,
-              fontFamily: MONO,
             }}
           >
             {APP_NAME}
@@ -196,9 +212,8 @@ function Frame({ where, children }: { where: string; children: ReactNode }) {
         <div
           style={{
             display: "flex",
-            fontSize: 28,
+            fontSize: TYPE.label,
             color: INK.muted,
-            fontFamily: MONO,
           }}
         >
           {where}
@@ -209,6 +224,7 @@ function Frame({ where, children }: { where: string; children: ReactNode }) {
   );
 }
 
+/** The result page's grade tile: a tinted square, the letter in the verdict's colour. */
 function GradeTile({ grade, size }: { grade: SiteGrade; size: number }) {
   const ink = gradeInk(grade);
   return (
@@ -222,11 +238,10 @@ function GradeTile({ grade, size }: { grade: SiteGrade; size: number }) {
         flexShrink: 0,
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.106),
-        border: `3px solid ${ink}55`,
-        backgroundColor: `${ink}1f`,
+        borderRadius: Math.round(size * 0.16),
+        backgroundColor: `${ink}1a`,
         color: ink,
-        fontSize: Math.round(size * 0.52),
+        fontSize: Math.round(size * (grade.length > 1 ? 0.46 : 0.54)),
         fontWeight: 700,
         lineHeight: 1,
       }}
@@ -235,6 +250,15 @@ function GradeTile({ grade, size }: { grade: SiteGrade; size: number }) {
     </div>
   );
 }
+
+/** A panel as the app draws one: card surface, hairline border, rounded-xl. */
+const PANEL = {
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: 16,
+  border: `2px solid ${INK.stroke}`,
+  backgroundColor: INK.panel,
+} as const;
 
 /**
  * The same strip the result page draws: a thin bar proportional to the
@@ -261,11 +285,11 @@ function SeverityStrip({
       <div
         style={{
           display: "flex",
-          height: 14,
+          height: compact ? 10 : 14,
           borderRadius: 7,
           overflow: "hidden",
           backgroundColor: INK.track,
-          marginBottom: compact ? 24 : 20,
+          marginBottom: compact ? 20 : 22,
         }}
       >
         {weighted.length === 0 ? (
@@ -302,8 +326,8 @@ function SeverityStrip({
               style={{
                 display: "flex",
                 alignItems: "center",
-                marginRight: compact ? 22 : 0,
-                marginBottom: compact ? 10 : 0,
+                marginRight: compact ? 20 : 0,
+                marginBottom: compact ? 8 : 0,
               }}
             >
               <div
@@ -321,10 +345,10 @@ function SeverityStrip({
               <div
                 style={{
                   display: "flex",
-                  fontSize: compact ? 30 : 40,
+                  fontSize: compact ? 28 : 40,
                   fontWeight: 700,
                   letterSpacing: -1,
-                  marginRight: 10,
+                  marginRight: 8,
                   color: zero ? INK.zero : INK.text,
                 }}
               >
@@ -340,7 +364,7 @@ function SeverityStrip({
               <div
                 style={{
                   display: "flex",
-                  fontSize: compact ? 25 : 30,
+                  fontSize: compact ? 22 : TYPE.label + 2,
                   color: zero ? INK.zero : INK.muted,
                 }}
               >
@@ -356,22 +380,22 @@ function SeverityStrip({
 
 /** Size steps for a hostname: shorter names get the room, long ones wrap. */
 function hostFontSize(host: string): number {
-  if (host.length <= 16) return 76;
+  if (host.length <= 16) return TYPE.headline;
   if (host.length <= 24) return 60;
   if (host.length <= 34) return 46;
   return 36;
 }
 
 function titleFontSize(title: string): number {
-  if (title.length <= 36) return 80;
-  if (title.length <= 60) return 64;
-  return 48;
+  if (title.length <= 36) return TYPE.headline;
+  if (title.length <= 60) return TYPE.long;
+  return TYPE.longest;
 }
 
 /**
- * Host report and shared report: grade tile and hostname side by side, a line
- * of detail under the name, the severity strip along the bottom. A scan that
- * carries no grade gets no tile rather than an invented one.
+ * Host report and shared report: the grade tile and hostname side by side, a
+ * line of detail under the name, and the severity strip in a panel along the
+ * bottom. A scan that carries no grade gets no tile rather than an invented one.
  */
 export function OgReportCard({
   where,
@@ -396,7 +420,7 @@ export function OgReportCard({
       <div style={{ display: "flex", alignItems: "center" }}>
         {grade ? (
           <div style={{ display: "flex", marginRight: 44 }}>
-            <GradeTile grade={grade} size={188} />
+            <GradeTile grade={grade} size={176} />
           </div>
         ) : null}
         <div
@@ -416,7 +440,7 @@ export function OgReportCard({
               fontFamily: MONO,
               lineHeight: 1.05,
               letterSpacing: -3,
-              wordBreak: "break-all",
+              wordBreak: "break-word",
             }}
           >
             {name}
@@ -425,9 +449,9 @@ export function OgReportCard({
             style={{
               display: "flex",
               flexWrap: "wrap",
-              fontSize: 34,
+              fontSize: TYPE.body,
               lineHeight: 1.35,
-              marginTop: 24,
+              marginTop: 22,
               color: INK.muted,
             }}
           >
@@ -436,7 +460,9 @@ export function OgReportCard({
           </div>
         </div>
       </div>
-      <SeverityStrip counts={severities} />
+      <div style={{ ...PANEL, padding: "30px 36px" }}>
+        <SeverityStrip counts={severities} />
+      </div>
     </Frame>
   );
 }
@@ -456,10 +482,11 @@ function Tag({
         display: "flex",
         alignItems: "center",
         border: `2px solid ${INK.stroke}`,
+        backgroundColor: INK.panel,
         borderRadius: 8,
         padding: "10px 20px",
-        marginRight: 20,
-        fontSize: 30,
+        marginRight: 16,
+        fontSize: TYPE.label + 2,
         fontWeight: plain ? 400 : 600,
         color: plain ? INK.muted : INK.text,
       }}
@@ -504,7 +531,7 @@ export function OgCheckCard({
         <div
           style={{
             display: "flex",
-            fontSize: 30,
+            fontSize: TYPE.label + 2,
             color: INK.muted,
             marginBottom: 22,
           }}
@@ -529,10 +556,10 @@ export function OgCheckCard({
         <div
           style={{
             display: "flex",
-            fontSize: 34,
+            fontSize: TYPE.body,
             lineHeight: 1.35,
             color: INK.muted,
-            marginTop: 24,
+            marginTop: 22,
           }}
         >
           {cut(subline, name.length > 60 ? 80 : 120)}
@@ -554,7 +581,7 @@ function Footer() {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        fontSize: 30,
+        fontSize: TYPE.label + 2,
         color: INK.muted,
       }}
     >
@@ -594,12 +621,12 @@ export function OgMessageCard({
           style={{
             display: "flex",
             flexWrap: "wrap",
-            fontSize: mono ? hostFontSize(headline) : 80,
+            fontSize: mono ? hostFontSize(headline) : TYPE.headline,
             fontWeight: mono ? 600 : 700,
             fontFamily: mono ? MONO : SANS,
             lineHeight: 1.06,
             letterSpacing: mono ? -3 : -2.4,
-            ...(mono ? { wordBreak: "break-all" as const } : {}),
+            ...(mono ? { wordBreak: "break-word" as const } : {}),
           }}
         >
           <span style={accent ? { marginRight: 20 } : undefined}>
@@ -610,10 +637,10 @@ export function OgMessageCard({
         <div
           style={{
             display: "flex",
-            fontSize: 34,
+            fontSize: TYPE.body,
             lineHeight: 1.35,
             color: INK.muted,
-            marginTop: 24,
+            marginTop: 22,
           }}
         >
           {subline}
@@ -624,14 +651,61 @@ export function OgMessageCard({
   );
 }
 
+/** One reading of the sample report: a small label over a value in its tier colour. */
+function Reading({
+  label,
+  value,
+  ink,
+  last,
+}: {
+  label: string;
+  value: string;
+  ink: string;
+  last?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        flexGrow: 1,
+        flexBasis: 0,
+        paddingLeft: 18,
+        paddingRight: 8,
+        borderRight: last ? "none" : `2px solid ${INK.stroke}`,
+        marginLeft: 0,
+      }}
+    >
+      <div style={{ display: "flex", fontSize: 20, color: INK.muted }}>
+        {label}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          fontSize: 34,
+          fontWeight: 700,
+          marginTop: 6,
+          color: ink,
+        }}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
 /**
- * The site default: the pitch on the left, a sample report on the right. The
- * sample is fixed example data on a reserved .test name, not a real scan.
+ * The site default: the pitch on the left, the result summary card on the
+ * right, drawn the way the app draws it for a clean scan: grade tile, verdict,
+ * severity strip, then the readings. The sample is fixed example data for
+ * example.com, not a real scan.
  */
 export function OgDefaultCard() {
-  const sample = severityRow({ high: 1, medium: 3, low: 4, info: 1 });
+  const sample = severityRow({ low: 2, info: 5 });
+  const total = 7;
+  const risk = 2;
   return (
-    <Frame where="">
+    <Frame where={OG_APP_HOST}>
       <div style={{ display: "flex", alignItems: "center" }}>
         <div
           style={{
@@ -639,56 +713,44 @@ export function OgDefaultCard() {
             flexDirection: "column",
             flexGrow: 1,
             flexBasis: 0,
-            marginRight: 56,
+            marginRight: 52,
           }}
         >
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              fontSize: 80,
+              fontSize: 60,
               fontWeight: 700,
-              lineHeight: 1.06,
-              letterSpacing: -2.4,
+              lineHeight: 1.08,
+              letterSpacing: -2,
             }}
           >
-            <div style={{ display: "flex" }}>Paste a URL.</div>
-            <div style={{ display: "flex" }}>
-              <span>Get a</span>
-              <span style={{ color: INK.accent, marginLeft: 20 }}>
-                security
-              </span>
-            </div>
-            <div style={{ display: "flex", color: INK.accent }}>report.</div>
+            Scan any website for security issues.
           </div>
           <div
             style={{
               display: "flex",
-              fontSize: 34,
-              lineHeight: 1.35,
+              fontSize: 28,
+              lineHeight: 1.4,
               color: INK.muted,
               marginTop: 24,
             }}
           >
-            {`${TOTAL_CHECKS_LABEL} checks. Open source. No signup for the first scan.`}
+            {`${TOTAL_CHECKS_LABEL} checks run from our servers and come back with the evidence behind each finding and the fix for your stack.`}
           </div>
         </div>
         <div
           style={{
-            display: "flex",
-            flexDirection: "column",
+            ...PANEL,
             flexShrink: 0,
-            width: 430,
-            padding: 34,
-            borderRadius: 20,
-            border: `2px solid ${INK.stroke}`,
-            backgroundColor: INK.panel,
+            width: 480,
+            padding: "30px 30px 26px",
           }}
         >
           <div
             style={{ display: "flex", alignItems: "center", marginBottom: 26 }}
           >
-            <GradeTile grade="B" size={84} />
+            <GradeTile grade="A" size={76} />
             <div
               style={{
                 display: "flex",
@@ -699,43 +761,75 @@ export function OgDefaultCard() {
               <div
                 style={{
                   display: "flex",
-                  fontSize: 29,
-                  fontWeight: 600,
-                  fontFamily: MONO,
+                  fontSize: 23,
+                  fontWeight: 700,
+                  color: INK.good,
                 }}
               >
-                shop.example.test
+                Nothing exploitable found
               </div>
               <div
                 style={{
                   display: "flex",
-                  fontSize: 25,
+                  fontSize: 22,
                   color: INK.muted,
                   marginTop: 4,
+                  fontFamily: MONO,
                 }}
               >
-                Quick scan, 2.8s
+                example.com
               </div>
             </div>
           </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              marginBottom: 14,
+            }}
+          >
+            <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>
+              {String(total)}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                fontSize: 22,
+                color: INK.muted,
+                marginLeft: 10,
+              }}
+            >
+              findings
+            </div>
+          </div>
           <SeverityStrip counts={sample} compact />
+          <div
+            style={{
+              display: "flex",
+              marginTop: 16,
+              paddingTop: 20,
+              borderTop: `2px solid ${INK.stroke}`,
+            }}
+          >
+            <Reading
+              label="Risk score"
+              value={`${risk}/10`}
+              ink={riskInk(risk)}
+            />
+            <Reading label="SSL grade" value="A+" ink={gradeInk("A+")} />
+            <Reading
+              label="Checks run"
+              value={TOTAL_CHECKS_LABEL}
+              ink={INK.accent}
+              last
+            />
+          </div>
         </div>
       </div>
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          fontSize: 30,
-          color: INK.muted,
-        }}
+        style={{ display: "flex", fontSize: TYPE.label + 2, color: INK.muted }}
       >
-        <div style={{ display: "flex" }}>
-          Web vulnerability scanner for developers
-        </div>
-        <div style={{ display: "flex", color: INK.text, fontWeight: 600 }}>
-          {OG_APP_HOST}
-        </div>
+        Free, no card. Open source, GPL-3.0.
       </div>
     </Frame>
   );

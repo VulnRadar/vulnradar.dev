@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { ListCountHint } from "@/components/shared/list-count-hint";
+import { firstPaint } from "@/lib/database/first-paint";
+import { visibleRowCount } from "@/lib/database/visible-count";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -9,6 +12,15 @@ export const metadata: Metadata = privatePageMetadata(
   "/alerts",
 );
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const count = await firstPaint(
+    "webhooks",
+    () => visibleRowCount("webhooks"),
+    null,
+  );
+  return <ListCountHint value={count}>{children}</ListCountHint>;
 }

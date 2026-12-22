@@ -1,0 +1,11 @@
+{
+  "note": "Synthetic. A Python API answers a bad query with 400 and its traceback in the problem detail. The findings are not written here: the test runs the real page checks and the scan's dedupe over the answer, as a scan does.",
+  "targetType": "rest-api",
+  "scanners": null,
+  "findings": "checks",
+  "expect": {
+    "items": {
+      "api-quality-verbose-errors": "fail"
+    }
+  }
+}

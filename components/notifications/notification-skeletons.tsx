@@ -1,5 +1,11 @@
+"use client";
+
 import { useTranslations } from "next-intl";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonText,
+} from "@/components/shared/skeleton";
 
 /**
  * One row of the list, as a picture: the dot's column, a 20px title line, a
@@ -31,6 +37,12 @@ const ROW_WIDTHS: [string, string][] = [
   ["62%", "84%"],
 ];
 
+/** The summary line before the count is known: the sentence's own length. */
+export function NotificationsSummarySkeleton() {
+  const t = useTranslations("notifications");
+  return <SkeletonText>{t("page.summary", { count: 5 })}</SkeletonText>;
+}
+
 /**
  * The Notifications page's list on its way. The title, the summary line and
  * the two header buttons need no data and are not drawn.
@@ -43,6 +55,10 @@ export function NotificationsPageSkeleton() {
         data-skeleton-section="notifications"
         className="max-w-[860px] divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card"
       >
+        {/* The group's heading ("Unread"), which almost every list opens on. */}
+        <p className="bg-muted/30 px-4 py-2.5 text-[12.5px] font-semibold">
+          <SkeletonText>{t("page.groupUnread")}</SkeletonText>
+        </p>
         {ROW_WIDTHS.map((w, i) => (
           <SkeletonNotificationRow key={i} widths={w} />
         ))}

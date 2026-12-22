@@ -12,6 +12,7 @@ import { FaGithub } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SkeletonBlock, SkeletonText } from "@/components/shared/skeleton";
 import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
 import {
@@ -31,6 +32,17 @@ const ICONS: Record<CreditKindId, LucideIcon | IconType> = {
   browser: Monitor,
 };
 
+/** A full allowance of the usual size, for the loading picture's sentence. */
+function standIn(kind: CreditKindId) {
+  return {
+    freeLimit: kind === "browser" ? 400 : 8_000_000,
+    freeUsed: 0,
+    windowHours: 5,
+    resetsAt: "2026-12-22T19:00:00Z",
+    usingOwnKey: false,
+  } as CreditSnapshot;
+}
+
 /**
  * The credits hub: every balance on one page.
  *
@@ -40,11 +52,14 @@ const ICONS: Record<CreditKindId, LucideIcon | IconType> = {
  * identical marketing cards in a grid. The only per-row decoration is the
  * allowance track, which earns its place by drawing the actual mechanic: free
  * allowance first, purchased balance only after it runs out.
+ *
+ * Without snapshots this is its own loading picture: everything that does not
+ * come from the account is real, the balances are bones.
  */
 export function CreditsOverview({
   snapshots,
 }: {
-  snapshots: Record<CreditKindId, CreditSnapshot>;
+  snapshots?: Record<CreditKindId, CreditSnapshot>;
 }) {
   const t = useTranslations("billing");
   const { count, unit } = useCreditFormat();
@@ -72,26 +87,42 @@ export function CreditsOverview({
       >
         {CREDIT_KIND_ORDER.map((kindId) => {
           const kind = CREDIT_KINDS[kindId];
-          const snapshot = snapshots[kindId];
+          const snapshot = snapshots?.[kindId];
           const Icon = ICONS[kindId];
           return (
             <li key={kindId} className="p-5 sm:p-6">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
                 <div className="min-w-0 flex-1">
-                  <h2 className="flex items-center gap-2 font-semibold text-foreground">
-                    <Icon
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
+                  <h2 className="flex items-start gap-2 text-base font-semibold tracking-tight text-foreground">
+                    {/* LeadingIcon takes a lucide icon; FaGithub is not one. Same
+                        utility: the icon stays on the first line when the name
+                        wraps. */}
+                    <span
                       aria-hidden="true"
-                    />
+                      className="icon-lead items-center text-base text-muted-foreground"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
                     {t(`kinds.${kindId}.name`)}
                   </h2>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
                     {t(`kinds.${kindId}.buys`)}
                   </p>
                   <div className="mt-4 max-w-md space-y-2">
-                    <CreditMeter snapshot={snapshot} />
+                    {snapshot ? (
+                      <CreditMeter snapshot={snapshot} />
+                    ) : (
+                      <SkeletonBlock height={8} className="rounded-full" />
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      {allowanceSentence(kind, snapshot)}
+                      {snapshot ? (
+                        allowanceSentence(kind, snapshot)
+                      ) : (
+                        // The usual sentence, so it wraps as the real one will.
+                        <SkeletonText>
+                          {allowanceSentence(kind, standIn(kindId))}
+                        </SkeletonText>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -99,7 +130,11 @@ export function CreditsOverview({
                 <div className="flex flex-wrap items-center justify-between gap-4 sm:w-44 sm:shrink-0 sm:flex-col sm:items-end sm:justify-start sm:gap-3 sm:text-right">
                   <div>
                     <p className="text-2xl font-semibold tabular-nums leading-none text-foreground">
-                      {count(snapshot.purchased)}
+                      {snapshot ? (
+                        count(snapshot.purchased)
+                      ) : (
+                        <SkeletonText>0</SkeletonText>
+                      )}
                     </p>
                     <p className="mt-1.5 text-xs text-muted-foreground">
                       {t("overview.purchased", { unit: unit(kindId) })}

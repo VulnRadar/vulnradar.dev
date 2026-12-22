@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "An apiKey scheme in the query that every operation requires, plus an api_key query parameter and an apikey path parameter declared by hand.",
+  "mustFire": ["api-openapi-credential-sent-in-url"],
+  "mustNotFire": [
+    "api-openapi-write-operations-bypass-security",
+    "api-openapi-oauth2-password-flow-declared"
+  ]
+}

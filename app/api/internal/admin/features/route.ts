@@ -199,13 +199,21 @@ async function deliverBroadcast(messageId: number): Promise<void> {
 // validateSettingValue and only surface later as "nobody is ever asked to
 // re-accept" (Date parsing produces Invalid Date, which no comparison ever
 // matches). Validated here, one-off, rather than by adding a new registry
-// type for a single setting.
+// type for a single setting. TERMS_REVISED_AT gets the same check: it is
+// printed as the Terms' "last updated" date and compared against acceptance
+// dates for the revision notice, so a malformed value would show "Invalid
+// Date" on the legal pages and hide the notice from everyone.
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_SETTING_LABELS: Record<string, string> = {
+  TERMS_UPDATED_AT: "Terms last updated",
+  TERMS_REVISED_AT: "Terms last revised",
+};
 
 function dateShapeError(key: string, value: string): string | null {
-  if (key !== "TERMS_UPDATED_AT") return null;
+  const label = DATE_SETTING_LABELS[key];
+  if (!label) return null;
   if (!DATE_SHAPE.test(value)) {
-    return `Terms last updated (${key}): must be a date in YYYY-MM-DD form.`;
+    return `${label} (${key}): must be a date in YYYY-MM-DD form.`;
   }
   const [year, month, day] = value.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
@@ -217,7 +225,7 @@ function dateShapeError(key: string, value: string): string | null {
     parsed.getUTCMonth() === month - 1 &&
     parsed.getUTCDate() === day;
   if (!isRealDate) {
-    return `Terms last updated (${key}): not a real calendar date.`;
+    return `${label} (${key}): not a real calendar date.`;
   }
   return null;
 }

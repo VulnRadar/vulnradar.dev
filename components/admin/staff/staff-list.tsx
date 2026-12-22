@@ -693,8 +693,8 @@ export function StaffList({
                     <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
                       User ID
                     </p>
-                    {/* break-all: an id is one unbreakable token. */}
-                    <p className="text-sm font-mono break-all">
+                    {/* wrap-anywhere: an id is one unbreakable token. */}
+                    <p className="text-sm font-mono wrap-anywhere">
                       {selectedAdmin.id}
                     </p>
                   </div>
@@ -755,9 +755,9 @@ export function StaffList({
                       <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
                         Last IP
                       </p>
-                      {/* break-all: a full IPv6 is 39 mono characters, wider
+                      {/* wrap-anywhere: a full IPv6 is 39 mono characters, wider
                           than this grid cell on a phone. */}
-                      <p className="text-sm font-mono break-all">
+                      <p className="text-sm font-mono wrap-anywhere">
                         {selectedAdmin.last_ip}
                       </p>
                     </div>
@@ -1314,7 +1314,7 @@ export function StaffList({
                                       </p>
                                       <Badge
                                         className={cn(
-                                          "text-[11px] px-1.5 py-0 font-medium",
+                                          "shrink-0 whitespace-nowrap text-[11px] px-1.5 py-0 font-medium",
                                           ROLE_BADGE_STYLES[admin.role] ||
                                             ROLE_BADGE_STYLES.user,
                                         )}
@@ -1333,7 +1333,7 @@ export function StaffList({
                                 <div className="flex flex-col gap-1">
                                   <Badge
                                     className={cn(
-                                      "text-[11px] px-2 py-0.5 font-medium flex items-center gap-1 w-fit",
+                                      "whitespace-nowrap text-[11px] px-2 py-0.5 font-medium flex items-center gap-1 w-fit",
                                       PRESENCE_BADGE[presence],
                                     )}
                                   >
@@ -1426,7 +1426,6 @@ export function StaffList({
                         key={admin.id}
                         type="button"
                         onClick={() => setSelectedAdmin(admin)}
-                        aria-label={`View details for ${displayName}, ${statusDisplay}`}
                         className="flex items-center gap-3 px-5 py-4 border-b border-border/40 last:border-0 hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset transition-colors text-left w-full"
                       >
                         <div className="relative shrink-0">
@@ -1452,7 +1451,7 @@ export function StaffList({
                             <Badge
                               className={cn(
                                 ROLE_BADGE_STYLES[admin.role],
-                                "text-[11px] px-1.5 shrink-0",
+                                "whitespace-nowrap text-[11px] px-1.5 shrink-0",
                               )}
                             >
                               {STAFF_ROLE_LABELS[admin.role] || admin.role}
@@ -1464,7 +1463,7 @@ export function StaffList({
                           <div className="flex items-center gap-2 mt-1.5">
                             <Badge
                               className={cn(
-                                "text-[11px] px-1.5 py-0 font-medium flex items-center gap-1",
+                                "whitespace-nowrap text-[11px] px-1.5 py-0 font-medium flex items-center gap-1",
                                 PRESENCE_BADGE[presence],
                               )}
                             >

@@ -46,7 +46,7 @@ export function UrlDisplay({ url, className, size = "sm" }: UrlDisplayProps) {
         <span className="font-medium">{host}</span>
       </span>
       {path && (
-        <span className="min-w-0 shrink-[999] truncate text-muted-foreground/70">
+        <span className="min-w-0 shrink-[999] truncate text-muted-foreground">
           {path}
         </span>
       )}

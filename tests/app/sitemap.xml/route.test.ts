@@ -6,8 +6,8 @@ import { APP_URL } from "@/lib/config/constants";
 import { PUBLIC_ROUTES } from "@/lib/seo/routes";
 
 describe("GET /sitemap.xml", () => {
-  it("is static and serves XML with the cache header the metadata route sent", async () => {
-    expect(dynamic).toBe("force-static");
+  it("is rendered at run time and serves XML with the cache header the metadata route sent", async () => {
+    expect(dynamic).toBe("force-dynamic");
     const response = GET();
     expect(response.headers.get("Content-Type")).toBe(
       "application/xml; charset=utf-8",

@@ -160,7 +160,11 @@ export function HealthOverview({
                   : problems === 0
                     ? "Nothing needs attention right now."
                     : `${problems} ${problems === 1 ? "check needs" : "checks need"} attention.`}
-                {asOf && !loading ? ` Checked ${asOf}.` : ""}
+                {/* Its own line on a phone, held while loading: the count wrapping
+                    after the data landed pushed the list down. */}
+                <span className="block sm:inline">
+                  {asOf && !loading ? ` Checked ${asOf}.` : "\u00a0"}
+                </span>
               </p>
             </div>
           </div>

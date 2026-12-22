@@ -173,48 +173,18 @@ export async function register() {
     const schemaLock = await acquireBootSchemaLock(pool, APP_NAME);
 
     try {
-      // ── Schema version gate (BEFORE any table creation) ──────────────
-      // Under the lock because its first statement creates the meta table, and
-      // two first boots on an empty database raced that statement into a
-      // crash on pg_type's unique index (bug-db-9).
-      const { ensureSchemaVersion } =
-        await import("./lib/database/boot/schema-version");
-      await ensureSchemaVersion(pool, {
+      // ── Schema, backfills, workers, cleanup, safety nets ─────────────
+      // One function, shared with the migration dry run, so a rehearsal on a
+      // production copy runs exactly these steps in exactly this order.
+      const { runDatabaseBoot } = await import("./lib/database/boot/run-boot");
+      const { pending } = await runDatabaseBoot(pool, {
         appName: APP_NAME,
         appVersion: APP_VERSION,
         minSchemaVersion: MIN_SCHEMA_VERSION,
+        startWorkers: true,
       });
-
-      const { applyBootSchema } =
-        await import("./lib/database/boot/apply-boot-schema");
-      await applyBootSchema(pool, APP_NAME);
-
-      const { runBootBackfills, carryOverLegacyTriage } =
-        await import("./lib/database/boot/backfills");
-      await runBootBackfills(pool, APP_NAME);
-      // Not awaited, for the same reason as runInitialCleanup below. It runs
-      // once per database and records when it has (see its own comment).
-      void carryOverLegacyTriage(pool, APP_NAME);
-
-      const { reportAppUrlDrift } =
-        await import("./lib/database/boot/app-url-drift");
-      await reportAppUrlDrift(APP_NAME);
-
-      const {
-        runInitialCleanup,
-        startBackgroundWorkers,
-        stopBackgroundWorkers,
-      } = await import("./lib/database/boot/workers");
-      await startBackgroundWorkers(APP_NAME);
-      // Not awaited: Next serves nothing until register() resolves, so a full
-      // retention pass here made the health probe wait on it, and the time to
-      // first request grew with the database. runInitialCleanup catches its
-      // own failures.
-      void runInitialCleanup(APP_NAME);
-
-      const { runBootSafetyNets } =
-        await import("./lib/database/boot/safety-nets");
-      await runBootSafetyNets(pool, APP_NAME);
+      // Not awaited: Next serves nothing until register() resolves.
+      void pending;
 
       // ── Graceful shutdown ─────────────────────────────────────────
       // Only when told to own it. Without NEXT_MANUAL_SIG_HANDLE Next has its
@@ -223,6 +193,8 @@ export async function register() {
       if (process.env.NEXT_MANUAL_SIG_HANDLE) {
         const { createGracefulShutdown, countRecentInFlightScans } =
           await import("./lib/database/boot/graceful-shutdown");
+        const { stopBackgroundWorkers } =
+          await import("./lib/database/boot/workers");
         const { staleScanGraceSeconds } =
           await import("./lib/scanner/scan-jobs");
         const { flushAuditEvents } = await import("./lib/audit/record");
@@ -258,7 +230,7 @@ export async function register() {
       await sendAdminAlert({
         event: "boot_schema_creation_failed",
         severity: "critical",
-        message: `${APP_NAME} failed to start: schema creation/migration errored partway through. The database may be left partially initialized. Run npm run db:migrate, or npm run db:diagnose to inspect the current state.`,
+        message: `${APP_NAME} failed to start: schema creation/migration errored partway through. The database may be left partially initialized. Run node scripts/migrate/migrate.mjs, or node scripts/maintenance/db-diagnose.mjs to inspect the current state.`,
       });
       process.exit(1);
     } finally {

@@ -38,13 +38,10 @@ let expiredBrowserSessionRows: {
 // is not the first in the pass must be the one that breaks.
 let failWhen: ((sql: string) => boolean) | null = null;
 // What each plan's scan_history DELETE reports, one number per call, in call
-// order. A plan with nothing queued answers its old fixed value: 10 for free,
-// 4 for core, 0 for the rest. All below the batch size, so one call per plan.
+// order. A plan with nothing queued answers 0, below the batch size, so one
+// call per plan.
 let scanDeleteCounts: Record<string, number[]> = {};
-const SCAN_DELETE_DEFAULT: Record<string, number> = {
-  free: 10,
-  core_supporter: 4,
-};
+const SCAN_DELETE_DEFAULT: Record<string, number> = {};
 // Which plan each scan_history DELETE belonged to, in call order.
 let scanDeletePlans: string[] = [];
 // Side effects in the order they happened, for the cases that are about
@@ -163,12 +160,29 @@ const mockConnect = vi.fn(async () => ({
 }));
 
 // performDatabaseCleanup now also resolves the four BILLING_*_RETENTION
-// settings up front via lib/config/runtime-config's getSettings(), which
+// settings (plus BILLING_ENABLED and the plan-changes date) up front via lib/config/runtime-config's getSettings(), which
 // calls pool.query() directly.
-// Default is empty rows, i.e. every plan resolves to its shipped default --
-// -1 (keep forever) on all four plans, so no scan_history delete fires
-// unless a test explicitly overrides one via retentionSettingsRows.
+// Default is empty rows, i.e. every setting resolves to its shipped default --
+// the plan-changes date is still in the future, so no scan_history delete
+// fires unless a test moves it via retentionSettingsRows.
 let retentionSettingsRows: { key: string; value: string }[] = [];
+
+// The scan_history prune only runs from BILLING_PLAN_CHANGES_EFFECTIVE_DATE
+// on (shipped default 2027-03-02, still ahead), and only with billing on. No
+// plan can be set to "keep forever" any more (the retention settings start at
+// 1 day), so once the date has passed all four plans prune. The cases about
+// WHICH plans prune start from this and set the windows they care about.
+const AFTER_PLAN_CHANGES = [
+  { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+];
+function retentionOn(
+  overrides: Record<string, string>,
+): { key: string; value: string }[] {
+  return [
+    ...AFTER_PLAN_CHANGES,
+    ...Object.entries(overrides).map(([key, value]) => ({ key, value })),
+  ];
+}
 const mockPoolQuery = vi.fn(scriptedQuery);
 
 vi.mock("@/lib/database/db", () => ({
@@ -658,7 +672,7 @@ describe("performDatabaseCleanup", () => {
     expect(aiConversations?.params).toEqual([30]);
   });
 
-  it("issues no scan_history delete at all on the shipped defaults -- every plan is -1 (forever)", async () => {
+  it("issues no scan_history delete at all on the shipped defaults -- the plan-changes date is still ahead", async () => {
     await performDatabaseCleanup();
     const scanDeletes = calls.filter((c) =>
       c.sql.includes("FROM scan_history"),
@@ -666,57 +680,94 @@ describe("performDatabaseCleanup", () => {
     expect(scanDeletes).toHaveLength(0);
   });
 
-  it("scopes scan-history retention to the correct plan when an admin turns it on, and never touches paid unlimited plans left at -1", async () => {
+  it("issues no scan_history delete before the plan-changes date even when a plan's retention is set", async () => {
     retentionSettingsRows = [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2999-01-01" },
       { key: "BILLING_FREE_RETENTION", value: "30" },
-      { key: "BILLING_CORE_SUPPORTER_RETENTION", value: "90" },
     ];
+    await performDatabaseCleanup();
+    expect(
+      calls.filter((c) => c.sql.includes("FROM scan_history")),
+    ).toHaveLength(0);
+  });
+
+  it("issues no scan_history delete with billing off, even after the date", async () => {
+    retentionSettingsRows = [
+      ...retentionOn({ BILLING_FREE_RETENTION: "30" }),
+      { key: "BILLING_ENABLED", value: "false" },
+    ];
+    await performDatabaseCleanup();
+    expect(
+      calls.filter((c) => c.sql.includes("FROM scan_history")),
+    ).toHaveLength(0);
+  });
+
+  it("prunes every plan on its shipped retention once the plan-changes date has passed", async () => {
+    retentionSettingsRows = [...AFTER_PLAN_CHANGES];
+    await performDatabaseCleanup();
+    const windows = Object.fromEntries(
+      calls
+        .filter((c) => c.sql.startsWith("DELETE FROM scan_history"))
+        .map((c) => [/plan = '(\w+)'/.exec(c.sql)?.[1], c.params?.[0]]),
+    );
+    expect(windows).toEqual({
+      free: 183,
+      pro: 730,
+      team: 1095,
+      business: 2555,
+    });
+  });
+
+  it("leaves an account with a live gift out of every plan's prune", async () => {
+    retentionSettingsRows = retentionOn({ BILLING_FREE_RETENTION: "30" });
+    await performDatabaseCleanup();
+    const freeScan = calls.find((c) => c.sql.includes("FROM scan_history"));
+    expect(freeScan?.sql).toContain("gifted_subscriptions");
+    expect(freeScan?.sql).toContain("revoked_at IS NULL");
+  });
+
+  it("scopes scan-history retention to the correct plan, each on its own window", async () => {
+    retentionSettingsRows = retentionOn({
+      BILLING_FREE_RETENTION: "30",
+      BILLING_PRO_RETENTION: "90",
+    });
     await performDatabaseCleanup();
     const freeScan = calls.find(
       (c) =>
         c.sql.includes("FROM scan_history") && c.sql.includes("plan = 'free'"),
     );
-    const coreScan = calls.find(
+    const proScan = calls.find(
       (c) =>
-        c.sql.includes("FROM scan_history") && c.sql.includes("core_supporter"),
+        c.sql.includes("FROM scan_history") && c.sql.includes("plan = 'pro'"),
     );
     // The window, then the batch size.
     expect(freeScan?.params).toEqual([30, 2000]);
-    expect(coreScan?.params).toEqual([90, 2000]);
-    // Only two scan_history deletes total -- pro/elite (still -1, left at
-    // their shipped default) never get a delete issued against them at all.
+    expect(proScan?.params).toEqual([90, 2000]);
+    // team and business prune too, on their shipped windows.
     const scanDeletes = calls.filter((c) =>
       c.sql.includes("FROM scan_history"),
     );
-    expect(scanDeletes).toHaveLength(2);
+    expect(scanDeletes).toHaveLength(4);
   });
 
-  it("honors an admin-configured retention for pro/elite plans instead of the shipped -1 default", async () => {
-    retentionSettingsRows = [
-      { key: "BILLING_PRO_SUPPORTER_RETENTION", value: "365" },
-      { key: "BILLING_ELITE_SUPPORTER_RETENTION", value: "730" },
-    ];
+  it("honors an admin-configured retention for team/business plans", async () => {
+    retentionSettingsRows = retentionOn({
+      BILLING_TEAM_RETENTION: "365",
+      BILLING_BUSINESS_RETENTION: "730",
+    });
     await performDatabaseCleanup();
 
-    const proScan = calls.find(
+    const teamScan = calls.find(
+      (c) =>
+        c.sql.includes("FROM scan_history") && c.sql.includes("plan = 'team'"),
+    );
+    const businessScan = calls.find(
       (c) =>
         c.sql.includes("FROM scan_history") &&
-        c.sql.includes("plan = 'pro_supporter'"),
+        c.sql.includes("plan = 'business'"),
     );
-    const eliteScan = calls.find(
-      (c) =>
-        c.sql.includes("FROM scan_history") &&
-        c.sql.includes("plan = 'elite_supporter'"),
-    );
-    expect(proScan?.params).toEqual([365, 2000]);
-    expect(eliteScan?.params).toEqual([730, 2000]);
-
-    const scanDeletes = calls.filter((c) =>
-      c.sql.includes("FROM scan_history"),
-    );
-    // free + core_supporter are still -1 (shipped default) -- only pro +
-    // elite (admin override) issue a delete.
-    expect(scanDeletes).toHaveLength(2);
+    expect(teamScan?.params).toEqual([365, 2000]);
+    expect(businessScan?.params).toEqual([730, 2000]);
   });
 
   it("only deletes team invites that were never accepted", async () => {
@@ -938,14 +989,18 @@ describe("plan-scoped scan_history retention", () => {
   function scanDeleteCalls() {
     return calls.filter((c) => c.sql.startsWith("DELETE FROM scan_history"));
   }
+  /** The plans whose delete ran, in order, ignoring the ones a case does not script. */
+  function plansRun(...only: string[]) {
+    return scanDeletePlans.filter((p) => only.includes(p));
+  }
 
   it("deletes a batch at a time by id, until a batch comes back short", async () => {
-    retentionSettingsRows = [{ key: "BILLING_FREE_RETENTION", value: "30" }];
+    retentionSettingsRows = retentionOn({ BILLING_FREE_RETENTION: "30" });
     scanDeleteCounts = { free: [BATCH, BATCH, 350] };
 
     const stats = await performDatabaseCleanup();
 
-    expect(scanDeletePlans).toEqual(["free", "free", "free"]);
+    expect(plansRun("free")).toEqual(["free", "free", "free"]);
     expect(stats.oldScans).toBe(BATCH + BATCH + 350);
     const first = scanDeleteCalls()[0];
     // Selected by id and capped, so no single statement can outrun the
@@ -954,56 +1009,59 @@ describe("plan-scoped scan_history retention", () => {
     expect(first.sql).toContain("SELECT id FROM scan_history");
     expect(first.sql).toMatch(/LIMIT \$2/);
     expect(first.sql).not.toContain("ctid");
-    for (const call of scanDeleteCalls()) {
+    for (const call of scanDeleteCalls().filter((c) =>
+      c.sql.includes("plan = 'free'"),
+    )) {
       expect(call.params).toEqual([30, BATCH]);
     }
     expect(calls.some((c) => c.sql === "BEGIN")).toBe(false);
   });
 
   it("asks once more after an exactly full batch, and stops when that comes back empty", async () => {
-    retentionSettingsRows = [{ key: "BILLING_FREE_RETENTION", value: "30" }];
+    retentionSettingsRows = retentionOn({ BILLING_FREE_RETENTION: "30" });
     scanDeleteCounts = { free: [BATCH, 0] };
     const stats = await performDatabaseCleanup();
-    expect(scanDeletePlans).toEqual(["free", "free"]);
+    expect(plansRun("free")).toEqual(["free", "free"]);
     expect(stats.oldScans).toBe(BATCH);
   });
 
   it("takes turns between plans, so a deep backlog on one cannot starve the others", async () => {
-    retentionSettingsRows = [
-      { key: "BILLING_FREE_RETENTION", value: "30" },
-      { key: "BILLING_CORE_SUPPORTER_RETENTION", value: "90" },
-    ];
+    retentionSettingsRows = retentionOn({
+      BILLING_FREE_RETENTION: "30",
+      BILLING_PRO_RETENTION: "90",
+    });
     scanDeleteCounts = {
       free: [BATCH, BATCH, 5],
-      core_supporter: [BATCH, 7],
+      pro: [BATCH, 7],
     };
 
     const stats = await performDatabaseCleanup();
 
-    expect(scanDeletePlans).toEqual([
+    expect(plansRun("free", "pro")).toEqual([
       "free",
-      "core_supporter",
+      "pro",
       "free",
-      "core_supporter",
+      "pro",
       "free",
     ]);
     expect(stats.oldScans).toBe(BATCH * 3 + 5 + 7);
   });
 
   it("stops at the pass budget and leaves the remaining backlog for the next pass", async () => {
-    retentionSettingsRows = [{ key: "BILLING_FREE_RETENTION", value: "30" }];
+    retentionSettingsRows = retentionOn({ BILLING_FREE_RETENTION: "30" });
     // A backlog far deeper than the pass can clear: every batch is full.
     scanDeleteCounts = { free: Array.from({ length: 50 }, () => BATCH) };
     // Each batch takes 8 s of wall clock; the budget is 20 s.
     let clock = 1_800_000_000_000;
     const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
     afterScanDelete = () => {
-      clock += 8_000;
+      if (scanDeletePlans[scanDeletePlans.length - 1] === "free")
+        clock += 8_000;
     };
     try {
       const stats = await performDatabaseCleanup();
       // Batches start at 0 s, 8 s and 16 s; the fourth would start at 24 s.
-      expect(scanDeletePlans).toHaveLength(3);
+      expect(plansRun("free")).toHaveLength(3);
       expect(stats.oldScans).toBe(BATCH * 3);
       // The budget is for the scan deletes only. The rest of the pass ran.
       expect(calls[calls.length - 1].sql).toContain(
@@ -1016,10 +1074,10 @@ describe("plan-scoped scan_history retention", () => {
 
   it("reports a plan that fails and still prunes the other plans and every later table", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    retentionSettingsRows = [
-      { key: "BILLING_FREE_RETENTION", value: "30" },
-      { key: "BILLING_CORE_SUPPORTER_RETENTION", value: "90" },
-    ];
+    retentionSettingsRows = retentionOn({
+      BILLING_FREE_RETENTION: "30",
+      BILLING_PRO_RETENTION: "90",
+    });
     failWhen = (s) =>
       s.startsWith("DELETE FROM scan_history") && s.includes("plan = 'free'");
 
@@ -1032,7 +1090,7 @@ describe("plan-scoped scan_history retention", () => {
     expect((outcome as AggregateError).message).toContain(
       "scan_history (free plan)",
     );
-    expect(scanDeletePlans).toEqual(["core_supporter"]);
+    expect(plansRun("free", "pro")).toEqual(["pro"]);
     expect(calls[calls.length - 1].sql).toContain(
       "DELETE FROM webhook_deliveries",
     );

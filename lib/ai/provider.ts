@@ -170,13 +170,14 @@ export function resolveAiBaseUrl(): string | null {
 }
 
 /**
- * Default model id per provider when AI_MODEL isn't set. VulnRadar's own
- * managed AI runs MiniMax M2.7 Speed (MiniMax-M2.7-highspeed) — see
- * lib/ai/model-catalog.ts for the full catalog this is drawn from.
+ * Default model id per provider when AI_MODEL isn't set. Each one comes from
+ * lib/ai/model-catalog.ts, and tests/lib/ai/default-models.test.ts fails when
+ * the catalog drops one, since a retired default breaks AI with no setting
+ * having changed.
  */
 export function resolveAiDefaultModel(baseUrl: string | null): string {
   if (process.env.AI_MODEL) return process.env.AI_MODEL;
-  if (!baseUrl) return "gpt-4o-mini";
+  if (!baseUrl) return "gpt-5.4-mini";
 
   let host = "";
   let port = "";
@@ -194,13 +195,12 @@ export function resolveAiDefaultModel(baseUrl: string | null): string {
     host === "api.minimax.chat" ||
     host === "api.minimaxi.com"
   )
-    return "MiniMax-M2.7-highspeed";
-  if (host === "api.groq.com") return "llama-3.3-70b-versatile";
+    return "MiniMax-M3.1-Flash";
+  if (host === "api.groq.com") return "openai/gpt-oss-120b";
   if (host === "api.mistral.ai") return "mistral-small-latest";
-  if (host === "openrouter.ai") return "openai/gpt-4o-mini";
-  if (host === "api.together.xyz")
-    return "meta-llama/Llama-3.3-70B-Instruct-Turbo";
+  if (host === "openrouter.ai") return "openai/gpt-6-luna";
+  if (host === "api.together.xyz") return "MiniMaxAI/MiniMax-M3.1-Flash";
   if (port === "11434") return "llama3.2";
   if (port === "1234") return "local-model";
-  return "gpt-4o-mini";
+  return "gpt-5.4-mini";
 }

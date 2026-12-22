@@ -37,7 +37,7 @@ async function ledgerRows(userOrInvoice: { invoiceId: string }) {
 
 describeIntegration("billing ledger", () => {
   it("keeps a deleted account's payments with the account reference nulled and every amount intact", async () => {
-    const user = await createUser({ plan: "pro_supporter" });
+    const user = await createUser({ plan: "pro" });
     const invoiceId = unique("in");
     const refundInvoice = unique("in");
     for (const e of [
@@ -60,7 +60,7 @@ describeIntegration("billing ledger", () => {
           occurredAt: new Date("2026-10-20T10:00:00Z"),
           userId: user.id,
           stripeCustomerId: unique("cus"),
-          plan: "pro_supporter",
+          plan: "pro",
           currency: "usd",
         }),
       ).toBe(true);
@@ -92,7 +92,7 @@ describeIntegration("billing ledger", () => {
         amount_cents: 1000,
         currency: "usd",
         kind: "payment_succeeded",
-        plan: "pro_supporter",
+        plan: "pro",
       }),
     ]);
     expect(refund).toEqual([
@@ -136,7 +136,7 @@ describeIntegration("billing ledger", () => {
   });
 
   it("backfills paid invoices from billing_history once, however often it runs, and never twice for one invoice", async () => {
-    const user = await createUser({ plan: "core_supporter" });
+    const user = await createUser({ plan: "pro" });
     const backfilled = unique("in");
     const alreadyLive = unique("in");
     for (const [invoiceId, status] of [
@@ -185,7 +185,7 @@ describeIntegration("billing ledger", () => {
         stripe_event_id: `backfill:${backfilled}`,
         amount_cents: 500,
         kind: "payment_succeeded",
-        plan: "core_supporter",
+        plan: "pro",
       }),
     ]);
     expect(await ledgerRows({ invoiceId: alreadyLive })).toHaveLength(1);
@@ -198,7 +198,7 @@ describeIntegration("billing ledger", () => {
       canceling: 0,
       atRiskCents: 0,
       leavingCents: 0,
-      byPlan: { core_supporter: { subscribers: 1, mrrCents: 500 } },
+      byPlan: { pro: { subscribers: 1, mrrCents: 500 } },
     };
     expect(await recordMrrSnapshot({ ...base, mrrCents: 500 })).toBe(true);
     expect(await recordMrrSnapshot({ ...base, mrrCents: 700 })).toBe(true);
@@ -210,7 +210,7 @@ describeIntegration("billing ledger", () => {
   });
 
   it("reads the stamped amount for MRR", async () => {
-    const user = await createUser({ plan: "elite_supporter" });
+    const user = await createUser({ plan: "team" });
     await pool.query(
       `UPDATE users SET subscription_status = 'active', billing_interval = 'month',
               subscription_amount_cents = 1800
@@ -219,7 +219,7 @@ describeIntegration("billing ledger", () => {
     );
     const rows = await readMrrRows();
     expect(rows).toContainEqual({
-      plan: "elite_supporter",
+      plan: "team",
       subscription_status: "active",
       billing_interval: "month",
       subscription_amount_cents: 1800,

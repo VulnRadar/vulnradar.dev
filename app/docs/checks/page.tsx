@@ -6,7 +6,12 @@ import {
   ROUTES,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/constants";
-import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
+import {
+  ACTIVE_PROBE_COUNT,
+  EXACT_CHECK_CATEGORY_COUNT,
+  EXACT_DETERMINISTIC_CHECK_COUNT,
+  EXACT_HEURISTIC_CHECK_COUNT,
+} from "@/lib/config/check-stats.generated";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { categoryRows } from "./checks-data";
@@ -90,6 +95,51 @@ export default function ChecksDocsPage() {
             finding types endpoint
           </Link>{" "}
           for anyone building an SDK.
+        </p>
+      </DocsSection>
+
+      <DocsSection
+        id="deterministic-heuristic"
+        title="Deterministic and heuristic checks"
+      >
+        <p>
+          Of the {TOTAL_CHECKS_LABEL} checks, {EXACT_DETERMINISTIC_CHECK_COUNT}{" "}
+          are deterministic and {EXACT_HEURISTIC_CHECK_COUNT} are heuristic. The
+          split is counted from the check definitions on every build, so it
+          cannot drift from the code.
+        </p>
+        <p>
+          A <strong className="text-foreground">deterministic</strong> check
+          stands on a fact the response, a record or a handshake gives directly:
+          a header that is missing, a cookie flag, a certificate parameter, a
+          DNS record, a file that came back, a canary that reflected. Its
+          evidence class is proof or observed. A{" "}
+          <strong className="text-foreground">heuristic</strong> check matches a
+          pattern that usually means the problem but that harmless content can
+          match too, such as a regular expression over the page or a version
+          mapped to an advisory. Its evidence class is inferred or heuristic,
+          and its finding carries a lower confidence to say so.
+        </p>
+        <p>
+          The class is read in this order: what the check declares, then the
+          per-check table in{" "}
+          <InlineCode>lib/scanner/evidence-class.ts</InlineCode>, then the
+          default for its detection method. A check whose class can change from
+          one finding to the next is counted as heuristic, so the deterministic
+          number is never inflated.
+        </p>
+        <p>
+          The opt-in active probes number {ACTIVE_PROBE_COUNT}: reflected XSS,
+          error-based SQL injection, template injection, command injection, open
+          redirect, GraphQL introspection, CORS reflection, dangerous HTTP
+          methods, X-Forwarded-Host, and for API scans the API methods check
+          (one OPTIONS and one TRACE request) and GraphQL query depth. They need
+          a verified domain and judge only the immediate response. What a scan
+          does not test is listed on{" "}
+          <Link href="/docs/scanning#not-tested" className={LINK}>
+            Scanning a site
+          </Link>
+          .
         </p>
       </DocsSection>
 

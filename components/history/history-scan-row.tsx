@@ -240,7 +240,7 @@ export function HistoryScanRow({
               selecting ? onSelectedChange?.(!selected) : onView(scan)
             }
             aria-pressed={selecting ? selected : undefined}
-            className="flex w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            className="-my-1 flex w-full min-w-0 cursor-pointer items-center gap-2 py-1 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
           >
             <span className="max-w-full shrink-0 truncate font-mono text-sm font-medium text-foreground sm:max-w-[55%]">
               {domain}
@@ -254,6 +254,11 @@ export function HistoryScanRow({
           <span className="text-[11px] text-muted-foreground truncate font-mono sm:hidden">
             {fullDisplay}
           </span>
+          {scan.crawlPage && (
+            <span className="text-[11px] text-muted-foreground">
+              {th("crawlPageRow")}
+            </span>
+          )}
 
           {/* Tags row. A sibling of the button above, not a child: its own
               buttons and input lift themselves over the overlay. */}
@@ -276,10 +281,9 @@ export function HistoryScanRow({
           className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
         >
           {typeLabel ?? (
-            <>
-              <span aria-hidden>-</span>
-              <span className="sr-only">{th("typeNone")}</span>
-            </>
+            <span role="img" aria-label={th("typeNone")}>
+              -
+            </span>
           )}
         </span>
       </div>
@@ -396,10 +400,9 @@ export function HistoryScanRow({
       <div className="flex sm:hidden items-center justify-between gap-2 text-xs text-muted-foreground ml-12">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {typeLabel ?? (
-            <>
-              <span aria-hidden>-</span>
-              <span className="sr-only">{th("typeNone")}</span>
-            </>
+            <span role="img" aria-label={th("typeNone")}>
+              -
+            </span>
           )}
         </span>
         <span

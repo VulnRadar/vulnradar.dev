@@ -31,6 +31,12 @@ import {
   type CreditTier,
 } from "./credit-kinds";
 import { useCreditFormat } from "./credit-format";
+import {
+  BillingAddressElement,
+  useSavedBilling,
+  type SavedBilling,
+} from "./billing-address";
+import type { BillingDetails } from "@/lib/billing/billing-details";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!,
@@ -39,6 +45,7 @@ const stripePromise = loadStripe(
 interface CreditFlow {
   createIntent: (
     tierId: string,
+    billing: BillingDetails,
   ) => Promise<{ clientSecret: string; paymentIntentId: string }>;
   /** Normalised so the form never has to know whether this balance is counted
    *  in tokens or minutes. */
@@ -146,10 +153,12 @@ function useConfirmPurchase(
 function CheckoutForm({
   kind,
   tier,
+  saved,
   onSuccess,
 }: {
   kind: CreditKind;
   tier: CreditTier;
+  saved: SavedBilling;
   onSuccess: (amount: number, balance: number) => void;
 }) {
   const t = useTranslations("billing");
@@ -165,11 +174,12 @@ function CheckoutForm({
     // Validate the payment details BEFORE touching Stripe's PaymentIntents
     // API at all: nothing has been created yet at this point, so an invalid
     // card number costs nothing to reject.
-    if (!(await validateCard())) return;
+    const billing = await validateCard();
+    if (!billing) return;
 
     let paymentIntent: { clientSecret: string; paymentIntentId: string };
     try {
-      paymentIntent = await FLOWS[kind.id].createIntent(tier.id);
+      paymentIntent = await FLOWS[kind.id].createIntent(tier.id, billing);
     } catch {
       // Not the server's sentence: it is English.
       fail(t("errors.startFailed"));
@@ -231,6 +241,7 @@ function CheckoutForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <PaymentElement options={{ layout: "tabs" }} />
+      <BillingAddressElement saved={saved} />
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
         type="submit"
@@ -266,10 +277,14 @@ export function CreditCheckout({
 }) {
   const { resolvedTheme } = useTheme();
   const locale = useLocale();
+  const saved = useSavedBilling();
 
   // resolvedTheme is undefined until next-themes mounts client-side: wait for
-  // it rather than flashing the wrong-themed Stripe form.
-  if (resolvedTheme === undefined) return <PaymentFormSkeleton />;
+  // it rather than flashing the wrong-themed Stripe form. The saved address is
+  // waited for too: the Address Element reads it only on mount.
+  if (resolvedTheme === undefined || saved === undefined) {
+    return <PaymentFormSkeleton />;
+  }
 
   // Stripe renders in an iframe, so it cannot inherit our CSS variables. The
   // Appearance is resolved from the live tokens (see checkout-status.tsx) so a
@@ -292,7 +307,12 @@ export function CreditCheckout({
         locale: locale as StripeElementLocale,
       }}
     >
-      <CheckoutForm kind={kind} tier={tier} onSuccess={onSuccess} />
+      <CheckoutForm
+        kind={kind}
+        tier={tier}
+        saved={saved}
+        onSuccess={onSuccess}
+      />
     </Elements>
   );
 }

@@ -152,9 +152,12 @@ export function DiscoverCard({
   onDiscover: () => void;
 }) {
   const t = useTranslations("result");
+  // The inset is on the children, not this wrapper, so its title and action
+  // share the edges of the host rows above it (the layout gate's host-fact
+  // column check).
   return (
-    <div className="p-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="py-4">
+      <div className="flex flex-col px-4 sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <LeadingIcon icon={Globe} className="text-muted-foreground" />
           <div>
@@ -182,7 +185,7 @@ export function DiscoverCard({
           {t("sdDiscover")}
         </Button>
       </div>
-      <div aria-live="polite" aria-busy={loading}>
+      <div aria-live="polite" aria-busy={loading} className="px-4">
         {loading && (
           <div role="status" className={cn(showProgressUi && "mt-4")}>
             <p
@@ -659,7 +662,7 @@ function SubdomainRow({
       />
       <span
         title={sub.subdomain}
-        className="min-w-0 break-all text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
+        className="min-w-0 wrap-anywhere text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
       >
         {sub.subdomain}
       </span>
@@ -750,7 +753,7 @@ function UnreachableSection({
               className="flex items-center gap-2 px-2 py-1 rounded-md"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-              <span className="min-w-0 break-all text-[11px] font-mono text-muted-foreground sm:truncate">
+              <span className="min-w-0 wrap-anywhere text-[11px] font-mono text-muted-foreground sm:truncate">
                 {sub.subdomain}
               </span>
               <div className="flex items-center gap-1 shrink-0">

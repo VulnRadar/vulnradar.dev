@@ -1,6 +1,10 @@
 // Billing Catalog (Source of Truth)
 
-import { APP_NAME, AI_USAGE_WINDOW_HOURS } from "@/lib/config/client-constants";
+import { AI_USAGE_WINDOW_HOURS } from "@/lib/config/client-constants";
+import {
+  approxJobs,
+  TOKENS_PER_VERIFICATION,
+} from "@/lib/billing/ai-estimates";
 
 // O4: Previously split across plans.ts and products.ts. Two divergent
 // source-of-truth declarations for the same billing tiers led to
@@ -9,8 +13,7 @@ import { APP_NAME, AI_USAGE_WINDOW_HOURS } from "@/lib/config/client-constants";
 // Stripe-facing Product list (monthly + yearly variants) and the
 // application-facing Plan list (features + limits + badge).
 
-export type PlanId =
-  "free" | "core_supporter" | "pro_supporter" | "elite_supporter";
+export type PlanId = "free" | "pro" | "team" | "business";
 
 export type BillingInterval = "month" | "year";
 
@@ -43,8 +46,8 @@ export interface PlanLimits {
    * an independent window-length setting). Kept as its own field/table
    * rather than folded into aiTokensPerWindow because a whole-repo review
    * call is a very different size than one chat/verify/summary call, not
-   * because it runs on a different cadence. Unlike every other field
-   * here, -1 (unlimited) is never valid: VulnRadar's AI usage runs
+   * because it runs on a different cadence. Like every other field
+   * here, -1 (unlimited) is never valid, as for every limit: VulnRadar's AI usage runs
    * through subsidized/free-tier provider capacity, not an unlimited
    * budget, so even the top tier gets a real finite number. Bringing your
    * own AI key bypasses this cap entirely (see
@@ -68,7 +71,7 @@ export interface PlanLimits {
    * -- see lib/billing/browserbase-usage.ts. A single session is separately
    * capped at BROWSERBASE_MAX_TTL_SECONDS regardless of how much of this
    * monthly allowance remains. Unlike dailyScans/apiRequestsPerDay, this is
-   * never -1 (unlimited) at any tier, even elite: Browserbase is a real
+   * never -1 (unlimited) at any tier: Browserbase is a real
    * paid third-party API, the same "no tier is an unbounded budget"
    * reasoning as githubReviewTokensPerWindow/aiTokensPerWindow above. A
    * purchased top-up (users.browserbase_credit_seconds_balance) is spent
@@ -86,11 +89,24 @@ export interface PlanLimits {
    * individual page rows do not (they're written directly as 'completed'
    * once already scanned, never occupy a 'pending'/'running' slot of
    * their own), and neither do a bulk batch's rows still waiting their
-   * turn: only the one it is scanning counts. -1 is a valid value here (unlimited), unlike the AI/
-   * Browserbase fields above, since a scan is VulnRadar's own compute, not
-   * a metered third-party API with a real per-unit cost.
+   * turn: only the one it is scanning counts.
    */
   concurrentScans: number;
+  /**
+   * The fastest cadence this plan's scheduled scans may run at, as the
+   * shortest interval in hours between two runs: 168 weekly, 24 daily, 6
+   * every six hours, 1 hourly. Checked when a schedule is created or changed
+   * (userMeetsScheduleFrequency) and again by the worker, which slows a
+   * faster schedule down to this pace after a downgrade.
+   */
+  scheduleMinIntervalHours: number;
+  /** Domains the user may have added for ownership verification at once. */
+  verifiedDomains: number;
+  /**
+   * Days of scan history kept. Enforced by lib/database/cleanup.ts, and only
+   * from BILLING_PLAN_CHANGES_EFFECTIVE_DATE on, never while billing is off.
+   */
+  historyRetentionDays: number;
 }
 
 export interface PlanBadge {
@@ -108,168 +124,178 @@ export interface Plan {
   badge?: PlanBadge;
 }
 
+// The four plans from the owner's pricing spec (2026-12-20). No limit is -1
+// (unlimited) on any plan: tests/lib/billing/catalog.test.ts pins every
+// number below to the spec table. The feature bullets name only what exists
+// in the product today; anything the spec gates that is not built yet is on
+// the roadmap, not here.
 export const PLANS: readonly Plan[] = [
   {
     id: "free",
     name: "Free",
-    description: "25 scans a day. Enough to watch everything you ship.",
-    // copy: these bullets used to be category nouns ("Full vulnerability
-    // detection", "Security headers analysis", "SSL/TLS checks", "API
-    // access") that are true on every plan, so half the free card was spent
-    // on things that are not differentiators, and the one concrete
-    // difference it did state was wrong. Every BILLING_*_RETENTION is -1,
-    // meaning unlimited, on every plan including this one, so "30-day scan
-    // history" here and "90-day scan history" on Core were both false; the
-    // pricing page filtered them out with a /scan history/i regex but
-    // app/checkout/[productId] renders features.slice(0, 5) unfiltered, so
-    // the highest-intent page in the funnel was the one showing it.
-    // Retention is now stated in exactly one place, getRetentionLabel, which
-    // reads the real config value (AUDIT-014#mkt-08).
+    description: "Every check, and two sites watched every week.",
     priceInCents: 0,
     features: [
       "Every check on every plan, nothing held back behind a tier",
-      "25 scans a day, one at a time",
+      "2 monitored sites, checked weekly",
+      "PDF, JSON, SARIF, CSV, Markdown and compliance-mapped export",
       "Diff any two runs of the same URL",
-      "5 URLs per bulk scan",
-      "3 scheduled scans",
-      "1 webhook alert",
-      "REST API and one bearer token",
-      "PDF, JSON, SARIF and Markdown export",
+      "CLI, GitHub Action and a status badge",
+      "Email alerts and 1 webhook",
     ],
     limits: {
-      dailyScans: 25,
+      dailyScans: 20,
       apiKeys: 1,
-      apiRequestsPerDay: 25,
+      apiRequestsPerDay: 100,
       teams: 0,
-      teamMembers: 0,
+      teamMembers: 1,
       webhooks: 1,
-      scheduledScans: 3,
+      scheduledScans: 2,
       bulkScanUrls: 5,
       crawlPages: 25,
       githubReviewTokensPerWindow: 0,
       aiTokensPerWindow: 80_000,
-      browserbaseMinutesPerMonth: 30,
+      browserbaseMinutesPerMonth: 10,
       concurrentScans: 1,
+      scheduleMinIntervalHours: 168,
+      verifiedDomains: 3,
+      historyRetentionDays: 183,
     },
   },
   {
-    id: "core_supporter",
-    name: "Core Supporter",
-    description: `100 scans a day and two at once, for more than one property. Supports ${APP_NAME}.`,
-    priceInCents: 500,
+    id: "pro",
+    name: "Pro",
+    description: "Ten sites checked daily, with alerts where you already talk.",
+    priceInCents: 900,
     features: [
       "Everything in Free",
-      "1 webhook alert",
-      "5 scheduled scans",
-      "10 URLs per bulk scan",
-      `200K AI review tokens / ${AI_USAGE_WINDOW_HOURS}hr window`,
-      "60 live-browser minutes/month",
+      "10 monitored sites, checked daily",
+      "Slack, Discord and Microsoft Teams alerts",
+      "An alert when a scan comes back worse than the last one",
+      "Custom badge builder",
+      "Open GitHub issues from findings",
       "Priority live-browser queue",
-      "2 scans running at once",
-      "Supporter badge",
+      `More AI: about ${approxJobs(2_000_000, TOKENS_PER_VERIFICATION)} finding verifications per ${AI_USAGE_WINDOW_HOURS} hours`,
     ],
     limits: {
-      dailyScans: 100,
-      apiKeys: 3,
-      apiRequestsPerDay: 100,
-      teams: 0,
-      teamMembers: 0,
-      webhooks: 1,
-      scheduledScans: 5,
-      bulkScanUrls: 10,
-      crawlPages: 50,
-      githubReviewTokensPerWindow: 200_000,
-      aiTokensPerWindow: 400_000,
-      browserbaseMinutesPerMonth: 60,
-      concurrentScans: 2,
-    },
-    badge: { text: "Core", color: "#10b981" },
-  },
-  {
-    id: "pro_supporter",
-    name: "Pro Supporter",
-    description:
-      "150 scans a day, a team of three, 5,000 API calls a day. Enough to gate a pipeline.",
-    priceInCents: 1000,
-    features: [
-      "Everything in Core",
-      // "Unlimited scan history" used to sit here as the headline upgrade
-      // over Core. It is not an upgrade: every plan including Free has
-      // unlimited retention (AUDIT-014#mkt-08).
-      "Teams, up to 3 members",
-      "10 scheduled scans",
-      "5,000 API requests/day",
-      `1M AI review tokens / ${AI_USAGE_WINDOW_HOURS}hr window`,
-      "150 live-browser minutes/month",
-      "3 scans running at once",
-      "Pro badge",
-    ],
-    limits: {
-      dailyScans: 150,
+      dailyScans: 200,
       apiKeys: 10,
-      apiRequestsPerDay: 5000,
-      teams: 1,
-      teamMembers: 3,
+      apiRequestsPerDay: 5_000,
+      teams: 0,
+      teamMembers: 1,
       webhooks: 5,
       scheduledScans: 10,
       bulkScanUrls: 25,
       crawlPages: 100,
       githubReviewTokensPerWindow: 1_000_000,
       aiTokensPerWindow: 2_000_000,
-      browserbaseMinutesPerMonth: 150,
+      browserbaseMinutesPerMonth: 60,
       concurrentScans: 3,
+      scheduleMinIntervalHours: 24,
+      verifiedDomains: 10,
+      historyRetentionDays: 730,
     },
     badge: { text: "Pro", color: "#3b82f6" },
   },
   {
-    id: "elite_supporter",
-    name: "Elite Supporter",
-    description:
-      "500 scans a day, unlimited webhooks and schedules, teams of ten. For an agency or a portfolio.",
-    priceInCents: 2000,
+    id: "team",
+    name: "Team",
+    description: "Thirty sites every six hours, shared with up to ten people.",
+    priceInCents: 2900,
     features: [
       "Everything in Pro",
-      "Unlimited API access",
-      "Unlimited webhooks and scheduled scans",
-      "Teams, up to 10 members",
-      `5M AI review tokens / ${AI_USAGE_WINDOW_HOURS}hr window`,
-      "400 live-browser minutes/month",
-      "5 scans running at once",
-      "Elite badge",
+      "30 monitored sites, every 6 hours",
+      "Teams of up to 10, with roles",
     ],
     limits: {
-      dailyScans: 500,
-      apiKeys: -1,
-      apiRequestsPerDay: -1,
+      dailyScans: 750,
+      apiKeys: 25,
+      apiRequestsPerDay: 20_000,
       teams: 3,
       teamMembers: 10,
-      webhooks: -1,
-      scheduledScans: -1,
+      webhooks: 25,
+      scheduledScans: 30,
       bulkScanUrls: 100,
       crawlPages: 250,
-      // Never -1 (unlimited) for this field, even at the top tier — see
-      // the PlanLimits.githubReviewTokensPerWindow doc comment above.
       githubReviewTokensPerWindow: 5_000_000,
-      // Same rule as above: never -1 (unlimited), even at the top tier —
-      // see the PlanLimits.aiTokensPerWindow doc comment above.
       aiTokensPerWindow: 8_000_000,
-      // Same rule again: never -1 (unlimited), even at the top tier — see
-      // the PlanLimits.browserbaseMinutesPerMonth doc comment above.
-      browserbaseMinutesPerMonth: 400,
-      // Unlike the three fields above, concurrentScans IS a valid -1 kind
-      // of field (see its own doc comment) -- 5, not unlimited, because
-      // VulnRadar's single-process architecture makes this a real shared-
-      // capacity limit, not just a monetization tier.
+      browserbaseMinutesPerMonth: 300,
       concurrentScans: 5,
+      scheduleMinIntervalHours: 6,
+      verifiedDomains: 50,
+      historyRetentionDays: 1_095,
     },
-    badge: { text: "Elite", color: "#f59e0b" },
+    badge: { text: "Team", color: "#10b981" },
+  },
+  {
+    id: "business",
+    name: "Business",
+    description: "A hundred sites checked hourly, for teams of up to fifty.",
+    priceInCents: 7900,
+    features: [
+      "Everything in Team",
+      "100 monitored sites, checked hourly",
+      "Teams of up to 50",
+    ],
+    limits: {
+      dailyScans: 2_000,
+      apiKeys: 100,
+      apiRequestsPerDay: 50_000,
+      teams: 10,
+      teamMembers: 50,
+      webhooks: 100,
+      scheduledScans: 100,
+      bulkScanUrls: 250,
+      crawlPages: 500,
+      githubReviewTokensPerWindow: 10_000_000,
+      aiTokensPerWindow: 16_000_000,
+      browserbaseMinutesPerMonth: 1_000,
+      concurrentScans: 10,
+      scheduleMinIntervalHours: 1,
+      verifiedDomains: 200,
+      historyRetentionDays: 2_555,
+    },
+    badge: { text: "Business", color: "#f59e0b" },
   },
 ];
 
+/**
+ * Plan ids from before 4.0, mapped to the plan that replaced each. The
+ * database is migrated (lib/database/schema/plan-id-migration.mjs), but Stripe
+ * still names them: a subscription bought before 4.0 bills a price whose
+ * vulnradar_id is "core_supporter_monthly" until it ends, so every read of a
+ * plan id from outside this module goes through normalizePlanId.
+ */
+export const LEGACY_PLAN_IDS: Readonly<Record<string, PlanId>> = {
+  core_supporter: "pro",
+  pro_supporter: "pro",
+  elite_supporter: "team",
+};
+
+/** A current plan id for any plan id this app has ever written. */
+export function normalizePlanId(planId: string): string {
+  return LEGACY_PLAN_IDS[planId] ?? planId;
+}
+
+/**
+ * Features a plan unlocks, beyond its numeric limits, with the cheapest plan
+ * that includes each. Every one of them was on every plan before 4.0, so
+ * none is enforced before BILLING_PLAN_CHANGES_EFFECTIVE_DATE (see
+ * userHasPlanFeature in lib/billing/plan-limits.ts).
+ */
+export const FEATURE_MIN_PLAN = {
+  chat_alerts: "pro",
+  regression_alerts: "pro",
+  badge_builder: "pro",
+  github_issues: "pro",
+} as const satisfies Record<string, PlanId>;
+
+export type PlanFeature = keyof typeof FEATURE_MIN_PLAN;
+
 // Stripe-facing Products (derived from PLANS)
 
-// Each paid plan generates two products: one monthly, one yearly with
-// a 20% discount. Free has no product.
+// Each paid plan generates two products: one monthly, one yearly that
+// costs ten monthly payments (two months free). Free has no product.
 
 export interface Product {
   id: string;
@@ -281,7 +307,8 @@ export interface Product {
   scansPerDay: number;
 }
 
-const YEARLY_DISCOUNT = 0.2;
+/** A yearly plan is charged this many monthly payments: two months free. */
+const YEARLY_MONTHS_CHARGED = 10;
 
 export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
   if (plan.priceInCents === 0) return [];
@@ -294,9 +321,7 @@ export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
     interval: "month",
     scansPerDay: plan.limits.dailyScans,
   };
-  const yearlyPrice = Math.round(
-    plan.priceInCents * 12 * (1 - YEARLY_DISCOUNT),
-  );
+  const yearlyPrice = plan.priceInCents * YEARLY_MONTHS_CHARGED;
   const yearly: Product = {
     id: `${plan.id}_yearly`,
     planId: plan.id,
@@ -314,7 +339,7 @@ export const PRODUCTS: readonly Product[] = PLANS.flatMap((plan) => {
  * A yearly plan is charged its discounted annual price up front, so its MRR
  * contribution is that annual price spread over 12 months, NOT the full monthly
  * list price -- counting a yearly subscriber at the monthly price overstates
- * MRR by the annual discount. Anything other than "year" (including a null
+ * MRR by the two free months. Anything other than "year" (including a null
  * interval) is treated as monthly. Used by the admin billing overview.
  */
 export function monthlyEquivalentCents(
@@ -322,7 +347,7 @@ export function monthlyEquivalentCents(
   interval: string | null | undefined,
 ): number {
   if (interval === "year") {
-    return Math.round((monthlyPriceInCents * 12 * (1 - YEARLY_DISCOUNT)) / 12);
+    return Math.round((monthlyPriceInCents * YEARLY_MONTHS_CHARGED) / 12);
   }
   return monthlyPriceInCents;
 }
@@ -330,12 +355,8 @@ export function monthlyEquivalentCents(
 // Lookup helpers
 
 export function getPlanById(planId: string): Plan | undefined {
-  return PLANS.find((p) => p.id === planId);
-}
-
-/** "Pro", the name the pricing columns, checkout and trial notices use. */
-export function shortPlanName(name: string): string {
-  return name.replace(/ Supporter$/, "");
+  const id = normalizePlanId(planId);
+  return PLANS.find((p) => p.id === id);
 }
 
 export function getFreePlan(): Plan {
@@ -352,13 +373,12 @@ export function getPaidPlans(): readonly Plan[] {
 }
 
 export function getApiLimitForPlan(planId: string): number {
-  const plan = getPlanById(planId);
-  return plan?.limits.apiRequestsPerDay ?? 25;
+  return (getPlanById(planId) ?? getFreePlan()).limits.apiRequestsPerDay;
 }
 
+/** The plan a Stripe catalog id ("pro_monthly", or a pre-4.0
+ *  "core_supporter_yearly") or a bare plan id names, or "free". */
 export function getPlanFromProductId(productId: string): PlanId {
-  if (productId.startsWith("core_supporter")) return "core_supporter";
-  if (productId.startsWith("pro_supporter")) return "pro_supporter";
-  if (productId.startsWith("elite_supporter")) return "elite_supporter";
-  return "free";
+  const id = normalizePlanId(productId.replace(/_(monthly|yearly)$/, ""));
+  return PLANS.find((p) => p.id === id)?.id ?? "free";
 }

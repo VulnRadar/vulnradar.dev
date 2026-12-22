@@ -33,7 +33,6 @@ const DOMAIN_PAGE = "app/domains/[id]/page.tsx";
 const CONTROL_PANEL = "components/domains/domain-control-panel.tsx";
 const BADGE_PAGE = "app/badge/page.tsx";
 const BADGE_PREVIEW = "components/badge/badge-preview.tsx";
-const COMPARE = "app/compare/page.tsx";
 const REPOS = "app/repos/page.tsx";
 const PUBLIC_SCANS = "app/public-scans/page.tsx";
 const TEAMS = "components/teams/teams-list.tsx";
@@ -182,7 +181,11 @@ describe.each(ROWS)("$id in $file", (row) => {
 // The compare page reads its words from the catalog, so the hint's label and
 // text are keys here and the sentences are checked where they live.
 describe("UP-08 in app/compare/page.tsx", () => {
-  const source = fs.readFileSync(path.join(ROOT, COMPARE), "utf8");
+  // The title block is its own file, shared with the page's loading fallback.
+  const source = fs.readFileSync(
+    path.join(ROOT, "components/compare/compare-header.tsx"),
+    "utf8",
+  );
   const words = CATALOG.en.compare;
 
   it("has the hint, named for what it explains", () => {

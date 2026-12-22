@@ -50,7 +50,7 @@ describe("DiscoverCard", () => {
   it("holds the loading text in a status node inside the busy live region", () => {
     const out = card({ loading: true });
     expect(out).toMatch(
-      /<div aria-live="polite" aria-busy="true"><div role="status"[^>]*>.*Discovering subdomains/,
+      /<div aria-live="polite" aria-busy="true"[^>]*><div role="status"[^>]*>.*Discovering subdomains/,
     );
   });
 

@@ -10,12 +10,10 @@ import { focus } from "@/lib/ui/animations";
 import { isComparable } from "@/lib/history/compare-eligibility";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
+import { CompareHostsSkeleton } from "@/components/compare/compare-skeleton";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { ROUTES } from "@/lib/config/client-constants";
 import type { HostGroup } from "./compare-types";
-
-const ROW_COUNT = 5;
 
 interface CompareHostPickerProps {
   hosts: HostGroup[];
@@ -42,29 +40,8 @@ export function CompareHostPicker({
   const t = useTranslations("compare");
   const fmt = useFormatters();
   const now = useNow();
-  if (loading) {
-    // Same panel, row height and two-line rows as the loaded list, so the
-    // hosts arrive without anything moving.
-    return (
-      <SkeletonRegion label={t("hostsLoading")}>
-        <div
-          data-skeleton-section="hosts"
-          className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border bg-card"
-        >
-          {Array.from({ length: ROW_COUNT }).map((_, i) => (
-            <SkeletonRow
-              key={i}
-              lineHeight={16}
-              lines={["10rem", "7rem"]}
-              lineGap={6}
-              trailing={[16]}
-              className="px-4 py-3.5"
-            />
-          ))}
-        </div>
-      </SkeletonRegion>
-    );
-  }
+  // Same panel and rows as the loaded list, so nothing moves on arrival.
+  if (loading) return <CompareHostsSkeleton />;
   if (loadFailed) {
     return (
       <EmptyState
@@ -104,7 +81,9 @@ export function CompareHostPicker({
               <button
                 type="button"
                 onClick={() => onSelect(host)}
-                aria-label={t("hostRowLabel", { host })}
+                // Named by its own words (the host, its count, the latest
+                // scan): a label of "Compare scans for <host>" left out the
+                // rest, so a speech user could not say what they saw.
                 // Every row, not just the first: the tour resolves an anchor
                 // to the first copy with a real box, and the row it lands on
                 // is whichever the host filter has left on screen. Its absence

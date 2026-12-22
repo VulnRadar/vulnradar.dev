@@ -124,6 +124,23 @@ describe("runBulkBatch", () => {
     });
   });
 
+  it("runs every queued scan with the default scanners, whatever a queued entry carries", async () => {
+    const withProbes = {
+      ...queuedScan(1, "https://a.example.com/"),
+      scanners: ["active-probes"],
+    };
+    await runBulkBatch({
+      scans: [withProbes, queuedScan(2, "https://b.example.com/")],
+      authedUserId: 42,
+      timeoutSeconds: 1800,
+    });
+
+    expect(mockExecuteScan).toHaveBeenCalledTimes(2);
+    for (const [args] of mockExecuteScan.mock.calls) {
+      expect(args.selectedScanners).toBeNull();
+    }
+  });
+
   it("keeps going when one URL's dispatch throws, and closes that row out as failed", async () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")

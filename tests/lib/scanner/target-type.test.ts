@@ -118,6 +118,28 @@ describe("what the classifier reads", () => {
     expect(result.evidenceClass).toBe("inferred");
   });
 
+  it("knows an OpenAPI document longer than the window", () => {
+    const paths = Object.fromEntries(
+      Array.from({ length: 3000 }, (_, i) => [`/resource-${i}`, { get: {} }]),
+    );
+    const at = (doc: Record<string, unknown>) => {
+      const body = JSON.stringify(doc);
+      expect(body.length).toBeGreaterThan(BODY_WINDOW);
+      return classifyTarget({
+        url: "https://api.example.test/openapi.json",
+        response: {
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          body,
+        },
+      });
+    };
+    const result = at({ openapi: "3.1.0", info: {}, paths });
+    expect(result.type).toBe("openapi-api");
+    expect(confidenceLabel(result.confidence)).toBe("high");
+    expect(at({ paths }).type).toBe("rest-api");
+  });
+
   it("says nothing about a host the scanner was refused by", () => {
     const result = classifyTarget({
       url: "https://www.example.test/",

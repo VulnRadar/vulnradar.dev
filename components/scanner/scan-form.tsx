@@ -754,6 +754,10 @@ export function ScanForm({
                 id="scan-url-input"
                 {...tourAnchor("scanUrlInput")}
                 type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder={t("urlPlaceholder")}
                 value={url}
                 onChange={(e) => {

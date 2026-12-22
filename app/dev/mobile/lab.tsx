@@ -127,7 +127,7 @@ export function MobileLab() {
             <h2 className="text-base font-semibold tracking-tight text-foreground">
               {s.title}
             </h2>
-            <p className="mb-3 mt-1 break-all font-mono text-xs text-muted-foreground">
+            <p className="mb-3 mt-1 wrap-anywhere font-mono text-xs text-muted-foreground">
               {s.source}
             </p>
             {SECTION_BODY[s.id]}

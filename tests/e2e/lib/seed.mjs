@@ -253,42 +253,43 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     // free and core own no team, pro one with three seats, elite three.
     const member = await user("member", {
       name: "Priya Nair",
-      plan: "elite_supporter",
+      plan: "team",
     });
     const colleague = await user("colleague", {
       name: "Dana Okafor",
-      plan: "elite_supporter",
+      plan: "team",
     });
     const kettleAdmin = await user("kettle-admin", {
       name: "Sam Rivera",
-      plan: "pro_supporter",
+      plan: "pro",
     });
     const kettleMember = await user("kettle-member", { name: "Lee Park" });
     const viewer = await user("viewer", { name: "Ana Costa" });
     await user("fresh", { onboarding: false });
     await user("free");
-    await user("teamless", { plan: "pro_supporter" });
-    await user("invitee", { plan: "pro_supporter" });
-    const solo = await user("solo", { plan: "pro_supporter" });
-    const seats = await user("seats-full", { plan: "pro_supporter" });
-    const watcher = await user("watcher", { plan: "pro_supporter" });
-    const watched = await user("watched", { plan: "pro_supporter" });
+    await user("teamless", { plan: "pro" });
+    await user("invitee", { plan: "pro" });
+    const solo = await user("solo", { plan: "pro" });
+    const seats = await user("seats-full", { plan: "pro" });
+    const watcher = await user("watcher", { plan: "pro" });
+    const watched = await user("watched", { plan: "pro" });
     const profile = await user("profile", {
       name: "Rae Kim",
-      plan: "pro_supporter",
+      plan: "pro",
     });
-    await user("profile-plain", { plan: "pro_supporter" });
+    await user("profile-plain", { plan: "pro" });
+    await user("profile-email", { plan: "pro" });
     const staff = await user("staff", {
       name: "Morgan Admin",
       role: "admin",
-      plan: "elite_supporter",
+      plan: "team",
     });
     await user("ref-never");
-    const refJoined = await user("ref-joined", { plan: "core_supporter" });
+    const refJoined = await user("ref-joined", { plan: "pro" });
     const refLeft = await user("ref-left");
     await user("ref-unverified", { unverified: true });
     const trialUsed = await user("trial-used");
-    const trialEnding = await user("trial-ending", { plan: "pro_supporter" });
+    const trialEnding = await user("trial-ending", { plan: "pro" });
 
     // A page of ordinary accounts, so the admin user list is long enough to
     // scroll (ui-refresh-admin task 1b).
@@ -353,9 +354,32 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       }
     }
     // The host report needs six public scans of one host for the trend chart.
+    let latestStatus = null;
     for (let i = 0; i < 2; i++) {
-      await scan(member, "status.kettle.test", CLEAN, { at: daysAgo(3 + i) });
+      const row = await scan(member, "status.kettle.test", CLEAN, {
+        at: daysAgo(3 + i),
+      });
+      latestStatus ??= row;
     }
+    // Inserting scans straight into scan_history skips the write a finished
+    // scan makes to host_reputation, and /host/{hostname} reads only that
+    // table: without this row it is the "has not been scanned yet" page.
+    await q(
+      `INSERT INTO host_reputation
+         (host, danger_score, severity_counts, last_scanned_at, source_scan_id,
+          findings, response_headers, result_meta, scanned_url)
+       VALUES ($1, 0, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        "status.kettle.test",
+        JSON.stringify(summaryOf(findings(CLEAN))),
+        daysAgo(3),
+        latestStatus.id,
+        JSON.stringify(findings(CLEAN)),
+        JSON.stringify(RESPONSE_HEADERS),
+        JSON.stringify({ scoreVersion: 2 }),
+        "https://status.kettle.test/",
+      ],
+    );
     await scan(member, "old-scale.test", CAUTION, {
       at: daysAgo(90),
       scoreVersion: 1,
@@ -596,7 +620,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     // The profile account: everything the settings tabs show.
     await q(
       `UPDATE users SET pending_email = 'rae.new@layout-gate.test', totp_enabled = true,
-         two_factor_method = 'totp', totp_secret = $2, backup_codes = $3,
+         two_factor_method = 'app', totp_secret = $2, backup_codes = $3,
          avatar_url = $4, github_id = '9001', github_login = 'rae-kim', github_name = 'Rae Kim',
          discord_id = '4242', discord_username = 'raekim',
          scans_private_by_default = false
@@ -604,7 +628,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       [
         profile,
         encrypt("JBSWY3DPEHPK3PXP", encryptionKey),
-        JSON.stringify([sha256(hex(8)), sha256(hex(8))]),
+        JSON.stringify([passwordHash(hex(8)), passwordHash(hex(8))]),
         `/api/v3/avatar/${profile}`,
       ],
     );
@@ -758,7 +782,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
           extra.credit_expires_at ?? null,
           extra.reversed_at ?? null,
           extra.reject_reason ?? null,
-          extra.converted_at ? "core_supporter" : null,
+          extra.converted_at ? "pro" : null,
           extra.converted_at ? "month" : null,
           extra.converted_at ? 500 : null,
         ],
@@ -770,12 +794,12 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     // inside the reminder window (lib/billing/trial-offer.ts reads both here).
     await q(
       `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval, state, trial_end)
-       VALUES ($1, $2, $3, 'pro_supporter', 'month', 'ended', NOW() - INTERVAL '30 days')`,
+       VALUES ($1, $2, $3, 'pro', 'month', 'ended', NOW() - INTERVAL '30 days')`,
       [trialUsed, sha256(accounts["trial-used"].email), sha256("card-used")],
     );
     await q(
       `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval, state, trial_end)
-       VALUES ($1, $2, $3, 'pro_supporter', 'month', 'trialing', NOW() + INTERVAL '40 hours')`,
+       VALUES ($1, $2, $3, 'pro', 'month', 'trialing', NOW() + INTERVAL '40 hours')`,
       [
         trialEnding,
         sha256(accounts["trial-ending"].email),
@@ -787,6 +811,9 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
          current_period_end = NOW() + INTERVAL '40 hours' WHERE id = $1`,
       [trialEnding],
     );
+    // The reminder sits in the dashboard's stats view; an account with no
+    // scan gets the first-run panel instead and never sees it.
+    await scan(trialEnding, "trial.example.test", CLEAN, { at: daysAgo(2) });
 
     await q("COMMIT");
   } catch (err) {

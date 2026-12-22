@@ -97,7 +97,9 @@ const DIGEST_FINDINGS_PROJECTION = `
 /** The latest *completed* scan's findings for each distinct URL this user
  *  has scanned, as of `asOf` (or overall, when omitted). Used twice per
  *  digest: once with no cutoff (the current picture) and once with `asOf`
- *  set to the previous digest boundary (the baseline to diff against). */
+ *  set to the previous digest boundary (the baseline to diff against). A
+ *  crawl's start page has a row of its own with the crawl's timestamp and page
+ *  checks only, so on a tie the crawl's row wins. */
 async function getLatestFindingsPerUrl(
   userId: number,
   asOf?: Date,
@@ -107,7 +109,7 @@ async function getLatestFindingsPerUrl(
         `SELECT DISTINCT ON (url) url, ${DIGEST_FINDINGS_PROJECTION}
          FROM scan_history
          WHERE user_id = $1 AND status = 'completed' AND scanned_at <= $2
-         ORDER BY url, scanned_at DESC
+         ORDER BY url, scanned_at DESC, (crawl_parent_id IS NOT NULL)
          LIMIT $3`,
         [userId, asOf.toISOString(), DIGEST_MAX_URLS],
       )
@@ -115,7 +117,7 @@ async function getLatestFindingsPerUrl(
         `SELECT DISTINCT ON (url) url, ${DIGEST_FINDINGS_PROJECTION}
          FROM scan_history
          WHERE user_id = $1 AND status = 'completed'
-         ORDER BY url, scanned_at DESC
+         ORDER BY url, scanned_at DESC, (crawl_parent_id IS NOT NULL)
          LIMIT $2`,
         [userId, DIGEST_MAX_URLS],
       );

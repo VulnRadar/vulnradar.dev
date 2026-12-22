@@ -47,7 +47,7 @@ describe("the check packs", () => {
     ].map((m) => `${m[1]}.ts`);
     expect(imported.sort()).toEqual(packFiles);
     expect(PACKS).toHaveLength(packFiles.length);
-    expect(packFiles).toHaveLength(19);
+    expect(packFiles).toHaveLength(20);
   });
 
   it("loads each pack with all five lists", () => {

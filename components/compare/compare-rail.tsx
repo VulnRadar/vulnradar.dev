@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
 import { cn } from "@/lib/ui/utils";
@@ -53,6 +54,17 @@ function ScanFacts({
   );
 }
 
+/** ScanFacts' three lines, at their heights. */
+function ScanFactsBones() {
+  return (
+    <div className="min-w-0">
+      <SkeletonBlock width="45%" height={24} />
+      <SkeletonBlock width="60%" height={16} className="mt-2" />
+      <SkeletonBlock width="90%" height={21} className="mt-1" />
+    </div>
+  );
+}
+
 function ActionRow({
   label,
   verb,
@@ -91,7 +103,8 @@ export function CompareRail({
   actions,
   onPickDifferent,
 }: {
-  result: DiffResult;
+  /** Left out by the loading picture: the two scans are then bones. */
+  result?: DiffResult;
   actions: CompareActions;
   onPickDifferent: () => void;
 }) {
@@ -106,9 +119,17 @@ export function CompareRail({
           {t("railScans")}
         </h2>
         <div className="mt-3 space-y-3">
-          <ScanFacts tag={t("railBase")} scan={result.scanA} />
+          {result ? (
+            <ScanFacts tag={t("railBase")} scan={result.scanA} />
+          ) : (
+            <ScanFactsBones />
+          )}
           <hr className="m-0 border-0 border-t border-border/50" />
-          <ScanFacts tag={t("railAgainst")} scan={result.scanB} primary />
+          {result ? (
+            <ScanFacts tag={t("railAgainst")} scan={result.scanB} primary />
+          ) : (
+            <ScanFactsBones />
+          )}
         </div>
       </div>
       <div className="border-t border-border px-4 py-4 sm:px-5">

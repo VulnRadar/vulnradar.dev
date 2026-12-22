@@ -94,7 +94,11 @@ export function LandingSampleFinding() {
                 <p className="text-xs font-semibold text-muted-foreground mb-2">
                   {t("finding.evidence")}
                 </p>
-                <pre className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs font-mono leading-5 overflow-x-auto">
+                <pre
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+                  tabIndex={0}
+                  className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs font-mono leading-5 overflow-x-auto focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
                   <code>{SAMPLE_FINDING.evidence}</code>
                 </pre>
               </div>
@@ -103,7 +107,11 @@ export function LandingSampleFinding() {
                 <p className="text-xs font-semibold text-muted-foreground mb-2">
                   {t("finding.fix")}
                 </p>
-                <pre className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs font-mono leading-5 overflow-x-auto">
+                <pre
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+                  tabIndex={0}
+                  className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs font-mono leading-5 overflow-x-auto focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
                   <code>{SAMPLE_FINDING.fix}</code>
                 </pre>
               </div>

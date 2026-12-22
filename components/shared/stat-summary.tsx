@@ -7,8 +7,8 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
 /**
  * Numbers that are PARTS OF A WHOLE: the total as text, a thin proportional
  * bar, and a legend of dot, count and label per part (ledger 6k10 and 6k17).
- * Shared reports ("5 links live: 2 clean, 2 warnings, 1 exploitable"), the
- * history page's clean against had-findings, the scan result's severity strip.
+ * Shared reports ("5 links live: 2 clean, 2 warnings, 1 exploitable") and the
+ * scan result's severity strip.
  *
  * It exists because the alternative, a row of big individually coloured
  * numbers, was called horrible twice by the owner. The colour is still here,
@@ -130,11 +130,16 @@ function LegendEntry({
       <span>{part.label}</span>
     </>
   );
-  const cls = cn("flex min-w-0 items-center gap-1.5");
+  // The strip is five equal columns on a phone with the number over the
+  // label, and a row of dot, count and label from sm up.
+  const cls = cn(
+    "flex min-w-0 items-center gap-1.5",
+    strip && "max-sm:flex-col max-sm:items-start max-sm:gap-1",
+  );
   const interactive = cn(
     // Padding on the control, negative margin returning the room: the target
     // is 24px tall and the legend does not grow.
-    "-mx-1.5 -my-0.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/40",
+    "-mx-1.5 -my-0.5 min-h-6 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/40",
     // A count that filters a list is the primary control of its card, so it
     // is 44px tall on a phone; the negative margin hands the room back.
     strip && "max-sm:-my-1 max-sm:min-h-11 max-sm:py-1",
@@ -238,7 +243,7 @@ export function StatSummary({
       className={cn(
         "m-0 list-none p-0 text-[13px] text-muted-foreground",
         strip
-          ? "flex flex-wrap gap-x-4 gap-y-1"
+          ? "grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4"
           : "grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4",
       )}
     >

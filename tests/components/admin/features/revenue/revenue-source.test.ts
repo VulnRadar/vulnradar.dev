@@ -74,7 +74,7 @@ describe("Revenue 390px contract", () => {
     expect(parts).toContain("flex-col");
     expect(parts).toContain("sm:flex-row");
     expect(parts).toContain("min-w-0");
-    expect(parts).toContain("break-all");
+    expect(parts).toContain("wrap-anywhere");
   });
 
   it("keeps the header stack the mobile-layout invariant pins", () => {
@@ -194,10 +194,13 @@ describe("Revenue skeleton matches the loaded page", () => {
   const skeleton = read("components/admin/panel-skeletons.tsx");
 
   it("reserves the five-cell headline strip", () => {
-    expect(skeleton).toContain("<StatStripSkeleton cells={5} />");
-    const labels =
-      code(`${REVENUE_DIR}/revenue-headline.tsx`).match(/\blabel:/g) ?? [];
+    const labels = [
+      ...code(`${REVENUE_DIR}/revenue-headline.tsx`).matchAll(
+        /\blabel: "([^"]+)"/g,
+      ),
+    ].map((m) => m[1]);
     expect(labels).toHaveLength(5);
+    for (const label of labels) expect(skeleton).toContain(`"${label}"`);
   });
 
   it("reserves the panels in the order the page draws them", () => {

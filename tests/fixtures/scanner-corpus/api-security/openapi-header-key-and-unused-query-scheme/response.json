@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic description of a well-behaved API.",
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

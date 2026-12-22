@@ -108,10 +108,14 @@ describe("GET /api/v3/history", () => {
   });
 
   it("uses the free plan's dated retention window, scoped to the caller", async () => {
-    // Shipped default for BILLING_FREE_RETENTION is now -1 (unlimited) --
-    // exercise the dated-window branch the way an admin who dials the free
-    // plan's retention back down to 30 days would, via system_settings.
-    systemSettingsRows = [{ key: "BILLING_FREE_RETENTION", value: "30" }];
+    // Before BILLING_PLAN_CHANGES_EFFECTIVE_DATE nothing is hidden (the
+    // pre-4.0 floor is "keep everything"), so the window only applies once
+    // the date has passed. An admin who dials the free plan down to 30 days
+    // does it via system_settings.
+    systemSettingsRows = [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+      { key: "BILLING_FREE_RETENTION", value: "30" },
+    ];
     mockBusinessQuery.mockResolvedValueOnce({
       rows: [{ plan: "free", role: "user" }],
     });
@@ -232,7 +236,10 @@ describe("GET /api/v3/history", () => {
     });
   });
 
-  it("gives staff roles unlimited retention regardless of plan", async () => {
+  it("gives a staff account the Pro plan's window, not unlimited, once the plan changes apply", async () => {
+    systemSettingsRows = [
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+    ];
     mockBusinessQuery.mockResolvedValueOnce({
       rows: [{ plan: "free", role: "admin" }],
     });
@@ -241,23 +248,38 @@ describe("GET /api/v3/history", () => {
     await GET(getRequest());
 
     const [sql, params] = mockBusinessQuery.mock.calls[1];
-    expect(sql).toContain("sh.user_id = $1");
-    expect(sql).not.toContain("scanned_at >");
-    // [userId, limit, offset] -- no date filter, so no retentionDays param.
-    expect(params).toEqual([7, 100, 0]);
+    expect(sql).toContain("scanned_at >");
+    // [userId, retentionDays, limit, offset]; Pro keeps 730 days.
+    expect(params).toEqual([7, 730, 100, 0]);
   });
 
-  it("gives unlimited retention for a plan whose retention is -1, independent of staff role", async () => {
-    // BILLING_PRO_SUPPORTER_RETENTION's shipped default is -1 (unlimited),
-    // exercised here without any system_settings override.
+  it("hides nothing before the plan-changes date, whatever the plan's own window is", async () => {
+    // No system_settings override: the shipped date is still ahead, so the
+    // pre-4.0 floor (keep everything) applies and no date filter is built.
     mockBusinessQuery.mockResolvedValueOnce({
-      rows: [{ plan: "pro_supporter", role: "user" }],
+      rows: [{ plan: "pro", role: "user" }],
     });
     mockBusinessQuery.mockResolvedValueOnce({ rows: [] });
 
     await GET(getRequest());
 
     const [sql, params] = mockBusinessQuery.mock.calls[1];
+    expect(sql).not.toContain("scanned_at >");
+    // [userId, limit, offset] -- no date filter, so no retentionDays param.
+    expect(params).toEqual([7, 100, 0]);
+  });
+
+  it("hides nothing with billing off, even past the plan-changes date", async () => {
+    systemSettingsRows = [
+      { key: "BILLING_ENABLED", value: "false" },
+      { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+    ];
+    // Billing off never asks which plan the caller is on.
+    mockBusinessQuery.mockResolvedValueOnce({ rows: [] });
+
+    await GET(getRequest());
+
+    const [sql, params] = mockBusinessQuery.mock.calls[0];
     expect(sql).not.toContain("scanned_at >");
     expect(params).toEqual([7, 100, 0]);
   });
@@ -639,13 +661,15 @@ describe("GET /api/v3/history", () => {
       ]);
     });
 
-    it("pages the list in a stable order: newest first, id breaking ties", async () => {
+    it("pages the list in a stable order: newest first, a crawl before its pages, id breaking ties", async () => {
       primeFiltered([], 5, 5);
 
       await GET(filteredRequest("limit=2"));
 
       const [listSql] = mockBusinessQuery.mock.calls[1];
-      expect(listSql).toContain("ORDER BY sh.scanned_at DESC, sh.id DESC");
+      expect(listSql).toContain(
+        "ORDER BY sh.scanned_at DESC, (sh.crawl_parent_id IS NOT NULL), sh.id DESC",
+      );
     });
 
     it("sets matched to total when nothing is filtered", async () => {
@@ -715,7 +739,10 @@ describe("GET /api/v3/history", () => {
     });
 
     it("keeps the retention window in front of the filter, so search cannot reach expired scans", async () => {
-      systemSettingsRows = [{ key: "BILLING_FREE_RETENTION", value: "30" }];
+      systemSettingsRows = [
+        { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+        { key: "BILLING_FREE_RETENTION", value: "30" },
+      ];
       primeFiltered([], 412, 0);
 
       await GET(filteredRequest("q=shop"));

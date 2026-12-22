@@ -53,7 +53,7 @@
   },
   "features": {
     "headline": "Run it twice, get the same answer twice",
-    "p1": "Every check is deterministic. Same URL, same finding IDs, same severities, same evidence. There is no model in the detection path deciding today that something is medium when yesterday it was low.",
+    "p1": "Every check is a fixed rule, and there is no model in the detection path. The set is {split}: a deterministic check reads a fact straight from the response, a heuristic one matches a pattern and shows a lower confidence. Same URL, same finding IDs, same severities, same evidence, so nothing is medium today and low tomorrow.",
     "p2": "That is what makes the diff between Tuesday and Friday readable, and it is what lets you fail a build on a specific ID without chasing false alarms every other week.",
     "install": {
       "title": "Nothing to install",
@@ -222,7 +222,7 @@
     "hint": "{count} of them. Tap one to open it.",
     "what": {
       "q": "What is {app}?",
-      "a": "{app} is an open-source web vulnerability scanner. You paste a URL and it runs {checks} deterministic checks across {categories} categories from our servers: security headers, TLS and certificates, cookie flags, DNS and email records, exposed secrets, server misconfiguration, information disclosure, client-side and supply-chain risks, and the gaps common in AI-generated code. An opt-in active-probing mode additionally tests for SQL injection, cross-site scripting (XSS), template injection, and command injection. Every finding comes back with a severity, the response evidence behind it, and a concrete fix. It is GPL-3.0 licensed and can be self-hosted."
+      "a": "{app} is an open-source web vulnerability scanner. You paste a URL and it runs {checks} checks ({deterministic} deterministic, {heuristic} heuristic) across {categories} categories from our servers: security headers, TLS and certificates, cookie flags, DNS and email records, exposed secrets, server misconfiguration, information disclosure, client-side and supply-chain risks, and the gaps common in AI-generated code. An opt-in active-probing mode additionally tests for SQL injection, cross-site scripting (XSS), template injection, and command injection. Every finding comes back with a severity, the response evidence behind it, and a concrete fix. It is GPL-3.0 licensed and can be self-hosted."
     },
     "openSource": {
       "q": "Is {app} open source?",
@@ -230,7 +230,7 @@
     },
     "free": {
       "q": "Is it free to use?",
-      "aLimited": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps results for {days, plural, one {# day} other {# days}}. Paid plans raise the daily limit and extend retention. The detection engine is identical on every plan.",
+      "aLimited": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps results for {months, plural, one {# month} other {# months}}. Paid plans watch more sites more often, add chat alerts and team features, and keep history longer. The detection engine is identical on every plan.",
       "aUnlimitedHistory": "Yes. The free tier runs {scans, plural, one {# scan} other {# scans}} a day with no card, and keeps every result, with no history limit. Paid plans raise the daily limit. The detection engine is identical on every plan.",
       "aNoBilling": "Yes. Billing is disabled on this deployment, so every account has full access to the scanner and the API."
     },
@@ -240,7 +240,7 @@
     },
     "duration": {
       "q": "How long does a scan take?",
-      "a": "It depends on the target. Checks run in parallel, so slow DNS or a long certificate chain sets the pace, and the report tells you how long yours took. The same URL produces the same finding IDs every time, so two runs can be diffed against each other."
+      "a": "It depends on the scan type and the target. A quick scan of one page typically finishes in seconds. A deep crawl takes longer, depending on how many pages it covers, and active probes add requests of their own. Checks run in parallel, so slow DNS or a long certificate chain sets the pace, and the report tells you how long yours took. The same URL produces the same finding IDs every time, so two runs can be diffed against each other."
     },
     "selfHost": {
       "q": "Can I self-host it?",

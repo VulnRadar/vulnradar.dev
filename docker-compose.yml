@@ -70,10 +70,12 @@ services:
         # only under environment:.
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
-        # Client components can only read NEXT_PUBLIC_* values, and Next.js
-        # inlines them at build time, so these have to be passed here rather
-        # than as runtime environment.
+        # Only a fallback: the server takes the URL from environment: below
+        # when it starts, on a pulled image too (lib/config/app-url.ts).
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        # Client components can only read NEXT_PUBLIC_* values, and Next.js
+        # inlines them at build time, so the rest have to be passed here rather
+        # than as runtime environment.
         NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
         # Fork/rebrand overrides for the community and extension-store links.
         # Left empty they fall back to the upstream VulnRadar listings.
@@ -101,6 +103,10 @@ services:
     # string", and an empty CONTACT_EMAIL or SUPPORT_EMAIL failed the startup
     # email check, so the quick start crash-looped. A variable left out of
     # .env now stays unset in the container.
+    #
+    # OPERATOR_*, DMCA_* and HOSTING_PROVIDER_* (who runs this instance, for
+    # the footer and the legal pages) arrive this way too. Unset, those pages
+    # say "the operator of this instance" (.env.example, section 11).
     env_file:
       - path: .env
         required: false
@@ -142,7 +148,7 @@ services:
       # backup_data backs BACKUP_DIR, which defaults to <cwd>/backups for
       # both the admin Backup button and scripts/backup-db.mjs. Point
       # BACKUP_DIR somewhere else only if you also mount that path. The dump
-      # `npm run db:migrate` takes before changing the schema lands in the
+      # `node scripts/migrate/migrate.mjs` takes before changing the schema lands in the
       # pre-migration folder of the same directory, so it survives an upgrade
       # too.
       - backup_data:/app/backups

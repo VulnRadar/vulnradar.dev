@@ -21,6 +21,11 @@ import {
   Webhook,
   Zap,
 } from "lucide-react";
+import {
+  ADMIN_PANEL_SHAPES,
+  statItems,
+} from "@/components/admin/shared/panel-skeleton";
+import { StatBarSkeleton } from "@/components/admin/shared/skeleton";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -138,6 +143,7 @@ function share(count: number, of: number): string | undefined {
  */
 export function UsersTab({
   stats,
+  statsPending,
   users,
   page,
   totalPages,
@@ -154,8 +160,13 @@ export function UsersTab({
   onPageChange,
   onPageSizeChange,
   onOpenUser,
+  loading,
 }: {
+  /** Set by UsersDirectoryBones: the rows are stand-ins. */
+  loading?: boolean;
   stats: AdminStats | null;
+  /** The counters have not answered yet. */
+  statsPending?: boolean;
   users: AdminUser[];
   page: number;
   totalPages: number;
@@ -191,6 +202,16 @@ export function UsersTab({
     <div className="space-y-4">
       {/* Total clears the filters, Disabled and Google-only apply the status
           filter, so those numbers are also the way into the rows behind them. */}
+      {/* Held while they load: arriving late they pushed the directory down. */}
+      {!stats && statsPending && (
+        <StatBarSkeleton
+          items={statItems(
+            ADMIN_PANEL_SHAPES.users.statLabels,
+            ADMIN_PANEL_SHAPES.users.statTrailing,
+          )}
+          headingText={ADMIN_PANEL_SHAPES.users.statHeadingText}
+        />
+      )}
       {stats && (
         <div data-skeleton-section="stats">
           <StatStrips
@@ -211,7 +232,10 @@ export function UsersTab({
           status={
             <Badge
               variant="secondary"
-              className="text-[11px] font-medium h-5 px-2 shrink-0 tabular-nums"
+              className={cn(
+                "text-[11px] font-medium h-5 px-2 shrink-0 tabular-nums",
+                loading && "text-transparent",
+              )}
             >
               {/* The rows behind the current search and filters, across every
                   page. It used to be the site-wide user count, so a filter
@@ -896,4 +920,67 @@ function statGroups(
       ],
     },
   ];
+}
+
+const STAND_IN: AdminUser = {
+  id: 0,
+  email: "name@example.com",
+  name: "Account name",
+  role: STAFF_ROLES.USER,
+  avatar_url: null,
+  totp_enabled: false,
+  tos_accepted_at: null,
+  created_at: "2000-01-01T00:00:00Z",
+  disabled_at: null,
+  email_verified_at: null,
+  plan: "free",
+  subscription_status: null,
+  github_id: null,
+  github_email: null,
+  github_name: null,
+  discord_id: null,
+  discord_username: null,
+  discord_email: null,
+  github_login: null,
+  scan_count: 0,
+  api_key_count: 0,
+};
+const STAND_INS = Array.from({ length: 6 }, (_, id) => ({ ...STAND_IN, id }));
+const noop = () => {};
+
+/** The directory itself over stand-in rows, so the header, the filters, a row
+ *  and the footer are the page's own at every width. */
+export function UsersDirectoryBones() {
+  // No live region: AdminPanelSkeleton around it already announces the load.
+  return (
+    <div
+      aria-hidden
+      inert
+      className={cn(
+        "[&_a_*]:text-transparent [&_a_p]:w-fit [&_a_p]:rounded [&_a_p]:bg-muted [&_tbody_*]:text-transparent [&_tbody_p]:w-fit [&_tbody_p]:rounded [&_tbody_p]:bg-muted",
+        "[&_a_p]:motion-safe:animate-pulse [&_tbody_p]:motion-safe:animate-pulse",
+      )}
+    >
+      <UsersTab
+        loading
+        stats={null}
+        users={STAND_INS}
+        page={1}
+        totalPages={1}
+        total={0}
+        pageSize={10}
+        searchQuery=""
+        onSearchQueryChange={noop}
+        searchLoading={false}
+        filters={EMPTY_USER_FILTERS}
+        onFiltersChange={noop}
+        sort={{ column: null, direction: null }}
+        onToggleSort={noop}
+        onRefresh={noop}
+        onPageChange={noop}
+        onPageSizeChange={noop}
+        onOpenUser={noop}
+      />
+    </div>
+  );
 }

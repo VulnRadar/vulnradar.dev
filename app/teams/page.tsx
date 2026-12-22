@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, PowerOff, Users } from "lucide-react";
 
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -175,7 +176,11 @@ export default function TeamsPage() {
   // instead of returning to the team list, and "the acme team page" could not
   // be linked or bookmarked: the only shareable URL was /teams itself.
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
-  const [teamParam, setTeamParam] = useQueryParam<string>("team", "");
+  const [teamParam, setTeamParam] = useQueryParam<string>(
+    "team",
+    "",
+    useSearchParams()?.get("team"),
+  );
   const [members, setMembers] = useState<Member[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [currentRole, setCurrentRole] = useState("");
@@ -311,6 +316,8 @@ export default function TeamsPage() {
     // every render, so including it would re-run this on every render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [teamParam, teams, loading, selectedTeam]);
+
+  useViewScroll(selectedTeam ? String(selectedTeam.id) : "");
 
   async function handleCreateTeam(name: string, invites: NewTeamInvite[]) {
     setCreating(true);
@@ -811,7 +818,12 @@ export default function TeamsPage() {
   // flash the whole list.
   const resolvingTeam =
     !!teamParam && !selectedTeam && (loading || (!missingTeam && !loadError));
-  if (resolvingTeam) {
+  // The roster's first load is the same wait, so it keeps the same picture:
+  // drawn with an empty role the header lost two lines and then grew them back.
+  if (
+    resolvingTeam ||
+    (selectedTeam && membersLoading && members.length === 0)
+  ) {
     body = (
       <div className="flex flex-col gap-4">
         <BackToTeams onClick={closeTeam} label={t("backToTeams")} />

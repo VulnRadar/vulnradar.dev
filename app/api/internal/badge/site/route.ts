@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  planFeatureMessage,
+  userHasPlanFeature,
+} from "@/lib/billing/plan-limits";
 import crypto from "crypto";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
@@ -197,6 +201,20 @@ async function patchOptions(
 ): Promise<NextResponse> {
   let next: BadgeOptions | null = null;
   if (input !== null) {
+    // The builder is a Pro feature from the 4.0 plan-changes date on. The
+    // basic badge (no saved options) stays on every plan, and options already
+    // saved keep rendering.
+    if (!(await userHasPlanFeature(userId, "badge_builder"))) {
+      return NextResponse.json(
+        {
+          error: planFeatureMessage(
+            "The custom badge builder",
+            "badge_builder",
+          ),
+        },
+        { status: 403 },
+      );
+    }
     const parsed = parseBadgeOptions(input);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });

@@ -32,6 +32,7 @@
   "stateUnfinished": "Non terminée",
   "statePartial": "Vérifiée en partie",
   "partialHint": "Une partie de cet hôte n'a jamais été vérifiée : ne rien trouver ne veut donc pas dire qu'il n'y a rien. Ouvrez l'analyse pour voir quelles zones manquent.",
+  "crawlPageRow": "Page d'un crawl, vérifications de la page uniquement",
   "selectRowLabel": "Sélectionner {domain}",
   "rowActionsLabel": "Actions de l'analyse",
   "rowViewDetails": "Voir les détails",

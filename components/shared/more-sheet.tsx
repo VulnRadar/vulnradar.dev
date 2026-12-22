@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { clearAuthCache, useAuth } from "@/components/providers/auth-provider";
+import { getPlanById } from "@/lib/billing/catalog";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import { openAiChat } from "@/components/ai-chat/open-chat";
 import { LanguageSelect } from "@/components/shared/language-select";
@@ -59,6 +61,23 @@ function initialOf(name: string | null | undefined, email: string | undefined) {
 
 function Initial({ className }: { className?: string }) {
   const { me } = useAuth();
+  // The account's own picture when it has one; the letter only stands in for
+  // a missing picture or one that fails to load.
+  const [failed, setFailed] = useState<string | null>(null);
+  const avatar = me?.avatarUrl;
+  if (avatar && failed !== avatar) {
+    return (
+      <Image
+        src={avatar}
+        alt=""
+        aria-hidden="true"
+        width={44}
+        height={44}
+        onError={() => setFailed(avatar)}
+        className={cn("shrink-0 rounded-full object-cover", className)}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -67,7 +86,7 @@ function Initial({ className }: { className?: string }) {
         className,
       )}
     >
-      {initialOf(me?.name, me?.email)}
+      {me && initialOf(me.name, me.email)}
     </span>
   );
 }
@@ -85,8 +104,8 @@ function AccountSummary() {
           </p>
         )}
         <p className="truncate text-xs text-muted-foreground">{me.email}</p>
-        <p className="truncate text-xs capitalize text-muted-foreground">
-          {me.plan}
+        <p className="truncate text-xs text-muted-foreground">
+          {getPlanById(me.plan)?.name ?? me.plan}
         </p>
       </div>
     </div>
@@ -176,8 +195,8 @@ function AccountBody({
       ),
     [layout, flags],
   );
-  // Phones only: there is no floating launcher below sm, so this is the way in;
-  // a desktop keeps the launcher and a second entry would only repeat it.
+  // Phones only: the floating launcher is there too, but this is where the
+  // rest of the app's destinations are, and a desktop would only repeat it.
   const assistant = layout === "grid" && !chatHiddenOn(pathname);
 
   const askAssistant = assistant ? (

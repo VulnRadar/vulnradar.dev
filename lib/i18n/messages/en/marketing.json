@@ -29,6 +29,13 @@
       "p1": "Email <mail>our security team</mail> with enough detail for us to reproduce the problem. If you would rather not email, the <contact>contact form</contact> reaches us too, but it delivers to the general support mailbox rather than this address, and it cannot carry an attachment. Email is faster and lets you send a proof of concept.",
       "p2": "One report per issue is easier for both of us to track. If you found several unrelated problems, send them separately so each gets its own thread and its own fix."
     },
+    "noEmail": {
+      "title": "Tell us privately, do not open a public issue",
+      "send": "Send your report through the <contact>contact form</contact> and choose the security option, so whoever runs this instance sees it as one.",
+      "noPublic": "Please do not open a public GitHub issue, post it in a discussion, or drop it in Discord. A public report tips off attackers while the hole is still open. The contact form keeps it between us until there is a fix.",
+      "pgp": "We do not publish a PGP key yet. If a report has to be encrypted, say so in a first message (no secrets in that one) and we will set up a channel.",
+      "p1": "Use the <contact>contact form</contact> with enough detail for us to reproduce the problem. It cannot carry an attachment, so say in the message if you have a proof of concept to send."
+    },
     "include": {
       "lead": "The more of this you include, the faster we can confirm and fix it:",
       "what": "What the vulnerability is and what an attacker could actually do with it.",
@@ -126,7 +133,7 @@
         }
       },
       "ctaHeading": "Scan your API now",
-      "ctaBody": "{app} runs the full API check set against a URL in seconds, then shows the exact evidence and fix for every finding. Free tier, no card."
+      "ctaBody": "{app} runs the full API check set against a URL, then shows the exact evidence and fix for every finding. A quick scan of one page typically finishes in seconds. Free tier, no card."
     },
     "link": {
       "title": "Check where a link really goes",

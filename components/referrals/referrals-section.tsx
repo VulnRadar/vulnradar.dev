@@ -23,7 +23,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { StatStrip } from "@/components/shared/stat-strip";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { ReferralsSkeleton } from "@/components/referrals/referrals-skeleton";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
   CopiedAnnouncement,
@@ -46,21 +46,6 @@ function canShare(): boolean {
   );
 }
 
-function ReferralsSkeleton() {
-  const t = useTranslations("referrals");
-  return (
-    <SkeletonRegion label={t("loading")}>
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock width={140} height={20} />
-        <SkeletonBlock width="70%" height={20} />
-        <div className="rounded-xl border border-border bg-card p-4">
-          <SkeletonBlock width="90%" height={20} />
-        </div>
-      </div>
-    </SkeletonRegion>
-  );
-}
-
 /** Who the section is for: say what is in the way and the one thing to do. */
 function NotEligible({
   data,
@@ -79,7 +64,12 @@ function NotEligible({
         description={t(`notEligible.${reason}`)}
       >
         {canVerify && (
-          <Button variant="outline" onClick={onGoToGeneral} data-primary-action>
+          <Button
+            variant="outline"
+            className="max-sm:h-11"
+            onClick={onGoToGeneral}
+            data-primary-action
+          >
             {t("notEligible.goToGeneral")}
           </Button>
         )}
@@ -126,7 +116,7 @@ function LinkPanel({ data }: { data: ReferralData }) {
       <SettingRow
         title={t("link.linkRow")}
         description={
-          <span className="block break-all font-mono text-[13px] text-foreground">
+          <span className="block wrap-anywhere font-mono text-[13px] text-foreground">
             {link}
           </span>
         }
@@ -293,10 +283,17 @@ export function ReferralsSection({
   const [joining, setJoining] = useState(false);
   const dialogData = joining && status.kind === "ready" ? status.data : null;
 
-  let body: React.ReactNode;
+  // The skeleton draws the section's own heading, so it stands alone.
   if (status.kind === "loading" || status.kind === "off") {
-    body = <ReferralsSkeleton />;
-  } else if (status.kind === "error") {
+    return (
+      <div data-qa="referrals-section">
+        <ReferralsSkeleton />
+      </div>
+    );
+  }
+
+  let body: React.ReactNode;
+  if (status.kind === "error") {
     body = (
       <EmptyState
         icon={AlertTriangle}

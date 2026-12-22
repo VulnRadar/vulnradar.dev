@@ -15,6 +15,7 @@
  */
 
 import { anthropicMessagesBase } from "@/lib/ai/provider";
+import { minimaxThinksAtMaxEffort } from "@/lib/ai/reasoning";
 
 export const ANTHROPIC_VERSION = "2023-06-01";
 
@@ -31,42 +32,76 @@ export interface AnthropicCallOptions {
   messages: AnthropicMessage[];
   maxTokens: number;
   /**
-   * Extended-thinking budget in tokens. Omit or 0 disables thinking.
-   * Only used as a token count on models still using the older
-   * `{type: "enabled", budget_tokens}` shape (see
-   * anthropicUsesAdaptiveThinking below) — on adaptive-thinking models this
-   * is just a "should thinking be requested at all" signal.
+   * Extended-thinking budget in tokens. Omit or 0 asks for no thinking.
+   * Only a token count on models that still take budget_tokens (see
+   * anthropicThinkingFields); on the rest it says whether to think at all.
    */
   thinkingBudgetTokens?: number;
 }
 
-/**
- * Claude Opus 5, Opus 4.8, and Claude Sonnet 5 (and later models on the same
- * generation) reject the older `{type: "enabled", budget_tokens: N}` request
- * shape with a 400 error — thinking has to be requested as
- * `{type: "adaptive"}` instead, and turned off with `{type: "disabled"}`
- * rather than by omitting the field, since Claude Opus 5 and Claude Sonnet 5
- * both run thinking by default when "thinking" is left out entirely. Models
- * still on the older scheme (Claude Haiku 4.5, and any pre-4.6-generation
- * model) keep using budget_tokens.
- *
- * Only needs to list the exact model IDs that appear in AI_MODEL_CATALOG
- * (lib/ai/model-catalog.ts), since that catalog is the only place Anthropic
- * model IDs come from in this app.
- */
-const ANTHROPIC_ADAPTIVE_THINKING_MODELS = new Set([
-  "claude-opus-5",
-  "claude-opus-4-8",
-  "claude-sonnet-5",
-  // MiniMax M3 over its Anthropic-compatible endpoint. Its docs specify
-  // {"type":"adaptive"} and say thinking is OFF by default, so omitting the
-  // field entirely would leave the model answering without reasoning, and
-  // sending budget_tokens would be rejected.
-  "MiniMax-M3",
-]);
+export interface AnthropicThinkingFields {
+  thinking?:
+    | { type: "adaptive" }
+    | { type: "disabled" }
+    | { type: "enabled"; budget_tokens: number };
+  /** Sent as output_config.effort. */
+  effort?: "low" | "high";
+}
 
-export function anthropicUsesAdaptiveThinking(model: string): boolean {
-  return ANTHROPIC_ADAPTIVE_THINKING_MODELS.has(model);
+/** 5.6 as 506, from "claude-opus-5-6"; null for an id not shaped like that. */
+function claudeVersion(id: string): { family: string; version: number } | null {
+  const m = /^claude-([a-z]+)-(\d{1,2})(?:-(\d{1,2}))?(?:-|$)/.exec(id);
+  return m
+    ? { family: m[1], version: Number(m[2]) * 100 + Number(m[3] ?? 0) }
+    : null;
+}
+
+/**
+ * What to send about thinking, for this model and this budget (0 or under
+ * Anthropic's 1024 floor means "do not think").
+ *
+ * The models disagree, and a wrong field is a 400 rather than a worse answer:
+ *   - Before Claude 4.6: {type: "enabled", budget_tokens}. Off by omission.
+ *   - From 4.6 on: {type: "adaptive"}; budget_tokens is refused from 4.7.
+ *     Several think unless told {type: "disabled"}, so "off" has to be said.
+ *   - Fable, and everything from 5.5 on except Haiku 5.5: "disabled" is
+ *     refused too. They always think, and low effort is the least of it.
+ *   - MiniMax M4 and M3.1 Flash: the same, and they think at "max" effort
+ *     when none is given, which can spend the whole reply on thinking.
+ *
+ * Read from the version in the id rather than a list of ids, because an
+ * account can save a model that is not in the catalog. An id that says nothing
+ * about its version gets no field at all: every model answers without one.
+ */
+export function anthropicThinkingFields(
+  model: string,
+  budgetTokens: number,
+): AnthropicThinkingFields {
+  const wanted = budgetTokens >= 1024;
+  const id = model.toLowerCase();
+
+  if (minimaxThinksAtMaxEffort(id)) {
+    return wanted
+      ? { thinking: { type: "adaptive" }, effort: "high" }
+      : { effort: "low" };
+  }
+  if (id === "minimax-m3" || id === "deepseek-flash") {
+    return { thinking: { type: wanted ? "adaptive" : "disabled" } };
+  }
+
+  const claude = claudeVersion(id);
+  if (!claude) return {};
+  if (claude.version < 406) {
+    return wanted
+      ? { thinking: { type: "enabled", budget_tokens: budgetTokens } }
+      : {};
+  }
+  if (wanted) return { thinking: { type: "adaptive" } };
+  const canBeOff =
+    claude.family === "haiku"
+      ? claude.version === 505
+      : claude.version < 505 && /^(opus|sonnet)$/.test(claude.family);
+  return canBeOff ? { thinking: { type: "disabled" } } : { effort: "low" };
 }
 
 export class AnthropicApiError extends Error {
@@ -99,23 +134,13 @@ export function buildAnthropicBody(
     stream,
   };
 
-  const wantsThinking =
-    !!opts.thinkingBudgetTokens && opts.thinkingBudgetTokens >= 1024;
-
-  if (anthropicUsesAdaptiveThinking(opts.model)) {
-    // No token budget on these models — Claude decides depth on its own.
-    // Disabled has to be sent explicitly rather than left implicit, since
-    // Claude Opus 5 and Claude Sonnet 5 think by default when the field is
-    // omitted entirely.
-    body.thinking = wantsThinking ? { type: "adaptive" } : { type: "disabled" };
-  } else if (wantsThinking) {
-    // Anthropic requires >=1024 thinking tokens once enabled, and the budget
-    // must leave room under max_tokens for the visible answer itself.
-    const budget = Math.min(opts.thinkingBudgetTokens!, opts.maxTokens - 256);
-    if (budget >= 1024) {
-      body.thinking = { type: "enabled", budget_tokens: budget };
-    }
-  }
+  // The budget has to leave room under max_tokens for the answer itself.
+  const { thinking, effort } = anthropicThinkingFields(
+    opts.model,
+    Math.min(opts.thinkingBudgetTokens ?? 0, opts.maxTokens - 256),
+  );
+  if (thinking) body.thinking = thinking;
+  if (effort) body.output_config = { effort };
 
   return body;
 }

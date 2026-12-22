@@ -121,7 +121,7 @@ describeIntegration("account deletion", () => {
     );
     await pool.query(
       `INSERT INTO gifted_subscriptions (user_id, gifted_by, plan, expires_at)
-       VALUES ($1, $1, 'pro_supporter', NOW() + INTERVAL '30 days')`,
+       VALUES ($1, $1, 'pro', NOW() + INTERVAL '30 days')`,
       [user.id],
     );
     await pool.query(

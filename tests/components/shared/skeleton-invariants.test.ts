@@ -82,7 +82,7 @@ describe("the scan-result body has one skeleton, not two", () => {
   ])("%s composes ScanDetailBlocks", (rel) => {
     const src = code(rel);
     expect(src).toContain("scan-detail-skeleton");
-    expect(src).toContain("<ScanDetailBlocks />");
+    expect(src).toMatch(/<ScanDetailBlocks\b/);
   });
 
   it("neither keeps its own copy of the verdict panel", () => {
@@ -292,6 +292,12 @@ describe("every admin section reserves the shape it arrives in", () => {
   // Feedback's fourth card was missed exactly that way.
   const CHILD_PANEL_FILES: Record<string, string[]> = {
     "engine-feedback": ["components/admin/features/promoted-rules-panel.tsx"],
+    "check-research": [
+      "components/admin/features/check-research/status-section.tsx",
+      "components/admin/features/check-research/check-sections.tsx",
+      "components/admin/features/check-research/advisories-section.tsx",
+      "components/admin/features/check-research/runs-section.tsx",
+    ],
   };
 
   // A panel whose second card the placeholder never heard of grows by roughly
@@ -438,10 +444,12 @@ describe("the pricing skeleton renders the page's own static sections", () => {
   // left the placeholder roughly 2,000px shorter than the page, so the footer
   // painted mid-viewport and the whole document jumped on hydration. Those
   // three sections take no data, so the skeleton renders the real ones.
-  it("uses PricingFeatures, PricingFaq and PricingCta", () => {
+  it("uses the page's own sections, the hero and plan cards included", () => {
     const src = code("components/pricing/pricing-skeleton.tsx");
+    expect(src).toContain("<PricingHero");
+    expect(src).toContain("<PricingCards");
     expect(src).toContain("<PricingFeatures />");
-    expect(src).toContain("<PricingFaq />");
+    expect(src).toContain("<PricingFaq");
     expect(src).toContain("<PricingCta");
   });
 

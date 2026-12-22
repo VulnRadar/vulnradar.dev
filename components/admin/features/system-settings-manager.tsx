@@ -35,7 +35,6 @@ import {
   useUnsavedChangesWarning,
   AdminMobileToc,
   AdminMobileTocTrigger,
-  SettingsFieldsSkeleton,
   type AdminTocItem,
 } from "@/components/admin/shared";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -174,9 +173,15 @@ export async function saveSettingsOneByOne(
   return { saved, failures };
 }
 
-export function SystemSettingsManager() {
+/** `placeholder` is the admin skeleton: the same editor, never fetching. */
+export function SystemSettingsManager({
+  placeholder = false,
+}: {
+  placeholder?: boolean;
+} = {}) {
   const [activeTab, setActiveTab] = useState<string>(SETTINGS_TABS[0] ?? "");
-  const [loading, setLoading] = useState(false);
+  // True until the first read: false drew shipped defaults for a frame.
+  const [loading, setLoading] = useState(true);
   const [effective, setEffective] = useState<EffectiveMap>({});
   const [overridden, setOverridden] = useState<Set<SettingKey>>(new Set());
   const [secretsSet, setSecretsSet] = useState<Set<SettingKey>>(new Set());
@@ -252,8 +257,8 @@ export function SystemSettingsManager() {
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
-    fetchEffective();
-  }, [fetchEffective]);
+    if (!placeholder) fetchEffective();
+  }, [fetchEffective, placeholder]);
 
   const pendingKeys = Object.keys(changes) as SettingKey[];
   useUnsavedChangesWarning(pendingKeys.length > 0);
@@ -655,10 +660,77 @@ export function SystemSettingsManager() {
     0,
   );
 
+  const editor = (
+    <Tabs
+      value={activeTab}
+      onValueChange={setActiveTab}
+      orientation="vertical"
+      className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-5"
+    >
+      {/* A rail rather than a strip: thirteen tabs wrapped onto two
+                  lines above the fields and pushed the first setting below
+                  the fold. Below lg the "Contents" drawer switches tabs. */}
+      <TabsList className="hidden h-auto flex-col items-stretch justify-start gap-0.5 self-start bg-transparent p-0 lg:sticky lg:top-4 lg:flex">
+        {SETTINGS_TABS.map((tab) => (
+          <TabsTrigger
+            key={tab}
+            value={tab}
+            className="justify-between gap-2 px-3 py-2 text-left text-sm font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=active]:bg-muted data-[state=active]:font-medium"
+          >
+            <span className="truncate">{tab}</span>
+            {pendingCountByTab[tab] > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                <span className="sr-only">unsaved changes: </span>
+                {pendingCountByTab[tab]}
+              </span>
+            ) : (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {tabSummary(tab).total}
+              </span>
+            )}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      {SETTINGS_TABS.map((tab) => {
+        const summary = tabSummary(tab);
+        return (
+          <TabsContent key={tab} value={tab} className="mt-0">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
+              <h3 className="text-base font-semibold text-foreground">{tab}</h3>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {pluralize(summary.total, "setting")}
+                {summary.changed > 0 && `, ${summary.changed} changed`}
+              </p>
+            </div>
+            {summary.compiled === summary.total && (
+              <p className="mb-3 px-1 text-xs leading-relaxed text-muted-foreground">
+                Everything here is compiled into the app, so it is shown for
+                reference. Each row names the constant to edit.
+              </p>
+            )}
+            {renderBlocks(BLOCKS_BY_TAB[tab] ?? [])}
+          </TabsContent>
+        );
+      })}
+    </Tabs>
+  );
+
   const resetDefs = (resetTarget ?? []).map((key) => SETTINGS_REGISTRY[key]);
 
+  const loadingRegion = (node: React.ReactNode) =>
+    placeholder ? (
+      node
+    ) : (
+      <SkeletonRegion label="Loading system settings">{node}</SkeletonRegion>
+    );
+
   return (
-    <div className="space-y-6">
+    <div
+      className="space-y-6"
+      aria-hidden={placeholder || undefined}
+      inert={placeholder}
+    >
       {saveError && (
         <InlineAlert
           tone="error"
@@ -795,9 +867,16 @@ export function SystemSettingsManager() {
               </Button>
             </div>
           ) : loading ? (
-            <SkeletonRegion label="Loading system settings">
-              <SettingsFieldsSkeleton />
-            </SkeletonRegion>
+            // The editor itself over the shipped defaults, inert and with
+            // its values blanked: every label and hint is static, so this is
+            // the height the loaded one takes. Switches lose their thumb and
+            // colour: a default drawn as "off" may be on.
+            // As the admin placeholder the region around it says loading.
+            loadingRegion(
+              <div className="[&_[role=switch]>*]:invisible [&_[role=switch]]:bg-muted! [&_input]:text-transparent [&_select]:text-transparent [&_textarea]:text-transparent">
+                {editor}
+              </div>,
+            )
           ) : filtering ? (
             <div aria-live="polite">
               <p className="mb-3 px-1 text-xs text-muted-foreground">
@@ -838,61 +917,7 @@ export function SystemSettingsManager() {
               )}
             </div>
           ) : (
-            <Tabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              orientation="vertical"
-              className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-5"
-            >
-              {/* A rail rather than a strip: thirteen tabs wrapped onto two
-                  lines above the fields and pushed the first setting below
-                  the fold. Below lg the "Contents" drawer switches tabs. */}
-              <TabsList className="hidden h-auto flex-col items-stretch justify-start gap-0.5 self-start bg-transparent p-0 lg:sticky lg:top-4 lg:flex">
-                {SETTINGS_TABS.map((tab) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="justify-between gap-2 px-3 py-2 text-left text-sm font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=active]:bg-muted data-[state=active]:font-medium"
-                  >
-                    <span className="truncate">{tab}</span>
-                    {pendingCountByTab[tab] > 0 ? (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
-                        <span className="sr-only">unsaved changes: </span>
-                        {pendingCountByTab[tab]}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground/70 tabular-nums">
-                        {tabSummary(tab).total}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              {SETTINGS_TABS.map((tab) => {
-                const summary = tabSummary(tab);
-                return (
-                  <TabsContent key={tab} value={tab} className="mt-0">
-                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
-                      <h3 className="text-base font-semibold text-foreground">
-                        {tab}
-                      </h3>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        {pluralize(summary.total, "setting")}
-                        {summary.changed > 0 && `, ${summary.changed} changed`}
-                      </p>
-                    </div>
-                    {summary.compiled === summary.total && (
-                      <p className="mb-3 px-1 text-xs leading-relaxed text-muted-foreground">
-                        Everything here is compiled into the app, so it is shown
-                        for reference. Each row names the constant to edit.
-                      </p>
-                    )}
-                    {renderBlocks(BLOCKS_BY_TAB[tab] ?? [])}
-                  </TabsContent>
-                );
-              })}
-            </Tabs>
+            editor
           )}
         </CardContent>
       </Card>
@@ -974,98 +999,103 @@ export function SystemSettingsManager() {
         </CardContent>
       </Card>
 
-      {/* Floating save bar for every pending change, whichever tab it is on.
+      {/* The bar and the dialogs: nothing to overlay on a placeholder. */}
+      {!placeholder && (
+        <>
+          {/* Floating save bar for every pending change, whichever tab it is on.
           It used to save only the open tab, so an edit made on Billing and
           then left for Rate Limits sat unsaved behind a bar that did not
           mention it. The shared bar clears the cookie notice and, on a
           phone, the tab bar. Save opens the review dialog below rather than
           saving at once, so onSave has nothing to wait for. */}
-      <FloatingSaveBar
-        count={pendingKeys.length}
-        onDiscard={discardChanges}
-        onSave={() => {
-          setShowSaveModal(true);
-        }}
-      />
+          <FloatingSaveBar
+            count={pendingKeys.length}
+            onDiscard={discardChanges}
+            onSave={() => {
+              setShowSaveModal(true);
+            }}
+          />
 
-      <SaveConfirmationModal
-        isOpen={showSaveModal}
-        onClose={() => setShowSaveModal(false)}
-        onConfirm={async () => {
-          await handleSave();
-          setShowSaveModal(false);
-        }}
-        title="Save settings"
-        description={
-          destructiveKeys.length > 0
-            ? destructiveKeys
-                .map((key) => SETTINGS_REGISTRY[key].help)
-                .join(" ")
-            : "Review the changes before they apply. Runtime settings take effect within about 30 seconds."
-        }
-        changes={modalChanges}
-        loading={saving}
-        confirmText="Save settings"
-        variant={destructiveKeys.length > 0 ? "destructive" : "default"}
-      />
+          <SaveConfirmationModal
+            isOpen={showSaveModal}
+            onClose={() => setShowSaveModal(false)}
+            onConfirm={async () => {
+              await handleSave();
+              setShowSaveModal(false);
+            }}
+            title="Save settings"
+            description={
+              destructiveKeys.length > 0
+                ? destructiveKeys
+                    .map((key) => SETTINGS_REGISTRY[key].help)
+                    .join(" ")
+                : "Review the changes before they apply. Runtime settings take effect within about 30 seconds."
+            }
+            changes={modalChanges}
+            loading={saving}
+            confirmText="Save settings"
+            variant={destructiveKeys.length > 0 ? "destructive" : "default"}
+          />
 
-      {/* Import can span every tab at once, since a settings export is a
+          {/* Import can span every tab at once, since a settings export is a
           whole-site snapshot. */}
-      <SaveConfirmationModal
-        isOpen={importPreview !== null}
-        onClose={() => {
-          setImportPreview(null);
-          setImportPending({});
-        }}
-        onConfirm={handleConfirmImport}
-        title="Import settings"
-        description={
-          importSkippedKeys.length > 0
-            ? `${pluralize(importSkippedKeys.length, "key")} in that file cannot be saved here (unknown to this version, or compiled into the app) and will be skipped: ${importSkippedKeys.join(", ")}.`
-            : "Review and confirm every change from the imported file."
-        }
-        changes={importPreview ?? []}
-        loading={importing}
-        confirmText="Import settings"
-        variant="destructive"
-      />
+          <SaveConfirmationModal
+            isOpen={importPreview !== null}
+            onClose={() => {
+              setImportPreview(null);
+              setImportPending({});
+            }}
+            onConfirm={handleConfirmImport}
+            title="Import settings"
+            description={
+              importSkippedKeys.length > 0
+                ? `${pluralize(importSkippedKeys.length, "key")} in that file cannot be saved here (unknown to this version, or compiled into the app) and will be skipped: ${importSkippedKeys.join(", ")}.`
+                : "Review and confirm every change from the imported file."
+            }
+            changes={importPreview ?? []}
+            loading={importing}
+            confirmText="Import settings"
+            variant="destructive"
+          />
 
-      <ConfirmDialog
-        open={confirmCleanup}
-        title="Run retention cleanup now?"
-        description="This permanently deletes scan history and audit-log rows that are past their retention window, across every account on this instance, not just yours. It cannot be undone. Cleanup also runs on its own schedule, so this is only needed to force it early."
-        confirmLabel="Delete expired rows"
-        danger
-        onConfirm={runCleanup}
-        onCancel={() => setConfirmCleanup(false)}
-      />
+          <ConfirmDialog
+            open={confirmCleanup}
+            title="Run retention cleanup now?"
+            description="This permanently deletes scan history and audit-log rows that are past their retention window, across every account on this instance, not just yours. It cannot be undone. Cleanup also runs on its own schedule, so this is only needed to force it early."
+            confirmLabel="Delete expired rows"
+            danger
+            onConfirm={runCleanup}
+            onCancel={() => setConfirmCleanup(false)}
+          />
 
-      <ConfirmDialog
-        open={resetTarget !== null}
-        title="Reset to default"
-        description={
-          resetDefs.length === 1
-            ? `Delete the stored value for "${resetDefs[0].label}"? It falls back to "${formatFieldValue(resetDefs[0].default)}" and picks up any future change to that default.`
-            : resetDefs.length > 1
-              ? `Delete the stored values for ${resetDefs.map((d) => `"${d.label}"`).join(" and ")}? Each falls back to its shipped default and picks up any future change to it.`
-              : ""
-        }
-        confirmLabel="Reset"
-        onConfirm={handleResetConfirm}
-        onCancel={() => setResetTarget(null)}
-      />
+          <ConfirmDialog
+            open={resetTarget !== null}
+            title="Reset to default"
+            description={
+              resetDefs.length === 1
+                ? `Delete the stored value for "${resetDefs[0].label}"? It falls back to "${formatFieldValue(resetDefs[0].default)}" and picks up any future change to that default.`
+                : resetDefs.length > 1
+                  ? `Delete the stored values for ${resetDefs.map((d) => `"${d.label}"`).join(" and ")}? Each falls back to its shipped default and picks up any future change to it.`
+                  : ""
+            }
+            confirmLabel="Reset"
+            onConfirm={handleResetConfirm}
+            onCancel={() => setResetTarget(null)}
+          />
 
-      <AdminMobileTocTrigger
-        isOpen={tocOpen}
-        onToggle={() => setTocOpen((o) => !o)}
-        raised={pendingKeys.length > 0}
-      />
-      <AdminMobileToc
-        title="System Settings"
-        items={tocItems}
-        isOpen={tocOpen}
-        onClose={() => setTocOpen(false)}
-      />
+          <AdminMobileTocTrigger
+            isOpen={tocOpen}
+            onToggle={() => setTocOpen((o) => !o)}
+            raised={pendingKeys.length > 0}
+          />
+          <AdminMobileToc
+            title="System Settings"
+            items={tocItems}
+            isOpen={tocOpen}
+            onClose={() => setTocOpen(false)}
+          />
+        </>
+      )}
     </div>
   );
 }

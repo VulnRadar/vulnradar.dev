@@ -87,7 +87,7 @@ export function EndpointCard({
         >
           {method}
         </Badge>
-        <code className="rounded bg-primary/5 px-2 py-0.5 font-mono text-[13px] sm:text-sm break-all text-primary">
+        <code className="rounded bg-primary/5 px-2 py-0.5 font-mono text-[13px] sm:text-sm wrap-anywhere text-primary">
           {path}
         </code>
         {tryIt && (

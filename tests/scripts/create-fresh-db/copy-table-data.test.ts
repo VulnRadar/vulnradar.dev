@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import pg from "pg";
 import {
   carryLegacyTriageMark,
+  CopyRefusedError,
   copyTableData,
   verifyCopiedCounts,
 } from "../../../scripts/create-fresh-db/copy-table-data.mjs";
@@ -347,5 +348,96 @@ describe("carryLegacyTriageMark", () => {
     await expect(carryLegacyTriageMark(source, target)).rejects.toThrow(
       "connection reset",
     );
+  });
+});
+
+/**
+ * Cloning a 3.9 production copy into the 4.0 schema refused 7 users on
+ * users_plan_check (their pre-4.0 plan ids), then skipped every row that
+ * referenced them as a WARN while each table still printed [OK]. Values are
+ * now converted on the way in, and a row refused for any other reason stops
+ * the copy. The skip that remains, a row orphaned in the source, needs a
+ * real database and is covered by tests/integration/fresh-db-legacy-values.test.ts.
+ */
+describe("pre-4.0 values", () => {
+  const userColumns = [
+    column("id", "integer"),
+    column("plan", "character varying"),
+    column("pre_staff_plan", "character varying"),
+  ];
+
+  it("are converted before the INSERT, with the migration's mapping", async () => {
+    const source = fakePool(userColumns, [
+      { id: 1, plan: "elite_supporter", pre_staff_plan: "pro_supporter" },
+      { id: 2, plan: "free", pre_staff_plan: null },
+    ]);
+    const target = fakePool(userColumns);
+    await copyTableData(source, target, "users", 2);
+    expect(target.inserts.map((i) => i.values)).toEqual([
+      [1, "team", "pro"],
+      [2, "free", null],
+    ]);
+    const lines = vi.mocked(console.log).mock.calls.map(([l]) => String(l));
+    expect(
+      lines.some((l) => /users: 2 pre-4\.0 value\(s\) converted/.test(l)),
+    ).toBe(true);
+  });
+
+  it("pass through unchanged into an older schema that still allows them", async () => {
+    const source = fakePool(userColumns, [
+      { id: 1, plan: "elite_supporter", pre_staff_plan: null },
+    ]);
+    const target = fakePool(userColumns);
+    await copyTableData(source, target, "users", 1, {
+      remapLegacyValues: false,
+    });
+    expect(target.inserts[0].values).toEqual([1, "elite_supporter", null]);
+  });
+
+  it("a row refused for another reason stops the copy, naming the table, constraint and key", async () => {
+    const source = fakePool(userColumns, [
+      { id: 7, plan: "platinum", pre_staff_plan: null },
+      { id: 8, plan: "free", pre_staff_plan: null },
+    ]);
+    const target = fakePool(userColumns);
+    const answer = target.query.getMockImplementation()!;
+    target.query.mockImplementation(async (query, values) => {
+      const text = typeof query === "string" ? query : query.text;
+      if (text.includes("pg_index")) return { rows: [{ name: "id" }] };
+      if (text.trimStart().startsWith("INSERT") && values?.[1] === "platinum") {
+        throw Object.assign(
+          new Error(
+            'new row for relation "users" violates check constraint "users_plan_check"',
+          ),
+          { code: "23514", constraint: "users_plan_check" },
+        );
+      }
+      return answer(query, values);
+    });
+
+    const err = await copyTableData(source, target, "users", 2).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(CopyRefusedError);
+    expect(err).toMatchObject({
+      table: "users",
+      refusals: [
+        {
+          key: "id=7",
+          constraint: "users_plan_check",
+          message: expect.stringContaining("users_plan_check"),
+        },
+      ],
+    });
+    // The rest of the table was still tried, so every refused row is listed.
+    expect(target.inserts).toHaveLength(1);
+    const lines = vi.mocked(console.log).mock.calls.map(([l]) => String(l));
+    expect(
+      lines.some(
+        (l) =>
+          l.includes("[ERR]") &&
+          l.includes("users row id=7 refused by users_plan_check"),
+      ),
+    ).toBe(true);
   });
 });

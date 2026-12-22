@@ -3,8 +3,8 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
-import { getSettings } from "@/lib/config/runtime-config";
-import type { SettingKey } from "@/lib/config/registry";
+import { getSetting } from "@/lib/config/runtime-config";
+import { visibleHistoryDays } from "@/lib/billing/plan-limits";
 import { PUBLIC_HOST_SQL } from "@/lib/database/sql-fragments";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
@@ -34,17 +34,6 @@ import {
  * "safe / caution / unsafe" verdict GET /api/v3/public-scans computes per row
  * -- not a re-derivation from the aggregated severity counts alone.
  */
-
-// Mirrors app/api/v3/history/route.ts's RETENTION_SETTING_KEYS. Duplicated
-// (not imported) because that route doesn't export it -- see the module
-// comment on lib/billing/plan-limits.ts for why the registry, not
-// lib/billing/catalog.ts, is the source of truth for these keys.
-const RETENTION_SETTING_KEYS: Record<string, SettingKey> = {
-  free: "BILLING_FREE_RETENTION",
-  core_supporter: "BILLING_CORE_SUPPORTER_RETENTION",
-  pro_supporter: "BILLING_PRO_SUPPORTER_RETENTION",
-  elite_supporter: "BILLING_ELITE_SUPPORTER_RETENTION",
-};
 
 export interface AssetRow {
   host: string;
@@ -103,14 +92,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const userId = session.userId;
 
   const userRes = await pool.query(
-    "SELECT plan, role, disabled_at FROM users WHERE id = $1",
+    "SELECT disabled_at FROM users WHERE id = $1",
     [userId],
   );
   if (userRes.rows[0]?.disabled_at) {
     return ApiResponse.forbidden("Account suspended.");
   }
-  const userPlan = userRes.rows[0]?.plan || "free";
-  const userRole = userRes.rows[0]?.role || "user";
 
   // scope=all: every host on file, not just the caller's own scans. This reads
   // ONLY host_reputation, which is public-scan-only by construction (every
@@ -200,17 +187,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     });
   }
 
-  const isStaff = ["admin", "moderator", "support"].includes(userRole);
-  const retentionSettingKey =
-    RETENTION_SETTING_KEYS[userPlan] ?? RETENTION_SETTING_KEYS.free;
-  const retentionSettings = await getSettings([
-    retentionSettingKey,
-    "HISTORY_LIST_MAX_ROWS",
-  ] as const);
-  const retentionDays = isStaff
-    ? -1
-    : Number(retentionSettings[retentionSettingKey]);
-  const historyMaxRows = Number(retentionSettings.HISTORY_LIST_MAX_ROWS);
+  const retentionDays = await visibleHistoryDays(userId);
+  const historyMaxRows = Number(await getSetting("HISTORY_LIST_MAX_ROWS"));
 
   // GitHub repo scans are excluded here for the same reason GET
   // /api/v3/history excludes them: they get their own dedicated history at
@@ -229,6 +207,9 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // site rescanned daily spent the whole allowance and pushed every other host
   // off the list, and any account past the cap read as truncated even with
   // nothing missing. The findings are read last, for the returned rows only.
+  //
+  // A crawl's page rows share its timestamp but leave out the host's checks,
+  // so the crawl's own row is the one that speaks for the host.
   const retentionWindow =
     retentionDays > 0 ? `AND scanned_at > NOW() - ($3 * INTERVAL '1 day')` : "";
   const result = await pool.query<HostRow>(
@@ -237,6 +218,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
               id, host, url, summary, findings_count, scanned_at, is_public, scan_count
          FROM (
            SELECT id, url, summary, findings_count, scanned_at, is_public,
+                  crawl_parent_id IS NOT NULL AS crawl_page,
                   ${HOST_KEY_SQL} AS host,
                   COUNT(*) OVER (PARTITION BY ${HOST_KEY_SQL})::int AS scan_count
              FROM scan_history
@@ -244,7 +226,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
               AND status = 'completed'
               ${retentionWindow}
          ) scans
-        ORDER BY host, scanned_at DESC, id DESC
+        ORDER BY host, scanned_at DESC, crawl_page, id DESC
      ),
      page AS (
        SELECT per_host.*,

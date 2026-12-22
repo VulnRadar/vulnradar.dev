@@ -1,5 +1,5 @@
 {
-  "description": "F4: one page of stripe.subscriptions.list against the local users it is compared with. Expected drift: stripe_only sub_4 (no account holds cus_4), local_only cus_5 (live locally, absent in Stripe), status_mismatch cus_2 (past_due in Stripe, active here), amount_mismatch cus_3 (Stripe bills 4800 a year, 400 a month; the account stores 500 a month). Stripe MRR 500 + 1000 + 400 + 500 = 2400; local MRR 500 + 1000 + 500 + 500 = 2500.",
+  "description": "F4: one page of stripe.subscriptions.list against the local users it is compared with. Expected drift: stripe_only sub_4 (no account holds cus_4), local_only cus_5 (live locally, absent in Stripe), status_mismatch cus_2 (past_due in Stripe, active here), amount_mismatch cus_3 (Stripe bills 9000 a year, 750 a month; the account stores 900 a month). Stripe MRR 900 + 2900 + 750 + 900 = 5450; local MRR 900 + 2900 + 900 + 900 = 5600.",
   "stripe": {
     "object": "list",
     "has_more": false,
@@ -14,9 +14,14 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 500,
-                "recurring": { "interval": "month", "interval_count": 1 },
-                "metadata": { "vulnradar_id": "core_supporter_monthly" }
+                "unit_amount": 900,
+                "recurring": {
+                  "interval": "month",
+                  "interval_count": 1
+                },
+                "metadata": {
+                  "vulnradar_id": "pro_monthly"
+                }
               }
             }
           ]
@@ -32,9 +37,14 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 1000,
-                "recurring": { "interval": "month", "interval_count": 1 },
-                "metadata": { "vulnradar_id": "pro_supporter_monthly" }
+                "unit_amount": 2900,
+                "recurring": {
+                  "interval": "month",
+                  "interval_count": 1
+                },
+                "metadata": {
+                  "vulnradar_id": "team_monthly"
+                }
               }
             }
           ]
@@ -50,9 +60,14 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 4800,
-                "recurring": { "interval": "year", "interval_count": 1 },
-                "metadata": { "vulnradar_id": "core_supporter_yearly" }
+                "unit_amount": 9000,
+                "recurring": {
+                  "interval": "year",
+                  "interval_count": 1
+                },
+                "metadata": {
+                  "vulnradar_id": "pro_yearly"
+                }
               }
             }
           ]
@@ -68,9 +83,14 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 500,
-                "recurring": { "interval": "month", "interval_count": 1 },
-                "metadata": { "vulnradar_id": "core_supporter_monthly" }
+                "unit_amount": 900,
+                "recurring": {
+                  "interval": "month",
+                  "interval_count": 1
+                },
+                "metadata": {
+                  "vulnradar_id": "pro_monthly"
+                }
               }
             }
           ]
@@ -86,9 +106,14 @@
             {
               "quantity": 1,
               "price": {
-                "unit_amount": 1000,
-                "recurring": { "interval": "month", "interval_count": 1 },
-                "metadata": { "vulnradar_id": "pro_supporter_monthly" }
+                "unit_amount": 2900,
+                "recurring": {
+                  "interval": "month",
+                  "interval_count": 1
+                },
+                "metadata": {
+                  "vulnradar_id": "team_monthly"
+                }
               }
             }
           ]
@@ -101,7 +126,7 @@
       "userId": 1,
       "stripeCustomerId": "cus_1",
       "stripeSubscriptionId": "sub_1",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "month",
       "subscription_amount_cents": null
@@ -110,7 +135,7 @@
       "userId": 2,
       "stripeCustomerId": "cus_2",
       "stripeSubscriptionId": "sub_2",
-      "plan": "pro_supporter",
+      "plan": "team",
       "subscription_status": "active",
       "billing_interval": "month",
       "subscription_amount_cents": null
@@ -119,16 +144,16 @@
       "userId": 3,
       "stripeCustomerId": "cus_3",
       "stripeSubscriptionId": "sub_3",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "month",
-      "subscription_amount_cents": 500
+      "subscription_amount_cents": 900
     },
     {
       "userId": 5,
       "stripeCustomerId": "cus_5",
       "stripeSubscriptionId": "sub_5",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "month",
       "subscription_amount_cents": null

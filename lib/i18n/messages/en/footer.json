@@ -4,7 +4,7 @@
   "resources": "Resources",
   "legal": "Legal",
   "support": "Support {app}",
-  "copyright": "© {year} {app}. For authorized security testing only.",
+  "copyright": "© {year} {operator, select, none {the operator of this instance} other {{operator}}}{tradeName, select, none {} other {, doing business as {tradeName}}}. All rights reserved.",
   "hostedBy": "Hosted by <link>{provider}</link>",
   "freeTools": "Free tools",
   "checkReference": "Check reference",
@@ -30,5 +30,8 @@
   "logoAlt": "{app} logo",
   "appNavLabel": "App footer",
   "madeBy": "Made by RejectModders, hosted by <link>{provider}</link>",
-  "madeByOnly": "Made by RejectModders"
+  "madeByOnly": "Made by RejectModders",
+  "about": "About",
+  "refunds": "Refund Policy",
+  "supportTerms": "Support Terms"
 }

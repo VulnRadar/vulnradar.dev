@@ -11,6 +11,7 @@ import { IntlDe } from "./_intl";
 
 const auth = vi.hoisted(() => ({ me: null as { userId: number } | null }));
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/contact",
 }));

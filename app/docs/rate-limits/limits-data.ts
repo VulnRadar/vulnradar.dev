@@ -132,6 +132,11 @@ export const NAMED_LIMIT_ROWS: NamedLimitRow[] = [
     keyedOn: "IP",
   },
   {
+    action: `GET ${apiPath("/finding-types")}`,
+    limit: "publicScans",
+    keyedOn: "IP, in a bucket of its own",
+  },
+  {
     action:
       "Export a report, list assets, reply to a support ticket, update a profile",
     limit: "api",

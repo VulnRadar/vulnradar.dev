@@ -96,6 +96,15 @@ export async function openPage(
     }
     window.__vrCsp = [];
     document.addEventListener("securitypolicyviolation", (e) => {
+      // The Trusted Types policy is report-only on purpose (middleware.ts):
+      // the framework's own chunk loader assigns script URLs and trips it on
+      // every page, and nothing is blocked. Every other violation counts,
+      // enforced or not.
+      if (
+        e.disposition === "report" &&
+        e.violatedDirective.startsWith("require-trusted-types-for")
+      )
+        return;
       window.__vrCsp.push(
         `${e.violatedDirective} blocked ${e.blockedURI || "inline"}`,
       );
@@ -122,16 +131,60 @@ export async function settle(page) {
     .catch(() => {});
   await page.evaluate(async () => {
     await document.fonts.ready;
-    const finite = document
-      .getAnimations()
-      .filter(
-        (a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity,
-      );
-    await Promise.race([
-      Promise.all(finite.map((a) => a.finished.catch(() => {}))),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]);
+    // Asked again after each wait, and settled only when two looks 250ms
+    // apart both find nothing moving: one dialog closing hands over to the
+    // next a moment later (the API key form to the key it created), and a
+    // single early look measured the second one at 95% of its size mid-zoom.
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const running = () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            a.effect &&
+            a.effect.getComputedTiming().iterations !== Infinity,
+        );
+    const deadline = performance.now() + 2000;
+    let quiet = 0;
+    while (quiet < 2 && performance.now() < deadline) {
+      await frame();
+      const finite = running();
+      if (finite.length === 0) {
+        quiet++;
+        if (quiet < 2) await new Promise((resolve) => setTimeout(resolve, 250));
+        continue;
+      }
+      quiet = 0;
+      await Promise.race([
+        Promise.all(finite.map((a) => a.finished.catch(() => {}))),
+        new Promise((resolve) =>
+          setTimeout(resolve, Math.max(0, deadline - performance.now())),
+        ),
+      ]);
+    }
   });
+}
+
+/**
+ * Closes the toasts on screen and waits for the chat launcher to come back.
+ * The launcher hands its corner to a toast and stays hidden until the last
+ * one closes (components/ai-chat/chat-launcher.tsx), and the seed publishes a
+ * site toast with a link, which stays up for 20 seconds.
+ */
+export async function closeToasts(page) {
+  // Clicked in the page: Playwright's click waits for the card to stop
+  // moving, and a toast's entrance can outlast that wait.
+  await page.waitForFunction(() => {
+    for (const close of document.querySelectorAll(
+      'button[aria-label="Dismiss toast"]',
+    ))
+      close.click();
+    return !document.documentElement.hasAttribute("data-vr-toast");
+  });
+  // The launcher's fade back in (LAUNCHER_TOAST_HIDE) is 200ms.
+  await page.waitForTimeout(300);
 }
 
 export async function goto(page, routePath) {
@@ -185,7 +238,25 @@ async function openStep(page, step) {
       roles.includes(el.getAttribute("role") ?? ""),
     [[...INTERACTIVE], [...INTERACTIVE_ROLES]],
   );
-  if (clickable) await target.click();
+  if (!clickable) return;
+  // The seeded site toast stays up for 20 seconds, and on a phone it can sit
+  // over the control a state opens with (the privacy switch, Join the referral
+  // program), so the click waited out its timeout behind it. Only then is it
+  // closed: elsewhere the page is measured with it up, as a visitor sees it.
+  await target.scrollIntoViewIfNeeded();
+  const underToast = await target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      r.left + r.width / 2,
+      r.top + r.height / 2,
+    );
+    return Boolean(hit?.closest(".toast-card"));
+  });
+  if (underToast) {
+    await closeToasts(page);
+    await settle(page);
+  }
+  await target.click();
 }
 
 function fillTemplate(value) {
@@ -202,6 +273,12 @@ async function runStep(page, step) {
       .filter({ visible: true })
       .first()
       .fill(fillTemplate(step.value));
+  } else if (step.select) {
+    await page
+      .locator(step.select)
+      .filter({ visible: true })
+      .first()
+      .selectOption(step.value);
   } else if (step.click) {
     await page.locator(step.click).filter({ visible: true }).first().click();
   } else if (step.press) {
@@ -217,7 +294,7 @@ function fixture(body) {
   return m ? seedState().fixtures[m[1]] : body;
 }
 
-/** Routes the state's API calls the way its list says: held back, failed, or answered. */
+/** Routes the state's API calls the way its list says: held back, failed, answered, or patched. */
 export async function applyIntercepts(page, intercepts = []) {
   for (const i of intercepts) {
     await page.route(i.url, async (route) => {
@@ -225,6 +302,14 @@ export async function applyIntercepts(page, intercepts = []) {
         return route.fallback();
       if (i.delayMs)
         await new Promise((resolve) => setTimeout(resolve, i.delayMs));
+      if (i.patch) {
+        // The real answer with these top-level fields replaced: for state the
+        // seed cannot hold, such as a Stripe subscription CI has no keys for.
+        const real = await route.fetch().catch(ignoreClosed);
+        if (!real) return;
+        const json = { ...(await real.json()), ...i.patch };
+        return route.fulfill({ response: real, json }).catch(ignoreClosed);
+      }
       const answer = i.abort
         ? route.abort("internetdisconnected")
         : i.status || i.body !== undefined

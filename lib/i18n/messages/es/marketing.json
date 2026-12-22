@@ -29,6 +29,13 @@
       "p1": "Escribe a <mail>nuestro equipo de seguridad</mail> con suficiente detalle para que podamos reproducir el problema. Si prefieres no enviar un correo, el <contact>formulario de contacto</contact> también nos llega, pero va al buzón general de soporte y no a esta dirección, y no admite adjuntos. El correo es más rápido y permite enviar una prueba de concepto.",
       "p2": "Un informe por problema es más fácil de seguir para ambos. Si encontraste varios problemas no relacionados, envíalos por separado para que cada uno tenga su propio hilo y su propia corrección."
     },
+    "noEmail": {
+      "title": "Avísanos en privado, no abras una incidencia pública",
+      "send": "Envía tu informe con el <contact>formulario de contacto</contact> y elige la opción de seguridad, para que quien opera esta instancia lo reconozca.",
+      "noPublic": "Por favor, no abras una incidencia pública en GitHub, no lo publiques en una discusión ni lo sueltes en Discord. Un informe público avisa a los atacantes mientras el agujero sigue abierto. El formulario de contacto lo mantiene entre nosotros hasta que haya una corrección.",
+      "pgp": "Todavía no publicamos una clave PGP. Si un informe tiene que ir cifrado, dilo en un primer mensaje (sin secretos) y montaremos un canal.",
+      "p1": "Usa el <contact>formulario de contacto</contact> con suficiente detalle para que podamos reproducir el problema. No admite adjuntos, así que indica en el mensaje si tienes una prueba de concepto que enviar."
+    },
     "include": {
       "lead": "Cuanto más de esto incluyas, más rápido podremos confirmarlo y corregirlo:",
       "what": "Qué es la vulnerabilidad y qué podría hacer realmente un atacante con ella.",
@@ -126,7 +133,7 @@
         }
       },
       "ctaHeading": "Analiza tu API ahora",
-      "ctaBody": "{app} ejecuta el conjunto completo de comprobaciones de API contra una URL en segundos y luego muestra la evidencia exacta y la corrección de cada hallazgo. Nivel gratuito, sin tarjeta."
+      "ctaBody": "{app} ejecuta el conjunto completo de comprobaciones de API contra una URL y luego muestra la evidencia exacta y la corrección de cada hallazgo. Un análisis rápido de una página suele terminar en segundos. Nivel gratuito, sin tarjeta."
     },
     "link": {
       "title": "Comprueba adónde lleva realmente un enlace",

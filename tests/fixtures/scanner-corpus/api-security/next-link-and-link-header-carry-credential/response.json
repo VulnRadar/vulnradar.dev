@@ -1,0 +1,10 @@
+{
+  "comment": "Synthetic values: the strings after access_token and api_key are random and belong to no account.",
+  "url": "https://api.example.test/v1/items?page=1",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "link": "<https://api.example.test/v1/items?page=2&api_key=demo0123456789abcdef>; rel=\"next\""
+  },
+  "bodyFile": "body.txt"
+}

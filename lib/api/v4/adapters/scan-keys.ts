@@ -144,6 +144,11 @@ export const SCAN_KEYS = {
     readBy:
       "crawl-pages-info, /history, /shared, extension, CLI, Action; page rows go camelCase",
   },
+  crawlPage: {
+    v4: "kept",
+    readBy:
+      "scan-result-detail: one page of a crawl, whose DNS, TLS and other host checks are on the crawl's own result",
+  },
   page: {
     v4: "dropped",
     why: "Which response the page checks graded (content type, size). Engine context nobody reads",
@@ -161,6 +166,11 @@ export const SCAN_KEYS = {
     v4: "kept",
     readBy:
       "the result's not-applicable list; each entry is the finding's id and title with the reason",
+  },
+  apiQuality: {
+    v4: "kept",
+    readBy:
+      "the API quality grade and its items on an API result; a second grade that never changes the security grade",
   },
   skippedCategories: {
     v4: "dropped",

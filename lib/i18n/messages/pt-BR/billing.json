@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Não foi possível validar os dados do seu cartão. Confira o número, a validade e o CVC e envie de novo. Nada foi cobrado.",
     "stripeSilent": "A Stripe não conseguiu processar o pagamento e não disse por quê. Nada foi cobrado. Envie de novo ou use outro cartão.",
-    "startFailed": "Não conseguimos iniciar o pagamento. Nada foi cobrado. Tente novamente em instantes."
+    "startFailed": "Não conseguimos iniciar o pagamento. Nada foi cobrado. Tente novamente em instantes.",
+    "addressIncomplete": "Seu endereço de cobrança está incompleto. Preencha os campos indicados e envie de novo. Nada foi cobrado."
   },
   "skeleton": {
     "checkout": "Carregando o pagamento",
@@ -113,18 +114,17 @@
   "checkout": {
     "nothingToPay": "Não há nada a pagar",
     "billingOff": "O faturamento está desativado nesta instalação do {app}, então toda conta já tem acesso completo.",
-    "staffFloor": "Contas da equipe já têm acesso ao {pro}, então não é preciso assinar um plano menor. Você ainda pode fazer upgrade para o {elite} pela página de preços, se quiser.",
+    "staffFloor": "Contas da equipe já têm acesso ao {pro}, então não é preciso assinar um plano menor. Você ainda pode fazer upgrade para o {team} pela página de preços, se quiser.",
     "unknownTitle": "Esse plano não existe",
     "unknownBody": "O link que você seguiu não corresponde a nenhum plano atual. Nada foi cobrado.",
     "headingYearly": "Mudar para cobrança anual",
     "headingNew": "Comece sua assinatura",
-    "lead": "O {product} permite {count, plural, one {# scan} other {# scans}} por dia, a partir do momento em que o pagamento é confirmado.",
-    "scansPerDay": "{count, plural, one {# scan/dia} other {# scans/dia}}",
+    "lead": "O {product} começa no momento em que o pagamento é concluído.",
     "yearlySubscription": "Assinatura anual",
     "monthlySubscription": "Assinatura mensal",
     "perYear": "{price}/ano",
     "perMonth": "{price}/mês",
-    "discount": "Desconto anual ({percent})",
+    "discount": "Cobrança anual: 2 meses grátis",
     "discountIncluded": "Incluído",
     "referralDiscount": "Desconto de indicação, só neste primeiro pagamento",
     "referralDiscountAmount": "-{price}",
@@ -186,5 +186,12 @@
     },
     "intervalMonthly": "mensal",
     "intervalYearly": "anual"
+  },
+  "planChange": {
+    "title": "Os novos planos valem a partir de {date}",
+    "bodyYears": "A partir de {date}, seu plano mantém {count, plural, one {# ano} other {# anos}} de histórico de varreduras, e as varreduras mais antigas são excluídas. Até lá nada muda e nada é excluído. Baixe antes uma cópia dos seus dados se quiser manter tudo.",
+    "bodyMonths": "A partir de {date}, seu plano mantém {count, plural, one {# mês} other {# meses}} de histórico de varreduras, e as varreduras mais antigas são excluídas. Até lá nada muda e nada é excluído. Baixe antes uma cópia dos seus dados se quiser manter tudo.",
+    "export": "Exportar meus dados",
+    "plans": "Ver os planos"
   }
 }

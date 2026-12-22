@@ -36,7 +36,7 @@ export function DemoScanning({
     <div>
       <div className="rounded-xl border border-border bg-card p-4 sm:p-[18px]">
         <div className="flex items-baseline justify-between gap-3">
-          <b className="min-w-0 break-all font-mono text-sm">{target}</b>
+          <b className="min-w-0 wrap-anywhere font-mono text-sm">{target}</b>
           <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
             {t("seconds", { seconds })}
           </span>

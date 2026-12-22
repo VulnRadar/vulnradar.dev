@@ -31,7 +31,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 // getUserPlanLimits (lib/billing/plan-limits.ts) is real: only its two DB
-// touch points are mocked. Default plan is elite_supporter (teams: 3),
+// touch points are mocked. Default plan is team (teams: 3),
 // which reproduces every existing test's original unlimited-until-5
 // assumption without changing them (all of them create with 0 existing
 // teams, and 0 is under every paid tier's cap).
@@ -128,7 +128,7 @@ beforeEach(() => {
   mockGetFeatureTeams.mockReset();
   mockGetFeatureTeams.mockResolvedValue(true);
   mockGetUserPlan.mockReset();
-  mockGetUserPlan.mockResolvedValue("elite_supporter");
+  mockGetUserPlan.mockResolvedValue("team");
 });
 
 describe("GET /api/v3/teams", () => {
@@ -279,7 +279,7 @@ describe("POST /api/v3/teams", () => {
   });
 
   it("rejects creation once the caller is at their plan's team cap", async () => {
-    mockGetUserPlan.mockResolvedValue("pro_supporter"); // teams: 1
+    mockGetUserPlan.mockResolvedValue("pro"); // teams: 1
     mockQuery.mockResolvedValueOnce({ rows: [{ cnt: "1" }] });
 
     const res = await POST(jsonRequest({ name: "Acme" }));
@@ -995,9 +995,9 @@ describe("PATCH /api/v3/teams, transferring ownership", () => {
   });
 
   it("answers 409 when the team would exceed the new owner's seat cap", async () => {
-    // pro_supporter: 3 seats. Four members, counted as the invite path counts.
+    // pro: 3 seats. Four members, counted as the invite path counts.
     mockGetUserPlan.mockImplementation(async (id: number) =>
-      id === 7 ? "pro_supporter" : "elite_supporter",
+      id === 7 ? "pro" : "team",
     );
     team({ roles: { 42: "owner", 7: "admin", 9: "viewer", 11: "member" } });
 
@@ -1015,7 +1015,7 @@ describe("PATCH /api/v3/teams, transferring ownership", () => {
 
   it("counts pending invites against the cap, as an invite does", async () => {
     mockGetUserPlan.mockImplementation(async (id: number) =>
-      id === 7 ? "pro_supporter" : "elite_supporter",
+      id === 7 ? "pro" : "team",
     );
     team({ roles: { 42: "owner", 7: "admin" }, invites: 2 });
 
@@ -1027,7 +1027,7 @@ describe("PATCH /api/v3/teams, transferring ownership", () => {
 
   it("lets a team that fits exactly go to a smaller plan", async () => {
     mockGetUserPlan.mockImplementation(async (id: number) =>
-      id === 7 ? "pro_supporter" : "elite_supporter",
+      id === 7 ? "pro" : "team",
     );
     team({ roles: { 42: "owner", 7: "admin", 9: "viewer" } });
 
@@ -1037,9 +1037,9 @@ describe("PATCH /api/v3/teams, transferring ownership", () => {
   });
 
   it("answers 409 when the new owner's plan cannot own another team", async () => {
-    // pro_supporter owns at most 1 team, and Sam already owns one.
+    // pro owns at most 1 team, and Sam already owns one.
     mockGetUserPlan.mockImplementation(async (id: number) =>
-      id === 7 ? "pro_supporter" : "elite_supporter",
+      id === 7 ? "pro" : "team",
     );
     team({ roles: { 42: "owner", 7: "admin" }, ownedByTarget: 1 });
 

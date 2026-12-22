@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
@@ -16,6 +17,9 @@ import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
  */
 export function HistoryDetailSkeleton() {
   const th = useTranslations("history");
+  // With ?finding= the page opens on the finding (IssueDetail), which has no
+  // header or score blocks, so the shape is a stand-in there and names none.
+  const standIn = useSearchParams()?.has("finding") ?? false;
   return (
     <SkeletonRegion label={th("skeletonDetail")}>
       <div className="flex flex-col gap-4">
@@ -24,22 +28,27 @@ export function HistoryDetailSkeleton() {
             a 44px touch target below sm and 28px above it, which a flat h-7
             placeholder got wrong on exactly the viewport where a 16px jump
             is most visible. */}
-        <div data-skeleton-section="header" className="flex flex-col gap-2">
+        <div
+          data-skeleton-section="header"
+          {...(standIn ? { "data-skeleton-section": undefined } : {})}
+          className="flex flex-col gap-2"
+        >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <SkeletonBlock className="h-11 w-11 sm:h-7 sm:w-7" />
               {/* The URL heading is Tier B (CopyableHeading): 28px then 32px. */}
               <SkeletonBlock width={192} className="h-7 sm:h-8" />
             </div>
-            <SkeletonBlock
-              height={20}
-              className="order-last ml-[54px] w-full max-w-xs sm:ml-[38px]"
-            />
+            {/* The wrapper takes the whole line, so the bar cannot sit
+                beside the title. */}
+            <div className="order-last w-full pl-[54px] sm:pl-[38px]">
+              <SkeletonBlock height={20} className="w-full max-w-xs" />
+            </div>
             <SkeletonBlock width={32} height={32} />
           </div>
         </div>
 
-        <ScanDetailBlocks />
+        <ScanDetailBlocks standIn={standIn} />
       </div>
     </SkeletonRegion>
   );

@@ -220,7 +220,7 @@ describe("S1, S10: CSRF on every /api path", () => {
 describe("S9: the credential-less API call is JSON 401, navigations keep the redirect", () => {
   it("v4: 401 UNAUTHENTICATED with a Bearer challenge", async () => {
     enableV4();
-    const res = call("/api/v4/__probe");
+    const res = call("/api/v4/history");
     await expectEnvelope(res, 401, "UNAUTHENTICATED");
     expect(res.headers.get("www-authenticate")).toBe(
       'Bearer realm="VulnRadar"',
@@ -235,10 +235,48 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
     );
   });
 
+  // v4 and the unversioned addresses publish their whole route table, so a
+  // path outside it is a 404 to anyone and says nothing they could not read.
+  it.each(["GET", "HEAD", "OPTIONS"])(
+    "%s on a path that exists nowhere in a public space is a 404",
+    async (method) => {
+      enableV4();
+      for (const [path, code] of [
+        ["/api/v4/__probe", "NOT_IN_V4"],
+        ["/api/v4", "NOT_IN_V4"],
+        ["/api/v4/scan/a/b/c", "NOT_IN_V4"],
+        ["/api/__probe", "NOT_FOUND"],
+        ["/api/version/x", "NOT_FOUND"],
+        ["/api", "NOT_FOUND"],
+        ["/api/v9/__probe", "UNSUPPORTED_API_VERSION"],
+      ]) {
+        await expectEnvelope(
+          call(path, { method }),
+          404,
+          code,
+          code === "NOT_IN_V4" ? { details: { hint: expect.any(String) } } : {},
+        );
+      }
+    },
+  );
+
+  it("answers a real and a made-up dashboard route the same", async () => {
+    for (const prefix of ["/api/internal", "/api/v3"]) {
+      const bodies = await Promise.all(
+        ["/admin", "/no-such-route"].map(async (tail) => {
+          const res = call(`${prefix}${tail}`);
+          expect(res.headers.get("link")).toBeNull();
+          const { requestId: _requestId, ...rest } = await envelope(res);
+          return { status: res.status, ...rest };
+        }),
+      );
+      expect(bodies[0]).toEqual(bodies[1]);
+    }
+  });
+
   it.each([
     "/api/internal/__probe",
     "/api/v3/__probe",
-    "/api/__probe",
     "/api/v3/history",
     "/api/v3/admin",
   ])("%s: 401 UNAUTHENTICATED, never a 307", async (path) => {
@@ -289,9 +327,13 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
 
   it("never redirects a navigation in v4 or other /api", () => {
     enableV4();
-    for (const path of ["/api/v4/__probe", "/api/__probe"]) {
+    for (const [path, status] of [
+      ["/api/v4/history", 401],
+      ["/api/v4/__probe", 404],
+      ["/api/__probe", 404],
+    ] as const) {
       const res = call(path, { headers: { "sec-fetch-mode": "navigate" } });
-      expect(res.status, path).toBe(401);
+      expect(res.status, path).toBe(status);
     }
   });
 
@@ -614,6 +656,30 @@ describe("S10: request id and body cap in every space", () => {
       "UNSUPPORTED_API_VERSION",
     );
     expect(call("/api/v4/__probe", { method: "POST" }).status).toBe(403);
+  });
+});
+
+describe("the link to the OpenAPI document (RFC 8631)", () => {
+  const V3 = '</api/v3/openapi.json>; rel="service-desc"';
+  const V4 = '</api/v4/openapi.json>; rel="service-desc"';
+
+  it.each([
+    ["/api/v4/finding-types", V4],
+    ["/api/v4/history", V4],
+    ["/api/v4/__probe", V4],
+    ["/api/health", V4],
+    ["/api/v3/finding-types", V3],
+    ["/api/v3/history", V3],
+    ["/api/v3/health", V3],
+  ])("%s", (path, link) => {
+    enableV4();
+    expect(call(path).headers.get("link")).toContain(link);
+  });
+
+  it("is on no page and no dashboard route", () => {
+    for (const path of ["/pricing", "/api/internal/config/client"]) {
+      expect(call(path).headers.get("link"), path).toBeNull();
+    }
   });
 });
 

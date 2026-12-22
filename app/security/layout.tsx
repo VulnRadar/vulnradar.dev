@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 
 const TITLE = "Security & Responsible Disclosure";
 const DESCRIPTION =
@@ -11,6 +9,7 @@ export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
   path: "/security",
+  isSectionRoot: true,
   keywords: [
     "responsible disclosure",
     "report a vulnerability",
@@ -20,22 +19,8 @@ export const metadata: Metadata = pageMetadata({
   ],
 });
 
-export default async function Layout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const nonce = (await headers()).get("x-nonce") ?? "";
-  return (
-    <>
-      <BreadcrumbStructuredData
-        items={[
-          { name: "Home", path: "/" },
-          { name: "Security", path: "/security" },
-        ]}
-        nonce={nonce}
-      />
-      {children}
-    </>
-  );
+// No breadcrumb here: this layout also wraps /security/hall-of-fame, which
+// emits its own, so the page carries the "Security" trail instead.
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
 }

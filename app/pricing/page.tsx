@@ -7,19 +7,16 @@ import {
   APP_NAME,
   ROUTES,
   BILLING_ENABLED,
-  TOTAL_CHECKS_LABEL,
   API,
 } from "@/lib/config/client-constants";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/auth-provider";
-import { PLANS as LIB_PLANS, shortPlanName } from "@/lib/billing/catalog";
-import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
+import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingHero } from "@/components/pricing/pricing-hero";
-import {
-  PricingCards,
-  type PlanSpec,
-} from "@/components/pricing/pricing-cards";
+import { PricingCards } from "@/components/pricing/pricing-cards";
+import { buildPlans, universalCopy } from "@/components/pricing/build-plans";
+import { useTrialOfferHint } from "@/components/pricing/trial-offer-hint";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
@@ -28,116 +25,17 @@ import { getTrialOffer } from "@/app/actions/trial";
 import type { TrialOffer } from "@/lib/billing/trial-offer";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 import { useFormatters } from "@/lib/i18n/hooks";
-import type { Formatters } from "@/lib/i18n/format";
+import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { formatUsd } from "@/components/pricing/format-usd";
-// Retention is a per-plan config value that happens to be -1 (unlimited) on
-// every tier here. Claimed only while that is actually true: the card copy this
-// replaced hard-coded "30-day" and "90-day" retention that had not been real
-// for months (AUDIT-014#mkt-08).
-import {
-  EVERY_PLAN_KEEPS_HISTORY,
-  WHAT_PAYING_BUYS_KEY,
-} from "@/components/pricing/what-paying-buys";
-
-// Generate pricing page plans from centralized config.
-
-type Translate = (
-  key: string,
-  values?: Record<string, string | number>,
-) => string;
-
-/** Spec-block value. -1 is the unlimited sentinel, 0 means the tier does not
- *  get the thing at all, which is a real answer in a comparison and not a
- *  reason to hide the row. Matches the `quota()` helper the comparison table
- *  below the cards uses, so a value never reads one way in the cards and
- *  another way in the table. The tone travels beside the words because the
- *  words change with the language and the highlighting must not. */
-function spec(
-  label: string,
-  n: number,
-  t: Translate,
-  fmt: Formatters,
-): PlanSpec {
-  if (n === -1) return { label, value: t("unlimited"), tone: "unlimited" };
-  if (n === 0) return { label, value: t("none"), tone: "none" };
-  return { label, value: fmt.number(n) ?? String(n) };
-}
-
-// The catalog description for every tier opens by restating that tier's daily
-// scan number, which now has its own labelled row in the spec block directly
-// underneath it. The free column was the worst of it: the subtitle said "25
-// scans a day", the first bullet said "25 scans per day", and a later bullet
-// said "25 scans a day, one at a time". The `positioning` lines say who the
-// tier is FOR, which is the one thing the numbers cannot say. Keyed by id with
-// a fallback to the catalog copy so an added tier still renders something.
-const POSITIONED_PLANS = [
-  "free",
-  "core_supporter",
-  "pro_supporter",
-  "elite_supporter",
-];
+import { WHAT_PAYING_BUYS_KEY } from "@/components/pricing/what-paying-buys";
 
 // The three questions the billing-off page answers (pricing.offFaq).
 const OFF_FAQ_IDS = ["free", "cost", "more"] as const;
 
-// Everything that is identical on all four tiers, stated once here so the
-// comparison table below can be nothing but differences. Rows whose cells were
-// all ticks (AI chat, the REST API, the whole "Included on every plan"
-// section) used to sit in that table saying nothing sixteen cells at a time;
-// they are covered by this paragraph instead.
-function universalCopy(t: Translate): string {
-  return [
-    t("universalEngine", { checks: TOTAL_CHECKS_LABEL }),
-    t("universalFeatures"),
-    t(EVERY_PLAN_KEEPS_HISTORY ? "universalHistory" : "universalSelfHost"),
-    t("universalClose"),
-  ].join(" ");
-}
-
-/**
- * The plan cards, built from `limits` rather than the catalog copy in
- * lib/billing/catalog.ts. Those are resolved from the admin-editable BILLING_*
- * settings the API enforces against (lib/hooks/use-plan-limits.ts), so a
- * deployment that raises a quota in /admin does not keep advertising the old
- * number, and the cards cannot disagree with the comparison table below them
- * on the same page (AUDIT-011#drift-10).
- */
-function buildPlans(limits: AllPlanLimits, t: Translate, fmt: Formatters) {
-  return LIB_PLANS.map((libPlan) => {
-    const planLimits = limits[libPlan.id];
-    const scanLimit = planLimits.dailyScans;
-
-    return {
-      id: libPlan.id,
-      stripeId: libPlan.id === "free" ? null : libPlan.id,
-      name: shortPlanName(libPlan.name),
-      positioning: POSITIONED_PLANS.includes(libPlan.id)
-        ? t(`positioning.${libPlan.id}`)
-        : libPlan.description,
-      price: libPlan.priceInCents / 100,
-      interval: "month" as const,
-      scansPerDay: scanLimit,
-      popular: libPlan.id === "pro_supporter",
-      // The same five labels in the same order on every plan. Chosen because
-      // each one actually differs between tiers and is something a buyer
-      // decides on; everything that is equal across tiers moved to the strip
-      // under the rail, and the exhaustive list is the table below.
-      specs: [
-        spec(t("specScans"), scanLimit, t, fmt),
-        spec(t("specRunning"), planLimits.concurrentScans, t, fmt),
-        spec(t("specApi"), planLimits.apiRequestsPerDay, t, fmt),
-        spec(t("specTeam"), planLimits.teamMembers, t, fmt),
-        libPlan.badge?.text
-          ? { label: t("specBadge"), value: libPlan.badge.text }
-          : { label: t("specBadge"), value: t("none"), tone: "none" as const },
-      ],
-    };
-  });
-}
-
 export default function PricingPage() {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
+  const { planChangesEffectiveDate } = useClientConfig();
   const { me, isStaff } = useAuth();
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   // The plan a phone shows, in the rail and in the line-by-line list. Starts
@@ -195,7 +93,9 @@ export default function PricingPage() {
   // Asked of the server, never worked out here: who is eligible is a
   // database question (an earlier trial, an earlier payment, a gift). Any
   // failure leaves it null, which is the ordinary Subscribe buttons.
-  const [trial, setTrial] = useState<TrialOffer | null>(null);
+  // Seeded by the server (app/pricing/layout.tsx), so the trial lines are in
+  // the first paint instead of pushing the cards down when the answer lands.
+  const [trial, setTrial] = useState<TrialOffer | null>(useTrialOfferHint());
   useEffect(() => {
     if (!BILLING_ENABLED) return;
     let cancelled = false;
@@ -258,10 +158,9 @@ export default function PricingPage() {
                       plan.price === 0
                         ? t("free")
                         : t("perMonth", { price: money(plan.price) }),
-                    scans:
-                      plan.scansPerDay === -1
-                        ? t("scansPerDayUnlimited")
-                        : t("scansPerDayUnit", { count: plan.scansPerDay }),
+                    sites: t("monitoredSitesUnit", {
+                      count: plan.monitoredSites,
+                    }),
                   })}
                 </span>
               </li>
@@ -304,6 +203,7 @@ export default function PricingPage() {
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
         trial={trial?.eligible ? trial : null}
+        changesEffectiveDate={planChangesEffectiveDate}
       />
 
       {isLoggedIn && (

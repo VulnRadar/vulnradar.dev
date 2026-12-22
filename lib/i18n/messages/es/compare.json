@@ -17,7 +17,6 @@
   "hostsNoneTitle": "Aún no hay hosts que comparar",
   "hostsNoneBody": "Comparar necesita dos análisis terminados de la misma URL. Ejecuta uno ahora y otro después de tu próximo despliegue.",
   "hostsScanAHost": "Analizar un host",
-  "hostRowLabel": "Comparar los análisis de {host}",
   "hostScanCount": "{count, plural, one {# análisis} other {# análisis}}",
   "hostLatest": "último {when}",
   "unavailableIncomplete": "Algunas comprobaciones no se ejecutaron",

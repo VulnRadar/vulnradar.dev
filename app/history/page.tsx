@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -161,9 +162,18 @@ export default function HistoryPage() {
   // every per-scan route; it is a legacy numeric id only until the resolver has
   // answered for an old ?scan= link. Typed ScanId so no request path can be
   // built from an unchecked ?scan=.
-  const [selectedScanId, setSelectedScanId] = useState<ScanId | null>(null);
+  //
+  // Seeded from useSearchParams, which the server can read: the server HTML of
+  // /history?scan=X is then the detail branch and its skeleton, rather than the
+  // list skeleton the browser painted until hydration swapped it out.
+  const searchParams = useSearchParams();
+  const [selectedScanId, setSelectedScanId] = useState<ScanId | null>(() =>
+    parseScanId(searchParams?.get("scan")),
+  );
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(
+    () => selectedScanId !== null,
+  );
   const [detailError, setDetailError] = useState<DetailError | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
@@ -346,13 +356,9 @@ export default function HistoryPage() {
     }
   }, [loadScanDetail, scanParam]);
 
-  // Seeded before paint, subscribed after. `selectedScanId` starts null, so
-  // the first render is always the list branch; landing on /history?scan=X
-  // used to paint the list skeleton, then swap to the scan-detail skeleton
-  // once a post-paint effect had read the param. Two different loading states
-  // for one navigation. A layout effect corrects the branch after the DOM is
-  // built and before the browser paints, so only the right one is ever shown,
-  // and the first render still matches the server HTML so hydration is clean.
+  // Loaded before paint, subscribed after. The branch is already right from
+  // the first render (selectedScanId is seeded from the URL above); this
+  // starts the scan's load.
   useIsomorphicLayoutEffect(() => {
     handleQueryChange();
   }, [handleQueryChange]);
@@ -792,6 +798,8 @@ export default function HistoryPage() {
 
   // A 404 will not resolve on a retry, so only the other failures offer one.
   const canRetryDetail = detailError !== null && detailError !== "notFound";
+
+  useViewScroll(selectedScanId ?? "");
 
   return (
     <AppPageShell className="flex flex-col gap-5">

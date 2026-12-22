@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { servedOpenApiV3 } from "@/lib/api/openapi-v3-snapshot";
 import { APP_URL } from "@/lib/config/constants";
 
-// Rendered once at build. APP_URL, the only input, is inlined by the compiler
-// (it reads NEXT_PUBLIC_APP_URL), so a per-request render could not differ.
-export const dynamic = "force-static";
+// Not force-static: `servers` names this deployment's URL, which an image
+// learns when it starts, not when it is built. Rendered once per process.
+export const dynamic = "force-dynamic";
+
+let document: ReturnType<typeof servedOpenApiV3> | undefined;
 
 /**
  * The OpenAPI 3.1 description of API v3, kept at this URL for the API
@@ -14,7 +16,8 @@ export const dynamic = "force-static";
  * the API, it doesn't expose data. Cached for an hour.
  */
 export function GET() {
-  return NextResponse.json(servedOpenApiV3(APP_URL), {
+  document ??= servedOpenApiV3(APP_URL);
+  return NextResponse.json(document, {
     headers: { "Cache-Control": "public, max-age=3600, must-revalidate" },
   });
 }

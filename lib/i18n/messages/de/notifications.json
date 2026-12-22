@@ -6,7 +6,7 @@
   "offline": "Du bist offline, daher konnte nichts geprüft werden",
   "bell": {
     "label": "Benachrichtigungen",
-    "labelUnread": "Benachrichtigungen ({count} ungelesen)",
+    "labelUnread": "Benachrichtigungen, {count} ungelesen",
     "markAllRead": "Alle als gelesen markieren",
     "loadFailed": "Benachrichtigungen konnten nicht geladen werden",
     "emptyTitle": "Alles erledigt",
@@ -16,7 +16,6 @@
     "loading": "Benachrichtigungen werden geladen"
   },
   "page": {
-    "summaryLoading": "Deine Benachrichtigungen werden geladen.",
     "summary": "{count, plural, =0 {Nichts Ungelesenes.} one {# ungelesen.} other {# ungelesen.}} Einladungen, Scan-Warnungen, Ticket-Antworten und Hinweise des Teams landen hier.",
     "hint": "Einladungen, Scan-Warnungen und Hinweise des Teams landen hier. Ein Klick auf den Link einer Zeile oder „Alle als gelesen markieren“ markiert sie als gelesen; eine gelesene Zeile bleibt in der Liste, bis du die Seite verlässt.",
     "hintLabel": "Über Benachrichtigungen",

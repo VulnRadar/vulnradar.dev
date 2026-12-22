@@ -123,6 +123,11 @@
           "Engine Feedback",
           "Configuration",
           "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically."
+        ],
+        [
+          "Check Research",
+          "Configuration",
+          "Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list) for products a scan can read a version for. Each draft shows its source advisories and the gate result, and reaches scans only after an admin approves and enables it. Also lists proposals for built-in checks, the advisories behind them and a run log. Admin only."
         ]
       ]
     },
@@ -185,58 +190,58 @@
       "rows": [
         [
           "OpenAI",
-          "10",
-          "GPT-5.4, GPT-5.4 mini, GPT-5.4 nano"
+          "9",
+          "GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra"
         ],
         [
           "Anthropic (Claude)",
-          "5",
-          "Claude Fable 5.1, Claude Opus 5, Claude Opus 4.8"
+          "11",
+          "Claude Fable 5.2, Claude Opus 5.6, Claude Sonnet 5.6"
         ],
         [
           "Google Gemini",
-          "4",
-          "Gemini 3 Pro, Gemini 3 Flash, Gemini 2.5 Pro"
+          "7",
+          "Gemini 4 Carbon, Gemini 4 Neon, Gemini Helium"
         ],
         [
           "Groq",
-          "2",
-          "Llama 3.3 70B, Llama 3.1 8B (fast)"
+          "5",
+          "GPT-OSS 120B, Qwen3.8 27B, GPT-OSS 20B (fast)"
         ],
         [
           "Mistral",
-          "3",
-          "Mistral Large, Mistral Small, Codestral"
+          "6",
+          "Mistral Large 4, GLM-5.4 (hosted by Mistral), Mistral 5 Flash"
         ],
         [
           "OpenRouter",
-          "2",
-          "GPT-4o mini (via OpenRouter), Llama 3.3 70B (via OpenRouter)"
+          "9",
+          "Claude Opus 5.6, GPT-6.3 Astra, Gemini 4 Carbon"
         ],
         [
           "Together AI",
-          "1",
-          "Llama 3.3 70B Turbo"
+          "6",
+          "Kimi K3.1 Pro, GLM-5.3, DeepSeek V4.1 Flash"
         ],
         [
           "MiniMax",
-          "3",
-          "MiniMax M3, MiniMax M2.7 Speed, MiniMax M2.7"
+          "5",
+          "MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash"
         ],
         [
           "DeepSeek",
           "2",
-          "DeepSeek Chat, DeepSeek Reasoner"
+          "DeepSeek V4 Pro, DeepSeek V4.1 Flash"
         ],
         [
           "MiniMax (Anthropic API)",
-          "1",
-          "MiniMax M3 (thinking)"
+          "5",
+          "MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash"
         ],
         [
           "xAI (Grok)",
-          "3",
-          "Grok 4.6, Grok 4.5, Grok 4.1 Fast"
+          "6",
+          "Grok 4.7, Grok 4.6, Grok 4.5"
         ]
       ]
     },
@@ -328,7 +333,7 @@
       "rows": [
         [
           "Webhooks per account",
-          "1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter",
+          "1 on Free, 5 on Pro, 25 on Team, 100 on Business",
           "Adding another is refused until you delete one or move to a plan with more."
         ],
         [
@@ -1770,101 +1775,115 @@
       "headers": [
         "Limit",
         "Free",
-        "Core Supporter",
-        "Pro Supporter",
-        "Elite Supporter"
+        "Pro",
+        "Team",
+        "Business"
       ],
       "rows": [
         [
           "Scans per day",
-          "25",
-          "100",
-          "150",
-          "500"
+          "20",
+          "200",
+          "750",
+          "2,000"
         ],
         [
           "Scans running at once",
           "1",
-          "2",
           "3",
-          "5"
+          "5",
+          "10"
         ],
         [
           "URLs per bulk scan",
           "5",
+          "25",
+          "100",
+          "250"
+        ],
+        [
+          "Pages one crawl may scan",
+          "25",
+          "100",
+          "250",
+          "500"
+        ],
+        [
+          "Monitored sites (scheduled scans)",
+          "2, weekly",
+          "10, daily",
+          "30, every 6 hours",
+          "100, hourly"
+        ],
+        [
+          "Verified domains",
+          "3",
+          "10",
+          "50",
+          "200"
+        ],
+        [
+          "Scan history kept",
+          "6 months",
+          "2 years",
+          "3 years",
+          "7 years"
+        ],
+        [
+          "API keys",
+          "1",
           "10",
           "25",
           "100"
         ],
         [
-          "Pages one crawl may scan",
-          "25",
-          "50",
-          "100",
-          "250"
-        ],
-        [
-          "Scheduled scans",
-          "3",
-          "5",
-          "10",
-          "Unlimited"
-        ],
-        [
-          "API keys",
-          "1",
-          "3",
-          "10",
-          "Unlimited"
-        ],
-        [
           "API requests per day",
-          "25",
           "100",
           "5,000",
-          "Unlimited"
+          "20,000",
+          "50,000"
         ],
         [
           "Webhooks",
           "1",
-          "1",
           "5",
-          "Unlimited"
+          "25",
+          "100"
         ],
         [
           "Teams",
-          "Not included",
-          "Not included",
-          "1",
-          "3"
-        ],
-        [
-          "Members per team",
           "Not included",
           "Not included",
           "3",
           "10"
         ],
         [
+          "Members per team",
+          "1",
+          "1",
+          "10",
+          "50"
+        ],
+        [
           "AI tokens per window",
           "80,000",
-          "400,000",
           "2,000,000",
-          "8,000,000"
+          "8,000,000",
+          "16,000,000"
         ],
         [
           "Repo-review tokens per window",
           "One trial review per 24 hours",
-          "200,000",
           "1,000,000",
-          "5,000,000"
+          "5,000,000",
+          "10,000,000"
         ],
         [
           "Live-browser minutes per month",
-          "30",
+          "10",
           "60",
-          "150",
-          "400"
+          "300",
+          "1,000"
         ]
       ]
     },
@@ -2007,7 +2026,7 @@
           "API",
           "api",
           "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI.",
-          "89"
+          "95"
         ],
         [
           "Code",
@@ -2120,8 +2139,8 @@
       "rows": [
         [
           "NEXT_PUBLIC_APP_URL",
-          "Your own domain in pages, canonical tags, social cards, sitemap.xml and most email links. OAuth redirects and links that carry a token also read it from the running container, so it belongs in .env either way.",
-          "docker compose build app, or npm run build"
+          "Your own domain in pages, canonical tags, social cards, sitemap.xml, the API document and email links. The server reads it when it starts, and that wins over the value a build had. APP_URL, if set, wins over both.",
+          "docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either."
         ],
         [
           "NEXT_PUBLIC_SUPPORT_EMAIL",
@@ -2157,16 +2176,6 @@
           "NEXT_PUBLIC_DISCORD_INVITE_URL",
           "Discord invite URL",
           "docker compose build app, or npm run build"
-        ],
-        [
-          "NEXT_PUBLIC_HOSTING_PROVIDER_NAME",
-          "Hosting provider",
-          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_NAME in lib/config/config-values.ts, then docker compose build app"
-        ],
-        [
-          "NEXT_PUBLIC_HOSTING_PROVIDER_URL",
-          "Hosting provider URL",
-          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_URL in lib/config/config-values.ts, then docker compose build app"
         ],
         [
           "NEXT_PUBLIC_CHROME_WEB_STORE_URL",
@@ -2274,8 +2283,57 @@
       "rows": [
         [
           "OpenAI",
+          "GPT-6.3 Astra",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-6.2 Sol",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-6.2 Astra",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-6.1 Terra",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-6.1 Sol",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-6 Luna",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking. The cheapest of the GPT-6 line."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.5",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
           "GPT-5.4",
-          "400,000",
+          "1,050,000",
           "128,000",
           "Supports extended thinking."
         ],
@@ -2287,60 +2345,46 @@
           "Supports extended thinking."
         ],
         [
-          "OpenAI",
-          "GPT-5.4 nano",
-          "400,000",
+          "Anthropic (Claude)",
+          "Claude Fable 5.2",
+          "1,000,000",
           "128,000",
-          "Supports extended thinking. API only. Cheapest of the 5.4 line; prefer a larger model for finding verification."
+          "Supports extended thinking. Needs 30-day data retention on your Anthropic account."
         ],
         [
-          "OpenAI",
-          "GPT-5.2",
-          "400,000",
+          "Anthropic (Claude)",
+          "Claude Opus 5.6",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking. Needs 30-day data retention on your Anthropic account."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Sonnet 5.6",
+          "1,000,000",
           "128,000",
           "Supports extended thinking."
         ],
         [
-          "OpenAI",
-          "GPT-5",
-          "400,000",
+          "Anthropic (Claude)",
+          "Claude Haiku 5.5",
+          "1,000,000",
           "128,000",
-          "-"
+          "Supports extended thinking. The fastest and cheapest current Claude."
         ],
         [
-          "OpenAI",
-          "GPT-5 mini",
-          "400,000",
+          "Anthropic (Claude)",
+          "Claude Opus 5.5",
+          "1,000,000",
           "128,000",
-          "-"
+          "Supports extended thinking."
         ],
         [
-          "OpenAI",
-          "o3-mini (reasoning)",
-          "200,000",
-          "100,000",
-          "Supports extended thinking. Chat Completions doesn't return this model's reasoning text, only the final answer."
-        ],
-        [
-          "OpenAI",
-          "GPT-4o",
+          "Anthropic (Claude)",
+          "Claude Sonnet 5.5",
+          "1,000,000",
           "128,000",
-          "16,384",
-          "-"
-        ],
-        [
-          "OpenAI",
-          "GPT-4o mini",
-          "128,000",
-          "16,384",
-          "-"
-        ],
-        [
-          "OpenAI",
-          "GPT-4 Turbo",
-          "128,000",
-          "4,096",
-          "-"
+          "Supports extended thinking."
         ],
         [
           "Anthropic (Claude)",
@@ -2358,14 +2402,14 @@
         ],
         [
           "Anthropic (Claude)",
-          "Claude Opus 4.8",
+          "Claude Sonnet 5",
           "1,000,000",
           "128,000",
           "Supports extended thinking."
         ],
         [
           "Anthropic (Claude)",
-          "Claude Sonnet 5",
+          "Claude Opus 4.8",
           "1,000,000",
           "128,000",
           "Supports extended thinking."
@@ -2379,29 +2423,71 @@
         ],
         [
           "Google Gemini",
-          "Gemini 3 Pro",
-          "1,000,000",
-          "64,000",
-          "Supports extended thinking."
-        ],
-        [
-          "Google Gemini",
-          "Gemini 3 Flash",
-          "1,000,000",
-          "64,000",
-          "Supports extended thinking."
-        ],
-        [
-          "Google Gemini",
-          "Gemini 2.5 Pro",
+          "Gemini 4 Carbon",
           "1,048,576",
           "65,536",
           "Supports extended thinking."
         ],
         [
           "Google Gemini",
-          "Gemini 2.5 Flash",
+          "Gemini 4 Neon",
           "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini Helium",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 4 Hydrogen",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3.8 Flash",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3.6 Flash",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3.5 Flash-Lite",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Groq",
+          "GPT-OSS 120B",
+          "131,072",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Groq",
+          "Qwen3.8 27B",
+          "131,072",
+          "16,384",
+          "Supports extended thinking. A Groq preview model."
+        ],
+        [
+          "Groq",
+          "GPT-OSS 20B (fast)",
+          "131,072",
           "65,536",
           "Supports extended thinking."
         ],
@@ -2410,119 +2496,287 @@
           "Llama 3.3 70B",
           "131,072",
           "32,768",
-          "-"
+          "Groq serves this to Enterprise accounts only since August 2026."
         ],
         [
           "Groq",
-          "Llama 3.1 8B (fast)",
+          "Llama 3.1 8B",
           "131,072",
           "131,072",
-          "-"
+          "Groq serves this to Enterprise accounts only since August 2026."
         ],
         [
           "Mistral",
-          "Mistral Large",
-          "128,000",
+          "Mistral Large 4",
+          "1,000,000",
           "not verified",
-          "-"
+          "Supports extended thinking."
         ],
         [
           "Mistral",
-          "Mistral Small",
+          "GLM-5.4 (hosted by Mistral)",
+          "1,000,000",
           "128,000",
-          "not verified",
-          "-"
+          "Supports extended thinking."
         ],
         [
           "Mistral",
-          "Codestral",
+          "Mistral 5 Flash",
+          "1,000,000",
+          "256,000",
+          "Public preview."
+        ],
+        [
+          "Mistral",
+          "Mistral 5 Nano",
+          "1,000,000",
+          "256,000",
+          "Public preview."
+        ],
+        [
+          "Mistral",
+          "Mistral Small 4",
           "256,000",
           "not verified",
-          "Tuned for code. Same request shape as the other Mistral models."
+          "-"
         ],
         [
-          "OpenRouter",
-          "GPT-4o mini (via OpenRouter)",
-          "128,000",
-          "16,384",
+          "Mistral",
+          "Ministral 14B",
+          "256,000",
+          "not verified",
           "-"
         ],
         [
           "OpenRouter",
-          "Llama 3.3 70B (via OpenRouter)",
-          "131,072",
+          "Claude Opus 5.6",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "GPT-6.3 Astra",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "Gemini 4 Carbon",
+          "1,048,576",
+          "943,718",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "Grok 4.7",
+          "500,000",
+          "450,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "Claude Sonnet 5.6",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "Mistral Large 4",
+          "1,048,576",
+          "262,144",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "MiniMax M4",
+          "1,048,576",
+          "943,718",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "GPT-6 Luna",
+          "1,050,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenRouter",
+          "Claude Haiku 5.5",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Together AI",
+          "Kimi K3.1 Pro",
+          "1,048,576",
           "not verified",
           "-"
         ],
         [
           "Together AI",
-          "Llama 3.3 70B Turbo",
-          "131,072",
+          "GLM-5.3",
+          "1,048,575",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "Together AI",
+          "DeepSeek V4.1 Flash",
+          "1,000,000",
           "not verified",
           "-"
+        ],
+        [
+          "Together AI",
+          "MiniMax M3.1 Flash",
+          "1,048,576",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "Together AI",
+          "Kimi K3",
+          "1,048,576",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "Together AI",
+          "Qwen3.5 9B (small)",
+          "262,144",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M4",
+          "1,000,000",
+          "256,000",
+          "Supports extended thinking."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M4 Highspeed",
+          "1,000,000",
+          "256,000",
+          "Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M3.1 Flash",
+          "1,000,000",
+          "512,000",
+          "Supports extended thinking."
         ],
         [
           "MiniMax",
           "MiniMax M3",
           "1,000,000",
-          "131,072",
-          "Reasoning only runs on MiniMax's Anthropic-compatible endpoint (the MiniMax (Anthropic API) provider below), which is what its own docs recommend. On this OpenAI-compatible URL the model answers without thinking."
+          "512,000",
+          "Supports extended thinking."
         ],
         [
           "MiniMax",
-          "MiniMax M2.7 Speed",
-          "204,800",
-          "131,072",
-          "VulnRadar's own managed AI runs this model."
-        ],
-        [
-          "MiniMax",
-          "MiniMax M2.7",
-          "204,800",
-          "131,072",
-          "-"
+          "DeepSeek Flash (hosted by MiniMax)",
+          "1,000,000",
+          "384,000",
+          "Supports extended thinking."
         ],
         [
           "DeepSeek",
-          "DeepSeek Chat",
-          "128,000",
-          "8,000",
-          "-"
+          "DeepSeek V4 Pro",
+          "1,000,000",
+          "384,000",
+          "Supports extended thinking."
         ],
         [
           "DeepSeek",
-          "DeepSeek Reasoner",
-          "64,000",
-          "8,000",
-          "Supports extended thinking. Chain-of-thought reasoning tokens (up to 32K) are separate from this output cap and from the context window."
+          "DeepSeek V4.1 Flash",
+          "1,000,000",
+          "384,000",
+          "Supports extended thinking."
         ],
         [
           "MiniMax (Anthropic API)",
-          "MiniMax M3 (thinking)",
+          "MiniMax M4",
           "1,000,000",
-          "131,072",
-          "Supports extended thinking. Thinking is off by default on M3 and is requested as {type: adaptive}, which this endpoint supports and the OpenAI-compatible one does not."
+          "256,000",
+          "Supports extended thinking."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "MiniMax M4 Highspeed",
+          "1,000,000",
+          "256,000",
+          "Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "MiniMax M3.1 Flash",
+          "1,000,000",
+          "512,000",
+          "Supports extended thinking."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "MiniMax M3",
+          "1,000,000",
+          "512,000",
+          "Supports extended thinking."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "DeepSeek Flash (hosted by MiniMax)",
+          "1,000,000",
+          "384,000",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.7",
+          "500,000",
+          "not verified",
+          "Supports extended thinking."
         ],
         [
           "xAI (Grok)",
           "Grok 4.6",
           "500,000",
-          "128,000",
+          "not verified",
           "Supports extended thinking."
         ],
         [
           "xAI (Grok)",
           "Grok 4.5",
           "500,000",
-          "128,000",
+          "not verified",
           "Supports extended thinking."
         ],
         [
           "xAI (Grok)",
-          "Grok 4.1 Fast",
-          "2,000,000",
-          "128,000",
-          "Supports extended thinking. Largest context of the Grok line, and the cheapest. Good for whole-scan summaries."
+          "Grok 4.3",
+          "1,000,000",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.20 (reasoning)",
+          "1,000,000",
+          "not verified",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.20 (no reasoning)",
+          "1,000,000",
+          "not verified",
+          "-"
         ]
       ]
     },
@@ -2570,31 +2824,31 @@
       "rows": [
         [
           "Free",
-          "25",
-          "25",
+          "20",
+          "100",
           "1",
           "1"
         ],
         [
-          "Core",
-          "100",
-          "100",
-          "2",
-          "3"
-        ],
-        [
           "Pro",
-          "150",
+          "200",
           "5,000",
           "3",
           "10"
         ],
         [
-          "Elite",
-          "500",
-          "Unlimited",
+          "Team",
+          "750",
+          "20,000",
           "5",
-          "Unlimited"
+          "25"
+        ],
+        [
+          "Business",
+          "2,000",
+          "50,000",
+          "10",
+          "100"
         ]
       ]
     },
@@ -2805,6 +3059,12 @@
           "IP"
         ],
         [
+          "GET /api/v4/finding-types",
+          "60",
+          "1",
+          "IP, in a bucket of its own"
+        ],
+        [
           "Export a report, list assets, reply to a support ticket, update a profile",
           "100",
           "60",
@@ -2824,32 +3084,32 @@
         [
           "PCI DSS 4.0.1",
           "Requirement numbers (e.g. 6.2.4, 4.2.1)",
-          "The requirements a finding is relevant to, not an assessed pass or fail."
+          "The requirements a finding is relevant to, not an assessed pass or fail. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "SOC 2 (Trust Services Criteria)",
           "2017 Common Criteria, CC series (e.g. CC6.1)",
-          "The Common Criteria a Type II audit would gather evidence against."
+          "The Common Criteria a Type II audit would gather evidence against. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "ISO/IEC 27001:2022 (Annex A)",
           "Annex A controls (e.g. A.8.28)",
-          "The finding is in scope for that control, not that the control is implemented or broken."
+          "The finding is in scope for that control, not that the control is implemented or broken. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "OWASP ASVS 4.0.3",
           "Verification chapters V1 to V14 (e.g. V5)",
-          "The verification requirements that cover this class of finding."
+          "The verification requirements that cover this class of finding. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "HIPAA Security Rule",
           "45 CFR Part 164 safeguards (e.g. 164.312(e)(1))",
-          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards."
+          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards. A mapping of findings to controls, not an assessment, audit or certification."
         ],
         [
           "GDPR (Art. 32)",
           "Security-of-processing articles (e.g. 32(1)(a))",
-          "The security obligation a finding touches, not lawful basis or data-subject rights."
+          "The security obligation a finding touches, not lawful basis or data-subject rights. A mapping of findings to controls, not an assessment, audit or certification."
         ]
       ]
     },
@@ -3109,7 +3369,7 @@
         [
           "REST API",
           "rest-api",
-          "An answer labelled as JSON whose body parses as JSON.",
+          "An answer labelled as JSON whose body parses as JSON, or a 401 or 403 that names its scheme in WWW-Authenticate with a JSON body.",
           "Every category but Client-side, Supply chain and AI code",
           "133 browser-only checks"
         ],
@@ -3161,6 +3421,132 @@
           "None of the above: an empty answer, an error, a refusal or a file that is neither a page nor an API answer.",
           "Every category",
           "None"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each API quality item, what it reads, what passes, and its weight in the score",
+      "headers": [
+        "Item",
+        "What it reads",
+        "What passes",
+        "Weight"
+      ],
+      "rows": [
+        [
+          "Authentication",
+          "The scanned answer, asked for with no credential, and the OpenAPI document's security schemes.",
+          "A 401 or 403 that names its scheme in WWW-Authenticate. A list of records handed to an anonymous caller fails, or warns when the API's own document says it is public.",
+          "3"
+        ],
+        [
+          "HTTPS only",
+          "The scanned address, its Strict-Transport-Security header, and the transport check that asks for http://.",
+          "HTTPS with HSTS. Plain HTTP, or http:// answering without a redirect, fails.",
+          "3"
+        ],
+        [
+          "CORS policy",
+          "Access-Control-Allow-Origin on the answers, and the CORS findings by id.",
+          "No header, or a wildcard without credentials. Any origin allowed with credentials fails.",
+          "2"
+        ],
+        [
+          "Verbose errors",
+          "The scan's error-disclosure and stack-trace findings, by id. It never detects anything a second time.",
+          "None of them fired.",
+          "2"
+        ],
+        [
+          "Rate limit headers",
+          "The headers of every answer the scan holds.",
+          "RateLimit or RateLimit-Policy, X-RateLimit-*, or Retry-After on a 429. None is a warning, never a fail.",
+          "2"
+        ],
+        [
+          "Error format",
+          "The answer to a path that cannot exist.",
+          "application/problem+json, or JSON with an error field. HTML from a JSON API fails.",
+          "2"
+        ],
+        [
+          "Status codes",
+          "The scanned answer and the answer to a path that cannot exist.",
+          "Errors with an error status and an unknown path with 404. An error body sent with 200 fails.",
+          "2"
+        ],
+        [
+          "Content type",
+          "The scanned answer's headers and body.",
+          "JSON served as application/json or a +json type, with X-Content-Type-Options: nosniff.",
+          "1"
+        ],
+        [
+          "Versioning",
+          "The address, the OpenAPI document's servers, and version headers and media types.",
+          "A version in the path (/v1), a header or the media type.",
+          "1"
+        ],
+        [
+          "Pagination",
+          "Every list of records the scan holds.",
+          "A Link header with rel=next, or a next, cursor or page field. Not applicable when no answer is a list.",
+          "1"
+        ],
+        [
+          "OpenAPI document",
+          "The document the API links to, else the usual paths, and a few of its GET operations that need no input and no credential.",
+          "A document whose operations answer with the status and content type it declares.",
+          "1"
+        ],
+        [
+          "Allowed methods",
+          "One OPTIONS and one TRACE request to the scanned address.",
+          "An Allow header without TRACE or CONNECT. TRACE echoing the request back fails.",
+          "1"
+        ],
+        [
+          "GraphQL introspection",
+          "The scan's introspection findings, by id.",
+          "No schema back. A schema is a warning: some public APIs keep it on deliberately.",
+          "1"
+        ],
+        [
+          "GraphQL query depth limit",
+          "One query nested 12 levels deep, with made-up field names.",
+          "A refusal that names depth or cost. Data coming back fails. Not applicable when only persisted queries run.",
+          "2"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each API quality letter and the lowest score that earns it",
+      "headers": [
+        "Letter",
+        "From score"
+      ],
+      "rows": [
+        [
+          "A",
+          "90"
+        ],
+        [
+          "B",
+          "80"
+        ],
+        [
+          "C",
+          "70"
+        ],
+        [
+          "D",
+          "60"
+        ],
+        [
+          "F",
+          "0"
         ]
       ]
     },
@@ -3231,27 +3617,27 @@
       "rows": [
         [
           "Hourly",
-          "Elite Supporter",
+          "Business",
           "Fires at the top of every hour, so the time of day has no effect. The heaviest option."
         ],
         [
           "Every 6 hours",
-          "Pro Supporter",
+          "Team",
           "Four runs a day, anchored to your time of day plus the interval."
         ],
         [
           "Daily",
-          "Any plan that can schedule",
+          "Pro",
           "Once a day at your time of day."
         ],
         [
           "Weekly",
-          "Any plan that can schedule",
+          "Free",
           "Once a week on your day and time."
         ],
         [
           "Monthly",
-          "Any plan that can schedule",
+          "Free",
           "Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess."
         ]
       ]
@@ -3267,13 +3653,13 @@
       "rows": [
         [
           "Schedules you can keep",
-          "3 on Free, 5 on Core Supporter, 10 on Pro Supporter, Unlimited on Elite Supporter",
+          "2 on Free, 10 on Pro, 30 on Team, 100 on Business",
           "Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers."
         ],
         [
           "Cadences",
-          "Hourly and every 6 hours need a higher plan",
-          "The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted."
+          "weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business",
+          "The lock and an Upgrade link show in the add form. A schedule on a plan that dropped below its cadence is slowed down, not deleted."
         ],
         [
           "Daily scans",
@@ -3356,11 +3742,11 @@
         ],
         [
           "POST /api/v4/scan/bulk",
-          "Queue 5/10/25/100 URLs by plan in one request, then poll each id."
+          "Queue 5/25/100/250 URLs by plan in one request, then poll each id."
         ],
         [
           "POST /api/v4/scan/crawl",
-          "Crawl and scan up to 25/50/100/250 pages by plan."
+          "Crawl and scan up to 25/100/250/500 pages by plan."
         ],
         [
           "GET /api/v4/history",
@@ -3567,24 +3953,24 @@
       "headers": [
         "Limit",
         "Free",
-        "Core Supporter",
-        "Pro Supporter",
-        "Elite Supporter"
+        "Pro",
+        "Team",
+        "Business"
       ],
       "rows": [
         [
           "Teams you can own",
           "Not included",
           "Not included",
-          "1",
-          "3"
+          "3",
+          "10"
         ],
         [
           "Seats per team",
-          "Not included",
-          "Not included",
-          "3",
-          "10"
+          "1",
+          "1",
+          "10",
+          "50"
         ]
       ]
     },
@@ -3785,7 +4171,7 @@
       "description": "Start a scan of one page in the background. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.",
       "auth": "An API key with scan:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"example.com\",\n  \"scanners\": [\"headers\", \"ssl\", \"dns\"],\n  \"isPublic\": false\n}",
-      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 20, \"used\": 1, \"remaining\": 19, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 100, \"used\": 1, \"remaining\": 99, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
       "successStatus": 202,
       "bodyParams": [
         {
@@ -3889,7 +4275,7 @@
       ],
       "queryParams": [],
       "notes": [
-        "status is pending, running, completed or failed. While it runs, the answer carries progress and partialFindings, a list of { severity, title } for what has been found so far. A completed one carries result, the Scan resource.",
+        "status is pending, running, completed or failed. While it runs, the answer carries progress and partialFindings, a list of { severity, title } for what has been found so far. A running crawl also carries crawlProgress: the state of each page, and firstResult once a page has finished. A completed one carries result, the Scan resource.",
         "A scan that could not run is still a 200. Its status is failed, errorMessage says why, and failureKind is one of cancelled, admin_cancelled, quota_refused, not_run, interrupted, stale, timeout, target_unreachable, target_timeout, target_tls, target_redirect_offhost, target_blocked, internal. Branch on the kind, not on the sentence.",
         "outcome says whether the scan looked at what it was asked to: complete, partial (see result.incomplete), blocked or unreachable. Only complete makes a clean result a clean site.",
         "A scan that runs past its time budget (300 seconds for one page, 900 for a crawl, 1800 for a bulk batch) is failed by the server with timeout, not left running. Polling costs nothing from your daily scans or the key's request budget."
@@ -4140,7 +4526,7 @@
       "description": "Scan several pages of one site, up to the plan's crawl page limit: the pages in urls, or the ones the crawler finds. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.",
       "auth": "An API key with scan:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"https://example.com\",\n  \"urls\": [\"https://example.com/\", \"https://example.com/pricing\"]\n}",
-      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "responseExample": "{\n  \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n  \"status\": \"pending\",\n  \"quota\": {\n    \"scans\": { \"limit\": 20, \"used\": 1, \"remaining\": 19, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 100, \"used\": 1, \"remaining\": 99, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
       "successStatus": 202,
       "bodyParams": [
         {
@@ -4204,6 +4590,7 @@
       "notes": [
         "Leave urls out and the crawler picks the pages. Send the ones you want and it scans only those, up to your plan's crawl page limit; more is a 403 with CRAWL_PAGE_LIMIT. Each page spent is one daily scan.",
         "The finished scan has a crawl block with a row per page, and a finding seen on several pages is reported once with affectedPages. A crawl is held to 900 seconds.",
+        "DNS, TLS, email and reputation are checked once for the host and reported on the crawl's own scan. The pages it saves to history have crawlPage set, hold page checks only, and have no siteGrade or dangerScore.",
         "Send auth (the same object as on POST /scan/authenticated) to crawl behind a login. A login that failed is a 422."
       ],
       "errors": [
@@ -4592,7 +4979,7 @@
       "id": "get-history",
       "description": "The caller's own past scans, most recent first, a page at a time. Compare offset + scans.length with matched, or read truncated, to know whether there is another page.",
       "auth": "An API key with scan:read, or a signed-in session",
-      "responseExample": "{\n  \"scans\": [\n    {\n      \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n      \"url\": \"https://example.com\",\n      \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n      \"findingsCount\": 1,\n      \"duration\": 2841,\n      \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"errorMessage\": null,\n      \"incomplete\": false,\n      \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }],\n      \"targetType\": \"website\"\n    }\n  ],\n  \"total\": 14,\n  \"matched\": 14,\n  \"q\": null,\n  \"tag\": null,\n  \"limit\": 20,\n  \"offset\": 0,\n  \"maxLimit\": 100,\n  \"truncated\": false,\n  \"type\": null\n}",
+      "responseExample": "{\n  \"scans\": [\n    {\n      \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n      \"url\": \"https://example.com\",\n      \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n      \"findingsCount\": 1,\n      \"duration\": 2841,\n      \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"errorMessage\": null,\n      \"incomplete\": false,\n      \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }],\n      \"targetType\": \"website\",\n      \"crawlPage\": false\n    }\n  ],\n  \"total\": 14,\n  \"matched\": 14,\n  \"q\": null,\n  \"tag\": null,\n  \"limit\": 20,\n  \"offset\": 0,\n  \"maxLimit\": 100,\n  \"truncated\": false,\n  \"type\": null\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -5051,7 +5438,7 @@
       "id": "get-auth-me",
       "description": "Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.",
       "auth": "An API key with any scope",
-      "responseExample": "{\n  \"userId\": 42,\n  \"email\": \"dev@localhost\",\n  \"name\": \"Dev\",\n  \"plan\": \"free\",\n  \"role\": \"user\",\n  \"totpEnabled\": false,\n  \"twoFactorMethod\": null,\n  \"avatarUrl\": null,\n  \"scansPrivateByDefault\": true,\n  \"bulkScanUrls\": 5,\n  \"key\": { \"id\": 7, \"name\": \"CI\", \"scopes\": [\"scan:read\", \"scan:write\"] },\n  \"quota\": {\n    \"scans\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 25, \"used\": 1, \"remaining\": 24, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
+      "responseExample": "{\n  \"userId\": 42,\n  \"email\": \"dev@localhost\",\n  \"name\": \"Dev\",\n  \"plan\": \"free\",\n  \"role\": \"user\",\n  \"totpEnabled\": false,\n  \"twoFactorMethod\": null,\n  \"avatarUrl\": null,\n  \"scansPrivateByDefault\": true,\n  \"bulkScanUrls\": 5,\n  \"key\": { \"id\": 7, \"name\": \"CI\", \"scopes\": [\"scan:read\", \"scan:write\"] },\n  \"quota\": {\n    \"scans\": { \"limit\": 20, \"used\": 1, \"remaining\": 19, \"resetsAt\": \"2026-12-09T00:00:00.000Z\" },\n    \"requests\": { \"limit\": 100, \"used\": 1, \"remaining\": 99, \"resetsAt\": \"2026-12-09T09:30:00.000Z\" }\n  }\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -5085,9 +5472,9 @@
       "path": "/finding-types",
       "title": "List finding types",
       "id": "get-finding-types",
-      "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired.",
+      "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"success\": true,\n  \"count\": 1106,\n  \"categories\": {\n    \"headers\": 155,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 1112,\n  \"categories\": {\n    \"headers\": 155,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -5097,6 +5484,10 @@
         "Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address until v3 is retired."
       ],
       "errors": [
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
         {
           "code": 500,
           "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pluralize } from "@/lib/ui/plural";
 
 import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
 import { PLANS, PRODUCTS } from "@/lib/billing/catalog";
@@ -11,6 +12,7 @@ import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 import { BROWSERBASE_CREDIT_TIERS } from "@/lib/billing/browserbase-credit-catalog";
 import {
   CONFIG_AI_USAGE_WINDOW_HOURS,
+  CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../docs-toc-spy";
@@ -30,18 +32,6 @@ import {
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
-/**
- * Read off the catalog rather than restated, because the discount constant
- * itself is module-private: a yearly product's price against twelve of its
- * plan's monthly price is the same number, and it cannot go stale.
- */
-function yearlyDiscountPercent(): number {
-  const yearly = PRODUCTS.find((product) => product.interval === "year");
-  const plan = PLANS.find((p) => p.id === yearly?.planId);
-  if (!yearly || !plan || plan.priceInCents === 0) return 0;
-  return Math.round((1 - yearly.priceInCents / (plan.priceInCents * 12)) * 100);
-}
-
 function priceLabel(cents: number): string {
   if (cents === 0) return "Free";
   return `$${(cents / 100).toLocaleString(undefined, {
@@ -49,12 +39,44 @@ function priceLabel(cents: number): string {
   })}`;
 }
 
+const FREQUENCY_WORDS: Record<number, string> = {
+  168: "weekly",
+  24: "daily",
+  6: "every 6 hours",
+  1: "hourly",
+};
+
+function retentionLabel(days: number): string {
+  if (days % 365 === 0) return pluralize(days / 365, "year");
+  return pluralize(Math.round(days / 30.4), "month");
+}
+
 const LIMIT_ROWS: DocsLimitsRow[] = [
   { limit: "dailyScans", label: "Scans per day" },
   { limit: "concurrentScans", label: "Scans running at once" },
   { limit: "bulkScanUrls", label: "URLs per bulk scan" },
   { limit: "crawlPages", label: "Pages one crawl may scan" },
-  { limit: "scheduledScans", label: "Scheduled scans" },
+  {
+    limit: "scheduledScans",
+    label: "Monitored sites (scheduled scans)",
+    cells: Object.fromEntries(
+      PLANS.map((plan) => [
+        plan.id,
+        `${plan.limits.scheduledScans}, ${FREQUENCY_WORDS[plan.limits.scheduleMinIntervalHours] ?? `every ${plan.limits.scheduleMinIntervalHours} hours`}`,
+      ]),
+    ),
+  },
+  { limit: "verifiedDomains", label: "Verified domains" },
+  {
+    limit: "historyRetentionDays",
+    label: "Scan history kept",
+    cells: Object.fromEntries(
+      PLANS.map((plan) => [
+        plan.id,
+        retentionLabel(plan.limits.historyRetentionDays),
+      ]),
+    ),
+  },
   { limit: "apiKeys", label: "API keys" },
   { limit: "apiRequestsPerDay", label: "API requests per day" },
   { limit: "webhooks", label: "Webhooks" },
@@ -77,8 +99,6 @@ const LIMIT_ROWS: DocsLimitsRow[] = [
 ];
 
 export default function BillingDocsPage() {
-  const yearlyPercent = yearlyDiscountPercent();
-
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsTocSpy />
@@ -88,7 +108,7 @@ export default function BillingDocsPage() {
         description={`What each plan raises, how to change plan, how the three credit balances work, and exactly what happens when you cancel or a payment fails. Every number below is read from ${APP_NAME}'s own plan catalog at build time, so this page cannot drift from what the app enforces.`}
         stats={[
           { value: String(PLANS.length), label: "Plans" },
-          { value: `${yearlyPercent}%`, label: "Off when billed yearly" },
+          { value: "2", label: "Months free when billed yearly" },
           { value: String(CREDIT_KIND_ORDER.length), label: "Credit balances" },
         ]}
       />
@@ -97,9 +117,10 @@ export default function BillingDocsPage() {
         <p className="text-sm leading-relaxed text-muted-foreground">
           The detection engine is identical on every plan, down to the check
           IDs. Paying does not unlock checks or a better scanner; it raises
-          volume limits and unlocks the collaboration and automation features in
-          the table below. That is deliberate, and it is why the free tier is
-          worth using on its own.
+          volume limits and unlocks a short list of features: chat alerts, badge
+          options, GitHub issues and teams. Every export, diffing, the CLI, the
+          GitHub Action, the basic badge and email alerts stay free. That is
+          deliberate, and it is why the free tier is worth using on its own.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Two things are billed separately from your plan. Your{" "}
@@ -112,14 +133,17 @@ export default function BillingDocsPage() {
         </p>
         <DocsCallout
           variant="info"
-          title="Nothing is deleted when you downgrade"
+          title="Dropping a plan does not delete your keys, webhooks or schedules"
         >
           <p>
-            Scan history retention is unlimited on every plan, including free.
-            Dropping to a lower plan does not delete scans, keys, webhooks, or
-            schedules you already have: it stops you creating new ones past the
-            lower plan&rsquo;s limit. The over-limit check runs at creation
-            time, not as a sweep over what exists.
+            Moving to a lower plan stops you creating new keys, webhooks or
+            schedules past the lower plan&rsquo;s limit. The over-limit check
+            runs at creation time, not as a sweep over what exists. Scan history
+            is the one thing with a time limit, covered under{" "}
+            <a href="#plan-changes" className={LINK}>
+              The 4.0 plan changes
+            </a>
+            .
           </p>
         </DocsCallout>
       </DocsSection>
@@ -155,13 +179,11 @@ export default function BillingDocsPage() {
         />
 
         <p className="text-sm leading-relaxed text-muted-foreground">
-          &ldquo;Unlimited&rdquo; in that table is the{" "}
-          <InlineCode>-1</InlineCode> sentinel the code uses, and &ldquo;Not
+          Nothing in that table is unlimited, on any plan. &ldquo;Not
           included&rdquo; is <InlineCode>0</InlineCode>. The AI, repo-review and
-          live-browser rows are deliberately finite on every plan, including the
-          top one: those three run on metered third-party capacity rather than
-          our own compute, so no tier is an unbounded budget. Bringing your own
-          AI key bypasses the two token caps entirely instead of raising them,
+          live-browser rows run on metered third-party capacity rather than our
+          own compute, so no tier is an unbounded budget. Bringing your own AI
+          key bypasses the two token caps entirely instead of raising them,
           which is covered on the{" "}
           <Link
             href="/docs/ai"
@@ -186,10 +208,9 @@ export default function BillingDocsPage() {
         <DocsSubSection title="Monthly or yearly">
           <p className="text-sm leading-relaxed text-muted-foreground">
             Every paid plan is sold on both intervals: {PRODUCTS.length}{" "}
-            purchasable products in total. Yearly is {yearlyPercent}% cheaper
-            than twelve monthly payments of the same plan. The limits are
-            identical either way; the interval only changes when you are
-            charged.
+            purchasable products in total. Yearly costs ten monthly payments
+            instead of twelve, so two months are free. The limits are identical
+            either way; the interval only changes when you are charged.
           </p>
         </DocsSubSection>
 
@@ -212,6 +233,68 @@ export default function BillingDocsPage() {
             page.
           </p>
         </DocsCallout>
+      </DocsSection>
+
+      <DocsSection id="plan-changes" title="The 4.0 plan changes">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Before 4.0 the plans were Free, Core Supporter ($5), Pro Supporter
+          ($10) and Elite Supporter ($20). They are now Free, Pro, Team and
+          Business, and several limits that used to be unlimited have a number.
+          An account on a pre-4.0 plan moves like this:
+        </p>
+        <DocsTable
+          caption="Where each pre-4.0 plan went"
+          columns={[
+            { key: "old", header: "Before 4.0" },
+            { key: "now", header: "Now" },
+          ]}
+          data={[
+            { old: "Core Supporter", now: "Pro" },
+            { old: "Pro Supporter", now: "Pro" },
+            { old: "Elite Supporter", now: "Team" },
+          ]}
+        />
+        <DocsCallout
+          variant="info"
+          title={`Nothing changes until ${CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE}`}
+        >
+          <p>
+            Until that date every account keeps the higher of its old and new
+            limits, every feature that moves behind a plan stays on for
+            everyone, and no scan history is deleted or hidden. The date is
+            about 60 days after release, and signed-in users see a notice with
+            it and a link to their data export under{" "}
+            <DocsUiPath to="profile.data" />. On a self-hosted instance with
+            billing off, none of this ever applies.
+          </p>
+        </DocsCallout>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          From that date these move behind a plan. Existing things keep working;
+          only creating or switching to them is refused.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Pro and up:</strong> Slack,
+            Discord and Microsoft Teams webhooks, the{" "}
+            <InlineCode>scan.regressed</InlineCode> webhook event (the
+            regression email stays free), saving custom badge options, and
+            opening GitHub issues from findings.
+          </li>
+          <li>
+            <strong className="text-foreground">Lower than before:</strong> Free
+            scans per day (25 to 20), monitored sites (3 daily to 2 weekly) and
+            live-browser minutes (30 to 10); Pro Supporter loses its team and 3
+            seats; Elite Supporter&rsquo;s unlimited API keys, webhooks and
+            scheduled scans become 25, 25 and 30; and every plan gets a
+            verified-domain cap.
+          </li>
+          <li>
+            <strong className="text-foreground">Scan history</strong> is kept
+            for the window in the table above, and older scans are only removed
+            from the effective date on. Export before then if you want to keep
+            them.
+          </li>
+        </ul>
       </DocsSection>
 
       <DocsSection id="upgrading" title="Upgrading and downgrading">
@@ -415,7 +498,7 @@ export default function BillingDocsPage() {
             {
               option: "Cancel immediately",
               effect:
-                "The subscription ends now, the plan drops to free immediately, and the remainder of the period is not refunded. Not reversible: starting again means a new subscription.",
+                "The subscription ends now, the plan drops to free immediately, and the remainder of the period is not refunded unless you are inside the 14-day first-purchase refund window. Not reversible: starting again means a new subscription.",
             },
           ]}
         />
@@ -469,10 +552,18 @@ export default function BillingDocsPage() {
 
       <DocsSection id="refunds" title="Refunds">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Purchases are final. The free tier exists so you can find out whether
-          the tool works for you before paying, and cancelling immediately does
-          not refund the remainder of the period. If something has gone wrong
-          with a charge, open a{" "}
+          Your first purchase of a paid plan is fully refundable for 14 days, no
+          questions asked. Renewals are not refundable, but you can cancel
+          anytime and keep access to the end of the period. Unused credit packs
+          are refundable within the same 14 days; used credits are not. The full
+          terms are in the{" "}
+          <Link
+            href="/legal/refunds"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Refund Policy
+          </Link>
+          . If something has gone wrong with a charge, open a{" "}
           <Link
             href="/docs/support#open-ticket"
             className="text-primary underline-offset-2 hover:underline"
@@ -485,9 +576,9 @@ export default function BillingDocsPage() {
         </p>
         <DocsCallout variant="info" title="Where the policy lives">
           <p>
-            The refund position is stated on the pricing page and repeated in
-            the cancellation dialog. Payment processing, card handling and what
-            billing data is retained are covered in the{" "}
+            The refund position is stated on the pricing page. Payment
+            processing, card handling and what billing data is retained are
+            covered in the{" "}
             <Link
               href="/legal/privacy"
               className="text-primary underline-offset-2 hover:underline"

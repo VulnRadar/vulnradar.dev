@@ -12,6 +12,7 @@ import {
   MovedAddressesCallout,
   MovedAddressesTable,
 } from "../../api/versioning/moved-addresses";
+import { CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE } from "@/lib/config/config-values";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { PREFIX } from "@/lib/api/route-registry";
 import {
@@ -104,10 +105,10 @@ export default function UpgradesPage() {
             language="bash"
             shell="host"
             code={`# Docker: run it in the app container (it writes to BACKUP_DIR, default ./backups)
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 
 # A Node host, from the checkout
-npm run db:backup`}
+node scripts/backup-db.mjs`}
           />
           <p>
             The file is named{" "}
@@ -131,7 +132,7 @@ npm run db:backup`}
             language="bash"
             shell="host"
             code={`# crontab -e: every night at 03:00
-0 3 * * * cd /opt/vulnradar.dev && docker compose exec -T app npm run db:backup >> /var/log/vulnradar-backup.log 2>&1`}
+0 3 * * * cd /opt/vulnradar.dev && docker compose exec -T app node scripts/backup-db.mjs >> /var/log/vulnradar-backup.log 2>&1`}
           />
           <p>
             A backup that stays on the host that failed is not a backup. Set{" "}
@@ -173,11 +174,11 @@ npm run db:backup`}
             it, which is exactly why the fallback exists: backups work there
             with nothing installed. The file it writes is plain SQL in
             pg_dump&apos;s own shape, so it restores with{" "}
-            <InlineCode>npm run db:restore</InlineCode>, psql, pgAdmin, or a
-            managed provider&apos;s importer. It covers the public schema only.
-            Encryption, gzip, retention and offsite upload are identical on both
-            paths. Force the JavaScript path with{" "}
-            <InlineCode>npm run db:backup -- --js</InlineCode>, or{" "}
+            <InlineCode>node scripts/restore-db.mjs</InlineCode>, psql, pgAdmin,
+            or a managed provider&apos;s importer. It covers the public schema
+            only. Encryption, gzip, retention and offsite upload are identical
+            on both paths. Force the JavaScript path with{" "}
+            <InlineCode>node scripts/backup-db.mjs --js</InlineCode>, or{" "}
             <InlineCode>BACKUP_FORCE_JS=1</InlineCode> when the admin panel is
             what runs it. Installing postgresql-client is still worth it where
             you can: pg_dump is the more complete tool. The official Docker
@@ -270,11 +271,12 @@ npm run db:backup`}
 
         <DocsCallout variant="info" title="Migrations take their own backup">
           <p>
-            <InlineCode>npm run db:migrate</InlineCode> writes a dump before it
-            runs any DDL, whenever the plan has steps to run, so you do not have
-            to remember step 1 of the upgrade for the migration itself. It uses
-            the same format and the same key as a normal backup (the built-in
-            dumper when <InlineCode>pg_dump</InlineCode> is missing), lands in{" "}
+            <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> writes a
+            dump before it runs any DDL, whenever the plan has steps to run, so
+            you do not have to remember step 1 of the upgrade for the migration
+            itself. It uses the same format and the same key as a normal backup
+            (the built-in dumper when <InlineCode>pg_dump</InlineCode> is
+            missing), lands in{" "}
             <InlineCode>&lt;BACKUP_DIR&gt;/pre-migration</InlineCode>, and is
             pruned after{" "}
             <InlineCode>MIGRATION_BACKUP_RETENTION_DAYS</InlineCode> rather than{" "}
@@ -287,9 +289,11 @@ npm run db:backup`}
             If the dump cannot be written (a full volume, a folder the app
             cannot write to), the migration stops before it changes anything and
             says why.{" "}
-            <InlineCode>npm run db:migrate -- --skip-backup</InlineCode> is the
-            explicit way past it, for when you already hold a backup of your
-            own.
+            <InlineCode>
+              node scripts/migrate/migrate.mjs --skip-backup
+            </InlineCode>{" "}
+            is the explicit way past it, for when you already hold a backup of
+            your own.
           </p>
         </DocsCallout>
 
@@ -317,16 +321,17 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
             every one of those becomes unreadable at once. API keys are not on
             that list: they are stored as a one-way digest, so a rotation never
             touches them. The runbook below keeps the old key readable while{" "}
-            <InlineCode>npm run db:rotate-key</InlineCode> moves every value
-            onto the new one, and then lets you drop the old key for good, which
-            is the point when the old key has leaked.
+            <InlineCode>node scripts/maintenance/db-rotate-key.mjs</InlineCode>{" "}
+            moves every value onto the new one, and then lets you drop the old
+            key for good, which is the point when the old key has leaked.
           </p>
           <ol>
             <li>
-              Back up: <InlineCode>npm run db:backup</InlineCode>. Unless you
-              already set <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, the
-              backup is encrypted with the key you are about to retire, which is
-              the one you will need if the rotation has to be undone.
+              Back up: <InlineCode>node scripts/backup-db.mjs</InlineCode>.
+              Unless you already set{" "}
+              <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, the backup is
+              encrypted with the key you are about to retire, which is the one
+              you will need if the rotation has to be undone.
             </li>
             <li>
               Generate the new key with the same command as the first one (64
@@ -349,18 +354,25 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
               old values.
             </li>
             <li>
-              Dry run: <InlineCode>npm run db:rotate-key</InlineCode> (in the
-              image,{" "}
+              Dry run:{" "}
               <InlineCode>
-                docker compose exec app npm run db:rotate-key
+                node scripts/maintenance/db-rotate-key.mjs
+              </InlineCode>{" "}
+              (in the image,{" "}
+              <InlineCode>
+                docker compose exec app node
+                scripts/maintenance/db-rotate-key.mjs
               </InlineCode>
               ). It writes nothing, and prints for each encrypted column how
               many values are on the new key, how many are still on the old one,
               and how many neither key opens.
             </li>
             <li>
-              Run it: <InlineCode>npm run db:rotate-key -- --apply</InlineCode>.
-              It asks you to confirm the backup from step 1 before it starts
+              Run it:{" "}
+              <InlineCode>
+                node scripts/maintenance/db-rotate-key.mjs --apply
+              </InlineCode>
+              . It asks you to confirm the backup from step 1 before it starts
               (pass <InlineCode>--backup-taken</InlineCode> to answer that in a
               script), then re-encrypts every value still on the old key, at
               most 200 rows per transaction, while the app keeps running. A
@@ -368,12 +380,16 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
               half way loses nothing: run it again and it carries on.
             </li>
             <li>
-              Check: run <InlineCode>npm run db:rotate-key</InlineCode> once
-              more. Its last line says whether{" "}
+              Check: run{" "}
+              <InlineCode>
+                node scripts/maintenance/db-rotate-key.mjs
+              </InlineCode>{" "}
+              once more. Its last line says whether{" "}
               <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is safe
               to remove, or how many values are still on it. Values neither key
               opens are left alone and counted; that is a job for{" "}
-              <InlineCode>npm run db:diagnose</InlineCode>, see below.
+              <InlineCode>node scripts/maintenance/db-diagnose.mjs</InlineCode>,
+              see below.
             </li>
             <li>
               Drop the old key: once the check reports zero, remove{" "}
@@ -400,8 +416,10 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
               Out of <InlineCode>.env</InlineCode> is not out of use. Every
               backup taken before the rotation still needs the old key to
               restore, and a restored database is back on the old key until{" "}
-              <InlineCode>npm run db:rotate-key</InlineCode> runs on it again.
-              For that restore, set the old key as{" "}
+              <InlineCode>
+                node scripts/maintenance/db-rotate-key.mjs
+              </InlineCode>{" "}
+              runs on it again. For that restore, set the old key as{" "}
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, and as{" "}
               <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> until the
               rotation has been run again. Keep a copy of the old key somewhere
@@ -415,19 +433,25 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
             title="Do not run db:repair mid-rotation"
           >
             <p>
-              <InlineCode>npm run db:diagnose</InlineCode> and{" "}
-              <InlineCode>npm run db:diagnose-2fa</InlineCode> try both keys, so
-              a value still on the old key is reported as on the previous key,
-              not as broken. What they call broken is a value neither key opens,
-              and in the middle of a rotation that is most often a value under a
-              key you have not set: one from before an earlier rotation, or from
-              a restored backup. The repairs for it,{" "}
-              <InlineCode>npm run db:repair</InlineCode> and{" "}
-              <InlineCode>npm run db:repair-2fa</InlineCode>, clear the value,
-              delete the row, revoke the key, pause the webhook or reset
-              two-factor, which cannot be undone without the backup. Finish the
-              rotation first, rule out an older key, and only then apply a
-              repair.
+              <InlineCode>node scripts/maintenance/db-diagnose.mjs</InlineCode>{" "}
+              and{" "}
+              <InlineCode>
+                node scripts/maintenance/db-diagnose-2fa.mjs
+              </InlineCode>{" "}
+              try both keys, so a value still on the old key is reported as on
+              the previous key, not as broken. What they call broken is a value
+              neither key opens, and in the middle of a rotation that is most
+              often a value under a key you have not set: one from before an
+              earlier rotation, or from a restored backup. The repairs for it,{" "}
+              <InlineCode>node scripts/maintenance/db-repair.mjs</InlineCode>{" "}
+              and{" "}
+              <InlineCode>
+                node scripts/maintenance/db-repair-2fa.mjs
+              </InlineCode>
+              , clear the value, delete the row, revoke the key, pause the
+              webhook or reset two-factor, which cannot be undone without the
+              backup. Finish the rotation first, rule out an older key, and only
+              then apply a repair.
             </p>
           </DocsCallout>
         </DocsSubSection>
@@ -450,14 +474,14 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
           code={`# Into an empty database: a new host, or one you just dropped and created.
 # Stop the app first, so nothing writes while the restore runs.
 docker compose stop app
-docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --yes
+docker compose run --rm app node scripts/restore-db.mjs --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --yes
 docker compose up -d app
 
 # Over a database that already has tables: --replace drops what is in the
 # public schema and loads the backup in the same transaction. A backup that
 # does not apply leaves the database as it was.
 docker compose stop app
-docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --replace --yes
+docker compose run --rm app node scripts/restore-db.mjs --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --replace --yes
 docker compose up -d app`}
         />
         <p>
@@ -467,7 +491,10 @@ docker compose up -d app`}
           start on a database that already has tables and replaces nothing, so
           the dump then stops at its first <InlineCode>CREATE</InlineCode>.
           Afterwards, if inserts fail with duplicate-key errors, run{" "}
-          <InlineCode>npm run db:repair-sequences</InlineCode>, see{" "}
+          <InlineCode>
+            node scripts/maintenance/db-repair-sequences.mjs
+          </InlineCode>
+          , see{" "}
           <a href="#diagnostics" className={LINK}>
             Database diagnostics and repair
           </a>
@@ -487,10 +514,15 @@ docker compose up -d app`}
         <p>
           There is no deploy pipeline that does this for you, and no automatic
           rollback. Upgrading is five steps, in this order, and the first one is
-          not optional. Always go to a release tag, never to{" "}
-          <InlineCode>main</InlineCode>. The in-app Updater is disabled in the
-          published image (<InlineCode>VULNRADAR_UPDATER_DISABLED</InlineCode>),
-          so an image upgrades with the steps below.
+          not optional. Coming from 3.9? The step-by-step for 4.0, in place or
+          side by side, is{" "}
+          <a href="#upgrade-3-9" className={LINK}>
+            Upgrading from 3.9 to 4.0
+          </a>
+          . Always go to a release tag, never to <InlineCode>main</InlineCode>.
+          The in-app Updater is disabled in the published image (
+          <InlineCode>VULNRADAR_UPDATER_DISABLED</InlineCode>), so an image
+          upgrades with the steps below.
         </p>
         <DocsCallout
           variant="error"
@@ -545,7 +577,7 @@ docker compose up -d app`}
                   language="bash"
                   shell="host"
                   code={`# 1. Back up, and note the tag you are on. This is your way back.
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 grep 'image: ghcr' docker-compose.yml
 
 # 2. Edit the app service's tag in docker-compose.yml to the new release:
@@ -557,8 +589,8 @@ docker compose pull app
 # 4. Run the NEW image's migrator against the database, with the old
 #    container still serving traffic. 'run --rm' starts a throwaway
 #    container and never touches the 'app' service.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
+docker compose run --rm app node scripts/migrate/migrate.mjs --dry-run   # read the plan
+docker compose run --rm app node scripts/migrate/migrate.mjs
 
 # 5. Now swap in the new version
 docker compose up -d
@@ -576,7 +608,7 @@ docker compose logs -f app`}
                   code={`cd vulnradar.dev
 
 # 1. Back up, and write down where you are. This is your way back.
-docker compose exec app npm run db:backup
+docker compose exec app node scripts/backup-db.mjs
 git describe --tags
 
 # 2. Move your local-config branch onto the new release tag.
@@ -589,8 +621,8 @@ docker compose build app
 #    container still serving traffic. 'run --rm' starts a throwaway
 #    container from the image you just built and never touches the
 #    'app' service, so the schema advances while the old code is live.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
+docker compose run --rm app node scripts/migrate/migrate.mjs --dry-run   # read the plan
+docker compose run --rm app node scripts/migrate/migrate.mjs
 
 # 5. Now swap in the new version
 docker compose up -d
@@ -836,6 +868,632 @@ docker compose logs -f app`}
         </DocsSubSection>
       </DocsSection>
 
+      <DocsSection id="upgrade-3-9" title="Upgrading from 3.9 to 4.0">
+        <p>
+          There are two ways to do it, and the difference is what happens to the
+          database you have now. <strong>In place</strong> boots 4.0 on the
+          database <InlineCode>DATABASE_URL</InlineCode> already points at, so
+          that database changes, and the backup you took first is the only way
+          back. <strong>Side by side</strong> copies it into a new database with{" "}
+          <InlineCode>db:create</InlineCode> and boots 4.0 on the copy, so the
+          old database is never written to and going back is starting the old
+          version again. In place is shorter. Side by side costs a second
+          database and a few minutes of downtime, and is the one to pick when
+          the instance matters more than the time.
+        </p>
+        <p>
+          Either way, read{" "}
+          <a href="#breaking-4-0" className={LINK}>
+            the breaking changes
+          </a>{" "}
+          first: two of them (the Stripe endpoint and the sign-in redirect
+          addresses) are settings in other people&rsquo;s dashboards that you
+          change by hand.
+        </p>
+
+        <DocsSubSection id="upgrade-in-place" title="In place">
+          <ol className="list-decimal space-y-3 pl-5">
+            <li>
+              Warn your users. Everyone is signed out once, and anyone halfway
+              through a sign-in starts it again.
+            </li>
+            <li>
+              Back up, twice if you can. A plain Postgres dump is one you can
+              restore with tools that are not ours, and the app&rsquo;s own
+              backup is the encrypted one the restore script reads:
+              <CodeBlock
+                language="bash"
+                shell="host"
+                code={`docker compose exec postgres pg_dump -U vulnradar -Fc vulnradar > before-4.0.dump
+docker compose exec app node scripts/backup-db.mjs`}
+              />
+              Copy both off the host. If you changed{" "}
+              <InlineCode>POSTGRES_USER</InlineCode> or{" "}
+              <InlineCode>POSTGRES_DB</InlineCode>, use your values. Keep the
+              note of the tag you are on:{" "}
+              <InlineCode>docker-compose.yml</InlineCode> names it.
+            </li>
+            <li>
+              Move to 4.0. On the image, that is the{" "}
+              <a href="#upgrade" className={LINK}>
+                Image tab above
+              </a>
+              : set the tag to the 4.0 release, pull, run the new image&rsquo;s
+              migrator, then <InlineCode>docker compose up -d</InlineCode>. Take
+              the release&rsquo;s own{" "}
+              <InlineCode>docker-compose.yml</InlineCode> rather than only
+              editing the tag if you can: it now reads mail and Turnstile
+              settings from <InlineCode>.env</InlineCode> only, checks{" "}
+              <InlineCode>{FROZEN.HEALTH}</InlineCode> and gives the app 40
+              seconds to stop. On a source install, either the Source tab, or
+              the{" "}
+              <a href="#in-app-updater" className={LINK}>
+                in-app updater
+              </a>
+              . The updater that does the 3.9 to 4.0 step is the 3.9 one: it
+              copies the files, runs <InlineCode>npm ci</InlineCode> and{" "}
+              <InlineCode>npm run db:migrate</InlineCode> against the database
+              of the running process, and stops. Then you run{" "}
+              <InlineCode>npm ci --include=dev</InlineCode> and{" "}
+              <InlineCode>npm run build</InlineCode>, and restart.
+            </li>
+            <li>
+              Watch the first boot, then check it. The schema version line comes
+              first, and the other lines appear only when there was something to
+              do:
+              <CodeBlock
+                language="text"
+                code={`[VulnRadar] Schema version: v3.0.0 (required: v3.0.0) ✓
+[VulnRadar] Staff plan floor: user 1 (super_admin) team -> business
+[VulnRadar] Carried 12 verdict(s) and 3 remediation status(es) over to the new finding ids.`}
+              />
+              <InlineCode>[VulnRadar]</InlineCode> is your{" "}
+              <InlineCode>CONFIG_APP_NAME</InlineCode> and the numbers are
+              yours. The schema version stays <InlineCode>3.0.0</InlineCode>:
+              4.0 did not add a schema version, it adds columns and tables to
+              the 3.0.0 one when it boots. The staff line appears once per
+              account that was raised. The carry-over line appears when the
+              database held verdicts or remediation statuses to move, and it can
+              show up a little after the server starts answering, because the
+              carry-over runs in the background.
+            </li>
+            <li>
+              Confirm the carry-over finished:
+              <CodeBlock
+                language="sql"
+                code={`SELECT schema_version, legacy_triage_done_at
+FROM vulnradar_schema_meta WHERE id = 1;`}
+              />
+              <InlineCode>legacy_triage_done_at</InlineCode> is a timestamp once
+              the carry-over has walked every row without an error. If it is
+              still NULL, the next restart runs it again from the start. That is
+              safe to repeat: what was already moved is not moved twice. A
+              database with nothing to carry over records it on its first boot,
+              so a NULL a few minutes after a restart is worth a look at the
+              log. On a Postgres shared with other busy apps, the boot can time
+              out waiting for a connection and the carry-over retries three
+              times (after 2, 10 and 30 seconds) before waiting for the next
+              restart; raise{" "}
+              <InlineCode>DATABASE_CONNECTION_TIMEOUT_MS</InlineCode> from its
+              default of 5000 if the log shows connection timeouts.
+            </li>
+            <li>
+              Sign in as the super admin, open the dashboard, run one scan, and
+              open Admin, Overview. If something is wrong, restore the dump from
+              step 2 as described in{" "}
+              <a href="#rollback" className={LINK}>
+                Roll back
+              </a>
+              .
+            </li>
+          </ol>
+        </DocsSubSection>
+
+        <DocsSubSection id="upgrade-side-by-side" title="Side by side">
+          <p>
+            This is the in-place path with the risk taken out: 4.0 never runs
+            against the database you have now. The only 4.0 code that touches
+            the old database is the copy, and the copy only reads it.
+          </p>
+          <ol className="list-decimal space-y-3 pl-5">
+            <li>
+              Turn on maintenance mode so nobody is mid-scan: set{" "}
+              <InlineCode>MAINTENANCE_MODE=true</InlineCode> in the environment
+              and restart. Staff keep access, everyone else sees the maintenance
+              page. Then stop the old server, so nothing writes while you copy:
+              <CodeBlock
+                language="bash"
+                shell="host"
+                code={`docker compose stop app`}
+              />
+            </li>
+            <li>
+              Back up, as in step 2 above. You are not going to need it if
+              everything goes to plan, which is not a reason to skip it.
+            </li>
+            <li>
+              Keep a way back to the old version. With the image, write down the
+              tag in <InlineCode>docker-compose.yml</InlineCode>. On a source
+              install, copy the app folder (or note the tag you are on) before
+              you pull the 4.0 code. Leave <InlineCode>.env</InlineCode> as it
+              is for now: it still points at the old database.
+            </li>
+            <li>
+              Get the 4.0 code (the 4.0 image, or a checkout of the 4.0 tag) and
+              run the copy with <InlineCode>DATABASE_URL</InlineCode> still
+              pointing at the <strong>old</strong> database. It is the source:
+              <CodeBlock
+                language="bash"
+                shell="host"
+                code={`# Image: with the 4.0 tag set in docker-compose.yml, and 'app' still stopped
+docker compose pull app
+docker compose run --rm app node scripts/create-fresh-db/create-fresh-db.mjs --target vulnradar_v4 --yes
+
+# Source install, from the 4.0 checkout
+npm run db:create -- --target vulnradar_v4 --yes`}
+              />
+              <InlineCode>--target</InlineCode> names the new database;{" "}
+              <InlineCode>--yes</InlineCode> takes every default, which is the
+              current schema, a copy of the database{" "}
+              <InlineCode>DATABASE_URL</InlineCode> names, and no questions.
+              Leave it off to be asked instead. The role in{" "}
+              <InlineCode>DATABASE_URL</InlineCode> needs permission to create
+              databases. The rules it holds itself to:
+              <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  The source is never modified. The script reads it with SELECT
+                  and writes only to the new database.
+                </li>
+                <li>
+                  A target that already exists is refused, and nothing is
+                  changed, unless you pass{" "}
+                  <InlineCode>--replace-target</InlineCode>, which drops and
+                  recreates it. The target can never be the source, with or
+                  without that flag.
+                </li>
+                <li>
+                  Old plan ids and <InlineCode>failed</InlineCode> domains are
+                  converted on the way, and each table says how many.
+                </li>
+                <li>
+                  Any <InlineCode>[ERR]</InlineCode> line means the new database
+                  is incomplete and the command exits 1. Drop the new database,
+                  fix what it names, and run it again. A row it skips is one
+                  already orphaned in the source, and it lists every one.
+                </li>
+              </ul>
+            </li>
+            <li>
+              Point the app at the new database. Only the database name in{" "}
+              <InlineCode>DATABASE_URL</InlineCode> changes: host, user and
+              password stay. In the compose file, that is{" "}
+              <InlineCode>POSTGRES_DB=vulnradar_v4</InlineCode> in{" "}
+              <InlineCode>.env</InlineCode>, which the app&rsquo;s{" "}
+              <InlineCode>DATABASE_URL</InlineCode> is built from. The Postgres
+              container ignores that variable once its volume exists, so it
+              creates nothing. Change the Stripe and sign-in addresses now, as
+              in{" "}
+              <a href="#breaking-4-0" className={LINK}>
+                the breaking changes
+              </a>
+              .
+            </li>
+            <li>
+              Build and start 4.0 (<InlineCode>docker compose up -d</InlineCode>
+              , or <InlineCode>npm run build</InlineCode> and restart). Its
+              first boot runs on the new database, and the log lines and the SQL
+              check from the in-place path apply as written. Take{" "}
+              <InlineCode>MAINTENANCE_MODE</InlineCode> out again when you are
+              satisfied.
+            </li>
+            <li>
+              To roll back, stop 4.0, put <InlineCode>DATABASE_URL</InlineCode>{" "}
+              (or <InlineCode>POSTGRES_DB</InlineCode>) back to the old name,
+              and start the old version. Whatever happened on the new database
+              after the switch stays there: it is not copied back.
+            </li>
+          </ol>
+          <p>
+            To see for yourself that the old database was left alone, snapshot
+            the counters before the copy and compare after. Row counts must
+            match, and the three write counters must not move:
+          </p>
+          <CodeBlock
+            language="sql"
+            code={`SELECT relname, n_tup_ins, n_tup_upd, n_tup_del
+FROM pg_stat_user_tables ORDER BY relname;`}
+          />
+          <p>
+            Run it connected to the old database, once before and once after.
+            Postgres publishes these counters a moment late, so wait several
+            seconds after the copy ends. Reading does not change them, and the
+            old schema&rsquo;s <InlineCode>vulnradar_schema_meta</InlineCode>{" "}
+            row still says what it said.
+          </p>
+          <DocsCallout
+            variant="warning"
+            title="Do not use the 3.9 in-app updater for this path"
+          >
+            <p>
+              The 3.9 updater ends by running{" "}
+              <InlineCode>npm run db:migrate</InlineCode> as a child of the
+              running server, and that child inherits the server&rsquo;s
+              environment. The database scripts read{" "}
+              <InlineCode>.env.local</InlineCode> and{" "}
+              <InlineCode>.env</InlineCode> but never replace a variable the
+              shell already set, so it migrates whatever{" "}
+              <InlineCode>DATABASE_URL</InlineCode> the server started with: the
+              old database, which is the one this path exists to leave alone. Do
+              the steps above by hand.
+            </p>
+          </DocsCallout>
+        </DocsSubSection>
+      </DocsSection>
+
+      <DocsSection id="breaking-4-0" title="Breaking changes in 4.0">
+        <p>
+          What you have to do, checked against the 3.9.6 and 4.0 code. Anything
+          not on this list needs nothing from you.
+        </p>
+        <DocsTable
+          caption="Actions for a self-hosted upgrade from 3.9"
+          columns={[
+            { key: "what", header: "What changed", className: "w-[30%]" },
+            { key: "old", header: "Was", className: "w-[26%]" },
+            { key: "now", header: "Is now", className: "w-[26%]" },
+            { key: "act", header: "You" },
+          ]}
+          data={[
+            {
+              what: "Stripe webhook endpoint",
+              old: <InlineCode>{V3_ADDRESSES.STRIPE_WEBHOOK}</InlineCode>,
+              now: <InlineCode>{FROZEN.STRIPE_WEBHOOK}</InlineCode>,
+              act: "Change the URL on the endpoint in the Stripe dashboard. The signing secret is the same. The old address answers until API v3 retires.",
+            },
+            {
+              what: "GitHub and Discord sign-in, and the GitHub repository connection",
+              old: (
+                <InlineCode>
+                  {V3_ADDRESSES.OAUTH_CALLBACK(":provider")}
+                </InlineCode>
+              ),
+              now: (
+                <InlineCode>{FROZEN.OAUTH_CALLBACK(":provider")}</InlineCode>
+              ),
+              act: "Register the new redirect address in the GitHub OAuth app and the Discord portal. The GitHub repository connection uses the same GitHub address as sign-in.",
+            },
+            {
+              what: "Discord server-join connection",
+              old: <InlineCode>{V3_ADDRESSES.DISCORD_CALLBACK}</InlineCode>,
+              now: <InlineCode>{FROZEN.DISCORD_CALLBACK}</InlineCode>,
+              act: "Add it as a second redirect in the Discord portal.",
+            },
+            {
+              what: "Staff single sign-on",
+              old: <InlineCode>{V3_ADDRESSES.STAFF_OIDC_CALLBACK}</InlineCode>,
+              now: <InlineCode>{FROZEN.STAFF_OIDC_CALLBACK}</InlineCode>,
+              act: "Add the new redirect URI at your identity provider.",
+            },
+            {
+              what: "Google sign-in",
+              old: "A sign-in and link option, with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET",
+              now: "Gone. Those two variables are no longer read",
+              act: "Have Google-only accounts set a password before you upgrade, see the warning above. Delete the variables and the Google Cloud client when you like.",
+            },
+            {
+              what: "Commands inside the Docker image",
+              old: "npm run db:migrate and the other npm scripts",
+              now: "node scripts/..., because the image has no npm, npx, corepack or yarn",
+              act: "Change anything of yours that runs npm in the container: cron jobs, aliases, runbooks. A source install keeps npm.",
+            },
+            {
+              what: "Encryption keys",
+              old: "API_KEY_ENCRYPTION_KEY",
+              now: "The same key, protecting more of the database",
+              act: "Do not change it during the upgrade.",
+            },
+          ]}
+        />
+        <p>
+          The same table is on the{" "}
+          <Link href="/docs/api/versioning#moved" className={LINK}>
+            versioning page
+          </Link>{" "}
+          for every address that moved, including the ones that need nothing
+          from you. The{" "}
+          <a href="#moved-addresses" className={LINK}>
+            steps for each
+          </a>{" "}
+          are above, including the order that avoids a failed sign-in.
+        </p>
+
+        <DocsSubSection id="docker-no-npm" title="No npm in the Docker image">
+          <p>
+            The 3.9 image had npm, and the 3.9 docs ran the database commands
+            through it. In 4.0 an npm command in the container fails with
+            &quot;npm: not found&quot;, because the image carries only Node.
+            Every <InlineCode>db:*</InlineCode> script is a plain{" "}
+            <InlineCode>node scripts/...</InlineCode> command:
+          </p>
+          <DocsTable
+            caption="npm scripts and their node commands"
+            columns={[
+              {
+                key: "npm",
+                header: "On a source install",
+                className: "font-mono",
+              },
+              { key: "node", header: "In the image", className: "font-mono" },
+            ]}
+            data={[
+              {
+                npm: "npm run db:migrate",
+                node: "node scripts/migrate/migrate.mjs",
+              },
+              {
+                npm: "npm run db:migrate:dry-run",
+                node: "node scripts/migrate/migrate.mjs --dry-run",
+              },
+              {
+                npm: "npm run db:create",
+                node: "node scripts/create-fresh-db/create-fresh-db.mjs",
+              },
+              {
+                npm: "npm run db:create:dry-run",
+                node: "node scripts/create-fresh-db/create-fresh-db.mjs --dry-run",
+              },
+              { npm: "npm run db:backup", node: "node scripts/backup-db.mjs" },
+              {
+                npm: "npm run db:restore",
+                node: "node scripts/restore-db.mjs",
+              },
+              {
+                npm: "npm run db:diagnose",
+                node: "node scripts/maintenance/db-diagnose.mjs",
+              },
+              {
+                npm: "npm run db:diagnose-2fa",
+                node: "node scripts/maintenance/db-diagnose-2fa.mjs",
+              },
+              {
+                npm: "npm run db:repair",
+                node: "node scripts/maintenance/db-repair.mjs",
+              },
+              {
+                npm: "npm run db:repair-2fa",
+                node: "node scripts/maintenance/db-repair-2fa.mjs",
+              },
+              {
+                npm: "npm run db:repair-sequences",
+                node: "node scripts/maintenance/db-repair-sequences.mjs",
+              },
+              {
+                npm: "npm run db:rotate-key",
+                node: "node scripts/maintenance/db-rotate-key.mjs",
+              },
+              {
+                npm: "npm run db:privatize-extension-scans",
+                node: "node scripts/maintenance/privatize-extension-scans.mjs",
+              },
+            ]}
+          />
+          <p>
+            Run them as{" "}
+            <InlineCode>docker compose exec app node ...</InlineCode> against
+            the running container, or{" "}
+            <InlineCode>docker compose run --rm app node ...</InlineCode> for a
+            throwaway one. The image also turns the in-app updater off.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="keep-your-keys" title="Keep your keys">
+          <p>
+            Four secrets decide whether stored data still opens. None of them
+            may change during the upgrade, and changing one afterwards is a
+            rotation with its own steps, see{" "}
+            <a href="#key-rotation" className={LINK}>
+              Rotating the encryption key
+            </a>
+            .
+          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> (required, 64 hex
+              characters) encrypts two-factor seeds, Discord and GitHub tokens,
+              saved AI provider keys, webhook secrets and addresses, the secret
+              admin settings and stored data exports. A new value makes all of
+              those unreadable. 4.0 encrypts webhook addresses and the secret
+              settings on its first boot, so the key matters more than it did on
+              3.9. API keys are not on the list: 4.0 stores them as a digest.
+            </li>
+            <li>
+              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is only
+              for a rotation in progress. Leave it as it is.
+            </li>
+            <li>
+              <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> encrypts the
+              backups, and falls back to{" "}
+              <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> when unset. Lose
+              it, or change it, and the backups made under it cannot be
+              restored, including the one you take before this upgrade.
+            </li>
+            <li>
+              <InlineCode>AUTH_SECRET</InlineCode>, when set, signs the sign-in
+              state tokens and keys the stored digests of password-reset and
+              email-verification links. Changing it does not lose data, but it
+              invalidates every link that has not been used yet.
+            </li>
+          </ul>
+        </DocsSubSection>
+
+        <DocsSubSection id="v3-sunset" title="API v3 and your instance">
+          <p>
+            v3 keeps answering on your instance after its sunset date unless you
+            set <InlineCode>API_V3_SUNSET_ENFORCE</InlineCode> in the
+            environment. It is off by default, so nothing you have calling v3
+            stops on the day you upgrade, and nothing stops later unless you
+            choose it. Every v3 reply carries{" "}
+            <InlineCode>Deprecation</InlineCode> and{" "}
+            <InlineCode>Sunset</InlineCode> headers. The{" "}
+            <Link href="/docs/api/migrate-v4" className={LINK}>
+              v4 migration guide
+            </Link>{" "}
+            has the rest.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="other-operator-actions"
+          title="Other things to check"
+        >
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              Mail and Turnstile settings. The compose file no longer copies{" "}
+              <InlineCode>SMTP_*</InlineCode>,{" "}
+              <InlineCode>CONTACT_EMAIL</InlineCode>,{" "}
+              <InlineCode>SUPPORT_EMAIL</InlineCode> and{" "}
+              <InlineCode>TURNSTILE_*</InlineCode> from your shell. They come
+              from <InlineCode>.env</InlineCode> only, so a value you exported
+              before <InlineCode>docker compose up</InlineCode> has to move
+              there, or mail stops and signup fails its Turnstile check.
+            </li>
+            <li>
+              Staff two-step sign-in. A staff account without two-step sign-in
+              cannot apply an update from the admin panel or sign in as another
+              user, even with Require 2FA for staff off. Set it up first.
+            </li>
+            <li>
+              Stripe, if you take payments. Add{" "}
+              <InlineCode>charge.dispute.closed</InlineCode> to the
+              endpoint&rsquo;s events, or a won dispute never reaches the app,
+              and <InlineCode>customer.subscription.trial_will_end</InlineCode>{" "}
+              if you made the endpoint by hand. Running the admin setup again
+              does not add them once{" "}
+              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode> is set. A
+              restricted key needs Disputes write permission.
+            </li>
+            <li>
+              Staff single sign-on on Microsoft Entra ID, which sends no{" "}
+              <InlineCode>email_verified</InlineCode> claim: see the upgrade
+              note above.
+            </li>
+            <li>
+              Who operates your instance. The footer, the legal pages and
+              receipts say &ldquo;the operator of this instance&rdquo; or leave
+              the line out until you set <InlineCode>OPERATOR_NAME</InlineCode>{" "}
+              and the settings beside it, with a DMCA agent if you have one.
+              They are listed under{" "}
+              <Link
+                href="/docs/config#operator"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                Who operates this instance
+              </Link>
+              . The legal pages and <InlineCode>security.txt</InlineCode> point
+              at your contact page until you set{" "}
+              <InlineCode>LEGAL_EMAIL</InlineCode> and{" "}
+              <InlineCode>SECURITY_EMAIL</InlineCode>. Set{" "}
+              <InlineCode>SUPPORT_EMAIL</InlineCode> too: alerts about new
+              contact messages and tickets go to it, and none are sent until it
+              is set (before 4.0 they went to vulnradar.dev). The legal pages
+              that ship are a starting point: have your own terms and privacy
+              policy.
+            </li>
+          </ul>
+        </DocsSubSection>
+      </DocsSection>
+
+      <DocsSection
+        id="first-boot"
+        title="What the first boot changes on its own"
+      >
+        <p>
+          Nothing here needs you, but it is why a 4.0 database cannot be handed
+          back to 3.9 without the backup. Each step is safe to repeat, and each
+          one runs on the first boot of 4.0 against a 3.9 database, whether you
+          got there in place or by copy.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            Plan ids. <InlineCode>core_supporter</InlineCode> and{" "}
+            <InlineCode>pro_supporter</InlineCode> become{" "}
+            <InlineCode>pro</InlineCode>, and{" "}
+            <InlineCode>elite_supporter</InlineCode> becomes{" "}
+            <InlineCode>team</InlineCode>, on accounts, gifts, billing events,
+            referrals, trial claims and the monthly revenue snapshots. Stripe is
+            not touched: a subscription bought before 4.0 keeps billing its old
+            price until it ends, and is read as the new plan.
+          </li>
+          <li>
+            Domains. A domain left on the old <InlineCode>failed</InlineCode>{" "}
+            status becomes <InlineCode>pending</InlineCode> if it was never
+            verified, and <InlineCode>reverify_failed</InlineCode> if it was
+            verified once.
+          </li>
+          <li>
+            Staff plans. Staff roles get at least Pro and the super admin at
+            least Business. The boot only raises a plan, never lowers one, and
+            leaves a higher paid or gifted plan alone. Each change logs a{" "}
+            <InlineCode>Staff plan floor</InlineCode> line.
+          </li>
+          <li>
+            Triage. Verdicts and remediation statuses recorded against the old
+            finding ids are copied to the new ids, so what your team marked as a
+            false positive or accepted risk stays marked. It runs in the
+            background and records when it is done in{" "}
+            <InlineCode>vulnradar_schema_meta.legacy_triage_done_at</InlineCode>
+            .
+          </li>
+          <li>
+            Secrets at rest. Webhook addresses and the secret admin settings are
+            encrypted, API keys are replaced by a digest, stored Google sign-in
+            data is deleted, and stored avatar addresses are rewritten to the
+            new path. These are the changes behind{" "}
+            <a href="#rollback" className={LINK}>
+              Roll back
+            </a>
+            .
+          </li>
+        </ul>
+      </DocsSection>
+
+      <DocsSection id="billing-off" title="With billing off">
+        <p>
+          Billing is controlled by{" "}
+          <InlineCode>CONFIG_BILLING_ENABLED</InlineCode> in{" "}
+          <InlineCode>lib/config/config-values.ts</InlineCode>. The file ships
+          with it <InlineCode>true</InlineCode>, so a self-hosted instance has
+          plan limits until you set it to <InlineCode>false</InlineCode> and
+          rebuild (the install page shows the line). With it{" "}
+          <InlineCode>false</InlineCode>:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            there are no plan limits: every account is on the unlimited-mode
+            limit;
+          </li>
+          <li>
+            nothing is gated behind a plan, because every feature check passes;
+          </li>
+          <li>
+            no scan history is deleted, whatever the retention settings say;
+          </li>
+          <li>
+            the plan changes dated by{" "}
+            <InlineCode>BILLING_PLAN_CHANGES_EFFECTIVE_DATE</InlineCode> (
+            {CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE} as shipped) do not
+            apply, and the notice that announces them is not shown.
+          </li>
+        </ul>
+        <p>
+          With billing on, the plans are the new four, and nothing changes
+          before that date: every account keeps the higher of its old and new
+          limits, no feature moves behind a plan, and no history is deleted. The
+          date, the limits and the retention windows are settings under Admin,
+          Settings, Billing.
+        </p>
+      </DocsSection>
+
       <DocsSection id="rollback" title="Roll back">
         <p>
           Roll back by restoring the backup you took just before the upgrade,
@@ -855,7 +1513,7 @@ docker compose stop app
 # --replace drops what is in the public schema and loads the backup in one
 # transaction, after --yes confirms it. A backup that does not apply leaves
 # the database as it was.
-docker compose run --rm app npm run db:restore -- \\
+docker compose run --rm app node scripts/restore-db.mjs \\
   --file=./backups/<the dump from step 1> --replace --yes
 
 # Then the code. <previous-tag> is what git describe printed in step 1. On a
@@ -881,7 +1539,7 @@ docker compose pull app && docker compose up -d`}
         <CodeBlock
           language="bash"
           shell="host"
-          code={`docker compose run --rm app npm run db:restore -- \\
+          code={`docker compose run --rm app node scripts/restore-db.mjs \\
   --file=./backups/<the dump from step 1> --yes
 git checkout <previous-tag>
 docker compose build app && docker compose up -d`}
@@ -890,9 +1548,9 @@ docker compose build app && docker compose up -d`}
           The migrator does ship reversible transitions (every version file
           exports both an <InlineCode>upgrade</InlineCode> and a{" "}
           <InlineCode>downgrade</InlineCode> plan, and{" "}
-          <InlineCode>npm run db:migrate</InlineCode> lets you pick an older
-          target), but a downgrade changes the schema and nothing else, and it
-          drops tables and columns and makes you type{" "}
+          <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> lets you
+          pick an older target), but a downgrade changes the schema and nothing
+          else, and it drops tables and columns and makes you type{" "}
           <InlineCode>yes-delete-data</InlineCode> to confirm. It cannot turn a
           digest back into an API key or ciphertext back into a webhook address.
           Restoring the backup you took in step 1 is the safer route and is the
@@ -920,10 +1578,10 @@ docker compose build app && docker compose up -d`}
           language="bash"
           shell="host"
           code={`# Preview the plan first
-npm run db:migrate:dry-run
+node scripts/migrate/migrate.mjs --dry-run
 
 # Then run for real (interactive)
-npm run db:migrate`}
+node scripts/migrate/migrate.mjs`}
         />
         <p>
           Flags accepted by the CLI: <InlineCode>--dry-run</InlineCode>,{" "}
@@ -931,10 +1589,18 @@ npm run db:migrate`}
           and <InlineCode>--help</InlineCode>. It also goes non-interactive on
           its own whenever stdin is not a terminal, which is what makes{" "}
           <InlineCode>
-            docker compose run --rm app npm run db:migrate
+            docker compose run --rm app node scripts/migrate/migrate.mjs
           </InlineCode>{" "}
           work in a pipeline. The target version is selected interactively;
           downgrades require typing <InlineCode>yes-delete-data</InlineCode>.
+        </p>
+        <p>
+          The image has no npm, so <InlineCode>npm run db:migrate</InlineCode>{" "}
+          inside the container fails with &quot;npm: not found&quot;. Every{" "}
+          <InlineCode>db:*</InlineCode> script in{" "}
+          <InlineCode>package.json</InlineCode> is a{" "}
+          <InlineCode>node scripts/...</InlineCode> command, and that is what to
+          run there. A source install can use either.
         </p>
         <DocsSubSection id="side-by-side-clone" title="Side-by-side clone">
           <p>
@@ -945,11 +1611,36 @@ npm run db:migrate`}
             language="bash"
             shell="host"
             code={`# Preview
-npm run db:create:dry-run
+node scripts/create-fresh-db/create-fresh-db.mjs --dry-run
 
 # Interactive: choose source DB, target DB name, copy data?
-npm run db:create`}
+node scripts/create-fresh-db/create-fresh-db.mjs`}
           />
+          <p>
+            Copying a database from before 4.0 into the current schema converts
+            the values 4.0 replaced, with the same mapping the migration uses:{" "}
+            <InlineCode>core_supporter</InlineCode> and{" "}
+            <InlineCode>pro_supporter</InlineCode> become{" "}
+            <InlineCode>pro</InlineCode>,{" "}
+            <InlineCode>elite_supporter</InlineCode> becomes{" "}
+            <InlineCode>team</InlineCode> (the MRR snapshot buckets are merged),
+            and a domain left at <InlineCode>failed</InlineCode> becomes{" "}
+            <InlineCode>pending</InlineCode>, or{" "}
+            <InlineCode>reverify_failed</InlineCode> if it was ever verified.
+            Each table that holds such values gets a line saying how many were
+            converted.
+          </p>
+          <p>
+            A row the new database still refuses stops the copy with an{" "}
+            <InlineCode>[ERR]</InlineCode> line naming the table, the constraint
+            and the row&apos;s key, and the command exits 1. So does a table
+            that comes up short in the final count. Any{" "}
+            <InlineCode>[ERR]</InlineCode> means the new database is incomplete:
+            drop it, fix the cause and run the command again. The source
+            database is never modified. The only rows it skips are ones already
+            orphaned in the source (their parent row does not exist there
+            either), and it lists every one of them.
+          </p>
         </DocsSubSection>
       </DocsSection>
 
@@ -1024,35 +1715,35 @@ npm run db:create`}
           ]}
           data={[
             {
-              command: "npm run db:diagnose",
+              command: "node scripts/maintenance/db-diagnose.mjs",
               what: "Introspects the live schema and reports data corruption: foreign-key orphans, encrypted columns that will not decrypt, out-of-range enum values, impossible timestamps.",
             },
             {
-              command: "npm run db:repair",
+              command: "node scripts/maintenance/db-repair.mjs",
               what: "Applies the fixes db:diagnose found. Dry run by default; a real write needs --apply --admin-id=<id> and is recorded in admin_audit_log.",
             },
             {
-              command: "npm run db:diagnose-2fa",
+              command: "node scripts/maintenance/db-diagnose-2fa.mjs",
               what: "Reports accounts whose 2FA columns are internally inconsistent.",
             },
             {
-              command: "npm run db:repair-2fa",
+              command: "node scripts/maintenance/db-repair-2fa.mjs",
               what: "Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account.",
             },
             {
-              command: "npm run db:rotate-key",
+              command: "node scripts/maintenance/db-rotate-key.mjs",
               what: "Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first.",
             },
             {
-              command: "npm run db:repair-sequences",
+              command: "node scripts/maintenance/db-repair-sequences.mjs",
               what: "Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore.",
             },
             {
-              command: "npm run db:backup",
+              command: "node scripts/backup-db.mjs",
               what: "Writes a full dump. Run this before any upgrade or repair.",
             },
             {
-              command: "npm run db:restore",
+              command: "node scripts/restore-db.mjs",
               what: "Restores a dump written by db:backup.",
             },
           ]}

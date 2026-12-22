@@ -1,9 +1,24 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useSupportSeed } from "./support-seed";
+import {
+  OPEN_TICKET_STATUSES,
+  type TicketStatus,
+} from "@/lib/support/ticket-constants";
+import { Send } from "lucide-react";
+import { MetaLine } from "@/components/shared/meta-line";
 import {
   SkeletonBlock,
-  SkeletonPanel,
   SkeletonRegion,
+  SkeletonText,
 } from "@/components/shared/skeleton";
+import { SupportRail } from "@/components/support/support-rail";
+import { TicketTabs } from "@/components/support/ticket-parts";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { TICKET_MESSAGE_MAX } from "@/lib/support/ticket-constants";
 
 /**
  * What /support looks like while the ticket list is on its way: the tab strip,
@@ -14,50 +29,52 @@ import {
  */
 export function TicketListSkeleton() {
   const t = useTranslations("support");
+  // The open tickets as the server knows them, so each title wraps and the
+  // list is as long as the loaded one. Four stand-ins without them.
+  const open = useSupportSeed().filter((x) =>
+    OPEN_TICKET_STATUSES.includes(x.status as TicketStatus),
+  );
   return (
     <SkeletonRegion label={t("skeleton.list")}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
         <div className="min-w-0">
-          <div
-            data-skeleton-section="tabs"
-            className="flex h-[45px] gap-6 border-b border-border pt-3.5"
-          >
-            <SkeletonBlock width={44} height={16} />
-            <SkeletonBlock width={128} height={16} />
-            <SkeletonBlock width={96} height={16} />
+          <div data-skeleton-section="tabs" inert>
+            <TicketTabs
+              active="open"
+              counts={null}
+              onChange={() => {}}
+              panelId="ticket-skeleton"
+            />
           </div>
           <div
             data-skeleton-section="tickets"
-            className="mt-4 overflow-hidden rounded-xl border border-border bg-card"
+            className="mt-4 divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card"
           >
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="border-t border-border/70 px-4 py-3.5 first:border-t-0"
-              >
-                <SkeletonBlock width={`${70 - i * 8}%`} height={20} />
-                <div className="mt-1.5">
-                  <SkeletonBlock width="55%" height={18} />
-                </div>
+            {(open.length ? open : [null, null, null, null]).map((x, i) => (
+              <div key={i} className="px-4 py-3.5">
+                <span className="block truncate text-[15px] font-semibold">
+                  <SkeletonText>
+                    {x?.subject ?? t("thread.replyPlaceholder")}
+                  </SkeletonText>
+                </span>
+                <MetaLine className="mt-1 text-[13px]">
+                  <SkeletonText>
+                    {t(`status.${x?.status ?? "awaiting_staff"}`)}
+                  </SkeletonText>
+                  <SkeletonText>
+                    {t(`ticketCategory.${x?.category ?? "other"}`)}
+                  </SkeletonText>
+                  <SkeletonText>
+                    {t("list.messageCount", { count: 2 })}
+                  </SkeletonText>
+                  <SkeletonText>00 00 0000</SkeletonText>
+                </MetaLine>
               </div>
             ))}
           </div>
         </div>
-        <div data-skeleton-section="rail">
-          <SkeletonPanel className="p-0 sm:p-0">
-            <div className="space-y-3 p-4 sm:p-5">
-              <SkeletonBlock width="55%" height={24} />
-              <SkeletonBlock width="80%" height={20} />
-              <SkeletonBlock width="60%" height={20} />
-              <SkeletonBlock width="70%" height={20} />
-            </div>
-            <div className="space-y-2 border-t border-border p-4 sm:p-5">
-              <SkeletonBlock width="30%" height={24} />
-              <SkeletonBlock width="100%" height={20} />
-              <SkeletonBlock width="100%" height={20} />
-              <SkeletonBlock width="100%" height={20} />
-            </div>
-          </SkeletonPanel>
+        <div inert>
+          <SupportRail inFlight={null} />
         </div>
       </div>
     </SkeletonRegion>
@@ -71,16 +88,47 @@ export function TicketListSkeleton() {
  */
 export function TicketThreadSkeleton() {
   const t = useTranslations("support");
+  const id = useSearchParams()?.get("ticket");
+  const ticket = useSupportSeed().find((x) => String(x.id) === id);
+  const status = ticket?.status ?? "awaiting_staff";
   return (
     <SkeletonRegion label={t("skeleton.thread")}>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div data-skeleton-section="thread-header" className="p-4 sm:p-5">
-          <SkeletonBlock width="60%" height={32} />
-          <div className="mt-2">
-            <SkeletonBlock width="45%" height={20} />
-          </div>
-          <div className="mt-4">
-            <SkeletonBlock width="100%" height={48} className="rounded-lg" />
+          <p className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <SkeletonText>
+              {ticket?.subject ?? t("thread.replyPlaceholder")}
+            </SkeletonText>
+          </p>
+          <MetaLine className="mt-2 text-sm">
+            <SkeletonText>{t(`status.${status}`)}</SkeletonText>
+            <SkeletonText>
+              {t(`ticketCategory.${ticket?.category ?? "other"}`)}
+            </SkeletonText>
+            <SkeletonText>
+              {t("thread.opened", { date: "00 00 0000" })}
+            </SkeletonText>
+            <SkeletonText>{t("thread.ticketNumber", { id: 100 })}</SkeletonText>
+          </MetaLine>
+          {/* The status strip of a ticket still in play, the usual one to
+              open: its sentence and its two buttons. */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5">
+            <p className="text-sm leading-relaxed">
+              <SkeletonText>{t(`statusNext.${status}`)}</SkeletonText>
+            </p>
+            <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:flex-col">
+              {[t("thread.markResolved"), t("thread.close")].map((label) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  variant="outline"
+                  className="h-11 px-3 max-sm:w-full sm:h-8"
+                  tabIndex={-1}
+                >
+                  <SkeletonText>{label}</SkeletonText>
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
         <div
@@ -105,14 +153,31 @@ export function TicketThreadSkeleton() {
             </div>
           ))}
         </div>
+        {/* The reply box needs no data, so it is the real one, switched off. */}
         <div
           data-skeleton-section="composer"
-          className="space-y-2.5 border-t border-border px-4 py-3.5"
+          inert
+          className="space-y-2.5 border-t border-border bg-card/50 px-4 py-3.5"
         >
-          <SkeletonBlock width="100%" height={84} />
-          <div className="flex items-center justify-between gap-3">
-            <SkeletonBlock width={200} height={18} />
-            <SkeletonBlock width={112} height={44} />
+          <Textarea
+            aria-label={t("thread.replyLabel")}
+            placeholder={t("thread.replyPlaceholder")}
+            rows={3}
+            disabled
+            className="min-h-[84px] resize-none bg-background"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {t("thread.replyCounter", { count: 0, max: TICKET_MESSAGE_MAX })}
+            </span>
+            <Button
+              type="button"
+              className="h-11 gap-1.5 px-4 max-sm:w-full sm:h-9"
+              disabled
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("thread.sendReply")}
+            </Button>
           </div>
         </div>
       </div>

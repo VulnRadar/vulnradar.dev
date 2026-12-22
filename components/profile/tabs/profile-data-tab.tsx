@@ -34,7 +34,10 @@ import {
   SettingsPanel,
   SettingsSection,
 } from "@/components/profile/settings-layout";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { blockedLine, ProfileDataTabSkeleton } from "./data-tab-skeleton";
+import { useAccountShape } from "@/components/profile/account-shape";
+
+export { blockedLine };
 
 /**
  * What the delete flow knows about the owned teams that hold the deletion
@@ -49,21 +52,6 @@ export type OwnedTeamsCheck =
 /** Ready, and nothing in the way. Anything else keeps the fields away. */
 export function deletionUnblocked(check: OwnedTeamsCheck): boolean {
   return check.status === "ready" && check.teams.length === 0;
-}
-
-/** "Kettle Labs, which has 3 other members" or "2 teams with other members". */
-export function blockedLine(
-  teams: BlockingTeam[],
-  t: (key: string, values?: Record<string, string | number>) => string,
-): string {
-  if (teams.length === 1) {
-    const [team] = teams;
-    return t("blockedOne", {
-      team: team.name,
-      count: Number(team.memberCount) - 1,
-    });
-  }
-  return t("blockedMany", { count: teams.length });
 }
 
 /**
@@ -206,6 +194,7 @@ export function ProfileDataTab({
     status: "loading",
   });
   const deleteUnblocked = deletionUnblocked(ownedTeamsCheck);
+  const accountShape = useAccountShape();
   const [stepUpDone, setStepUpDone] = useState(false);
   const [stepUpAttempt, setStepUpAttempt] = useState(0);
 
@@ -310,7 +299,8 @@ export function ProfileDataTab({
           setError(t("noPreviousExport"));
         }
       } else {
-        setError(t("downloadFailed"));
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t("downloadFailed"));
       }
     } catch {
       setError(t("downloadFailed"));
@@ -364,8 +354,13 @@ export function ProfileDataTab({
 
   if (loading) return <ProfileDataTabSkeleton />;
 
+  // While the check runs, the server's read for this request holds the line.
   const blockingTeams =
-    ownedTeamsCheck.status === "ready" ? ownedTeamsCheck.teams : [];
+    ownedTeamsCheck.status === "ready"
+      ? ownedTeamsCheck.teams
+      : ownedTeamsCheck.status === "loading" && featureTeams
+        ? (accountShape?.blockingTeams ?? [])
+        : [];
   const oneTeam = blockingTeams.length === 1;
   const cooldownRemaining = dataReqInfo?.cooldownEndsAt
     ? getTimeRemaining(dataReqInfo.cooldownEndsAt, t)
@@ -560,7 +555,7 @@ export function ProfileDataTab({
           user?.email ? "confirmDescriptionEmail" : "confirmDescriptionPlain",
           {
             email: (chunks) => (
-              <span className="font-mono break-all">{chunks}</span>
+              <span className="font-mono wrap-anywhere">{chunks}</span>
             ),
             token: (chunks) => (
               <span className="font-mono font-semibold text-destructive">
@@ -631,42 +626,5 @@ export function ProfileDataTab({
         </div>
       </ConfirmDialog>
     </div>
-  );
-}
-
-/** The two sections as they arrive: three export rows, one delete row. */
-export function ProfileDataTabSkeleton() {
-  const t = useTranslations("profile.data");
-  return (
-    <SkeletonRegion label={t("loading")}>
-      <div className="flex flex-col gap-8">
-        {[3, 1].map((rows, i) => (
-          <div
-            key={i}
-            data-skeleton-section={i === 0 ? "export" : "delete"}
-            className="flex flex-col gap-3"
-          >
-            <div className="flex flex-col gap-1">
-              <SkeletonBlock width={150} height={20} />
-              <SkeletonBlock width="60%" height={20} />
-            </div>
-            <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
-              {Array.from({ length: rows }).map((_, r) => (
-                <div
-                  key={r}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3.5 sm:px-[18px]"
-                >
-                  <div className="flex min-w-0 flex-1 basis-[60%] flex-col gap-1">
-                    <SkeletonBlock width="45%" height={20} />
-                    <SkeletonBlock width="80%" height={18} />
-                  </div>
-                  <SkeletonBlock width={130} height={40} />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </SkeletonRegion>
   );
 }

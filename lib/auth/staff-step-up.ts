@@ -4,7 +4,12 @@ import { ApiResponse } from "@/lib/api/api-utils";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import { verifyTOTPWithCounter } from "@/lib/auth/totp";
 import { consumeTotpStep } from "@/lib/auth/totp-step";
-import { verifyReauthAgainstHash } from "@/lib/auth/reauth";
+import {
+  reauthRefusal,
+  verifyReauthAgainstHash,
+  verifyReauthPassword,
+} from "@/lib/auth/reauth";
+import { getClientIp } from "@/lib/api/request-utils";
 import { isEmailConfigured } from "@/lib/email/email";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
@@ -179,4 +184,40 @@ export function secondFactorRefusal(
     code: SECOND_FACTOR_REQUIRED,
     secondFactor: result.secondFactor,
   });
+}
+
+/**
+ * The whole confirmation for a staff POST that must not run on a session
+ * cookie alone: the per-account re-auth bucket, the password (or the mailed
+ * step-up for an account with none), then the second factor. `body` carries
+ * `currentAdminPassword` and `totpCode`. The refusal to send, or null.
+ */
+export async function refuseWithoutStaffStepUp(
+  userId: number,
+  body: Record<string, unknown>,
+  gate: string,
+): Promise<NextResponse | null> {
+  const ip = await getClientIp();
+  const rl = await checkRateLimit({
+    key: `staff-step-up:${userId}:${ip}`,
+    ...RATE_LIMITS.adminReauth,
+  });
+  if (!rl.allowed) {
+    return ApiResponse.tooManyRequests(
+      TOO_MANY_ATTEMPTS("attempts", rl.retryAfterSeconds),
+      rl.retryAfterSeconds,
+    );
+  }
+  const reauth = await verifyReauthPassword(
+    userId,
+    body.currentAdminPassword,
+    {
+      missing: "Re-enter your password to confirm this action.",
+      wrong: "Password is incorrect.",
+    },
+    { gate, actor: "staff" },
+  );
+  if (!reauth.ok) return reauthRefusal(reauth, 403, 403);
+  const secondFactor = await verifyStaffSecondFactor({ userId }, body);
+  return secondFactor.ok ? null : secondFactorRefusal(secondFactor);
 }

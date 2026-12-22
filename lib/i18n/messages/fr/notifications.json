@@ -6,7 +6,7 @@
   "offline": "Vous êtes hors ligne, la vérification n’a donc pas pu se faire",
   "bell": {
     "label": "Notifications",
-    "labelUnread": "Notifications ({count} non lues)",
+    "labelUnread": "Notifications, {count} non lues",
     "markAllRead": "Tout marquer comme lu",
     "loadFailed": "Impossible de charger les notifications",
     "emptyTitle": "Tout est à jour",
@@ -16,7 +16,6 @@
     "loading": "Chargement des notifications"
   },
   "page": {
-    "summaryLoading": "Chargement de vos notifications.",
     "summary": "{count, plural, =0 {Rien de non lu.} one {# non lue.} other {# non lues.}} Les invitations, les alertes d’analyse, les réponses à vos tickets et les avis de l’équipe arrivent ici.",
     "hint": "Les invitations, les alertes d’analyse et les avis de l’équipe arrivent ici. Suivre le lien d’une ligne ou choisir Tout marquer comme lu la marque comme lue ; une ligne lue reste dans la liste jusqu’à ce que vous quittiez la page.",
     "hintLabel": "À propos des notifications",

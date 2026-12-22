@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { NextRequest } from "next/server";
 import { renderToStaticMarkup } from "react-dom/server";
 
+// The finding types route counts its callers; here there is nothing to count in.
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/sdk",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

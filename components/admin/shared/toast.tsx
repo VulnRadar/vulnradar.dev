@@ -40,7 +40,7 @@ export function Toast({ toast, onClose, duration = 5000 }: ToastProps) {
         // toast fired by the very save that raised them landed on top of the
         // pill.
         "fixed left-4 right-4 top-4 z-[70] flex items-center gap-2.5 rounded-lg border px-4 py-3 shadow-lg animate-in slide-in-from-top-2",
-        "lg:left-auto lg:top-auto lg:bottom-[calc(1rem+var(--vr-cookie-h,0px))] lg:max-w-sm lg:slide-in-from-bottom-2",
+        "lg:left-auto lg:top-auto lg:bottom-[calc(1rem+var(--vr-cookie-right-h,0px))] lg:max-w-sm lg:slide-in-from-bottom-2",
         toast.type === "success"
           ? "bg-[hsl(var(--success))]/10 border-[hsl(var(--success))]/30 text-[hsl(var(--success))]"
           : "bg-destructive/10 border-destructive/30 text-destructive",

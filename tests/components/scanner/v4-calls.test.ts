@@ -64,8 +64,8 @@ describe("the dashboard page on v4", () => {
     expect(DASH_PAGE).not.toMatch(/\$\{API\.SCAN\}/);
   });
 
-  it("reads the bulk answer's submitted count, not v3's total", () => {
-    expect(DASH_PAGE).toContain("data?.submitted");
+  it("follows the bulk answer's own rows, not v3's total", () => {
+    expect(DASH_PAGE).toContain("startBulk(data?.results");
     expect(DASH_PAGE).not.toContain("data?.total");
   });
 

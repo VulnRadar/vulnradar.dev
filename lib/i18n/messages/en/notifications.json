@@ -6,7 +6,7 @@
   "offline": "You are offline, so this could not be checked",
   "bell": {
     "label": "Notifications",
-    "labelUnread": "Notifications ({count} unread)",
+    "labelUnread": "Notifications, {count} unread",
     "markAllRead": "Mark all read",
     "loadFailed": "Couldn't load notifications",
     "emptyTitle": "All caught up",
@@ -16,7 +16,6 @@
     "loading": "Loading notifications"
   },
   "page": {
-    "summaryLoading": "Loading your notifications.",
     "summary": "{count, plural, =0 {Nothing unread.} other {# unread.}} Invites, scan alerts, ticket replies and staff notices land here.",
     "hint": "Invites, scan alerts and staff notices land here. Following a row's link or choosing Mark all read marks it read; a read row stays listed until you leave the page.",
     "hintLabel": "About notifications",

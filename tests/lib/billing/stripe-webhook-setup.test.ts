@@ -248,7 +248,7 @@ describe("ensureStripeWebhook", () => {
     });
   });
 
-  it("creates a new webhook when none matches, returning the secret", async () => {
+  it("creates a new webhook when none matches, and never hands back its secret", async () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_fake";
     process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
     const create = vi.fn().mockResolvedValue({
@@ -274,9 +274,9 @@ describe("ensureStripeWebhook", () => {
     expect(result).toEqual({
       success: true,
       webhookId: "we_new",
-      webhookSecret: "whsec_new123",
       alreadyExists: false,
     });
+    expect(JSON.stringify(result)).not.toContain("whsec_");
   });
 
   it("catches a Stripe API error and returns it as a failure result", async () => {

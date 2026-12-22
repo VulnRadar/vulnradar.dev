@@ -1,75 +1,172 @@
 import { useTranslations } from "next-intl";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  CalendarClock,
+  ChevronRight,
+  ExternalLink,
+  Plus,
+  Webhook,
+} from "lucide-react";
+import {
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonGhost,
+  SkeletonText,
+} from "@/components/shared/skeleton";
+import { formatDate } from "@/lib/ui/format-date";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { Button } from "@/components/ui/button";
+import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
+import { CiNextStep } from "./ci-next-step";
 
 /**
- * The Developer section as it arrives (profile-api-keys-loading.html): the
- * API keys heading with its two buttons, the v3 and v4 note, two key cards,
- * the CI box, and the two rows that link to Alerts and Schedules. Heights are
- * the loaded lines' own (a 14px line at the default leading is 20px, a 13px
- * meta line 18px), so nothing moves when the real cards replace these.
+ * The Developer section as it arrives: the real heading, buttons, version
+ * note, CI box and links, with bones only for the two key cards.
  */
 export function DeveloperTabSkeleton() {
   const t = useTranslations("profileDeveloper");
+  const flags = useClientConfig();
+  const links = (
+    [
+      ["webhooks", Webhook],
+      ["schedules", CalendarClock],
+    ] as const
+  ).filter(([feature]) => isSurfaceEnabled(feature, flags));
   return (
     <SkeletonRegion label={t("skeleton.tab")}>
       <div className="flex flex-col gap-8">
         <div data-skeleton-section="keys" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-              <SkeletonBlock width={80} height={20} />
-              <SkeletonBlock width="85%" height={20} />
+            <div className="min-w-0 flex-1 basis-60">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold tracking-tight text-foreground">
+                  {t("keys.heading")}
+                </h2>
+                <SkeletonBlock width={24} height={24} />
+              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {t("keys.intro")}
+              </p>
             </div>
-            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-              <SkeletonBlock height={36} className="w-full sm:w-36" />
-              <SkeletonBlock className="h-11 w-full sm:h-9 sm:w-28" />
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <SkeletonGhost className="flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 w-full gap-1.5 max-sm:h-11"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {t("keys.docs")}
+                </Button>
+              </SkeletonGhost>
+              <SkeletonGhost className="flex">
+                <Button size="sm" className="h-9 w-full gap-1.5 max-sm:h-11">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t("keys.createKey")}
+                </Button>
+              </SkeletonGhost>
             </div>
           </div>
-          <SkeletonBlock width="100%" height={70} className="rounded-lg" />
-          {[0, 1].map((i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/50 p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <SkeletonBlock width="40%" height={20} />
-                  <SkeletonBlock width="30%" height={16} />
-                  <SkeletonBlock width="70%" height={18} />
-                </div>
-                <SkeletonBlock className="size-11 sm:h-9 sm:w-40" />
-              </div>
-              <SkeletonBlock width={180} height={22} />
-              <div className="flex flex-col gap-1.5">
-                <SkeletonBlock width="100%" height={16} />
-                <SkeletonBlock
-                  width="100%"
-                  height={6}
-                  className="rounded-full"
-                />
-              </div>
-            </div>
-          ))}
-          <SkeletonBlock width="100%" height={200} className="rounded-xl" />
-          <SkeletonBlock width="75%" height={20} />
+          <InlineAlert tone="info" live="off">
+            {t.rich("keys.apiVersions", {
+              b: (chunks) => <span className="font-semibold">{chunks}</span>,
+              code: (chunks) => <code className="font-mono">{chunks}</code>,
+            })}
+          </InlineAlert>
+          <KeyCardBones />
+          <KeyCardBones />
+          <CiNextStep />
+          <p className="text-sm text-muted-foreground">
+            {t.rich("keys.domainsMoved", {
+              link: (chunks) => <span>{chunks}</span>,
+            })}
+          </p>
         </div>
         <div data-skeleton-section="also" className="flex flex-col gap-3">
-          <SkeletonBlock width={140} height={24} />
-          <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="flex min-h-14 items-center gap-3 px-4 py-3"
-              >
-                <SkeletonBlock width={16} height={16} />
-                <div className="flex flex-1 flex-col gap-1">
-                  <SkeletonBlock width="35%" height={20} />
-                  <SkeletonBlock width="25%" height={18} />
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            {t("alsoInHeading")}
+          </h2>
+          <ul className="m-0 list-none divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card p-0">
+            {links.map(([feature, Icon]) => (
+              <li key={feature}>
+                <div className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm sm:px-[18px]">
+                  <Icon
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-foreground">
+                      {t(`alsoIn.${feature}Label`)}
+                    </span>
+                    {/* The loaded line is a count, one line long. */}
+                    <span className="block text-[13px] text-muted-foreground">
+                      <SkeletonText width={130} />
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
     </SkeletonRegion>
+  );
+}
+
+/** One key card as KeyCard draws it: same classes, the static words real and
+ *  hidden so they wrap the way the card's do. */
+function KeyCardBones() {
+  const t = useTranslations("profileDeveloper");
+  const date = formatDate("2000-12-28T12:00:00Z");
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/50 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">
+            <SkeletonText width={120} />
+          </p>
+          <p className="truncate font-mono text-xs">
+            <SkeletonText width={110} />
+          </p>
+          <p className="mt-0.5 text-[13px]">
+            <SkeletonText>
+              {t("keys.meta", {
+                created: date,
+                used: "never",
+                lastUsed: "",
+                expiry: "never",
+                expiryText: "",
+              })}
+            </SkeletonText>
+          </p>
+        </div>
+        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+          {[t("keys.rotate"), t("keys.revoke")].map((label) => (
+            <SkeletonGhost key={label}>
+              <Button variant="outline" size="sm">
+                {label}
+              </Button>
+            </SkeletonGhost>
+          ))}
+        </div>
+        <SkeletonBlock className="size-11 sm:hidden" />
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <span className="rounded-md border border-transparent px-1.5 py-0.5 text-xs font-medium">
+          <SkeletonText width={90} />
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>{t("keys.requestsToday")}</span>
+          <SkeletonText width={48} />
+        </div>
+        <SkeletonBlock width="100%" height={6} className="rounded-full" />
+      </div>
+    </div>
   );
 }

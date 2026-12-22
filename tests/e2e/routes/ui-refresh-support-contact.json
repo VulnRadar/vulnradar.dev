@@ -9,11 +9,37 @@
         {
           "name": "bug-report",
           "open": "[role=\"radio\"][data-category=\"bug\"]",
+          "mockup": "contact.html",
+          "widths": [1440]
+        },
+        {
+          "name": "bug-report on a phone",
+          "open": null,
+          "steps": [
+            {
+              "select": "select[aria-label='Message category']",
+              "value": "bug"
+            }
+          ],
+          "widths": [320, 390],
           "mockup": "contact.html"
         },
         {
           "name": "staff-application",
           "open": "[role=\"radio\"][data-category=\"staff_application\"]",
+          "mockup": "contact-staff.html",
+          "widths": [1440]
+        },
+        {
+          "name": "staff-application on a phone",
+          "open": null,
+          "steps": [
+            {
+              "select": "select[aria-label='Message category']",
+              "value": "staff_application"
+            }
+          ],
+          "widths": [320, 390],
           "mockup": "contact-staff.html"
         }
       ]
@@ -26,6 +52,19 @@
         {
           "name": "support-ticket-dialog",
           "open": "[role=\"radio\"][data-category=\"ticket\"]",
+          "mockup": "support-new.html",
+          "widths": [1440]
+        },
+        {
+          "name": "support-ticket-dialog on a phone",
+          "open": null,
+          "steps": [
+            {
+              "select": "select[aria-label='Message category']",
+              "value": "ticket"
+            }
+          ],
+          "widths": [320, 390],
           "mockup": "support-new.html"
         }
       ],

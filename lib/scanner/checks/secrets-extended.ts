@@ -16,6 +16,7 @@ import {
   extractScriptContents,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { htmlComments } from "./_tag-scan";
 
 /**
  * Neutralize placeholder-credential idioms before the per-provider
@@ -293,6 +294,47 @@ const ROUTER_DEFAULT_ADDRESSES = new Set([
   "192.168.100.1",
 ]);
 
+const PRIVATE_ADDRESS = [
+  /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,
+  /\b192\.168\.\d{1,3}\.\d{1,3}\b/g,
+  /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/g,
+  // Not 169.254.169.254: that is the cloud metadata endpoint, a constant
+  // every cloud documents and aws-metadata-reference reports. Not 0.0.0.0,
+  // which means "every interface", nor 127.0.0.0/8, which is every machine's
+  // own loopback: neither describes a private network. A client script
+  // pointed at localhost is cs-hardcoded-localhost-api-url.
+  /\b169\.254\.(?!169\.254\b)\d{1,3}\.\d{1,3}\b/g,
+];
+
+function hasPrivateAddress(
+  text: string,
+  counts: (at: number, length: number) => boolean,
+): boolean {
+  return PRIVATE_ADDRESS.some((re) =>
+    [...text.matchAll(re)].some(
+      (m) =>
+        !ROUTER_DEFAULT_ADDRESSES.has(m[0]) && counts(m.index, m[0].length),
+    ),
+  );
+}
+
+/**
+ * Whether an address in page text is in the shape a machine prints one: with
+ * a port, inside a URL, or as a whole value (between tags, on its own line,
+ * after "Label:" or "key=", or filling an attribute).
+ */
+function printedAsField(text: string, at: number, length: number): boolean {
+  const before = text.slice(Math.max(0, at - 64), at);
+  const after = text.slice(at + length, at + length + 64);
+  if (/^:\d/.test(after) || /(?:\/\/|@)$/.test(before)) return true;
+  const quote = /=(["'])$/.exec(before)?.[1];
+  if (quote) return after.startsWith(quote);
+  return (
+    /(?:^|[>:=\r\n])[ \t]*$/.test(before) &&
+    /^[.,;]?[ \t]*(?:[<\r\n]|$)/.test(after)
+  );
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── Credit cards / SSN / phone / email ────────────────────────────────────
 
@@ -345,24 +387,18 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "internal-ip-exposed": (_url, _headers, body) => {
-    const stripped = stripExampleContent(body);
-    const patterns = [
-      /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,
-      /\b192\.168\.\d{1,3}\.\d{1,3}\b/,
-      /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/,
-      // Not 169.254.169.254: that is the cloud metadata endpoint, a constant
-      // every cloud documents and aws-metadata-reference reports. Not
-      // 0.0.0.0, which means "every interface", nor 127.0.0.0/8, which is
-      // every machine's own loopback: neither describes a private network. A
-      // client script pointed at localhost is cs-hardcoded-localhost-api-url.
-      /\b169\.254\.(?!169\.254\b)\d{1,3}\.\d{1,3}\b/,
-    ];
-    for (const p of patterns) {
-      for (const m of stripped.matchAll(new RegExp(p, "g"))) {
-        if (!ROUTER_DEFAULT_ADDRESSES.has(m[0])) {
-          return "Internal/private IP address found in body.";
-        }
-      }
+    // In code an address is a leak wherever it sits: an attribute a browser
+    // acts on, authored script, a comment, a body that is not markup. In the
+    // page's text it is one only where a machine printed it; "a name like
+    // 10.0.4.12" in a sentence is a page about private networks, such as this
+    // product's own /checks pages.
+    const text = stripExampleContent(body);
+    const code = [stripProse(body), ...htmlComments(text)].join("\n");
+    if (
+      hasPrivateAddress(code, () => true) ||
+      hasPrivateAddress(text, (at, len) => printedAsField(text, at, len))
+    ) {
+      return "Internal/private IP address found in body.";
     }
     return null;
   },
@@ -1237,6 +1273,8 @@ function secretsSearchText(body: string): string {
  * request to it. That one reads the page's code, not its text.
  */
 const READS_CODE = new Set(["aws-metadata-reference"]);
+/** Sorts the page's code from its text itself. */
+const READS_BODY = new Set(["internal-ip-exposed"]);
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
   Object.entries(rawDetectors).map(([id, fn]) => [
@@ -1245,7 +1283,11 @@ export const detectors: Record<string, DetectFn> = Object.fromEntries(
       fn(
         url,
         headers,
-        READS_CODE.has(id) ? stripProse(body) : secretsSearchText(body),
+        READS_BODY.has(id)
+          ? body
+          : READS_CODE.has(id)
+            ? stripProse(body)
+            : secretsSearchText(body),
       )) as DetectFn,
   ]),
 );

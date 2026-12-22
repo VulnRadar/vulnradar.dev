@@ -20,14 +20,13 @@
   "tosDeleteTitle": "Politique de suppression des données",
   "tosDeleteLabel": "Je reconnais que {app} <strong>peut supprimer les données de mon compte, mon historique d'analyses ou toute autre information à tout moment et pour n'importe quelle raison</strong>, notamment en cas de violation des règles, de problème de sécurité ou de maintenance courante. {app} n'est pas responsable de la perte de données résultant d'une suppression.",
   "tosLiabilityTitle": "Acceptation de la responsabilité et juridiction",
-  "tosLiabilityLabel": "Je reconnais que {app} et ses exploitants n'assument <strong>aucune responsabilité en cas d'usage abusif, de dommages ou de conséquences juridiques</strong>. J'accepte l'entière responsabilité personnelle et j'accepte que les litiges soient régis par le droit du Missouri, avec arbitrage contraignant.",
+  "tosLiabilityLabel": "Je reconnais que {app} et ses exploitants n'assument <strong>aucune responsabilité en cas d'usage abusif, de dommages ou de conséquences juridiques</strong>. J'accepte l'entière responsabilité personnelle et j'accepte que les litiges soient {state, select, none {tranchés par arbitrage contraignant} Missouri {régis par le droit du Missouri, avec arbitrage contraignant} other {régis par le droit applicable ({state}), avec arbitrage contraignant}}.",
   "tosProcessing": "Traitement en cours",
   "tosAccept": "J'accepte et je continue",
   "tosAcceptUpdated": "Accepter les conditions mises à jour",
   "tosByContinuing": "En continuant, vous acceptez les <link>conditions complètes</link>.",
   "tosSaveFailed": "Votre acceptation n'a pas pu être enregistrée. Veuillez réessayer.",
   "tosOffline": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
-
   "syncConnected": "{provider} connecté",
   "syncLinked": "Votre compte est maintenant lié",
   "syncSelect": "Choisissez ce qu'il faut synchroniser depuis {provider}",
@@ -41,7 +40,6 @@
   "syncSelected": "Synchroniser la sélection",
   "syncSkip": "Passer",
   "syncFailed": "Le profil n'a pas pu être mis à jour",
-
   "cropTitle": "Modifier la photo de profil",
   "cropDescription": "Faites glisser ou utilisez les touches fléchées pour repositionner l'image, et le curseur pour zoomer. Votre photo sera recadrée en cercle.",
   "cropPosition": "Position de la photo. Utilisez les touches fléchées pour la déplacer, avec Maj pour la déplacer plus loin.",
@@ -50,7 +48,6 @@
   "cropCancel": "Annuler",
   "cropSaving": "Enregistrement...",
   "cropSave": "Enregistrer",
-
   "features": {
     "scan_limit": {
       "name": "Limite quotidienne d'analyses atteinte",
@@ -85,21 +82,16 @@
   "maybeLater": "Plus tard",
   "close": "Fermer",
   "benefitScansPerDay": "{count, plural, one {# analyse par jour} other {# analyses par jour}}",
-  "benefitRetentionUnlimited": "Historique d'analyses illimité",
-  "benefitRetentionDays": "Historique d'analyses sur {count, plural, one {# jour} other {# jours}}",
-  "benefitWebhookAlerts": "{count, plural, one {# alerte webhook} other {# alertes webhook}}",
-  "benefitWebhookAlertsUnlimited": "Alertes webhook illimitées",
   "benefitAi": "{tokens, number} jetons de vérification IA par {hours, plural, one {# heure} other {# heures}}",
-  "benefitEarlyAccess": "Fonctions en accès anticipé",
-  "benefitTeams": "Équipes de {count} membres maximum",
+  "benefitTeams": "Équipes de {count} personnes maximum, avec des rôles",
   "benefitApi": "{count, number} requêtes d'API par jour",
-  "benefitApiUnlimited": "Accès illimité à l'API",
-  "benefitBothUnlimited": "Webhooks et analyses planifiées illimités",
-  "benefitWebhooksScheduled": "{webhooks}, {scheduled}",
-  "partWebhooks": "{count, plural, one {# Webhook} other {# Webhooks}}",
-  "partWebhooksUnlimited": "Webhooks illimités",
-  "partScheduled": "{count, plural, one {# analyse planifiée} other {# analyses planifiées}}",
-  "partScheduledUnlimited": "analyses planifiées illimitées",
-  "benefitAllCore": "Toutes les fonctions Core",
-  "benefitAllPro": "Toutes les fonctions Pro"
+  "benefitAllPro": "Toutes les fonctions Pro",
+  "termsRevisionTitle": "Nous avons mis à jour notre politique de confidentialité et nos conditions",
+  "termsRevisionBody": "{operator, select, none {Nous avons mis à jour la politique de confidentialité et les conditions. Le produit, votre compte, vos données et l'offre gratuite restent les mêmes.} other {VulnRadar est désormais exploité par {operator}. Le produit, votre compte, vos données et l'offre gratuite restent les mêmes. La politique de confidentialité et les conditions désignent désormais {operator} comme responsable de VulnRadar.}}",
+  "termsRevisionLinks": "Lisez la <privacy>politique de confidentialité</privacy> et les <terms>conditions</terms> mises à jour. Il n'y a rien à accepter.",
+  "benefitMonitored": "{count, plural, one {# site surveillé} other {# sites surveillés}}, vérifiés {cadence}",
+  "benefitHistory": "{span} d'historique d'analyses",
+  "benefitChatAlerts": "Alertes Slack, Discord et Microsoft Teams",
+  "benefitShareBadge": "Badges personnalisés",
+  "benefitAllTeam": "Toutes les fonctions Team"
 }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BILLING } from "@/tests/_helpers/billing";
 
 /**
  * The trial actions and a plan switch during a trial (TR7). The actions only
@@ -86,24 +87,9 @@ beforeEach(() => {
 
 describe("createSubscription while trialing", () => {
   it.each([
-    [
-      "an upgrade",
-      "core_supporter_monthly",
-      "month",
-      "elite_supporter_monthly",
-    ],
-    [
-      "a downgrade",
-      "elite_supporter_monthly",
-      "month",
-      "core_supporter_monthly",
-    ],
-    [
-      "a change of period",
-      "pro_supporter_monthly",
-      "month",
-      "pro_supporter_yearly",
-    ],
+    ["an upgrade", "pro_monthly", "month", "team_monthly"],
+    ["a downgrade", "team_monthly", "month", "pro_monthly"],
+    ["a change of period", "pro_monthly", "month", "pro_yearly"],
   ] as const)(
     "keeps the trial end and invoices nothing on %s",
     async (_label, from, interval, to) => {
@@ -134,23 +120,23 @@ describe("createSubscription while trialing", () => {
 
   it("moves a referee's unspent trial coupon to the new plan's amount", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue({
-      ...trialingSubscription("elite_supporter_yearly", "year"),
+      ...trialingSubscription("team_yearly", "year"),
       metadata: { referral_id: "41" },
     });
     coupon.trial.mockResolvedValue({
-      couponId: "vr_referral_trial_core_supporter_100",
+      couponId: "vr_referral_trial_pro_100",
       amountCents: 100,
     });
 
-    await createSubscription("core_supporter_monthly");
+    await createSubscription("pro_monthly");
 
     expect(coupon.trial).toHaveBeenCalledWith(
       stripe,
-      expect.objectContaining({ id: "core_supporter" }),
+      expect.objectContaining({ id: "pro" }),
       20,
     );
     expect(stripe.subscriptions.update.mock.calls[0][1]).toMatchObject({
-      discounts: [{ coupon: "vr_referral_trial_core_supporter_100" }],
+      discounts: [{ coupon: "vr_referral_trial_pro_100" }],
       proration_behavior: "none",
     });
   });
@@ -159,38 +145,34 @@ describe("createSubscription while trialing", () => {
 describe("trial actions", () => {
   it("take the user from the session", async () => {
     trial.setupTrial.mockResolvedValue({ ok: true, clientSecret: "s" });
-    await createTrialSetup("pro_supporter_monthly");
-    expect(trial.setupTrial).toHaveBeenCalledWith(7, "pro_supporter_monthly");
+    await createTrialSetup("pro_monthly", BILLING);
+    expect(trial.setupTrial).toHaveBeenCalledWith(7, "pro_monthly", BILLING);
 
     trial.startTrial.mockResolvedValue({ ok: false, reason: "used_card" });
-    await startTrialCheckout("pro_supporter_monthly", "seti_1");
-    expect(trial.startTrial).toHaveBeenCalledWith(
-      7,
-      "pro_supporter_monthly",
-      "seti_1",
-    );
+    await startTrialCheckout("pro_monthly", "seti_1");
+    expect(trial.startTrial).toHaveBeenCalledWith(7, "pro_monthly", "seti_1");
   });
 
   it("refuse an impersonation session before anything reaches Stripe", async () => {
     mockGetSession.mockResolvedValue({ userId: 7, impersonatedBy: 1 });
-    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
+    await expect(createTrialSetup("pro_monthly", BILLING)).rejects.toThrow(
       /impersonation/,
     );
-    await expect(
-      startTrialCheckout("pro_supporter_monthly", "seti_1"),
-    ).rejects.toThrow(/impersonation/);
+    await expect(startTrialCheckout("pro_monthly", "seti_1")).rejects.toThrow(
+      /impersonation/,
+    );
     expect(trial.setupTrial).not.toHaveBeenCalled();
     expect(trial.startTrial).not.toHaveBeenCalled();
   });
 
   it("refuse a signed-out caller", async () => {
     mockGetSession.mockResolvedValue(null);
-    await expect(createTrialSetup("pro_supporter_monthly")).rejects.toThrow(
+    await expect(createTrialSetup("pro_monthly", BILLING)).rejects.toThrow(
       /logged in/,
     );
-    await expect(
-      startTrialCheckout("pro_supporter_monthly", "seti_1"),
-    ).rejects.toThrow(/logged in/);
+    await expect(startTrialCheckout("pro_monthly", "seti_1")).rejects.toThrow(
+      /logged in/,
+    );
   });
 
   it("write the plan right away once the trial started", async () => {
@@ -200,18 +182,18 @@ describe("trial actions", () => {
       trialEnd: 1_800_000_000,
     });
     stripe.subscriptions.retrieve.mockResolvedValue({
-      ...trialingSubscription("pro_supporter_monthly", "month"),
+      ...trialingSubscription("pro_monthly", "month"),
       customer: "cus_1",
-      metadata: { userId: "7", productId: "pro_supporter_monthly" },
+      metadata: { userId: "7", productId: "pro_monthly" },
     });
     await expect(
-      startTrialCheckout("pro_supporter_monthly", "seti_1"),
+      startTrialCheckout("pro_monthly", "seti_1"),
     ).resolves.toMatchObject({ ok: true });
     const write = mockQuery.mock.calls.find(([sql]) =>
       /UPDATE users SET\s+plan = \$1/.test(sql),
     );
     expect(write?.[1]).toEqual(
-      expect.arrayContaining(["pro_supporter", "sub_trial", "trialing"]),
+      expect.arrayContaining(["pro", "sub_trial", "trialing"]),
     );
   });
 });

@@ -18,6 +18,7 @@ import {
   capRequestBody,
   enforceForwardedFor,
   localPlainHttpApplies,
+  noStoreApiByDefault,
   refuseUnservablePath,
   trustedProxyCidr,
   varyPagesByLocale,
@@ -39,6 +40,7 @@ export function createFrontServer(getRequestHandler, env = process.env) {
       capRequestBody(req, res);
       if (refuseUnservablePath(req, env)) return;
       varyPagesByLocale(res);
+      noStoreApiByDefault(req, res);
       await getRequestHandler()(req, res);
     } catch (err) {
       // Not req.url: console.error is persisted to the admin error log, and

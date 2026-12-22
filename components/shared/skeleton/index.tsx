@@ -56,6 +56,65 @@ export function SkeletonBlock({
 }
 
 /**
+ * A bone inside a real text element, so no line height is typed by hand. With
+ * children (the real static copy, or a stand-in the length of the data) it
+ * takes the same lines at every width and font as the loaded text; with a
+ * `width` it is exactly one line of that width.
+ */
+export function SkeletonText({
+  children,
+  width,
+}: {
+  children?: ReactNode;
+  width?: number | string;
+}) {
+  const oneLine = width !== undefined;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "select-none rounded-md bg-muted motion-safe:animate-pulse",
+        oneLine
+          ? "inline-block max-w-full align-top"
+          : "box-decoration-clone text-transparent",
+      )}
+      style={
+        oneLine
+          ? { width: typeof width === "number" ? `${width}px` : width }
+          : undefined
+      }
+    >
+      {oneLine ? "\u00a0" : children}
+    </span>
+  );
+}
+
+/**
+ * The real control or line, kept for its size and drawn as one bone, for a
+ * thing whose words are static but which does nothing yet.
+ */
+export function SkeletonGhost({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      inert
+      className={cn(
+        "inline-flex max-w-full rounded-md bg-muted text-transparent motion-safe:animate-pulse *:invisible",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
  * The region that is waiting. role="status" with aria-busy tells a screen
  * reader something is loading, the hidden label says what, and the drawing is
  * hidden from the accessibility tree. After eight seconds it also says, in
@@ -75,7 +134,10 @@ export function SkeletonRegion({
   return (
     <div role="status" aria-busy="true" className={className}>
       <span className="sr-only">{label}</span>
-      <div aria-hidden>{children}</div>
+      {/* inert: a skeleton drawn from the real markup holds real links. */}
+      <div aria-hidden inert>
+        {children}
+      </div>
       <StillLoading />
     </div>
   );

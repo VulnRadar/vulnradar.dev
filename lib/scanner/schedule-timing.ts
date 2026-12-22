@@ -2,7 +2,7 @@
  * Shared timing logic for scheduled scans (`scheduled_scans` table).
  *
  * Pure, DB-free, and safe to import from a client component: frequency
- * metadata (interval length + the minimum plan tier a frequency requires),
+ * metadata (interval length and label),
  * deterministic per-schedule jitter, and `computeNextRunAt`, the single
  * place that turns a schedule's frequency + time-of-day preferences into a
  * concrete "run at" instant.
@@ -16,8 +16,6 @@
  * instead of here — this module only describes what each frequency means.
  */
 
-import type { PlanId } from "@/lib/billing/catalog";
-
 export type ScheduleFrequency =
   "hourly" | "6hourly" | "daily" | "weekly" | "monthly";
 
@@ -25,22 +23,14 @@ export interface FrequencyDef {
   /** Cadence, expressed in hours, between two consecutive runs. */
   hours: number;
   label: string;
-  /**
-   * Minimum plan tier required to use this frequency, in addition to the
-   * base "can schedule at all" gate (`PlanLimits.scheduledScans`).
-   * Undefined means no extra gate beyond that.
-   */
-  minPlan?: PlanId;
 }
 
-// Sub-day cadences are gated: hourly is the most resource-intensive option
-// (up to 24x the scan volume of daily) and is reserved for the top tier;
-// 6-hourly is a smaller step up and available from Pro. Daily/weekly/monthly
-// carry no extra gate beyond the existing scheduledScans plan limit (which
-// already restricts scheduling to Pro/Elite — see catalog.ts).
+// Which of these a plan may use is its scheduleMinIntervalHours limit
+// (weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business):
+// a frequency is allowed when its hours are at least that.
 export const FREQUENCIES: Record<ScheduleFrequency, FrequencyDef> = {
-  hourly: { hours: 1, label: "Hourly", minPlan: "elite_supporter" },
-  "6hourly": { hours: 6, label: "Every 6 hours", minPlan: "pro_supporter" },
+  hourly: { hours: 1, label: "Hourly" },
+  "6hourly": { hours: 6, label: "Every 6 hours" },
   daily: { hours: 24, label: "Daily" },
   weekly: { hours: 24 * 7, label: "Weekly" },
   monthly: { hours: 24 * 30, label: "Monthly" },
@@ -49,6 +39,19 @@ export const FREQUENCIES: Record<ScheduleFrequency, FrequencyDef> = {
 export const SCHEDULE_FREQUENCIES = Object.keys(
   FREQUENCIES,
 ) as ScheduleFrequency[];
+
+/** The fastest frequency a plan whose schedules may run every
+ *  `minIntervalHours` hours can use. */
+export function fastestAllowedFrequency(
+  minIntervalHours: number,
+): ScheduleFrequency {
+  return (
+    SCHEDULE_FREQUENCIES.filter(
+      (f) => FREQUENCIES[f].hours >= minIntervalHours,
+    ).sort((a, b) => FREQUENCIES[a].hours - FREQUENCIES[b].hours)[0] ??
+    "monthly"
+  );
+}
 
 export function isScheduleFrequency(
   value: unknown,

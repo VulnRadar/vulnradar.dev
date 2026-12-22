@@ -51,7 +51,7 @@ export default function TeamsPage() {
       <DocsRelated
         app={
           <>
-            <DocsUiPath to="teams" /> <DocsPlanTag min="pro" />
+            <DocsUiPath to="teams" /> <DocsPlanTag min="team" />
           </>
         }
         api="Manage this in the app. There is no public API for it yet."
@@ -133,8 +133,8 @@ export default function TeamsPage() {
             off entirely, as on a self-hosted instance, both caps are lifted.
           </li>
           <li>
-            Staff accounts get at least the Pro Supporter plan here, not
-            unlimited; a higher paid or gifted plan is kept.
+            Staff accounts get at least the Pro plan here, which has no teams,
+            not unlimited; a higher paid or gifted plan is kept.
           </li>
         </ul>
       </DocsSection>

@@ -27,4 +27,4 @@ export const PRICING_RAIL_SECTION =
  * rail tints. Stated here for the same reason as the two measures above: the
  * page, the line-by-line list and the skeleton all need the same answer.
  */
-export const DEFAULT_PHONE_PLAN_ID = "pro_supporter";
+export const DEFAULT_PHONE_PLAN_ID = "pro";

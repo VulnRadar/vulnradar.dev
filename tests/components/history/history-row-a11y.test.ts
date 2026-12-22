@@ -258,11 +258,12 @@ describe("SeverityPill (components/history/severity-pill.tsx)", () => {
   const file = parse("components/history/severity-pill.tsx");
 
   it("carries the severity in text as well as colour", () => {
-    const srOnly = elements(file).find((el) =>
-      (stringAttr(el, "className") ?? "").includes("sr-only"),
-    );
-    expect(srOnly, "a visually hidden severity label").toBeDefined();
-    expect(srOnly!.getText()).toContain("{name}");
+    // A labelled image, not visually hidden words: their glyph boxes run past
+    // the 1px clip and into the next pill (the layout gate's overlap check).
+    const pill = elements(file).find((el) => stringAttr(el, "role") === "img");
+    expect(pill, "the pill is a labelled image").toBeDefined();
+    expect(attr(pill!, "aria-label")).toBeDefined();
+    expect(file.getFullText()).toMatch(/severity: name/);
     // The name is the severity's word from the catalog, lowercased for the
     // reader's language, so the pill reads in the page's language.
     expect(file.getFullText()).toContain("useSeverityLabel");

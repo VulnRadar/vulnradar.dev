@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useDashboardSeed } from "@/components/dashboard/dashboard-seed";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
 import { useFormatters } from "@/lib/i18n/hooks";
@@ -48,9 +49,12 @@ function gradeTone(grade: string): string {
  */
 export function WatchedSitesPanel({
   latestUrl,
+  initial,
 }: {
   /** The most recently scanned site, offered when nothing is watched yet. */
   latestUrl: string | null;
+  /** The list when the page already fetched it with its own data. */
+  initial?: WatchedSchedule[] | null;
 }) {
   const t = useTranslations("dashboard");
   const devT = useTranslations("profileDeveloper");
@@ -58,10 +62,15 @@ export function WatchedSitesPanel({
   const now = useNow();
   const { me } = useAuth();
   const config = useClientConfig();
-  const signedIn = Boolean(me?.userId);
-  const surfaceOn = config.loaded && isSurfaceEnabled("schedules", config);
+  const seed = useDashboardSeed();
+  const signedIn = Boolean(me?.userId || seed);
+  const surfaceOn = config.loaded
+    ? isSurfaceEnabled("schedules", config)
+    : Boolean(seed?.schedules);
 
-  const [schedules, setSchedules] = useState<WatchedSchedule[] | null>(null);
+  const [schedules, setSchedules] = useState<WatchedSchedule[] | null>(
+    initial ?? null,
+  );
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,10 +82,10 @@ export function WatchedSitesPanel({
   }, []);
 
   useEffect(() => {
-    if (!signedIn || !surfaceOn) return;
+    if (!signedIn || !surfaceOn || initial) return;
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires once the request resolves, not synchronously here
     void load();
-  }, [signedIn, surfaceOn, load]);
+  }, [signedIn, surfaceOn, initial, load]);
 
   if (!signedIn || !surfaceOn) return null;
   if (schedules === null && !failed) return null;
@@ -171,7 +180,11 @@ export function WatchedSitesPanel({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  {/* The server's time zone may name another day. */}
+                  <p
+                    className="text-xs text-muted-foreground"
+                    suppressHydrationWarning
+                  >
                     {[
                       frequencyKey ? t(frequencyKey) : site.frequency,
                       !site.active

@@ -1,5 +1,6 @@
 "use client";
 
+import { DASHBOARD_HOME_EVENT } from "@/app/dashboard/use-dashboard-link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -463,6 +464,8 @@ export function CommandPalette({
     (href: string) => {
       setOpen(false);
       router.push(href);
+      if (href === ROUTES.DASHBOARD)
+        window.dispatchEvent(new Event(DASHBOARD_HOME_EVENT));
     },
     [router],
   );

@@ -1,7 +1,10 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { useQueryParam } from "@/lib/ui/url-state";
 
 const ROW_COUNT = 5;
 
@@ -19,6 +22,9 @@ const GRID = "sm:grid-cols-[1rem_minmax(0,1fr)_10.5rem_5.5rem_auto]";
  *  it for real and only this region waits. */
 export function ReposDataSkeleton() {
   const t = useTranslations("repos");
+  // ?repo= opens one repository's timeline, not the list.
+  const [repo] = useQueryParam<string>("repo", "");
+  if (repo) return <RepoDetailBones label={t("loadingRepos")} />;
   return (
     <SkeletonRegion label={t("loadingRepos")}>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -107,23 +113,54 @@ export function ReposDataSkeleton() {
   );
 }
 
+/** RepoDetail before its repository is known: back link, name, the ref field
+ *  with its Scan button, and a few timeline rows. */
+function RepoDetailBones({ label }: { label: string }) {
+  return (
+    <SkeletonRegion label={label}>
+      <div className="flex flex-col gap-4">
+        <SkeletonBlock className="h-5 w-28" />
+        <div className="space-y-2">
+          <SkeletonBlock className="h-7 w-64 max-w-full" />
+          <SkeletonBlock className="h-4 w-80 max-w-full" />
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <SkeletonBlock className="h-10 min-w-0 flex-1 rounded-md sm:max-w-xs sm:flex-none sm:basis-80" />
+          <SkeletonBlock className="h-11 w-28 rounded-md sm:h-10" />
+        </div>
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {Array.from({ length: ROW_COUNT }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3">
+              <SkeletonBlock className="h-4 w-4 shrink-0 rounded-full" />
+              <SkeletonBlock className="h-4 w-56 max-w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </SkeletonRegion>
+  );
+}
+
 /** The same region inside the app chrome, for app/repos/loading.tsx. That
  *  runs before the page component exists, so the title block it renders for
  *  real is a placeholder here. */
 export function ReposSkeleton() {
+  const [repo] = useQueryParam<string>("repo", "");
   return (
     <AppPageShell className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap pt-2">
-        <div className="space-y-1.5">
-          <SkeletonBlock className="h-7 sm:h-8 w-28" />
-          {/* Two lines: the real description wraps inside max-w-prose. */}
-          <SkeletonBlock className="h-4 w-[30rem] max-w-full" />
-          <SkeletonBlock className="h-4 w-64 max-w-full" />
-        </div>
-        {/* The "Select repositories" button, which the list view renders and this
+      {!repo && (
+        <div className="flex items-start justify-between gap-4 flex-wrap pt-2">
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-7 sm:h-8 w-28" />
+            {/* Two lines: the real description wraps inside max-w-prose. */}
+            <SkeletonBlock className="h-4 w-[30rem] max-w-full" />
+            <SkeletonBlock className="h-4 w-64 max-w-full" />
+          </div>
+          {/* The "Select repositories" button, which the list view renders and this
             skeleton left out entirely. */}
-        <SkeletonBlock className="h-9 w-44 rounded-md shrink-0" />
-      </div>
+          <SkeletonBlock className="h-9 w-44 rounded-md shrink-0" />
+        </div>
+      )}
       <ReposDataSkeleton />
     </AppPageShell>
   );

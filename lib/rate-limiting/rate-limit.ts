@@ -139,6 +139,11 @@ interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
+  /** The cap and window that were applied, admin overrides included. */
+  limit: number;
+  windowSeconds: number;
+  /** Until the window rolls over, whether or not the attempt was allowed. */
+  resetSeconds: number;
 }
 
 /**
@@ -235,18 +240,21 @@ export async function checkRateLimit(
   const windowMs = windowSeconds * 1000;
   const bucketStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
 
-  // Retry-after equals how long until the bucket rolls over.
-  const denied = (): RateLimitResult => {
-    const nextBucket = new Date(bucketStart.getTime() + windowMs);
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: Math.max(
-        1,
-        Math.ceil((nextBucket.getTime() - now.getTime()) / 1000),
-      ),
-    };
+  const window = {
+    limit: maxAttempts,
+    windowSeconds,
+    resetSeconds: Math.max(
+      1,
+      Math.ceil((bucketStart.getTime() + windowMs - now.getTime()) / 1000),
+    ),
   };
+  // Retry-after equals how long until the bucket rolls over.
+  const denied = (): RateLimitResult => ({
+    allowed: false,
+    remaining: 0,
+    retryAfterSeconds: window.resetSeconds,
+    ...window,
+  });
 
   // The upsert's guard only covers the DO UPDATE branch. A fresh INSERT is
   // not subject to it, so a cap of zero has to be refused before the write.
@@ -289,6 +297,7 @@ export async function checkRateLimit(
     allowed: true,
     remaining: Math.max(0, maxAttempts - count),
     retryAfterSeconds: 0,
+    ...window,
   };
 }
 

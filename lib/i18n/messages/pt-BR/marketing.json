@@ -29,6 +29,13 @@
       "p1": "Escreva para <mail>nossa equipe de segurança</mail> com detalhes suficientes para reproduzirmos o problema. Se preferir não enviar e-mail, o <contact>formulário de contato</contact> também chega até nós, mas ele cai na caixa geral de suporte e não neste endereço, e não aceita anexos. O e-mail é mais rápido e permite enviar uma prova de conceito.",
       "p2": "Um relato por problema é mais fácil de acompanhar para nós dois. Se você encontrou vários problemas sem relação, envie-os separadamente para que cada um tenha seu próprio fio e sua própria correção."
     },
+    "noEmail": {
+      "title": "Avise em particular, não abra uma issue pública",
+      "send": "Envie o seu relatório pelo <contact>formulário de contato</contact> e escolha a opção de segurança, para que quem opera esta instância o reconheça.",
+      "noPublic": "Por favor, não abra uma issue pública no GitHub, não poste em uma discussão nem jogue no Discord. Um relato público avisa os atacantes enquanto a falha ainda está aberta. O formulário de contato mantém tudo entre nós até haver uma correção.",
+      "pgp": "Ainda não publicamos uma chave PGP. Se um relato precisar ser criptografado, diga isso em uma primeira mensagem (sem segredos nela) e montaremos um canal.",
+      "p1": "Use o <contact>formulário de contato</contact> com detalhes suficientes para reproduzirmos o problema. Ele não aceita anexos, então diga na mensagem se você tem uma prova de conceito para enviar."
+    },
     "include": {
       "lead": "Quanto mais disso você incluir, mais rápido conseguimos confirmar e corrigir:",
       "what": "O que é a vulnerabilidade e o que um atacante poderia realmente fazer com ela.",
@@ -126,7 +133,7 @@
         }
       },
       "ctaHeading": "Escaneie sua API agora",
-      "ctaBody": "O {app} roda o conjunto completo de verificações de API contra uma URL em segundos e depois mostra a evidência exata e a correção de cada resultado. Plano grátis, sem cartão."
+      "ctaBody": "O {app} roda o conjunto completo de verificações de API contra uma URL e depois mostra a evidência exata e a correção de cada resultado. Um escaneamento rápido de uma página costuma terminar em segundos. Plano grátis, sem cartão."
     },
     "link": {
       "title": "Confira para onde um link realmente leva",

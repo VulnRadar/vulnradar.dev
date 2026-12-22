@@ -1,5 +1,6 @@
 "use client";
 
+import { SeededInvitations } from "./teams-seed";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -284,7 +285,7 @@ export function TeamsList({
         </InlineAlert>
       )}
 
-      {invitations}
+      {loading ? <SeededInvitations /> : invitations}
 
       <ListSearchInput
         value={searchQuery}

@@ -1,47 +1,55 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { ensureStripeWebhook } from "@/lib/billing/stripe-webhook-setup";
 import { FROZEN } from "@/lib/api/frozen-paths";
+import { parseBody } from "@/lib/api/api-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { runtimeEnvAppUrl } from "@/lib/config/server-app-url";
 import { requireAdmin } from "@/lib/auth/authorization";
+import { refuseWithoutStaffStepUp } from "@/lib/auth/staff-step-up";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/v3/stripe/setup-webhook
- *
- * Ensures the Stripe webhook is configured for this app instance.
- * Creates one if it doesn't exist, or returns existing webhook info.
- *
- * This endpoint is idempotent - safe to call multiple times.
- *
- * IMPORTANT: If a new webhook is created, you'll need to manually copy
- * the webhook secret to your STRIPE_WEBHOOK_SECRET environment variable.
- * The secret is only returned when the webhook is first created.
- *
- * SECURITY: Only admins can access this endpoint when not configured.
- * When configured, only returns a simple success message.
+ * Where an admin reads the signing secret. This route never returns it, not
+ * even for an endpoint it has just created: a response body ends up in
+ * browser history, proxy logs and terminal scrollback, and the secret is what
+ * lets anyone forge a payment event.
  */
-export async function GET() {
-  // Always require admin authentication: even the "already configured"
-  // status reveals Stripe integration presence to unauthenticated callers.
-  //
-  // requireAdmin, not a hand-rolled `role !== "admin"`. The hand-rolled
-  // version skipped ENFORCE_STAFF_2FA (so an admin without 2FA, refused
-  // everywhere else in the admin surface, could still create a live Stripe
-  // webhook endpoint here) and its exact string comparison locked out
-  // super_admin. It also removes a duplicate `SELECT role FROM users`.
+const SIGNING_SECRET_HELP =
+  "In the Stripe dashboard open Developers > Webhooks, select this endpoint, reveal its Signing secret and set it as STRIPE_WEBHOOK_SECRET in this server's environment, then restart the server.";
+
+/**
+ * POST /api/internal/stripe/setup-webhook
+ *
+ * Ensures the Stripe webhook endpoint exists for this app instance, creating
+ * it when it does not. Idempotent. A POST, not a GET: a GET was reachable by
+ * a top-level navigation from any site, which carries the lax session cookie
+ * and skips the Origin check, so an admin visiting a hostile page created
+ * live Stripe objects. Admin only, behind the password and a second factor.
+ */
+export async function POST(request: NextRequest) {
+  // requireAdmin, not a hand-rolled `role !== "admin"`: that skipped
+  // ENFORCE_STAFF_2FA and locked out super_admin. 403 for both "no session"
+  // and "not an admin", since requireAdmin does not tell them apart.
   const admin = await requireAdmin();
   if (!admin) {
-    // requireAdmin returns null for both "no session" and "not an admin",
-    // so this cannot honestly claim the caller is unauthenticated. 403 also
-    // matches the sibling setup-products route and app/api/v3/admin/teams.
     return NextResponse.json(
       { error: ERROR_MESSAGES.FORBIDDEN },
       { status: 403 },
     );
   }
+
+  const parsed = await parseBody<Record<string, unknown>>(request);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+  const refused = await refuseWithoutStaffStepUp(
+    admin.userId,
+    parsed.data,
+    "Stripe webhook setup",
+  );
+  if (refused) return refused;
 
   const hasWebhookSecret = !!process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -102,25 +110,13 @@ export async function GET() {
     );
   }
 
-  // Build response
-  const response: Record<string, unknown> = {
+  return NextResponse.json({
     success: true,
     billingEnabled,
     webhookUrl: `${appUrl}${FROZEN.STRIPE_WEBHOOK}`,
     webhookId: result.webhookId,
     alreadyExists: result.alreadyExists,
     webhookSecretConfigured: false,
-  };
-
-  // Only include webhook secret if it was just created (for manual copying)
-  if (result.webhookSecret && !result.alreadyExists) {
-    response.webhookSecret = result.webhookSecret;
-    response.message =
-      "NEW WEBHOOK CREATED! Copy the webhookSecret to your STRIPE_WEBHOOK_SECRET environment variable.";
-  } else if (result.alreadyExists) {
-    response.message =
-      "Webhook already exists. Make sure STRIPE_WEBHOOK_SECRET is set in your environment.";
-  }
-
-  return NextResponse.json(response);
+    message: `${result.alreadyExists ? "The webhook endpoint already exists in Stripe." : "Created the webhook endpoint in Stripe."} ${SIGNING_SECRET_HELP}`,
+  });
 }

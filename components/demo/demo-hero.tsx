@@ -139,7 +139,9 @@ export function DemoHero({
               <dt className="text-[12.5px] text-muted-foreground mb-1.5">
                 {t("target")}
               </dt>
-              <dd className="font-mono text-foreground break-all">{target}</dd>
+              <dd className="font-mono text-foreground wrap-anywhere">
+                {target}
+              </dd>
             </div>
             <div className="px-5 py-4">
               <dt className="text-[12.5px] text-muted-foreground mb-1.5">

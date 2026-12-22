@@ -4,10 +4,18 @@
  * Status, Contact and the version, with the hosting credit under them and no
  * full-width rule.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { markupIn } from "./_intl";
 import { AuthFooter } from "@/components/auth/auth-layout";
 import { APP_VERSION } from "@/lib/config/client-constants";
+
+// Read when the config module loads, so set before the imports above run.
+vi.hoisted(() => {
+  process.env.OPERATOR_NAME = "Example Scanning LLC";
+  process.env.OPERATOR_TRADE_NAME = "VulnRadar";
+  process.env.HOSTING_PROVIDER_NAME = "Example Host";
+  process.env.HOSTING_PROVIDER_URL = "https://host.example";
+});
 
 const html = markupIn("en", <AuthFooter />);
 
@@ -39,6 +47,10 @@ describe("AuthFooter", () => {
     expect(anchors.length).toBeGreaterThanOrEqual(5);
     for (const a of anchors) expect(a).toMatch(/py-1\.5/);
     for (const a of anchors) expect(a).toMatch(/focus-visible:/);
+  });
+
+  it("names the company that operates the site", () => {
+    expect(html).toContain("Example Scanning LLC, doing business as VulnRadar");
   });
 
   it("credits the host under the links", () => {

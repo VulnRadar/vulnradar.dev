@@ -12,7 +12,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const server = vi.hoisted(() => ({ locale: "en" }));
+const server = vi.hoisted(() => ({
+  locale: "en",
+  email: "security@example.com",
+}));
 
 // The page reads its words through getTranslations, which needs a request.
 vi.mock("next-intl/server", async () => {
@@ -28,8 +31,14 @@ vi.mock("next-intl/server", async () => {
   };
 });
 
+// The page reads the CSP nonce for its breadcrumb JSON-LD.
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-nonce": "test-nonce" }),
+}));
+
 vi.mock("@/lib/config/runtime-config", () => ({
-  getSetting: async () => "security@example.com",
+  getSetting: async () => server.email,
+  getStoredSetting: async () => "https://scanner.example.org",
 }));
 
 // The shell mounts the nav and footer, which need the locale provider.
@@ -82,6 +91,26 @@ describe("/security", () => {
     expect(source).not.toMatch(/(?:^|[\s"'`])rounded(?=[\s"'`])/m);
     expect(source).not.toContain('className="text-primary hover:underline"');
   });
+});
+
+describe("/security with no address of its own", () => {
+  it.each(["en", "de", "es", "fr", "ja", "pt-BR"])(
+    "sends reports to the contact form in %s, and mentions no email",
+    async (locale) => {
+      server.locale = locale;
+      server.email = "security@vulnradar.dev";
+      try {
+        const html = renderToStaticMarkup(await SecurityPage());
+        expect(html).not.toContain("@vulnradar.dev");
+        expect(html).not.toMatch(/\be-?mail|\bcorreo\b|メール/i);
+        expect(html).not.toContain("noEmail");
+        expect(html.split('href="/contact"').length).toBeGreaterThan(3);
+      } finally {
+        server.locale = "en";
+        server.email = "security@example.com";
+      }
+    },
+  );
 });
 
 describe("/security in German", () => {

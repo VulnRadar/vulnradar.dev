@@ -59,7 +59,6 @@ const BASELINE_TIER: Record<string, number> = {
   "app/dev/modals/workbench.tsx": 3,
   "components/admin/shared/admin-mobile-toc.tsx": 1,
   "components/billing/credit-topup.tsx": 2,
-  "components/billing/credits-overview.tsx": 1,
   "components/changelog/changelog-release.tsx": 1,
   "components/docs/docs-mobile-nav.tsx": 1,
   "components/docs/docs-section.tsx": 1,

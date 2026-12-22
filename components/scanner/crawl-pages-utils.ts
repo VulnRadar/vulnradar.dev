@@ -74,19 +74,19 @@ export function unreadSummary(
 }
 
 /**
- * The crawled pages that have a result to show, root excluded (the root page
- * is the scan's own result, shown above this list).
+ * The crawled pages that have a result to show, the start page included: the
+ * result above this list is the whole crawl's, not the start page's.
  *
  * An unreachable page is dropped even if it is still in `pages`: the crawl
  * scanner is meant to keep such a page out of that array, but if one slips
  * through it would render as "clean", which is the one thing it must never do.
  */
-export function readOtherPages<T extends { url: string }>(
+export function readPages<T extends { url: string }>(
   pages: T[],
   info: CrawlReadState,
 ): T[] {
   const unreachable = new Set(unreachablePages(info).map((p) => p.url));
-  return pages.slice(1).filter((page) => !unreachable.has(page.url));
+  return pages.filter((page) => !unreachable.has(page.url));
 }
 
 /**

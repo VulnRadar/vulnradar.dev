@@ -3,7 +3,7 @@ import {
   buildAnthropicHeaders,
   buildAnthropicBody,
   callAnthropicMessages,
-  anthropicUsesAdaptiveThinking,
+  anthropicThinkingFields,
   AnthropicApiError,
   ANTHROPIC_VERSION,
 } from "@/lib/ai/anthropic";
@@ -99,18 +99,74 @@ describe("buildAnthropicBody", () => {
   });
 });
 
-describe("anthropicUsesAdaptiveThinking", () => {
-  it("is true for Claude Opus 5, Opus 4.8, and Sonnet 5", () => {
-    expect(anthropicUsesAdaptiveThinking("claude-opus-5")).toBe(true);
-    expect(anthropicUsesAdaptiveThinking("claude-opus-4-8")).toBe(true);
-    expect(anthropicUsesAdaptiveThinking("claude-sonnet-5")).toBe(true);
+// Every rule here is one a provider documents as a 400 when broken: Claude
+// from 4.7 on refuses budget_tokens, older ones refuse adaptive, and the
+// always-thinking models refuse "disabled".
+describe("anthropicThinkingFields", () => {
+  const adaptive = { thinking: { type: "adaptive" } };
+  const disabled = { thinking: { type: "disabled" } };
+  const low = { effort: "low" };
+
+  it.each([
+    ["claude-fable-5-2", adaptive, low],
+    ["claude-fable-5-1", adaptive, low],
+    ["claude-fable-5", adaptive, low],
+    ["claude-opus-5-6", adaptive, low],
+    ["claude-opus-5-5", adaptive, low],
+    ["claude-sonnet-5-6", adaptive, low],
+    ["claude-sonnet-5-5", adaptive, low],
+    ["claude-haiku-5-5", adaptive, disabled],
+    ["claude-opus-5", adaptive, disabled],
+    ["claude-sonnet-5", adaptive, disabled],
+    ["claude-opus-4-8", adaptive, disabled],
+    ["claude-sonnet-4-6", adaptive, disabled],
+    ["MiniMax-M4", { ...adaptive, effort: "high" }, low],
+    ["MiniMax-M4-Highspeed", { ...adaptive, effort: "high" }, low],
+    ["MiniMax-M3.1-Flash", { ...adaptive, effort: "high" }, low],
+    ["MiniMax-M3", adaptive, disabled],
+    ["DeepSeek-Flash", adaptive, disabled],
+  ])("%s", (model, thinking, notThinking) => {
+    expect(anthropicThinkingFields(model, 2000)).toEqual(thinking);
+    expect(anthropicThinkingFields(model, 0)).toEqual(notThinking);
   });
 
-  it("is false for Claude Haiku 4.5 and unrecognized model ids", () => {
-    expect(anthropicUsesAdaptiveThinking("claude-haiku-4-5-20251001")).toBe(
+  it.each([
+    "claude-haiku-4-5-20251001",
+    "claude-opus-4-5",
+    "claude-sonnet-4-20250514",
+  ])("gives %s a token budget, and nothing when it should not think", (id) => {
+    expect(anthropicThinkingFields(id, 2000)).toEqual({
+      thinking: { type: "enabled", budget_tokens: 2000 },
+    });
+    expect(anthropicThinkingFields(id, 0)).toEqual({});
+  });
+
+  it("knows a Claude newer than the catalog by its version, and never disables it", () => {
+    expect(anthropicThinkingFields("claude-opus-6", 2000)).toEqual(adaptive);
+    expect(anthropicThinkingFields("claude-opus-6", 0)).toEqual(low);
+    expect(anthropicThinkingFields("claude-haiku-6-1", 0)).toEqual(low);
+  });
+
+  it.each([
+    "claude-3-opus-20240229",
+    "claude-next",
+    "MiniMax-M9",
+    "some-model",
+  ])("sends nothing about thinking to %s, whose rules are unknown", (id) => {
+    expect(anthropicThinkingFields(id, 2000)).toEqual({});
+    expect(anthropicThinkingFields(id, 0)).toEqual({});
+  });
+
+  it("puts the effort under output_config on the wire", () => {
+    const body = buildAnthropicBody(
+      { ...baseOpts, model: "claude-opus-5-6" },
       false,
     );
-    expect(anthropicUsesAdaptiveThinking("claude-3-opus-20240229")).toBe(false);
+    expect(body.output_config).toEqual({ effort: "low" });
+    expect(body).not.toHaveProperty("thinking");
+    expect(buildAnthropicBody(baseOpts, false)).not.toHaveProperty(
+      "output_config",
+    );
   });
 });
 

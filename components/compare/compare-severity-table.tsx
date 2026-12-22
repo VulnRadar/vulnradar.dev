@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { SkeletonText } from "@/components/shared/skeleton";
 import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { severityRows } from "./compare-diff-view";
 import { severityTone } from "@/components/scanner/severity-badge";
@@ -12,10 +13,15 @@ import type { DiffResult } from "./compare-types";
  * counts and is decoration (aria-hidden): the three numbers are the data. A
  * fall is the good direction, so it is the one drawn green.
  */
-export function CompareSeverityTable({ result }: { result: DiffResult }) {
+export function CompareSeverityTable({
+  result,
+}: {
+  /** Left out by the loading picture: the counts are then bones. */
+  result?: DiffResult;
+}) {
   const t = useTranslations("compare");
   const severityLabel = useSeverityLabel();
-  const rows = severityRows(result.scanA.summary, result.scanB.summary);
+  const rows = severityRows(result?.scanA.summary, result?.scanB.summary);
 
   return (
     <section
@@ -84,8 +90,12 @@ export function CompareSeverityTable({ result }: { result: DiffResult }) {
                     />
                   </span>
                 </td>
-                <td className="px-1 py-2 text-right tabular-nums">{row.a}</td>
-                <td className="px-1 py-2 text-right tabular-nums">{row.b}</td>
+                <td className="px-1 py-2 text-right tabular-nums">
+                  {result ? row.a : <SkeletonText>0</SkeletonText>}
+                </td>
+                <td className="px-1 py-2 text-right tabular-nums">
+                  {result ? row.b : <SkeletonText>0</SkeletonText>}
+                </td>
                 <td
                   className={cn(
                     "py-2 pl-1 pr-4 text-right tabular-nums sm:pr-5",
@@ -95,7 +105,13 @@ export function CompareSeverityTable({ result }: { result: DiffResult }) {
                     row.change === 0 && "text-muted-foreground",
                   )}
                 >
-                  {row.change > 0 ? `+${row.change}` : row.change}
+                  {!result ? (
+                    <SkeletonText>0</SkeletonText>
+                  ) : row.change > 0 ? (
+                    `+${row.change}`
+                  ) : (
+                    row.change
+                  )}
                 </td>
               </tr>
             );

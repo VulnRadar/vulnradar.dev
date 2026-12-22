@@ -21,7 +21,7 @@ import { APP_NAME, BILLING_ENABLED, ROUTES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import { getStripe } from "@/lib/billing/stripe";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
-import { getPlanById, shortPlanName } from "@/lib/billing/catalog";
+import { getPlanById } from "@/lib/billing/catalog";
 import { resolvePlanFromStripeSubscription } from "@/lib/billing/stripe-catalog";
 import { sendEmail, trialEndingEmail } from "@/lib/email/email";
 import { createFormatters } from "@/lib/i18n/format";
@@ -130,7 +130,7 @@ async function remind(
 
   const planId =
     (await resolvePlanFromStripeSubscription(stripe, sub)) || row.plan;
-  const planName = shortPlanName(getPlanById(planId)?.name ?? planId);
+  const planName = getPlanById(planId)?.name ?? planId;
 
   // Everything from the claim to the send is inside the try below, so a
   // failure there releases the claim rather than stranding it.

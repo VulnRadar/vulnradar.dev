@@ -1,5 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
+
+const checkRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limiting/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limiting/rate-limit")>()),
+  checkRateLimit,
+}));
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/request-utils")>()),
+  getClientIp: async () => "203.0.113.7",
+}));
+
 import { inSpace } from "../_contract";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import {
@@ -33,6 +45,59 @@ async function rows(): Promise<Row[]> {
   return (await (await call()).json()).data;
 }
 
+const BUDGET = {
+  allowed: true,
+  remaining: 59,
+  retryAfterSeconds: 0,
+  limit: 60,
+  windowSeconds: 60,
+  resetSeconds: 42,
+};
+
+beforeEach(() => {
+  checkRateLimit.mockReset();
+  checkRateLimit.mockResolvedValue(BUDGET);
+});
+
+describe("the limit per address", () => {
+  it("is counted, and every answer says what is left", async () => {
+    const res = await call();
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "finding-types:203.0.113.7",
+        limit: "publicScans",
+      }),
+    );
+    expect(res.headers.get("RateLimit-Policy")).toBe('"per-ip";q=60;w=60');
+    expect(res.headers.get("RateLimit")).toBe('"per-ip";r=59;t=42');
+    // Another caller must never be served this one's numbers.
+    expect(res.headers.get("Cache-Control")).toMatch(/^private,/);
+  });
+
+  it("refuses past it with Retry-After and nothing a cache keeps", async () => {
+    checkRateLimit.mockResolvedValue({
+      ...BUDGET,
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 42,
+    });
+    const res = await call();
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("RATE_LIMITED");
+    expect(res.headers.get("Retry-After")).toBe("42");
+    expect(res.headers.get("RateLimit")).toBe('"per-ip";r=0;t=42');
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("claims no limit when the database cannot count one", async () => {
+    checkRateLimit.mockRejectedValue(new Error("down"));
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("RateLimit")).toBeNull();
+    expect(res.headers.get("RateLimit-Policy")).toBeNull();
+  });
+});
+
 describe("GET /api/v3/finding-types", () => {
   it("tells clients they may keep it for an hour", async () => {
     const res = await call();
@@ -40,7 +105,7 @@ describe("GET /api/v3/finding-types", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/application\/json/);
     expect(res.headers.get("Cache-Control")).toBe(
-      "public, max-age=3600, must-revalidate",
+      "private, max-age=3600, must-revalidate",
     );
   });
 

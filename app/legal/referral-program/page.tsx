@@ -9,7 +9,7 @@ import {
   CONFIG_REFERRAL_MAX_REWARDS_PER_YEAR,
   CONFIG_REFERRAL_REWARD_PERCENT,
 } from "@/lib/config/config-values";
-import { getPaidPlans, shortPlanName } from "@/lib/billing/catalog";
+import { getPaidPlans } from "@/lib/billing/catalog";
 import {
   REFERRAL_TERMS_DATE,
   REFERRAL_TERMS_VERSION,
@@ -40,13 +40,10 @@ function usd(cents: number): string {
   return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
 }
 
-/** "Core $2.50, Pro $5, Elite $10": each paid plan's share of its monthly price. */
+/** "Pro $4.50, Team $14.50, Business $39.50": each paid plan's share of its monthly price. */
 function amountsAt(percent: number): string {
   return getPaidPlans()
-    .map(
-      (p) =>
-        `${shortPlanName(p.name)} ${usd((p.priceInCents * percent) / 100)}`,
-    )
+    .map((p) => `${p.name} ${usd((p.priceInCents * percent) / 100)}`)
     .join(", ");
 }
 

@@ -197,7 +197,9 @@ export default function PublicScansPage() {
           the other three all bounce a guest to /login. Three of four tabs
           being traps for exactly the audience the page exists to serve is
           worse than no tab strip, so a signed-out visitor does not get one. */}
-      {isLoggedIn && <HistoryViewTabs />}
+      {/* The same cached answer that picks the shell, so the tabs are there
+          while /auth/me is still on its way and the table does not drop. */}
+      {showAppNav && <HistoryViewTabs />}
 
       {loading && <PublicScansTableSkeleton />}
 

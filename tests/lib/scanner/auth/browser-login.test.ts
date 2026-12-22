@@ -70,6 +70,7 @@ vi.mock("@/lib/config/config-values", async (importOriginal) => {
 
 import {
   detectChallenge,
+  canonicalIp,
   runLoginOverCdp,
 } from "@/lib/scanner/auth/browser-login";
 import {
@@ -104,7 +105,17 @@ interface FakeCdpOptions {
     headers: Record<string, string>;
   };
   fireLoad?: boolean;
+  /**
+   * The address the browser reports the login page came from. Defaults to the
+   * proven address; null leaves it out of the report.
+   */
+  remoteIp?: string | null;
+  /** Every CDP method the login sent, in order. */
+  sent?: string[];
 }
+
+/** The address that served the target proof in these tests. */
+const PROVEN_IP = "93.184.216.34";
 
 function makeFakeCdp(opts: FakeCdpOptions): CdpConnection {
   const handlers = new Map<
@@ -113,16 +124,24 @@ function makeFakeCdp(opts: FakeCdpOptions): CdpConnection {
   >();
   return {
     async send(method, params) {
+      opts.sent?.push(method);
       if (method === "Page.navigate") {
-        if (opts.mainResponse) {
-          for (const h of handlers.get("Network.responseReceived") ?? []) {
-            h({ response: opts.mainResponse });
-          }
+        const remoteIp =
+          opts.remoteIp === undefined ? PROVEN_IP : opts.remoteIp;
+        const response = {
+          url: String(params?.url ?? ""),
+          status: 200,
+          headers: {},
+          ...opts.mainResponse,
+          ...(remoteIp === null ? {} : { remoteIPAddress: remoteIp }),
+        };
+        for (const h of handlers.get("Network.responseReceived") ?? []) {
+          h({ type: "Document", frameId: "top", response });
         }
         if (opts.fireLoad !== false) {
           for (const h of handlers.get("Page.loadEventFired") ?? []) h({});
         }
-        return {};
+        return { frameId: "top" };
       }
       if (method === "Runtime.evaluate") {
         return { result: { value: JSON.stringify(opts.rendered) } };
@@ -248,10 +267,96 @@ describe("runLoginOverCdp: challenge detection blocks the login attempt", () => 
       rendered: { title: "Just a moment...", html: "<html>checking...</html>" },
     });
 
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/cloudflare/i);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("runLoginOverCdp: a login page the SSRF guard refuses", () => {
+  it("fails without sending a single command to the browser when the host resolves inside", async () => {
+    const { lookup } = await import("dns/promises");
+    const lookupMock = vi.mocked(lookup) as unknown as ReturnType<typeof vi.fn>;
+    lookupMock.mockResolvedValueOnce([{ address: "10.0.0.5", family: 4 }]);
+    const cdp = makeFakeCdp({ rendered: { title: "Sign in", html: "" } });
+    const send = vi.spyOn(cdp, "send");
+
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
+
+    expect(result.ok).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalledWith("Page.navigate", expect.anything());
+  });
+});
+
+describe("runLoginOverCdp: the page has to come from the proven address", () => {
+  // The browser does its own DNS, so the proof's pin does not reach it. What
+  // it reports as the document's remote address is checked before the page
+  // is read, and before anything is sent back.
+  const LOGIN_PAGE = { title: "Sign in", html: LOGIN_FORM_HTML };
+
+  function afterNavigate(sent: string[]): string[] {
+    return sent.slice(sent.indexOf("Page.navigate") + 1);
+  }
+
+  it("refuses a page the browser fetched from another address, and sends no credentials", async () => {
+    const fetchMock = vi.mocked(fetch);
+    const sent: string[] = [];
+    const cdp = makeFakeCdp({
+      rendered: LOGIN_PAGE,
+      remoteIp: "151.101.65.10",
+      sent,
+    });
+
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe(
+        "The login page was served from a different address than the one that proved control.",
+      );
+    }
+    // Nothing after the mismatch: no reading the page, no input, no submit.
+    expect(afterNavigate(sent)).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the browser does not say where the page came from", async () => {
+    const fetchMock = vi.mocked(fetch);
+    const sent: string[] = [];
+    const cdp = makeFakeCdp({ rendered: LOGIN_PAGE, remoteIp: null, sent });
+
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
+
+    expect(result.ok).toBe(false);
+    expect(afterNavigate(sent)).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the same address", PROVEN_IP],
+    ["the IPv4-mapped IPv6 form of it", `::ffff:${PROVEN_IP}`],
+    ["the bracketed hex IPv4-mapped form of it", "[::FFFF:5db8:d822]"],
+  ])("goes on when the page came from %s", async (_label, remoteIp) => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValueOnce(
+      htmlResponse("<html><body>Welcome back</body></html>", {
+        headers: { "set-cookie": "sessionid=abc123; Path=/" },
+      }),
+    );
+    const cdp = makeFakeCdp({ rendered: LOGIN_PAGE, remoteIp });
+
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
+
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("compares IPv6 addresses however they are spelled", () => {
+    expect(canonicalIp("2001:DB8:0:0::1")).toBe(canonicalIp("2001:db8::1"));
+    expect(canonicalIp("::ffff:192.0.2.1")).toBe("192.0.2.1");
+    expect(canonicalIp("not an address")).toBeNull();
   });
 });
 
@@ -263,7 +368,7 @@ describe("runLoginOverCdp: form detection", () => {
         html: "<html><body>No form here</body></html>",
       },
     });
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toMatch(/no login form/i);
@@ -283,7 +388,7 @@ describe("runLoginOverCdp: form detection", () => {
       </form>
       </body></html>`;
     const cdp = makeFakeCdp({ rendered: { title: "Sign in", html } });
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toMatch(/2 candidate login forms/i);
@@ -299,7 +404,7 @@ describe("runLoginOverCdp: form detection", () => {
         <input type="password" name="password">
       </form></body></html>`;
     const cdp = makeFakeCdp({ rendered: { title: "Sign in", html } });
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/different host/i);
   });
@@ -327,7 +432,7 @@ describe("runLoginOverCdp: successful login", () => {
       ],
     });
 
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.session.jar.has("cf_clearance")).toBe(true);
@@ -360,7 +465,7 @@ describe("runLoginOverCdp: successful login", () => {
       rendered: { title: "Sign in", html: LOGIN_FORM_HTML },
     });
 
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toMatch(/still showed a login form/i);
@@ -377,7 +482,7 @@ describe("runLoginOverCdp: successful login", () => {
       rendered: { title: "Sign in", html: LOGIN_FORM_HTML },
     });
 
-    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN);
+    const result = await runLoginOverCdp(cdp, AUTH, ORIGIN, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/did not set or change/i);
   });
@@ -399,7 +504,7 @@ describe("establishBrowserFormSession: session lifecycle", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/not available/i);
     vi.doUnmock("@/lib/browserbase/client");
@@ -426,7 +531,7 @@ describe("establishBrowserFormSession: session lifecycle", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
     expect(result.ok).toBe(false);
     expect(endBrowserSession).toHaveBeenCalledWith("sess_2");
     vi.doUnmock("@/lib/browserbase/client");
@@ -477,7 +582,7 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/live-browser minute/i);
@@ -506,7 +611,7 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/capacity is full/i);
@@ -523,7 +628,7 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
 
     expect(result.ok).toBe(false);
     expect(meter.acquireConcurrencySlot).toHaveBeenCalledTimes(1);
@@ -543,12 +648,12 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    await establish(AUTH, ORIGIN, USER_ID);
+    await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
     expect(meter.acquireConcurrencySlot).toHaveBeenCalledWith(true);
 
     meter.acquireConcurrencySlot.mockClear();
     meter.getUserPlan.mockResolvedValue("free");
-    await establish(AUTH, ORIGIN, USER_ID);
+    await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
     expect(meter.acquireConcurrencySlot).toHaveBeenCalledWith(false);
 
     vi.doUnmock("@/lib/browserbase/client");
@@ -561,7 +666,7 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
 
     expect(result.ok).toBe(false);
     expect(meter.releaseConcurrencySlot).toHaveBeenCalledTimes(1);
@@ -585,7 +690,7 @@ describe("establishBrowserFormSession: metering and capacity", () => {
 
     const { establishBrowserFormSession: establish } =
       await import("@/lib/scanner/auth/browser-login");
-    const result = await establish(AUTH, ORIGIN, USER_ID);
+    const result = await establish(AUTH, ORIGIN, USER_ID, PROVEN_IP);
 
     // Failed for its own reason (the page held no form), not because of the meter.
     expect(result.ok).toBe(false);
@@ -621,6 +726,20 @@ describe("establishScanSession (form): runs verifySession after a successful bro
         makeFakeCdp({ rendered: { title: "Sign in", html: LOGIN_FORM_HTML } }),
       ),
     }));
+    // A form login runs only inside a server proof, which has its own suite
+    // (tests/lib/domains/proven-target-pin.test.ts). Taken as given here.
+    const proofs: unknown[] = [];
+    vi.doMock("@/lib/domains/target-proof", () => ({
+      onProvenTarget: (
+        proof: unknown,
+        _url: string,
+        fn: (target: unknown) => unknown,
+      ) => {
+        proofs.push(proof);
+        return fn(proof);
+      },
+    }));
+    const proof = { host: new URL(ORIGIN).hostname, ip: "93.184.216.34" };
 
     const fetchMock = vi.mocked(fetch);
     // 1. login POST
@@ -642,11 +761,14 @@ describe("establishScanSession (form): runs verifySession after a successful bro
       AUTH,
       `${ORIGIN}/dashboard`,
       USER_ID,
+      proof as never,
     );
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(proofs).toEqual([proof]);
 
     vi.doUnmock("@/lib/browserbase/client");
+    vi.doUnmock("@/lib/domains/target-proof");
     vi.resetModules();
   });
 });

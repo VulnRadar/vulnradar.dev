@@ -85,11 +85,8 @@ vi.mock("@/lib/scanner/scan-jobs", () => ({
     mockFinalizeScanFailure(...args),
 }));
 
-const mockUserMeetsScheduleFrequency = vi.fn();
 const mockGetUserPlanLimits = vi.fn();
 vi.mock("@/lib/billing/plan-limits", () => ({
-  userMeetsScheduleFrequency: (...args: unknown[]) =>
-    mockUserMeetsScheduleFrequency(...args),
   getUserPlanLimits: (...args: unknown[]) => mockGetUserPlanLimits(...args),
 }));
 
@@ -176,6 +173,17 @@ const mockIsUrlOwnedByUser = vi.fn();
 vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
 }));
+// The server proof active probes and the per-target exemption need
+// (lib/domains/target-proof.ts), which has its own suite.
+const mockProveUrlTarget = vi.fn();
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+const NOT_PROVEN = {
+  ok: false,
+  code: "DOMAIN_NOT_VERIFIED",
+  reason: "Prove the server at 93.184.216.34 is yours.",
+};
 vi.mock("@/lib/rate-limiting/daily-limits", () => ({
   canMakeRequest: (userId: number) => mockCanMakeRequest(userId),
   incrementDailyCountCapped: (userId: number, limit: number) =>
@@ -249,8 +257,6 @@ beforeEach(() => {
   mockExecuteScan.mockResolvedValue(undefined);
   mockFinalizeScanFailure.mockReset();
   mockFinalizeScanFailure.mockResolvedValue(true);
-  mockUserMeetsScheduleFrequency.mockReset();
-  mockUserMeetsScheduleFrequency.mockResolvedValue(true);
   mockGetUserPlanLimits.mockReset();
   mockGetUserPlanLimits.mockResolvedValue(null);
   mockExecuteCrawlScan.mockReset();
@@ -288,6 +294,8 @@ beforeEach(() => {
   });
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(false);
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockResolvedValue(NOT_PROVEN);
   mockCanMakeRequest.mockReset();
   mockCanMakeRequest.mockResolvedValue({ allowed: true, limit: 100 });
   mockIncrementDailyCountCapped.mockReset();
@@ -907,18 +915,18 @@ describe("processSchedule", () => {
     expect(mockSendNotificationEmail).not.toHaveBeenCalled();
   });
 
-  it("defers (reschedules, does not deactivate) when the user's plan no longer covers the frequency", async () => {
-    const schedule = makeSchedule({ id: 12, frequency: "hourly" });
-    mockUserMeetsScheduleFrequency.mockResolvedValueOnce(false);
+  it("defers (reschedules, does not deactivate) a schedule past the plan's monitored-site count", async () => {
+    const schedule = makeSchedule({ id: 12 });
+    planWatching(2, 2);
 
     const result = await processSchedule(schedule);
 
     expect(result).toMatchObject({ id: 12, outcome: "plan_gated" });
     expect(mockExecuteScan).not.toHaveBeenCalled();
-    expect(mockUserMeetsScheduleFrequency).toHaveBeenCalledWith(
-      42,
-      "elite_supporter",
+    const count = mockPoolQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("AS ahead"),
     );
+    expect(count?.[1]).toEqual([42, 12]);
 
     // Rescheduled (next_run_at written) but NOT deactivated and NOT
     // stamped as a completed run (no last_run_at).
@@ -926,6 +934,70 @@ describe("processSchedule", () => {
     expect(outcomeWrites()).toEqual([
       expect.objectContaining({ outcome: "plan_gated", ranScan: false }),
     ]);
+  });
+
+  it("runs a schedule that is still inside the plan's monitored-site count", async () => {
+    planWatching(2, 1);
+
+    const result = await processSchedule(makeSchedule({ id: 13 }));
+
+    expect(result).toEqual({ id: 13, outcome: "scanned" });
+    expect(mockExecuteScan).toHaveBeenCalled();
+  });
+
+  it("skips the count query when the plan limit is -1 or billing is off", async () => {
+    mockGetUserPlanLimits.mockResolvedValue({
+      scheduledScans: -1,
+      scheduleMinIntervalHours: 1,
+    });
+    await processSchedule(makeSchedule({ id: 14 }));
+    mockGetUserPlanLimits.mockResolvedValue(null);
+    await processSchedule(makeSchedule({ id: 15 }));
+
+    expect(
+      mockPoolQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("AS ahead"),
+      ),
+    ).toBe(false);
+    expect(mockExecuteScan).toHaveBeenCalledTimes(2);
+  });
+
+  it("slows a schedule that runs faster than the plan allows to the fastest pace it does", async () => {
+    const schedule = makeSchedule({ id: 16, frequency: "hourly" });
+    planWatching(10, 0, 24);
+
+    const result = await processSchedule(schedule);
+
+    expect(result).toEqual({ id: 16, outcome: "scanned" });
+    expect(schedule.frequency).toBe("daily");
+    const update = mockPoolQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("UPDATE scheduled_scans SET frequency"),
+    );
+    expect(update?.[1]).toEqual([16, "daily"]);
+    // The next run is computed at the slowed pace: the daily slot, not the
+    // next hour. Compared with the daily slot itself rather than a distance
+    // from now, which depends on the time of day the suite runs at.
+    const { computeNextRunAt } = await import("@/lib/scanner/schedule-timing");
+    expect(writtenNextRunAt()!.getTime()).toBe(
+      computeNextRunAt(16, {
+        frequency: "daily",
+        preferredHourUtc: 12,
+        preferredDayOfWeek: 1,
+        preferredDayOfMonth: 1,
+      }).getTime(),
+    );
+  });
+
+  it("leaves a schedule alone when its pace is within what the plan allows", async () => {
+    planWatching(10, 0, 6);
+
+    await processSchedule(makeSchedule({ id: 17, frequency: "6hourly" }));
+
+    expect(
+      mockPoolQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("UPDATE scheduled_scans SET frequency"),
+      ),
+    ).toBe(false);
   });
 
   // AUDIT-014#abuse-04: scheduled runs were entirely unmetered. They neither
@@ -1067,7 +1139,7 @@ describe("processSchedule", () => {
     expect(result.id).toBe(33);
     expect(result.outcome).toBe("target_gated");
     expect(result.detail).toMatch(/example\.com is temporarily rate limited/);
-    expect(mockIsUrlOwnedByUser).toHaveBeenCalledWith(
+    expect(mockProveUrlTarget).toHaveBeenCalledWith(
       expect.stringContaining("example.com"),
       79,
     );
@@ -1080,14 +1152,14 @@ describe("processSchedule", () => {
     ]);
   });
 
-  it("lets a verified owner's schedule run past the per-target limit", async () => {
+  it("lets the proven owner of the server run past the per-target limit", async () => {
     const schedule = makeSchedule({ id: 34, user_id: 80 });
     mockCheckTargetScanLimit.mockResolvedValue({
       allowed: false,
       retryAfterSeconds: 900,
       rootDomain: "example.com",
     });
-    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({ ok: true, target: {} });
 
     const result = await processSchedule(schedule);
 
@@ -1100,6 +1172,7 @@ describe("processSchedule", () => {
 
     expect(mockCheckTargetScanLimit).toHaveBeenCalled();
     expect(mockIsUrlOwnedByUser).not.toHaveBeenCalled();
+    expect(mockProveUrlTarget).not.toHaveBeenCalled();
   });
 
   it("stops scanning a target an admin blocklisted after the schedule was created", async () => {
@@ -1677,6 +1750,22 @@ function deactivations() {
   );
 }
 
+/**
+ * A plan that watches `allowed` sites, with `ahead` active schedules of the
+ * same owner ahead of the one being run (the worker's COUNT query).
+ */
+function planWatching(allowed: number, ahead: number, minIntervalHours = 24) {
+  mockGetUserPlanLimits.mockResolvedValue({
+    scheduledScans: allowed,
+    scheduleMinIntervalHours: minIntervalHours,
+  });
+  mockPoolQuery.mockImplementation(async (sql: string) =>
+    String(sql).includes("AS ahead")
+      ? { rows: [{ ahead }], rowCount: 1 }
+      : { rows: [{ id: 1 }], rowCount: 1 },
+  );
+}
+
 function completedRow(overrides: Record<string, unknown> = {}) {
   return {
     rows: [
@@ -1904,9 +1993,9 @@ describe("failure handling (bug-messaging-2, bug-scan-14, bug-messaging-13)", ()
 
 describe("recorded outcomes and skip emails (ux-flows-5, bug-messaging-16)", () => {
   it("records a plan-gated run and emails its owner on the first skip", async () => {
-    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+    planWatching(1, 1);
 
-    await processSchedule(makeSchedule({ id: 630, frequency: "hourly" }));
+    await processSchedule(makeSchedule({ id: 630 }));
 
     const [write] = outcomeWrites();
     expect(write).toMatchObject({
@@ -1914,7 +2003,7 @@ describe("recorded outcomes and skip emails (ux-flows-5, bug-messaging-16)", () 
       skips: "increment",
       ranScan: false,
     });
-    expect(write.reason).toMatch(/Hourly/);
+    expect(write.reason).toMatch(/up to 1 sites/);
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ type: "schedules" }),
@@ -1922,12 +2011,12 @@ describe("recorded outcomes and skip emails (ux-flows-5, bug-messaging-16)", () 
   });
 
   it("stays quiet on the second skip in a row", async () => {
-    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+    planWatching(1, 1);
     mockOutcomeWrite.mockResolvedValue({
       rows: [{ consecutive_failures: 0, skipped_streak: 2 }],
     });
 
-    await processSchedule(makeSchedule({ id: 631, frequency: "hourly" }));
+    await processSchedule(makeSchedule({ id: 631 }));
 
     expect(mockSendNotificationEmail).not.toHaveBeenCalled();
   });
@@ -2029,7 +2118,7 @@ describe("owner checks (bug-messaging-9, sec-authz-3, bug-messaging-3)", () => {
     mockOwnerQuery.mockResolvedValue({
       rows: [{ email: null, in_team: true }],
     });
-    mockUserMeetsScheduleFrequency.mockResolvedValue(false);
+    planWatching(1, 1);
 
     await processSchedule(makeSchedule({ id: 643 }));
 
@@ -2150,6 +2239,36 @@ describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)
     );
   });
 
+  it("proves the server again on every run, and never reuses an earlier run's proof", async () => {
+    // Zone ownership holds throughout. What changes between the runs is where
+    // the name points: the first run's server served the token, the second
+    // run's does not. A proof kept from the first run would aim the probes at
+    // whatever the name resolves to now.
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    const firstProof = { host: "example.com", ip: "93.184.216.34" };
+    mockProveUrlTarget
+      .mockResolvedValueOnce({ ok: true, target: firstProof })
+      .mockResolvedValueOnce(NOT_PROVEN);
+    const schedule = () =>
+      makeSchedule({ id: 656, scanners: ["active-probes"] });
+
+    const first = await processSchedule(schedule());
+    expect(first.outcome).toBe("scanned");
+    expect(mockExecuteScan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ provenTarget: firstProof }),
+    );
+
+    mockExecuteScan.mockClear();
+    const second = await processSchedule(schedule());
+
+    expect(mockProveUrlTarget).toHaveBeenCalledTimes(2);
+    expect(second.outcome).toBe("target_gated");
+    expect(second.detail).toBe(NOT_PROVEN.reason);
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    // A server that did not answer may be briefly down: skipped, not switched off.
+    expect(deactivations()).toHaveLength(0);
+  });
+
   it("does not port scan a domain the owner no longer has verified", async () => {
     mockIsUrlOwnedByUser.mockResolvedValue(false);
 
@@ -2160,6 +2279,20 @@ describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)
     expect(result.outcome).toBe("blocked");
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockReserveConcurrentScanSlot).not.toHaveBeenCalled();
+  });
+
+  it("deactivates a schedule that runs active probes on a domain the owner no longer has verified", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(false);
+
+    const result = await processSchedule(
+      makeSchedule({ id: 656, scanners: ["active-probes"] }),
+    );
+
+    expect(result.outcome).toBe("blocked");
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
+    expect(deactivations()).toHaveLength(1);
+    expect(deactivations()[0][1][0]).toBe(656);
   });
 });
 

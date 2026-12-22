@@ -80,7 +80,7 @@ describe("the regrouped registry", () => {
   it("lists every page once", () => {
     const all = DOCS_PAGES.map((page) => page.href);
     expect(new Set(all).size).toBe(all.length);
-    expect(all).toHaveLength(37);
+    expect(all).toHaveLength(38);
   });
 
   it("names the audience once for the sections that share it", () => {

@@ -55,6 +55,16 @@ describe("severity badge text on its own tint", () => {
   }
 });
 
+describe("info severity text on the muted pill", () => {
+  // The info pill (SEO check pages, /compare) is --severity-info on --muted,
+  // with no tint of its own. Dark was 4.19:1 there.
+  it.each(THEMES)("%s: at least 4.5:1", (theme) => {
+    expect(
+      contrast(rgbToken(theme, "severity-info"), rgbToken(theme, "muted")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("severity levels stay apart in lightness", () => {
   // Critical and high once had the same luminance on the dark theme (1.01:1
   // between them), so only hue told them apart.

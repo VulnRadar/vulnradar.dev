@@ -219,7 +219,7 @@ export default async function CategoryPage({
       ) : (
         <ScanCta
           heading={`Run the ${label.toLowerCase()} checks on your site`}
-          body={`${APP_NAME} runs all ${checks.length} of these against a URL in seconds, with the evidence and fix for every finding. No agent to install, just paste a URL.`}
+          body={`${APP_NAME} runs all ${checks.length} of these against a URL, with the evidence and fix for every finding. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover. No agent to install, just paste a URL.`}
         />
       )}
     </SeoPageShell>

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   AlertCircle,
@@ -49,6 +50,7 @@ import {
   type TicketTabId,
   type Thread,
 } from "@/components/support/ticket-model";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { useFormatters } from "@/lib/i18n/hooks";
@@ -107,7 +109,11 @@ export function SupportTickets() {
   // The URL is the source of truth for which thread is open, so a deep link
   // (the ticket email, the bell, /contact?ticket=) and the browser's back
   // button both work without this component keeping a second copy.
-  const [ticketParam, setTicketParam] = useQueryParam<string>("ticket", "");
+  const [ticketParam, setTicketParam] = useQueryParam<string>(
+    "ticket",
+    "",
+    useSearchParams()?.get("ticket"),
+  );
   const ticketId = /^\d+$/.test(ticketParam) ? Number(ticketParam) : null;
 
   const [loadedThread, setThread] = useState<Thread | null>(null);
@@ -140,6 +146,7 @@ export function SupportTickets() {
   // goes next instead of leaving it on <body>.
   const rootRef = useRef<HTMLElement>(null);
   const focusOn = useFocusIntent(rootRef);
+  useViewScroll(ticketId === null ? "" : String(ticketId));
 
   // Spoken, not shown: a reply that went through changes nothing a screen
   // reader would otherwise notice. Cleared when the next attempt starts so
@@ -473,7 +480,10 @@ export function SupportTickets() {
                           )}
                         >
                           <span className="flex items-center justify-between gap-3">
-                            <span className="truncate text-[15px] font-semibold text-foreground">
+                            <span
+                              title={row.subject}
+                              className="truncate text-[15px] font-semibold text-foreground"
+                            >
                               {row.subject}
                             </span>
                             <LeadingIcon
@@ -656,7 +666,12 @@ export function SupportTickets() {
                 ref={messagesRef}
                 data-skeleton-section="messages"
                 aria-busy={threadLoading}
-                className="grid max-h-[32rem] gap-[18px] overflow-y-auto border-t border-border px-4 py-5 sm:px-[18px]"
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+                tabIndex={0}
+                className={cn(
+                  "grid max-h-[32rem] gap-[18px] overflow-y-auto border-t border-border px-4 py-5 sm:px-[18px]",
+                  focus.ring,
+                )}
               >
                 {thread.messages.map((m) => (
                   <div

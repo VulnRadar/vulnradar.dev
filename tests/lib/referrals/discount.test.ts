@@ -52,7 +52,7 @@ function referralRow(over: Record<string, unknown> = {}) {
   };
 }
 
-const ask = (productId = "core_supporter_monthly", customerId = "cus_1") =>
+const ask = (productId = "pro_monthly", customerId = "cus_1") =>
   referralDiscountFor(7, {
     stripe,
     product: product(productId),
@@ -76,8 +76,8 @@ describe("referralDiscountFor", () => {
   it("answers with the plan's coupon when every rule passes", async () => {
     await expect(ask()).resolves.toEqual({
       referralId: "41",
-      couponId: "vr_referral_core_supporter_250",
-      amountCents: 250,
+      couponId: "vr_referral_pro_450",
+      amountCents: 450,
     });
     expect(mockQuery.mock.calls[0][1]).toEqual([7]);
   });
@@ -86,24 +86,22 @@ describe("referralDiscountFor", () => {
     await expect(
       referralDiscountFor(7, {
         stripe,
-        product: product("core_supporter_monthly"),
+        product: product("pro_monthly"),
         customerId: "cus_1",
         trial: true,
       }),
     ).resolves.toEqual({
       referralId: "41",
-      couponId: "vr_referral_trial_core_supporter_250",
-      amountCents: 250,
+      couponId: "vr_referral_trial_pro_450",
+      amountCents: 450,
     });
-    expect(couponsRetrieve).toHaveBeenCalledWith(
-      "vr_referral_trial_core_supporter_250",
-    );
+    expect(couponsRetrieve).toHaveBeenCalledWith("vr_referral_trial_pro_450");
   });
 
   it("takes the same amount off a yearly plan as a monthly one", async () => {
-    await expect(ask("core_supporter_yearly")).resolves.toMatchObject({
-      couponId: "vr_referral_core_supporter_250",
-      amountCents: 250,
+    await expect(ask("pro_yearly")).resolves.toMatchObject({
+      couponId: "vr_referral_pro_450",
+      amountCents: 450,
     });
   });
 
@@ -174,10 +172,10 @@ describe("referralDiscountFor", () => {
     await expect(
       referralDiscountFor(7, {
         stripe,
-        product: product("pro_supporter_monthly"),
+        product: product("pro_monthly"),
         customerId: null,
       }),
-    ).resolves.toMatchObject({ amountCents: 500 });
+    ).resolves.toMatchObject({ amountCents: 450 });
     expect(invoicesList).not.toHaveBeenCalled();
   });
 

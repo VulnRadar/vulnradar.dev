@@ -20,14 +20,13 @@
   "tosDeleteTitle": "Data Deletion Policy",
   "tosDeleteLabel": "I acknowledge that {app} <strong>may delete my account data, scan history, or any other information at any time and for any reason</strong>, including policy violations, security concerns, or routine maintenance. {app} is not liable for any data loss resulting from deletion.",
   "tosLiabilityTitle": "Assumption of Liability & Jurisdiction",
-  "tosLiabilityLabel": "I acknowledge that {app} and its operators bear <strong>no liability for misuse, damages, or legal consequences</strong>. I accept full personal responsibility and agree that disputes will be governed by Missouri law with binding arbitration.",
+  "tosLiabilityLabel": "I acknowledge that {app} and its operators bear <strong>no liability for misuse, damages, or legal consequences</strong>. I accept full personal responsibility and agree that {state, select, none {disputes will be settled by binding arbitration} other {disputes will be governed by {state} law with binding arbitration}}.",
   "tosProcessing": "Processing",
   "tosAccept": "I agree and continue",
   "tosAcceptUpdated": "Accept updated terms",
   "tosByContinuing": "By continuing, you agree to the <link>full terms</link>.",
   "tosSaveFailed": "Couldn't save your acceptance. Please try again.",
   "tosOffline": "Couldn't reach the server. Check your connection and try again.",
-
   "syncConnected": "{provider} connected",
   "syncLinked": "Your account is now linked",
   "syncSelect": "Select what to sync from {provider}",
@@ -41,7 +40,6 @@
   "syncSelected": "Sync selected",
   "syncSkip": "Skip",
   "syncFailed": "Failed to update profile",
-
   "cropTitle": "Edit Profile Picture",
   "cropDescription": "Drag or use the arrow keys to reposition, and the slider to zoom. Your picture will be cropped to a circle.",
   "cropPosition": "Photo position. Use the arrow keys to move the photo, holding Shift to move further.",
@@ -50,7 +48,6 @@
   "cropCancel": "Cancel",
   "cropSaving": "Saving...",
   "cropSave": "Save",
-
   "features": {
     "scan_limit": {
       "name": "Daily Scan Limit Reached",
@@ -85,21 +82,16 @@
   "maybeLater": "Maybe later",
   "close": "Close",
   "benefitScansPerDay": "{count, plural, one {# scan per day} other {# scans per day}}",
-  "benefitRetentionUnlimited": "Unlimited scan history",
-  "benefitRetentionDays": "{count}-day scan history",
-  "benefitWebhookAlerts": "{count, plural, one {# webhook alert} other {# webhook alerts}}",
-  "benefitWebhookAlertsUnlimited": "Unlimited webhook alerts",
   "benefitAi": "{tokens, number} AI verification tokens / {hours}hr",
-  "benefitEarlyAccess": "Early access features",
-  "benefitTeams": "Teams, up to {count} members",
+  "benefitTeams": "Teams of up to {count} people, with roles",
   "benefitApi": "{count, number} API requests/day",
-  "benefitApiUnlimited": "Unlimited API access",
-  "benefitBothUnlimited": "Unlimited webhooks and scheduled scans",
-  "benefitWebhooksScheduled": "{webhooks}, {scheduled}",
-  "partWebhooks": "{count, plural, one {# webhook} other {# webhooks}}",
-  "partWebhooksUnlimited": "Unlimited webhooks",
-  "partScheduled": "{count, plural, one {# scheduled scan} other {# scheduled scans}}",
-  "partScheduledUnlimited": "unlimited scheduled scans",
-  "benefitAllCore": "All Core features",
-  "benefitAllPro": "All Pro features"
+  "benefitAllPro": "All Pro features",
+  "termsRevisionTitle": "We updated our privacy policy and terms",
+  "termsRevisionBody": "{operator, select, none {We updated the privacy policy and terms. The product, your account, your data and the free plan stay the same.} other {VulnRadar is now operated by {operator}. The product, your account, your data and the free plan stay the same. The privacy policy and terms now name {operator} as responsible for VulnRadar.}}",
+  "termsRevisionLinks": "Read the updated <privacy>privacy policy</privacy> and <terms>terms</terms>. There is nothing to accept.",
+  "benefitMonitored": "{count, plural, one {# monitored site} other {# monitored sites}}, checked {cadence}",
+  "benefitHistory": "{span} of scan history",
+  "benefitChatAlerts": "Slack, Discord and Microsoft Teams alerts",
+  "benefitShareBadge": "Custom badges",
+  "benefitAllTeam": "All Team features"
 }

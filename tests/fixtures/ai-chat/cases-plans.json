@@ -5,7 +5,7 @@
       "id": "plans-price",
       "question": "How much is the Pro plan?",
       "plan": [{ "tool": "get_plans", "args": {} }],
-      "mustInclude": ["Pro Supporter", "$10/mo", "yearlyPrice"],
+      "mustInclude": ["\"name\":\"Pro\"", "$9/mo", "yearlyPrice"],
       "maxChars": 5000
     },
     {
@@ -17,16 +17,17 @@
     },
     {
       "id": "plans-api-keys",
-      "question": "How many API keys can I create on Core?",
+      "question": "How many API keys can I create on Team?",
       "plan": [{ "tool": "get_plans", "args": {} }],
-      "mustInclude": ["Core Supporter", "API keys"],
+      "mustInclude": ["\"name\":\"Team\"", "API keys"],
       "maxChars": 5000
     },
     {
       "id": "plans-unlimited",
       "question": "Which plan has unlimited API calls?",
       "plan": [{ "tool": "get_plans", "args": {} }],
-      "mustInclude": ["Elite Supporter", "unlimited"],
+      "mustInclude": ["\"name\":\"Business\"", "API calls per day"],
+      "mustNotInclude": ["unlimited"],
       "maxChars": 5000
     },
     {
@@ -105,7 +106,7 @@
       "id": "facts-who-makes-it",
       "question": "Who makes VulnRadar?",
       "plan": [{ "tool": "get_product_facts", "args": { "topic": "about" } }],
-      "mustInclude": ["Liam Henry", "Zero-Trace"],
+      "mustInclude": ["RejectModders", "Zero-Trace"],
       "maxChars": 3400
     }
   ]

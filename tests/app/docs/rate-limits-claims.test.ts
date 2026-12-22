@@ -181,9 +181,9 @@ describe("daily counters", () => {
     for (const plan of PLANS) {
       const scans = plan.limits.dailyScans.toLocaleString();
       expect(html).toContain(scans);
-      expect(text).toContain(plan.name.replace(" Supporter", ""));
+      expect(text).toContain(plan.name);
     }
-    expect(text).toContain("Unlimited");
+    expect(text).not.toContain("Unlimited");
   });
 
   it("imports the catalog, not the billing shim", () => {
@@ -328,9 +328,7 @@ describe("best practices", () => {
 
   it("quotes each plan's key allowance from the catalog", () => {
     for (const plan of PLANS) {
-      const keys =
-        plan.limits.apiKeys === -1 ? "unlimited" : String(plan.limits.apiKeys);
-      expect(text).toContain(`${plan.name.replace(" Supporter", "")} ${keys}`);
+      expect(text).toContain(`${plan.name} ${plan.limits.apiKeys}`);
     }
   });
 });

@@ -73,6 +73,11 @@ vi.mock("@/lib/rate-limiting/target-limits", () => ({
 const mockProveTargetControl = vi.fn();
 vi.mock("@/lib/domains/target-proof", () => ({
   proveTargetControl: (...args: unknown[]) => mockProveTargetControl(...args),
+  // Zone ownership first, then the server, as the real one does.
+  proveUrlTarget: async (url: string, userId: number) =>
+    (await mockIsUrlOwnedByUser(url, userId))
+      ? mockProveTargetControl(new URL(url).hostname, userId)
+      : { ok: false, code: "DOMAIN_NOT_VERIFIED", reason: "Not verified." },
 }));
 
 const { POST } = await import("@/app/api/v4/scan/crawl/discover/route");
@@ -338,6 +343,7 @@ describe("POST /api/v3/scan/crawl/discover: access rules and target volume", () 
     expect(json.statusCode).toBe("TARGET_RATE_LIMIT");
     expect(mockCheckTargetScanLimit).toHaveBeenCalledWith(
       "https://example.com/",
+      42,
     );
     expect(mockSafeFetch).not.toHaveBeenCalled();
   });
