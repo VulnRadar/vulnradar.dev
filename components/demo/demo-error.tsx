@@ -130,7 +130,7 @@ export function DemoError({
               <EmailLink
                 address={SUPPORT_EMAIL}
                 reveal
-                className="text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-primary underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {chunks}
               </EmailLink>

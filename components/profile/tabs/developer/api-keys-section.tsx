@@ -98,7 +98,7 @@ vulnradar_scan:
   },
 ] as const;
 
-const INLINE_LINK = `rounded-sm text-primary underline-offset-2 hover:underline ${focus.ring}`;
+const INLINE_LINK = `rounded-sm text-primary underline-offset-2 underline ${focus.ring}`;
 
 /** Where a key goes next: the same gate in three CI shapes. */
 function CiNextStep() {
@@ -120,7 +120,14 @@ function CiNextStep() {
         </div>
         {CI_SNIPPETS.map((s) => (
           <TabsContent key={s.id} value={s.id} className="mt-0">
-            <pre className="overflow-x-auto rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-xs text-foreground">
+            <pre
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+              tabIndex={0}
+              className={cn(
+                "overflow-x-auto rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-xs text-foreground",
+                focus.ring,
+              )}
+            >
               <code>{s.code}</code>
             </pre>
           </TabsContent>

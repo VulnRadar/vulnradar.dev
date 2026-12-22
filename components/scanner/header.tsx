@@ -87,7 +87,7 @@ export function Header() {
           <Link
             href={ROUTES.DASHBOARD}
             className={`flex items-center gap-2.5 hover:opacity-80 shrink-0 ${transitions.opacity}`}
-            aria-label={t("goToScanner")}
+            aria-label={`${APP_NAME}: ${t("goToScanner")}`}
             onClick={(e) => {
               // If already on dashboard with a ?scan= param (viewing scan results),
               // clear the param and dispatch popstate so the dashboard can reset

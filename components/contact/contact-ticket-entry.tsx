@@ -48,10 +48,7 @@ export function ContactTicketEntry() {
           link: (chunks) => (
             <Link
               href={ROUTES.LOGIN}
-              className={cn(
-                "rounded-sm text-primary hover:underline",
-                focus.ring,
-              )}
+              className={cn("rounded-sm text-primary underline", focus.ring)}
             >
               {chunks}
             </Link>

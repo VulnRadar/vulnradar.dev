@@ -111,7 +111,7 @@ export default async function ApiScannerPage() {
                   // Inline box: the padding grows the tappable area without
                   // moving a line of the sentence.
                   className={cn(
-                    "rounded-sm py-1.5 text-primary hover:underline",
+                    "rounded-sm py-1.5 text-primary underline",
                     focus.ring,
                   )}
                 >

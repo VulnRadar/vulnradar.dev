@@ -6,7 +6,7 @@ import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/constants";
 import { EmailLink } from "@/components/shared/email-link";
 
 const INLINE_LINK = cn(
-  "text-primary rounded-sm hover:underline underline-offset-4",
+  "text-primary rounded-sm underline underline-offset-4",
   focus.ring,
 );
 

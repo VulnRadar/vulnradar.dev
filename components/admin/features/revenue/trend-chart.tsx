@@ -75,6 +75,7 @@ export function TrendChart({
         className="aspect-auto h-40 w-full"
       >
         <AreaChart
+          accessibilityLayer={false}
           data={data}
           margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
         >
@@ -111,7 +112,11 @@ export function TrendChart({
       config={cashConfig}
       className="aspect-auto h-40 w-full"
     >
-      <BarChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+      <BarChart
+        accessibilityLayer={false}
+        data={data}
+        margin={{ left: 0, right: 8, top: 8, bottom: 0 }}
+      >
         {axes}
         <Bar dataKey="paid" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
         <Bar
