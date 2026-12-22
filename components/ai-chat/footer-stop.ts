@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 
 /**
- * Keeps the launcher off the footer.
+ * Keeps the launcher off the footer, from sm up (a phone's launcher never
+ * moves: see launcherBottoms in chat-launcher.tsx).
  *
  * The launcher floats at the bottom-right while the page scrolls and, once a
  * footer comes up under it, stops at the footer's top edge instead of riding

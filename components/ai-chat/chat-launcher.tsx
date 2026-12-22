@@ -48,6 +48,10 @@ const PHONE_BASE_BOTTOM = `calc(var(--vr-tab-bar-h, 0px) + env(safe-area-inset-b
  * is how far up a footer has pushed it (footer-stop.ts). A footer and an
  * action bar are never the same thing, so the larger of the two wins rather
  * than their sum.
+ *
+ * A phone ignores the footer: there it is most of a screen tall, so the
+ * launcher rode up with it and then dropped back to its corner. It stays put,
+ * and the footers leave room for it under their last line (max-sm:pb-20).
  */
 export function launcherBottoms(
   barLift = 0,
@@ -60,7 +64,7 @@ export function launcherBottoms(
     footerLift > 0 ? `max(${resting}, ${footerLift}px)` : resting;
   return {
     desktop: lift(rest(BASE_BOTTOM, "--vr-cookie-right-h")),
-    phone: lift(rest(PHONE_BASE_BOTTOM, "--vr-cookie-h")),
+    phone: rest(PHONE_BASE_BOTTOM, "--vr-cookie-h"),
     clear: panelOpen ? `${CHAT_LAUNCHER.size + TOAST_GAP}px` : "0px",
   };
 }

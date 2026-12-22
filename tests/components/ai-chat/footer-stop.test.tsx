@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { launcherBottoms } from "@/components/ai-chat/chat-launcher";
+import { CHAT_LAUNCHER, PHONE_LAUNCHER_GAP } from "@/lib/ui/overlay-offsets";
 import {
   FOOTER_GAP,
   LAUNCHER_SIZE,
@@ -156,5 +160,25 @@ describe("useFooterStop", () => {
     document.body.append(footer);
     render(createElement(Probe, { enabled: false }));
     expect(observed).toEqual([]);
+  });
+});
+
+describe("the launcher over a footer", () => {
+  it("rises above it on a desktop and never moves on a phone", () => {
+    const rest = launcherBottoms(0, 0);
+    const lifted = launcherBottoms(0, 640);
+    expect(lifted.desktop).toBe(`max(${rest.desktop}, 640px)`);
+    expect(lifted.phone).toBe(rest.phone);
+  });
+
+  it("has room under both footers' last line on a phone", () => {
+    const src = readFileSync(
+      path.resolve(__dirname, "../../../components/scanner/footer.tsx"),
+      "utf8",
+    );
+    const room = PHONE_LAUNCHER_GAP * 2 + CHAT_LAUNCHER.size;
+    expect(src.match(/<footer\n\s+data-page-footer/g)).toHaveLength(2);
+    expect(src.match(/className="[^"]*max-sm:pb-20[^"]*"/g)).toHaveLength(2);
+    expect(room).toBe(20 * 4);
   });
 });
