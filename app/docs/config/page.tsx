@@ -1083,7 +1083,10 @@ export default function ConfigPage() {
               <InlineCode>NEXT_PUBLIC_SUPPORT_EMAIL</InlineCode> for the
               client-side half): overrides the support address shown in the UI
               and used in support mail. Falls back to{" "}
-              <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>.
+              <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>, which is
+              vulnradar.dev&rsquo;s. Set your own: until then no email is sent
+              about new support tickets. The tickets are in the admin panel
+              either way.
             </li>
             <li>
               <InlineCode>CONTACT_EMAIL</InlineCode>: parsed and validated by{" "}

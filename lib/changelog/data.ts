@@ -142,6 +142,22 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "3.9.7",
+    date: "December 22, 2026",
+    title: "Support Ticket Alerts Stay on Your Instance",
+    highlights: false,
+    summary:
+      "A self-hosted install with no support address set emailed its users' support tickets to support@vulnradar.dev. It now sends no staff alert until you set your own address; the tickets are in the admin panel as before. Set SUPPORT_EMAIL, or Support email under Admin > Settings. If you self-host, pull v3.9.7 or update from the admin panel. No database migration is needed.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "Ticket alerts go only to your address",
+        desc: "A new ticket, a reply or a reopened ticket was emailed to vulnradar.dev, with its text and the sender's address, when an install had SMTP configured and no support address of its own. Nothing is sent now until one is set, and the server log says so. The Support email setting in the admin panel is now used for these alerts too; before, only the SUPPORT_EMAIL environment variable was.",
+        category: "security",
+      },
+    ],
+  },
+  {
     version: "3.9.6",
     date: "December 15, 2026",
     title: "Next.js Security Release",

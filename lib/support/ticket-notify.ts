@@ -8,7 +8,8 @@ import {
   supportTicketStatusChangedEmail,
 } from "@/lib/email/email";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
-import { APP_URL, SUPPORT_EMAIL } from "@/lib/config/constants";
+import { APP_URL } from "@/lib/config/constants";
+import { getSetting } from "@/lib/config/runtime-config";
 import type { TicketCategory } from "./ticket-constants";
 
 // The bodies used to be built here, as bare `<p>` strings with a fourth
@@ -31,8 +32,19 @@ export async function notifyStaffOfTicketActivity(opts: {
   isNew: boolean;
 }): Promise<void> {
   try {
+    // The shipped address is vulnradar.dev's: an alert carries the user's words
+    // and email, so it goes only to an address this instance's operator set.
+    const set =
+      process.env.NEXT_PUBLIC_SUPPORT_EMAIL || process.env.SUPPORT_EMAIL;
+    const to = set || (await getSetting("SUPPORT_EMAIL"));
+    if (!set && to.endsWith("@vulnradar.dev")) {
+      console.error(
+        "SUPPORT_EMAIL is not set, so staff were not emailed. The ticket is in the admin panel.",
+      );
+      return;
+    }
     await sendEmail({
-      to: SUPPORT_EMAIL,
+      to,
       ...supportTicketStaffAlertEmail(opts),
       // Let staff reply straight to the user from their mail client too.
       replyTo: opts.fromEmail,
