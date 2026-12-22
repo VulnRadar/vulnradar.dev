@@ -19,6 +19,8 @@ export const PERSONAS = Object.freeze({
   watched: "Three watched sites, one paused and one failing",
   profile: "Every settings tab filled in, owns a team with three other members",
   "profile-plain": "Two-factor off, owns no team",
+  "profile-email":
+    "A password account that asks to change its email: the request rotates its sessions, so nothing else may sign in as it",
   staff: "An admin",
   "ref-never": "Never joined the referral program",
   "ref-joined": "Joined the referral program, with sign-ups and rewards",
