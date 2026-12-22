@@ -163,7 +163,7 @@ export function StatStrip({
                 tile,
                 "transition-colors hover:bg-muted/40 focus-visible:ring-inset",
                 focus.ring,
-                item.active && "bg-primary/5",
+                item.active && "shadow-[inset_0_-2px_0_0_hsl(var(--primary))]",
               )}
             >
               {body}

@@ -871,7 +871,7 @@ export function ProfileSocialTab({
                       </p>
                     )}
                     {connectedAt && (
-                      <p className="text-xs text-muted-foreground/60 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {t("connectedAt", { date: connectedAt })}
                       </p>
                     )}

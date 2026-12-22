@@ -861,7 +861,7 @@ export function SystemSettingsManager() {
                         {pendingCountByTab[tab]}
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground/70 tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {tabSummary(tab).total}
                       </span>
                     )}

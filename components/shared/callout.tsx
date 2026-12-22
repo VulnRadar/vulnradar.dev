@@ -63,7 +63,7 @@ const variantStyles: Record<
   },
   error: {
     rule: "border-l-destructive bg-destructive/5",
-    accent: "text-destructive",
+    accent: "text-[hsl(0_74%_36%)] dark:text-destructive",
     icon: XCircle,
     label: "calloutDoNot",
   },
