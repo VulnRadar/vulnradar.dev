@@ -29,11 +29,15 @@ export function ProfileDataSkeleton() {
   const [tab] = useQueryParam<string>("tab", "general");
   const target = resolveProfileTab(tab);
   const general = target.kind === "section" && target.id === "general";
+  // Spread after the literal markers: they stay readable in the source, and
+  // are removed while another section is the one loading.
+  const unnamed = general ? {} : { "data-skeleton-section": undefined };
   return (
     <SkeletonRegion label={t("account")}>
       <div className="flex flex-col gap-8">
         <div
-          data-skeleton-section={general ? "personal" : undefined}
+          data-skeleton-section="personal"
+          {...unnamed}
           className="flex flex-col gap-3"
         >
           <SectionHeadingSkeleton titleWidth={170} />
@@ -64,7 +68,8 @@ export function ProfileDataSkeleton() {
           </div>
         </div>
         <div
-          data-skeleton-section={general ? "language" : undefined}
+          data-skeleton-section="language"
+          {...unnamed}
           className="flex flex-col gap-3"
         >
           <SectionHeadingSkeleton titleWidth={90} />
