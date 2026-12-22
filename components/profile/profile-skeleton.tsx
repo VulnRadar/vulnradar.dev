@@ -1,7 +1,13 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
+import {
+  PROFILE_SECTION_GROUPS,
+  resolveProfileTab,
+} from "@/components/profile/profile-sections";
+import { useQueryParam } from "@/lib/ui/url-state";
 
 /**
  * The section column only. The title and the section nav beside it need no
@@ -13,15 +19,27 @@ import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
  * otherwise (profile-general-loading.html): the personal information panel
  * with its avatar row and the name and email rows, then the language panel.
  * Each part carries the data-skeleton-section name of the loaded section it
- * stands in for. The other sections draw their own loading state once their
+ * stands in for, and only while General is the section being loaded: on any
+ * other ?tab= the shape is a stand-in, and naming sections the loaded tab does
+ * not have is what the skeleton check reports. The other sections draw their own loading state once their
  * code has arrived; this is what shows while it is on its way.
  */
 export function ProfileDataSkeleton() {
   const t = useTranslations("profile.loading");
+  const [tab] = useQueryParam<string>("tab", "general");
+  const target = resolveProfileTab(tab);
+  const general = target.kind === "section" && target.id === "general";
+  // Spread after the literal markers: they stay readable in the source, and
+  // are removed while another section is the one loading.
+  const unnamed = general ? {} : { "data-skeleton-section": undefined };
   return (
     <SkeletonRegion label={t("account")}>
       <div className="flex flex-col gap-8">
-        <div data-skeleton-section="personal" className="flex flex-col gap-3">
+        <div
+          data-skeleton-section="personal"
+          {...unnamed}
+          className="flex flex-col gap-3"
+        >
           <SectionHeadingSkeleton titleWidth={170} />
           <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
             <div className="flex items-start gap-4 px-4 py-4 sm:px-[18px]">
@@ -49,7 +67,11 @@ export function ProfileDataSkeleton() {
             ))}
           </div>
         </div>
-        <div data-skeleton-section="language" className="flex flex-col gap-3">
+        <div
+          data-skeleton-section="language"
+          {...unnamed}
+          className="flex flex-col gap-3"
+        >
           <SectionHeadingSkeleton titleWidth={90} />
           <div className="rounded-xl border border-border bg-card px-4 py-4 sm:px-[18px]">
             <SkeletonBlock height={40} className="max-w-[280px]" />

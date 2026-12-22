@@ -253,6 +253,7 @@ export function DangerScoreTrend({
           className="aspect-auto h-36 w-full sm:h-40"
         >
           <AreaChart
+            accessibilityLayer={false}
             data={data}
             margin={{ left: -20, right: 8, top: 8, bottom: 0 }}
           >

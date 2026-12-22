@@ -460,7 +460,7 @@ export default function ReposPage() {
             </div>
             <pre className="px-4 py-3.5 overflow-x-auto text-xs leading-6 font-mono">
               <code className="block">
-                <span className="block text-muted-foreground/60">
+                <span className="block text-muted-foreground">
                   <span className="inline-block w-4 text-muted-foreground/40">
                     1
                   </span>
@@ -478,7 +478,7 @@ export default function ReposPage() {
                   </span>
                   <span className="text-foreground/90">{'",'}</span>
                 </span>
-                <span className="block text-muted-foreground/60">
+                <span className="block text-muted-foreground">
                   <span className="inline-block w-4 text-muted-foreground/40">
                     3
                   </span>

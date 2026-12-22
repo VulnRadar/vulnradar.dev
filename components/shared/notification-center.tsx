@@ -86,7 +86,7 @@ export function NotificationBell() {
       type="button"
       aria-label={
         hydrated && count > 0
-          ? t("bell.labelUnread", { count })
+          ? t("bell.labelUnread", { count: count > 9 ? "9+" : count })
           : t("bell.label")
       }
       // The header's icon buttons are one shape: a circle, which is what the

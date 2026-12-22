@@ -675,12 +675,20 @@ export function IPRulesManager() {
                     aria-labelledby={ruleTargetId}
                     className="grid w-full grid-cols-2"
                   >
-                    <TabsTrigger value="ip" className="gap-2">
+                    <TabsTrigger
+                      value="ip"
+                      aria-controls={undefined}
+                      className="gap-2"
+                    >
                       <Network aria-hidden="true" className="h-4 w-4" />
                       <span className="hidden sm:inline">IP Address</span>
                       <span className="sm:hidden">IP</span>
                     </TabsTrigger>
-                    <TabsTrigger value="url" className="gap-2">
+                    <TabsTrigger
+                      value="url"
+                      aria-controls={undefined}
+                      className="gap-2"
+                    >
                       <Globe aria-hidden="true" className="h-4 w-4" />
                       <span className="hidden sm:inline">URL / Domain</span>
                       <span className="sm:hidden">URL</span>

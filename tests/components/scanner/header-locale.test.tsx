@@ -53,7 +53,7 @@ describe("the header in Japanese", () => {
   it("names both navigation landmarks and the home link in Japanese", () => {
     expect(html).toContain(`<nav aria-label="${nav("ja").main}"`);
     expect(html).toContain(`<nav aria-label="${nav("ja").mobile}"`);
-    expect(html).toContain(`aria-label="${nav("ja").goToScanner}"`);
+    expect(html).toContain(`aria-label="VulnRadar: ${nav("ja").goToScanner}"`);
     expect(html).toContain(`aria-label="${nav("ja").accountMenu}"`);
     expect(html).toContain(
       `data-logo-alt="${nav("ja").logoAlt.replace("{app}", "VulnRadar")}"`,

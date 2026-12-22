@@ -250,11 +250,17 @@ export function AiProviderSummary({
         <div className="flex items-start justify-between gap-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm min-w-0">
             <dt className="text-muted-foreground">{t("provider")}</dt>
-            <dd className="text-foreground font-medium truncate">
+            <dd
+              title={providerDef?.name ?? config.provider ?? undefined}
+              className="text-foreground font-medium truncate"
+            >
               {providerDef?.name ?? config.provider}
             </dd>
             <dt className="text-muted-foreground">{t("model")}</dt>
-            <dd className="text-foreground truncate">
+            <dd
+              title={model?.label ?? config.modelId ?? undefined}
+              className="text-foreground truncate"
+            >
               {model?.label ?? config.modelId}
             </dd>
             <dt className="text-muted-foreground">{t("apiKey")}</dt>

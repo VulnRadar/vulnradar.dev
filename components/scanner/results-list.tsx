@@ -876,7 +876,7 @@ export function ResultsList({
               )}
             >
               {t("rlShowOnlyNew")}
-              <span className="tabular-nums opacity-70">{newCount}</span>
+              <span className="tabular-nums">{newCount}</span>
             </button>
           )}
           {categories.length > 1 && (
@@ -894,9 +894,7 @@ export function ResultsList({
                 )}
               >
                 {t("rlAllCategories")}
-                <span className="tabular-nums opacity-70">
-                  {findings.length}
-                </span>
+                <span className="tabular-nums">{findings.length}</span>
               </button>
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;
@@ -915,7 +913,7 @@ export function ResultsList({
                     )}
                   >
                     {categoryLabel(cat)}
-                    <span className="tabular-nums opacity-70">
+                    <span className="tabular-nums">
                       {categoryCounts.get(cat)}
                     </span>
                   </button>
@@ -1199,7 +1197,7 @@ function ConfidenceBar({
         >
           {t(key)}
           {value !== "all" ? (
-            <span className="tabular-nums opacity-70">{counts[value]}</span>
+            <span className="tabular-nums">{counts[value]}</span>
           ) : null}
         </ChipButton>
       ))}

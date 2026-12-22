@@ -13,7 +13,7 @@
         },
         {
           "name": "scan picker",
-          "open": "[data-tour='compareHostRow']",
+          "open": "[data-tour='compare-host-row']",
           "mockup": "compare-pick-start.html"
         }
       ],
@@ -31,7 +31,7 @@
         },
         {
           "name": "export and link menu",
-          "open": "button[aria-haspopup='menu']",
+          "open": "button:has-text('Export and link')",
           "mockup": "compare-menu-export.html"
         },
         {

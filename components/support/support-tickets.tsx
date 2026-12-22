@@ -473,7 +473,10 @@ export function SupportTickets() {
                           )}
                         >
                           <span className="flex items-center justify-between gap-3">
-                            <span className="truncate text-[15px] font-semibold text-foreground">
+                            <span
+                              title={row.subject}
+                              className="truncate text-[15px] font-semibold text-foreground"
+                            >
                               {row.subject}
                             </span>
                             <LeadingIcon
@@ -656,7 +659,12 @@ export function SupportTickets() {
                 ref={messagesRef}
                 data-skeleton-section="messages"
                 aria-busy={threadLoading}
-                className="grid max-h-[32rem] gap-[18px] overflow-y-auto border-t border-border px-4 py-5 sm:px-[18px]"
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
+                tabIndex={0}
+                className={cn(
+                  "grid max-h-[32rem] gap-[18px] overflow-y-auto border-t border-border px-4 py-5 sm:px-[18px]",
+                  focus.ring,
+                )}
               >
                 {thread.messages.map((m) => (
                   <div

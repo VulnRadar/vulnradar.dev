@@ -57,7 +57,12 @@ export function SeverityPill({
     <span
       style={{
         color: `hsl(${v})`,
-        backgroundColor: `hsl(${v} / 0.1)`,
+        // The same surfaces SEVERITY_TONE uses: severity-contrast.test.ts holds
+        // each level to 4.5:1 on them, and a flat 0.1 tint was never measured.
+        backgroundColor:
+          severity === "info"
+            ? "hsl(var(--muted))"
+            : `hsl(${v} / ${severity === "critical" || severity === "high" ? 0.1 : 0.08})`,
         borderColor: `hsl(${v} / 0.25)`,
       }}
       className={cn(

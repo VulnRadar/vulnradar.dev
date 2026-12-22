@@ -278,6 +278,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       plan: "pro",
     });
     await user("profile-plain", { plan: "pro" });
+    await user("profile-email", { plan: "pro" });
     const staff = await user("staff", {
       name: "Morgan Admin",
       role: "admin",

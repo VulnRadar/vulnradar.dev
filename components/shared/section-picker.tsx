@@ -91,7 +91,10 @@ export function SectionPicker({
               />
               <span className="flex min-w-0 flex-1 items-baseline gap-2">
                 <span className="shrink-0">{selected.label}</span>
-                <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+                <span
+                  title={selected.description}
+                  className="min-w-0 truncate text-xs font-normal text-muted-foreground"
+                >
                   {selected.description}
                 </span>
               </span>

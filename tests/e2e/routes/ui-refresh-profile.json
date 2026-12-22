@@ -25,6 +25,7 @@
         },
         {
           "name": "email already held by another account (answers as a normal pending change)",
+          "as": "profile-email",
           "open": "[data-qa=\"edit-details\"]",
           "steps": [
             {

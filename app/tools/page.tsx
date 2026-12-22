@@ -114,7 +114,7 @@ export default async function ToolsIndexPage() {
                 // to 24px without moving a line of the sentence, and the link
                 // can still wrap with it.
                 className={cn(
-                  "rounded-sm py-1.5 text-primary hover:underline",
+                  "rounded-sm py-1.5 text-primary underline",
                   focus.ring,
                 )}
               >

@@ -276,10 +276,9 @@ export function HistoryScanRow({
           className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
         >
           {typeLabel ?? (
-            <>
-              <span aria-hidden>-</span>
-              <span className="sr-only">{th("typeNone")}</span>
-            </>
+            <span role="img" aria-label={th("typeNone")}>
+              -
+            </span>
           )}
         </span>
       </div>
