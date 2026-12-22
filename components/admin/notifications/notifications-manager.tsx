@@ -645,7 +645,10 @@ export function NotificationsManager() {
                     <div className="flex-1 min-w-0 space-y-2">
                       {/* Title and status row */}
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-foreground truncate">
+                        <span
+                          title={notif.title}
+                          className="font-semibold text-sm text-foreground truncate"
+                        >
                           {notif.title}
                         </span>
                         {!notif.is_active && (

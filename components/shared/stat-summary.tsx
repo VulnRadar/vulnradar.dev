@@ -139,7 +139,7 @@ function LegendEntry({
   const interactive = cn(
     // Padding on the control, negative margin returning the room: the target
     // is 24px tall and the legend does not grow.
-    "-mx-1.5 -my-0.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/40",
+    "-mx-1.5 -my-0.5 min-h-6 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/40",
     // A count that filters a list is the primary control of its card, so it
     // is 44px tall on a phone; the negative margin hands the room back.
     strip && "max-sm:-my-1 max-sm:min-h-11 max-sm:py-1",

@@ -326,7 +326,10 @@ export function TeamMembersList({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <p className="truncate text-sm font-semibold text-foreground">
+                      <p
+                        title={label}
+                        className="truncate text-sm font-semibold text-foreground"
+                      >
                         {label}
                       </p>
                       {m.user_id === currentUserId && (
@@ -350,7 +353,10 @@ export function TeamMembersList({
                     {/* Only when there is a real name above it: a member with
                         no name on file shows the address as the name. */}
                     {m.name && (
-                      <p className="truncate font-mono text-xs text-muted-foreground">
+                      <p
+                        title={m.email}
+                        className="truncate font-mono text-xs text-muted-foreground"
+                      >
                         {m.email}
                       </p>
                     )}
@@ -445,7 +451,10 @@ export function TeamMembersList({
                   <Mail className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-sm font-medium text-foreground">
+                  <p
+                    title={inv.email}
+                    className="truncate font-mono text-sm font-medium text-foreground"
+                  >
                     {inv.email}
                   </p>
                   <p className="text-xs text-muted-foreground">

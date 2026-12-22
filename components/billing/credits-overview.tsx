@@ -78,11 +78,16 @@ export function CreditsOverview({
             <li key={kindId} className="p-5 sm:p-6">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
                 <div className="min-w-0 flex-1">
-                  <h2 className="flex items-center gap-2 font-semibold text-foreground">
-                    <Icon
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
+                  <h2 className="flex items-start gap-2 font-semibold text-foreground">
+                    {/* LeadingIcon takes a lucide icon; FaGithub is not one. Same
+                        utility: the icon stays on the first line when the name
+                        wraps. */}
+                    <span
                       aria-hidden="true"
-                    />
+                      className="icon-lead items-center text-base text-muted-foreground"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
                     {t(`kinds.${kindId}.name`)}
                   </h2>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">

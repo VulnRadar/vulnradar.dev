@@ -225,7 +225,10 @@ export default async function ChecksIndexPage() {
                         <span data-label>{label}</span>
                         {/* The blurb sits in the closed row on a wide screen
                             and under the open one everywhere, never both. */}
-                        <span className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden">
+                        <span
+                          title={blurb}
+                          className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden"
+                        >
                           {blurb}
                         </span>
                         {/* data-count carries the unfiltered total so the
