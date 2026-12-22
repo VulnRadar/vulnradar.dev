@@ -587,7 +587,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     await q(
       `INSERT INTO admin_notifications (cookie_id, title, message, type, variant, audience, is_active, is_dismissible, action_label, action_url)
        VALUES ($1, 'Maintenance on Sunday', 'Scans pause for ten minutes at 03:00 on Sunday.', 'bell', 'info', 'authenticated', true, true, NULL, NULL),
-              ($2, 'New scan engine', 'The scanner now checks 845 rules. Read what changed.', 'banner', 'info', 'all', true, true, 'Read the changelog', '/changelog'),
+              ($2, 'New scan engine', 'The scanner has a new set of checks. Read what changed.', 'banner', 'info', 'all', true, true, 'Read the changelog', '/changelog'),
               ($3, 'Docs moved', 'The API reference has a new home.', 'toast', 'info', 'all', true, true, 'Open the docs', '/docs/api')`,
       [hex(8), hex(8), hex(8)],
     );
