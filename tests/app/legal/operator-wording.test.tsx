@@ -230,7 +230,9 @@ describe("what every page carries", () => {
       const { OrganizationStructuredData } =
         await import("@/components/seo/structured-data");
       const html = await markup(<OrganizationStructuredData />);
-      return JSON.parse(html.replace(/<[^>]*>/g, "")) as { legalName?: string };
+      return JSON.parse(
+        html.slice(html.indexOf(">") + 1, html.lastIndexOf("<")),
+      ) as { legalName?: string };
     };
     configure(false);
     expect(await org()).not.toHaveProperty("legalName");
