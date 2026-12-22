@@ -855,6 +855,7 @@ describe("the Self-host smoke test's suites against the container", () => {
       "Self-scan every published route",
       "Assert the self-scan actually ran",
       "VULNRADAR_SELF_SCAN_URL",
+      "http://localhost:3001",
       "tests/selfscan",
       "selfscan-results.json",
     ],
@@ -862,18 +863,17 @@ describe("the Self-host smoke test's suites against the container", () => {
       "Attack the booted app (cross-site writes)",
       "Assert the attack suite actually ran",
       "VULNRADAR_ATTACK_URL",
+      "http://localhost:3000",
       "tests/attack",
       "attack-results.json",
     ],
   ])(
     "%s points at the container only, and %s right after it",
-    (run, assertion, variable, suite, report) => {
+    (run, assertion, variable, url, suite, report) => {
       const r = at(run);
       const a = at(assertion);
       expect(a.index).toBe(r.index + 1);
-      expect(r.code).toMatch(
-        new RegExp(`^ +${variable}: http://localhost:3000$`, "m"),
-      );
+      expect(r.code).toMatch(new RegExp(`^ +${variable}: ${url}$`, "m"));
       expect(r.code).toContain(`npx vitest run ${suite}`);
       expect(r.code).toContain(`--outputFile.json="$RUNNER_TEMP/${report}"`);
       expect(a.code).toContain(`process.env.RUNNER_TEMP + '/${report}'`);
@@ -881,7 +881,17 @@ describe("the Self-host smoke test's suites against the container", () => {
     },
   );
 
-  it("runs the attack after the self-scan, on the same booted container", () => {
+  it("self-scans the same image, configured as an install behind TLS is", () => {
+    const boot = at("Boot the image as an install behind TLS configures it");
+    expect(boot.index).toBeLessThan(
+      at("Self-scan every published route").index,
+    );
+    expect(boot.code).toMatch(/^ +-e PORT=3001 \\$/m);
+    expect(boot.code).toMatch(/^ +-e APP_URL=https:\/\/localhost \\$/m);
+    expect(boot.code).toMatch(/^ +vulnradar:ci$/m);
+  });
+
+  it("runs the attack right after the self-scan, on the smoke container", () => {
     expect(at("Attack the booted app (cross-site writes)").index).toBe(
       at("Assert the self-scan actually ran").index + 1,
     );
