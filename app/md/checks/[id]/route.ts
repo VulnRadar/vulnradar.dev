@@ -1,7 +1,7 @@
 import { APP_URL } from "@/lib/config/constants";
 import { isGeneratedFiller } from "@/lib/seo/check-meta";
 import { getCategoryLabel, getCheckById } from "@/lib/seo/checks-content";
-import { mdFenced } from "@/lib/reports/md-escape";
+import { mdFenced, mdText } from "@/lib/reports/md-escape";
 import {
   markdownNotFound,
   canonicalLink,
@@ -32,17 +32,17 @@ export async function GET(
   ].filter(Boolean);
 
   const lines = [
-    `# How to fix: ${check.title}`,
+    `# How to fix: ${mdText(check.title)}`,
     "",
     `${APP_URL}/checks/${check.id}`,
     "",
     ...facts.map((fact) => `- ${fact}`),
     "",
-    check.description,
+    mdText(check.description),
     "",
     "## Why it matters",
     "",
-    check.riskImpact,
+    mdText(check.riskImpact),
     "",
   ];
   if (
@@ -51,18 +51,20 @@ export async function GET(
     check.explanation !== check.description &&
     !isGeneratedFiller(check.explanation)
   ) {
-    lines.push(check.explanation, "");
+    lines.push(mdText(check.explanation), "");
   }
   if (check.fixSteps.length > 0) {
     lines.push("## How to fix it", "");
-    check.fixSteps.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
+    check.fixSteps.forEach((step, i) =>
+      lines.push(`${i + 1}. ${mdText(step)}`),
+    );
     lines.push("");
   }
   if (check.codeExamples.length > 0) {
     lines.push("## Code examples", "");
     for (const example of check.codeExamples) {
       lines.push(
-        example.label,
+        mdText(example.label),
         "",
         `\`\`\`${example.language}`,
         mdFenced(example.code),

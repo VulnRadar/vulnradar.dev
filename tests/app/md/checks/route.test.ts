@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GET as getCheck } from "@/app/md/checks/[id]/route";
 import { GET as getCategory } from "@/app/md/checks/category/[category]/route";
 import { APP_URL } from "@/lib/config/constants";
+import { mdText } from "@/lib/reports/md-escape";
 import {
   SEO_CATEGORIES,
   getAllChecks,
@@ -23,9 +24,9 @@ describe("GET /checks/<id>.md", () => {
     );
     const text = await res.text();
     expect(text.startsWith(`# How to fix: ${check.title}\n`)).toBe(true);
-    expect(text).toContain(check.description);
-    expect(text).toContain(check.riskImpact);
-    expect(text).toContain(`1. ${check.fixSteps[0]}`);
+    expect(text).toContain(mdText(check.description));
+    expect(text).toContain(mdText(check.riskImpact));
+    expect(text).toContain(`1. ${mdText(check.fixSteps[0])}`);
     expect(text).toContain(`- ${check.references[0]}`);
   });
 
@@ -64,5 +65,43 @@ describe("GET /checks/category/<category>.md", () => {
       params: Promise.resolve({ category: "constructor" }),
     });
     expect(res.status).toBe(404);
+  });
+});
+
+// A tag written raw in Markdown prose is HTML: a viewer drops it, and the
+// sentence that names it loses its subject.
+describe("a tag named in a sentence", () => {
+  const prose = (markdown: string) =>
+    markdown.replace(/^```[\s\S]*?^```$/gm, "");
+  const RAW_TAG = /<[a-z!/][^\n]*/i;
+
+  it("is escaped on every check page's twin", async () => {
+    const raw: string[] = [];
+    for (const { id } of getAllChecks()) {
+      const res = await getCheck(new Request("http://localhost"), {
+        params: Promise.resolve({ id }),
+      });
+      const hit = prose(await res.text()).match(RAW_TAG);
+      if (hit) raw.push(`${id}: ${hit[0].slice(0, 60)}`);
+    }
+    expect(raw).toEqual([]);
+  });
+
+  it("is escaped on every category's twin", async () => {
+    for (const category of SEO_CATEGORIES) {
+      const res = await getCategory(new Request("http://localhost"), {
+        params: Promise.resolve({ category }),
+      });
+      expect(await res.text()).not.toMatch(RAW_TAG);
+    }
+  });
+
+  it("still reads as the tag: HSTS in a meta element", async () => {
+    const res = await getCheck(new Request("http://localhost"), {
+      params: Promise.resolve({ id: "ssl-hsts-meta-tag-ineffective" }),
+    });
+    expect(await res.text()).toContain(
+      '&lt;meta http-equiv="Strict-Transport-Security"&gt;',
+    );
   });
 });

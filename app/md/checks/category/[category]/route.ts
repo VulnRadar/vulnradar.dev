@@ -5,6 +5,7 @@ import {
   getCategorySeo,
   getChecksInCategory,
 } from "@/lib/seo/checks-content";
+import { mdText } from "@/lib/reports/md-escape";
 import type { Category } from "@/lib/scanner/types";
 import {
   markdownNotFound,
@@ -35,13 +36,13 @@ export async function GET(
     "",
     `${APP_URL}/checks/category/${cat}`,
     "",
-    seo.intro,
+    mdText(seo.intro),
     "",
     `## ${getCategoryLabel(cat)}: ${checks.length} checks with a fix guide`,
     "",
     ...checks.map(
       (check) =>
-        `- [${check.title}](${APP_URL}/checks/${check.id}.md): ${check.severity}. ${check.description.replace(/\s+/g, " ").trim()}`,
+        `- [${mdText(check.title)}](${APP_URL}/checks/${check.id}.md): ${check.severity}. ${mdText(check.description.replace(/\s+/g, " ").trim())}`,
     ),
     "",
   ];
