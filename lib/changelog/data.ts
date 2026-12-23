@@ -143,7 +143,7 @@ interface Release {
 const CHANGELOG: Release[] = [
   {
     version: "3.9.7",
-    date: "December 22, 2026",
+    date: "December 23, 2026",
     title: "Email Links and Ticket Alerts Stay on Your Instance",
     highlights: false,
     summary:
@@ -152,7 +152,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Link2,
         label: "Email links use your own address",
-        desc: "The published Docker image kept the address it was built with, https://vulnradar.dev, and ignored the NEXT_PUBLIC_APP_URL you set. Password reset, email verification, team invite, staff invite and unsubscribe links went there, and opening one sent its token to vulnradar.dev. The image now reads your address when it starts, for every link in emails, reports, Stripe and OAuth return addresses, sitemap.xml, robots.txt and pages. Images you built yourself and source installs were not affected. After updating, check that NEXT_PUBLIC_APP_URL is the address your users open, and send a new link to anyone who got one from the old image.",
+        desc: "The published Docker image kept the address it was built with, https://vulnradar.dev, and ignored the NEXT_PUBLIC_APP_URL you set. Password reset, email verification, team invite, staff invite and unsubscribe links went there, and opening one sent its token to vulnradar.dev. The image now reads your address when it starts, for every link in emails, reports, Stripe and OAuth return addresses, sitemap.xml, robots.txt and pages. Images you built yourself and source installs were not affected. After updating, check that NEXT_PUBLIC_APP_URL is the address your users open, and send a new link to anyone who got one from the old image. If you take payments and ran the built-in Stripe webhook setup on the published image, it may have created a webhook for vulnradar.dev in your own Stripe account, so your payment events went to our server, which rejects them. Delete that webhook in Stripe, clear STRIPE_WEBHOOK_SECRET, run the setup again, and save the new signing secret there.",
         category: "security",
       },
       {
