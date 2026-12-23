@@ -159,7 +159,7 @@ describe("POST /api/v3/auth/resend-verification", () => {
     expect(tokenInsertCalls).toHaveLength(0);
   });
 
-  it("issues a new token for a known, unverified account, deleting old ones first", async () => {
+  it("issues a new token for a known, unverified account, dropping only links to another address", async () => {
     userRow = { id: 8, name: "Pending User", email_verified_at: null };
 
     const res = await POST(resendRequest({ email: "pending@example.com" }));
@@ -167,7 +167,7 @@ describe("POST /api/v3/auth/resend-verification", () => {
 
     expect(res.status).toBe(200);
     expect(json.message).toMatch(/if an account exists/i);
-    expect(tokenDeleteCalls).toEqual([[8]]);
+    expect(tokenDeleteCalls).toEqual([[8, "pending@example.com"]]);
     expect(tokenInsertCalls).toHaveLength(1);
   });
 
