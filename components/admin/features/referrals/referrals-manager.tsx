@@ -303,7 +303,10 @@ export function ReferralsManager() {
                 className="m-4 sm:m-5"
               />
             ) : (
-              <ul className="divide-y divide-border/50">
+              <ul
+                data-skeleton-varies="rows"
+                className="divide-y divide-border/50"
+              >
                 {rows.map((row) => (
                   <li key={row.id}>
                     <ReferralListRow

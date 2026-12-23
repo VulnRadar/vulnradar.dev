@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminSeed } from "@/components/admin/admin-seed";
 import {
   Activity,
   Calendar,
@@ -600,6 +601,7 @@ export function UsersTab({
 
           {/* Mobile list */}
           <div
+            data-skeleton-varies="rows"
             className={cn(
               "md:hidden flex flex-col transition-opacity duration-200",
               searchLoading && "opacity-40 pointer-events-none",
@@ -945,12 +947,13 @@ const STAND_IN: AdminUser = {
   scan_count: 0,
   api_key_count: 0,
 };
-const STAND_INS = Array.from({ length: 6 }, (_, id) => ({ ...STAND_IN, id }));
+const STAND_INS = Array.from({ length: 10 }, (_, id) => ({ ...STAND_IN, id }));
 const noop = () => {};
 
 /** The directory itself over stand-in rows, so the header, the filters, a row
  *  and the footer are the page's own at every width. */
 export function UsersDirectoryBones() {
+  const count = useAdminSeed().users ?? STAND_INS.length;
   // No live region: AdminPanelSkeleton around it already announces the load.
   return (
     <div
@@ -964,9 +967,9 @@ export function UsersDirectoryBones() {
       <UsersTab
         loading
         stats={null}
-        users={STAND_INS}
+        users={STAND_INS.slice(0, count)}
         page={1}
-        totalPages={1}
+        totalPages={Math.ceil(count / 10)}
         total={0}
         pageSize={10}
         searchQuery=""

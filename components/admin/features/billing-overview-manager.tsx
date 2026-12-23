@@ -2,22 +2,18 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, AlertTriangle, Info, ExternalLink } from "lucide-react";
+import { RefreshCw, AlertTriangle } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { StatusPill } from "@/components/admin/shared";
-import { RevenueSkeleton } from "@/components/admin/panel-skeletons";
+import {
+  RevenueSkeleton,
+  RevenueSubtitleBone,
+} from "@/components/admin/panel-skeletons";
 import { cn } from "@/lib/ui/utils";
 import { formatTime } from "@/lib/ui/format-date";
 import { API } from "@/lib/config/client-constants";
-import { AiUsagePanel } from "./revenue/ai-usage-panel";
-import { AttentionPanel } from "./revenue/attention-panel";
-import { PaymentsPanel } from "./revenue/payments-panel";
-import { PlanMixPanel } from "./revenue/plan-mix-panel";
-import { RenewalsPanel } from "./revenue/renewals-panel";
-import { RevenueHeadline } from "./revenue/revenue-headline";
-import { StripeSetupPanel } from "./revenue/stripe-setup-panel";
-import { TrendPanel } from "./revenue/trend-panel";
+import { RevenuePanels } from "./revenue/revenue-panels";
 import type { RevenueOverview } from "./revenue/types";
 
 const LOAD_FAILED = "Couldn't load revenue";
@@ -74,9 +70,13 @@ export function BillingOverviewManager() {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            {data
-              ? `As of ${formatTime(data.generatedAt)}. Read from this app's own records, with no Stripe call.`
-              : "Subscriptions, payments and what needs a look."}
+            {loading ? (
+              <RevenueSubtitleBone />
+            ) : data ? (
+              `As of ${formatTime(data.generatedAt)}. Read from this app's own records, with no Stripe call.`
+            ) : (
+              "Subscriptions, payments and what needs a look."
+            )}
           </p>
         </div>
         <Button
@@ -117,24 +117,6 @@ export function BillingOverviewManager() {
             </Button>
           }
         />
-      ) : data && !data.billingEnabled ? (
-        <div className="flex items-start gap-3 rounded-lg border border-border/50 bg-muted/20 p-4">
-          <div className="shrink-0 rounded-md bg-muted p-2">
-            <Info
-              className="h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              Billing is off on this deployment
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Every account is unlimited whatever plan is stored on it, so there
-              is no revenue to report here.
-            </p>
-          </div>
-        </div>
       ) : (
         data && (
           <>
@@ -144,38 +126,7 @@ export function BillingOverviewManager() {
                 {formatTime(data.generatedAt)}.
               </InlineAlert>
             )}
-            {!data.hasWebhookHistory && (
-              <>
-                <InlineAlert tone="info" live="off">
-                  No Stripe webhook events have been received on this
-                  deployment, so these figures come from the plan columns and
-                  catalog prices.
-                </InlineAlert>
-                <StripeSetupPanel />
-              </>
-            )}
-            <RevenueHeadline data={data} />
-            <AttentionPanel data={data} />
-            <TrendPanel data={data} />
-            <PaymentsPanel data={data} />
-            <RenewalsPanel data={data} />
-            <PlanMixPanel data={data} />
-            <AiUsagePanel report={data.aiUsage} />
-            {data.stripeMode !== "unknown" && (
-              <p className="text-xs text-muted-foreground">
-                <a
-                  href={`https://dashboard.stripe.com/${data.stripeMode === "test" ? "test/" : ""}subscriptions`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="-my-1 inline-flex items-center gap-1 rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Open subscriptions in Stripe
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>{" "}
-                for cohort retention, lifetime value and forecasts.
-              </p>
-            )}
+            <RevenuePanels data={data} />
           </>
         )
       )}
