@@ -224,3 +224,29 @@ for (const [routePath, as] of PAGES) {
     }
   });
 }
+
+test("a list that opens at its end is measured from its start", async ({
+  page,
+}) => {
+  const measure = async (busy, padding) => {
+    await page.setContent(
+      `<div aria-busy="${busy}"><div data-skeleton-section="messages"
+        data-skeleton-varies="rows" id="list"
+        style="height:200px;overflow-y:auto;padding:${padding}px 0">
+        ${'<div style="height:100px;margin-bottom:10px"></div>'.repeat(4)}
+      </div></div>`,
+    );
+    if (!busy)
+      await page.evaluate(() => {
+        const list = document.getElementById("list");
+        list.scrollTop = list.scrollHeight;
+        if (list.scrollTop === 0) throw new Error("the list did not scroll");
+      });
+    return page.evaluate(measureSkeleton, busy);
+  };
+  const loading = await measure(true, 20);
+  expect(compareSkeleton(loading, await measure(false, 20))).toEqual([]);
+  expect(compareSkeleton(loading, await measure(false, 30))).toEqual([
+    '"messages" (rows) changed the space above its rows',
+  ]);
+});

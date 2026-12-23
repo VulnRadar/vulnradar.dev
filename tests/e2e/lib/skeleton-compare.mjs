@@ -107,6 +107,9 @@ export function measureSkeleton(insideBusy) {
         )
         .map((row) => ({
           ...boxOf(row),
+          // From the list's own start, as the page's scroll is for every box:
+          // a list may open scrolled (a support thread opens at its end).
+          top: boxOf(row).top + el.scrollTop,
           wraps: textLines(row).some((lines) => lines.length > 1),
         })),
     });
