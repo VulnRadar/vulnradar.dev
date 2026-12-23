@@ -1114,8 +1114,8 @@
         [
           "/api/v3",
           "Deprecated",
-          "Set by the 4.0.0 release",
-          "6 calendar months after it is deprecated."
+          "2026-12-24",
+          "Sunset on 2027-06-24, 6 calendar months after it was deprecated."
         ]
       ]
     },
@@ -2251,7 +2251,7 @@
         [
           "GitHub: sign-in, sign-up, linking, repository connect",
           "/api/auth/oauth/github/callback",
-          "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."
+          "One URI for all four. The repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."
         ],
         [
           "Discord sign-in and sign-up",

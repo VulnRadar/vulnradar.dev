@@ -229,7 +229,7 @@ const CHANGELOG: Release[] = [
     // for the rest. A change that lands before the release is cut goes into
     // the item it belongs to, or becomes a new one if it fits none.
     version: "4.0.0",
-    date: "Unreleased",
+    date: "December 23, 2026",
     title: "The Things That Were Written Down Twice",
     highlights: true,
     summary:
@@ -610,7 +610,7 @@ const CHANGELOG: Release[] = [
       {
         icon: ScanSearch,
         label: "Page Checks Stop Flagging Look-Alike Pages",
-        desc: "Scanning our own docs used to raise about 120 false alarms, because checks treated example code and words in headings as code the site runs. Checks now read a page the way a browser uses it, and every check runs over a stored set of look-alike pages and real examples. The ViewState and internal IP checks need real evidence, a cut-off Next.js text block is no longer reported as eval(), and eval of a constant string is ignored. Secret checks now look inside a page's own scripts while skipping example code. Checks judge the page reached after redirects, and the skip rules for Next.js and Cloudflare scripts match the whole script. A random-address probe drops answers from sites that reply to every path (the .env case). Weak randomness, document.cookie, window.open, innerHTML, setAttribute, tabnabbing, Secure flag, login autocomplete, Shopify storefront token and security.txt checks, among others, now require real evidence. Open redirect probes catch the half-fix that allows any path starting with a slash. The XSS probe confirms only where a marker could run. X-Runtime no longer assumes milliseconds. Passive mixed content is not high.",
+        desc: "Scanning our own docs used to raise about 120 false alarms, because checks treated example code and words in headings as code the site runs. Checks now read a page the way a browser uses it, and every check runs over a stored set of look-alike pages and real examples. The ViewState and internal IP checks need real evidence, a cut-off Next.js text block is no longer reported as eval(), and eval of a constant string is ignored. Secret checks now look inside a page's own scripts while skipping example code. Checks judge the page reached after redirects, and the skip rules for Next.js and Cloudflare scripts match the whole script. A random-address probe drops answers from sites that reply to every path (the .env case). Weak randomness, document.cookie, window.open, innerHTML, setAttribute, tabnabbing, Secure flag, login autocomplete, Shopify storefront token and security.txt checks, among others, now require real evidence. Open redirect probes catch the half-fix that allows any path starting with a slash. The XSS probe confirms only where a marker could run. X-Runtime no longer assumes milliseconds. Passive mixed content is not high. Message listeners that check the sender in a named function, deleted cookies, placeholder images and the old Google Analytics snippet are no longer flagged.",
         category: "engine",
       },
       {

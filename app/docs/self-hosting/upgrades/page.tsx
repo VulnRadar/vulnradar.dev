@@ -738,16 +738,12 @@ docker compose logs -f app`}
               contain <InlineCode>{PREFIX.V3}</InlineCode>.
             </li>
             <li>
-              GitHub. A GitHub OAuth app has one Authorization callback URL.
-              Change it to{" "}
+              GitHub. In the OAuth app&rsquo;s settings, add{" "}
               <InlineCode>
                 https://yourdomain.com{FROZEN.OAUTH_CALLBACK("github")}
               </InlineCode>{" "}
-              right after step 5, when the new container is running: until then
-              the old release sends the old address and GitHub would refuse it.
-              GitHub sign-in and the repository connection fail for the minute
-              in between. A GitHub App takes several callback URLs: add the new
-              one first and remove the old one afterwards.
+              as another callback URL and keep the old one, so sign-in works on
+              both releases. Remove the old one once the new release is running.
             </li>
             <li>
               Staff single sign-on. In your identity provider (Okta, Microsoft

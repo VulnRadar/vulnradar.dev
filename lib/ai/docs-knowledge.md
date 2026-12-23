@@ -3341,7 +3341,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 | Version | Status | Deprecated on | Support ends |
 |---|---|---|---|
 | /api/v4 | Current | Not deprecated | Supported until a successor exists, then for at least 6 months after that successor launches. |
-| /api/v3 | Deprecated | Set by the 4.0.0 release | 6 calendar months after it is deprecated. |
+| /api/v3 | Deprecated | 2026-12-24 | Sunset on 2027-06-24, 6 calendar months after it was deprecated. |
 
 **Table: The 10 addresses that moved out of /api/v3**
 
@@ -4321,7 +4321,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 
 | Flow | Register this URI | Notes |
 |---|---|---|
-| GitHub: sign-in, sign-up, linking, repository connect | /api/auth/oauth/github/callback | One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
+| GitHub: sign-in, sign-up, linking, repository connect | /api/auth/oauth/github/callback | One URI for all four. The repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
 | Discord sign-in and sign-up | /api/auth/oauth/discord/callback | Creates an account on first use. |
 | Discord, Profile, Connections | /api/auth/discord/callback | Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow. |
 | Staff SSO (OIDC) | /api/auth/staff-oidc/callback | Registered with your own identity provider, not the three above. See Administration, Staff SSO. |
@@ -4509,7 +4509,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `FIREFOX_ADDON_URL` (build tier; url; default "https://addons.mozilla.org/en-US/firefox/addon/vulnradar-website-scanner/"; env NEXT_PUBLIC_FIREFOX_ADDON_URL): Firefox Add-ons listing URL. Shown as the install link on the extension docs page once the listing is live. Leave empty to fall back to a packaged-release download.
 - `TERMS_UPDATED_AT` (runtime tier; string; default "2026-08-14"; min 10; max 10): Terms last updated. Date shown on the terms page, in YYYY-MM-DD form. Raising this past a user's stored acceptance date makes them re-accept on their next page load, no rebuild needed. A future date does not delay the prompt: it still applies now, so every current user is asked to re-accept immediately.
 - `TERMS_CHANGE_SUMMARY` (runtime tier; string; default "We updated the Privacy Policy to accurately describe how session tokens, API keys, and 2FA codes are stored, disclosed staff account-access support, team data sharing, and GitHub repo AI review, and fixed stale technical details in the Terms and Acceptable Use Policy."; max 300): Terms change summary. Short note shown in the "what changed" callout of the re-accept prompt, alongside Terms last updated. Leave empty to hide that callout.
-- `TERMS_REVISED_AT` (runtime tier; string; default "2026-12-20"; min 10; max 10): Terms last revised. Date the Terms and the Acceptable Use Policy show as last updated, in YYYY-MM-DD form. Signed-in users who accepted before it see a one-time notice they can dismiss. It never asks anyone to re-accept and never signs out the browser extension: Terms last updated does both. The pages show whichever of the two dates is later.
+- `TERMS_REVISED_AT` (runtime tier; string; default "2026-12-23"; min 10; max 10): Terms last revised. Date the Terms and the Acceptable Use Policy show as last updated, in YYYY-MM-DD form. Signed-in users who accepted before it see a one-time notice they can dismiss. It never asks anyone to re-accept and never signs out the browser extension: Terms last updated does both. The pages show whichever of the two dates is later.
 - `TERMS_REVISION_SUMMARY` (runtime tier; string; default "We updated the privacy policy and terms. The product, your account, your data and the free plan stay the same."; max 300): Terms revision summary. Short note shown in the one-time notice about the revision on Terms last revised. Leave empty to show the notice without it.
 - `SUPPORT_EMAIL` (runtime tier; email; default "support@vulnradar.dev"): Support email. Address shown to users who need help and used as the reply-to on support mail.
 - `LEGAL_EMAIL` (runtime tier; email; default "legal@vulnradar.dev"): Legal email. Contact address on the terms and privacy pages.

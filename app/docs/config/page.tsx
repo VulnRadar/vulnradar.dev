@@ -1205,7 +1205,7 @@ export default function ConfigPage() {
               {
                 flow: "GitHub: sign-in, sign-up, linking, repository connect",
                 uri: FROZEN.OAUTH_CALLBACK("github"),
-                note: "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
+                note: "One URI for all four. The repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
               },
               {
                 flow: "Discord sign-in and sign-up",

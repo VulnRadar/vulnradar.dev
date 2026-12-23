@@ -336,7 +336,7 @@ export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
 // The Effective date shown on the Terms and the Privacy Policy, and the date
 // the one-time notice compares against. Set it to the release date before
 // shipping: it is the one place to change (the privacy date reads it too).
-export const CONFIG_TERMS_REVISED_AT = "2026-12-20";
+export const CONFIG_TERMS_REVISED_AT = "2026-12-23";
 export const CONFIG_TERMS_REVISION_SUMMARY =
   "We updated the privacy policy and terms. The product, your account, your data and the free plan stay the same.";
 // The date the privacy page shows as its "last updated". It is separate from
@@ -1082,16 +1082,15 @@ export const CONFIG_API_SUPPORTED_VERSIONS: readonly string[] = ["v3", "v4"];
 // two equal.
 export const CONFIG_API_INTERNAL_PREFIX = "/api/internal";
 // The retirement calendar for API v3, read at the edge, which cannot reach the
-// settings table, so these are constants and not settings. All three stay
-// empty until the release commit fills them, and an empty DEPRECATED_AT keeps
-// every Deprecation, Sunset and Link header off. SUNSET is DEPRECATED_AT plus
+// settings table, so these are constants and not settings. An empty
+// DEPRECATED_AT keeps every Deprecation, Sunset and Link header off. SUNSET is DEPRECATED_AT plus
 // six calendar months, computed with addCalendarMonths in
 // lib/api/deprecation.ts rather than typed by hand (that is 181 to 184 days,
 // so a day count would be wrong). Brownouts are the short windows in the last
 // 45 days before it; whether an instance answers 410 in them, or after the
 // Sunset, is the API_V3_SUNSET_ENFORCE environment switch, off by default.
-export const CONFIG_API_V3_DEPRECATED_AT = "";
-export const CONFIG_API_V3_SUNSET = "";
+export const CONFIG_API_V3_DEPRECATED_AT: string = "2026-12-24T00:00:00.000Z";
+export const CONFIG_API_V3_SUNSET: string = "2027-06-24T00:00:00.000Z";
 export const CONFIG_API_V3_BROWNOUTS: readonly { from: string; to: string }[] =
   [];
 

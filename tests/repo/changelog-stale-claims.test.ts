@@ -55,15 +55,15 @@ const STALE_PHRASES: [RegExp, string][] = [
   ],
 ];
 
-describe("the unreleased changelog", () => {
-  const unreleased = CHANGELOG.find((r) => r.date === "Unreleased");
+describe("the 4.0.0 changelog", () => {
+  const release = CHANGELOG.find((r) => r.version === "4.0.0");
 
-  it("finds the unreleased release", () => {
-    expect(unreleased).toBeDefined();
+  it("finds the release", () => {
+    expect(release).toBeDefined();
   });
 
   it.each(STALE_PHRASES)("does not say %s", (phrase, why) => {
-    const hits = unreleased!.changes
+    const hits = release!.changes
       .filter((c) => phrase.test(c.desc))
       .map((c) => c.label);
     expect(hits, `now untrue because ${why}`).toEqual([]);
