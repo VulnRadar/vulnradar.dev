@@ -76,7 +76,10 @@ export function BadgeScanList({
         />
       </div>
 
-      <div className="max-h-[440px] divide-y divide-border/50 overflow-y-auto">
+      <div
+        data-skeleton-varies="rows"
+        className="max-h-[440px] divide-y divide-border/50 overflow-y-auto"
+      >
         {filteredScans.length === 0 ? (
           <EmptyState
             variant="inline"

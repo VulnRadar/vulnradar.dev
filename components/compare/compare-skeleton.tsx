@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
@@ -15,8 +16,8 @@ import {
 import { CompareRail } from "@/components/compare/compare-rail";
 import { CompareSeverityTable } from "@/components/compare/compare-severity-table";
 
-/** The findings panel's placeholder rows: New, Fixed and a few of each. */
-const FINDING_ROWS = 6;
+/** The findings panel's placeholder: New, Fixed and a few rows of each. */
+const GROUP_ROWS = 3;
 /** How many hosts the picker's placeholder shows. */
 const HOST_ROWS = 5;
 const NO_ACTIONS = {
@@ -50,11 +51,17 @@ export function CompareDataSkeleton() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
               {/* The two count tiles and the arrow between them. */}
               <SkeletonBlock width={132} height={48} className="rounded-lg" />
-              <p className="m-0 min-w-[220px] flex-1 text-[14.5px] leading-snug">
-                <SkeletonText>
-                  {t("changeMore", { count: 3 })} {t("changeNothing")}
-                </SkeletonText>
-              </p>
+              <div
+                data-skeleton-varies="text"
+                className="flex min-w-[220px] flex-1 items-center text-[14.5px] leading-snug sm:min-h-12"
+              >
+                <p className="m-0 leading-snug">
+                  <b className="text-base font-semibold">
+                    <SkeletonText>{t("changeMore", { count: 3 })}</SkeletonText>
+                  </b>{" "}
+                  <SkeletonText>{t("changeNothing")}</SkeletonText>
+                </p>
+              </div>
             </div>
             {/* StatSummary's grid: the total, the bar and four parts. */}
             <div className="grid grid-cols-1 items-center gap-x-5 gap-y-2.5 border-t border-border px-4 pb-3.5 pt-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-5">
@@ -75,17 +82,28 @@ export function CompareDataSkeleton() {
 
           <section
             data-skeleton-section="findings"
+            data-skeleton-varies="rows"
             className="overflow-hidden rounded-xl border border-border bg-card"
           >
-            {Array.from({ length: FINDING_ROWS }).map((_, i) => (
-              <SkeletonRow
-                key={i}
-                lineHeight={16}
-                lines={[`${48 + ((i * 11) % 24)}%`]}
-                trailing={[56]}
-                className="px-4 py-2.5 sm:px-5"
-              />
+            {[t("groupNew"), t("groupFixed")].map((heading) => (
+              <Fragment key={heading}>
+                <p className="border-t border-border px-4 pb-1.5 pt-2.5 text-sm font-semibold sm:px-5">
+                  <SkeletonText>{heading}</SkeletonText>
+                </p>
+                {Array.from({ length: GROUP_ROWS }).map((_, i) => (
+                  <SkeletonRow
+                    key={i}
+                    lineHeight={21}
+                    lines={[`${48 + ((i * 11) % 24)}%`]}
+                    trailing={[48]}
+                    className="px-4 py-2.5 sm:px-5"
+                  />
+                ))}
+              </Fragment>
             ))}
+            <p className="border-t border-border px-4 py-2.5 text-sm font-semibold sm:px-5">
+              <SkeletonText>{t("groupUnchanged")}</SkeletonText>
+            </p>
           </section>
         </div>
 

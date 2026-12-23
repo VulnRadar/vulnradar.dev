@@ -665,6 +665,7 @@ export function SupportTickets() {
               <div
                 ref={messagesRef}
                 data-skeleton-section="messages"
+                data-skeleton-varies="rows"
                 aria-busy={threadLoading}
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll container has to take focus to be scrolled from the keyboard
                 tabIndex={0}

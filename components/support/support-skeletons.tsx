@@ -133,23 +133,26 @@ export function TicketThreadSkeleton() {
         </div>
         <div
           data-skeleton-section="messages"
-          className="grid gap-[18px] border-t border-border px-4 py-5 sm:px-[18px]"
+          data-skeleton-varies="rows"
+          className="grid max-h-[32rem] gap-[18px] overflow-y-auto border-t border-border px-4 py-5 sm:px-[18px]"
         >
+          {/* One-line and two-line messages, in the bubble's own type. */}
           {[
-            ["end", 48],
-            ["start", 96],
-            ["end", 48],
-          ].map(([side, h], i) => (
+            { side: "end", lines: 1 },
+            { side: "start", lines: 2 },
+            { side: "end", lines: 1 },
+            { side: "start", lines: 2 },
+          ].map(({ side, lines }, i) => (
             <div
               key={i}
               className={`flex flex-col gap-1 ${side === "end" ? "items-end" : "items-start"}`}
             >
               <SkeletonBlock width={140} height={16} />
-              <SkeletonBlock
-                width="70%"
-                height={Number(h)}
-                className="rounded-lg"
-              />
+              <div className="flex flex-col rounded-lg border border-border/60 px-3.5 py-2.5 text-[15px] leading-relaxed">
+                {Array.from({ length: lines }, (_, line) => (
+                  <SkeletonText key={line} width={220} />
+                ))}
+              </div>
             </div>
           ))}
         </div>
