@@ -22,6 +22,12 @@ import {
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import {
+  ONE_PER_RUN,
+  RUN_THEMES,
+  RUN_WIDTHS,
+  ownAccountKey,
+} from "./personas.mjs";
 
 /** The password of every seeded account, for the states that ask for it. */
 export const E2E_PASSWORD = "layout-gate-password-1";
@@ -280,6 +286,10 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     });
     await user("profile-plain", { plan: "pro" });
     await user("profile-email", { plan: "pro" });
+    for (const as of ONE_PER_RUN)
+      for (const theme of RUN_THEMES)
+        for (const width of RUN_WIDTHS)
+          await user(ownAccountKey(as, theme, width), { plan: "pro" });
     const staff = await user("staff", {
       name: "Morgan Admin",
       role: "admin",

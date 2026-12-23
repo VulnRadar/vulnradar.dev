@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect } from "@playwright/test";
+import { ownAccountKey } from "./personas.mjs";
 
 export const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
@@ -371,9 +372,10 @@ export function routeLists() {
 }
 
 /** Which account a route's state signs in as, or null for a signed-out visit. */
-export function accountFor(route, state) {
+export function accountFor(route, state, theme, width) {
   if (route.auth === "anonymous") return null;
-  return state?.as ?? route.as ?? (route.auth === "staff" ? "staff" : null);
+  const as = state?.as ?? route.as ?? (route.auth === "staff" ? "staff" : null);
+  return ownAccountKey(as, theme, width);
 }
 
 export function expectNone(problems, what) {

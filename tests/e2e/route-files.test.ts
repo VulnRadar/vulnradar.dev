@@ -8,7 +8,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { PERSONAS, VALUES } from "./lib/personas.mjs";
+import {
+  ONE_PER_RUN,
+  PERSONAS,
+  RUN_THEMES,
+  RUN_WIDTHS,
+  VALUES,
+  ownAccountKey,
+} from "./lib/personas.mjs";
 import { ADMIN_TABS, ALL_ROUTES } from "./lib/core-routes.mjs";
 import { VALID_TABS } from "@/components/admin/nav";
 import { assertFreshDatabase, assertLocalDatabase } from "./lib/seed-guard.mjs";
@@ -216,6 +223,21 @@ describe("the admin tabs the layout gate loads", () => {
     expect([...(ADMIN_TABS as string[])].sort()).toEqual(
       [...VALID_TABS].sort(),
     );
+  });
+});
+
+describe("an account whose state signs its other sessions out", () => {
+  it("is never shared by two runs", () => {
+    const runs = (RUN_THEMES as string[]).flatMap((theme) =>
+      (RUN_WIDTHS as number[]).map((width) => [theme, width] as const),
+    );
+    expect(ONE_PER_RUN).toContain("profile-email");
+    for (const as of ONE_PER_RUN as string[]) {
+      const keys = runs.map(([theme, width]) =>
+        ownAccountKey(as, theme, width),
+      );
+      expect(new Set(keys).size, as).toBe(runs.length);
+    }
   });
 });
 

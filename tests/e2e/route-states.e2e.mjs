@@ -35,8 +35,9 @@ import {
   saveBarCover,
   targetSizes,
 } from "./lib/measure.mjs";
+import { RUN_WIDTHS } from "./lib/personas.mjs";
 
-const WIDTHS = [320, 390, 1440];
+const WIDTHS = RUN_WIDTHS;
 
 for (const list of routeLists()) {
   test.describe(list.file, () => {
@@ -55,7 +56,7 @@ for (const list of routeLists()) {
             const { context, page } = await openPage(browser, {
               viewport,
               theme: testInfo.project.name,
-              as: accountFor(route, state),
+              as: accountFor(route, state, testInfo.project.name, width),
             });
             try {
               await applyIntercepts(page, [
