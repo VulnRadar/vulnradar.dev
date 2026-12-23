@@ -174,7 +174,7 @@
         },
         {
           "name": "save bar dirty",
-          "open": "label[data-badge-option='style:flat']",
+          "open": "label[data-badge-option^='style:']:not(:has(:checked))",
           "mockup": "badge-unsaved.html",
           "after": "scan selected"
         },
