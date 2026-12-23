@@ -17,7 +17,7 @@ const ACCEPTED = "2026-09-01T12:00:00.000Z";
 describe("terms revision vs re-acceptance", () => {
   it("ships a revision date later than the re-accept date", () => {
     expect(CONFIG_TERMS_UPDATED_AT).toBe("2026-08-14");
-    expect(CONFIG_TERMS_REVISED_AT).toBe("2026-12-20");
+    expect(CONFIG_TERMS_REVISED_AT).toBe("2026-12-23");
   });
 
   it("does not ask a user who accepted on 2026-09-01 to re-accept", () => {
@@ -61,7 +61,7 @@ describe("terms revision notice", () => {
   it("does not show for a user who accepted after the revision", () => {
     expect(
       showTermsRevisionNotice(
-        "2026-12-21T09:00:00.000Z",
+        "2027-01-05T09:00:00.000Z",
         CONFIG_TERMS_REVISED_AT,
         false,
       ),
