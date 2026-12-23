@@ -71,7 +71,7 @@ export function PricingFaq({ trialDays }: { trialDays?: number } = {}) {
               )}
               <Link
                 href={ROUTES.LEGAL_REFUNDS}
-                className="underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground"
+                className="-my-1.5 inline-block rounded-sm py-1.5 underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground"
               >
                 {t("refundPolicyLink")}
               </Link>
