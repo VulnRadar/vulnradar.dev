@@ -53,6 +53,13 @@ export const EXACT_KEYS = new Set([
   "findings_count",
 ]);
 
+/**
+ * An object whose keys are check categories, one of which is named "email".
+ * Its numbers are catalogue counts, not the seeded address, so only their
+ * presence and type are compared.
+ */
+const CATEGORY_COUNTS = "$.categories";
+
 function kind(value) {
   if (value === null || value === undefined) return "null";
   return Array.isArray(value) ? "array" : typeof value;
@@ -89,6 +96,7 @@ export function shapeDiff(old, next, path = "$", inArray = false) {
       }
       if (
         !inArray &&
+        path !== CATEGORY_COUNTS &&
         EXACT_KEYS.has(key) &&
         kind(old[key]) !== "object" &&
         kind(old[key]) !== "array" &&
