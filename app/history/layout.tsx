@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { ScanShapeSeed } from "@/components/history/scan-shape-seed";
+import { requestSearch } from "@/lib/api/request-search";
+import { firstPaint } from "@/lib/database/first-paint";
+import { loadScanShape } from "@/lib/history/scan-shape";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -9,6 +13,12 @@ export const metadata: Metadata = privatePageMetadata(
   "/history",
 );
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const id = (await requestSearch()).get("scan");
+  const shape = await firstPaint("scan", () => loadScanShape(id), null);
+  return <ScanShapeSeed value={shape}>{children}</ScanShapeSeed>;
 }

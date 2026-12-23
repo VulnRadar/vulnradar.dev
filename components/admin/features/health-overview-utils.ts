@@ -173,6 +173,16 @@ export interface HealthMetrics {
   generatedAt: string;
 }
 
+/** Everything GET /admin/health answers. */
+export interface HealthReport extends HealthMetrics {
+  /** From lib/database/pg-ssl.mjs. */
+  databaseTls?: {
+    encrypted: boolean;
+    remote: boolean;
+    warning: string | null;
+  } | null;
+}
+
 export interface HealthRow {
   key: string;
   label: string;

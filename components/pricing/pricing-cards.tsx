@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -46,6 +47,8 @@ interface PricingCardsProps {
   isGifted: boolean;
   isLoggedIn: boolean;
   isStaff: boolean;
+  /** Nobody knows yet who is looking, so no button is drawn for them. */
+  pending?: boolean;
   /** What is true on every tier, as one sentence. It belongs under the whole
    *  rail rather than being repeated inside all four columns. */
   universal: string;
@@ -87,6 +90,7 @@ export function PricingCards({
   isGifted,
   isLoggedIn,
   isStaff,
+  pending = false,
   universal,
   selectedPlanId,
   onSelectPlan,
@@ -124,6 +128,7 @@ export function PricingCards({
       data-skeleton-section="rail"
       className={PRICING_RAIL_SECTION}
       aria-labelledby="pricing-plans-heading"
+      aria-busy={pending || undefined}
     >
       <h2 id="pricing-plans-heading" className="sr-only">
         {t("plansHeading")}
@@ -167,12 +172,14 @@ export function PricingCards({
             const productId = plan.stripeId
               ? getStripeProductId(plan.stripeId)
               : null;
-            // A trial is only ever for a plan you could otherwise subscribe to.
+            // A trial is only ever for a plan you could otherwise subscribe to,
+            // and never for the one you are on, whichever way it is billed.
             const showTrial =
+              !pending &&
               trial !== null &&
               productId !== null &&
               plan.price > 0 &&
-              !isCurrentPlan &&
+              !isSamePlanId &&
               !(isStaff && (planRank.get(plan.id) ?? 0) < staffFloorRank);
             const trialLabel = showTrial
               ? t("startTrial", { days: trial.days })
@@ -251,7 +258,9 @@ export function PricingCards({
                     column that ends in five rows of numbers buries the one
                     control the page exists for. */}
                 <div className="lg:pb-6">
-                  {isCurrentPlan ? (
+                  {pending ? (
+                    <SkeletonBlock height={40} className="w-full" />
+                  ) : isCurrentPlan ? (
                     <Button
                       variant="outline"
                       className={cn(

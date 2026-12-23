@@ -108,7 +108,7 @@ function Group({
           {count}
         </span>
       </div>
-      <ul className="m-0 list-none p-0">
+      <ul data-skeleton-group className="m-0 list-none p-0">
         {items.map((f, i) => (
           <FindingRow
             key={`${f.title}-${i}`}
@@ -139,6 +139,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
   return (
     <section
       data-skeleton-section="findings"
+      data-skeleton-varies="rows"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <h2 className="sr-only">{t("findingsHeading")}</h2>

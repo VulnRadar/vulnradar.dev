@@ -11,6 +11,7 @@ export const PERSONAS = Object.freeze({
   fresh: "Brand new: onboarding not done, no scans, free plan",
   free: "Free plan, onboarding done, nothing else",
   teamless: "Pro plan, in no team, no invitations",
+  business: "Business plan, onboarding done, nothing else",
   invitee: "Pro plan, in no team, one invitation to Kettle Labs",
   solo: "Pro plan, owns Just Me, its only member: as many teams as the plan allows",
   "seats-full":

@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { ROUTES } from "@/lib/config/client-constants";
 import { PLANS } from "@/lib/billing/catalog";
 import Link from "next/link";
@@ -8,11 +9,13 @@ import { formatUsd } from "./format-usd";
 
 interface PricingCtaProps {
   isLoggedIn: boolean;
+  /** Nobody knows yet who is looking. */
+  pending?: boolean;
 }
 
 const CHEAPEST_PAID = PLANS.find((p) => p.priceInCents > 0);
 
-export function PricingCta({ isLoggedIn }: PricingCtaProps) {
+export function PricingCta({ isLoggedIn, pending = false }: PricingCtaProps) {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
   return (
@@ -37,11 +40,20 @@ export function PricingCta({ isLoggedIn }: PricingCtaProps) {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-            <Button asChild size="lg" shape="pill" className="h-11 px-6 gap-2">
-              <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
-                {isLoggedIn ? t("goToScanner") : t("ctaStart")}
-              </Link>
-            </Button>
+            {pending ? (
+              <SkeletonBlock width={176} height={44} className="rounded-full" />
+            ) : (
+              <Button
+                asChild
+                size="lg"
+                shape="pill"
+                className="h-11 px-6 gap-2"
+              >
+                <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
+                  {isLoggedIn ? t("goToScanner") : t("ctaStart")}
+                </Link>
+              </Button>
+            )}
             <Button
               asChild
               size="lg"

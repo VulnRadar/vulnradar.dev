@@ -91,7 +91,8 @@ export function SharesRow({
           <span>{share.token.slice(0, 14)}...</span>
           {share.publiclyListed && (
             <>
-              <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] normal-case text-primary">
+              {/* -my-0.5 keeps the line, and the row, as tall as an unlisted one's. */}
+              <span className="-my-0.5 inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] normal-case text-primary">
                 <Globe aria-hidden className="h-2.5 w-2.5" />
                 {t("rowPublic")}
               </span>

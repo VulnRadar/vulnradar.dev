@@ -14,7 +14,9 @@ import { getMessages } from "@/lib/i18n/messages";
 import type { ScanResult } from "@/lib/scanner/types";
 import { readScanDiff } from "@/components/scanner/scan-diff";
 import { CONFIDENCE_THRESHOLDS } from "@/lib/scanner/confidence";
+import { readingCount } from "@/lib/history/scan-shape";
 
+vi.mock("@/lib/database/db", () => ({ default: {} }));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: null }),
 }));
@@ -95,6 +97,37 @@ describe("ScanSummary in the reader's language", () => {
     const en = await html("en", { result: r });
     expect(en).toContain("1,234");
     expect(en).not.toContain("1.234");
+  });
+
+  it("draws as many readings as its loading picture reserves", async () => {
+    const summary = {
+      critical: 0,
+      high: 0,
+      medium: 1,
+      low: 0,
+      info: 0,
+      total: 1,
+    };
+    const every = {
+      dangerScore: 7,
+      sslGrade: "A" as const,
+      engineConfidence: 95,
+      checksRun: 1234,
+      scanners: ["headers"],
+    };
+    for (const meta of [
+      {},
+      { checksRun: 0 },
+      { sslGrade: "A" as const },
+      every,
+    ]) {
+      const out = await html("en", {
+        result: result({ ...meta, summary } as Partial<ScanResult>),
+      });
+      expect(out.match(/border-l border-t/g)).toHaveLength(
+        readingCount(meta, 1),
+      );
+    }
   });
 
   it("keeps the /10 score as it is", async () => {

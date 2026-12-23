@@ -13,6 +13,7 @@ import {
   SettingsFieldsSkeleton,
   StatBarSkeleton,
 } from "./skeleton";
+import { AuditEntriesBones } from "@/components/admin/audit/audit-log";
 import { AuditFilterBar } from "@/components/admin/audit/audit-filter-bar";
 import { EMPTY_AUDIT_FILTERS } from "@/components/admin/audit/audit-filters";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
@@ -35,12 +36,18 @@ const NO_TOTALS: ReferralTotalsWindow = {
   expiredCents: 0,
 };
 
-/** The real totals table, which is all static but its numbers. */
+/** One stand-in line where the reasons go; its words are never shown. */
+const BONE_TOTALS = {
+  ...NO_TOTALS,
+  notQualified: [{ reason: "self_referral", count: 0 }],
+};
+
+/** The real totals table, which is all static but its numbers and reasons. */
 function TotalsBones() {
   return (
-    <div className="[&_td]:text-transparent">
+    <div className="[&_[data-reason]]:text-transparent [&_td]:text-transparent">
       <ReferralTotalsList
-        totals={{ allTime: NO_TOTALS, last30Days: NO_TOTALS }}
+        totals={{ allTime: BONE_TOTALS, last30Days: NO_TOTALS }}
       />
     </div>
   );
@@ -101,7 +108,7 @@ function ReferralListBones() {
           />
         </div>
       </div>
-      <div className="divide-y divide-border/50">
+      <div data-skeleton-varies="rows" className="divide-y divide-border/50">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flex flex-col gap-1 px-4 py-3 sm:px-5">
             <SkeletonBlock width="60%" height={26} />
@@ -302,8 +309,11 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
       {
         section: "entries",
         header: "none",
-        body: "table",
-        columns: [96, 112, 160, 24],
+        render: () => (
+          <CardBones section="entries">
+            <AuditEntriesBones rows={10} />
+          </CardBones>
+        ),
       },
     ],
   },

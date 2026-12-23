@@ -10,7 +10,8 @@ import {
   SkeletonRow,
 } from "@/components/shared/skeleton";
 
-const ROW_COUNT = 5;
+/** Enough to fill the list to its cap, where the loaded one starts to scroll. */
+const ROW_COUNT = 8;
 
 /**
  * The two columns BadgePage fills once its scans arrive: the preview frame on
@@ -30,10 +31,12 @@ export function BadgeDataSkeleton() {
         <div className="min-w-0 max-lg:order-last">
           <section
             data-skeleton-section="preview"
-            className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card/50 p-12"
+            className="rounded-xl border border-dashed border-border bg-card/50"
           >
-            <SkeletonBlock width={28} height={28} className="rounded-full" />
-            <SkeletonBlock width={224} height={20} />
+            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-12">
+              <SkeletonBlock width={28} height={28} className="rounded-full" />
+              <SkeletonBlock width={224} height={20} />
+            </div>
           </section>
         </div>
 
@@ -56,7 +59,10 @@ export function BadgeDataSkeleton() {
               disabled
             />
           </div>
-          <div className="divide-y divide-border/50">
+          <div
+            data-skeleton-varies="rows"
+            className="max-h-[440px] divide-y divide-border/50 overflow-y-auto"
+          >
             {Array.from({ length: ROW_COUNT }).map((_, i) => (
               <SkeletonRow
                 key={i}

@@ -7,10 +7,15 @@ import {
   SkeletonText,
 } from "@/components/shared/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { frequencyLabel } from "./schedule-form-utils";
+import {
+  frequencyLabel,
+  scheduleStatus,
+  type ScheduleRow,
+} from "./schedule-form-utils";
 import { useListCount } from "@/components/shared/list-count-hint";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { SchedulesSection } from "./schedules-section";
+import { useSchedulesSeed, type SeededSchedule } from "./schedules-seed";
 import { WebhooksSection } from "./webhooks-section";
 
 /**
@@ -27,6 +32,13 @@ const NO_TEAMS = { all: [], assignable: [], loaded: false };
 
 // Stand-ins for a saved row's own words, so it wraps as one does.
 const SAMPLE_DATE = new Date(2026, 0, 10, 22, 0);
+
+/** A schedule's row while the account's own schedules are not known. */
+const UNKNOWN_SCHEDULE: Partial<SeededSchedule> = {
+  frequency: "weekly",
+  next_run_at: "-",
+  last_run_at: "-",
+};
 
 /** A webhook card: name, masked address and events, then its controls. */
 function WebhookRows({ count }: { count: number }) {
@@ -53,8 +65,9 @@ function WebhookRows({ count }: { count: number }) {
   );
 }
 
-/** A schedule row: the address, its badges and dates, then its controls. */
-function ScheduleRows({ count }: { count: number }) {
+/** A schedule row: the address, its badges, dates and last outcome, then its
+ *  controls. */
+function ScheduleRows({ schedules }: { schedules: Partial<SeededSchedule>[] }) {
   const t = useTranslations("profileDeveloper");
   const fmt = useFormatters();
   const when = fmt.dateTime(SAMPLE_DATE) ?? "";
@@ -62,39 +75,80 @@ function ScheduleRows({ count }: { count: number }) {
     "px-1.5 py-0 text-[11px] leading-[13.333px] font-semibold uppercase";
   return (
     <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
-      {Array.from({ length: count }, (_, i) => (
-        <div
-          key={i}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
-        >
-          <SkeletonBlock width={16} height={16} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-mono text-sm font-medium">
-              <SkeletonText>https://example.com/</SkeletonText>
-            </p>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-              <Badge variant="secondary" className={badge}>
-                <SkeletonText>{frequencyLabel("weekly", t)}</SkeletonText>
-              </Badge>
-              <Badge variant="outline" className={`gap-1 ${badge}`}>
-                <span className="h-2.5 w-2.5" />
-                <SkeletonText>{t("schedules.private")}</SkeletonText>
-              </Badge>
-              <span>
-                <SkeletonText>{t("schedules.next", { when })}</SkeletonText>
-              </span>
-              <span>
-                <SkeletonText>{t("schedules.last", { when })}</SkeletonText>
-              </span>
+      {schedules.map((sch, i) => {
+        const status = scheduleStatus(sch as ScheduleRow, t);
+        const crawls = sch.mode === "deep";
+        return (
+          <div
+            key={i}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
+          >
+            <SkeletonBlock width={16} height={16} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-mono text-sm font-medium">
+                <SkeletonText width={160} />
+              </p>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                <Badge variant="secondary" className={badge}>
+                  <SkeletonText>
+                    {frequencyLabel(sch.frequency ?? "", t) ??
+                      t("schedules.custom")}
+                  </SkeletonText>
+                </Badge>
+                {sch.active === false && (
+                  <Badge variant="outline" className={badge}>
+                    <SkeletonText>{t("schedules.paused")}</SkeletonText>
+                  </Badge>
+                )}
+                {sch.team_id != null && (
+                  <Badge variant="outline" className={`gap-1 ${badge}`}>
+                    <span className="h-2.5 w-2.5" />
+                    <SkeletonText>{t("schedules.aTeam")}</SkeletonText>
+                  </Badge>
+                )}
+                <Badge variant="outline" className={`gap-1 ${badge}`}>
+                  <span className="h-2.5 w-2.5" />
+                  <SkeletonText>
+                    {t(
+                      sch.is_public === true
+                        ? "schedules.public"
+                        : "schedules.private",
+                    )}
+                  </SkeletonText>
+                </Badge>
+                {crawls && (
+                  <Badge variant="outline" className={badge}>
+                    <SkeletonText>{t("schedules.crawls")}</SkeletonText>
+                  </Badge>
+                )}
+                {sch.next_run_at && (
+                  <span>
+                    <SkeletonText>{t("schedules.next", { when })}</SkeletonText>
+                  </span>
+                )}
+                {sch.last_run_at && (
+                  <span>
+                    <SkeletonText>{t("schedules.last", { when })}</SkeletonText>
+                  </span>
+                )}
+              </div>
+              {status && (
+                <p className="mt-1 flex items-start gap-1.5 text-xs">
+                  <span className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span className="-my-1.5 block min-w-0 py-1.5 text-balance">
+                    <SkeletonText>{status.text}</SkeletonText>
+                  </span>
+                </p>
+              )}
+            </div>
+            <div className="flex w-full items-center justify-start gap-1 sm:w-auto sm:shrink-0">
+              {[0, 1, 2].map((n) => (
+                <SkeletonBlock key={n} className="h-11 w-11 sm:h-7 sm:w-7" />
+              ))}
             </div>
           </div>
-          <div className="flex w-full items-center justify-start gap-1 sm:w-auto sm:shrink-0">
-            {[0, 1, 2].map((n) => (
-              <SkeletonBlock key={n} className="h-11 w-11 sm:h-7 sm:w-7" />
-            ))}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -146,13 +200,15 @@ export function WebhooksPanelSkeleton() {
 
 export function SchedulesPanelSkeleton() {
   const t = useTranslations("profileDeveloper");
-  const count = useListCount();
+  const schedules = useSchedulesSeed() ?? [UNKNOWN_SCHEDULE, UNKNOWN_SCHEDULE];
   return (
     <SkeletonRegion label={t("skeleton.schedules")}>
       <div data-skeleton-section="schedules" inert>
         <SchedulesSection
           loadingRows={
-            count === 0 ? undefined : <ScheduleRows count={count ?? 2} />
+            schedules.length === 0 ? undefined : (
+              <ScheduleRows schedules={schedules} />
+            )
           }
           schedules={[]}
           scheduleUrl=""

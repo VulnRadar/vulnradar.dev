@@ -1,5 +1,6 @@
 import { findBlockingTeams } from "@/lib/auth/team-ownership-guard";
 import { getSession } from "@/lib/auth";
+import { getUserApiKeys } from "@/lib/api/api-keys";
 import pool from "@/lib/database/db";
 import { BILLING_ENABLED } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
@@ -38,10 +39,11 @@ export async function loadAccountShape(): Promise<AccountShape | null> {
   const plan = resolveEffectivePlan(row);
   const referrals =
     BILLING_ENABLED && settings.BILLING_ENABLED && settings.REFERRALS_ENABLED;
-  const [referral, ownKey, blockingTeams] = await Promise.all([
+  const [referral, ownKey, blockingTeams, keys] = await Promise.all([
     referrals ? readReferralSettings() : null,
     hasOwnAiConfig(session.userId),
     findBlockingTeams(pool, session.userId),
+    getUserApiKeys(session.userId),
   ]);
   return {
     hasPassword: row.has_password ?? true,
@@ -60,6 +62,17 @@ export async function loadAccountShape(): Promise<AccountShape | null> {
     aiDisabled: Boolean(row.ai_disabled),
     emailConfigured: isEmailConfigured(),
     blockingTeams,
+    apiKeys: keys
+      .filter((key) => !key.revoked_at)
+      .map((key) => ({
+        scopes: key.scopes ?? null,
+        used: Boolean(key.last_used_at),
+        expiresAt: key.expires_at
+          ? new Date(key.expires_at).toISOString()
+          : null,
+        usageToday: key.usage_today,
+        dailyLimit: key.daily_limit,
+      })),
   };
 }
 

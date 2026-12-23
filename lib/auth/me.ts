@@ -29,7 +29,7 @@ import { readUiState } from "@/lib/account/ui-state";
  * enforced, via getUserPlan) the lower plan while Stripe kept charging the
  * higher one. Mirrors the same comparison in getUserPlan and GET /api/v3/billing.
  */
-function higherPlan(
+export function higherPlan(
   giftedPlan: string | null | undefined,
   userPlan: string | null | undefined,
 ): string {

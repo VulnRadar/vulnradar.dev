@@ -1004,6 +1004,16 @@ describe("middleware: x-pathname forwarding", () => {
     const res = middleware(makeRequest("/landing"));
     expect(res.headers.get("x-middleware-request-x-pathname")).toBe("/landing");
   });
+
+  it("forwards the page's query, never one the client sent as a header", () => {
+    const res = middleware(
+      makeRequest("/history?scan=12", {
+        cookie: "vulnradar_session=abc123",
+        headers: { "x-search": "?scan=99" },
+      }),
+    );
+    expect(res.headers.get("x-middleware-request-x-search")).toBe("?scan=12");
+  });
 });
 
 /**

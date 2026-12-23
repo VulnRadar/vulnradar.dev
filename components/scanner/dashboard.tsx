@@ -311,7 +311,7 @@ export function DashboardPanelsSkeleton() {
             <div className={PANEL_HEAD}>
               <h2 className={PANEL_TITLE}>{t("mostCommonFindings")}</h2>
             </div>
-            <ol className="flex flex-col px-4 py-2">
+            <ol data-skeleton-varies="rows" className="flex flex-col px-4 py-2">
               {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
                 <li key={i} className="flex items-center gap-3 py-1.5">
                   <span className="min-w-0 flex-1 text-sm leading-snug">
@@ -841,7 +841,10 @@ export function Dashboard() {
                 {t("patternsLater")}
               </p>
             ) : (
-              <ol className="flex flex-col px-4 py-2">
+              <ol
+                data-skeleton-varies="rows"
+                className="flex flex-col px-4 py-2"
+              >
                 {topVulnerabilities.map((v, i) => {
                   const tone = severityTone(v.severity);
                   return (

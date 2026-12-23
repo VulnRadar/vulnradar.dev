@@ -56,7 +56,7 @@ export function HistoryScanList({
       </div>
 
       {/* Table rows */}
-      <div className="divide-y divide-border">
+      <div data-skeleton-varies="rows" className="divide-y divide-border">
         {scans.map((scan) => (
           <HistoryScanRow
             key={scan.id}

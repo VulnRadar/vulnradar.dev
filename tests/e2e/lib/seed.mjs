@@ -268,6 +268,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     await user("fresh", { onboarding: false });
     await user("free");
     await user("teamless", { plan: "pro" });
+    await user("business", { plan: "business" });
     await user("invitee", { plan: "pro" });
     const solo = await user("solo", { plan: "pro" });
     const seats = await user("seats-full", { plan: "pro" });

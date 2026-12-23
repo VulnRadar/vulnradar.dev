@@ -101,6 +101,9 @@ export interface MeResponse {
 interface AuthContextType {
   me: MeResponse | null;
   isLoading: boolean;
+  /** /auth/me has answered. False while it is out and after it failed, when a
+   *  null `me` does not mean signed out. */
+  settled: boolean;
   // Permission helpers
   isStaff: boolean;
   canAccessAdmin: boolean;
@@ -212,7 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [me, isLoading]);
 
   return (
-    <AuthContext.Provider value={{ me: me ?? null, isLoading, ...authHelpers }}>
+    <AuthContext.Provider
+      value={{
+        me: me ?? null,
+        isLoading,
+        settled: authPresenceSettled(me, isLoading),
+        ...authHelpers,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -198,6 +198,8 @@ function ActorButton({
 function RelativeTime({ log }: { log: AuditEntry }) {
   return (
     <time
+      // The loading picture draws it on the server too, some seconds earlier.
+      suppressHydrationWarning
       dateTime={log.created_at}
       title={formatTimestamp(log.created_at, true)}
       className="whitespace-nowrap text-xs text-muted-foreground"

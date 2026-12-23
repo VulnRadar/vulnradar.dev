@@ -30,6 +30,17 @@ export interface AccountShape {
   emailConfigured: boolean;
   /** Owned teams that hold back deleting the account. */
   blockingTeams: BlockingTeam[];
+  /** The live API keys, as far as they change a key card. */
+  apiKeys: KeyShape[];
+}
+
+export interface KeyShape {
+  /** Null for a key from before scopes. */
+  scopes: string[] | null;
+  used: boolean;
+  expiresAt: string | null;
+  usageToday: number;
+  dailyLimit: number;
 }
 
 const AccountShapeContext = createContext<AccountShape | null>(null);

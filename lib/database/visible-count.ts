@@ -5,9 +5,6 @@ const COUNTS = {
   webhooks: `SELECT COUNT(*)::int AS count FROM webhooks
       WHERE user_id = $1
          OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)`,
-  scheduled_scans: `SELECT COUNT(*)::int AS count FROM scheduled_scans
-      WHERE user_id = $1
-         OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)`,
 };
 
 /** The rows of a list an account sees: its own and its teams'. */

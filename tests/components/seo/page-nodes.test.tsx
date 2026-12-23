@@ -14,6 +14,7 @@ vi.mock("next/headers", () => ({
 }));
 // The pricing layout asks who is signed in; no database here.
 vi.mock("@/lib/auth", () => ({ getSession: async () => null }));
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 vi.mock("@/app/actions/trial", () => ({ getTrialOffer: async () => null }));
 
 import { ChangelogPageNode } from "@/components/changelog/changelog-page-node";

@@ -47,20 +47,20 @@ function HistoryScanListSkeleton() {
           what size the grid's auto tracks. */}
       <div className="hidden sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] gap-4 border-b border-border bg-muted/30 px-4 py-2.5">
         <span className="w-9" aria-hidden />
-        <SkeletonBlock className="h-3.5 w-14" />
+        <SkeletonBlock className="h-[16.5px] w-14" />
         <div className="hidden w-20 justify-center lg:flex">
-          <SkeletonBlock className="h-3.5 w-12" />
+          <SkeletonBlock className="h-[16.5px] w-12" />
         </div>
         <div className="flex w-32 justify-center lg:w-40">
-          <SkeletonBlock className="h-3.5 w-14" />
+          <SkeletonBlock className="h-[16.5px] w-14" />
         </div>
         <div className="flex w-20 justify-end">
-          <SkeletonBlock className="h-3.5 w-14" />
+          <SkeletonBlock className="h-[16.5px] w-14" />
         </div>
         <span className="w-12" aria-hidden />
       </div>
 
-      <div className="divide-y divide-border">
+      <div data-skeleton-varies="rows" className="divide-y divide-border">
         {Array.from({ length: ROW_COUNT }).map((_, i) => (
           <div
             key={i}

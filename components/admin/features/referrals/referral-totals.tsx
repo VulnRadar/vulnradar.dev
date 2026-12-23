@@ -106,39 +106,37 @@ export function ReferralTotalsList({ totals }: { totals: ReferralTotals }) {
             </th>
           </tr>
         </thead>
-        <tbody>
-          {LINES.map((line) => (
-            <TotalRow
-              key={line.key}
-              line={line}
-              totals={totals}
-              reasons={
-                line.key === "not-qualified" && reasons.length > 0
-                  ? reasons.map((r) => (
-                      <tr
-                        key={r.reason}
-                        data-reason={r.reason}
-                        className="text-xs text-muted-foreground"
+        {LINES.map((line) => (
+          <TotalRow
+            key={line.key}
+            line={line}
+            totals={totals}
+            reasons={
+              line.key === "not-qualified" && reasons.length > 0
+                ? reasons.map((r) => (
+                    <tr
+                      key={r.reason}
+                      data-reason={r.reason}
+                      className="text-xs text-muted-foreground"
+                    >
+                      <th
+                        scope="row"
+                        className="py-1 pl-8 pr-4 text-left font-normal"
                       >
-                        <th
-                          scope="row"
-                          className="py-1 pl-8 pr-4 text-left font-normal"
-                        >
-                          {reasonText(r.reason)}
-                        </th>
-                        <td className="px-4 py-1 text-right tabular-nums">
-                          {count(r.count)}
-                        </td>
-                        <td className="px-4 py-1 text-right tabular-nums">
-                          {count(recent.get(r.reason) ?? 0)}
-                        </td>
-                      </tr>
-                    ))
-                  : null
-              }
-            />
-          ))}
-        </tbody>
+                        {reasonText(r.reason)}
+                      </th>
+                      <td className="px-4 py-1 text-right tabular-nums">
+                        {count(r.count)}
+                      </td>
+                      <td className="px-4 py-1 text-right tabular-nums">
+                        {count(recent.get(r.reason) ?? 0)}
+                      </td>
+                    </tr>
+                  ))
+                : null
+            }
+          />
+        ))}
       </table>
     </div>
   );
@@ -155,26 +153,28 @@ function TotalRow({
 }) {
   return (
     <>
-      <tr data-total={line.key} className="border-t border-border/50">
-        <th
-          scope="row"
-          className="px-4 py-2 text-left font-normal text-muted-foreground"
-        >
-          <span className="inline-flex items-center">
-            {line.label}
-            <InfoHint label={`About ${line.label.toLowerCase()}`}>
-              {line.hint}
-            </InfoHint>
-          </span>
-        </th>
-        <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
-          {line.value(totals.allTime)}
-        </td>
-        <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
-          {line.value(totals.last30Days)}
-        </td>
-      </tr>
-      {reasons}
+      <tbody>
+        <tr data-total={line.key} className="border-t border-border/50">
+          <th
+            scope="row"
+            className="px-4 py-2 text-left font-normal text-muted-foreground"
+          >
+            <span className="inline-flex items-center">
+              {line.label}
+              <InfoHint label={`About ${line.label.toLowerCase()}`}>
+                {line.hint}
+              </InfoHint>
+            </span>
+          </th>
+          <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
+            {line.value(totals.allTime)}
+          </td>
+          <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
+            {line.value(totals.last30Days)}
+          </td>
+        </tr>
+      </tbody>
+      {reasons && <tbody data-skeleton-varies="rows">{reasons}</tbody>}
     </>
   );
 }

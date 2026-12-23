@@ -9,8 +9,10 @@ import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
 import { buildPlans, universalCopy } from "@/components/pricing/build-plans";
+import { usePricingViewer } from "@/components/pricing/pricing-viewer";
 import { useTrialOfferHint } from "@/components/pricing/trial-offer-hint";
 import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
+import { isStaffRole } from "@/lib/auth/permissions-client";
 import { CATALOG_PLAN_LIMITS } from "@/lib/hooks/use-plan-limits";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { useFormatters } from "@/lib/i18n/hooks";
@@ -29,6 +31,7 @@ export function PricingSkeleton() {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
   const trial = useTrialOfferHint();
+  const { me, pending, seededInterval } = usePricingViewer();
   const { planChangesEffectiveDate } = useClientConfig();
   return (
     <PublicPageShell fullBleed>
@@ -38,10 +41,12 @@ export function PricingSkeleton() {
           <PricingCards
             plans={buildPlans(CATALOG_PLAN_LIMITS, t, fmt)}
             billing="monthly"
-            currentPlan="free"
-            isGifted={false}
-            isLoggedIn={false}
-            isStaff={false}
+            currentPlan={me?.plan ?? "free"}
+            currentInterval={seededInterval}
+            isGifted={!!me?.giftedSubscription}
+            isLoggedIn={!!me?.userId}
+            isStaff={isStaffRole(me?.role ?? null)}
+            pending={pending}
             universal={universalCopy(t)}
             selectedPlanId={DEFAULT_PHONE_PLAN_ID}
             onSelectPlan={() => {}}
@@ -53,7 +58,7 @@ export function PricingSkeleton() {
 
       <PricingFeatures />
       <PricingFaq trialDays={trial?.days} />
-      <PricingCta isLoggedIn={false} />
+      <PricingCta isLoggedIn={!!me?.userId} pending={pending} />
     </PublicPageShell>
   );
 }

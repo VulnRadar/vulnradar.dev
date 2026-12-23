@@ -10,12 +10,14 @@ import {
   API,
 } from "@/lib/config/client-constants";
 import Link from "next/link";
-import { useAuth } from "@/components/providers/auth-provider";
+import { isStaffRole } from "@/lib/auth/permissions-client";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { PricingHero } from "@/components/pricing/pricing-hero";
 import { PricingCards } from "@/components/pricing/pricing-cards";
 import { buildPlans, universalCopy } from "@/components/pricing/build-plans";
+import { usePricingViewer } from "@/components/pricing/pricing-viewer";
 import { useTrialOfferHint } from "@/components/pricing/trial-offer-hint";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
@@ -36,7 +38,7 @@ export default function PricingPage() {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
   const { planChangesEffectiveDate } = useClientConfig();
-  const { me, isStaff } = useAuth();
+  const { me, pending, seededInterval } = usePricingViewer();
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   // The plan a phone shows, in the rail and in the line-by-line list. Starts
   // on the popular one; from sm up every plan is on screen and this is unused.
@@ -58,7 +60,7 @@ export default function PricingPage() {
   const needsInterval = isLoggedIn && currentPlan !== "free" && !isGifted;
   const [currentInterval, setCurrentInterval] = useState<
     "monthly" | "yearly" | null
-  >(null);
+  >(seededInterval);
 
   useEffect(() => {
     if (!needsInterval) return;
@@ -68,19 +70,14 @@ export default function PricingPage() {
       .then((data: { subscription?: { priceInterval?: string | null } }) => {
         if (cancelled) return;
         const interval = data?.subscription?.priceInterval;
-        // Anything other than a confirmed "year" stays null, which keeps the
-        // old plan-id-only behaviour: never offer someone a switch to the
-        // billing period they are already paying for.
-        setCurrentInterval(
-          interval === "year"
-            ? "yearly"
-            : interval === "month"
-              ? "monthly"
-              : null,
-        );
+        // Only a confirmed period replaces what the server already said, and
+        // an unknown one keeps the plan-id-only behaviour: never offer someone
+        // a switch to the billing period they are already paying for.
+        if (interval === "year") setCurrentInterval("yearly");
+        else if (interval === "month") setCurrentInterval("monthly");
       })
       .catch(() => {
-        /* interval stays unknown, which falls back to the id-only check */
+        /* keep what the server said */
       });
     return () => {
       cancelled = true;
@@ -129,14 +126,18 @@ export default function PricingPage() {
             ),
           })}
         </p>
-        <Button asChild size="lg" className="h-11 px-6 gap-2">
-          {/* "Get Started" named no action, the same generic-SaaS copy
+        {pending ? (
+          <SkeletonBlock width={176} height={44} />
+        ) : (
+          <Button asChild size="lg" className="h-11 px-6 gap-2">
+            {/* "Get Started" named no action, the same generic-SaaS copy
                 already replaced in the landing nav and the pricing cards.
                 This link goes to /signup, so say that. */}
-          <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
-            {isLoggedIn ? t("goToScanner") : t("createAccount")}
-          </Link>
-        </Button>
+            <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
+              {isLoggedIn ? t("goToScanner") : t("createAccount")}
+            </Link>
+          </Button>
+        )}
 
         <section className="mt-16 pt-10 border-t border-border/50">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
@@ -198,7 +199,8 @@ export default function PricingPage() {
         currentInterval={currentInterval}
         isGifted={isGifted}
         isLoggedIn={isLoggedIn}
-        isStaff={isStaff}
+        isStaff={isStaffRole(me?.role ?? null)}
+        pending={pending}
         universal={universalCopy(t)}
         selectedPlanId={selectedPlanId}
         onSelectPlan={setSelectedPlanId}
@@ -217,7 +219,7 @@ export default function PricingPage() {
         onSelectPlan={setSelectedPlanId}
       />
       <PricingFaq trialDays={trial?.days} />
-      <PricingCta isLoggedIn={isLoggedIn} />
+      <PricingCta isLoggedIn={isLoggedIn} pending={pending} />
     </PublicPageShell>
   );
 }

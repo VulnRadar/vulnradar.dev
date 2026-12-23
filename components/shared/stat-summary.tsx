@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { SkeletonBlock } from "@/components/shared/skeleton";
+import { SkeletonBlock, SkeletonText } from "@/components/shared/skeleton";
 
 /**
  * Numbers that are PARTS OF A WHOLE: the total as text, a thin proportional
@@ -71,6 +71,10 @@ const TONE_BG: Record<StatSummaryTone, string> = {
   destructive: "bg-destructive",
   primary: "bg-primary",
 };
+
+/** Five equal columns on a phone, a wrapping row from sm up. */
+const STRIP_LEGEND =
+  "grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4";
 
 /** Parts drawn in the bar: above zero, and not left out. */
 function barParts(parts: StatSummaryPart[]): StatSummaryPart[] {
@@ -243,7 +247,7 @@ export function StatSummary({
       className={cn(
         "m-0 list-none p-0 text-[13px] text-muted-foreground",
         strip
-          ? "grid grid-cols-5 gap-x-2 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4"
+          ? STRIP_LEGEND
           : "grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4",
       )}
     >
@@ -320,6 +324,43 @@ export function StatSummarySkeleton({ parts = 3 }: { parts?: number }) {
           />
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The `layout="strip"` meter while its counts load: the bar with its hint, then
+ * the legend, whose own words wrap it as the loaded one wraps.
+ */
+export function StatSummaryStripSkeleton({
+  parts,
+}: {
+  parts: { label: string; count: number }[];
+}) {
+  return (
+    <div className="grid min-w-0 gap-y-2.5">
+      <div className="flex items-center gap-2">
+        <SkeletonBlock height={6} className="flex-1 rounded-full" />
+        <SkeletonBlock width={24} height={24} />
+      </div>
+      <ul className={cn("m-0 list-none p-0 text-[13px]", STRIP_LEGEND)}>
+        {parts.map(({ label, count }) => (
+          <li
+            key={label}
+            className="flex min-w-0 items-center gap-1.5 max-sm:flex-col max-sm:items-start max-sm:gap-1 sm:min-h-5"
+          >
+            <span className="flex items-center gap-1.5">
+              <SkeletonBlock className="size-2 rounded-full" />
+              <b className="font-semibold tabular-nums">
+                <SkeletonText>{count.toLocaleString()}</SkeletonText>
+              </b>
+            </span>
+            <span>
+              <SkeletonText>{label}</SkeletonText>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

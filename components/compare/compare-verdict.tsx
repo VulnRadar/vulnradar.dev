@@ -66,25 +66,27 @@ export function CompareVerdict({ result }: { result: DiffResult }) {
             label={t("pickerAgainst")}
           />
         </span>
-        <p
-          className={cn(
-            "m-0 min-w-[220px] flex-1 text-[14.5px] leading-snug text-muted-foreground",
-          )}
+        {/* As tall as the tiles beside it, so one line or two take the same room. */}
+        <div
+          data-skeleton-varies="text"
+          className="flex min-w-[220px] flex-1 items-center text-[14.5px] leading-snug text-muted-foreground sm:min-h-12"
         >
-          <b
-            className={cn(
-              "text-base font-semibold",
-              delta < 0
-                ? "text-[hsl(var(--success))]"
-                : delta > 0
-                  ? "text-destructive"
-                  : "text-foreground",
-            )}
-          >
-            {headline}
-          </b>{" "}
-          {detail}
-        </p>
+          <p className="m-0 leading-snug">
+            <b
+              className={cn(
+                "text-base font-semibold",
+                delta < 0
+                  ? "text-[hsl(var(--success))]"
+                  : delta > 0
+                    ? "text-destructive"
+                    : "text-foreground",
+              )}
+            >
+              {headline}
+            </b>{" "}
+            {detail}
+          </p>
+        </div>
       </div>
       <StatSummary
         layout="summary"
