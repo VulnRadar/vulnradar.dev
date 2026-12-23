@@ -328,3 +328,15 @@ export function SkeletonAvatarLine({
     </div>
   );
 }
+
+/**
+ * Real panels as a loading picture, for a page the server already read the
+ * data of: every word and icon hidden, the smallest boxes drawn as bones. Goes
+ * on a wrapper inside a SkeletonRegion.
+ */
+export const SKELETON_BLANK = cn(
+  "[&_*]:text-transparent! [&_svg]:invisible",
+  "[&_:not(:has(*)):not(:empty)]:rounded [&_:not(:has(*)):not(:empty)]:bg-muted!",
+  "[&_:has(>svg)]:bg-muted! [&_[role=img]]:bg-muted!",
+  "motion-safe:animate-pulse",
+);

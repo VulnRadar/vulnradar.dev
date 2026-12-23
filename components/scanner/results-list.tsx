@@ -1022,9 +1022,12 @@ export function ResultsList({
           />
         </div>
       ) : (
-        <div className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border">
+        <div
+          data-skeleton-varies="rows"
+          className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border"
+        >
           {shownGroups.map((group) => (
-            <div key={group.severity ?? "all"}>
+            <div key={group.severity ?? "all"} data-skeleton-group>
               {group.severity && (
                 <div className="flex items-center gap-2 px-4 pb-1.5 pt-3.5">
                   <span
@@ -1042,7 +1045,10 @@ export function ResultsList({
                   </span>
                 </div>
               )}
-              <ul className="divide-y divide-border border-t border-border first:border-t-0">
+              <ul
+                data-skeleton-group
+                className="divide-y divide-border border-t border-border first:border-t-0"
+              >
                 {/* The checkbox is drawn inside the row, not beside it. It
                     used to be a bare <input> in a sibling div, so in select
                     mode every row grew a floating square in the left margin,

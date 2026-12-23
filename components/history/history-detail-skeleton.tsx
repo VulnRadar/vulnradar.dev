@@ -2,6 +2,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
+import { useScanShape } from "./scan-shape-seed";
 
 /**
  * Mirrors the detail panel's real layout (HistoryDetailHeader, then everything
@@ -19,7 +20,9 @@ export function HistoryDetailSkeleton() {
   const th = useTranslations("history");
   // With ?finding= the page opens on the finding (IssueDetail), which has no
   // header or score blocks, so the shape is a stand-in there and names none.
-  const standIn = useSearchParams()?.has("finding") ?? false;
+  const params = useSearchParams();
+  const standIn = params?.has("finding") ?? false;
+  const shape = useScanShape(params?.get("scan"));
   return (
     <SkeletonRegion label={th("skeletonDetail")}>
       <div className="flex flex-col gap-4">
@@ -48,7 +51,7 @@ export function HistoryDetailSkeleton() {
           </div>
         </div>
 
-        <ScanDetailBlocks standIn={standIn} />
+        <ScanDetailBlocks standIn={standIn} shape={shape ?? undefined} />
       </div>
     </SkeletonRegion>
   );

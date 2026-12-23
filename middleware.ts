@@ -120,6 +120,8 @@ const ALLOW_INSECURE_HTTP = process.env.ALLOW_INSECURE_HTTP === "1";
  * appended, so a handler can trust it.
  */
 const PATHNAME_HEADER = "x-pathname";
+/** The page's query, set the same way (lib/api/request-search.ts reads it). */
+const SEARCH_HEADER = "x-search";
 // Read by app/login/layout.tsx and app/signup/layout.tsx.
 const NOINDEX_HEADER = "x-vr-noindex";
 
@@ -887,6 +889,8 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // maintenance gate applies to the page being rendered. For an alias it is
   // the canonical path, the one every rule here was decided on.
   requestHeaders.set(PATHNAME_HEADER, decisionPath);
+  if (isApi) requestHeaders.delete(SEARCH_HEADER);
+  else requestHeaders.set(SEARCH_HEADER, request.nextUrl.search);
 
   // Set below only for the login and signup ?redirect variants; a
   // client-sent copy is never passed on.
