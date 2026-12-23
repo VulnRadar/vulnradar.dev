@@ -8,8 +8,9 @@ import {
 import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
 import { getFreePlan, getPaidPlans } from "@/lib/billing/catalog";
 import { getTrialOffer } from "@/app/actions/trial";
-import { getSession } from "@/lib/auth";
+import { loadPricingViewer } from "@/lib/billing/pricing-viewer";
 import { firstPaint } from "@/lib/database/first-paint";
+import { PricingViewerProvider } from "@/components/pricing/pricing-viewer";
 import { TrialOfferProvider } from "@/components/pricing/trial-offer-hint";
 
 // Cheapest paid plan, derived so the copy never drifts from the catalog.
@@ -46,15 +47,15 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const nonce = (await headers()).get("x-nonce") ?? "";
-  const [trial, signedIn] = await Promise.all([
+  const [trial, viewer] = await Promise.all([
     BILLING_ENABLED ? firstPaint("trial offer", getTrialOffer, null) : null,
-    // A first visit with a session has no cached sign-in yet, and the header
-    // swapped its buttons once /auth/me answered.
-    firstPaint("session", async () => Boolean(await getSession()), false),
+    firstPaint("pricing viewer", loadPricingViewer, null),
   ]);
   return (
     <>
-      {signedIn && (
+      {/* A first visit with a session has no cached sign-in yet, and the header
+          swapped its buttons once /auth/me answered. */}
+      {viewer?.me && (
         <script
           nonce={nonce}
           suppressHydrationWarning
@@ -87,7 +88,7 @@ export default async function Layout({
         />
       )}
       <TrialOfferProvider value={trial?.eligible ? trial : null}>
-        {children}
+        <PricingViewerProvider value={viewer}>{children}</PricingViewerProvider>
       </TrialOfferProvider>
     </>
   );
