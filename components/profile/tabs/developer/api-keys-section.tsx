@@ -38,6 +38,12 @@ import {
 import { CiNextStep, INLINE_LINK } from "./ci-next-step";
 import type { ApiKey } from "@/components/profile/types";
 import type { ConfirmAction, DevTranslator } from "./types";
+import {
+  NEAR_LIMIT,
+  SCOPE_KEYS,
+  expiryState,
+  expiryText,
+} from "./key-card-facts";
 import { CopiedAnnouncement } from "@/components/shared/copy-feedback";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -49,13 +55,6 @@ import {
   type ApiKeyLifetime,
 } from "@/lib/api/api-key-lifetime";
 import { tourAnchor } from "@/lib/tour/anchors";
-
-/** Where each scope's name lives in the catalog. */
-const SCOPE_KEYS: Record<ApiKeyScope, string> = {
-  "scan:write": "keys.scopeWrite",
-  "scan:read": "keys.scopeRead",
-  "scan:delete": "keys.scopeDelete",
-};
 
 function lifetimeLabel(choice: ApiKeyLifetime, t: DevTranslator): string {
   if (choice === "never") return t("keys.lifetimeNever");
@@ -104,11 +103,6 @@ function LifetimePicker({
   );
 }
 
-// A key near its daily budget, and one near its expiry, say so on the card.
-const NEAR_LIMIT = 0.9;
-const EXPIRY_WARNING_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 interface ApiKeysSectionProps {
   apiKeys: ApiKey[];
   /** The page's keys request failed. The list is not drawn and nothing can
@@ -142,33 +136,6 @@ interface ApiKeysSectionProps {
   keyActionPending: { id: number; kind: "rotate" | "revoke" } | null;
   onRequestConfirm: (action: ConfirmAction) => void;
   formatDate: (dateStr: string | null) => string;
-}
-
-/** "expires in 12 days", "expires today" or "expired", for the card's meta line. */
-function expiryText(
-  expiresAt: string,
-  t: DevTranslator,
-  now: number = Date.now(),
-): string {
-  const left = new Date(expiresAt).getTime() - now;
-  if (!Number.isFinite(left) || left <= 0) return t("keys.expiredShort");
-  const days = Math.floor(left / DAY_MS);
-  return days === 0
-    ? t("keys.expiresToday")
-    : t("keys.expiresIn", { count: days });
-}
-
-/** Whether a key has run out, or will within the warning window. */
-export function expiryState(
-  expiresAt: string | null | undefined,
-  now: number = Date.now(),
-): { expired: boolean; expiringSoon: boolean } {
-  if (!expiresAt) return { expired: false, expiringSoon: false };
-  const msLeft = new Date(expiresAt).getTime() - now;
-  return {
-    expired: msLeft <= 0,
-    expiringSoon: msLeft > 0 && msLeft <= EXPIRY_WARNING_DAYS * DAY_MS,
-  };
 }
 
 /** Checkbox row for one scope, used by the Create key dialog below. */

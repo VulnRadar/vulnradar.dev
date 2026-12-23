@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { NotificationSeed } from "@/components/notifications/notification-seed";
+import { firstPaint } from "@/lib/database/first-paint";
+import { loadNotificationShape } from "@/lib/notifications/first-paint";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -9,6 +12,11 @@ export const metadata: Metadata = privatePageMetadata(
   "/notifications",
 );
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const shape = await firstPaint("notifications", loadNotificationShape, null);
+  return <NotificationSeed value={shape}>{children}</NotificationSeed>;
 }
