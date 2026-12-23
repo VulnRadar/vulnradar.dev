@@ -662,7 +662,7 @@ export function SecurityAlertsManager() {
         }
         description={
           pendingResolve?.action === "block_user"
-            ? "This will block the user and mark the alert as resolved."
+            ? "This will block the user and mark the alert as resolved. They are not emailed."
             : "Mark this alert as resolved after manual review."
         }
         changes={

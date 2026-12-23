@@ -964,7 +964,7 @@ function TicketInbox() {
                           confirm({
                             title: "Close this ticket?",
                             description:
-                              "The person who opened it can no longer add to the conversation. If they still need help they have to open a new ticket, so close it once the answer has actually gone out.",
+                              "The person who opened it can no longer add to the conversation. If they still need help they have to open a new ticket, so close it once the answer has actually gone out. They get an email saying it is closed.",
                             confirmLabel: "Close ticket",
                             onConfirm: () => setStatus("closed"),
                           })

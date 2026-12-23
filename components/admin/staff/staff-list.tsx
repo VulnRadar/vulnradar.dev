@@ -1517,7 +1517,7 @@ export function StaffList({
         title="Revoke this invite?"
         description={
           revokeTarget
-            ? `The invite link sent to ${revokeTarget.email} stops working. To give them access later, send a new invite.`
+            ? `The invite link sent to ${revokeTarget.email} stops working. They are not emailed. To give them access later, send a new invite.`
             : ""
         }
         confirmLabel="Revoke invite"

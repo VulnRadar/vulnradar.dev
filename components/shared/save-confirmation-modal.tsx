@@ -69,6 +69,8 @@ export interface SaveConfirmationModalProps {
   variant?: "default" | "destructive";
   /** Force email notification on with no toggle (for support actions) */
   forceNotify?: boolean;
+  /** False when the action emails nobody: no notify row, no "notified" line. */
+  sendsEmail?: boolean;
 }
 
 type Value = string | number | boolean | null | undefined;
@@ -87,6 +89,7 @@ export function SaveConfirmationModal({
   cancelText,
   variant = "default",
   forceNotify = false,
+  sendsEmail = true,
 }: SaveConfirmationModalProps) {
   const t = useTranslations("common");
   const fmt = useFormatters();
@@ -244,7 +247,7 @@ export function SaveConfirmationModal({
             <AlertDialogTitle className="text-lg font-medium">
               {t("saveConfirmSaved")}
             </AlertDialogTitle>
-            {isAdminAction && notifyUser && affectedUser && (
+            {isAdminAction && sendsEmail && notifyUser && affectedUser && (
               <div className="text-sm text-muted-foreground mt-2 text-center space-y-1">
                 {isEmailChanging ? (
                   <>
@@ -357,7 +360,7 @@ export function SaveConfirmationModal({
             )}
 
             {/* Notify User Toggle (Admin Actions) */}
-            {isAdminAction && affectedUser && (
+            {isAdminAction && sendsEmail && affectedUser && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-primary/5 border border-primary/20">
                   <div className="flex items-center gap-2">

@@ -66,7 +66,7 @@ describe("confirmCopy", () => {
     const copy = confirmCopy("reverse", row());
     expect(copy.title).toBe("Reverse this referral?");
     expect(copy.description).toBe(
-      "$5.00 of credit comes off the referrer's balance, as much of it as is still unspent. This cannot be undone.",
+      "$5.00 of credit comes off the referrer's balance, as much of it as is still unspent, and they get an email about it. This cannot be undone.",
     );
     expect(copy.danger).toBe(true);
   });

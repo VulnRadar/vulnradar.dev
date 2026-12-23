@@ -545,7 +545,7 @@ export function TeamsList({
                                     onClick={() =>
                                       setConfirmDialog({
                                         title: "Delete Team",
-                                        description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone.`,
+                                        description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone. Nobody in it is emailed.`,
                                         confirmLabel: "Delete Team",
                                         danger: true,
                                         onConfirm: () => {
@@ -680,7 +680,7 @@ export function TeamsList({
                             onClick={() =>
                               setConfirmDialog({
                                 title: "Delete Team",
-                                description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone.`,
+                                description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone. Nobody in it is emailed.`,
                                 confirmLabel: "Delete Team",
                                 danger: true,
                                 onConfirm: () => {

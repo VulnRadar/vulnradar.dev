@@ -92,6 +92,7 @@ import {
   DANGER_ZONE_ACTIONS,
   SUPPORT_CARD_ACTIONS,
 } from "@/components/admin/config";
+import { actionSendsEmail, withActionNotice } from "@/lib/admin/action-notice";
 import { isPasswordGatedAction } from "@/lib/admin/password-gate";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
@@ -466,7 +467,7 @@ export function UserDetailPanel({
     setPendingSupportAction({
       action,
       label,
-      description,
+      description: withActionNotice(description, action),
       variant,
       extraPayload,
     });
@@ -3160,6 +3161,7 @@ export function UserDetailPanel({
         confirmText="Confirm"
         variant={pendingSupportAction?.variant}
         forceNotify={true}
+        sendsEmail={actionSendsEmail(pendingSupportAction?.action ?? "")}
       />
 
       <AdminReauthDialog
