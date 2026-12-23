@@ -53,8 +53,16 @@ interface ApiQualityCase {
   };
 }
 
-const readJson = <T>(file: string): T =>
-  JSON.parse(readFileSync(file, "utf8")) as T;
+const jsonFiles = import.meta.glob<unknown>(
+  "../../../fixtures/scanner-corpus/api-quality/*/*.json",
+  { eager: true, import: "default" },
+);
+
+const readJson = <T>(name: string, file: string): T => {
+  const at = `../../../fixtures/scanner-corpus/api-quality/${name}/${file}`;
+  if (!(at in jsonFiles)) throw new Error(`no stored file ${name}/${file}`);
+  return jsonFiles[at] as T;
+};
 
 function headersOf(raw: CorpusResponse["headers"]): Headers {
   const h = new Headers();
@@ -65,7 +73,7 @@ function headersOf(raw: CorpusResponse["headers"]): Headers {
 
 function load(name: string) {
   const dir = path.join(ROOT, name);
-  const response = readJson<CorpusResponse>(path.join(dir, "response.json"));
+  const response = readJson<CorpusResponse>(name, "response.json");
   const body = withFakes(
     response.bodyFile
       ? readFileSync(path.join(dir, response.bodyFile), "utf8")
@@ -80,11 +88,11 @@ function load(name: string) {
     headers: headersOf(response.headers),
     body,
   };
-  const spec = readJson<ApiQualityCase>(path.join(dir, "api-quality.json"));
+  const spec = readJson<ApiQualityCase>(name, "api-quality.json");
   const send: RawSend = async (request) => {
     const file = spec.active?.[request.method];
     if (!file) throw new Error(`no recorded ${request.method} answer`);
-    const answer = readJson<CorpusResponse>(path.join(dir, file));
+    const answer = readJson<CorpusResponse>(name, file);
     return {
       status: answer.status,
       headers: headersOf(answer.headers),
