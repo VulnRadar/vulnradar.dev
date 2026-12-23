@@ -9,9 +9,16 @@ import { WHAT_PAYING_BUYS_KEY } from "./what-paying-buys";
 interface PricingHeroProps {
   billing: "monthly" | "yearly";
   onBillingChange: (billing: "monthly" | "yearly") => void;
+  /** "p" in the loading picture: both are in the HTML a crawler reads, and
+   *  the page has one h1. */
+  titleAs?: "h1" | "p";
 }
 
-export function PricingHero({ billing, onBillingChange }: PricingHeroProps) {
+export function PricingHero({
+  billing,
+  onBillingChange,
+  titleAs: Title = "h1",
+}: PricingHeroProps) {
   const t = useTranslations("pricing");
   return (
     // No rule under it: the hero and the plan rail below are one unit (the
@@ -26,9 +33,9 @@ export function PricingHero({ billing, onBillingChange }: PricingHeroProps) {
                 H1 size, and it made this title bigger than the one on /demo,
                 /security and every /checks page. Same fix demo-hero already
                 had. */}
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
+            <Title className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
               {t("heroTitle")}
-            </h1>
+            </Title>
             {/* This sentence used to offer a bigger retention window as one of
                 the things paying gets you. Retention is unlimited on every
                 plan including free, so it named a thing paying does not buy;

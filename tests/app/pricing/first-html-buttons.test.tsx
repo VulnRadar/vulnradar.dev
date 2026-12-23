@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The plan buttons in the first HTML of /pricing, rendered through the real
  * layout and page. A signed-in member used to get a signed-out visitor's
@@ -49,18 +50,19 @@ async function firstHtml(page = <PricingPage />) {
   );
 }
 
+const parse = (html: string) =>
+  new DOMParser().parseFromString(html, "text/html");
+
 /** What each plan's card offers: the label of its one button or link. */
 function buttons(html: string): Record<string, string> {
   return Object.fromEntries(
-    html
-      .split('<h3 id="plan-')
-      .slice(1)
-      .map((card) => [
-        card.slice(0, card.indexOf('"')),
-        /<(a|button)\b[^>]*>(.*?)<\/\1>/s
-          .exec(card.slice(0, card.indexOf("<dl")))?.[2]
-          .replace(/<[^>]+>/g, "") ?? "",
-      ]),
+    [...parse(html).querySelectorAll('h3[id^="plan-"]')].map((name) => {
+      const card = name.parentElement!.parentElement!;
+      const button = [...card.querySelectorAll("a, button")].find(
+        (el) => !el.closest("dl"),
+      );
+      return [name.id.slice("plan-".length), button?.textContent ?? ""];
+    }),
   );
 }
 
@@ -155,6 +157,15 @@ describe("the plan buttons in the first HTML", () => {
     signIn({ plan: "pro" });
     expect(buttons(await firstHtml(<Loading />)).pro).toBe("Current Plan");
   });
+});
+
+// The loading picture and the page are both in the HTML a crawler gets, so the
+// title is a heading in one of them only.
+it("the page has one h1 and its loading picture none", async () => {
+  const titles = async (page?: React.ReactElement) =>
+    parse(await firstHtml(page)).querySelectorAll("h1").length;
+  expect(await titles()).toBe(1);
+  expect(await titles(<Loading />)).toBe(0);
 });
 
 describe("when the server cannot tell who is looking", () => {

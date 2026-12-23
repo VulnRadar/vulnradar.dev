@@ -36,7 +36,7 @@ export function PricingSkeleton() {
   return (
     <PublicPageShell fullBleed>
       <SkeletonRegion label={t("loading")}>
-        <PricingHero billing="monthly" onBillingChange={() => {}} />
+        <PricingHero titleAs="p" billing="monthly" onBillingChange={() => {}} />
         <div className={PENDING}>
           <PricingCards
             plans={buildPlans(CATALOG_PLAN_LIMITS, t, fmt)}
