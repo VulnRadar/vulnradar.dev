@@ -27,7 +27,9 @@ describe("the footer", () => {
   const src = code("components/scanner/footer.tsx");
 
   it("uses the measure of the nav and every public page above it", () => {
-    expect(src).toContain('"max-w-6xl mx-auto px-4 sm:px-6 py-16 max-sm:pb-20"');
+    expect(src).toContain(
+      '"max-w-6xl mx-auto px-4 sm:px-6 py-16 max-sm:pb-20"',
+    );
     expect(src).not.toContain("max-w-7xl");
     expect(src).not.toContain("lg:px-8");
   });
