@@ -760,6 +760,7 @@ function TicketInbox() {
                       />
                       <span className="flex items-baseline justify-between gap-2">
                         <span
+                          title={t.subject}
                           className={cn(
                             "truncate text-sm text-foreground",
                             openId === t.id ? "font-semibold" : "font-medium",
