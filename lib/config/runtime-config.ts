@@ -11,6 +11,7 @@
 // client component or from middleware.
 
 import pool from "@/lib/database/db";
+import { runtimeAppUrl } from "@/lib/config/client-constants";
 
 import {
   SETTINGS_REGISTRY,
@@ -142,6 +143,5 @@ export async function resolveAppUrl(request: Request): Promise<string> {
   const { values } = await load();
   const stored = values.get("APP_URL");
   if (typeof stored === "string" && stored) return stored;
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
-  return new URL(request.url).origin;
+  return runtimeAppUrl() || new URL(request.url).origin;
 }

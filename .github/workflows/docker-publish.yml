@@ -167,11 +167,10 @@ jobs:
           provenance: mode=max
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://vulnradar.dev' }}
-          # Next.js inlines NEXT_PUBLIC_* at build time, so the published
-          # image is hard-coded to the URL above. A self-hoster who wants
-          # their own origin in the client bundles has to build the image
-          # themselves (`docker compose build app`), which is why
-          # docker-compose.yml carries a build context. See .env.example.
+          # A running container uses the NEXT_PUBLIC_APP_URL it was started
+          # with, not this one (APP_URL in lib/config/client-constants.ts).
+          # Code that reads process.env.NEXT_PUBLIC_APP_URL directly still
+          # gets this one: Next.js inlines it here.
 
       - name: Sign image with cosign (keyless)
         # release: keyless signing via Sigstore Fulcio + Rekor. No

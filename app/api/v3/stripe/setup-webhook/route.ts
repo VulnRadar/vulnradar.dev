@@ -3,6 +3,7 @@ import { ensureStripeWebhook } from "@/lib/billing/stripe-webhook-setup";
 import { getSetting } from "@/lib/config/runtime-config";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
+import { runtimeAppUrl } from "@/lib/config/client-constants";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export async function GET() {
     });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = runtimeAppUrl();
   const hasSecretKey = !!process.env.STRIPE_SECRET_KEY;
 
   if (!hasSecretKey) {

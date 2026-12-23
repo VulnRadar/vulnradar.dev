@@ -21,11 +21,13 @@ app version (UI/backend) are tracked separately in the config (see
 ---
 
 ## v3.9.7 - December 22, 2026
-**Support Ticket Alerts Stay on Your Instance**
+**Email Links and Ticket Alerts Stay on Your Instance**
 
-A self-hosted install with no support address set emailed its users' support tickets to support@vulnradar.dev. It now sends no staff alert until you set your own address; the tickets are in the admin panel as before. Set SUPPORT_EMAIL, or Support email under Admin > Settings. If you self-host, pull v3.9.7 or update from the admin panel. No database migration is needed.
+Two fixes for self-hosted installs. Links in emails sent by the published Docker image pointed to vulnradar.dev, including password reset and verification links; they now use your own NEXT_PUBLIC_APP_URL. And an install with no support address set emailed its users' support tickets to support@vulnradar.dev; it now sends no staff alert until you set SUPPORT_EMAIL, or Support email under Admin > Settings. If you self-host, pull v3.9.7 or update from the admin panel. No database migration is needed.
 
 ### Changes
+- [Link2] **[SECURITY]** **Email links use your own address**
+  The published Docker image kept the address it was built with, https://vulnradar.dev, and ignored the NEXT_PUBLIC_APP_URL you set. Password reset, email verification, team invite, staff invite and unsubscribe links went there, and opening one sent its token to vulnradar.dev. The image now reads your address when it starts, for every link in emails, reports, Stripe and OAuth return addresses, sitemap.xml, robots.txt and pages. Images you built yourself and source installs were not affected. After updating, check that NEXT_PUBLIC_APP_URL is the address your users open, and send a new link to anyone who got one from the old image.
 - [ShieldCheck] **[SECURITY]** **Ticket alerts go only to your address**
   A new ticket, a reply or a reopened ticket was emailed to vulnradar.dev, with its text and the sender's address, when an install had SMTP configured and no support address of its own. Nothing is sent now until one is set, and the server log says so. The Support email setting in the admin panel is now used for these alerts too; before, only the SUPPORT_EMAIL environment variable was.
 
@@ -1175,6 +1177,6 @@ entry is retrieved.
 ## Quick reference
 
 - **Total releases:** 78
-- **Total changes documented:** 878
-- **Latest:** v3.9.7 (December 22, 2026) - Support Ticket Alerts Stay on Your Instance
+- **Total changes documented:** 879
+- **Latest:** v3.9.7 (December 22, 2026) - Email Links and Ticket Alerts Stay on Your Instance
 - **Earliest:** v1.0.0 (February 9, 2026) - First Release

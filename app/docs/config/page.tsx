@@ -663,7 +663,9 @@ export default function ConfigPage() {
               <InlineCode>redirect_uri</InlineCode> for the GitHub, Google, and
               Discord sign-in routes, so an edit there does take effect for that
               one use with no rebuild. Canonical URLs, social cards, and email
-              links still read the compiled value.
+              links read the <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode>{" "}
+              environment variable when the server starts, on a pulled image
+              too, so change it there and restart.
             </p>
           </DocsCallout>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -783,7 +785,8 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode>: public URL of the
-              deployment
+              deployment. Read when the server starts, and links in emails start
+              with it. Without one the app answers every request with an error.
             </li>
           </ul>
         </DocsSubSection>

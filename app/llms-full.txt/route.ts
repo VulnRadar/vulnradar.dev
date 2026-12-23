@@ -19,7 +19,8 @@ import {
 // "how do I fix X" answer can reach the exact page. Built from the same
 // loaders (checks-content.ts) as the sitemap and the pages, so it stays in
 // sync with what ships.
-export const dynamic = "force-static";
+// Rendered per request: prerendered, it would keep the address of the build.
+export const dynamic = "force-dynamic";
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();

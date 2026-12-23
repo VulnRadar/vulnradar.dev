@@ -516,7 +516,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_APP_URL,
     group: "General",
     label: "Public application URL",
-    help: "Origin used for canonical URLs, social cards, and email links. Those read NEXT_PUBLIC_APP_URL (or the compiled CONFIG_APP_URL), not the value saved here, so set that env var and rebuild to change them. The GitHub/Google/Discord sign-in redirect is the exception: it reads this saved value live, no rebuild needed. No trailing slash.",
+    help: "Origin used for canonical URLs, social cards, and email links. Those read the NEXT_PUBLIC_APP_URL environment variable when the server starts, not the value saved here, so set that and restart to change them. The GitHub/Google/Discord sign-in redirect is the exception: it reads this saved value live, no rebuild needed. No trailing slash.",
   },
   APP_REPO: {
     tier: "build",

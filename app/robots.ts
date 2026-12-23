@@ -3,7 +3,8 @@ import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { DISALLOWED_PATHS, SCANNER_DISALLOWED_PATHS } from "@/lib/seo/routes";
 
 // Served at /robots.txt.
-export const dynamic = "force-static";
+// Rendered per request: prerendered, it would keep the address of the build.
+export const dynamic = "force-dynamic";
 
 /**
  * Link-preview (unfurl) fetchers. These are not indexers: they fetch a URL

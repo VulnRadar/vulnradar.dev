@@ -144,11 +144,17 @@ const CHANGELOG: Release[] = [
   {
     version: "3.9.7",
     date: "December 22, 2026",
-    title: "Support Ticket Alerts Stay on Your Instance",
+    title: "Email Links and Ticket Alerts Stay on Your Instance",
     highlights: false,
     summary:
-      "A self-hosted install with no support address set emailed its users' support tickets to support@vulnradar.dev. It now sends no staff alert until you set your own address; the tickets are in the admin panel as before. Set SUPPORT_EMAIL, or Support email under Admin > Settings. If you self-host, pull v3.9.7 or update from the admin panel. No database migration is needed.",
+      "Two fixes for self-hosted installs. Links in emails sent by the published Docker image pointed to vulnradar.dev, including password reset and verification links; they now use your own NEXT_PUBLIC_APP_URL. And an install with no support address set emailed its users' support tickets to support@vulnradar.dev; it now sends no staff alert until you set SUPPORT_EMAIL, or Support email under Admin > Settings. If you self-host, pull v3.9.7 or update from the admin panel. No database migration is needed.",
     changes: [
+      {
+        icon: Link2,
+        label: "Email links use your own address",
+        desc: "The published Docker image kept the address it was built with, https://vulnradar.dev, and ignored the NEXT_PUBLIC_APP_URL you set. Password reset, email verification, team invite, staff invite and unsubscribe links went there, and opening one sent its token to vulnradar.dev. The image now reads your address when it starts, for every link in emails, reports, Stripe and OAuth return addresses, sitemap.xml, robots.txt and pages. Images you built yourself and source installs were not affected. After updating, check that NEXT_PUBLIC_APP_URL is the address your users open, and send a new link to anyone who got one from the old image.",
+        category: "security",
+      },
       {
         icon: ShieldCheck,
         label: "Ticket alerts go only to your address",

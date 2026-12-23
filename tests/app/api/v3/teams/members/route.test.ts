@@ -5,6 +5,7 @@
  * boundary), same pattern as tests/app/api/v3/scan/credentials/route.test.ts.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { NextRequest } from "next/server";
 
 const mockQuery = vi.fn();
@@ -167,7 +168,11 @@ describe("POST /api/v3/teams/members", () => {
     expect(call.title).toContain("Alice");
     expect(call.message).toContain("Acme");
     // The email still goes out too — this is additive, not a replacement.
-    expect(mockTeamInviteEmail).toHaveBeenCalled();
+    expect(mockTeamInviteEmail).toHaveBeenCalledWith(
+      "Acme",
+      expect.stringContaining(`${OPERATOR_URL}/teams/join?token=`),
+      "Alice",
+    );
   });
 
   it("does not error and simply skips the in-app notification for an email with no account", async () => {

@@ -523,21 +523,35 @@ export const TOTAL_CHECKS_LABEL = CONFIG_TOTAL_CHECKS_LABEL;
 export const APP_REPO = CONFIG_APP_REPO;
 export const API_CURRENT_VERSION = CONFIG_API_CURRENT_VERSION;
 
-// Self-hosters set NEXT_PUBLIC_APP_URL (see the Dockerfile's build ARG and
-// .env.example); read it here so it actually reaches this constant instead
-// of always resolving to the hardcoded CONFIG_APP_URL placeholder. Every
-// consumer of APP_URL (emails, sitemap.xml, robots.txt, canonical/OG tags,
-// PDF/SARIF reports, webhook payloads, docs) picks this up too.
+// Next.js replaces every `process.env.NEXT_PUBLIC_APP_URL` it can see with its
+// value at `next build`, in server code too, and the published image is built
+// with https://vulnradar.dev. Read that way, a reset link sent by somebody
+// else's server carried a live token to us. A name held in an array is
+// something the build cannot replace.
+const APP_URL_ENV = ["NEXT_PUBLIC_APP_URL"];
+
+/** The URL this server process was started with. Always undefined in a browser. */
+export function runtimeAppUrl(): string | undefined {
+  return APP_URL_ENV.map((name) => process.env[name])[0];
+}
+
+// The server's value reaches the browser as data-app-url on <html>
+// (app/layout.tsx), so a component that prints APP_URL hydrates to the text the
+// server sent. A server never gets past the first read: without
+// NEXT_PUBLIC_APP_URL, lib/config/env.ts fails at boot and every request is
+// answered with a 500. The fallbacks are for `next build` and for a page with
+// no attribute.
 //
-// Still fully synchronous, so it has no idea about a database admin
-// override: an admin-panel APP_URL change reaches THIS export -- and
-// therefore every client bundle, since Next.js inlines NEXT_PUBLIC_* at
-// `next build` time -- only after a rebuild and redeploy. Server code that
-// needs the live, no-rebuild-required value (currently only the
-// OAuth/Discord/GitHub sign-in routes, which must get their redirect_uri
-// right on every request) should call resolveAppUrl(request) from
-// lib/config/runtime-config.ts instead.
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || CONFIG_APP_URL;
+// Never from a request: a Host header that reached this would put an
+// attacker's address in a reset link. An APP_URL saved in the admin panel does
+// not reach it either; only the OAuth routes read that, through
+// resolveAppUrl(request) in lib/config/runtime-config.ts.
+export const APP_URL =
+  (typeof document === "undefined"
+    ? runtimeAppUrl()
+    : document.documentElement.dataset.appUrl) ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  CONFIG_APP_URL;
 
 // Scan note with version info
 export const DEFAULT_SCAN_NOTE = `${APP_NAME} v${APP_VERSION} (Detection Engine v${ENGINE_VERSION})`;

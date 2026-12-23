@@ -15,6 +15,7 @@
  * boundary — see tests/lib/auth/password-hash.test.ts.
  */
 import { describe, it, expect, beforeEach, beforeAll, vi } from "vitest";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { NextRequest } from "next/server";
 
 const mockQuery = vi.fn();
@@ -139,6 +140,7 @@ vi.mock("@/lib/billing/staff-plan", () => ({
 const routeModule = await import("@/app/api/v3/admin/route");
 const { GET, PATCH } = routeModule;
 const { hashPassword } = await import("@/lib/auth/password-hash");
+const { passwordResetEmail } = await import("@/lib/email/email");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 
 const ADMIN_PASSWORD = "correct-admin-password-42!";
@@ -1774,6 +1776,9 @@ describe("PATCH /api/v3/admin — reset_password still refuses a 2FA-enabled tar
 
     expect(mockSendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: "t@example.com" }),
+    );
+    expect(passwordResetEmail).toHaveBeenLastCalledWith(
+      expect.stringContaining(`${OPERATOR_URL}/reset-password?token=`),
     );
     expect(mockLogAction).toHaveBeenCalledWith(
       2,

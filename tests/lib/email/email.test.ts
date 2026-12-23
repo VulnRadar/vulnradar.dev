@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { buildTemplateCorpus } from "./_template-corpus";
 
 /**
@@ -271,7 +272,9 @@ describe("sendEmail with SMTP configured", () => {
     });
 
     const mailArgs = sendMailMock.mock.calls[0][0] as Record<string, unknown>;
-    expect(mailArgs.html as string).toContain("/unsubscribe?token=abc123");
+    expect(mailArgs.html as string).toContain(
+      `${OPERATOR_URL}/unsubscribe?token=abc123`,
+    );
   });
 
   it("omits the unsubscribe CTA when no token is given", async () => {
@@ -319,7 +322,7 @@ describe("sendEmail with SMTP configured", () => {
       // the https URI in the header to accept the POST, and a Next page route
       // answers 405.
       expect(headers["List-Unsubscribe"]).toContain(
-        "/api/v3/account/unsubscribe?token=abc123&action=unsubscribe_all",
+        `<${OPERATOR_URL}/api/v3/account/unsubscribe?token=abc123&action=unsubscribe_all`,
       );
       expect(headers["List-Unsubscribe"]).toContain("mailto:");
       expect(headers["List-Unsubscribe-Post"]).toBe(

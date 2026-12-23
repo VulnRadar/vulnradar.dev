@@ -5,6 +5,7 @@ import { getStripe } from "./stripe";
 import { REQUIRED_EVENTS } from "./stripe-webhook-events";
 import { getSetting } from "@/lib/config/runtime-config";
 import { APP_NAME } from "@/lib/config/constants";
+import { runtimeAppUrl } from "@/lib/config/client-constants";
 
 type WebhookEvent = Parameters<
   Stripe["webhookEndpoints"]["create"]
@@ -44,7 +45,7 @@ export async function ensureStripeWebhook(): Promise<{
 
   // Check required env vars
   const secretKey = process.env.STRIPE_SECRET_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = runtimeAppUrl();
 
   if (!secretKey) {
     return { success: false, error: "STRIPE_SECRET_KEY is not set" };

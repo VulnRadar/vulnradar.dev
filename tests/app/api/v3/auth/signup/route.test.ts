@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { NextRequest } from "next/server";
 import { makeHeaderStore } from "../_test-harness";
 
@@ -315,8 +316,8 @@ describe("POST /api/v3/auth/signup", () => {
       expect(sent.to).toBe("alex.morgan@example.com");
       expect(sent.subject).toMatch(/tried to sign up/i);
       // It has to point the real owner somewhere useful, not just say "no".
-      expect(sent.text).toContain("/login");
-      expect(sent.text).toContain("/forgot-password");
+      expect(sent.text).toContain(`${OPERATOR_URL}/login`);
+      expect(sent.text).toContain(`${OPERATOR_URL}/forgot-password`);
     });
   });
 
@@ -345,6 +346,9 @@ describe("POST /api/v3/auth/signup", () => {
     // Verification email is queued via setImmediate.
     await new Promise((resolve) => setImmediate(resolve));
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendEmail.mock.calls[0][0]).toMatchObject({
+      text: expect.stringContaining(`${OPERATOR_URL}/verify-email?token=`),
+    });
   });
 
   it("rate limits repeated signups from the same IP", async () => {

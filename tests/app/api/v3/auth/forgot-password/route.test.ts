@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { NextRequest } from "next/server";
 import { makeHeaderStore } from "../_test-harness";
 
@@ -177,6 +178,7 @@ describe("POST /api/v3/auth/forgot-password", () => {
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
     expect(mockSendEmail.mock.calls[0][0]).toMatchObject({
       to: "account-owner@example.com",
+      text: expect.stringContaining(`${OPERATOR_URL}/reset-password?token=`),
     });
   });
 

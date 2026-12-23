@@ -23,7 +23,8 @@ import { getAllAlternatives } from "@/lib/seo/alternatives";
 // what actually ships. Kept compact on purpose: it links to the checks index
 // and the 18 category pages rather than inlining all 754 per-check URLs, which
 // live in the more detailed /llms-full.txt instead.
-export const dynamic = "force-static";
+// Rendered per request: prerendered, it would keep the address of the build.
+export const dynamic = "force-dynamic";
 
 /** Collapse any whitespace so a description never breaks a Markdown line. */
 function oneLine(text: string): string {

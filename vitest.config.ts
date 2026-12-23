@@ -19,6 +19,22 @@ const MAX_TEST_FORKS = Math.max(1, Math.min((os.cpus()?.length ?? 4) - 1, 6));
  * use them and are excluded from collection.
  */
 export default defineConfig({
+  // Next.js replaces process.env.NEXT_PUBLIC_APP_URL with its build-time value,
+  // in server code too; vitest does not. This does it for the suites that ask,
+  // by importing tests/_published-image.ts. Every other suite is unaffected.
+  plugins: [
+    {
+      name: "inline-next-public-app-url",
+      transform(code, id) {
+        if (!/\/(app|lib)\/.*\.tsx?$/.test(id) || id.includes("/tests/"))
+          return;
+        return code.replaceAll(
+          "process.env.NEXT_PUBLIC_APP_URL",
+          "(globalThis.__BUILD_APP_URL__ ?? process.env.NEXT_PUBLIC_APP_URL)",
+        );
+      },
+    },
+  ],
   test: {
     environment: "node",
     // `.tsx` is in the glob so a component suite named `foo.test.tsx` is

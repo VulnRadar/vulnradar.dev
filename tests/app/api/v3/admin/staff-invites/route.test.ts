@@ -17,6 +17,7 @@
  *    (SHA-256 hash only), same as team_invites/password_reset_tokens.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { OPERATOR_URL } from "@/tests/_published-image";
 import { NextRequest } from "next/server";
 
 const mockQuery = vi.fn();
@@ -385,6 +386,7 @@ describe("POST /api/v3/admin/staff-invites — invite lifecycle", () => {
     expect(emailArgs.to).toBe("new@example.com");
     const linkMatch = emailArgs.text.match(/staff-invite\/([a-f0-9]{64})/);
     expect(linkMatch).not.toBeNull();
+    expect(emailArgs.text).toContain(`${OPERATOR_URL}/${linkMatch![0]}`);
     const plaintextToken = linkMatch![1];
     expect(plaintextToken).not.toBe(tokenHash);
     expect(hashStaffInviteToken(plaintextToken)).toBe(tokenHash);

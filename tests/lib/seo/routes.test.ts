@@ -204,7 +204,7 @@ describe("homepage canonicalisation", () => {
 
 /**
  * app/sitemap.ts used to stamp one `new Date()` on all ~820 entries, and the
- * route is force-static, so every deploy republished the whole sitemap
+ * route changed with every deploy, which republished the whole sitemap
  * claiming each page had changed at the same instant (AUDIT-014#seo-16).
  * Google only honours lastmod when it is consistently accurate, so that cost
  * the sitemap its freshness signal entirely.
@@ -237,7 +237,7 @@ describe("sitemap lastmod", () => {
     const stamps = new Set(
       entries.map((e) => new Date(e.lastModified as Date).toISOString()),
     );
-    // The hand-listed marketing and legal pages still share the build
+    // The hand-listed marketing and legal pages still share one start
     // timestamp, which is honest: they change when the deploy does. What must
     // not happen again is the whole sitemap collapsing to that single value.
     expect(stamps.size).toBeGreaterThan(1);

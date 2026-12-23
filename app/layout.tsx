@@ -181,6 +181,7 @@ export default async function RootLayout({
         className="dark"
         suppressHydrationWarning
         data-scroll-behavior="smooth"
+        data-app-url={APP_URL}
       >
         <body className="font-sans antialiased" suppressHydrationWarning>
           {/* No AuthProvider, no TosGate, no widgets: every one of those
@@ -206,6 +207,7 @@ export default async function RootLayout({
       className="dark"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
+      data-app-url={APP_URL}
     >
       <head>
         <script
