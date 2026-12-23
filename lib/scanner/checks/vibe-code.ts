@@ -103,7 +103,7 @@ const NON_NETWORK_HTTP_HOST =
 
 // What marks a URL as a request target in the statement that holds it.
 const REQUEST_TARGET_CONTEXT =
-  /fetch\s*\(|axios|XMLHttpRequest|\.open\s*\(|\$\.(?:ajax|get|post)|new\s+(?:EventSource|WebSocket)\s*\(|\.(?:src|href)\s*=|location|import\s*\(|\b\w*(?:url|uri|endpoint|api|base|host|origin)\w*\s*[:=]/i;
+  /fetch\s*\(|axios|XMLHttpRequest|\.open\s*\(|\$\.(?:ajax|get|post)|new\s+(?:EventSource|WebSocket)\s*\(|\.src\s*=|import\s*\(|\b\w*(?:url|uri|endpoint|api|base|host|origin)\w*\s*[:=]/i;
 
 const rawDetectors: Record<string, DetectFn> = {
   "vibe-generic-error-message": (_url, _headers, body) => {
@@ -329,6 +329,8 @@ const rawDetectors: Record<string, DetectFn> = {
           Math.max(before.lastIndexOf(";"), before.lastIndexOf("\n")) + 1,
         );
         if (!REQUEST_TARGET_CONTEXT.test(statement)) continue;
+        // The http: half of a scheme switch is never used on an https: page.
+        if (/location\.protocol/.test(statement)) continue;
         return `An inline script uses http://${target.host}${target.pathname} as a request target on an HTTPS page. Browsers block that as mixed content.`;
       }
     }
@@ -571,7 +573,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "vibe-xss-via-innerhtml": (_url, _headers, body) => {
     if (!hasScript(body)) return null;
     const patterns = [
-      /\.innerHTML\s*=\s*(?!DOMPurify|sanitize)[^;'"]{0,50}(?:data|user|input|param|query|req\.|response)/i,
+      /\.innerHTML\s*=(?!\s*(?:DOMPurify|sanitize))[^;'"]{0,50}(?:data|user|input|param|query|req\.|response)/i,
       /dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:/i,
     ];
     for (const p of patterns) {

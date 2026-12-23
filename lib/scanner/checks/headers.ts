@@ -170,6 +170,23 @@ const WILDCARD_DIRECTIVES_ELSEWHERE = new Set([
   "frame-ancestors",
 ]);
 
+/** The body after any XML declaration and comments, which may precede a doctype. */
+function afterProlog(body: string): string {
+  let at = 0;
+  for (;;) {
+    while (/\s/.test(body[at] ?? "")) at++;
+    const close = body.startsWith("<!--", at)
+      ? "-->"
+      : body.startsWith("<?xml", at)
+        ? "?>"
+        : null;
+    if (close === null) return body.slice(at);
+    const end = body.indexOf(close, at);
+    if (end === -1) return body.slice(at);
+    at = end + close.length;
+  }
+}
+
 export const detectors: Record<string, DetectFn> = {
   // ── Security header presence ────────────────────────────────────────────────
 
@@ -299,7 +316,7 @@ export const detectors: Record<string, DetectFn> = {
     if (!acao || acao === "*" || acao === "null") return null;
     const acac = h(headers, "access-control-allow-credentials");
     if (acac?.toLowerCase() === "true" && acao.startsWith("http")) {
-      return `ACAO reflects '${acao}' with credentials allowed. Unverified from a single response: confirm the server validates Origin against an allowlist rather than blindly reflecting it.`;
+      return `Access-Control-Allow-Origin is '${acao}' with credentials allowed. One response cannot show whether that value is fixed: confirm the server checks Origin against an allowlist rather than reflecting it.`;
     }
     return null;
   },
@@ -1307,7 +1324,7 @@ export const detectors: Record<string, DetectFn> = {
   },
   "doctype-missing": (_url, _headers, body) => {
     if (!body) return null;
-    if (!/^\s*<!doctype\s+html/i.test(body)) {
+    if (!/^\s*<!doctype\s+html/i.test(afterProlog(body))) {
       return "Missing <!DOCTYPE html> (triggers quirks mode).";
     }
     return null;

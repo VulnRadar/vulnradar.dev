@@ -4066,6 +4066,10 @@ const STOCK_ROBOTS_PATHS = new Set([
   "/orders",
   "/login",
   "/user",
+  // Shopify, Squarespace and Joomla list these in every site's robots.txt.
+  "/sf_private_access_tokens",
+  "/config",
+  "/tmp",
 ]);
 
 // A first segment that starts like a stock path but names something more
