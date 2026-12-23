@@ -863,7 +863,7 @@ jobs:
             -e APP_URL=https://localhost \
             -e API_KEY_ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff \
             vulnradar:ci
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://localhost:3001/api/health/ready 2>/dev/null || true)
             if [ "$code" = "200" ]; then exit 0; fi
             sleep 5
