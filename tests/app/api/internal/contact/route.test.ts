@@ -86,7 +86,8 @@ mockFetch.mockImplementation(async () => {
 });
 
 const { POST } = await import("@/app/api/internal/contact/route");
-const { SUPPORT_EMAIL } = await import("@/lib/config/constants");
+const { CONFIG_SUPPORT_EMAIL: SUPPORT_EMAIL } =
+  await import("@/lib/config/config-values");
 const mockAppUrl = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/config/server-app-url", () => ({ serverAppUrl: mockAppUrl }));
 const CONTACT_NAME_MAX = 120;
@@ -221,7 +222,7 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
 
     expect(res.status).toBe(400);
     expect(json.error).toBe(
-      `Your ${field} is ${limit + 1} characters; the limit is ${limit}. Shorten it or email ${SUPPORT_EMAIL}.`,
+      `Your ${field} is ${limit + 1} characters; the limit is ${limit}. Shorten it or email help@example.org.`,
     );
     expect(mockRecordSubmission).not.toHaveBeenCalled();
   });

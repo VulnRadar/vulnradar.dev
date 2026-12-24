@@ -1,11 +1,6 @@
 import Link from "next/link";
 
-import {
-  APP_NAME,
-  APP_REPO,
-  ROUTES,
-  SUPPORT_EMAIL,
-} from "@/lib/config/constants";
+import { APP_NAME, APP_REPO, ROUTES } from "@/lib/config/constants";
 import { CONFIG_APP_URL } from "@/lib/config/config-values";
 import { TARGET_PROOF_PATH_PREFIX } from "@/lib/domains/target-proof";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
@@ -21,6 +16,7 @@ import {
   DocsTable,
   InlineCode,
 } from "@/components/docs";
+import { supportEmail } from "@/lib/config/support-email";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -212,10 +208,10 @@ export default function BlockingDocsPage() {
             <Link href={ROUTES.CONTACT} className={LINK}>
               contact page
             </Link>{" "}
-            or write to <InlineCode>{SUPPORT_EMAIL}</InlineCode> with the domain
-            you want blocked and how you control it. Staff can block a host
-            outright, and a staff block is not one the verified-owner controls
-            can lift.
+            or write to <InlineCode>{supportEmail()}</InlineCode> with the
+            domain you want blocked and how you control it. Staff can block a
+            host outright, and a staff block is not one the verified-owner
+            controls can lift.
           </li>
         </ul>
         <p>
@@ -295,7 +291,7 @@ export default function BlockingDocsPage() {
           <Link href={ROUTES.CONTACT} className={LINK}>
             contact page
           </Link>{" "}
-          or <InlineCode>{SUPPORT_EMAIL}</InlineCode>. If it is some other
+          or <InlineCode>{supportEmail()}</InlineCode>. If it is some other
           address, that is a self-hosted copy run by somebody else, and its
           operator is the one to contact. We do not run it and cannot stop it.
         </p>

@@ -8,7 +8,7 @@
  * caller (lib/admin/v3-sunset-notice.ts).
  */
 
-import { APP_NAME, SUPPORT_EMAIL } from "@/lib/config/client-constants";
+import { APP_NAME } from "@/lib/config/client-constants";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 import {
   emailBulletList,
@@ -32,6 +32,8 @@ import {
 import type { Locale } from "@/lib/i18n/config";
 import { createFormatters } from "@/lib/i18n/format";
 import { getTranslator } from "@/lib/i18n/translate";
+import { getSetting } from "@/lib/config/runtime-config";
+import { supportEmail } from "@/lib/config/support-email";
 
 // The key is built from a namespace and a name, so the typed catalog cannot
 // check it here; the per-locale render tests fail on any missing one.
@@ -59,6 +61,7 @@ export async function v3SunsetNotice(
   template: string;
   locale: Locale;
 }> {
+  await getSetting("SUPPORT_EMAIL");
   const t = await getTranslator(locale);
   const k = (key: string, values?: Record<string, string | number>) =>
     t(`emailDigest.v3Sunset.${key}` as TranslationKey, values);
@@ -95,7 +98,7 @@ export async function v3SunsetNotice(
       ${emailNote(
         k("note", {
           app: APP_NAME,
-          support: emailLink(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL),
+          support: emailLink(`mailto:${supportEmail()}`, supportEmail()),
         }),
       )}
     `;

@@ -4,11 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import {
-  AI_BOT_NAME,
-  ROUTES,
-  SUPPORT_EMAIL,
-} from "@/lib/config/client-constants";
+import { AI_BOT_NAME, ROUTES } from "@/lib/config/client-constants";
 import { openAiChat } from "@/components/ai-chat/open-chat";
 import { EmailLink } from "@/components/shared/email-link";
 import {
@@ -16,6 +12,7 @@ import {
   MAX_OPEN_TICKETS_PER_USER,
   TICKET_MESSAGE_MAX,
 } from "@/lib/support/ticket-constants";
+import { supportEmail } from "@/lib/config/support-email";
 
 /** A link the size of a row, so the tap target is the row and not the text. */
 const RAIL_LINK = cn(
@@ -44,7 +41,7 @@ export function SupportRail({ inFlight }: { inFlight: number | null }) {
           <Link href={ROUTES.CONTACT} className={RAIL_LINK}>
             {t("rail.contactForm")}
           </Link>
-          <EmailLink address={SUPPORT_EMAIL} reveal className={RAIL_LINK}>
+          <EmailLink address={supportEmail()} reveal className={RAIL_LINK}>
             {t("rail.supportTeam")}
           </EmailLink>
           <Link href={ROUTES.DOCS} className={RAIL_LINK}>

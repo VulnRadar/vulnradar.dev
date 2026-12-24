@@ -20,7 +20,8 @@ vi.mock("nodemailer", () => ({
 
 const { supportTicketStaffAlertEmail } = await import("@/lib/email/email");
 const { staffTicketUrl } = await import("@/lib/support/ticket-notify");
-const { SUPPORT_EMAIL } = await import("@/lib/config/constants");
+const { CONFIG_SUPPORT_EMAIL: SUPPORT_EMAIL } =
+  await import("@/lib/config/config-values");
 
 vi.mock("@/lib/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email")>();

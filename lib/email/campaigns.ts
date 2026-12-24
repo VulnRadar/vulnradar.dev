@@ -23,11 +23,7 @@
  * and previews exactly what recipients receive.
  */
 
-import {
-  APP_NAME,
-  APP_URL,
-  SUPPORT_EMAIL,
-} from "@/lib/config/client-constants";
+import { APP_NAME, APP_URL } from "@/lib/config/client-constants";
 import {
   escapeHtml,
   emailHeading,
@@ -44,6 +40,7 @@ import {
   MONO_STACK,
 } from "@/lib/email/layout";
 import { formatDate } from "@/lib/ui/format-date";
+import { supportEmail } from "@/lib/config/support-email";
 
 /**
  * The preference column a campaign is gated on.
@@ -244,7 +241,7 @@ const FEATURE_SPOTLIGHT: CampaignTemplate = {
       ${emailParagraph(fieldValue(this, values, "how"))}
       ${writerButton(values.ctaPath, values.ctaLabel, "/dashboard", "Try it")}
       ${emailNote(
-        `Not what you needed? The ${emailLink(`${APP_URL}/docs`, "docs")} cover the API, the CLI and the CI integrations, and ${emailLink(`mailto:${SUPPORT_EMAIL}`, "we read every reply")} to this address.`,
+        `Not what you needed? The ${emailLink(`${APP_URL}/docs`, "docs")} cover the API, the CLI and the CI integrations, and ${emailLink(`mailto:${supportEmail()}`, "we read every reply")} to this address.`,
       )}
     `;
   },
@@ -348,7 +345,7 @@ const PROMOTION_OFFER: CampaignTemplate = {
         `Ends ${fieldValue(this, values, "expires")}. Plans are month to month and cancel from the billing page, and the free tier keeps working either way.`,
       )}
       ${emailParagraph(
-        `If a plan is not the right shape for what you are doing, reply and say what is. ${emailLink(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL)} reaches a person.`,
+        `If a plan is not the right shape for what you are doing, reply and say what is. ${emailLink(`mailto:${supportEmail()}`, supportEmail())} reaches a person.`,
       )}
     `;
   },

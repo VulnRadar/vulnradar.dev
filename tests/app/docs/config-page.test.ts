@@ -129,8 +129,12 @@ describe("the build-time variables table", () => {
 
   it("tells a build arg to rebuild and anything else that Docker cannot", () => {
     for (const { name, apply } of BUILD_TIME_VARIABLES) {
-      // The one the running server reads again (lib/config/app-url.ts).
-      if (name === "NEXT_PUBLIC_APP_URL") {
+      // The two the running server reads again (lib/config/app-url.ts and
+      // lib/config/support-email.ts).
+      if (
+        name === "NEXT_PUBLIC_APP_URL" ||
+        name === "NEXT_PUBLIC_SUPPORT_EMAIL"
+      ) {
         expect(apply).toContain("No rebuild");
         continue;
       }

@@ -22,7 +22,6 @@ import {
   CONFIG_MIN_SCHEMA_VERSION,
   CONFIG_KNOWN_SCHEMA_VERSIONS,
   CONFIG_APP_DESCRIPTION,
-  CONFIG_SUPPORT_EMAIL,
   CONFIG_LEGAL_EMAIL,
   CONFIG_SECURITY_EMAIL,
   CONFIG_ENTERPRISE_EMAIL,
@@ -569,28 +568,6 @@ export const BILLING_UNLIMITED_MODE_LIMIT = CONFIG_BILLING_UNLIMITED_MODE_LIMIT;
 
 // EMAIL ADDRESSES (from config.yaml + env vars)
 
-/**
- * Server-side twin of client-constants.ts's SUPPORT_EMAIL, which checks
- * `NEXT_PUBLIC_SUPPORT_EMAIL` only.
- *
- * `SUPPORT_EMAIL` is a plain server variable: it resolves at runtime in
- * server code (the email templates, which is where most of these live), so an
- * operator setting it in their environment gets their own address in outgoing
- * mail without rebuilding.
- *
- * That branch cannot work in the browser: Next.js only inlines
- * `NEXT_PUBLIC_*` there, so the four client components that read this
- * (contact-quick-links, demo-error, and the two error boundaries) always got
- * the build-time literal and shipped the bare variable name for nothing. They
- * import the client twin now, which resolves to exactly the same value.
- *
- * `NEXT_PUBLIC_SUPPORT_EMAIL` is the client-side half, matching how APP_URL
- * already solves the same problem. Set both, or set neither.
- */
-export const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL ||
-  process.env.SUPPORT_EMAIL ||
-  CONFIG_SUPPORT_EMAIL;
 export const LEGAL_EMAIL = CONFIG_LEGAL_EMAIL;
 export const SECURITY_EMAIL = CONFIG_SECURITY_EMAIL;
 export const ENTERPRISE_EMAIL = CONFIG_ENTERPRISE_EMAIL;

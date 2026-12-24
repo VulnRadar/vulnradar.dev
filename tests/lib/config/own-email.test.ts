@@ -6,7 +6,7 @@ vi.mock("@/lib/config/runtime-config", async () => {
   const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
   return {
     getSetting: async (key: keyof typeof SETTINGS_REGISTRY) =>
-      saved.values[key] ?? SETTINGS_REGISTRY[key].default,
+      saved.values[key] ?? (process.env[key] || SETTINGS_REGISTRY[key].default),
     getStoredSetting: async (key: string) => saved.values[key] ?? null,
   };
 });

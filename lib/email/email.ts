@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
-import { getSeverityLabeller, getTranslator } from "@/lib/i18n/translate";
+import {
+  getSeverityLabeller,
+  getTranslator as translatorFor,
+} from "@/lib/i18n/translate";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import {
   APP_NAME,
   APP_URL,
   ROUTES,
-  SUPPORT_EMAIL,
   LOGO_URL,
   NOREPLY_EMAIL,
   LEGAL_ENTITY,
@@ -65,6 +67,7 @@ import {
   retryDelayAfter,
   type StoredEmail,
 } from "@/lib/email/retry-policy";
+import { supportEmail } from "@/lib/config/support-email";
 
 // SMTP CREDENTIALS
 //
@@ -473,7 +476,7 @@ async function layout(
     appName: APP_NAME,
     appUrl: APP_URL,
     logoSrc: resolveEmailLogoSrc(LOGO_URL, APP_URL),
-    supportEmail: SUPPORT_EMAIL,
+    supportEmail: supportEmail(),
     unsubscribeUrl: unsubscribeUrl ?? null,
     preheaderHtml: preheaderBlock(preheader ?? ""),
     title,
@@ -496,7 +499,7 @@ async function layout(
 //
 // Two things stay here, because they read deployment config and the layout
 // module deliberately reads none: the session-details panel and the "if this
-// wasn't you" aside, both of which name SUPPORT_EMAIL.
+// wasn't you" aside, both of which name the support address.
 
 /**
  * Browsers, most specific token first. Chrome's UA carries "Safari", Edge's
@@ -665,7 +668,17 @@ function securityWarningBlock(t: Translator): string {
 
 /** The same aside for the plain-text part, with the bare address. */
 function securityWarningText(t: Translator): string {
-  return t("email.security.warning", { support: SUPPORT_EMAIL });
+  return t("email.security.warning", { support: supportEmail() });
+}
+
+/**
+ * Every template and the shell take their translator here, so this is where the
+ * saved support address is read before supportEmail() names it: a worker's
+ * first mail after a restart may be the first thing to touch the settings.
+ */
+async function getTranslator(locale: Locale) {
+  await getSetting("SUPPORT_EMAIL");
+  return translatorFor(locale);
 }
 
 /**
@@ -677,7 +690,7 @@ type MessageKey = Parameters<Translator>[0];
 
 // A support-address link inside note or paragraph copy.
 function supportLink(): string {
-  return emailLink(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL);
+  return emailLink(`mailto:${supportEmail()}`, supportEmail());
 }
 
 /**
@@ -1421,7 +1434,7 @@ export async function contactConfirmationEmail(
   return {
     template: "contactConfirmation",
     locale,
-    replyTo: SUPPORT_EMAIL,
+    replyTo: supportEmail(),
     preheader: responseTime,
     subject,
     text: `${t("emailSupport.contactConfirmation.lead", { category })}\n\n${responseTime} ${followUp}\n\n${t("emailSupport.contactConfirmation.signoff", { app: APP_NAME })}`,
@@ -1905,7 +1918,7 @@ export async function twoFactorRecoveryCodeEmail(locale: Locale, code: string) {
     locale,
     preheader: t("emailAccount.recoveryCode.preheader"),
     subject: t("emailAccount.recoveryCode.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.recoveryCode.lead", { app: APP_NAME })}\n\n${t("emailAccount.recoveryCode.textCode", { code })}\n\n${howTo}\n\n${next}\n\n${t("emailAccount.recoveryCode.warning", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.recoveryCode.lead", { app: APP_NAME })}\n\n${t("emailAccount.recoveryCode.textCode", { code })}\n\n${howTo}\n\n${next}\n\n${t("emailAccount.recoveryCode.warning", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.recoveryCode.heading"))}
       ${emailLead(t("emailAccount.recoveryCode.lead", { app: APP_NAME }))}
@@ -1914,7 +1927,7 @@ export async function twoFactorRecoveryCodeEmail(locale: Locale, code: string) {
       ${emailParagraph(escapeHtml(next))}
       ${emailNote(
         t("emailAccount.recoveryCode.warning", {
-          support: escapeHtml(SUPPORT_EMAIL),
+          support: escapeHtml(supportEmail()),
         }),
         "warn",
       )}
@@ -1938,7 +1951,7 @@ export async function apiKeyCreatedEmail(
     // and a name like "prod-payments-writer" says more than it should there.
     preheader: t("emailAccount.apiKeyCreated.preheader"),
     subject: t("emailAccount.apiKeyCreated.subject", { app: APP_NAME }),
-    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.keyPrefix"), `${keyPrefix}...`)}\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyCreated.note", { support: SUPPORT_EMAIL })}`,
+    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.keyPrefix"), `${keyPrefix}...`)}\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyCreated.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.apiKeyCreated.heading"))}
       ${emailLead(lead)}
@@ -1972,7 +1985,7 @@ export async function apiKeyDeletedEmail(
     locale,
     preheader: t("emailAccount.apiKeyRevoked.preheader", { key: keyName }),
     subject: t("emailAccount.apiKeyRevoked.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.apiKeyRevoked.lead", { key: keyName, app: APP_NAME })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyRevoked.note", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.apiKeyRevoked.lead", { key: keyName, app: APP_NAME })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyRevoked.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.apiKeyRevoked.heading"))}
       ${emailLead(t("emailAccount.apiKeyRevoked.lead", { key: safeName, app: APP_NAME }))}
@@ -2653,7 +2666,7 @@ export async function apiKeyRotationEmail(
     locale,
     preheader: t("emailAccount.apiKeyRotated.preheader", { key: keyName }),
     subject: t("emailAccount.apiKeyRotated.subject", { app: APP_NAME }),
-    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.newKeyCreated"), created)}\n${field(t, t("email.label.ipAddress"), details.ipAddress)}\n\n${t("emailAccount.apiKeyRotated.note", { support: SUPPORT_EMAIL })}`,
+    text: `${lead}\n\n${field(t, t("email.label.keyName"), keyName)}\n${field(t, t("email.label.newKeyCreated"), created)}\n${field(t, t("email.label.ipAddress"), details.ipAddress)}\n\n${t("emailAccount.apiKeyRotated.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.apiKeyRotated.heading"))}
       ${emailLead(lead)}
@@ -2841,7 +2854,7 @@ export async function adminNotificationEmail(
       app: APP_NAME,
     }),
     subject: input.title,
-    text: `${t("email.greeting", { name: input.userName })}\n\n${input.title}\n\n${input.message}\n\n${field(t, t("email.label.from"), from(input.adminName))}\n${field(t, t("email.label.sent"), timestamp)}\n\n${t("emailAccount.adminMessage.footer", { support: SUPPORT_EMAIL })}`,
+    text: `${t("email.greeting", { name: input.userName })}\n\n${input.title}\n\n${input.message}\n\n${field(t, t("email.label.from"), from(input.adminName))}\n${field(t, t("email.label.sent"), timestamp)}\n\n${t("emailAccount.adminMessage.footer", { support: supportEmail() })}`,
     html: `
       ${emailHeading(title)}
       ${emailLead(
@@ -3423,7 +3436,7 @@ export async function adminAccountChangeEmail(
       count: input.changes.length,
     }),
     subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.adminChange.lead", { name: input.userName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.adminChange.lead", { name: input.userName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.adminChange.heading"))}
       ${emailLead(
@@ -3475,7 +3488,7 @@ export async function adminAccountNoticeEmail(
     locale,
     preheader: sentence,
     subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
-    text: `${lead(input.userName, timestamp)}\n\n${sentence}\n\n${t("emailAccount.adminChange.footer", { support: SUPPORT_EMAIL })}`,
+    text: `${lead(input.userName, timestamp)}\n\n${sentence}\n\n${t("emailAccount.adminChange.footer", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.adminChange.heading"))}
       ${emailLead(lead(escapeHtml(input.userName), escapeHtml(timestamp)))}
@@ -4342,7 +4355,7 @@ export async function teamOwnershipTransferredEmail(
     preheader: t("emailTeam.ownership.toPrevious.preheader", {
       owner: newOwner,
     }),
-    text: `${t("emailTeam.ownership.toPrevious.lead", { team: teamName, owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.body", { owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.note", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailTeam.ownership.toPrevious.lead", { team: teamName, owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.body", { owner: newOwner })}\n\n${t("emailTeam.ownership.toPrevious.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailTeam.ownership.toPrevious.heading"))}
       ${emailLead(t("emailTeam.ownership.toPrevious.lead", { team: safeTeam, owner: emailStrong(safeNew) }))}
@@ -4352,7 +4365,7 @@ export async function teamOwnershipTransferredEmail(
         { label: t("email.label.yourRole"), value: t("email.status.admin") },
       ])}
       ${emailParagraph(t("emailTeam.ownership.toPrevious.body", { owner: safeNew }))}
-      ${emailNote(t("emailTeam.ownership.toPrevious.note", { support: escapeHtml(SUPPORT_EMAIL) }))}
+      ${emailNote(t("emailTeam.ownership.toPrevious.note", { support: escapeHtml(supportEmail()) }))}
     `,
   };
 }
@@ -4462,7 +4475,7 @@ export async function apiKeyBindingResetEmail(
     locale,
     subject: t("emailAccount.apiKeyBindingReset.subject"),
     preheader: t("emailAccount.apiKeyBindingReset.preheader", { key: keyName }),
-    text: `${t("emailAccount.apiKeyBindingReset.lead", { key: keyName })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyBindingReset.note", { support: SUPPORT_EMAIL })}`,
+    text: `${t("emailAccount.apiKeyBindingReset.lead", { key: keyName })}\n\n${securityText(details, t)}\n\n${t("emailAccount.apiKeyBindingReset.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.apiKeyBindingReset.heading"))}
       ${emailLead(t("emailAccount.apiKeyBindingReset.lead", { key: safeName }))}
@@ -4847,7 +4860,7 @@ export async function creditRefundEmail(
     locale,
     subject: t("emailBilling.creditRefund.subject", { amount }),
     preheader: t("emailBilling.creditRefund.preheader", { credits }),
-    text: `${reason}\n\n${field(t, t("email.label.refunded"), amount)}\n${field(t, t("email.label.creditsRemoved"), credits)}\n\n${t("emailBilling.creditRefund.note", { support: SUPPORT_EMAIL })}`,
+    text: `${reason}\n\n${field(t, t("email.label.refunded"), amount)}\n${field(t, t("email.label.creditsRemoved"), credits)}\n\n${t("emailBilling.creditRefund.note", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailBilling.creditRefund.heading"))}
       ${emailLead(reason)}

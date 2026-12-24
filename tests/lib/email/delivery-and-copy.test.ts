@@ -458,7 +458,8 @@ describe("the contact form confirmation", () => {
   it("sends a reply to support and promises no thread", async () => {
     sendMailMock.mockResolvedValueOnce({ messageId: "1" });
     const { contactConfirmationEmail, sendEmail } = await loadEmail();
-    const { SUPPORT_EMAIL } = await import("@/lib/config/constants");
+    const { CONFIG_SUPPORT_EMAIL: SUPPORT_EMAIL } =
+      await import("@/lib/config/config-values");
 
     const mail = await contactConfirmationEmail("en", {
       category: "Bug Report",

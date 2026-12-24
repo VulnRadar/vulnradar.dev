@@ -12,12 +12,12 @@ import {
   SEO_LANGUAGE,
   SEO_ORG_FOUNDING_YEAR,
   SEO_LICENSE,
-  SUPPORT_EMAIL,
   SOCIAL_PROFILE_URLS,
   TOTAL_CHECKS_LABEL,
   CHROME_WEB_STORE_URL,
   LEGAL_ENTITY,
 } from "@/lib/config/constants";
+import { supportEmail } from "@/lib/config/support-email";
 
 /**
  * JSON-LD structured data.
@@ -139,7 +139,7 @@ export function OrganizationStructuredData({ nonce }: { nonce?: string }) {
         ...(sameAs.length ? { sameAs } : {}),
         contactPoint: {
           "@type": "ContactPoint",
-          email: SUPPORT_EMAIL,
+          email: supportEmail(),
           contactType: "customer support",
           availableLanguage: SEO_LANGUAGE,
         },

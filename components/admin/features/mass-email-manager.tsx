@@ -37,7 +37,6 @@ import {
   APP_NAME,
   APP_URL,
   LOGO_URL,
-  SUPPORT_EMAIL,
 } from "@/lib/config/client-constants";
 import { getPaidPlans } from "@/lib/billing/catalog";
 import {
@@ -60,6 +59,7 @@ import { formatTimestamp } from "@/components/admin/utils";
 import type { ToastState } from "@/components/admin/types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { PREFERENCE_COPY } from "@/lib/notifications/columns";
+import { supportEmail } from "@/lib/config/support-email";
 import {
   CampaignTemplatePicker,
   type SavedTemplate,
@@ -956,7 +956,7 @@ export function MassEmailManager() {
                       appName: APP_NAME,
                       appUrl: APP_URL,
                       logoSrc: logoUrl,
-                      supportEmail: SUPPORT_EMAIL,
+                      supportEmail: supportEmail(),
                       // Every broadcast recipient has an unsubscribe token, so
                       // the real message always carries this button. The preview
                       // used to omit it entirely, which is how an admin could

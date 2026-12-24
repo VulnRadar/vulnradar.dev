@@ -901,13 +901,14 @@ export default function ConfigPage() {
           <InlineCode>docker compose up -d app</InlineCode> picks it up.
         </p>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> is the exception: the
-          server reads it again when it starts and hands it to the browser with
-          each page, so it needs a restart and no build. The published image is
-          built with every one of these empty, so Turnstile and Stripe checkout
-          need a source build from a checkout. A Docker build does not see{" "}
-          <InlineCode>.env</InlineCode> as a file: only the names{" "}
-          <InlineCode>docker-compose.yml</InlineCode> lists under{" "}
+          <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> and{" "}
+          <InlineCode>NEXT_PUBLIC_SUPPORT_EMAIL</InlineCode> are the exceptions:
+          the server reads them again when it starts and hands the value to the
+          browser with each page, so they need a restart and no build. The
+          published image is built with every one of these empty, so Turnstile
+          and Stripe checkout need a source build from a checkout. A Docker
+          build does not see <InlineCode>.env</InlineCode> as a file: only the
+          names <InlineCode>docker-compose.yml</InlineCode> lists under{" "}
           <InlineCode>build.args</InlineCode> reach it, and the table says which
           those are.
         </p>
@@ -1564,15 +1565,15 @@ export default function ConfigPage() {
         >
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
             <li>
-              <InlineCode>SUPPORT_EMAIL</InlineCode> (or{" "}
-              <InlineCode>NEXT_PUBLIC_SUPPORT_EMAIL</InlineCode> for the
-              client-side half): overrides the support address shown in the UI
-              and used in support mail. Falls back to{" "}
-              <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>, which is
-              vulnradar.dev&rsquo;s. Set your own: the staff alerts for contact
-              messages and support tickets go to this address, and any other
-              host sends no alert until it is set. The messages are in the admin
-              panel either way.
+              The support address: set it under Admin &gt; Settings. A saved
+              value is used everywhere, on pages and in email, with no restart
+              or rebuild. Without one, <InlineCode>SUPPORT_EMAIL</InlineCode>{" "}
+              and then <InlineCode>NEXT_PUBLIC_SUPPORT_EMAIL</InlineCode> are
+              read, and then <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>,
+              which is vulnradar.dev&rsquo;s. Set your own: the staff alerts for
+              contact messages and support tickets go to this address, and any
+              other host sends no alert until it is set. The messages are in the
+              admin panel either way.
             </li>
             <li>
               <InlineCode>LEGAL_EMAIL</InlineCode> and{" "}
@@ -1590,11 +1591,10 @@ export default function ConfigPage() {
               <strong className="text-foreground">read by nothing</strong>.
               Setting it changes no behaviour. This entry used to be paired with{" "}
               <InlineCode>SUPPORT_EMAIL</InlineCode> as if both worked, which
-              made the no-op look like a bug. The contact form delivers to{" "}
-              <InlineCode>SUPPORT_EMAIL</InlineCode>; set that instead. The
-              variable is still accepted so an existing{" "}
-              <InlineCode>.env</InlineCode> or compose file does not fail
-              validation.
+              made the no-op look like a bug. The contact form delivers to the
+              support address; set that instead. The variable is still accepted
+              so an existing <InlineCode>.env</InlineCode> or compose file does
+              not fail validation.
             </li>
           </ul>
         </DocsSubSection>

@@ -10,7 +10,6 @@ import {
   API,
   APP_NAME,
   ROUTES,
-  SUPPORT_EMAIL,
   TURNSTILE_ENABLED,
 } from "@/lib/config/client-constants";
 import { CATEGORIES, STAFF_ROLES } from "./contact-types";
@@ -21,6 +20,7 @@ import {
   DEFAULT_CONTACT_LIMITS,
   type ContactLimits,
 } from "@/lib/support/contact-limits";
+import { supportEmail } from "@/lib/config/support-email";
 
 /* The select and the textarea are drawn by hand rather than by the Input
    primitive, so they have to match it: rounded-md, not rounded-lg (this form
@@ -210,7 +210,7 @@ export function ContactForm({
         // entirely, since a broken contact form is the one bug a contact form
         // cannot be used to report.
         const errorMsg =
-          data?.error || t("form.rejected", { email: SUPPORT_EMAIL });
+          data?.error || t("form.rejected", { email: supportEmail() });
         setError(errorMsg);
         onError(errorMsg);
         return;
@@ -218,7 +218,7 @@ export function ContactForm({
 
       onSuccess();
     } catch {
-      const errorMsg = t("form.networkFailed", { email: SUPPORT_EMAIL });
+      const errorMsg = t("form.networkFailed", { email: supportEmail() });
       setError(errorMsg);
       onError(errorMsg);
     } finally {

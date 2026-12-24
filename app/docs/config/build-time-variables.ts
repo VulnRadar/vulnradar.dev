@@ -44,8 +44,9 @@ const WITHOUT_SETTING: BuildTimeVariable[] = [
   },
   {
     name: "NEXT_PUBLIC_SUPPORT_EMAIL",
-    sets: "Support address shown in the UI. Compose fills this build arg from SUPPORT_EMAIL in .env.",
-    apply: REBUILD,
+    sets: "An older name for SUPPORT_EMAIL, still read. Admin > Settings > Support email wins over both, then SUPPORT_EMAIL.",
+    apply:
+      "docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either.",
   },
   {
     name: "NEXT_PUBLIC_TURNSTILE_SITE_KEY",

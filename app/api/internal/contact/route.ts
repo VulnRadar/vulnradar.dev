@@ -10,7 +10,7 @@ import {
   sendEmail,
 } from "@/lib/email/email";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
-import { SUPPORT_EMAIL, TURNSTILE_ENABLED } from "@/lib/config/constants";
+import { TURNSTILE_ENABLED } from "@/lib/config/constants";
 import { staffAlertAddress } from "@/lib/config/own-email";
 import { getSetting } from "@/lib/config/runtime-config";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
@@ -44,8 +44,13 @@ const REQUIRED_FIELDS = [
  * "Message is too long." gave neither the field, the limit nor how far over
  * it was, on the form a security reporter is most likely to write at length.
  */
-function tooLongMessage(noun: string, length: number, limit: number): string {
-  return `Your ${noun} is ${pluralize(length, "character")}; the limit is ${limit}. Shorten it or email ${SUPPORT_EMAIL}.`;
+function tooLongMessage(
+  noun: string,
+  length: number,
+  limit: number,
+  support: string,
+): string {
+  return `Your ${noun} is ${pluralize(length, "character")}; the limit is ${limit}. Shorten it or email ${support}.`;
 }
 
 function asTrimmedString(value: unknown): string | null {
@@ -161,7 +166,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   ] as const;
   for (const [noun, length, limit] of lengthChecks) {
     if (length > limit) {
-      return ApiResponse.badRequest(tooLongMessage(noun, length, limit));
+      const support = await getSetting("SUPPORT_EMAIL");
+      return ApiResponse.badRequest(
+        tooLongMessage(noun, length, limit, support),
+      );
     }
   }
 
