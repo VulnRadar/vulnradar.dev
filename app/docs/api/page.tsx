@@ -70,6 +70,7 @@ const CARD_LAYOUT = [
   { id: "post-history-summary", operationId: "history.summarize" },
   { id: "get-auth-me", operationId: "auth.me" },
   { id: "get-finding-types", operationId: "findingTypes.list" },
+  { id: "get-billing-plan-limits", operationId: "planLimits.list" },
   { id: "post-demo-scan", operationId: "demoScan.create" },
   { id: "get-openapi.json", operationId: "openapi.get" },
   { id: "get-api-health-ready", operationId: "health.ready" },

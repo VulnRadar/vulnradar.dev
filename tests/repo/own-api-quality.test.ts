@@ -150,6 +150,8 @@ const PATHS = [
   ...SPECS,
   "/api/v3/finding-types",
   "/api/v4/finding-types",
+  "/api/v3/billing/plan-limits",
+  "/api/v4/billing/plan-limits",
   "/api/health",
   "/api/health/ready",
   "/api/v3/health",

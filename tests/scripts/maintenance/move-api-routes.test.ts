@@ -14,13 +14,13 @@ import { readPre40Routes } from "../../_helpers/api-routes";
 const routes = classify(registry, readPre40Routes());
 
 describe("classify", () => {
-  it("splits the 168 v3 files into 10 permalinks, 18 v4 files and 140 internal ones", () => {
+  it("splits the 168 v3 files into 10 permalinks, 19 v4 files and 139 internal ones", () => {
     const count = (space: string) =>
       routes.filter((route: { space: string }) => route.space === space).length;
     expect(routes).toHaveLength(168);
     expect(count("permalink")).toBe(10);
-    expect(count("v4")).toBe(18);
-    expect(count("internal")).toBe(140);
+    expect(count("v4")).toBe(19);
+    expect(count("internal")).toBe(139);
   });
 
   it("puts every internal file in exactly one batch", () => {

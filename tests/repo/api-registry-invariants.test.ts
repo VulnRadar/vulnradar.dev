@@ -140,13 +140,14 @@ describe("v4 rows", () => {
     expect(new Set(operationIds).size).toBe(operationIds.length);
   });
 
-  it("are exactly the 23 operations the design names", () => {
+  it("are exactly the 24 operations the design names", () => {
     expect([...operationIds].sort()).toEqual(
       [
         "auth.me",
         "demoScan.create",
         "findingTypes.list",
         "openapi.get",
+        "planLimits.list",
         "history.list",
         "history.clear",
         "history.get",

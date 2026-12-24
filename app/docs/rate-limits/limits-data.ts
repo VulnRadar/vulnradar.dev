@@ -132,9 +132,9 @@ export const NAMED_LIMIT_ROWS: NamedLimitRow[] = [
     keyedOn: "IP",
   },
   {
-    action: `GET ${apiPath("/finding-types")}`,
+    action: `GET ${apiPath("/finding-types")} and GET ${apiPath("/billing/plan-limits")}`,
     limit: "publicScans",
-    keyedOn: "IP, in a bucket of its own",
+    keyedOn: "IP, each in a bucket of its own",
   },
   {
     action:

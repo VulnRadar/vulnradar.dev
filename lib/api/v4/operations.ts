@@ -28,6 +28,7 @@ const FACTS: Record<OpName, OperationFacts> = {
   "demoScan.create": { scope: null, projects: false, creates202: false },
   "findingTypes.list": { scope: null, projects: false, creates202: false },
   "openapi.get": { scope: null, projects: false, creates202: false },
+  "planLimits.list": { scope: null, projects: true, creates202: false },
   "history.list": { scope: SCAN_READ, projects: true, creates202: false },
   "history.clear": { scope: SCAN_DELETE, projects: false, creates202: false },
   "history.get": { scope: SCAN_READ, projects: true, creates202: false },

@@ -60,6 +60,7 @@ export const toc: TocItem[] = [
   },
   { id: "get-auth-me", label: "Identify the API key", level: 2 },
   { id: "get-finding-types", label: "List finding types", level: 2 },
+  { id: "get-billing-plan-limits", label: "List plan limits", level: 2 },
   { id: "post-demo-scan", label: "Run a demo scan", level: 2 },
   { id: "get-openapi.json", label: "Get this document", level: 2 },
   { id: "get-api-health-ready", label: "Readiness check", level: 2 },

@@ -162,6 +162,11 @@ interface Overlay {
   notes?: EndpointNote[];
 }
 
+function planLimitsExample(): string {
+  const pro = PLANS.find((plan) => plan.id === "pro")!;
+  return JSON.stringify({ plans: { pro: pro.limits } }, null, 2);
+}
+
 function findingTypesExample(): string {
   const counts = getCategoryCounts();
   const categories = Object.fromEntries(Object.entries(counts).slice(0, 3));
@@ -884,6 +889,20 @@ function buildOverlays(): Record<string, Overlay> {
             read, and the figures can lag a moment behind. This call is limited
             per key, and a 429 here is that limit, never a sign the key stopped
             working.
+          </>,
+        ),
+      ],
+    },
+    "planLimits.list": {
+      response: planLimitsExample(),
+      notes: [
+        info(
+          <>
+            No key needed. The example is cut to one plan.{" "}
+            <InlineCode>null</InlineCode> means unlimited and{" "}
+            <InlineCode>0</InlineCode> means the plan does not include it. For
+            what your own account has left, read <InlineCode>quota</InlineCode>{" "}
+            from <InlineCode>GET /auth/me</InlineCode>.
           </>,
         ),
       ],

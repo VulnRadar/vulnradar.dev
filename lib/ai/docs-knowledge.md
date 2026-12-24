@@ -3219,6 +3219,44 @@ Every check the engine can report: id, type, title, category, severity and descr
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `GET /billing/plan-limits`: List plan limits
+What each plan includes, by plan id: daily scans, API requests, keys, teams, schedules and the rest. null means unlimited and 0 means the plan does not include it. These are the plans' own numbers, so read quota from GET /auth/me for what one account has left. A server with billing switched off applies none of them. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.
+
+- **Auth:** None. Anyone can call it.
+- **Response (200):**
+```json
+{
+  "plans": {
+    "pro": {
+      "dailyScans": 200,
+      "apiKeys": 10,
+      "apiRequestsPerDay": 5000,
+      "teams": 0,
+      "teamMembers": 1,
+      "webhooks": 5,
+      "scheduledScans": 10,
+      "bulkScanUrls": 25,
+      "crawlPages": 100,
+      "githubReviewTokensPerWindow": 1000000,
+      "aiTokensPerWindow": 2000000,
+      "browserbaseMinutesPerMonth": 60,
+      "concurrentScans": 3,
+      "scheduleMinIntervalHours": 24,
+      "verifiedDomains": 10,
+      "historyRetentionDays": 730
+    }
+  }
+}
+```
+
+- **Notes:**
+  - No key needed. The example is cut to one plan. null means unlimited and 0 means the plan does not include it. For what your own account has left, read quota from GET /auth/me.
+
+- **Errors:**
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `POST /demo-scan`: Run a demo scan
 A quick anonymous scan of one page, the one the landing page runs. Nothing is stored, and the answer arrives in the response rather than by polling. The budget is small and per visitor: remaining and limit in the answer say how much of it is left.
 
@@ -3599,6 +3637,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 | demoScan.create | POST | /api/v3/demo-scan | /api/v4/demo-scan |
 | findingTypes.list | GET | /api/v3/finding-types | /api/v4/finding-types |
 | openapi.get | GET | /api/v3/openapi.json | /api/v4/openapi.json |
+| planLimits.list | GET | /api/v3/billing/plan-limits | /api/v4/billing/plan-limits |
 | history.list | GET | /api/v3/history | /api/v4/history |
 | history.clear | DELETE | /api/v3/history | /api/v4/history |
 | history.get | GET | /api/v3/history/:id | /api/v4/history/:id |
@@ -5803,7 +5842,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 | AI chat, its conversations and feedback | 60 | 60 | User, or IP when signed out |
 | GET /api/v4/auth/me with an API key | 60 | 1 | API key |
 | The public directory, a host report and a host trend | 60 | 1 | IP |
-| GET /api/v4/finding-types | 60 | 1 | IP, in a bucket of its own |
+| GET /api/v4/finding-types and GET /api/v4/billing/plan-limits | 60 | 1 | IP, each in a bucket of its own |
 | Export a report, list assets, reply to a support ticket, update a profile | 100 | 60 | User, one bucket per action |
 
 ### Headings
@@ -5833,7 +5872,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 - A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first (/api/v4/scan/crawl/discover) spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
 - These are frequency limits. A separate, optional setting can also bind a session or API key to the subnet it started on and end it on a mismatch. That is an identity check, off by default, documented on the Configuration page, not a rate limit.
 - One scan sends a few dozen requests to the site it scans, and a crawl many times that. So there is a limit on the site as well as on you: 120 scans per 60 minutes for one registrable domain , counted across every account together. It is not your allowance: other people scanning the same domain use it up, and you will be refused with TARGET_RATE_LIMIT through no fault of your own.
-- The two daily counters report themselves in X-RateLimit-* headers. A 429 from either one carries all five and a Retry-After. The named, per-target and concurrency limits send only Retry-After: there is no counter to report. The exception is GET /api/v4/finding-types, which needs no key: every answer carries its limit per address in RateLimit-Policy and what is left of it in RateLimit, the fields of the IETF draft.
+- The two daily counters report themselves in X-RateLimit-* headers. A 429 from either one carries all five and a Retry-After. The named, per-target and concurrency limits send only Retry-After: there is no counter to report. The exceptions are GET /api/v4/finding-types and GET /api/v4/billing/plan-limits, which need no key: every answer carries the limit per address in RateLimit-Policy and what is left of it in RateLimit, the fields of the IETF draft.
 - Coverage here is narrower than you might expect, so track your own count rather than wait for a header that will not arrive.
 - A 429 body says which limit you hit. Branch on the code where there is one, and always on Retry-After. These are the bodies the server sends, one per limit.
 - A wait of hours means a daily counter is spent. Stop the batch and resume after the reset: retrying every few seconds against a spent quota only makes noise. The samples below wait out a short Retry-After, never less than it says, and give up on a long one.

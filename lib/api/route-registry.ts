@@ -76,7 +76,7 @@ export type Resolved =
   | { kind: "unsupported-version"; version: string }
   | { kind: "other-api"; path: string };
 
-/** The 19 operations a third party may depend on. */
+/** The 20 operations a third party may depend on. */
 export const V4_ROUTES: readonly V4Route[] = [
   {
     template: "/auth/me",
@@ -98,6 +98,11 @@ export const V4_ROUTES: readonly V4Route[] = [
     template: "/openapi.json",
     bearer: "none",
     operations: { GET: "openapi.get" },
+  },
+  {
+    template: "/billing/plan-limits",
+    bearer: "none",
+    operations: { GET: "planLimits.list" },
   },
   {
     template: "/history",

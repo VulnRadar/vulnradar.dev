@@ -52,7 +52,7 @@ describe("/docs/api", () => {
     }
   });
 
-  it("renders a card for each of the 25 documented operations", () => {
+  it("renders a card for each of the 26 documented operations", () => {
     const page = html();
     const cards = toc.filter((item) => item.level === 2);
     expect(cards).toHaveLength(OP_NAMES.length + 2);

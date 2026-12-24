@@ -1456,10 +1456,10 @@
           "IP"
         ],
         [
-          "GET /api/v4/finding-types",
+          "GET /api/v4/finding-types and GET /api/v4/billing/plan-limits",
           "60",
           "1",
-          "IP, in a bucket of its own"
+          "IP, each in a bucket of its own"
         ],
         [
           "Export a report, list assets, reply to a support ticket, update a profile",
@@ -3327,6 +3327,37 @@
       "notes": [
         "Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.",
         "Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address until v3 is retired."
+      ],
+      "errors": [
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/billing/plan-limits",
+      "title": "List plan limits",
+      "id": "get-billing-plan-limits",
+      "description": "What each plan includes, by plan id: daily scans, API requests, keys, teams, schedules and the rest. null means unlimited and 0 means the plan does not include it. These are the plans' own numbers, so read quota from GET /auth/me for what one account has left. A server with billing switched off applies none of them. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
+      "auth": "None. Anyone can call it.",
+      "responseExample": "{\n  \"plans\": {\n    \"pro\": {\n      \"dailyScans\": 200,\n      \"apiKeys\": 10,\n      \"apiRequestsPerDay\": 5000,\n      \"teams\": 0,\n      \"teamMembers\": 1,\n      \"webhooks\": 5,\n      \"scheduledScans\": 10,\n      \"bulkScanUrls\": 25,\n      \"crawlPages\": 100,\n      \"githubReviewTokensPerWindow\": 1000000,\n      \"aiTokensPerWindow\": 2000000,\n      \"browserbaseMinutesPerMonth\": 60,\n      \"concurrentScans\": 3,\n      \"scheduleMinIntervalHours\": 24,\n      \"verifiedDomains\": 10,\n      \"historyRetentionDays\": 730\n    }\n  }\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "No key needed. The example is cut to one plan. null means unlimited and 0 means the plan does not include it. For what your own account has left, read quota from GET /auth/me."
       ],
       "errors": [
         {

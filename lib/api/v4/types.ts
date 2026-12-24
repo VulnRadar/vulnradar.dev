@@ -10,6 +10,7 @@ export const OP_NAMES = [
   "demoScan.create",
   "findingTypes.list",
   "openapi.get",
+  "planLimits.list",
   "history.list",
   "history.clear",
   "history.get",

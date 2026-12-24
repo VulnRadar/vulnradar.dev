@@ -27,7 +27,7 @@ const sample = (template: string) =>
 
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
-    expect(V4_ROUTES).toHaveLength(19);
+    expect(V4_ROUTES).toHaveLength(20);
     expect(PERMALINKS).toHaveLength(12);
     expect(V3_PERMALINKS).toHaveLength(10);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
@@ -65,7 +65,7 @@ describe("registry data", () => {
     for (const link of PERMALINKS) expect(link.template).toMatch(/^\/api\//);
   });
 
-  it("marks only auth/me as Bearer-required, and only the three anonymous operations as none", () => {
+  it("marks only auth/me as Bearer-required, and only the four anonymous operations as none", () => {
     expect(
       V4_ROUTES.filter((r) => r.bearer === "required").map((r) => r.template),
     ).toEqual(["/auth/me"]);
@@ -73,7 +73,12 @@ describe("registry data", () => {
       V4_ROUTES.filter((r) => r.bearer === "none")
         .map((r) => r.template)
         .sort(),
-    ).toEqual(["/demo-scan", "/finding-types", "/openapi.json"]);
+    ).toEqual([
+      "/billing/plan-limits",
+      "/demo-scan",
+      "/finding-types",
+      "/openapi.json",
+    ]);
   });
 
   it("gives demo-scan the CSRF exemption and nobody else", () => {
@@ -180,10 +185,10 @@ describe("registry data", () => {
     expect(INTERNAL_MAINTENANCE).toEqual(["/auth", "/admin"]);
   });
 
-  it("names exactly 23 operations across the v4 routes", () => {
+  it("names exactly 24 operations across the v4 routes", () => {
     const ids = V4_ROUTES.flatMap((route) => Object.values(route.operations));
-    expect(ids).toHaveLength(23);
-    expect(new Set(ids).size).toBe(23);
+    expect(ids).toHaveLength(24);
+    expect(new Set(ids).size).toBe(24);
   });
 
   it("imports nothing, so the edge bundle stays a leaf", () => {

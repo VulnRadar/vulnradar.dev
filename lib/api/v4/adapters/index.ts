@@ -5,6 +5,7 @@ import { authenticatedAdapter } from "./authenticated";
 import { bulkAdapter } from "./bulk";
 import { errorAdapter } from "./error";
 import { historyListAdapter } from "./history-list";
+import { planLimitsAdapter } from "./plan-limits";
 import { reputationAdapter } from "./reputation";
 import { historyUpdateAdapter, scanAdapter } from "./scan";
 import { scanCreateAdapter } from "./scan-create";
@@ -22,6 +23,7 @@ const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
   "demoScan.create": null,
   "findingTypes.list": null,
   "openapi.get": null,
+  "planLimits.list": planLimitsAdapter,
   "history.list": historyListAdapter,
   "history.clear": null,
   "history.get": scanAdapter,

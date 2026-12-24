@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  burstLimitedResponse,
-  rateLimitFields,
-} from "@/lib/api/rate-limit-response";
-import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
-import { RATE_LIMITS, checkRateLimit } from "@/lib/rate-limiting/rate-limit";
+import { limitedAnonymousRead } from "@/lib/api/anonymous-read";
 import { allCheckDefs, getCategoryCounts } from "@/lib/scanner/registry";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { getCheckEmission } from "@/lib/scanner/check-emission";
@@ -79,41 +74,16 @@ function catalogueBody(): string {
   return cachedBody;
 }
 
-/**
- * The per-address budget of the other anonymous reads, in a bucket of its own.
- * Null when the database cannot count: the catalogue needs no database, so it
- * is still served, without headers for a limit nobody is applying.
- */
-async function anonymousReadBudget() {
-  try {
-    return await checkRateLimit({
-      key: `finding-types:${rateLimitIpKey(await getClientIp())}`,
-      ...RATE_LIMITS.publicScans,
-    });
-  } catch {
-    return null;
-  }
-}
-
-export const GET = versioned("findingTypes.list", async (_request: Request) => {
-  const budget = await anonymousReadBudget();
-  const limits = budget ? rateLimitFields(budget) : {};
-  if (budget && !budget.allowed) {
-    const refused = burstLimitedResponse(
-      budget,
-      "Too many requests. Please slow down.",
-    );
-    for (const [name, value] of Object.entries(limits))
-      refused.headers.set(name, value);
-    refused.headers.set("Cache-Control", "no-store");
-    return refused;
-  }
-  return new NextResponse(catalogueBody(), {
-    headers: {
-      "Content-Type": "application/json",
-      // Private since the answer says what this caller has left.
-      "Cache-Control": "private, max-age=3600, must-revalidate",
-      ...limits,
-    },
-  });
-});
+export const GET = versioned("findingTypes.list", async (_request: Request) =>
+  limitedAnonymousRead(
+    "finding-types",
+    () =>
+      new NextResponse(catalogueBody(), {
+        headers: {
+          "Content-Type": "application/json",
+          // Private since the answer says what this caller has left.
+          "Cache-Control": "private, max-age=3600, must-revalidate",
+        },
+      }),
+  ),
+);

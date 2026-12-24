@@ -236,6 +236,25 @@ function paths(): Record<string, Json> {
         errors: [],
       }),
     },
+    "/billing/plan-limits": {
+      get: operation("planLimits.list", {
+        tags: ["System"],
+        summary: "List plan limits",
+        description:
+          "What each plan includes, by plan id: daily scans, API requests, keys, teams, schedules and the rest. `null` means unlimited and 0 means the plan does not include it. These are the plans' own numbers, so read `quota` from GET /auth/me for what one account has left. A server with billing switched off applies none of them. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
+        success: {
+          "200": {
+            description: "Every plan's limits",
+            headers: {
+              "RateLimit-Policy": ref("headers", "RateLimit-Policy"),
+              RateLimit: ref("headers", "RateLimit"),
+            },
+            ...json(schemaRef("PlanLimits")),
+          },
+        },
+        errors: ["RateLimited"],
+      }),
+    },
     "/history": {
       get: operation("history.list", {
         tags: ["History"],
