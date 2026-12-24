@@ -500,7 +500,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The heap Node gives itself on a server with under 16 GB of memory.
+      # The runner has more, so without this a type check that outgrew a small
+      # server would pass here and fail for the people who build from source,
+      # as 4.0.0 did. scripts/build.mjs leaves a limit that is already set.
       - name: Build Next.js app
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
         run: npm run build
 
       - name: Assert middleware still compiles for the Edge runtime and covers the API
