@@ -3314,7 +3314,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
   "clients": {
     "python-sdk": {
       "minimum": "3.0.0b1",
-      "latest": "3.0.0b1"
+      "latest": "4.0.0"
     },
     "cli": {
       "minimum": "0.3.0",
@@ -3322,7 +3322,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
     },
     "extension": {
       "minimum": "0.2.5",
-      "latest": "0.2.5"
+      "latest": "0.3.0"
     }
   }
 }

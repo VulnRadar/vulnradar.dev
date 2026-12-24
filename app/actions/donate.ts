@@ -1,5 +1,7 @@
 "use server";
 
+import { getSession } from "@/lib/auth/auth";
+import { throwIfImpersonating } from "@/lib/auth/impersonation-guard";
 import { getStripe } from "@/lib/billing/stripe";
 import {
   DONATION_PURPOSE,
@@ -45,6 +47,8 @@ export async function createDonationPaymentIntent(input: {
   if (email && !isValidEmailAddress(email)) {
     return { ok: false, reason: "email" };
   }
+
+  throwIfImpersonating(await getSession(), "Donating");
 
   const ip = await getClientIp();
   const limit = await checkRateLimit({

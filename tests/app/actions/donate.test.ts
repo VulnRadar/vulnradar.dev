@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
+const getSession = vi.fn();
+vi.mock("@/lib/auth/auth", () => ({ getSession: () => getSession() }));
+
 const create = vi.fn();
 let stripe: unknown = { paymentIntents: { create } };
 vi.mock("@/lib/billing/stripe", () => ({ getStripe: () => stripe }));
@@ -46,11 +49,20 @@ beforeEach(() => {
   stripe = { paymentIntents: { create } };
   config.url = "https://vulnradar.dev";
   config.bot = false;
+  getSession.mockResolvedValue(null);
   create.mockResolvedValue({ client_secret: "cs_1" });
   checkRateLimit.mockResolvedValue({ allowed: true });
 });
 
 describe("createDonationPaymentIntent", () => {
+  it("refuses staff who are signed in as somebody else", async () => {
+    getSession.mockResolvedValue({ userId: 7, impersonatedBy: 1 });
+    await expect(createDonationPaymentIntent(donation)).rejects.toThrow(
+      /impersonation/,
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("starts a plain payment tied to nobody", async () => {
     expect(
       await createDonationPaymentIntent({
