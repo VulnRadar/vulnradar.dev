@@ -176,6 +176,15 @@ describe("databaseTlsWarning", () => {
     expect(warning).not.toMatch(/\n/);
   });
 
+  it("says a database on this machine reached through its public address triggers it too", () => {
+    const warning = databaseTlsWarning(
+      prod("postgresql://vr:secret@203.0.113.10:5432/vulnradar"),
+    );
+    expect(warning).toMatch(/same machine/);
+    expect(warning).toMatch(/public address/);
+    expect(warning).toMatch(/localhost/);
+  });
+
   it("never prints the URL, the password or the host", () => {
     const warning = databaseTlsWarning(prod(REMOTE)) ?? "";
     expect(warning).not.toContain("secret");
