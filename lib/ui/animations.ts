@@ -102,7 +102,8 @@ export const toggles = {
    * the one place a delay is most noticeable: kept to 100ms to match
    * `control`, so the box and the mark inside it finish together.
    */
-  markIn: "animate-in fade-in-0 zoom-in-95 duration-100",
+  markIn:
+    "animate-in fade-in-0 zoom-in-95 duration-100 motion-reduce:animate-none",
 } as const;
 
 // FOCUS STATES
