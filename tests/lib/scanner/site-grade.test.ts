@@ -42,6 +42,12 @@ const EXPLOIT_HIGH = () =>
   finding("high", "open-redirect-location-confirmed", 95);
 const EXPLOIT_CRITICAL = () => finding("critical", "sql-injection-error-based");
 const GAP = (severity: string) => () => finding(severity, "csp-missing");
+const MAIN_HEADERS = [
+  "csp-missing",
+  "hsts-missing",
+  "clickjack-missing",
+  "xcto-missing",
+];
 const UNCLASSIFIED = (severity: string) => () =>
   finding(severity, "zz-unlisted-check");
 
@@ -97,8 +103,31 @@ const golden: {
     score: 2,
     grade: "A",
   },
+  {
+    row: "three of the four main security headers missing",
+    findings: MAIN_HEADERS.slice(1).map((id) => finding("medium", id)),
+    rating: "safe",
+    score: 1,
+    grade: "A",
+  },
+  {
+    row: "all four missing, one the scanner is only fairly sure of",
+    findings: MAIN_HEADERS.map((id, i) =>
+      finding("medium", id, i === 0 ? 70 : 97),
+    ),
+    rating: "safe",
+    score: 2,
+    grade: "A",
+  },
   // B: a sure high finding, a sure exploitable medium (one or two), or hardening
   // weight 3 or 4.
+  {
+    row: "all four main security headers missing",
+    findings: MAIN_HEADERS.map((id) => finding("medium", id)),
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
   {
     row: "one high hardening gap (the floor of 3)",
     findings: [GAP("high")()],

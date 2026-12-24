@@ -623,7 +623,7 @@ describe("executeCrawlScan", () => {
     expect(cells.some((c) => String(c).includes("/blocked"))).toBe(false);
     expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
 
-    const { crawl } = completedMeta(13);
+    const { crawl, incomplete } = completedMeta(13);
     expect(crawl.pagesUnreachable).toEqual([
       {
         url: "https://example.com/blocked",
@@ -636,6 +636,7 @@ describe("executeCrawlScan", () => {
       { url: "not an address", reason: "Not a valid web address." },
       { url: "(address not shown)", reason: "Not a valid web address." },
     ]);
+    expect(incomplete).toContain("crawl-named-pages");
     expect(crawl.pagesDiscovered).toBe(5);
     expect(crawl.pagesScanned).toBe(1);
     expect(crawl.pagesSkipped).toBe(0);

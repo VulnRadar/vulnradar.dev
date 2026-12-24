@@ -26,7 +26,8 @@
  *    1-2    A      Low, informational or unclassified findings, or a few
  *                  hardening gaps.
  *    3-4    B      A high finding or one or two exploitable mediums the
- *                  scanner is sure of, or many hardening gaps.
+ *                  scanner is sure of, or many hardening gaps, or none
+ *                  of the four main security headers.
  *    5-6    C      Caution without a sure high or critical exploitable
  *                  finding: several exploitable mediums, or the
  *                  high-hardening count.

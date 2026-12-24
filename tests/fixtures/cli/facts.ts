@@ -52,6 +52,7 @@ export const CLI_FACTS = {
     "crawl-time-limit",
     "crawl-quota-limit",
     "crawl-pages-challenged",
+    "crawl-named-pages",
     "authenticated-session",
     "page-checks",
     "bot-challenge",

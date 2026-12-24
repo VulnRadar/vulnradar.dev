@@ -5,7 +5,7 @@
  * completes: the pages it did read are real results, and throwing them away
  * because the budget ran out (which is what a watchdog failure did) costs the
  * owner a crawl's worth of quota for nothing. What it must not do is look
- * complete. These two markers are how a partial crawl says so: they land in
+ * complete. These markers are how a partial crawl says so: they land in
  * `result_meta.incomplete` beside the async-branch slugs, so the engine
  * confidence discount and the "did not finish" verdict apply to a short crawl
  * exactly as they do to a scan whose DNS branch timed out.
@@ -29,6 +29,9 @@ export const CRAWL_QUOTA_LIMIT_INCOMPLETE = "crawl-quota-limit";
  */
 export const CRAWL_PAGES_CHALLENGED_INCOMPLETE = "crawl-pages-challenged";
 
+/** A page the person named was not scanned: another site, a refusal, a typo. */
+export const CRAWL_NAMED_PAGES_INCOMPLETE = "crawl-named-pages";
+
 /**
  * Plain-language names, in the shape lib/scanner/incomplete-labels.ts uses.
  * Spread into INCOMPLETE_LABELS there; an unlabelled slug is shown as itself.
@@ -40,4 +43,6 @@ export const CRAWL_INCOMPLETE_LABELS: Record<string, string> = {
     "Some crawled pages (your daily scan limit ran out)",
   [CRAWL_PAGES_CHALLENGED_INCOMPLETE]:
     "Some crawled pages (the site showed the scanner a bot challenge on them)",
+  [CRAWL_NAMED_PAGES_INCOMPLETE]:
+    "Some pages you named (they could not be part of this scan)",
 };

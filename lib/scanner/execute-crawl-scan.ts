@@ -72,6 +72,7 @@ import { discoverPages, landedPageUrl } from "./crawl-discovery";
 import { insertCrawlPageRows } from "./crawl-page-rows";
 import { clearCrawlProgress, startCrawlProgress } from "./crawl-progress";
 import {
+  CRAWL_NAMED_PAGES_INCOMPLETE,
   CRAWL_PAGES_CHALLENGED_INCOMPLETE,
   CRAWL_QUOTA_LIMIT_INCOMPLETE,
   CRAWL_TIME_LIMIT_INCOMPLETE,
@@ -1117,6 +1118,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // same engine confidence as one that read every page it discovered.
         ...(timeLimitHit ? [CRAWL_TIME_LIMIT_INCOMPLETE] : []),
         ...(quotaLimited ? [CRAWL_QUOTA_LIMIT_INCOMPLETE] : []),
+        ...(refusedPages.size > 0 ? [CRAWL_NAMED_PAGES_INCOMPLETE] : []),
       ]),
     ].sort();
     const erroredChecks = [

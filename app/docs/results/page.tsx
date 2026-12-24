@@ -269,11 +269,12 @@ export default function ResultsDocsPage() {
         </p>
         <p>
           The curve changed in 4.0, and again in 4.1, which stopped giving an A
-          to a site with a high-severity finding the scanner is sure of. A scan
-          from before 4.0 keeps the score it was given on the old curve until it
-          is scanned or recomputed again, and so does a 4.0 scan, so do not read
-          scores from different curves against each other as if the site had
-          changed.
+          to a site with a high-severity finding the scanner is sure of, or to
+          one that sends none of the four main security headers (CSP, HSTS,
+          clickjacking protection and nosniff). A scan from before 4.0 keeps the
+          score it was given on the old curve until it is scanned or recomputed
+          again, and so does a 4.0 scan, so do not read scores from different
+          curves against each other as if the site had changed.
         </p>
         <DocsTable
           caption="Scans of different shapes and the verdict, score and grade each one produces"

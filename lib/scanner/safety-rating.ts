@@ -5,6 +5,7 @@ import {
   CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
 } from "@/lib/config/config-values";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
+import { extractCheckId } from "./check-id";
 import { tierOf, type FindingTier } from "./finding-tier";
 import {
   CONFIDENCE_GRADE_WEIGHT,
@@ -138,7 +139,7 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 //              gaps (their weight rounds to 1 or 2)
 //   3-4    B   one or two exploitable mediums the scanner is sure of, or any
 //              sure high finding (a floor of 3 each), or more hardening
-//              gaps (weight 3 or 4)
+//              gaps (weight 3 or 4), or all four main security headers missing
 //   5-6    C   caution without a sure high or critical exploitable finding:
 //              three or more exploitable mediums, or the high-hardening count
 //   7      D   caution with one
@@ -167,19 +168,31 @@ const TIER_MULTIPLIER: Record<FindingTier, number> = {
   other: 0.05,
 };
 
+/**
+ * The four headers every site is expected to send. Missing one or two is a
+ * gap; missing all of them is a B (owner decision, 2026-12-24).
+ */
+const MAIN_HEADERS_MISSING = [
+  "csp-missing",
+  "hsts-missing",
+  "clickjack-missing",
+  "xcto-missing",
+];
+
 /** The floor and ceiling of each band, and what moves a site between them. */
 function band(
   rating: SafetyRating,
   sure: { medium: boolean; high: boolean; critical: boolean },
   mediumOrWorse: boolean,
-  sureHigh: boolean,
+  keepsOffA: boolean,
 ): [floor: number, cap: number] {
   if (rating === "unsafe") return sure.critical ? [9, 10] : [8, 8];
   if (rating === "caution") return sure.high || sure.critical ? [7, 7] : [5, 6];
   // A high finding of any kind that the scanner is sure of keeps the grade off
   // A (owner decision, 2026-12-24): "A" above a list that opens with a High read
   // as a mistake. One it is not sure of cannot move a grade by itself (C3).
-  return [sure.medium || sureHigh ? 3 : 1, mediumOrWorse || sureHigh ? 4 : 2];
+  // Missing all of MAIN_HEADERS_MISSING does the same.
+  return [sure.medium || keepsOffA ? 3 : 1, mediumOrWorse || keepsOffA ? 4 : 2];
 }
 
 export function getDangerScore(findings: Finding[]): number {
@@ -191,6 +204,7 @@ export function getDangerScore(findings: Finding[]): number {
   const sure = { medium: false, high: false, critical: false };
   let mediumOrWorse = false;
   let sureHigh = false;
+  const sureGaps = new Set<string>();
   let weight = 0;
   for (const f of counted) {
     const severity = f.severity.toLowerCase();
@@ -205,6 +219,7 @@ export function getDangerScore(findings: Finding[]): number {
       severity === SEVERITY_LEVELS.CRITICAL;
     const serious = high || severity === SEVERITY_LEVELS.MEDIUM;
     if (high && label === "high") sureHigh = true;
+    if (serious && label === "high") sureGaps.add(extractCheckId(f.id));
     if (serious && (tier === "exploitable" || tier === "hardening")) {
       mediumOrWorse = true;
     }
@@ -217,7 +232,7 @@ export function getDangerScore(findings: Finding[]): number {
     getSafetyRating(findings),
     sure,
     mediumOrWorse,
-    sureHigh,
+    sureHigh || MAIN_HEADERS_MISSING.every((id) => sureGaps.has(id)),
   );
   return Math.min(cap, Math.max(floor, Math.round(weight)));
 }

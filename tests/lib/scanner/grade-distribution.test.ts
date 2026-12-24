@@ -102,6 +102,17 @@ function goldenGrade(findings: Finding[]): SiteGrade {
   if (above.length === 0) return "A+";
   if (exploit("medium") >= 1) return "B";
   if (above.some((f) => sure(f) && HIGH.has(f.severity))) return "B";
+  const missing = (id: string) =>
+    above.some(
+      (f) => sure(f) && SERIOUS.has(f.severity) && f.id.startsWith(`${id}--`),
+    );
+  if (
+    missing("csp-missing") &&
+    missing("hsts-missing") &&
+    missing("clickjack-missing") &&
+    missing("xcto-missing")
+  )
+    return "B";
   const serious = above.some(
     (f) =>
       SERIOUS.has(f.severity) &&
