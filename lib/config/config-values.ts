@@ -187,7 +187,11 @@ export const CONFIG_KNOWN_SCHEMA_VERSIONS = ["1.0.0", "2.0.0", "3.0.0"];
 // detectors that grew with the square of the page are linear, and the TLS
 // branch reads one certificate with one handshake. New checks, so a minor
 // bump.
-export const CONFIG_ENGINE_VERSION = "3.5.0";
+// 3.5.1: SPF soft fail is info under an enforcing DMARC policy, config-file-
+// leaked reads only the scanned host's links, article paths are not signed-in
+// pages, and a crawl decodes its links, skips /cdn-cgi/ and gives the site-wide
+// file check time to finish. Scan results change, so a patch bump.
+export const CONFIG_ENGINE_VERSION = "3.5.1";
 // The most syndicated sentence in the product: it is the root meta
 // description, the OpenGraph and Twitter description, the PWA manifest
 // description, all three JSON-LD description fields, and the opening line of
