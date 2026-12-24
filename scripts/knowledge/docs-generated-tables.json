@@ -1533,7 +1533,7 @@
         [
           "B",
           "3 to 4",
-          "One or two exploitable medium-severity issues, or many hardening gaps."
+          "A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps."
         ],
         [
           "C",

@@ -77,8 +77,8 @@ describe("scoreFindings", () => {
   });
 
   it("stamps the grade curve's version, so old and new grades are never compared", () => {
-    expect(SCORE_VERSION).toBe(2);
-    expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(2);
+    expect(SCORE_VERSION).toBe(3);
+    expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(3);
   });
 });
 

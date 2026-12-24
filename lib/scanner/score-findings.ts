@@ -83,13 +83,14 @@ export function scoreFindings(
 
 /**
  * Which grade curve produced a stored danger score and grade. Version 2 is the
- * curve that uses the whole A+ to F range (lib/scanner/safety-rating.ts); a
- * scan with no version was graded by the one before it. A percentile or a
+ * curve that uses the whole A+ to F range (lib/scanner/safety-rating.ts), and
+ * version 3 is that curve with no grade above B while a sure high finding is open. A
+ * scan with no version was graded by the one before them. A percentile or a
  * "Grade C to B" line compares only scores of the same version, so a change of
  * curve never reads as a change of site. Old rows are not rewritten: a scan
  * moves to the current curve on its next scan or its next recompute.
  */
-export const SCORE_VERSION = 2;
+export const SCORE_VERSION = 3;
 
 /**
  * The result_meta keys a score owns. Spread into a scan's result_meta at

@@ -210,7 +210,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
         opts.failed ? "timeout" : null,
         opts.isPublic ?? true,
         JSON.stringify({
-          scoreVersion: opts.scoreVersion ?? 2,
+          scoreVersion: opts.scoreVersion ?? 3,
           ...(opts.incomplete ? { incomplete: ["dns"] } : {}),
         }),
         opts.teamId ?? null,
@@ -387,7 +387,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
         latestStatus.id,
         JSON.stringify(findings(CLEAN)),
         JSON.stringify(RESPONSE_HEADERS),
-        JSON.stringify({ scoreVersion: 2 }),
+        JSON.stringify({ scoreVersion: 3 }),
         "https://status.kettle.test/",
       ],
     );

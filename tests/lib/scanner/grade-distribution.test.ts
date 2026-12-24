@@ -68,6 +68,7 @@ const TIER_WEIGHT = {
   other: 0.05,
 };
 const SERIOUS = new Set(["medium", "high", "critical"]);
+const HIGH = new Set(["high", "critical"]);
 
 /** high 80 and up, medium 60 to 79, low under 60. */
 const sure = (f: Finding) => f.confidence >= 80;
@@ -100,6 +101,7 @@ function goldenGrade(findings: Finding[]): SiteGrade {
     return "C";
   if (above.length === 0) return "A+";
   if (exploit("medium") >= 1) return "B";
+  if (above.some((f) => sure(f) && HIGH.has(f.severity))) return "B";
   const serious = above.some(
     (f) =>
       SERIOUS.has(f.severity) &&

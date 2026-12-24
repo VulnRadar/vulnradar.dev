@@ -203,7 +203,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 |---|---|---|
 | A+ | 0 | No findings above informational. |
 | A | 1 to 2 | Low-severity findings or a few hardening gaps only. |
-| B | 3 to 4 | One or two exploitable medium-severity issues, or many hardening gaps. |
+| B | 3 to 4 | A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps. |
 | C | 5 to 6 | Several exploitable medium-severity issues, or many high hardening gaps. |
 | D | 7 to 8 | Exploitable high-severity issues found. |
 | F | 9 to 10 | A critical exploitable vulnerability the scanner is sure of. |
@@ -268,10 +268,10 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
 - Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
 - The danger score runs from 0 to 10 and is always a whole number. The verdict picks a band and the findings pick the place inside it: exploitable findings count most, hardening gaps a fraction, everything else almost nothing, and each is weighed by how sure the scanner is of it (see Confidence below). That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
-- The curve changed in 4.0. A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, so do not read a 4.0 score against an older one as if the site had changed.
+- The curve changed in 4.0, and again in 4.1, which stopped giving an A to a site with a high-severity finding the scanner is sure of. A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, and so does a 4.0 scan, so do not read scores from different curves against each other as if the site had changed.
 - Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
 - The grade is the danger score as a letter, from one table and nothing else, so a grade can never disagree with the score beside it.
-- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
+- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B, and no better than B while a high-severity finding the scanner is sure of is open. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
 - Every finding carries a confidence score from 1 to 99: how sure the scanner is that the finding is real. It is not how bad the finding is, which is its severity. The score starts from what the finding stands on, which is one of four kinds of evidence.
 - A check can sit a little off its kind's start when it is stronger or weaker than the rest of its kind. The reasons are on the finding: each step is listed with what it added or took away, from up to five sources.
 - The score maps to three labels, and the label is what the grade reads.

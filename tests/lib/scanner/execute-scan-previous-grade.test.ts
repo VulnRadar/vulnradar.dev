@@ -169,7 +169,7 @@ beforeEach(() => {
 describe("result_meta.previousGrade", () => {
   it("is the grade of the previous complete scan of the site", async () => {
     install({
-      result_meta: { siteGrade: "C", scoreVersion: 2 },
+      result_meta: { siteGrade: "C", scoreVersion: 3 },
       categories_total: 12,
       findings: THREE_MEDIUMS,
     });
@@ -242,7 +242,7 @@ describe("result_meta.previousGrade", () => {
     const critical = finding("sql-injection-error-based", "critical");
     install(
       {
-        result_meta: { siteGrade: "F", scoreVersion: 2 },
+        result_meta: { siteGrade: "F", scoreVersion: 3 },
         categories_total: 12,
         findings: [critical],
       },
@@ -261,7 +261,7 @@ describe("result_meta.previousGrade", () => {
   it("stamps the scan with the grade curve that scored it", async () => {
     install(null);
     await run();
-    expect(storedMeta().scoreVersion).toBe(2);
+    expect(storedMeta().scoreVersion).toBe(3);
   });
 
   it("is absent on the first scan of a site", async () => {

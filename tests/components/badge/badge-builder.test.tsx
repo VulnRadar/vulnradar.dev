@@ -65,7 +65,7 @@ const PREVIEW: BadgePreviewInfo = {
     checksRun: 312,
     host: "blog.fernway.test",
   },
-  scoreVersion: 2,
+  scoreVersion: 3,
   // Drawn by the server, so it can differ from what this browser would draw.
   legacySvg: renderLegacyBadgeFor({
     status: "safe",

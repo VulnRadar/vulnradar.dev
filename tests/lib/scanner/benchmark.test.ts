@@ -27,7 +27,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i / 10);
 
 const complete = (dangerScore: number) => ({
   status: "completed",
-  result_meta: { dangerScore, checksRun: 300, scoreVersion: 2 },
+  result_meta: { dangerScore, checksRun: 300, scoreVersion: 3 },
 });
 
 beforeEach(() => {
@@ -125,7 +125,7 @@ describe("BENCHMARK_DISTRIBUTION_SQL", () => {
 
   it("samples only scores from the current grade curve, so a percentile never mixes curves", () => {
     expect(BENCHMARK_DISTRIBUTION_SQL).toContain(
-      "result_meta->'scoreVersion' = '2'::jsonb",
+      "result_meta->'scoreVersion' = '3'::jsonb",
     );
   });
 });

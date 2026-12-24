@@ -286,7 +286,7 @@ describe("GET /api/internal/badge/site", () => {
       kind: "ok",
       options: BADGE_PRESETS.status,
       data,
-      scoreVersion: 2,
+      scoreVersion: 3,
     });
 
     const res = await GET(getRequest("https://example.com"));
@@ -298,7 +298,7 @@ describe("GET /api/internal/badge/site", () => {
       preset: "status",
       preview: {
         data,
-        scoreVersion: 2,
+        scoreVersion: 3,
         legacySvg: renderLegacyBadgeFor(data as never),
       },
     });
