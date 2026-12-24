@@ -567,6 +567,15 @@ jobs:
             PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
             if [ -n "${PREV_TAG}" ]; then
               git log --pretty=format:"- %s" "${PREV_TAG}..${TAG}" > "${NOTES}"
+              # release: GitHub refuses a body over 125,000 characters, and
+              # the 4.0.0 list was 248,000. Counted in bytes, which are never
+              # fewer than characters, and cut at the last whole line.
+              if [ "$(wc -c < "${NOTES}")" -gt 100000 ]; then
+                head -c 100000 "${NOTES}" | sed '$d' > "${NOTES}.cut"
+                printf '\nThis list stops here. Every commit: https://github.com/%s/compare/%s...%s\n' \
+                  "${GITHUB_REPOSITORY}" "${PREV_TAG}" "${TAG}" >> "${NOTES}.cut"
+                mv "${NOTES}.cut" "${NOTES}"
+              fi
             else
               echo "Initial release." > "${NOTES}"
             fi
