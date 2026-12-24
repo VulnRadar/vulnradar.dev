@@ -167,5 +167,15 @@
   "paginationNext": "Nächste Seite",
   "paginationLast": "Letzte Seite",
   "paginationPage": "Seite {page}",
-  "paginationOf": "von {total, number}"
+  "paginationOf": "von {total, number}",
+  "leavingTitle": "Du verlässt {app}",
+  "leavingBody": "Dieser Link öffnet eine Website, die nicht zu {app} gehört.",
+  "leavingUntrusted": "Diese Adresse stammt aus einem Scan oder einer KI-Antwort. {app} hat keinen Einfluss darauf, und sie kann unsicher sein. Melde dich dort nicht an und gib nichts ein, wenn du ihr nicht vertraust.",
+  "leavingLookalike": "Dieser Name enthält Sonderzeichen, die eine andere Website nachahmen können. Prüfe ihn, bevor du fortfährst.",
+  "leavingRemember": "Bei {host} nicht mehr fragen",
+  "leavingStay": "Hier bleiben",
+  "leavingCopy": "Link kopieren",
+  "leavingCopied": "Kopiert",
+  "leavingLinkNoun": "Link",
+  "leavingGo": "Zur Website"
 }

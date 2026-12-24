@@ -139,7 +139,11 @@ export const messageMarkdownComponents: Components = {
         className="wrap-break-word text-primary underline underline-offset-2 hover:text-primary/80"
         href={link.href}
         {...(link.kind === "reference"
-          ? { target: "_blank", rel: "noopener noreferrer nofollow" }
+          ? {
+              target: "_blank",
+              rel: "noopener noreferrer nofollow",
+              "data-untrusted-links": "",
+            }
           : {})}
       >
         {children}
