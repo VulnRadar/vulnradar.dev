@@ -284,6 +284,14 @@ async function runStep(page, step) {
     await page.locator(step.click).filter({ visible: true }).first().click();
   } else if (step.press) {
     await page.keyboard.press(step.press);
+  } else if (step.see) {
+    // After a click the server has to answer: settle() cannot see a dialog
+    // that has not opened yet, and measured it halfway through its entrance.
+    await page
+      .locator(step.see)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ state: "visible", timeout: 15_000 });
   } else {
     throw new Error(`unknown step ${JSON.stringify(step)}`);
   }

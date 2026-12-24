@@ -80,6 +80,9 @@
             },
             {
               "click": "[role=\"dialog\"] button:has-text(\"Generate new codes\")"
+            },
+            {
+              "see": "[role=\"dialog\"] button:has-text(\"Copy all codes\")"
             }
           ],
           "mockup": "profile-security-codes.html"
@@ -200,6 +203,9 @@
             },
             {
               "click": "[role=\"dialog\"] button:has-text(\"Create key\")"
+            },
+            {
+              "see": "button:has-text(\"Copy key\")"
             }
           ],
           "mockup": "profile-api-keys-created.html"

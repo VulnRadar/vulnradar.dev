@@ -146,7 +146,7 @@ describe("the layout gate's route lists", () => {
             expect(typeof step, `${where}: steps are objects, not prose`).toBe(
               "object",
             );
-            const kinds = ["fill", "click", "press", "select"].filter(
+            const kinds = ["fill", "click", "press", "select", "see"].filter(
               (k) => k in step,
             );
             expect(kinds.length, where).toBe(1);
