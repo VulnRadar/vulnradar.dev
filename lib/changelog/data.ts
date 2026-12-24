@@ -257,7 +257,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Mail,
         label: "The Support Email Setting Applies Everywhere",
-        desc: "The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild.",
+        desc: "The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild. A saved address wins over the environment, and SUPPORT_EMAIL wins over NEXT_PUBLIC_SUPPORT_EMAIL.",
         category: "selfhost",
       },
       {
@@ -293,7 +293,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Server,
         label: "Building from Source on a Small Server",
-        desc: "npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.",
+        desc: "npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. No check changed: a scan still runs 1,110+ checks.",
         category: "fixed",
       },
       {

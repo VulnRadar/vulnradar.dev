@@ -30,9 +30,7 @@ function refresh(over: Partial<PanelRefresh> = {}): PanelRefresh {
     canRefresh: true,
     refreshing: false,
     error: null,
-    pendingCost: null,
     press: () => {},
-    cancel: () => {},
     modal: null,
     ...over,
   };
