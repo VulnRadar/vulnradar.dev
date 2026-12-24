@@ -1410,6 +1410,50 @@ describe("executeCrawlScan: pages that could not be read", () => {
     expect(meta.incomplete ?? []).toEqual([]);
   });
 
+  /** A crawl whose listed paths redirect to another host. */
+  async function crawlWithRedirects(
+    scanId: number,
+    away: string[],
+    selectedUrls = ["https://example.com/", "https://example.com/about"],
+  ) {
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (away.includes(new URL(url).pathname)) {
+        throw Object.assign(new Error("x"), { code: "cross_host_redirect" });
+      }
+      return new Response("<html></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    });
+    await executeCrawlScan(baseParams({ scanId, selectedUrls }));
+    return completedMeta(scanId);
+  }
+
+  it("lists a link that leaves the site without marking the crawl incomplete", async () => {
+    const meta = await crawlWithRedirects(180, ["/about"]);
+    expect(meta.crawl.pagesScanned).toBe(1);
+    expect(meta.crawl.pagesUnreachable).toEqual([
+      {
+        url: "https://example.com/about",
+        reason: "Redirected to another host",
+      },
+    ]);
+    expect(meta.incomplete).toBeUndefined();
+  });
+
+  it("stays incomplete when the start page leaves the site, or every page does", async () => {
+    expect((await crawlWithRedirects(181, ["/"])).incomplete).toContain(
+      "osv-libraries",
+    );
+    const nothingRead = await crawlWithRedirects(
+      182,
+      ["/about"],
+      ["https://example.com/about"],
+    );
+    expect(nothingRead.crawl.pagesScanned).toBe(0);
+    expect(nothingRead.incomplete).toContain("osv-libraries");
+  });
+
   it("keeps the host-level branches off HTTP when the main page is refused", async () => {
     mockSafeFetch.mockImplementation(
       async () =>

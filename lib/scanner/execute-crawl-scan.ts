@@ -159,8 +159,9 @@ export function crawlSoftDeadlineMs(budgetMs: number): number {
 
 /** Why a page was not read, as shown beside it in the crawl result. */
 const BOT_CHALLENGE_REASON = "Blocked by a bot challenge";
+const OFF_HOST_REASON = "Redirected to another host";
 const FETCH_FAILURE_REASONS = new Map([
-  ["cross_host_redirect", "Redirected to another host"],
+  ["cross_host_redirect", OFF_HOST_REASON],
   ["timeout", "Did not answer in time"],
   ["tls", "TLS certificate or handshake failed"],
   ["unreachable", "Could not connect"],
@@ -1059,10 +1060,20 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       slug === BOT_CHALLENGE_INCOMPLETE && readPages.length > 0
         ? CRAWL_PAGES_CHALLENGED_INCOMPLETE
         : slug;
+    // A link that leaves the site (/discord, a login at another host) is not a
+    // page of it, so there was nothing here to check: it is listed with its
+    // reason, like a refused link, and adds nothing. The start page leaving,
+    // or a crawl that read no page at all, still counts as not checked.
+    const leftTheSite = (pr: (typeof pageResults)[number]) =>
+      pr.unreachable === OFF_HOST_REASON &&
+      pr.url !== startPage &&
+      readPages.length > 0;
     const incomplete = [
       ...new Set([
         ...hostAsync.incomplete,
-        ...pageResults.flatMap((pr) => pr.incomplete.map(pageIncomplete)),
+        ...pageResults.flatMap((pr) =>
+          leftTheSite(pr) ? [] : pr.incomplete.map(pageIncomplete),
+        ),
         // A login that dropped mid-crawl belongs here too, and did not: the
         // single-page authenticated route records "authenticated-session"
         // (app/api/v3/scan/authenticated/route.ts) and this executor only
