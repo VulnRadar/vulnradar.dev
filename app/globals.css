@@ -997,6 +997,13 @@
     @apply outline-hidden ring-2 ring-ring ring-inset;
   }
 
+  /* A dialog's panel takes the focus when it opens, so that Tab starts inside
+     it. It is not a control: the rule above skips it, and without this the
+     browser drew its own white outline round the whole panel. */
+  :is([role="dialog"], [role="alertdialog"])[tabindex="-1"]:focus-visible {
+    @apply outline-hidden;
+  }
+
   /* Text entry draws no ring and no outline, ever. A field matches
      :focus-visible on every focus including a mouse click, so the ring above
      put a box round whatever the owner clicked, inside dialogs and frames that
