@@ -928,6 +928,9 @@ export function fileScope(src, fallback) {
     lookup: (name) => {
       // Known only to the running server, which fills it in.
       if (name === "APP_URL") return APP_URL_PLACEHOLDER;
+      // The saved setting, also the running server's: the docs show the shipped one.
+      if (name === "supportEmail")
+        return () => fallback("CONFIG_SUPPORT_EMAIL");
       if (cache.has(name)) return cache.get(name);
       if (decls.has(name) && !resolving.has(name)) {
         resolving.add(name);

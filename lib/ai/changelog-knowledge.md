@@ -35,7 +35,7 @@ What the first day of 4.0 on a live server turned up: a history search that look
 - [Monitor] **[FIXED]** **Page Screenshots in One Click**
   Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.
 - [Mail] **[SELFHOST]** **The Support Email Setting Applies Everywhere**
-  The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild.
+  The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild. A saved address wins over the environment, and SUPPORT_EMAIL wins over NEXT_PUBLIC_SUPPORT_EMAIL.
 - [Network] **[SELFHOST]** **A Proxy the App Does Not Trust Is No Longer Silent**
   When a reverse proxy sends visitor addresses but is not on the trusted list, every visitor looks like the proxy. The log and System Health now say so, name the proxy's address and give the TRUSTED_PROXY_CIDR line to add. What is trusted by default has not changed.
 - [Sparkles] **[SELFHOST]** **Choose the AI Model in the Admin Panel**
@@ -47,7 +47,7 @@ What the first day of 4.0 on a live server turned up: a history search that look
 - [Database] **[SELFHOST]** **A Clearer Database Encryption Warning**
   The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.
 - [Server] **[FIXED]** **Building from Source on a Small Server**
-  npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.
+  npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. No check changed: a scan still runs 1,110+ checks.
 - [Settings] **[SELFHOST]** **A Shorter .env.example**
   The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.
 - [CalendarClock] **[FIXED]** **Release Date in the 4.0.0 Notes**

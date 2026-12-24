@@ -586,7 +586,7 @@ If you do not want VulnRadar scanning your site, you can say so at four levels: 
 - The same gate applies to scheduled scans, which prove the server again on every run, so a schedule cannot turn these on for a server the account does not control. Owning a domain is not enough on its own: a name pointed at someone else's server fails the token check. A signed-in scan with a header or cookie you already hold needs no verification, since the caller is using a session of their own.
 - VulnRadar is GPL-3.0 open source at its repository . Anyone can run a copy, and a modified copy can change its User-Agent, ignore robots.txt or drop the block list. So:
 - The hosted service does not publish its scan addresses, so there is no IP allowlist or blocklist to build. Match on the User-Agent.
-- The address in the User-Agent tells you whose copy sent the request. If it is https://vulnradar.dev, that is the hosted service: send the time, your domain and a log line to the contact page or . If it is some other address, that is a self-hosted copy run by somebody else, and its operator is the one to contact. We do not run it and cannot stop it.
+- The address in the User-Agent tells you whose copy sent the request. If it is https://vulnradar.dev, that is the hosted service: send the time, your domain and a log line to the contact page or support@vulnradar.dev. If it is some other address, that is a self-hosted copy run by somebody else, and its operator is the one to contact. We do not run it and cannot stop it.
 
 ### Code examples
 ```text
