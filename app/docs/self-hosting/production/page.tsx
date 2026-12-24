@@ -61,12 +61,14 @@ const TROUBLESHOOTING_ROWS: TroubleshootingRow[] = [
   {
     symptom: "Everyone is rate limited together",
     cause:
-      "The app sees one address for every visitor: X-Forwarded-For is missing, or a second proxy sits in front and TRUSTED_PROXY_CIDR is unset",
+      "The app sees one address for every visitor: X-Forwarded-For is missing, the proxy reaches the app from an address it does not trust, or a second proxy sits in front and TRUSTED_PROXY_CIDR is unset",
     fix: (
       <>
         Send the header, and set TRUSTED_PROXY_CIDR behind a CDN. Both are in{" "}
-        <SectionLink anchor="tls">TLS</SectionLink>. If the app was started with{" "}
-        <InlineCode>next start</InlineCode>, see{" "}
+        <SectionLink anchor="tls">TLS</SectionLink>. If the log or System Health
+        names an untrusted address, see{" "}
+        <SectionLink anchor="client-ips">client IPs</SectionLink>. If the app
+        was started with <InlineCode>next start</InlineCode>, see{" "}
         <SectionLink anchor="start-command">
           Start it with npm start
         </SectionLink>
@@ -299,6 +301,28 @@ export default function ProductionPage() {
 TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
           />
           <p>
+            The list also decides whose header is read at all. Unset, that is
+            loopback, <InlineCode>172.16.0.0/12</InlineCode> and{" "}
+            <InlineCode>192.168.0.0/16</InlineCode>. A proxy that connects from
+            anywhere else is ignored, and that includes nginx on the same server
+            when it reaches the app over the server&rsquo;s public address, as
+            on a Pterodactyl-style panel. The app says so once in its log and
+            under System Health in the admin panel, with the address and the
+            line to add:
+          </p>
+          <CodeBlock
+            language="env"
+            code={`# .env: only if 203.0.113.7 is your own proxy
+TRUSTED_PROXY_CIDR=203.0.113.7/32`}
+          />
+          <p>
+            Compare the address with your own server&rsquo;s before you add it.
+            Anyone who can reach the app&rsquo;s port can send the header
+            themselves and have their address named there, and an address you
+            trust can tell the app it is anybody. If you run no proxy, or do not
+            recognise it, change nothing and close the port to outsiders.
+          </p>
+          <p>
             List only ranges you control or your CDN publishes. A range that
             covers the public internet lets a visitor put any address they like
             in the header and have it believed. None of this holds if the app
@@ -326,8 +350,11 @@ TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
             <InlineCode>DATABASE_SSL_REQUIRED=true</InlineCode> to make that
             warning a refusal to start in production. A socket, localhost or a
             single-label name such as the compose service{" "}
-            <InlineCode>postgres</InlineCode> counts as local. The details are
-            in{" "}
+            <InlineCode>postgres</InlineCode> counts as local. A database on the
+            same machine reached through its public address does not, because
+            the app cannot tell that address from a remote one: use{" "}
+            <InlineCode>localhost</InlineCode> there if the app can reach it.
+            The details are in{" "}
             <Link href="/docs/config#database" className={LINK}>
               Configuration, Database
             </Link>

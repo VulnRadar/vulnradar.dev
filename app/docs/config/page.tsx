@@ -1078,6 +1078,15 @@ export default function ConfigPage() {
               <InlineCode>10.x</InlineCode> or a CDN connecting straight to the
               app, has to be listed. Until it is, every visitor is recorded as
               the proxy&rsquo;s own address and shares one rate-limit bucket.
+              The app logs the address it is ignoring and shows it under System
+              Health.{" "}
+              <Link
+                href="/docs/self-hosting/production#client-ips"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                Check that it is yours
+              </Link>{" "}
+              before you add it.
             </li>
           </ul>
         </DocsSubSection>

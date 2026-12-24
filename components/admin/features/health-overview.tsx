@@ -7,6 +7,7 @@ import { cn } from "@/lib/ui/utils";
 import { HealthListSkeleton, SkeletonRegion } from "@/components/admin/shared";
 import { HealthRows } from "./health-rows";
 import {
+  buildHealthNotices,
   buildHealthRows,
   formatGeneratedAt,
   type HealthReport,
@@ -45,15 +46,12 @@ export function HealthOverview({
   onNavigate: (tab: string) => void;
 }) {
   const rows = buildHealthRows(metrics, { updateAvailable });
-  // A configuration fault with no tab to send anyone to, so it is not a
-  // buildHealthRows row. It still counts: a header saying nothing needs
-  // attention above a warning would contradict it.
-  const tlsWarning = metrics?.databaseTls?.warning ?? null;
+  const notices = buildHealthNotices(metrics);
   const rowsWorst = rows.length > 0 ? rows[0].state : "ok";
-  const worst = tlsWarning && rowsWorst !== "crit" ? "warn" : rowsWorst;
+  const worst = notices.length > 0 && rowsWorst !== "crit" ? "warn" : rowsWorst;
   const problems =
     rows.filter((r) => r.state === "crit" || r.state === "warn").length +
-    (tlsWarning ? 1 : 0);
+    notices.length;
   const asOf = formatGeneratedAt(metrics?.generatedAt ?? null);
 
   return (
@@ -145,11 +143,7 @@ export function HealthOverview({
             </p>
           </div>
         ) : (
-          <HealthRows
-            rows={rows}
-            tlsWarning={tlsWarning}
-            onNavigate={onNavigate}
-          />
+          <HealthRows rows={rows} notices={notices} onNavigate={onNavigate} />
         )}
       </CardContent>
     </Card>

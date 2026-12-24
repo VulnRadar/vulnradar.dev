@@ -123,6 +123,7 @@ describe("GET /api/v3/admin/health", () => {
         "oldAddresses",
         "overdueSchedules",
         "payments",
+        "proxyTrust",
         "scanQueue",
         "securityAlerts",
         "staffInvites",
@@ -596,6 +597,49 @@ describe("GET /api/v3/admin/health: database TLS", () => {
     const json = await (await GET()).json();
 
     expect(json).not.toHaveProperty("databaseTls");
+  });
+});
+
+describe("GET /api/internal/admin/health: proxy trust", () => {
+  const untrusted = async () => {
+    const front = await import("@/lib/server/http-front.mjs");
+    delete (globalThis as Record<symbol, unknown>)[front.FORWARDING_PEERS_SLOT];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    front.noteForwardingPeer(
+      {
+        headers: { "x-forwarded-for": "198.51.100.66" },
+        socket: { remoteAddress: "203.0.113.7" },
+      } as never,
+      {},
+    );
+    warn.mockRestore();
+    return front;
+  };
+
+  it("names the untrusted proxy and the line to add, never the header", async () => {
+    vi.stubEnv("TRUSTED_PROXY_CIDR", "");
+    const front = await untrusted();
+    signInAs("admin");
+    respondByTable();
+
+    const json = await (await GET()).json();
+
+    expect(json.proxyTrust.warning).toContain(
+      "TRUSTED_PROXY_CIDR=203.0.113.7/32",
+    );
+    expect(json.proxyTrust.warning).not.toContain("198.51.100.66");
+    delete (globalThis as Record<symbol, unknown>)[front.FORWARDING_PEERS_SLOT];
+  });
+
+  it("withholds it, and the address in it, from a role without the maintenance grant", async () => {
+    const front = await untrusted();
+    signInAs("support");
+    respondByTable();
+
+    const json = await (await GET()).json();
+
+    expect(json).not.toHaveProperty("proxyTrust");
+    delete (globalThis as Record<symbol, unknown>)[front.FORWARDING_PEERS_SLOT];
   });
 });
 
