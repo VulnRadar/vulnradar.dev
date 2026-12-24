@@ -53,6 +53,10 @@ const STALE_PHRASES: [RegExp, string][] = [
     /backups until they are pruned, which is up to 90 days/,
     "the 14 and 90 day windows are server defaults and an off-site copy follows its own storage retention, newest copy kept (0f16a38d)",
   ],
+  [
+    /January 1(?!\d)|December 28/,
+    "4.0.0 shipped on December 23, 2026; no other release day is right",
+  ],
 ];
 
 describe("the 4.0.0 changelog", () => {

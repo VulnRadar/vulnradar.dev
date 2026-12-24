@@ -262,7 +262,7 @@ export default function BillingDocsPage() {
             Until that date every account keeps the higher of its old and new
             limits, every feature that moves behind a plan stays on for
             everyone, and no scan history is deleted or hidden. The date is
-            about 60 days after release, and signed-in users see a notice with
+            ten weeks after the 4.0 release, and signed-in users see a notice with
             it and a link to their data export under{" "}
             <DocsUiPath to="profile.data" />. On a self-hosted instance with
             billing off, none of this ever applies.
