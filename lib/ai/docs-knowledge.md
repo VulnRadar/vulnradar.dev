@@ -4488,7 +4488,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 | Variable | What it sets | Needs |
 |---|---|---|
 | NEXT_PUBLIC_APP_URL | Your own domain in pages, canonical tags, social cards, sitemap.xml, the API document and email links. The server reads it when it starts, and that wins over the value a build had. APP_URL, if set, wins over both. | docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either. |
-| NEXT_PUBLIC_SUPPORT_EMAIL | Support address shown in the UI. Compose fills this build arg from SUPPORT_EMAIL in .env. | docker compose build app, or npm run build |
+| NEXT_PUBLIC_SUPPORT_EMAIL | An older name for SUPPORT_EMAIL, still read. Admin > Settings > Support email wins over both, then SUPPORT_EMAIL. | docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either. |
 | NEXT_PUBLIC_TURNSTILE_SITE_KEY | Turns on the Turnstile widget. The secret key beside it is an ordinary runtime variable. | docker compose build app, or npm run build |
 | NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY | Stripe checkout in the browser. | docker compose build app, or npm run build |
 | NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION | Google verification token. A fallback only: set GOOGLE_SITE_VERIFICATION on the running container instead, which needs no rebuild. | npm run build. Not a Docker build arg, so under Docker set GOOGLE_SITE_VERIFICATION on the container instead |

@@ -42,7 +42,12 @@ describe("EmailLink", () => {
     // it, every part of this would be pointless.
     expect(COMPONENT).toContain("if (!mounted) {");
     expect(COMPONENT).toContain("href={ROUTES.CONTACT}");
-    expect(COMPONENT).toMatch(/const href = `mailto:\$\{address\}/);
+    expect(COMPONENT).toContain("const href = `mailto:${local}@${domain}${");
+  });
+
+  it("encodes both halves of the address", () => {
+    expect(COMPONENT).toContain("encodeURIComponent(address.slice(0, at))");
+    expect(COMPONENT).toContain("encodeURIComponent(address.slice(at + 1))");
   });
 
   it("degrades to a working link rather than a dead one without JavaScript", () => {

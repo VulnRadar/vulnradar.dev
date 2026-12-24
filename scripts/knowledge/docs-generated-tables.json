@@ -659,8 +659,8 @@
         ],
         [
           "NEXT_PUBLIC_SUPPORT_EMAIL",
-          "Support address shown in the UI. Compose fills this build arg from SUPPORT_EMAIL in .env.",
-          "docker compose build app, or npm run build"
+          "An older name for SUPPORT_EMAIL, still read. Admin > Settings > Support email wins over both, then SUPPORT_EMAIL.",
+          "docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either."
         ],
         [
           "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
