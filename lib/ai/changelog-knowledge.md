@@ -44,8 +44,8 @@ Small fixes from the first days of 4.0: numbers that are easy to read, menus wit
   In Spanish and other languages the severity after a number now has the right form, and the AI choice dialog's buttons no longer get cut off.
 - [Search] **[IMPROVED]** **Docs Search Suggests Pages**
   The docs search shows a few pages worth reading before you type, and its button no longer wraps onto a second line.
-- [Settings] **[FIXED]** **Pages That Open in Place**
-  Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first. The dashboard no longer jumps down on a phone when it was slow to load.
+- [Settings] **[FIXED]** **Lighter Pages That Open in Place**
+  Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first. The dashboard no longer jumps down on a phone when it was slow to load. Every page outside your settings is about 100 KB lighter, because it no longer carries the words of the settings and the emails.
 - [Shield] **[FIXED]** **Clearer Note on Framework CSPs**
   The note about 'unsafe-inline' on a Next.js, Nuxt or Angular page now says what it means for styles and what it means for scripts, and its example uses a nonce.
 - [FileSpreadsheet] **[SELFHOST]** **Export Matching Advisories**
