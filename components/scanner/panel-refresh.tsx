@@ -108,13 +108,6 @@ export interface PanelRefreshOptions<T> {
   failureMessage: string;
   /** Called only with data that actually arrived. */
   onRefreshed?: (data: T) => void;
-  /**
-   * Metered actions only. When set, the first press arms the control and shows
-   * this sentence; only the second press spends. The page screenshot opens a
-   * real browser and draws down live-browser minutes, so it must never be one
-   * misclick away from costing the owner something.
-   */
-  confirmCost?: string;
 }
 
 export interface PanelRefresh {
@@ -124,12 +117,8 @@ export interface PanelRefresh {
   canRefresh: boolean;
   refreshing: boolean;
   error: string | null;
-  /** The cost sentence while a metered control is armed, else null. */
-  pendingCost: string | null;
-  /** Arms a metered control, or runs the refresh. */
+  /** Runs the refresh. */
   press: () => void;
-  /** Backs out of an armed metered control without spending. */
-  cancel: () => void;
   /** The plan-upgrade modal to render alongside the panel. */
   modal: ReactNode;
 }
@@ -139,7 +128,6 @@ export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
   const apiErrorText = useApiErrorMessage();
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [armed, setArmed] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   const userPlan = me?.plan || "free";
@@ -189,11 +177,6 @@ export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
       setShowUpgradeModal(true);
       return;
     }
-    if (opts.confirmCost && !armed) {
-      setArmed(true);
-      return;
-    }
-    setArmed(false);
     void run(id);
   }
 
@@ -202,9 +185,7 @@ export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
     canRefresh,
     refreshing,
     error,
-    pendingCost: armed ? (opts.confirmCost ?? null) : null,
     press,
-    cancel: () => setArmed(false),
     modal: (
       <PremiumUpgradeModal
         open={showUpgradeModal}
@@ -270,55 +251,6 @@ function PanelRefreshControl({
 }
 
 /**
- * The armed state of a metered control: the cost, then confirm or back out.
- * Replaces the button in place so the reader cannot press through it by
- * accident, and cancelling spends nothing.
- */
-function PanelCostConfirm({
-  state,
-  confirmLabel,
-}: {
-  state: PanelRefresh;
-  confirmLabel: string;
-}) {
-  const t = useTranslations("result");
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <span className="text-[11px] text-muted-foreground">
-        {state.pendingCost}
-      </span>
-      <button
-        type="button"
-        onClick={state.press}
-        disabled={state.refreshing}
-        className={cn(
-          CONTROL_BASE,
-          "min-h-8 bg-primary/10 text-primary hover:bg-primary/20",
-        )}
-      >
-        {state.refreshing ? (
-          <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-        )}
-        {confirmLabel}
-      </button>
-      <button
-        type="button"
-        onClick={state.cancel}
-        disabled={state.refreshing}
-        className={cn(
-          CONTROL_BASE,
-          "min-h-8 text-muted-foreground hover:bg-muted",
-        )}
-      >
-        {t("cancel")}
-      </button>
-    </div>
-  );
-}
-
-/**
  * The bar at the top of an expanded panel: what this capture is about on the
  * left, how old it is and the owner's refresh on the right.
  *
@@ -335,7 +267,6 @@ export function PanelActionBar({
   captured = false,
   refreshLabel,
   refreshTitle,
-  confirmLabel,
   className,
 }: {
   state: PanelRefresh;
@@ -348,7 +279,6 @@ export function PanelActionBar({
   captured?: boolean;
   refreshLabel?: string;
   refreshTitle: string;
-  confirmLabel?: string;
   className?: string;
 }) {
   const t = useTranslations("result");
@@ -373,19 +303,13 @@ export function PanelActionBar({
             {ageLine}
           </span>
         )}
-        {state.offered &&
-          (state.pendingCost ? (
-            <PanelCostConfirm
-              state={state}
-              confirmLabel={confirmLabel ?? t("panelConfirm")}
-            />
-          ) : (
-            <PanelRefreshControl
-              state={state}
-              label={refreshLabel ?? t("panelRefresh")}
-              title={refreshTitle}
-            />
-          ))}
+        {state.offered && (
+          <PanelRefreshControl
+            state={state}
+            label={refreshLabel ?? t("panelRefresh")}
+            title={refreshTitle}
+          />
+        )}
       </div>
     </div>
   );
@@ -408,7 +332,6 @@ export function PanelNotRunRow({
   actionLabel,
   proLabel,
   note,
-  confirmLabel,
   state,
 }: {
   icon: LucideIcon;
@@ -419,10 +342,8 @@ export function PanelNotRunRow({
   proLabel?: string;
   /** What running it costs, shown before anything is pressed. */
   note?: string;
-  confirmLabel?: string;
   state: PanelRefresh;
 }) {
-  const t = useTranslations("result");
   return (
     <div className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -437,21 +358,14 @@ export function PanelNotRunRow({
           {title}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{status}</span>
-        {state.pendingCost ? (
-          <PanelCostConfirm
-            state={state}
-            confirmLabel={confirmLabel ?? t("panelConfirm")}
-          />
-        ) : (
-          <PanelRefreshControl
-            state={state}
-            label={actionLabel}
-            proLabel={proLabel ?? actionLabel}
-            title={actionLabel}
-          />
-        )}
+        <PanelRefreshControl
+          state={state}
+          label={actionLabel}
+          proLabel={proLabel ?? actionLabel}
+          title={actionLabel}
+        />
       </div>
-      {note && !state.pendingCost && (
+      {note && (
         <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
           {note}
         </p>

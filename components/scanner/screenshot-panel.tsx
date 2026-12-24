@@ -27,13 +27,14 @@ interface ScreenshotRef {
 }
 
 /**
- * Stated before the control is ever pressed, and again on the confirm step.
+ * The cost is stated beside the control before it is pressed.
  *
  * This is the only re-runnable panel whose action costs real money: a capture
  * opens a genuine headless browser and draws down the account's live-browser
  * minutes (lib/billing/browserbase-usage.ts), the same meter the interactive
- * session viewer spends. The DNS lookup and the port sweep cost a lookup and a
- * few sockets, so they run on one press; this one arms first and spends second.
+ * session viewer spends. It still runs on one press like the others
+ * (owner, 2026-12-23): the label says what happens and the line under it says
+ * what it uses, so a second button only got in the way.
  */
 interface ScreenshotPanelProps {
   /**
@@ -101,7 +102,6 @@ export function ScreenshotPanel({
     responseKey: "screenshot",
     feature: PREMIUM_FEATURES.screenshot_recapture,
     failureMessage: t("shotFailed"),
-    confirmCost: t("shotCost"),
     onRefreshed: (shot) => {
       setBroken(false);
       setCacheBust(shot.capturedAt || String(Date.now()));
@@ -129,7 +129,6 @@ export function ScreenshotPanel({
           actionLabel={broken ? t("shotCaptureAgain") : t("shotCapture")}
           proLabel="Pro"
           note={t("shotCost")}
-          confirmLabel={t("shotCaptureNow")}
           state={refresh}
         />
       </>
@@ -190,7 +189,6 @@ export function ScreenshotPanel({
               captured
               refreshLabel={t("shotRecapture")}
               refreshTitle={t("shotRecaptureTitle")}
-              confirmLabel={t("shotCaptureNow")}
               className="bg-muted/30"
             >
               {/* The absolute timestamp, bare: the relative "Captured 3 hours
@@ -202,9 +200,8 @@ export function ScreenshotPanel({
               </span>
             </PanelActionBar>
             <PanelRefreshError error={refresh.error} />
-            {/* Cost restated where the spend happens, not only on the confirm
-                step, so an owner who lands here mid-scroll still sees it. */}
-            {refresh.offered && !refresh.pendingCost && (
+            {/* What a re-capture uses, stated where it is pressed. */}
+            {refresh.offered && (
               <p className="border-b border-border px-4 py-1.5 text-[11px] text-muted-foreground">
                 {t("shotCost")}
               </p>
