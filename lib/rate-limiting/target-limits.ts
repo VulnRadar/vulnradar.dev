@@ -41,12 +41,11 @@ import { extractRootDomain } from "@/lib/scanner/root-domain";
 /**
  * Scans of one registrable domain per hour, across every account.
  *
- * Sized off the largest legitimate single submission rather than off typical
- * use: the Elite tier sells a 100-URL bulk batch, and those 100 URLs are very
- * often 100 paths on one domain, so anything at or under 100 would reject a
- * feature the account paid for. 120/hour leaves room for that batch plus
- * ordinary rescans and still bounds a coordinated flood to roughly two scans a
- * minute at one victim.
+ * Sized off a large batch rather than off typical use: the Team plan's 100
+ * URLs are very often 100 paths on one domain. 120/hour leaves room for that
+ * batch plus ordinary rescans and still bounds a coordinated flood to roughly
+ * two scans a minute at one victim. The Business plan's 250 on one domain need
+ * that domain verified, which is what lifts this limit (the scan routes).
  *
  * Deliberately a constant rather than an admin setting: making it editable
  * needs a registry entry and two keys in lib/config/registry.ts, which is

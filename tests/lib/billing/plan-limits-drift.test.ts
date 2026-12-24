@@ -158,3 +158,12 @@ describe("catalog plan limits vs the billing settings registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
+
+describe("the general bulk cap", () => {
+  it("is not below what a plan includes, since it is checked first", () => {
+    const largest = Math.max(...PLANS.map((plan) => plan.limits.bulkScanUrls));
+    expect(SETTINGS_REGISTRY.MAX_URLS_BULK.default).toBeGreaterThanOrEqual(
+      largest,
+    );
+  });
+});

@@ -2567,7 +2567,7 @@ Queue a one-page scan for each URL, up to the plan's per-request cap. Each URL i
   - Every entry gets a row in results, in the order sent: queued with its scan id, or refused with a code. Poll each queued id as you would one from POST /scan. Each URL spends one daily scan.
   - Bulk ignores scanners, portScan and captureScreenshot. Use POST /scan per URL for those.
   - URLs not started within 1800 seconds fail with failureKind not_run. Their daily scan is already spent.
-  - One request takes up to 100 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.
+  - One request takes up to 250 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.
   - URLs are normalised before they run, so a queued row's url is the canonical address and can differ from the one you sent, while a refused row echoes yours. isPublic and teamIds apply to the whole batch, and skipped counts URLs your remaining daily scans did not cover.
 
 - **Errors:**
@@ -4932,7 +4932,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 
 ### Settings: Scanning
 - `MAX_URL_LENGTH` (runtime tier; int; default 2048; min 16; max 8192): Maximum URL length. Characters allowed in a submitted URL before it is rejected.
-- `MAX_URLS_BULK` (runtime tier; int; default 100; min 1; max 1000): Maximum URLs per bulk scan. URLs accepted in one bulk submission.
+- `MAX_URLS_BULK` (runtime tier; int; default 250; min 1; max 1000): Maximum URLs per bulk scan. URLs accepted in one bulk submission.
 - `SCHEDULE_WORKER_BATCH_CONCURRENCY` (runtime tier; int; default 5; min 1; max 25): Scheduled scan worker concurrency. How many due scheduled scans run at once per polling tick. Keeps a large backlog from launching hundreds of simultaneous scans.
 - `SCAN_TIMEOUT_SECONDS` (runtime tier; int; default 300; min 10; max 3600): Scan timeout (seconds). Hard ceiling for a single-URL scan.
 - `BULK_SCAN_TIMEOUT_SECONDS` (runtime tier; int; default 1800; min 30; max 21600): Bulk scan timeout (seconds). Hard ceiling for a whole bulk submission.

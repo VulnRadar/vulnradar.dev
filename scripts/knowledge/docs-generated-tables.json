@@ -2332,7 +2332,7 @@
         "Every entry gets a row in results, in the order sent: queued with its scan id, or refused with a code. Poll each queued id as you would one from POST /scan. Each URL spends one daily scan.",
         "Bulk ignores scanners, portScan and captureScreenshot. Use POST /scan per URL for those.",
         "URLs not started within 1800 seconds fail with failureKind not_run. Their daily scan is already spent.",
-        "One request takes up to 100 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.",
+        "One request takes up to 250 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.",
         "URLs are normalised before they run, so a queued row's url is the canonical address and can differ from the one you sent, while a refused row echoes yours. isPublic and teamIds apply to the whole batch, and skipped counts URLs your remaining daily scans did not cover."
       ],
       "errors": [

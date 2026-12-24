@@ -862,7 +862,9 @@ export const CONFIG_RATE_LIMIT_AUTH_ME_WINDOW_MINUTES = 1;
 // SCANNING CONFIGURATION - UPDATE IF NEEDED
 
 export const CONFIG_MAX_URL_LENGTH = 2048;
-export const CONFIG_MAX_URLS_BULK = 100;
+// Checked before the plan's own bulkScanUrls, so never below the largest one
+// (tests/lib/billing/plan-limits-drift.test.ts).
+export const CONFIG_MAX_URLS_BULK = 250;
 export const CONFIG_SCAN_TIMEOUT_SECONDS = 300;
 export const CONFIG_BULK_SCAN_TIMEOUT_SECONDS = 1800;
 // Watchdog ceiling for a background crawl scan job (discovery + up to
