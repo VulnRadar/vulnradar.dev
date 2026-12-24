@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
@@ -17,7 +16,12 @@ import { focus, transitions } from "@/lib/ui/animations";
  *
  * The sign-in link is not decoration: it is the route back in for a staff
  * member who arrives signed out, and /login stays reachable during
- * maintenance for exactly that reason.
+ * maintenance for exactly that reason. It says "Staff" because nobody else can
+ * get in while this is up.
+ *
+ * Plain <a>, not next/link: this screen is drawn by the root layout in place
+ * of its children, and client navigation keeps a mounted layout, so a Link
+ * changed the address and left this screen where it was.
  */
 export function MaintenanceScreen({ message }: { message: string }) {
   const t = useTranslations("errors");
@@ -49,18 +53,18 @@ export function MaintenanceScreen({ message }: { message: string }) {
         </div>
 
         <div className="flex gap-6 text-xs">
-          <Link
+          <a
             href={ROUTES.LOGIN}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
-            {t("signIn")}
-          </Link>
-          <Link
+            {t("staffSignIn")}
+          </a>
+          <a
             href={ROUTES.CHANGELOG}
             className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
           >
             {t("changelog")}
-          </Link>
+          </a>
         </div>
       </div>
     </div>

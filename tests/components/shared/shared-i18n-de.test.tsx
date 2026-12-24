@@ -496,7 +496,7 @@ describe("failure pages", () => {
     const html = markupIn(<MaintenanceScreen message="Bald zurück." />, "de");
     expect(html).toContain(deErrors("maintenanceTitle"));
     expect(html).toContain("Bald zurück.");
-    expect(html).toContain(deErrors("signIn"));
+    expect(html).toContain(deErrors("staffSignIn"));
     expect(html).not.toContain("Down for maintenance");
   });
 

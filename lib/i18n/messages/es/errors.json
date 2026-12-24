@@ -8,6 +8,7 @@
   "documentation": "Documentación",
   "changelog": "Registro de cambios",
   "signIn": "Iniciar sesión",
+  "staffSignIn": "Acceso del personal",
   "serverErrorTitle": "Algo falló por nuestra parte",
   "serverErrorLogged": "Esto quedó registrado. Inténtalo de nuevo, o vuelve cuando lo hayamos revisado.",
   "serverErrorUnlogged": "Inténtalo de nuevo. Si sigue pasando, cuéntanos qué estabas haciendo y lo investigaremos.",

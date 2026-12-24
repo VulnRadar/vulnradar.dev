@@ -8,6 +8,7 @@
   "documentation": "Documentation",
   "changelog": "Changelog",
   "signIn": "Sign in",
+  "staffSignIn": "Staff sign in",
   "serverErrorTitle": "Something broke on our end",
   "serverErrorLogged": "This has been logged. Try again, or come back once we have looked at it.",
   "serverErrorUnlogged": "Try again. If it keeps happening, tell us what you were doing and we will chase it down.",

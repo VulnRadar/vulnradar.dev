@@ -12,6 +12,8 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ROUTES } from "@/lib/config/client-constants";
+import { LOCALE_COOKIE, LOCALES } from "@/lib/i18n/config";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const { middleware, config } = await import("@/middleware");
 
@@ -930,6 +932,34 @@ describe("middleware: maintenance break-glass", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("Content-Type")).toContain("text/html");
     expect(res.headers.get("Retry-After")).toBe("300");
+  });
+
+  // The page an anonymous visitor gets, from the environment switch and from
+  // the admin panel's, and the only one that can answer with the database
+  // down. It had no way to /login, so a signed-out owner was stuck on it.
+  it.each(LOCALES)("links to the staff sign-in page in %s", async (locale) => {
+    vi.stubEnv("MAINTENANCE_MODE", "true");
+    const res = middleware(
+      makeRequest("/dashboard", { cookie: `${LOCALE_COOKIE}=${locale}` }),
+    );
+    const html = await res.text();
+    const words = CATALOG[locale].errors;
+    expect(html).toContain(`<html lang="${locale}">`);
+    expect(html).toContain(`<h1`);
+    expect(html).toContain(words.maintenanceTitle);
+    expect(html).toMatch(
+      new RegExp(`<a href="/login"[^>]*>${words.staffSignIn}</a>`),
+    );
+  });
+
+  it("follows the browser's language when there is no cookie", async () => {
+    vi.stubEnv("MAINTENANCE_MODE", "true");
+    const res = middleware(
+      makeRequest("/dashboard", {
+        headers: { "accept-language": "ja,en;q=0.5" },
+      }),
+    );
+    expect(await res.text()).toContain(CATALOG.ja.errors.staffSignIn);
   });
 
   it("answers API paths with JSON rather than an HTML page", () => {

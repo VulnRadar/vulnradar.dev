@@ -8,6 +8,7 @@
   "documentation": "Documentação",
   "changelog": "Histórico de mudanças",
   "signIn": "Entrar",
+  "staffSignIn": "Login da equipe",
   "serverErrorTitle": "Algo quebrou do nosso lado",
   "serverErrorLogged": "Isto foi registrado. Tente de novo, ou volte depois que a gente der uma olhada.",
   "serverErrorUnlogged": "Tente de novo. Se continuar acontecendo, conte o que você estava fazendo e a gente vai atrás.",
