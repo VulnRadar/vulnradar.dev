@@ -2,9 +2,10 @@
 
 CLI scripts for the VulnRadar dev workflow. Run with `npm run <name>`.
 
-Everything is grouped by what it is FOR, one directory per purpose. Three
+Everything is grouped by what it is FOR, one directory per purpose. Four
 scripts sit at the top level instead, and only because their path is pinned
-from outside `scripts/`: `backup-db.mjs` is spawned by literal path from
+from outside `scripts/`: `build.mjs` is `npm run build` in `package.json`,
+`backup-db.mjs` is spawned by literal path from
 `lib/backup/run-backup.ts` (the admin Backup button) and checked by path in the
 CI image smoke test, `restore-db.mjs` is its pair, and
 `vitest-completeness-reporter.mjs` is named in `vitest.config.ts`. Moving any of
@@ -118,6 +119,7 @@ scripts/
 │   ├── checks/                    # One module per SPIKE item
 │   └── lib/                       # HTTP, fixture, server and report helpers
 │
+├── build.mjs                      # npm run build: next build, with a larger heap where Node's own is small
 ├── backup-db.mjs                  # Full dump. Path pinned by lib/backup/run-backup.ts
 ├── restore-db.mjs                 # Restore a dump written by backup-db
 ├── vitest-completeness-reporter.mjs  # Vitest reporter, path pinned by vitest.config.ts

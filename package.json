@@ -18,7 +18,7 @@
     "predev": "npm run build:knowledge",
     "dev": "next dev",
     "prebuild": "npm run build:knowledge",
-    "build": "next build",
+    "build": "node scripts/build.mjs",
     "start": "node server.mjs",
     "lint": "oxlint && eslint .",
     "lint:fix": "oxlint --fix && eslint . --fix",

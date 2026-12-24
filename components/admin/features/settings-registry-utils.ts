@@ -29,13 +29,9 @@ const REGISTRY_ENTRIES = Object.entries(SETTINGS_REGISTRY) as [
  * registry. This is the tab list: adding an entry with a new `group`
  * inserts a new tab here automatically.
  */
-export const SETTINGS_TABS: string[] = (() => {
-  const seen: string[] = [];
-  for (const [, def] of REGISTRY_ENTRIES) {
-    if (!seen.includes(def.group)) seen.push(def.group);
-  }
-  return seen;
-})();
+export const SETTINGS_TABS: string[] = [
+  ...new Set(Object.values(SETTINGS_REGISTRY).map((def) => def.group)),
+];
 
 /** Every registry entry, bucketed by its `group`. */
 export const FIELDS_BY_GROUP: Record<

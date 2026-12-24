@@ -16,9 +16,10 @@
  */
 
 import { readdir, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { getSetting } from "@/lib/config/runtime-config";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { backupDir } from "./backup-dir";
 import { createJob, getActiveJobId } from "./job-store";
 import { runBackupJob } from "./run-backup";
 import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values";
@@ -47,7 +48,7 @@ export const BACKUP_BOOT_CHECK_DELAY_MS = 60 * 1000;
  * sidecar is written beside its dump and is not a backup of its own.
  */
 async function newestBackupMtimeMs(): Promise<number | null> {
-  const dir = resolve(process.env.BACKUP_DIR || join(process.cwd(), "backups"));
+  const dir = backupDir();
   let names: string[];
   try {
     names = await readdir(dir);

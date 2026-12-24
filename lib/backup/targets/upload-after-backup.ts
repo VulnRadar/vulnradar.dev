@@ -21,10 +21,11 @@
 import { createDecipheriv } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { open, readdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isKeyHex } from "@/lib/auth/key-hex";
+import { backupDir } from "@/lib/backup/backup-dir";
 import { pluralize } from "@/lib/ui/plural";
 import {
   describeTargetError,
@@ -49,11 +50,6 @@ const MAGIC = Buffer.from("VRBKENC1", "latin1");
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const HEADER_BYTES = MAGIC.length + IV_BYTES + TAG_BYTES;
-
-/** Same resolution as scripts/backup-db.mjs and the admin backup listing. */
-export function backupDir(): string {
-  return resolve(process.env.BACKUP_DIR || join(process.cwd(), "backups"));
-}
 
 /** The newest encrypted backup in BACKUP_DIR, by the time in its name. */
 export async function newestLocalBackup(): Promise<string | null> {

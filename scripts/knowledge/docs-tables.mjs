@@ -23,7 +23,7 @@ import {
 } from "./docs-source.mjs";
 
 function cellText(value, ctx) {
-  if (value instanceof JsxText) return stripJsx(value.source, ctx);
+  if (value instanceof JsxText) return stripJsx(value, ctx);
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean")
     return String(value);
@@ -102,6 +102,16 @@ export function loadTableSnapshot(path) {
 export function loadEndpointSnapshot(path) {
   if (!existsSync(path)) return [];
   return JSON.parse(readFileSync(path, "utf8")).endpoints ?? [];
+}
+
+/**
+ * Values a page's prose names that only the running code can work out (a score
+ * from the grading engine), as { route: { name: value } }, recorded by the same
+ * test. A page has an entry only when the evaluator cannot read the value.
+ */
+export function loadValueSnapshot(path) {
+  if (!existsSync(path)) return {};
+  return JSON.parse(readFileSync(path, "utf8")).values ?? {};
 }
 
 /**

@@ -123,7 +123,10 @@ async function fetchVerifiedRelease(
   );
   // cosign and tar both operate on real files.
   await fs.mkdir(dir, { recursive: true });
-  const files = names.map((name) => path.join(dir, name));
+  // turbopackIgnore: a download directory, not project files to trace.
+  const files = names.map((name) =>
+    path.join(/*turbopackIgnore: true*/ dir, name),
+  );
   await Promise.all(files.map((file, i) => fs.writeFile(file, bufs[i])));
   const [sumsPath, sumsCertPath, tarballPath, tarballCertPath] = files;
   hooks.step("download", "done");

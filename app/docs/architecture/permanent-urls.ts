@@ -34,7 +34,7 @@ const HELD_BY: Record<string, string> = {
 
 export const PERMANENT_URL_ROWS = PERMALINKS.map((link) => ({
   path: link.template,
-  heldBy: HELD_BY[link.template.replace(/^\/api\//, "")] ?? "",
+  heldBy: HELD_BY[link.template.slice("/api/".length)] ?? "",
 }));
 
 export const PERMANENT_URL_COLUMNS = [
