@@ -597,7 +597,7 @@ describe("executeCrawlScan", () => {
     expect(failedCall![1][2]).toBe("not_run");
   });
 
-  it("drops a pre-selected same-origin page the access rules refuse, and scans the rest", async () => {
+  it("scans what it may of the pre-selected pages, and says which it left out", async () => {
     mockCheckAccessRules.mockImplementation(async (u: string) => ({
       allowed: !u.endsWith("/blocked"),
     }));
@@ -605,7 +605,13 @@ describe("executeCrawlScan", () => {
     await executeCrawlScan(
       baseParams({
         scanId: 13,
-        selectedUrls: ["https://example.com/", "https://example.com/blocked"],
+        selectedUrls: [
+          "https://example.com/",
+          "https://example.com/blocked",
+          "https://user:secret@not-example.com/page?token=1",
+          "https://not-example.com/page?token=2",
+          "not an address",
+        ],
       }),
     );
 
@@ -615,6 +621,22 @@ describe("executeCrawlScan", () => {
     expect(cells).toContain("https://example.com/");
     expect(cells.some((c) => String(c).includes("/blocked"))).toBe(false);
     expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
+
+    const { crawl } = completedMeta(13);
+    expect(crawl.pagesUnreachable).toEqual([
+      {
+        url: "https://example.com/blocked",
+        reason: "This server's access rules do not allow scanning it.",
+      },
+      {
+        url: "https://not-example.com/page",
+        reason: "Not on https://example.com, so not part of this scan.",
+      },
+      { url: "not an address", reason: "Not a valid web address." },
+    ]);
+    expect(crawl.pagesDiscovered).toBe(4);
+    expect(crawl.pagesScanned).toBe(1);
+    expect(crawl.pagesSkipped).toBe(0);
   });
 
   it("caps pre-selected pages to the plan's crawlPageLimit", async () => {

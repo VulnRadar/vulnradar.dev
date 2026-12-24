@@ -796,6 +796,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
 
     // Use pre-selected URLs if provided, otherwise discover them.
     let pages: string[];
+    // Pages the caller named that are not going to be read. They used to be
+    // dropped without a word, so the result looked like it covered them.
+    const refusedPages = new Map<string, string>();
     if (selectedUrls && selectedUrls.length > 0) {
       const checkedUrls: string[] = [];
       // One page per address, not one per spelling of it: /landing and
@@ -806,16 +809,28 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         try {
           const parsed = new URL(u);
           // Restrict to same origin as the main URL to prevent cross-origin abuse
-          if (parsed.origin !== mainOrigin) continue;
+          if (parsed.origin !== mainOrigin) {
+            refusedPages.set(
+              // No user name, password or query: a share link shows this list.
+              `${parsed.protocol}//${parsed.host}${parsed.pathname}`,
+              `Not on ${mainOrigin}, so not part of this scan.`,
+            );
+            continue;
+          }
           const canonical = canonicalPageUrl(parsed);
           if (seenPages.has(canonical)) continue;
+          seenPages.add(canonical);
           const ac = await checkAccessRules(u);
           if (ac.allowed) {
-            seenPages.add(canonical);
             checkedUrls.push(canonical);
+          } else {
+            refusedPages.set(
+              canonical,
+              "This server's access rules do not allow scanning it.",
+            );
           }
         } catch {
-          // skip malformed URLs
+          refusedPages.set(String(u), "Not a valid web address.");
         }
       }
       pages = checkedUrls;
@@ -1528,13 +1543,16 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // crawl the quota stopped partway (or the time limit, now) left the
         // pages it dropped out of every figure and read as complete.
         crawl: {
-          pagesDiscovered: pages.length,
+          pagesDiscovered: pages.length + refusedPages.size,
           pagesScanned: readPages.length,
           pagesSkipped,
-          pagesUnreachable: unreachablePages.map((p) => ({
-            url: p.url,
-            reason: p.unreachable,
-          })),
+          pagesUnreachable: [
+            ...unreachablePages.map((p) => ({
+              url: p.url,
+              reason: p.unreachable,
+            })),
+            ...Array.from(refusedPages, ([url, reason]) => ({ url, reason })),
+          ],
           pages: savedPages.map((p) => ({
             url: p.url,
             scanHistoryId: pageHistoryIds[p.url] || null,
