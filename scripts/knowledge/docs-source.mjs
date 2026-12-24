@@ -10,10 +10,13 @@
 //
 // This file replaces them with a scanner that knows about strings, template
 // literals, comments and JSX, and a small evaluator for the expressions the
-// pages and the config files actually use: literals, arithmetic, property
-// access, constants imported from lib/config. Anything it cannot evaluate comes
-// back as `undefined`, and the callers treat that as "not known" rather than
-// guessing.
+// pages and the config files actually use: literals, arithmetic, comparisons,
+// property access, constants followed through imports, `list.map(...)`, and
+// calls to helper functions made of `const`, `if` and `return`. It runs none of
+// the source: the only code behind a call is the short list in this file, so
+// nothing here reads a file, a clock or the environment. Anything it cannot
+// evaluate comes back as `undefined`, and the callers treat that as "not known"
+// rather than guessing.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -210,14 +213,30 @@ function decodeEscapes(s) {
   );
 }
 
-/** JSX the evaluator met as a value. Its text is read later, by stripJsx. */
+/**
+ * JSX the evaluator met as a value. Its text is read later, by stripJsx.
+ * `scope` is set when a function returned it, for the parameters it names.
+ */
 export class JsxText {
-  constructor(source) {
+  constructor(source, scope) {
     this.source = source;
+    if (scope) this.scope = scope;
   }
 }
 
 class ParseFailure extends Error {}
+
+/**
+ * JavaScript's own undefined: a key that is not there, an argument nobody
+ * passed. It has to be told apart from "not known", which `undefined` means in
+ * this file. `COUNTS[id] ?? 0` is 0 when the id has no count, and is not known
+ * when COUNTS could not be read. It never leaves this file.
+ */
+const ABSENT = Symbol("absent");
+
+const truthy = (value) => value !== ABSENT && Boolean(value);
+/** Has a value to work with, as opposed to being absent or not known. */
+const present = (value) => value !== undefined && value !== ABSENT;
 
 /**
  * Evaluates one expression. `ctx.lookup(name)` supplies identifiers;
@@ -226,6 +245,12 @@ class ParseFailure extends Error {}
  * Returns undefined for anything it cannot work out.
  */
 export function evaluate(src, ctx) {
+  const value = evaluateRaw(src, ctx);
+  return value === ABSENT ? undefined : value;
+}
+
+/** The same, with a value that is absent kept apart from one that is not known. */
+function evaluateRaw(src, ctx) {
   try {
     const parser = new ExprParser(src, ctx);
     const value = parser.parseExpression();
@@ -239,15 +264,42 @@ export function evaluate(src, ctx) {
 
 const NUMBER_RE = /\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?/y;
 const IDENT_RE = /[A-Za-z_$][\w$]*/y;
+const COMPARE_RE = /===|!==|[<>]=?/y;
+
+/** Calls `fn` on every item, or fails as a whole when one answer is unknown. */
+function mapKnown(list, fn) {
+  const out = list.map((item, i) => fn([item, i]));
+  if (out.includes(undefined)) throw new ParseFailure();
+  return out;
+}
 
 function callMethod(target, name, args) {
   if (typeof target === "number" && name === "toLocaleString") {
-    return target.toLocaleString("en-US");
+    if (args.length > 1 && !present(args[1])) return undefined;
+    return target.toLocaleString("en-US", args[1]);
+  }
+  if (args.includes(ABSENT)) return undefined;
+  if (target instanceof Date && name === "toISOString" && !isNaN(target)) {
+    return target.toISOString();
   }
   if (Array.isArray(target)) {
+    const fn = args[0];
+    if (typeof fn === "function") {
+      if (name === "map") return mapKnown(target, fn);
+      if (name === "flatMap") return mapKnown(target, fn).flat();
+      if (name === "filter" || name === "find") {
+        const keep = mapKnown(target, fn).map(truthy);
+        if (name === "find" && !keep.includes(true)) return ABSENT;
+        return target[name]((_, i) => keep[i]);
+      }
+      if (name === "sort") {
+        return [...target].sort((a, b) => mapKnown([a], () => fn([a, b]))[0]);
+      }
+      return undefined;
+    }
     if (name === "indexOf") return target.indexOf(args[0]);
     if (name === "includes") return target.includes(args[0]);
-    if (name === "join" && target.every((v) => v !== undefined)) {
+    if (name === "join" && target.every(present)) {
       return target.join(args[0] ?? ",");
     }
     if (name === "slice" && args.every((a) => typeof a === "number")) {
@@ -257,8 +309,17 @@ function callMethod(target, name, args) {
   if (typeof target === "string") {
     if (name === "toUpperCase") return target.toUpperCase();
     if (name === "toLowerCase") return target.toLowerCase();
+    if (name === "localeCompare" && typeof args[0] === "string") {
+      return target.localeCompare(args[0], "en");
+    }
     if (name === "replace" && typeof args[0] === "string") {
       return target.replace(args[0], String(args[1] ?? ""));
+    }
+    if (
+      ["startsWith", "split", "slice", "padStart"].includes(name) &&
+      !args.includes(undefined)
+    ) {
+      return target[name](...args);
     }
   }
   return undefined;
@@ -312,19 +373,48 @@ class ExprParser {
       const yes = this.parseExpression();
       if (!this.eat(":")) this.fail();
       const no = this.parseExpression();
-      return value === undefined ? undefined : value ? yes : no;
+      return value === undefined ? undefined : truthy(value) ? yes : no;
     }
     return value;
   }
 
   parseOr() {
-    let left = this.parseAdd();
+    let left = this.parseAnd();
     for (;;) {
-      if (this.eat("||") || this.eat("??")) {
-        const right = this.parseAdd();
-        left = left || right;
-      } else return left;
+      const op = this.eat("||") ? "||" : this.eat("??") ? "??" : null;
+      if (!op) return left;
+      const right = this.parseAnd();
+      if (left === undefined) continue;
+      const keepLeft =
+        op === "||" ? truthy(left) : present(left) && left !== null;
+      if (!keepLeft) left = right;
     }
+  }
+
+  parseAnd() {
+    let left = this.parseCompare();
+    while (this.eat("&&")) {
+      const right = this.parseCompare();
+      if (truthy(left)) left = right;
+    }
+    return left;
+  }
+
+  parseCompare() {
+    const left = this.parseAdd();
+    this.skipSpace();
+    COMPARE_RE.lastIndex = this.i;
+    const op = COMPARE_RE.exec(this.src)?.[0];
+    if (!op) return left;
+    this.i += op.length;
+    const right = this.parseAdd();
+    if (left === undefined || right === undefined) return undefined;
+    if (op === "===") return left === right;
+    if (op === "!==") return left !== right;
+    if (left === ABSENT || right === ABSENT) return undefined;
+    if (op === "<") return left < right;
+    if (op === ">") return left > right;
+    return op === "<=" ? left <= right : left >= right;
   }
 
   parseAdd() {
@@ -335,7 +425,7 @@ class ExprParser {
       if (c !== "+" && c !== "-") return left;
       this.i++;
       const right = this.parseMul();
-      if (left === undefined || right === undefined) left = undefined;
+      if (!present(left) || !present(right)) left = undefined;
       else if (c === "+") left = left + right;
       else if (typeof left === "number" && typeof right === "number") {
         left = left - right;
@@ -370,7 +460,7 @@ class ExprParser {
     if (c === "!" && this.src[this.i + 1] !== "=") {
       this.i++;
       const v = this.parseUnary();
-      return v === undefined ? undefined : !v;
+      return v === undefined ? undefined : !truthy(v);
     }
     return this.parsePostfix();
   }
@@ -393,56 +483,31 @@ class ExprParser {
           if (close === -1) this.fail();
           const args = splitTopLevel(this.src.slice(this.i + 1, close))
             .filter((a) => a.trim() !== "")
-            .map((a) => evaluate(a, this.ctx));
+            .map((a) => evaluateRaw(a, this.ctx));
           this.i = close + 1;
-          const member =
-            value !== null &&
-            typeof value === "object" &&
-            Object.hasOwn(value, m[0])
-              ? value[m[0]]
-              : undefined;
+          const member = ownMember(value, m[0]);
           value =
             typeof member === "function"
               ? member(args)
               : callMethod(value, m[0], args);
-        } else {
-          value =
-            value !== null &&
-            typeof value === "object" &&
-            Object.hasOwn(value, m[0])
-              ? value[m[0]]
-              : typeof value === "string" && m[0] === "length"
-                ? value.length
-                : undefined;
-        }
+        } else value = ownMember(value, m[0]);
       } else if (c === "[") {
         const close = scanBalanced(this.src, this.i);
         if (close === -1) this.fail();
         const index = evaluate(this.src.slice(this.i + 1, close), this.ctx);
         this.i = close + 1;
-        value =
-          value !== null &&
-          typeof value === "object" &&
-          index !== undefined &&
-          Object.hasOwn(value, index)
-            ? value[index]
-            : undefined;
+        value = index === undefined ? undefined : ownMember(value, index);
       } else if (c === "(") {
         const close = scanBalanced(this.src, this.i);
         if (close === -1) this.fail();
-        const fn =
-          typeof value === "function"
-            ? value
-            : this.ctx.functions?.get(this.lastIdent);
         const args = splitTopLevel(this.src.slice(this.i + 1, close))
           .filter((a) => a.trim() !== "")
-          .map((a) => evaluate(a, this.ctx));
+          .map((a) => evaluateRaw(a, this.ctx));
         this.i = close + 1;
-        value = fn ? fn(args) : undefined;
+        value = typeof value === "function" ? value(args) : undefined;
       } else if (c === "!" && this.src[this.i + 1] !== "=") {
         this.i++;
       } else return value;
-      this.lastIdent = undefined;
     }
   }
 
@@ -467,9 +532,15 @@ class ExprParser {
     if (c === "(") {
       const close = scanBalanced(src, this.i);
       if (close === -1) this.fail();
-      const after = src.slice(close + 1).trimStart();
-      if (after.startsWith("=>") || after.startsWith(":")) return this.giveUp();
-      const inner = evaluate(src.slice(this.i + 1, close), this.ctx);
+      ARROW_RE.lastIndex = close + 1;
+      const arrow = ARROW_RE.exec(src);
+      if (arrow) {
+        return this.parseArrow(
+          src.slice(this.i + 1, close),
+          close + 1 + arrow[0].length,
+        );
+      }
+      const inner = evaluateRaw(src.slice(this.i + 1, close), this.ctx);
       this.i = close + 1;
       return inner;
     }
@@ -477,7 +548,10 @@ class ExprParser {
     if (c === "{") return this.parseObject();
     if (c === "<") {
       const end = skipJsx(src, this.i);
-      const jsx = new JsxText(src.slice(this.i, end));
+      const jsx = new JsxText(
+        src.slice(this.i, end),
+        this.ctx.isCall ? this.ctx : undefined,
+      );
       this.i = end;
       return jsx;
     }
@@ -489,18 +563,38 @@ class ExprParser {
     if (name === "true") return true;
     if (name === "false") return false;
     if (name === "null") return null;
-    if (name === "undefined") return undefined;
+    if (name === "undefined") return ABSENT;
     this.skipSpace();
-    if (
-      src.startsWith("=>", this.i) ||
-      name === "new" ||
-      name === "function" ||
-      name === "async"
-    ) {
-      return this.giveUp();
-    }
-    this.lastIdent = name;
+    if (src.startsWith("=>", this.i)) return this.parseArrow(name, this.i + 2);
+    if (name === "new") return this.parseNew();
+    if (name === "function" || name === "async") return this.giveUp();
     return this.ctx.lookup(name);
+  }
+
+  /** `(a, i) => ...`: takes the rest of the text, which is where an arrow always ends here. */
+  parseArrow(params, bodyStart) {
+    const body = this.src.slice(bodyStart).trim();
+    this.i = this.src.length;
+    const block = body.startsWith("{");
+    return makeFunction(params, block ? body.slice(1, -1) : body, this.ctx, {
+      block,
+    });
+  }
+
+  /** `new Set([...])`, `new Map([...])` and `new Date(value)`. Never the clock: a Date needs its value. */
+  parseNew() {
+    NEW_RE.lastIndex = this.i;
+    const m = NEW_RE.exec(this.src);
+    if (!m) return this.giveUp();
+    const open = this.i + m[0].length - 1;
+    const close = scanBalanced(this.src, open);
+    if (close === -1) this.fail();
+    const items = evaluate(this.src.slice(open + 1, close), this.ctx);
+    this.i = close + 1;
+    if (m[1] === "Date")
+      return items === undefined ? undefined : new Date(items);
+    if (!Array.isArray(items) || items.includes(undefined)) return undefined;
+    return m[1] === "Set" ? new Set(items) : new Map(items);
   }
 
   parseTemplate() {
@@ -521,7 +615,8 @@ class ExprParser {
         if (
           value === undefined ||
           value === null ||
-          typeof value === "object"
+          typeof value === "object" ||
+          typeof value === "function"
         ) {
           if (this.ctx.placeholder === undefined) this.fail();
           out += this.ctx.placeholder;
@@ -543,7 +638,8 @@ class ExprParser {
       if (part === "" || skipCommentOnly(part)) continue;
       if (part.startsWith("...")) {
         const spread = evaluate(part.slice(3), this.ctx);
-        if (!Array.isArray(spread)) return undefined;
+        if (!Array.isArray(spread) && !(spread instanceof Set))
+          return undefined;
         out.push(...spread);
       } else out.push(evaluate(part, this.ctx));
     }
@@ -578,12 +674,35 @@ class ExprParser {
       // An entry it cannot read means the object is not what the source says it is.
       if (!m) return undefined;
       const key = m[1] ?? m[2] ?? m[3];
-      out[key] = m[4]
-        ? evaluate(part.slice(m[0].length), this.ctx)
+      const value = m[4]
+        ? evaluateRaw(part.slice(m[0].length), this.ctx)
         : this.ctx.lookup(key);
+      if (value !== ABSENT) out[key] = value;
     }
     return out;
   }
+}
+
+const ARROW_RE = /\s*(?::[^=]*?)?=>/y;
+const NEW_RE = /(Set|Map|Date)(?:<[^()]*?>)?\s*\(/y;
+/** A parameter: its name or pattern, any type, and any default. */
+const PARAM_RE =
+  /^(\w+|\{[^}]*\}|\[[^\]]*\])\??\s*(?::[^=]*)?(?:=\s*([\s\S]+))?$/;
+const CONST_RE =
+  /^const\s+(\w+|\{[^}]*\}|\[[^\]]*\])\s*(?::[^=]*)?=\s*([\s\S]+)$/;
+
+/** A property the value itself holds, or a string's length and a set's size. */
+function ownMember(value, name) {
+  if (value === ABSENT) return ABSENT;
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === "string")
+    return name === "length" ? value.length : undefined;
+  if (value instanceof Set || value instanceof Map)
+    return name === "size" ? value.size : undefined;
+  if (typeof value === "function")
+    return Object.hasOwn(value, name) ? value[name] : undefined;
+  if (typeof value !== "object" || value instanceof JsxText) return undefined;
+  return Object.hasOwn(value, name) ? value[name] : ABSENT;
 }
 
 function skipCommentOnly(part) {
@@ -606,11 +725,12 @@ function stripLeadingComments(text) {
  * `names` limits what is read, so a 3,800 line registry is not walked for the
  * three constants a page needs.
  */
-export function readDeclarations(src, { exported = true } = {}) {
+export function readDeclarations(src, { exported = true, prefix } = {}) {
   const decls = new Map();
-  const re = exported
-    ? /^export const (\w+)(?::\s*[^=\n]+?)?\s*=\s*/gm
-    : /^(?:export )?const (\w+)(?::\s*[^=\n]+?)?\s*=\s*/gm;
+  const re = new RegExp(
+    `^${prefix ?? (exported ? "export " : "(?:export )?")}const (\\w+)(?::\\s*[^=\\n]+?)?\\s*=\\s*`,
+    "gm",
+  );
   let m;
   while ((m = re.exec(src)) !== null) {
     const start = re.lastIndex;
@@ -640,25 +760,121 @@ function statementEnd(src, start) {
   return src.length;
 }
 
-/** Local `function name(a, b) { return <expression>; }` helpers, callable by the evaluator. */
-export function readSimpleFunctions(src, lookup) {
+/** Binds one parameter (`a`, `{ a, b: c }`, `[, b]`, `a = 1`) to its argument. */
+function bindParam(param, value, bound, ctx) {
+  const m = PARAM_RE.exec(param.trim());
+  if (!m) throw new ParseFailure();
+  const [, pattern, fallback] = m;
+  if (value === ABSENT && fallback) value = evaluateRaw(fallback, ctx);
+  if (/^\w+$/.test(pattern)) {
+    bound.set(pattern, value);
+    return;
+  }
+  const byIndex = pattern.startsWith("[");
+  for (const [i, part] of splitTopLevel(pattern.slice(1, -1)).entries()) {
+    if (!part.trim()) continue;
+    const [key, alias] = part.split(":").map((x) => x.trim());
+    if (!/^\w+$/.test(alias ?? key)) throw new ParseFailure();
+    bound.set(alias ?? key, ownMember(value, byIndex ? i : key));
+  }
+}
+
+/**
+ * A function of the source as something the evaluator can call with an array of
+ * arguments. Its answer is undefined ("not known") when the body holds anything
+ * but const, if and return, or when a condition cannot be worked out.
+ */
+function makeFunction(params, body, ctx, { block }) {
+  return (args) => {
+    const bound = new Map();
+    const scope = {
+      ...ctx,
+      isCall: true,
+      lookup: (name) => (bound.has(name) ? bound.get(name) : ctx.lookup(name)),
+    };
+    try {
+      for (const [i, param] of splitTopLevel(params).entries()) {
+        const value = i < args.length ? args[i] : ABSENT;
+        if (param.trim()) bindParam(param, value, bound, scope);
+      }
+      return block
+        ? runBlock(body, scope, bound)?.value
+        : evaluateRaw(body, scope);
+    } catch (error) {
+      if (error instanceof ParseFailure) return undefined;
+      throw error;
+    }
+  };
+}
+
+/** Runs const, if and return statements. Answers { value } once one returned. */
+function runBlock(src, scope, bound) {
+  let i = 0;
+  for (;;) {
+    while (/[\s;]/.test(src[i] ?? "x")) i++;
+    const next = skipComment(src, i);
+    if (next !== i) {
+      i = next;
+      continue;
+    }
+    if (i >= src.length) return undefined;
+    const rest = src.slice(i);
+    const end = statementEnd(src, i);
+    if (/^return\b/.test(rest)) {
+      return {
+        value: evaluateRaw(src.slice(i + "return".length, end), scope),
+      };
+    }
+    if (/^const\s/.test(rest)) {
+      const m = CONST_RE.exec(src.slice(i, end));
+      if (!m) throw new ParseFailure();
+      bindParam(m[1], evaluateRaw(m[2], scope), bound, scope);
+      i = end;
+      continue;
+    }
+    const open = /^if\s*\(/.exec(rest);
+    if (!open) throw new ParseFailure();
+    const close = scanBalanced(src, i + open[0].length - 1);
+    if (close === -1) throw new ParseFailure();
+    const met = evaluateRaw(src.slice(i + open[0].length, close), scope);
+    if (met === undefined) throw new ParseFailure();
+    i = close + 1;
+    while (/\s/.test(src[i] ?? "x")) i++;
+    const branchEnd =
+      src[i] === "{" ? scanBalanced(src, i) + 1 : statementEnd(src, i) + 1;
+    if (branchEnd === 0) throw new ParseFailure();
+    if (/^\s*else\b/.test(src.slice(branchEnd))) throw new ParseFailure();
+    if (truthy(met)) {
+      const branch = src.slice(i, branchEnd);
+      const done = runBlock(
+        branch.startsWith("{") ? branch.slice(1, -1) : branch,
+        scope,
+        bound,
+      );
+      if (done) return done;
+    }
+    i = branchEnd;
+  }
+}
+
+/** The top-level `function name(...) { ... }` helpers of a file, callable by the evaluator. */
+function readFunctions(src, ctx) {
   const fns = new Map();
-  const re = /^(?:export )?function (\w+)\(([^)]*)\)[^{]*\{\s*return\s+/gm;
-  let m;
-  while ((m = re.exec(src)) !== null) {
-    const params = m[2]
-      .split(",")
-      .map((p) => p.trim().split(/[:=\s]/)[0])
-      .filter(Boolean);
-    const start = re.lastIndex;
-    const end = statementEnd(src, start);
-    const body = src.slice(start, end);
-    fns.set(m[1], (args) => {
-      const bound = new Map(params.map((p, i) => [p, args[i]]));
-      return evaluate(body, {
-        lookup: (name) => (bound.has(name) ? bound.get(name) : lookup(name)),
-      });
-    });
+  for (const m of src.matchAll(/^(?:export )?function (\w+)\(/gm)) {
+    const open = m.index + m[0].length - 1;
+    const close = scanBalanced(src, open);
+    const bodyOpen = close === -1 ? -1 : src.indexOf("{", close);
+    const bodyClose = bodyOpen === -1 ? -1 : scanBalanced(src, bodyOpen);
+    if (bodyClose === -1) continue;
+    fns.set(
+      m[1],
+      makeFunction(
+        src.slice(open + 1, close),
+        src.slice(bodyOpen + 1, bodyClose),
+        ctx,
+        { block: true },
+      ),
+    );
   }
   return fns;
 }
@@ -701,10 +917,14 @@ export function loadConstants(root) {
 /** The constants of one source file layered over `fallback`, plus its helper functions. */
 export function fileScope(src, fallback) {
   const decls = readDeclarations(src, { exported: false });
+  // What a component names for itself, looked at last: another component in the
+  // file may use the same name for something else, but only an import could have
+  // been meant outside it.
+  const locals = readDeclarations(src, { prefix: " {2}" });
   const cache = new Map();
   const resolving = new Set();
   const ctx = {
-    has: (name) => decls.has(name),
+    has: (name) => decls.has(name) || functions.has(name),
     lookup: (name) => {
       // Known only to the running server, which fills it in.
       if (name === "APP_URL") return APP_URL_PLACEHOLDER;
@@ -716,10 +936,16 @@ export function fileScope(src, fallback) {
         cache.set(name, value);
         return value;
       }
-      return fallback(name);
+      const outer = functions.get(name) ?? fallback(name);
+      if (outer !== undefined || !locals.has(name) || resolving.has(name))
+        return outer;
+      resolving.add(name);
+      const value = evaluate(locals.get(name), ctx);
+      resolving.delete(name);
+      return value;
     },
   };
-  ctx.functions = readSimpleFunctions(src, ctx.lookup);
+  const functions = readFunctions(src, ctx);
   return ctx;
 }
 
@@ -730,10 +956,47 @@ const OBJECT_API = {
     o !== null && typeof o === "object" ? Object.values(o) : undefined,
   entries: ([o]) =>
     o !== null && typeof o === "object" ? Object.entries(o) : undefined,
+  fromEntries: ([list]) =>
+    Array.isArray(list) ? Object.fromEntries(list) : undefined,
+};
+
+/** A built-in that has no answer while one of its arguments is unknown. */
+const known = (fn) => (args) => (args.every(present) ? fn(...args) : undefined);
+
+function toJson(value) {
+  return JSON.stringify(value, (_, inner) => {
+    if (
+      inner === undefined ||
+      inner instanceof JsxText ||
+      typeof inner === "function"
+    )
+      throw new ParseFailure();
+    return inner;
+  });
+}
+
+const BUILTINS = {
+  Object: OBJECT_API,
+  JSON: { stringify: known(toJson) },
+  Math: {
+    round: known(Math.round),
+    floor: known(Math.floor),
+    ceil: known(Math.ceil),
+    min: known(Math.min),
+    max: known(Math.max),
+  },
+  Date: { parse: known(Date.parse) },
+  Number: Object.assign(known(Number), {
+    isFinite: known(Number.isFinite),
+    isNaN: known(Number.isNaN),
+  }),
+  String: known(String),
 };
 
 function parseImports(src) {
   const imports = new Map();
+  for (const m of src.matchAll(/^import\s+(\w+)\s+from\s+"([^"]+\.json)";/gm))
+    imports.set(m[1], { spec: m[2], name: "default" });
   for (const m of src.matchAll(
     /^import\s+(?!type\b)\{([^}]*)\}\s+from\s+"([^"]+)";/gm,
   )) {
@@ -779,13 +1042,15 @@ export function createResolver(root) {
   const scopes = new Map();
   const inProgress = new Set();
 
-  const builtins = (name) => (name === "Object" ? OBJECT_API : constants(name));
+  const builtins = (name) =>
+    Object.hasOwn(BUILTINS, name) ? BUILTINS[name] : constants(name);
 
   function find(spec, from) {
     let base;
     if (spec.startsWith("@/")) base = join(root, spec.slice(2));
     else if (spec.startsWith(".")) base = join(dirname(from), spec);
     else return null;
+    if (base.endsWith(".json")) return existsSync(base) ? base : null;
     for (const candidate of [
       `${base}.ts`,
       `${base}.tsx`,
@@ -818,6 +1083,7 @@ export function createResolver(root) {
     if (inProgress.has(key)) return undefined;
     inProgress.add(key);
     try {
+      if (file.endsWith(".json")) return JSON.parse(readFileSync(file, "utf8"));
       const ctx = scope(file);
       if (ctx.has(name)) return ctx.lookup(name);
       for (const r of ctx.reexports) {
@@ -828,7 +1094,8 @@ export function createResolver(root) {
           : undefined;
         if (value !== undefined) return value;
       }
-      return undefined;
+      // `export { X };` of a name the file imported.
+      return ctx.lookup(name);
     } finally {
       inProgress.delete(key);
     }
@@ -989,6 +1256,8 @@ function decodeEntities(s) {
  * A <CodeBlock> inside the fragment becomes a fenced block.
  */
 export function stripJsx(input, ctx) {
+  if (input instanceof JsxText)
+    return stripJsx(input.source, scopeOf(input, ctx));
   const fences = [];
   let s = input.replace(
     /<DocsUiPath\s+to="([^"]+)"\s*\/>/g,
@@ -1018,7 +1287,7 @@ export function stripJsx(input, ctx) {
 }
 
 export function fence(language, code) {
-  const body = code.replace(/\$\{[^}]+\}/g, "<value>").replace(/\n+$/, "");
+  const body = code.replace(/\n+$/, "");
   return `\`\`\`${language ?? "text"}\n${body}\n\`\`\``;
 }
 
@@ -1027,7 +1296,7 @@ export function fence(language, code) {
  * Tags go first or the expressions inside their attributes would be read as
  * text, and an expression is read whole before anything inside it is looked at,
  * so `{list.map(() => <span>x</span>)}` is one unknown value, not a stray
- * fragment. A value that is not a string or a number is dropped and noted in
+ * fragment. A value with no text to it is dropped and noted in
  * `ctx.unresolved`, so a hole in a sentence is reported rather than silent.
  */
 function stripMarkup(s, ctx) {
@@ -1037,6 +1306,7 @@ function stripMarkup(s, ctx) {
     const c = s[i];
     if (c === "<" && /[A-Za-z/>]/.test(s[i + 1] ?? "")) {
       const end = s[i + 1] === "/" ? s.indexOf(">", i) : openingTagEnd(s, i);
+      if (s[end - 1] === "/") out += componentText(s.slice(i, end + 1), ctx);
       i = end === -1 ? s.length : end + 1;
       continue;
     }
@@ -1046,9 +1316,8 @@ function stripMarkup(s, ctx) {
         const inner = s.slice(i + 1, close);
         i = close + 1;
         if (stripLeadingComments(inner) === "") continue;
-        const value = evaluate(inner, ctx);
-        if (typeof value === "string" || typeof value === "number")
-          out += String(value);
+        const text = renderedText(evaluateRaw(inner, ctx), ctx);
+        if (text !== undefined) out += text;
         else ctx.unresolved?.add(inner.trim().replace(/\s+/g, " "));
         continue;
       }
@@ -1057,6 +1326,65 @@ function stripMarkup(s, ctx) {
     i++;
   }
   return out;
+}
+
+/**
+ * The text of a self-closing component that only arranges its own props, such
+ * as `<Verdict rating="safe" />`: one the evaluator can call. Anything else
+ * has no text here, as before.
+ */
+function componentText(tag, ctx) {
+  const m = /^<([A-Z]\w*)\b([\s\S]*)\/>$/.exec(tag);
+  const component = m && ctx.lookup?.(m[1]);
+  if (typeof component !== "function") return "";
+  const value = component([readAttributes(m[2], ctx)]);
+  return value instanceof JsxText
+    ? stripMarkup(
+        value.source,
+        scopeOf(value, { uiPathLabels: ctx.uiPathLabels }),
+      )
+    : "";
+}
+
+/** The names a piece of JSX was written under, reporting to the reader's own `ctx`. */
+function scopeOf(jsx, ctx) {
+  if (!jsx.scope) return ctx;
+  return {
+    ...jsx.scope,
+    unresolved: ctx.unresolved,
+    uiPathLabels: ctx.uiPathLabels,
+  };
+}
+
+/**
+ * The rows of the outermost `{list.map((row) => <...>)}` around an element, as
+ * one JsxText each, or undefined when it is not in one that can be evaluated.
+ */
+export function rowsAround(src, el, ctx) {
+  for (const { index } of src.matchAll(/\{/g)) {
+    if (index > el.start) return undefined;
+    const close = scanBalanced(src, index);
+    if (close < el.end) continue;
+    const inner = src.slice(index + 1, close);
+    if (!inner.includes(".map(")) continue;
+    const rows = evaluate(inner, ctx);
+    if (Array.isArray(rows) && rows.every((row) => row instanceof JsxText))
+      return { index, rows };
+  }
+  return undefined;
+}
+
+/** What React would print for a value, or undefined when the value is not known. */
+function renderedText(value, ctx) {
+  if (typeof value === "string" || typeof value === "number")
+    return String(value);
+  if (value === null || value === ABSENT || typeof value === "boolean")
+    return "";
+  if (value instanceof JsxText)
+    return stripMarkup(value.source, scopeOf(value, ctx));
+  if (!Array.isArray(value)) return undefined;
+  const parts = value.map((item) => renderedText(item, ctx));
+  return parts.includes(undefined) ? undefined : parts.join("");
 }
 
 /** Text left behind by an expression the compiler could not evaluate. */

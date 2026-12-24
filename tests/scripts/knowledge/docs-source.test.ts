@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   createResolver,
   evaluate,
+  fileScope,
   findElements,
   JsxText,
   leftoverTokens,
@@ -111,7 +112,9 @@ describe("evaluate", () => {
 
   it("returns undefined for what it does not model rather than guessing", () => {
     expect(evaluate("UNKNOWN", ctx)).toBeUndefined();
-    expect(evaluate("LIST.map((x) => x)", ctx)).toBeUndefined();
+    expect(evaluate("LIST.reduce((n, x) => n + x)", ctx)).toBeUndefined();
+    expect(evaluate("LIST.map((x) => OBJ.go(x))", ctx)).toBeUndefined();
+    expect(evaluate("UNKNOWN.map((x) => x)", ctx)).toBeUndefined();
     expect(evaluate("`${UNKNOWN}`", ctx)).toBeUndefined();
     expect(evaluate("`${UNKNOWN}`", { ...ctx, placeholder: "<value>" })).toBe(
       "<value>",
@@ -122,6 +125,69 @@ describe("evaluate", () => {
   it("hands JSX back as text to read later", () => {
     const value = evaluate("<>See <b>this</b></>", ctx);
     expect(value).toBeInstanceOf(JsxText);
+  });
+});
+
+describe("evaluate, calls and comparisons", () => {
+  const evaluateIn = (source: string, expression: string) =>
+    evaluate(
+      expression,
+      fileScope(source, () => undefined),
+    );
+
+  it("maps, filters and sorts a list with an arrow", () => {
+    const source = `const PLANS = [{ name: "Pro", max: 25 }, { name: "Free", max: 1 }];`;
+    expect(
+      evaluateIn(
+        source,
+        "PLANS.map((p) => `${p.max} on ${p.name}`).join(', ')",
+      ),
+    ).toBe("25 on Pro, 1 on Free");
+    expect(evaluateIn(source, "PLANS.filter((p) => p.max > 1).length")).toBe(1);
+    expect(
+      evaluateIn(source, "PLANS.find(({ name }) => name === 'Free').max"),
+    ).toBe(1);
+    expect(
+      evaluateIn(source, "[...PLANS].sort((a, b) => a.max - b.max)[0].name"),
+    ).toBe("Free");
+    expect(evaluateIn(source, "new Set([1, 1, 2]).size")).toBe(2);
+  });
+
+  it("calls a helper made of const, if and return", () => {
+    const source = `
+export function label(value: number, one = "item"): string {
+  // -1 is the unlimited sentinel.
+  if (value === -1) return "Unlimited";
+  const noun = value === 1 ? one : \`\${one}s\`;
+  return \`\${value} \${noun}\`;
+}`;
+    expect(evaluateIn(source, "label(-1)")).toBe("Unlimited");
+    expect(evaluateIn(source, "label(1)")).toBe("1 item");
+    expect(evaluateIn(source, "label(3, 'scan')")).toBe("3 scans");
+    expect(evaluateIn(source, "label(UNKNOWN)")).toBeUndefined();
+  });
+
+  it("has no answer for a helper that does anything else", () => {
+    const source = `
+function total(list) {
+  let n = 0;
+  for (const x of list) n += x;
+  return n;
+}
+function now() { return new Date().toISOString(); }`;
+    expect(evaluateIn(source, "total([1, 2])")).toBeUndefined();
+    expect(evaluateIn(source, "now()")).toBeUndefined();
+  });
+
+  it("falls back for a key that is not there, never for a value it could not read", () => {
+    const source = `
+const COUNTS = { dns: 4 };
+const LOST = readCounts();
+const byId = (id) => COUNTS[id] ?? 0;`;
+    expect(evaluateIn(source, "byId('dns')")).toBe(4);
+    expect(evaluateIn(source, "byId('tls')")).toBe(0);
+    expect(evaluateIn(source, "LOST.dns ?? 0")).toBeUndefined();
+    expect(evaluateIn(source, "LOST.dns || 0")).toBeUndefined();
   });
 });
 
@@ -149,6 +215,22 @@ describe("stripJsx", () => {
     );
     expect(text).toBe("Pick: . Done.");
     expect(unresolved.size).toBe(1);
+  });
+
+  it("reads a known map, a condition and a component of the page's own", () => {
+    const source = `
+const WORD = { safe: "Clean" };
+const LIST = ["a", "b"];
+function Verdict({ rating }) {
+  return (<span><i aria-hidden /> {WORD[rating]}</span>);
+}`;
+    const unresolved = new Set<string>();
+    const text = stripJsx(
+      `Pick {LIST.map((c, i) => (<span key={c}>{i > 0 && ", "}{c}</span>))}. It reads <Verdict rating="safe" />{false && <b>no</b>}.`,
+      { ...fileScope(source, () => undefined), unresolved },
+    );
+    expect(text).toBe("Pick a, b. It reads Clean.");
+    expect(unresolved.size).toBe(0);
   });
 
   it("turns a CodeBlock into a fenced block and keeps its shell comments out of the headings", () => {
@@ -189,22 +271,26 @@ describe("createResolver", () => {
     mkdirSync(path.join(root, "lib"), { recursive: true });
     writeFileSync(
       path.join(root, "lib", "values.ts"),
-      "export const BASE = 30;\nexport const ROLES = { a: 1, b: 2 };\n",
+      "export const BASE = 30;\nexport const ROLES = { a: 1, b: 2 };\nexport function doubled(n: number): number {\n  return n * 2;\n}\n",
     );
     writeFileSync(
       path.join(root, "lib", "constants.ts"),
-      'export { BASE as LIMIT, ROLES } from "./values";\n',
+      'import { doubled } from "./values";\nexport { BASE as LIMIT, ROLES } from "./values";\nexport { doubled };\n',
     );
+    writeFileSync(path.join(root, "lib", "latest.json"), '{ "cli": "4.0.1" }');
     writeFileSync(
       path.join(root, "page.tsx"),
       [
-        'import { LIMIT, ROLES } from "@/lib/constants";',
+        'import { LIMIT, ROLES, doubled } from "@/lib/constants";',
+        'import LATEST from "@/lib/latest.json";',
         "const NAMES = Object.keys(ROLES);",
         "const TWICE = LIMIT * 2;",
         "export default function P() { return null; }",
       ].join("\n"),
     );
     const scope = createResolver(root).scopeFor(path.join(root, "page.tsx"));
+    expect(evaluate("LATEST.cli", scope)).toBe("4.0.1");
+    expect(evaluate("doubled(LIMIT)", scope)).toBe(60);
     expect(evaluate("TWICE", scope)).toBe(60);
     expect(evaluate("NAMES.length", scope)).toBe(2);
   });

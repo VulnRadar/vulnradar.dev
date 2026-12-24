@@ -6,8 +6,10 @@ import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { UI_PATHS } from "@/lib/docs/ui-paths";
 import {
+  BROWSER_ONLY_EXPRESSIONS,
   compileDocs,
   extractFromPage,
+  pageScope,
   splitParagraph,
   uiPathLabels,
 } from "../../../scripts/knowledge/compile-docs-knowledge.mjs";
@@ -20,6 +22,7 @@ import {
 import {
   checkTables,
   extractDocsTables,
+  loadValueSnapshot,
 } from "../../../scripts/knowledge/docs-tables.mjs";
 import { readSettings } from "../../../scripts/knowledge/settings-reader.mjs";
 
@@ -79,6 +82,32 @@ describe("the real docs pages compile cleanly", () => {
       expect(compiled.markdown, token).not.toContain(token);
     }
     expect(compiled.markdown).toContain("VulnRadar documentation");
+  });
+
+  it("leaves no expression out, bar the ones listed as browser-only", () => {
+    // A hole here is a sentence the assistant and the docs search read with a
+    // value missing. Teach scripts/knowledge/docs-source.mjs to read it, or put
+    // a value only the real code can work out in docs-generated-tables.test.tsx.
+    expect(Object.fromEntries(compiled.unresolved)).toEqual({});
+  });
+
+  it("lists no browser-only expression that its page no longer has", () => {
+    const flat = (s: string) => s.replace(/\s+/g, " ");
+    for (const [route, expressions] of BROWSER_ONLY_EXPRESSIONS) {
+      const page = compiled.pages.find((p) => p.href === route)!;
+      const source = flat(readFileSync(page.disk.path, "utf8"));
+      for (const expression of expressions)
+        expect(source, `${route}: ${expression}`).toContain(expression);
+    }
+  });
+
+  it("writes the values, not holes, into the prose and the code samples", () => {
+    expect(compiled.markdown).toContain("POST the target to /api/v4/scan");
+    expect(compiled.markdown).toMatch(/Your plan sets how many .*\d+ on Free/);
+    expect(compiled.markdown).toMatch(/score \d+, grade [A-F]/);
+    // The glossary is one list, and used to be missing whole.
+    expect(compiled.markdown).toMatch(/^- Bulk scan A list of URLs/m);
+    expect(compiled.markdown).toContain("${{ secrets.VULNRADAR_TOKEN }}");
   });
 
   it("keeps the numbers in the troubleshooting timeout sentence", () => {
@@ -148,11 +177,15 @@ describe("no paragraph of a docs page is missing from the knowledge", () => {
     const markdown = flat(compiled.markdown);
     const resolver = createResolver(ROOT);
     const labels = uiPathLabels(ROOT);
+    const values = loadValueSnapshot(
+      path.join(ROOT, "scripts", "knowledge", "docs-generated-tables.json"),
+    );
     for (const page of compiled.pages) {
       const source = readFileSync(page.disk.path, "utf8");
-      const ctx = resolver.scopeFor(page.disk.path, {
-        route: page.href,
-        uiPathLabels: labels,
+      const ctx = pageScope(resolver, page, {
+        labels,
+        values,
+        unresolved: undefined,
       });
       for (const el of findElements(source, "p")) {
         const text = flat(stripJsx(el.body, ctx)).trim();
@@ -181,6 +214,59 @@ describe("no paragraph of a docs page is missing from the knowledge", () => {
     expect(
       notes.split("\n").filter((l) => l.startsWith("- ")).length,
     ).toBeGreaterThan(10);
+  });
+});
+
+describe("a list mapped into JSX", () => {
+  const rows = `{ROWS.map((row, i) => (
+      <li key={row.name}>
+        <h3>{row.name}</h3>
+        <p>{row.text} It is number {i + 1}.</p>
+      </li>
+    ))}`;
+  const page = (list: string) => `
+const ROWS = [
+  { name: "First", text: "What the first one is about." },
+  { name: "Second", text: "What the second one is about." },
+];
+export default function P() { return (<ul>${list}</ul>); }`;
+
+  it("is written a row at a time, once, with each row's own values", () => {
+    const out = extract(page(rows));
+    expect(out.paragraphs).toEqual([
+      "First What the first one is about. It is number 1.",
+      "Second What the second one is about. It is number 2.",
+    ]);
+    expect(out.headings).toEqual([]);
+  });
+
+  it("keeps a row's code sample on the row's line, as inline code", () => {
+    const out = extract(
+      page(`{ROWS.map((row) => (
+      <li key={row.name}>
+        <p>{row.text}</p>
+        <CodeBlock language="http" code={\`Retry-After: 10\\n\\n\${row.name}\`} />
+      </li>
+    ))}`),
+    );
+    expect(out.paragraphs[0]).toBe(
+      "What the first one is about. `Retry-After: 10 First`",
+    );
+  });
+
+  it("is reported when the list itself is not known", () => {
+    const source = page(rows.replace("ROWS", "useRows()"));
+    const unresolved = new Set<string>();
+    extractFromPage(
+      source,
+      {
+        ...fileScope(source, () => undefined),
+        route: "/docs/x",
+        unresolved,
+      },
+      [],
+    );
+    expect([...unresolved]).toEqual(["row.name", "row.text", "i + 1"]);
   });
 });
 

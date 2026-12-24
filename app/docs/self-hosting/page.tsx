@@ -491,6 +491,14 @@ curl -O https://raw.githubusercontent.com/${APP_REPO}/v${APP_VERSION}/.env.examp
           bigger machine, raise <InlineCode>deploy.resources.limits</InlineCode>{" "}
           in that file or the extra capacity goes unused.
         </p>
+        <p>
+          The table is for running VulnRadar. Building it from source, with{" "}
+          <InlineCode>npm run build</InlineCode> or{" "}
+          <InlineCode>docker compose build</InlineCode>, needs more: a build
+          peaks at about 4.5 GB of memory, so do it on a machine with 8 GB. On a
+          smaller server, pull the prebuilt image, or build it on another
+          machine.
+        </p>
         <DocsCallout variant="info">
           A managed PostgreSQL (Neon, Supabase, RDS) is recommended over running
           your own DB. See{" "}
