@@ -225,6 +225,46 @@ for (const [routePath, as] of PAGES) {
   });
 }
 
+// The server sends the dashboard whole, so the cases above only meet its
+// skeleton on a slow run. Opening it from another page always shows it.
+for (const width of [390, 1440]) {
+  test(`/dashboard from another page at ${width}: the skeleton is the page`, async ({
+    browser,
+  }) => {
+    const { context, page } = await openPage(browser, {
+      viewport: VIEWPORTS[width],
+      as: "member",
+    });
+    try {
+      await page.goto("/history", { waitUntil: "networkidle" });
+      let release;
+      const held = new Promise((resolve) => (release = resolve));
+      await context.route(/\/dashboard\?.*_rsc=/, async (route) => {
+        await held;
+        await route.fallback().catch(ignoreClosed);
+      });
+      await page.locator('a[href="/dashboard"]:visible').first().click();
+      await page
+        .locator(`:is(${BUSY}) [data-skeleton-section="scan-form"]`)
+        .waitFor();
+      const loading = await page.evaluate(measureSkeleton, true);
+      release();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-skeleton-section="totals"]') &&
+          !document.querySelector('[aria-busy="true"]'),
+      );
+      await page.waitForLoadState("networkidle");
+      expectNone(
+        compareSkeleton(loading, await page.evaluate(measureSkeleton, false)),
+        "skeleton sections against the loaded page",
+      );
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("a list that opens at its end is measured from its start", async ({
   page,
 }) => {

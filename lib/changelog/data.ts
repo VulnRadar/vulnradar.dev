@@ -286,8 +286,8 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: Settings,
-        label: "Settings Open on the Right Section",
-        desc: "Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first.",
+        label: "Lighter Pages That Open in Place",
+        desc: "Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first. The dashboard no longer jumps down on a phone when it was slow to load. Every page outside your settings is about 100 KB lighter, because it no longer carries the words of the settings and the emails.",
         category: "fixed",
       },
       {

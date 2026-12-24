@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
+import { sharedMessages } from "@/lib/i18n/client-messages";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TosGate } from "@/components/auth/tos-gate";
@@ -189,7 +190,7 @@ export default async function RootLayout({
   // has to say it: it is what a screen reader picks a voice from and what a
   // browser offers to translate against.
   const locale = await getLocale();
-  const messages = await getMessages();
+  const messages = sharedMessages(await getMessages());
   const t = await getTranslations("common");
 
   // MAINTENANCE_MODE. Enforced here rather than in middleware.ts because the
