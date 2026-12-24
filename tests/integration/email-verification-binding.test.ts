@@ -249,6 +249,37 @@ describeIntegration("email verification is bound to the mailed address", () => {
     expect((await accountState(user.id)).email_verified_at).toBeNull();
   });
 
+  // People press "Resend" seconds after signing up, then open whichever email
+  // lands first. Resending used to delete that first link, so the click was
+  // refused and the account stayed unverified.
+  it("accepts the first link after a second one was requested", async () => {
+    const user = await createUser();
+    const first = await linkFor(user);
+    const second = await linkFor(user);
+    expect(second).not.toBe(first);
+
+    expect((await clickLink(first)).status).toBe(200);
+    expect((await accountState(user.id)).email_verified_at).not.toBeNull();
+
+    const again = await clickLink(second);
+    expect(again.status).toBe(200);
+    expect((await again.json()).alreadyVerified).toBe(true);
+  });
+
+  it("still drops a link mailed to another address when it issues one", async () => {
+    const user = await createUser();
+    const old = await linkFor(user);
+    const next = `${unique("next")}@example.test`;
+    await sendEmailVerification(user.id, null, next);
+
+    const { rows } = await pool.query<{ email: string }>(
+      "SELECT email FROM email_verification_tokens WHERE user_id = $1",
+      [user.id],
+    );
+    expect(rows).toEqual([{ email: next }]);
+    expect((await clickLink(old)).status).toBe(400);
+  });
+
   describe("change the address, then replay the old link", () => {
     it("the old link is gone", async () => {
       const user = await signedInAccount();

@@ -88,16 +88,21 @@ function setupPoolForGet(opts: {
   gift?: Record<string, unknown> | null;
   dailyPlanRow?: Record<string, unknown> | null;
   dailyCount?: string;
+  settings?: { key: string; value: string }[];
 }) {
   const {
     user = null,
     gift = null,
     dailyPlanRow = { plan: "free", role: "user", gifted_plan: null },
     dailyCount = "0",
+    settings = [],
   } = opts;
 
   mockQuery.mockImplementation(async (sql: string) => {
     const s = String(sql);
+    if (s.trim().startsWith("SELECT key, value FROM system_settings")) {
+      return { rows: settings };
+    }
     if (
       s.includes("FROM users WHERE id = $1") &&
       s.includes("stripe_customer_id")
@@ -171,13 +176,13 @@ describe("GET /api/v3/billing", () => {
     mockGetStripe.mockReturnValue(null);
     setupPoolForGet({
       user: {
-        plan: "core_supporter",
+        plan: "pro",
         subscription_status: "active",
         stripe_customer_id: "cus_1",
         stripe_subscription_id: "sub_1",
         role: "user",
       },
-      dailyPlanRow: { plan: "core_supporter", role: "user", gifted_plan: null },
+      dailyPlanRow: { plan: "pro", role: "user", gifted_plan: null },
     });
 
     const res = await GET();
@@ -185,7 +190,7 @@ describe("GET /api/v3/billing", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.subscription).toBeNull();
-    expect(json.plan).toBe("core_supporter");
+    expect(json.plan).toBe("pro");
     // Nothing was learned about the subscription, so nothing is rewritten.
     expect(
       mockQuery.mock.calls.some((c) =>
@@ -226,9 +231,34 @@ describe("GET /api/v3/billing", () => {
     expect(json.subscription).toBeNull();
     expect(json.giftedSubscription).toBeNull();
     expect(json.usage.used).toBe(5);
+    // The shipped plan-changes date is still ahead, so the free plan's daily
+    // scans are held at what it had before 4.0 (25), above the new 20.
+    expect(PLAN_LIMITS.free).toBeLessThan(25);
+    expect(json.usage.limit).toBe(25);
+    expect(json.usage.remaining).toBe(20);
+    expect(json.usage.unlimited).toBe(false);
+  });
+
+  it("reports the plan's own daily scans once the plan changes apply", async () => {
+    setupPoolForGet({
+      user: {
+        plan: "free",
+        subscription_status: null,
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        role: "user",
+      },
+      dailyPlanRow: { plan: "free", role: "user", gifted_plan: null },
+      dailyCount: "5",
+      settings: [
+        { key: "BILLING_PLAN_CHANGES_EFFECTIVE_DATE", value: "2026-01-01" },
+      ],
+    });
+
+    const json = await (await GET()).json();
+
     expect(json.usage.limit).toBe(PLAN_LIMITS.free);
     expect(json.usage.remaining).toBe(PLAN_LIMITS.free - 5);
-    expect(json.usage.unlimited).toBe(false);
   });
 
   /**
@@ -242,7 +272,7 @@ describe("GET /api/v3/billing", () => {
    * two assertions are the contract that makes that work: the endpoint returns
    * a plan id, and the id is one the catalog can name.
    */
-  it.each(["free", "core_supporter", "pro_supporter", "elite_supporter"])(
+  it.each(["free", "pro", "pro", "team"])(
     "returns a catalog-nameable plan id and no planName field (%s)",
     async (plan) => {
       mockGetStripe.mockReturnValue({ subscriptions: { retrieve: vi.fn() } });
@@ -337,13 +367,13 @@ describe("GET /api/v3/billing", () => {
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve: vi.fn() } });
     setupPoolForGet({
       user: {
-        plan: "core_supporter",
+        plan: "pro",
         subscription_status: null,
         stripe_customer_id: null,
         stripe_subscription_id: null,
         role: "user",
       },
-      dailyPlanRow: { plan: "core_supporter", role: "user", gifted_plan: null },
+      dailyPlanRow: { plan: "pro", role: "user", gifted_plan: null },
     });
     mockCheckGithubReviewQuota.mockResolvedValue({
       allowed: true,
@@ -406,14 +436,14 @@ describe("GET /api/v3/billing", () => {
         role: "user",
       },
       gift: {
-        plan: "pro_supporter",
+        plan: "pro",
         expires_at: "2099-01-01T00:00:00.000Z",
         created_at: "2025-01-01T00:00:00.000Z",
       },
       dailyPlanRow: {
         plan: "free",
         role: "user",
-        gifted_plan: "pro_supporter",
+        gifted_plan: "pro",
       },
       dailyCount: "0",
     });
@@ -421,8 +451,8 @@ describe("GET /api/v3/billing", () => {
     const res = await GET();
     const json = await res.json();
 
-    expect(json.plan).toBe("pro_supporter");
-    expect(json.giftedSubscription.plan).toBe("pro_supporter");
+    expect(json.plan).toBe("pro");
+    expect(json.giftedSubscription.plan).toBe("pro");
   });
 
   it("keeps the real Stripe status and the subscription beside a gift, so a paying customer can still manage it", async () => {
@@ -451,21 +481,21 @@ describe("GET /api/v3/billing", () => {
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
     setupPoolForGet({
       user: {
-        plan: "core_supporter",
+        plan: "pro",
         subscription_status: "active",
         stripe_customer_id: "cus_1",
         stripe_subscription_id: "sub_paid",
         role: "user",
       },
       gift: {
-        plan: "elite_supporter",
+        plan: "team",
         expires_at: "2099-01-01T00:00:00.000Z",
         created_at: "2025-01-01T00:00:00.000Z",
       },
       dailyPlanRow: {
-        plan: "core_supporter",
+        plan: "pro",
         role: "user",
-        gifted_plan: "elite_supporter",
+        gifted_plan: "team",
       },
     });
 
@@ -474,9 +504,9 @@ describe("GET /api/v3/billing", () => {
     expect(json.subscriptionStatus).toBe("active");
     expect(json.subscription?.id).toBe("sub_paid");
     expect(json.giftedSubscription).toEqual(
-      expect.objectContaining({ plan: "elite_supporter" }),
+      expect.objectContaining({ plan: "team" }),
     );
-    expect(json.plan).toBe("elite_supporter");
+    expect(json.plan).toBe("team");
   });
 
   it("populates subscription details from a live Stripe subscription", async () => {
@@ -511,13 +541,13 @@ describe("GET /api/v3/billing", () => {
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
     setupPoolForGet({
       user: {
-        plan: "core_supporter",
+        plan: "pro",
         subscription_status: "active",
         stripe_customer_id: "cus_1",
         stripe_subscription_id: "sub_123",
         role: "user",
       },
-      dailyPlanRow: { plan: "core_supporter", role: "user", gifted_plan: null },
+      dailyPlanRow: { plan: "pro", role: "user", gifted_plan: null },
     });
 
     const res = await GET();
@@ -545,13 +575,13 @@ describe("GET /api/v3/billing", () => {
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
     setupPoolForGet({
       user: {
-        plan: "core_supporter",
+        plan: "pro",
         subscription_status: "active",
         stripe_customer_id: "cus_1",
         stripe_subscription_id: "sub_gone",
         role: "user",
       },
-      dailyPlanRow: { plan: "core_supporter", role: "user", gifted_plan: null },
+      dailyPlanRow: { plan: "pro", role: "user", gifted_plan: null },
     });
 
     const res = await GET();
@@ -571,22 +601,22 @@ describe("GET /api/v3/billing", () => {
     );
     expect(cleanupCall).toBeDefined();
     // billing: the fallback plan is now parameterized (not a literal
-    // 'free') so a staff account falls back to pro_supporter instead --
+    // 'free') so a staff account falls back to pro instead --
     // see the matching staff test below.
     expect(cleanupCall?.[0]).toContain("plan = $1");
     expect(cleanupCall?.[0]).toContain("subscription_status = NULL");
     expect(cleanupCall?.[1]).toEqual(["free", 42]);
   });
 
-  it("clears an orphaned subscription id for a staff account by downgrading to pro_supporter, not free", async () => {
+  it("clears an orphaned subscription id for a staff account by downgrading to pro, not free", async () => {
     // billing: a staff account (lib/billing/staff-plan.ts) already holds a
-    // real, granted pro_supporter floor -- a dangling subscription
+    // real, granted pro floor -- a dangling subscription
     // reference clears back to that floor, not all the way to free.
     const retrieve = vi.fn().mockRejectedValue({ code: "resource_missing" });
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
     setupPoolForGet({
       user: {
-        plan: "elite_supporter",
+        plan: "team",
         subscription_status: "active",
         stripe_customer_id: "cus_1",
         stripe_subscription_id: "sub_gone",
@@ -598,19 +628,19 @@ describe("GET /api/v3/billing", () => {
     const res = await GET();
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.plan).toBe("pro_supporter");
+    expect(json.plan).toBe("pro");
 
     const cleanupCall = mockQuery.mock.calls.find((c) =>
       String(c[0]).includes("stripe_subscription_id = NULL"),
     );
-    expect(cleanupCall?.[1]).toEqual(["pro_supporter", 42]);
+    expect(cleanupCall?.[1]).toEqual(["pro", 42]);
   });
 
   it.each([
-    ["super_admin", "elite_supporter"],
-    ["admin", "pro_supporter"],
-    ["security_analyst", "pro_supporter"],
-    ["ops", "pro_supporter"],
+    ["super_admin", "business"],
+    ["admin", "pro"],
+    ["security_analyst", "pro"],
+    ["ops", "pro"],
     ["user", "free"],
   ])(
     "clears a dangling subscription on a %s account back to %s",
@@ -619,7 +649,7 @@ describe("GET /api/v3/billing", () => {
       mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
       setupPoolForGet({
         user: {
-          plan: "elite_supporter",
+          plan: "team",
           subscription_status: "active",
           stripe_customer_id: "cus_1",
           stripe_subscription_id: "sub_gone",
@@ -674,7 +704,7 @@ describe("GET /api/v3/billing: an automatic downgrade is recorded and alerted", 
 
   function orphanedUser(over: Record<string, unknown> = {}) {
     return {
-      plan: "core_supporter",
+      plan: "pro",
       subscription_status: "active",
       stripe_customer_id: "cus_1",
       stripe_subscription_id: "sub_gone",
@@ -711,7 +741,7 @@ describe("GET /api/v3/billing: an automatic downgrade is recorded and alerted", 
     expect(row).toBeDefined();
     expect(row?.[1]).toEqual({
       userId: 42,
-      previousPlan: "core_supporter",
+      previousPlan: "pro",
       newPlan: "free",
       staleSubscriptionId: "sub_gone",
       stripeMode: "test",
@@ -750,10 +780,10 @@ describe("GET /api/v3/billing: an automatic downgrade is recorded and alerted", 
       expect.objectContaining({
         event: "billing_orphaned_subscription_downgrade",
         severity: "critical",
-        message: expect.stringContaining("went from core_supporter to free"),
+        message: expect.stringContaining("went from pro to free"),
         context: {
           userId: 42,
-          previousPlan: "core_supporter",
+          previousPlan: "pro",
           newPlan: "free",
           staleSubscriptionId: "sub_gone",
           stripeMode: "live",
@@ -829,7 +859,7 @@ describe("GET /api/v3/billing: an automatic downgrade is recorded and alerted", 
     mockGetStripe.mockReturnValue({ subscriptions: { retrieve } });
     setupPoolForGet({
       user: orphanedUser({ stripe_subscription_id: "sub_noperiod" }),
-      dailyPlanRow: { plan: "core_supporter", role: "user", gifted_plan: null },
+      dailyPlanRow: { plan: "pro", role: "user", gifted_plan: null },
     });
 
     const res = await GET();

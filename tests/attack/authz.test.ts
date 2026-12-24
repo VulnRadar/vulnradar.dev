@@ -145,7 +145,7 @@ describe("the walk", () => {
       expect.arrayContaining([
         "GET /api/internal/admin",
         "GET /api/internal/badge/scans",
-        "GET /api/internal/stripe/setup-webhook",
+        "POST /api/internal/stripe/setup-webhook",
         "GET /api/v4/history",
       ]),
     );

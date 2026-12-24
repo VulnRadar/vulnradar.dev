@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Bell, Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
@@ -16,6 +23,7 @@ import type { PartialFinding } from "@/lib/scanner/partial-findings";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import {
   ACTIVE_PROBES_CATEGORY,
+  branchProbeIds,
   isActiveProbeSelector,
 } from "@/lib/scanner/active-probe-catalog";
 
@@ -119,6 +127,8 @@ interface ScanningIndicatorProps {
    * below says "so far" for exactly that reason.
    */
   partialFindings?: PartialFinding[];
+  /** Takes the place of "Findings so far": a crawl's first finished page. */
+  children?: ReactNode;
 }
 
 export function ScanningIndicator({
@@ -130,6 +140,7 @@ export function ScanningIndicator({
   categoriesCompleted = 0,
   categoriesTotal = 0,
   partialFindings,
+  children,
 }: ScanningIndicatorProps) {
   const t = useTranslations("scan");
   const fmt = useFormatters();
@@ -160,9 +171,10 @@ export function ScanningIndicator({
     // Every selected active probe (an `active-probes:<id>` selector) collapses
     // to the single "active-probes" step: the engine runs them all under one
     // labeled async branch and reports its progress once, so showing one row
-    // per probe would over-count a stage that finishes together.
+    // per probe would over-count a stage that finishes together. The API
+    // quality probes run in that pass, not the branch, so they add no step.
     const families: Category[] = [];
-    let addedActive = false;
+    let addedActive = branchProbeIds(raw).length === 0;
     for (const c of raw) {
       if (isActiveProbeSelector(c)) {
         if (!addedActive) {
@@ -381,7 +393,7 @@ export function ScanningIndicator({
               ? t.rich("siScanningHost", {
                   host,
                   h: (chunks) => (
-                    <span className="break-all font-mono">{chunks}</span>
+                    <span className="wrap-anywhere font-mono">{chunks}</span>
                   ),
                 })
               : t("siScanningTarget")}
@@ -526,97 +538,99 @@ export function ScanningIndicator({
             found. "So far" is literal: dedupe runs after the last family, so
             this list can be longer than the final result, and the completed
             result replaces it wholesale rather than adding to it. */}
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              {t("siFoundHeading")}
-            </h2>
-            <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
-              {tally.map(({ severity, count }) => {
-                const tone = SEVERITY_TONE[severity];
-                return (
-                  <li
-                    key={severity}
-                    className="inline-flex items-center gap-1.5"
-                  >
-                    <span
-                      aria-hidden
-                      className={cn("h-2 w-2 rounded-full", tone.solid)}
-                    />
-                    <b className="font-semibold tabular-nums text-foreground">
-                      {count}
-                    </b>
-                    <span className="sr-only">{severityLabel(severity)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
-            {t("siFoundNote")}
-          </p>
-          {foundSoFar.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-              {t("siFoundEmpty")}
+        {children ?? (
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                {t("siFoundHeading")}
+              </h2>
+              <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
+                {tally.map(({ severity, count }) => {
+                  const tone = SEVERITY_TONE[severity];
+                  return (
+                    <li
+                      key={severity}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn("h-2 w-2 rounded-full", tone.solid)}
+                      />
+                      <b className="font-semibold tabular-nums text-foreground">
+                        {count}
+                      </b>
+                      <span className="sr-only">{severityLabel(severity)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+              {t("siFoundNote")}
             </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {shownFindings.map((finding) => {
-                const key = `${finding.severity}:${finding.title}`;
-                const tone =
-                  SEVERITY_TONE[finding.severity] ?? SEVERITY_TONE.info;
-                const seen = firstSeen[key];
-                const fresh = seen !== undefined && elapsed - seen < 5000;
-                return (
-                  <li
-                    key={key}
-                    className={cn(
-                      "flex items-center gap-3 px-4 py-2.5",
-                      fresh && "bg-primary/5",
-                    )}
-                  >
-                    <span
-                      aria-hidden
+            {foundSoFar.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                {t("siFoundEmpty")}
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {shownFindings.map((finding) => {
+                  const key = `${finding.severity}:${finding.title}`;
+                  const tone =
+                    SEVERITY_TONE[finding.severity] ?? SEVERITY_TONE.info;
+                  const seen = firstSeen[key];
+                  const fresh = seen !== undefined && elapsed - seen < 5000;
+                  return (
+                    <li
+                      key={key}
                       className={cn(
-                        "h-2 w-2 shrink-0 rounded-full",
-                        tone.solid,
+                        "flex items-center gap-3 px-4 py-2.5",
+                        fresh && "bg-primary/5",
                       )}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm text-foreground">
-                        {finding.title}
-                      </span>
-                      <span className={cn("text-xs", tone.text)}>
-                        {severityLabel(finding.severity)}
-                      </span>
-                    </span>
-                    {seen !== undefined && (
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {fmt.relativeTime(
-                          startedAt + seen,
-                          startedAt + elapsed,
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "h-2 w-2 shrink-0 rounded-full",
+                          tone.solid,
                         )}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm text-foreground">
+                          {finding.title}
+                        </span>
+                        <span className={cn("text-xs", tone.text)}>
+                          {severityLabel(finding.severity)}
+                        </span>
                       </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {(hiddenCount > 0 || showAllFound) &&
-            foundSoFar.length > PARTIAL_FINDINGS_SHOWN && (
-              <button
-                type="button"
-                onClick={() => setShowAllFound((v) => !v)}
-                aria-expanded={showAllFound}
-                className="block min-h-11 w-full border-t border-border px-4 py-2.5 text-left text-sm font-medium text-[hsl(var(--primary-text))] transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              >
-                {showAllFound
-                  ? t("siShowFewer")
-                  : t("siShowMore", { count: hiddenCount })}
-              </button>
+                      {seen !== undefined && (
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {fmt.relativeTime(
+                            startedAt + seen,
+                            startedAt + elapsed,
+                          )}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-        </section>
+            {(hiddenCount > 0 || showAllFound) &&
+              foundSoFar.length > PARTIAL_FINDINGS_SHOWN && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllFound((v) => !v)}
+                  aria-expanded={showAllFound}
+                  className="block min-h-11 w-full border-t border-border px-4 py-2.5 text-left text-sm font-medium text-[hsl(var(--primary-text))] transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  {showAllFound
+                    ? t("siShowFewer")
+                    : t("siShowMore", { count: hiddenCount })}
+                </button>
+              )}
+          </section>
+        )}
 
         <aside
           aria-label={t("siFamiliesAside")}

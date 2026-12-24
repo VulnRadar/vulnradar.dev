@@ -33,6 +33,11 @@ export function noteFindingClosed(): void {
   }, 0);
 }
 
+/** Whether the list mounting now is the one a finding is closing onto. */
+export function findingJustClosed(): boolean {
+  return justClosed;
+}
+
 /**
  * The finding this list should put focus back on, once: only when it is
  * mounting as the direct result of a finding closing.

@@ -6,7 +6,7 @@ it spends tokens, and a model's wording differs from run to run.
 ## Run it
 
 ```
-AI_BASE_URL=https://api.minimax.io/v1 AI_API_KEY=... AI_MODEL=MiniMax-M2.7-highspeed \
+AI_BASE_URL=https://api.minimax.io/v1 AI_API_KEY=... AI_MODEL=MiniMax-M3.1-Flash \
   npx vitest run --config tests/ai-eval/vitest.config.ts
 ```
 

@@ -19,8 +19,14 @@ const confirmSetup = vi.fn();
 vi.mock("@stripe/react-stripe-js", () => ({
   Elements: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   PaymentElement: () => <div data-qa="payment-element" />,
+  AddressElement: () => <div data-qa="address-element" />,
   useStripe: () => ({ confirmSetup }),
-  useElements: () => ({ submit }),
+  useElements: () => ({
+    submit,
+    getElement: () => ({
+      getValue: async () => ({ complete: true, value: BILLING }),
+    }),
+  }),
 }));
 
 const createTrialSetup = vi.fn();
@@ -28,10 +34,12 @@ const startTrialCheckout = vi.fn();
 vi.mock("@/app/actions/stripe", () => ({
   createTrialSetup: (...a: unknown[]) => createTrialSetup(...a),
   startTrialCheckout: (...a: unknown[]) => startTrialCheckout(...a),
+  getSavedBillingDetails: async () => null,
 }));
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Intl } from "@/tests/_helpers/intl";
+import { BILLING } from "@/tests/_helpers/billing";
 
 const {
   TrialCheckout,
@@ -63,7 +71,7 @@ function open() {
   render(
     <Intl>
       <TrialCheckout
-        productId="pro_supporter_monthly"
+        productId="team_monthly"
         days={7}
         onStarted={onStarted}
         onRefused={onRefused}
@@ -73,8 +81,9 @@ function open() {
   return { onStarted, onRefused };
 }
 
+// The form mounts once the saved billing address has been read.
 const startButton = () =>
-  screen.getByRole("button", { name: "Start 7-day trial" });
+  screen.findByRole("button", { name: "Start 7-day trial" });
 
 describe("the trial summary", () => {
   it("says nothing is charged today and what is charged when", () => {
@@ -172,12 +181,12 @@ describe("starting a trial", () => {
     });
     const { onStarted, onRefused } = open();
 
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
 
     expect(onRefused).not.toHaveBeenCalled();
     expect(submit).toHaveBeenCalledTimes(1);
-    expect(createTrialSetup).toHaveBeenCalledWith("pro_supporter_monthly");
+    expect(createTrialSetup).toHaveBeenCalledWith("team_monthly", BILLING);
     expect(confirmSetup).toHaveBeenCalledWith(
       expect.objectContaining({
         clientSecret: "seti_1_secret_x",
@@ -185,10 +194,8 @@ describe("starting a trial", () => {
       }),
     );
     // No price, no length, no fingerprint, no discount: the server owns those.
-    expect(startTrialCheckout).toHaveBeenCalledWith(
-      "pro_supporter_monthly",
-      "seti_1",
-    );
+    // The address went to the setup step, which puts it on the customer.
+    expect(startTrialCheckout).toHaveBeenCalledWith("team_monthly", "seti_1");
   });
 
   it("does not call the server when the card form does not validate", async () => {
@@ -196,7 +203,7 @@ describe("starting a trial", () => {
       error: { message: "Your card number is incomplete." },
     });
     const { onStarted } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(
       await screen.findByText("Your card number is incomplete."),
     ).toBeTruthy();
@@ -207,7 +214,7 @@ describe("starting a trial", () => {
   it("hands a refusal at setup to the page with its reason", async () => {
     createTrialSetup.mockResolvedValue(denied("used_account"));
     const { onStarted, onRefused } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     await waitFor(() => expect(onRefused).toHaveBeenCalledWith("used_account"));
     expect(confirmSetup).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
@@ -220,7 +227,7 @@ describe("starting a trial", () => {
       setupIntent: { id: "seti_2", status: "succeeded" },
     });
     const { onStarted, onRefused } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     await waitFor(() => expect(onRefused).toHaveBeenCalledWith("used_card"));
     expect(onStarted).not.toHaveBeenCalled();
   });
@@ -231,7 +238,7 @@ describe("starting a trial", () => {
       error: { message: "Your card was declined." },
     });
     const { onStarted } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(await screen.findByText("Your card was declined.")).toBeTruthy();
     expect(startTrialCheckout).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
@@ -243,7 +250,7 @@ describe("starting a trial", () => {
       setupIntent: { id: "seti_4", status: "requires_action" },
     });
     const { onStarted } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(await screen.findByText(/did not verify the card/)).toBeTruthy();
     expect(startTrialCheckout).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
@@ -256,7 +263,7 @@ describe("starting a trial", () => {
       setupIntent: { id: "seti_6", status: "succeeded" },
     });
     const { onStarted, onRefused } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(await screen.findByText(/did not verify the card/)).toBeTruthy();
     expect(onRefused).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
@@ -269,7 +276,7 @@ describe("starting a trial", () => {
       setupIntent: { id: "seti_5", status: "succeeded" },
     });
     const { onStarted, onRefused } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(
       await screen.findByText(
         /We could not start your trial\. Nothing has been charged/,
@@ -282,7 +289,7 @@ describe("starting a trial", () => {
   it("says nothing was charged when the server action throws", async () => {
     createTrialSetup.mockRejectedValue(new Error("Failed to fetch"));
     const { onStarted } = open();
-    fireEvent.click(startButton());
+    fireEvent.click(await startButton());
     expect(
       await screen.findByText(
         /We could not start your trial\. Nothing has been charged/,

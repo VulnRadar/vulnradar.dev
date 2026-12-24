@@ -45,6 +45,8 @@ export interface Formatters {
   readonly locale: string;
   /** "Sep 16, 2026". */
   date(value: DateInput): string | null;
+  /** "September 16, 2026": the month spelled out, for a sentence. */
+  longDate(value: DateInput): string | null;
   /** "Sep 16, 2026, 08:07 AM"; the clock follows the language (24-hour in Japanese). */
   dateTime(value: DateInput, options?: { seconds?: boolean }): string | null;
   /** "Sep 16", for a dense row where the year is implied. */
@@ -190,6 +192,13 @@ export function createFormatters(
       return time === null
         ? null
         : at({ month: "short", day: "numeric", year: "numeric" }).format(time);
+    },
+
+    longDate(value) {
+      const time = toTime(value);
+      return time === null
+        ? null
+        : at({ month: "long", day: "numeric", year: "numeric" }).format(time);
     },
 
     dateTime(value, { seconds = false } = {}) {

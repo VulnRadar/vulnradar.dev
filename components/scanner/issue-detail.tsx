@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { jumpTo } from "@/lib/hooks/use-view-scroll";
 import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +34,10 @@ import { EditDialog } from "@/components/shared/edit-dialog";
 import { useNow } from "@/lib/ui/clock";
 import { dueDateAsLocalDay, isOverdue, toDateInputValue } from "./due-date";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
+import {
+  InstanceCheckLabel,
+  isInstanceCheckFinding,
+} from "./instance-check-label";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -213,8 +219,8 @@ export function FindingFeedback({
     }
   }
 
-  if (!loaded) return null;
-
+  // Drawn before the saved verdict is in, buttons off: arriving late it
+  // pushed the two cards under it down the column.
   return (
     <section
       {...tourAnchor("findingTriage")}
@@ -230,7 +236,7 @@ export function FindingFeedback({
             key={v}
             type="button"
             onClick={() => submit(v)}
-            disabled={saving !== null}
+            disabled={!loaded || saving !== null}
             // Undefined, not false, while the stored verdict could not be
             // read: aria-pressed="false" asserts "not marked", which is the
             // thing we do not know.
@@ -946,7 +952,7 @@ function Evidence({
           {visible.map((line, i) => (
             <li
               key={i}
-              className="whitespace-pre-wrap break-all font-mono text-[13px] leading-relaxed text-foreground"
+              className="whitespace-pre-wrap wrap-anywhere font-mono text-[13px] leading-relaxed text-foreground"
             >
               {line}
             </li>
@@ -1048,10 +1054,19 @@ export function IssueDetail({
   // has just been unmounted, which leaves focus on <body>, and a screen reader
   // is given no sign that the content changed. The title is also this view's
   // h1 (see below), so it is where a reader expects to land.
+  const rootRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    jumpTo(0);
     titleRef.current?.focus({ preventScroll: true });
+  }, [issue.id]);
+
+  // While a crawl runs, its progress and page list sit above this, and the top
+  // of the page shows nothing of the finding on a phone.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (root && root.getBoundingClientRect().top > window.innerHeight / 2)
+      root.scrollIntoView({ block: "start", behavior: "instant" });
   }, [issue.id]);
 
   // Lets the list that replaces this view put focus back on the row that
@@ -1063,25 +1078,30 @@ export function IssueDetail({
   // it's cleared some other way) while this detail view is still mounted,
   // fall back to the list instead of silently drifting out of sync with
   // the URL.
+  //
+  // An effect event, so the listener outlives a render. Callers pass onBack
+  // inline, and on Back the router's own popstate listener renders the page
+  // first: as an effect dependency, that took this listener off in the middle
+  // of the event it was waiting for, and Back left the finding on screen.
+  const syncFromUrl = useEffectEvent(() => {
+    if (getQueryParam(FINDING_QUERY_PARAM) !== issue.id) onBack();
+  });
   useEffect(() => {
-    const inSync = () => getQueryParam(FINDING_QUERY_PARAM) === issue.id;
-    const syncFromUrl = () => {
-      if (!inSync()) onBack();
-    };
+    const onPopState = () => syncFromUrl();
     const onQueryChange = (e: Event) => {
       const detail = (e as CustomEvent<{ key: string }>).detail;
       if (detail.key === FINDING_QUERY_PARAM) syncFromUrl();
     };
     window.addEventListener(QUERY_CHANGE_EVENT, onQueryChange);
-    window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener(QUERY_CHANGE_EVENT, onQueryChange);
-      window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener("popstate", onPopState);
     };
-  }, [issue.id, onBack]);
+  }, []);
 
   return (
-    <article className="flex flex-col gap-4">
+    <article ref={rootRef} className="flex flex-col gap-4">
       <button
         type="button"
         onClick={handleBack}
@@ -1135,6 +1155,12 @@ export function IssueDetail({
                 <ConfidenceLine
                   finding={{ ...issue, confidence: issue.confidence }}
                 />
+              </>
+            )}
+            {isInstanceCheckFinding(issue.id) && (
+              <>
+                <span aria-hidden className="h-3 w-px bg-border" />
+                <InstanceCheckLabel findingId={issue.id} hint />
               </>
             )}
             {issue.inKev && (
@@ -1287,7 +1313,7 @@ export function IssueDetail({
               and it is printed as text. */}
           {locationLabel && (
             <p className="flex items-start gap-1.5 font-mono text-[11px] text-muted-foreground">
-              {/* items-start, not items-center: break-all below guarantees a
+              {/* items-start, not items-center: wrap-anywhere below guarantees a
                   long path wraps, and centring parked the file icon halfway
                   down a three-line path. */}
               {/* The icon-lead utility on a WRAPPER, not on the svg: it works
@@ -1296,13 +1322,13 @@ export function IssueDetail({
               <span aria-hidden className="icon-lead text-[11px]">
                 <FileCode2 className="h-3 w-3" />
               </span>
-              <span className="min-w-0 break-all">{locationLabel}</span>
+              <span className="min-w-0 wrap-anywhere">{locationLabel}</span>
             </p>
           )}
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-6 lg:[grid-template-areas:'ev_side'_'rest_side']">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:[grid-template-areas:'ev_side'_'rest_side']">
         <div className="min-w-0 lg:[grid-area:ev]">
           {/* Keyed on the finding, like RemediationControl below: without it the
           panel's expand state (which lines are shown, which excerpt values
@@ -1517,7 +1543,7 @@ export function IssueDetail({
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-sm text-sm text-primary hover:underline",
+                    "-my-0.5 inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm text-primary hover:underline",
                     FOCUS_RING,
                   )}
                 >
@@ -1561,7 +1587,7 @@ function TaxonomyChip({
       rel="noopener noreferrer"
       title={title}
       className={cn(
-        "rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-primary hover:decoration-solid",
+        "-my-1 rounded-sm py-1 text-xs text-muted-foreground underline decoration-dotted underline-offset-2 transition-colors hover:text-primary hover:decoration-solid",
         FOCUS_RING,
       )}
     >

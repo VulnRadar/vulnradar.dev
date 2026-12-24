@@ -11,6 +11,7 @@ import {
 } from "@/lib/email/email";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { SUPPORT_EMAIL, TURNSTILE_ENABLED } from "@/lib/config/constants";
+import { staffAlertAddress } from "@/lib/config/own-email";
 import { getSetting } from "@/lib/config/runtime-config";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import {
@@ -204,10 +205,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const emailPayload = await contactEmail(
-    await resolveRecipientLocale({ email: SUPPORT_EMAIL }),
-    { submissionId, category },
-  );
+  const alertStaff = async () => {
+    const to = await staffAlertAddress();
+    return sendEmail({
+      to,
+      ...(await contactEmail(await resolveRecipientLocale({ email: to }), {
+        submissionId,
+        category,
+      })),
+    });
+  };
 
   const sendEmails = async () => {
     // allSettled, so each message is attempted and judged on its own. The
@@ -216,7 +223,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     // no-reply sender, a mailbox nobody reads, so a security report surfaced
     // only when someone happened to open the admin contact inbox.
     const [staff, confirmation] = await Promise.allSettled([
-      sendEmail({ to: SUPPORT_EMAIL, ...emailPayload }),
+      alertStaff(),
       sendEmail({ to: normalizedEmail, ...confirmationPayload }),
     ]);
     await recordContactEmailOutcome(

@@ -20,7 +20,15 @@ Route: /
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 1105+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 1,110+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+
+### About VulnRadar: Who Builds It and Why
+Route: /about
+Access: public, no account needed
+Page title: About VulnRadar: Who Builds It and Why
+Heading on the page: About VulnRadar
+
+VulnRadar started in February 2026 as a fun project. I wanted to get into cybersecurity, and building a scanner seemed like the best way to learn how websites actually break. It kept growing from there. Today it's an open-source scanner that shows the evidence behind every finding and is upfront about what it doesn't test.
 
 ### Webhooks
 Route: /alerts
@@ -108,7 +116,7 @@ Access: public, no account needed
 Page title: Every Web Vulnerability Check, With Fixes
 Heading on the page: Every check VulnRadar runs
 
-The 1105+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
+The 1,110+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
 
 ### Compare scans
 Route: /compare
@@ -138,7 +146,7 @@ Heading on the page: Scan a host
 In-app navigation label: Scanner
 Also known as: scan new dashboard
 
-1105+ checks across 18 categories. Paste a domain or an IPv4 address, choose what runs, and read the findings. Nothing to install.
+1,110+ checks across 18 categories. Paste a domain or an IPv4 address, choose what runs, and read the findings. Nothing to install.
 
 ### Live Demo: Scan Any URL Without an Account
 Route: /demo
@@ -186,7 +194,7 @@ Route: /landing
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 1105+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 1,110+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
 ### Notifications
 Route: /notifications
@@ -251,6 +259,14 @@ Page title: Security & Responsible Disclosure
 Heading on the page: Report a security issue
 
 VulnRadar is a security scanner, so we hold our own code to the same bar. If you have found a vulnerability, we want to hear about it before anyone else does. This page is the one place that tells you how to reach us, what we treat as in scope, and what you can expect once you hit send.
+
+### Security Hall of Fame: Thanks to Our Reporters
+Route: /security/hall-of-fame
+Access: public, no account needed
+Page title: Security Hall of Fame: Thanks to Our Reporters
+Heading on the page: Security Hall of Fame
+
+This page thanks people who report valid vulnerabilities in VulnRadar responsibly. There is no paid bug bounty: a credit here is the thanks.
 
 ### Shared Scan Report
 Route: /shared/[token]
@@ -416,7 +432,7 @@ Route: /legal/dmca
 Access: public, no account needed
 Page title: DMCA & Copyright: How to File a Notice
 
-How to file a copyright infringement notice or a counter-notification, and the designated agent to send it to.
+How to file a copyright infringement notice or a counter-notification, and where to send it.
 
 ### Privacy Policy: Data, Retention, and Rights
 Route: /legal/privacy
@@ -431,6 +447,20 @@ Access: public, no account needed
 Page title: Referral Program Terms: How Referral Credit Works
 
 Who can join the referral program, how a referral is counted, what the new member and the referrer get and when, and when credit is taken back.
+
+### Refund Policy: 14 Days on Your First Purchase
+Route: /legal/refunds
+Access: public, no account needed
+Page title: Refund Policy: 14 Days on Your First Purchase
+
+The 14-day refund on the first purchase of a paid plan, how renewals and credit packs are treated, and how to cancel.
+
+### Support Terms: Reply Times and Hours
+Route: /legal/support
+Access: public, no account needed
+Page title: Support Terms: Reply Times and Hours
+
+How quickly VulnRadar support replies, the hours it covers, and where security reports go instead.
 
 ### Terms of Service: Authorized Use and Limits
 Route: /legal/terms
@@ -467,7 +497,7 @@ Route: /signup
 Access: public, no account needed
 Page title: Create a Free Scanner Account, No Card
 
-Create a free VulnRadar account. 25 scans a day, full API access, and scan history kept for as long as your account is open. No card required.
+Create a free VulnRadar account. 20 scans a day, full API access, and scan history kept for as long as your account is open. No card required.
 
 ### Accept a Staff Invite
 Route: /staff-invite/[token]

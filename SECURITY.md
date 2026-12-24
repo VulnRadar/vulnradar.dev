@@ -14,7 +14,9 @@ this table moves with it.
 
 **Please do NOT open a public GitHub issue for security vulnerabilities.**
 
-We take all security reports seriously. To report a vulnerability:
+VulnRadar is operated by WSLATL LLC (a Missouri limited liability company, doing
+business as VulnRadar). We take all security reports
+seriously. To report a vulnerability:
 
 1. **Email**: Send details to **security@vulnradar.dev**.
 2. **Subject line**: `[SECURITY] <short description>`

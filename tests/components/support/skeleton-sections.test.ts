@@ -36,9 +36,14 @@ describe("skeleton sections match the loaded view", () => {
         "components/support/support-rail.tsx",
       ),
     ).filter((n) => ["tabs", "tickets", "rail"].includes(n));
-    expect(
-      sections(slice(skeleton, "TicketListSkeleton", "TicketThreadSkeleton")),
-    ).toEqual(["tabs", "tickets", "rail"]);
+    // The rail needs no data, so the skeleton draws the real one.
+    const picture = slice(
+      skeleton,
+      "TicketListSkeleton",
+      "TicketThreadSkeleton",
+    );
+    expect(sections(picture)).toEqual(["tabs", "tickets"]);
+    expect(picture).toContain("<SupportRail");
     expect(loaded).toEqual(["tabs", "tickets", "rail"]);
   });
 

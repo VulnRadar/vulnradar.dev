@@ -11,7 +11,7 @@ export function NotificationsHeader({
   summary,
   children,
 }: {
-  summary: string;
+  summary: ReactNode;
   children?: ReactNode;
 }) {
   const t = useTranslations("notifications");

@@ -6,7 +6,7 @@
   "offline": "Estás sin conexión, así que no se pudo comprobar",
   "bell": {
     "label": "Notificaciones",
-    "labelUnread": "Notificaciones ({count} sin leer)",
+    "labelUnread": "Notificaciones, {count} sin leer",
     "markAllRead": "Marcar todo como leído",
     "loadFailed": "No se pudieron cargar las notificaciones",
     "emptyTitle": "Todo al día",
@@ -16,7 +16,6 @@
     "loading": "Cargando notificaciones"
   },
   "page": {
-    "summaryLoading": "Cargando tus notificaciones.",
     "summary": "{count, plural, =0 {Nada sin leer.} one {# sin leer.} other {# sin leer.}} Aquí llegan las invitaciones, las alertas de escaneo, las respuestas a tus tickets y los avisos del equipo.",
     "hint": "Aquí llegan las invitaciones, las alertas de escaneo y los avisos del equipo. Abrir el enlace de una fila o elegir Marcar todo como leído la marca como leída; una fila leída sigue en la lista hasta que salgas de la página.",
     "hintLabel": "Sobre las notificaciones",

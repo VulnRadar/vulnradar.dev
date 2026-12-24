@@ -80,7 +80,8 @@ export function AdminMobileTocTrigger({
         // notice is z-60 and roughly 125px tall on a phone, so even the
         // raised 96px put this pill behind it. The save bars it clears are
         // themselves lifted by the same variable, so the two stay stacked.
-        "lg:hidden fixed right-4 z-50 transition-[bottom] duration-200",
+        // Under the toasts (z-50), which pass through its place for seconds.
+        "lg:hidden fixed right-4 z-40 transition-[bottom] duration-200",
         raised
           ? "bottom-[calc(6rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(6rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]"
           : "bottom-[calc(1.5rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1.5rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]",

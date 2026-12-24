@@ -54,6 +54,28 @@ import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { ALL_CATEGORIES, type Vulnerability } from "@/lib/scanner/types";
 import { toc } from "@/components/docs/toc/results";
+import {
+  API_QUALITY_ITEM_DOCS,
+  apiLetterRows,
+  apiQualityRows,
+} from "@/app/docs/results/api-quality-data";
+import {
+  API_QUALITY_WEIGHTS,
+  API_TARGET_TYPES,
+  CAPPED_GRADE,
+  GRADE_CAPPING_ITEMS,
+  GRADE_THRESHOLDS as API_GRADE_THRESHOLDS,
+  MIN_CHECKED_ITEMS,
+  STATUS_VALUE,
+  gradeApiQuality,
+} from "@/lib/scanner/api-quality/grade";
+import { API_QUALITY_ITEMS } from "@/lib/scanner/api-quality/items";
+import { API_QUALITY_DOCS_ANCHOR } from "@/components/scanner/api-quality";
+import {
+  ACTIVE_PROBE_OPTIONS,
+  activeProbeScanner,
+  resolveSelectedActiveProbes,
+} from "@/lib/scanner/active-probe-catalog";
 import enResult from "@/lib/i18n/messages/en/result.json";
 
 vi.mock("next/navigation", () => ({
@@ -108,6 +130,7 @@ describe("/docs/results renders the thresholds, it does not restate them", () =>
       "ai",
       "feedback",
       "target-type",
+      "api-quality",
       "example",
       "for-you",
       "next",
@@ -304,6 +327,133 @@ describe("the target type section", () => {
       /only moves findings into a list you can see, never deletes them/,
     );
     expect(flat).toMatch(/last scan that graded the whole site/);
+  });
+});
+
+describe("the API quality section", () => {
+  const rendered = async () => {
+    const mod = await import("@/app/docs/results/page");
+    let text = renderToStaticMarkup(createElement(mod.default));
+    // Until nothing changes: one pass can leave a tag that two halves form.
+    for (let prev = ""; prev !== text;) {
+      prev = text;
+      text = text.replace(/<[^>]*>/g, "");
+    }
+    return text.replace(/&#x27;|&rsquo;/g, "'").replace(/\s+/g, " ");
+  };
+
+  it("is the anchor the API grade links to, and is in the contents", () => {
+    expect(API_QUALITY_DOCS_ANCHOR).toBe("api-quality");
+    expect(code).toContain(`id="${API_QUALITY_DOCS_ANCHOR}"`);
+    expect(toc.map((item) => item.id)).toContain(API_QUALITY_DOCS_ANCHOR);
+    expect(read("app/docs/api/page.tsx")).toContain(
+      `/docs/results#${API_QUALITY_DOCS_ANCHOR}`,
+    );
+  });
+
+  it("has one row per item, named as the result names it, with its weight", () => {
+    const rows = apiQualityRows();
+    expect(rows.map((r) => r.id)).toEqual(API_QUALITY_ITEMS.map((i) => i.id));
+    for (const row of rows) {
+      const item = API_QUALITY_ITEMS.find((i) => i.id === row.id)!;
+      expect(row.name, row.id).toBe(item.title);
+      expect(row.weight, row.id).toBe(String(API_QUALITY_WEIGHTS[row.id]));
+    }
+  });
+
+  it("states the letters, the warning share, the caps and the floor the grader uses", async () => {
+    expect(apiLetterRows()).toEqual(
+      API_GRADE_THRESHOLDS.map(([grade, min]) => ({
+        grade,
+        from: String(min),
+      })),
+    );
+    expect(code).toContain("{CAPPED_GRADE}");
+    expect(code).toContain("{MIN_CHECKED_ITEMS}");
+    const text = await rendered();
+    const first = API_GRADE_THRESHOLDS[0][0];
+    const last = API_GRADE_THRESHOLDS[API_GRADE_THRESHOLDS.length - 1][0];
+    expect(text).toContain(`from ${first} to ${last}`);
+    // The page says "half", which the grader's warning value has to be.
+    expect(STATUS_VALUE.warn).toBe(0.5);
+    expect(text).toContain("a warning half of it");
+    const capping = GRADE_CAPPING_ITEMS.map(
+      (id) => API_QUALITY_ITEM_DOCS[id].name,
+    );
+    expect(text).toContain(
+      `A fail on ${capping.slice(0, -1).join(", ")} or ${capping.at(-1)} caps the grade at ${CAPPED_GRADE}`,
+    );
+    expect(text).toContain(`Fewer than ${MIN_CHECKED_ITEMS} checked items`);
+    // The grader does what the page says: a capping fail holds an otherwise
+    // perfect report at the cap, and too few checked items give no grade.
+    const all = Object.keys(
+      API_QUALITY_WEIGHTS,
+    ) as (keyof typeof API_QUALITY_WEIGHTS)[];
+    expect(
+      gradeApiQuality(
+        all.map((id) => ({
+          id,
+          status: id === GRADE_CAPPING_ITEMS[0] ? "fail" : "pass",
+        })),
+      ).grade,
+    ).toBe(CAPPED_GRADE);
+    expect(
+      gradeApiQuality(
+        all
+          .slice(0, MIN_CHECKED_ITEMS - 1)
+          .map((id) => ({ id, status: "pass" })),
+      ).grade,
+    ).toBeNull();
+  });
+
+  it("names the selector of every item that needs an active probe, and which the bare selector leaves out", async () => {
+    const context = {
+      url: "https://api.example.test/",
+      targetType: "graphql" as const,
+      main: null,
+      notFound: null,
+      openapi: { document: null, asked: [], matches: [], answers: [] },
+      methods: { selected: false as const },
+      graphqlDepth: { selected: false as const },
+      introspectionProbed: false,
+      findingIds: new Set<string>(),
+    };
+    const needs = API_QUALITY_ITEMS.filter((i) =>
+      /active probes/i.test(i.evaluate(context).why ?? ""),
+    ).map((i) => i.id);
+    const documented = (
+      Object.keys(
+        API_QUALITY_ITEM_DOCS,
+      ) as (keyof typeof API_QUALITY_ITEM_DOCS)[]
+    ).filter((id) => API_QUALITY_ITEM_DOCS[id].probe);
+    expect(documented).toEqual(needs);
+
+    const text = await rendered();
+    const bare = resolveSelectedActiveProbes(["active-probes"]);
+    expect(bare).toHaveLength(ACTIVE_PROBE_OPTIONS.length);
+    const leftOut: string[] = [];
+    for (const id of documented) {
+      const { name, probe } = API_QUALITY_ITEM_DOCS[id];
+      expect(text).toContain(`${name} (${activeProbeScanner(probe!)})`);
+      if (!bare.includes(probe!)) leftOut.push(name);
+    }
+    expect(text).toContain(
+      `the original ${ACTIVE_PROBE_OPTIONS.length} probes, the introspection one among them, but not the probes for ${leftOut.join(" and ")}`,
+    );
+  });
+
+  it("names every API type, and says the report never moves the security grade", async () => {
+    const text = await rendered();
+    for (const type of API_TARGET_TYPES) {
+      const key = type
+        .split("-")
+        .map((p) => p[0].toUpperCase() + p.slice(1))
+        .join("");
+      expect(text, type).toContain(
+        (enResult as Record<string, string>)[`targetType${key}`],
+      );
+    }
+    expect(text).toMatch(/The report never changes the security grade/);
   });
 });
 

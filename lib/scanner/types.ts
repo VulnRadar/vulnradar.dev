@@ -10,6 +10,7 @@
  *     slot in without breaking the existing surface.
  */
 
+import type { ApiQualityReport } from "./api-quality";
 import type { DnsRecords } from "./dns-records";
 import type { ScanRedirectInfo } from "./scan-target-classify";
 import type { DiscoveryResult } from "./subdomain-types";
@@ -496,6 +497,20 @@ export interface ScanResult {
    * categories).
    */
   skippedCategories?: Category[];
+  /**
+   * On a scan of an API, whether the API is well built: items such as
+   * authentication, rate limits and error format, with an A to F grade of
+   * their own (lib/scanner/api-quality). Stored in result_meta.apiQuality.
+   * It never feeds the security grade, the danger score, the badge, the
+   * benchmark, alerts or the CI gate. Absent on any other target.
+   */
+  apiQuality?: ApiQualityReport;
+  /**
+   * One page of a crawl, with page checks only: the DNS, TLS, email and
+   * reputation checks ran once for the host and are on the crawl's own scan,
+   * whose public id this is (null where the reader may not open it).
+   */
+  crawlPage?: { crawlId: string | null };
 }
 
 export type ScanStatus = "idle" | "scanning" | "done" | "failed";

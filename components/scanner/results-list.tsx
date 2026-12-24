@@ -23,6 +23,7 @@ import {
   CircleHelp,
   FileCode2,
 } from "lucide-react";
+import { jumpTo } from "@/lib/hooks/use-view-scroll";
 import { useSeverityLabel } from "@/lib/i18n/hooks";
 import {
   SEVERITY_ORDER,
@@ -58,7 +59,9 @@ import {
   type FindingRowData,
 } from "./finding-list";
 import { ConfidenceChip } from "./confidence-reasons";
+import { InstanceCheckLabel } from "./instance-check-label";
 import {
+  findingJustClosed,
   focusFindingRow,
   rememberOpenedFinding,
   takeFindingToRefocus,
@@ -553,11 +556,13 @@ export function ResultsList({
   // Restores the scroll position saved in handleSelectIssue below, the
   // moment this list reappears after IssueDetail's onBack unmounts it --
   // but only when it's the same findings list that scroll was saved
-  // against (see savedListKey's comment above).
+  // against (see savedListKey's comment above). A list that mounts for any
+  // other reason starts where its page does: the same scan opened again, or a
+  // crawl that finished, is a new visit.
   useEffect(() => {
     const sameList = savedListKey === listKey(findings);
-    if (savedListScrollY > 0 && sameList) {
-      window.scrollTo(0, savedListScrollY);
+    if (savedListScrollY > 0 && sameList && findingJustClosed()) {
+      jumpTo(savedListScrollY);
     }
     // And focus, which went to <body> when the opened row unmounted. Only when
     // this list is replacing a finding that just closed, so a list that mounts
@@ -875,7 +880,7 @@ export function ResultsList({
               )}
             >
               {t("rlShowOnlyNew")}
-              <span className="tabular-nums opacity-70">{newCount}</span>
+              <span className="tabular-nums">{newCount}</span>
             </button>
           )}
           {categories.length > 1 && (
@@ -893,9 +898,7 @@ export function ResultsList({
                 )}
               >
                 {t("rlAllCategories")}
-                <span className="tabular-nums opacity-70">
-                  {findings.length}
-                </span>
+                <span className="tabular-nums">{findings.length}</span>
               </button>
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;
@@ -914,7 +917,7 @@ export function ResultsList({
                     )}
                   >
                     {categoryLabel(cat)}
-                    <span className="tabular-nums opacity-70">
+                    <span className="tabular-nums">
                       {categoryCounts.get(cat)}
                     </span>
                   </button>
@@ -1019,9 +1022,12 @@ export function ResultsList({
           />
         </div>
       ) : (
-        <div className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border">
+        <div
+          data-skeleton-varies="rows"
+          className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border"
+        >
           {shownGroups.map((group) => (
-            <div key={group.severity ?? "all"}>
+            <div key={group.severity ?? "all"} data-skeleton-group>
               {group.severity && (
                 <div className="flex items-center gap-2 px-4 pb-1.5 pt-3.5">
                   <span
@@ -1039,7 +1045,10 @@ export function ResultsList({
                   </span>
                 </div>
               )}
-              <ul className="divide-y divide-border border-t border-border first:border-t-0">
+              <ul
+                data-skeleton-group
+                className="divide-y divide-border border-t border-border first:border-t-0"
+              >
                 {/* The checkbox is drawn inside the row, not beside it. It
                     used to be a bare <input> in a sibling div, so in select
                     mode every row grew a floating square in the left margin,
@@ -1198,7 +1207,7 @@ function ConfidenceBar({
         >
           {t(key)}
           {value !== "all" ? (
-            <span className="tabular-nums opacity-70">{counts[value]}</span>
+            <span className="tabular-nums">{counts[value]}</span>
           ) : null}
         </ChipButton>
       ))}
@@ -1375,6 +1384,7 @@ export const FindingRow = memo(function FindingRow({
               {t("rlNew")}
             </span>
           )}
+          <InstanceCheckLabel findingId={issue.id} />
           {isLowerConfidence && <ConfidenceChip label={confidenceTag} />}
           {remediationBadge && (
             <span

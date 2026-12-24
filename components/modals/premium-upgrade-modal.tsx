@@ -18,8 +18,8 @@ import {
   ROUTES,
   AI_USAGE_WINDOW_HOURS,
   BILLING_ENABLED,
-  BILLING_HISTORY_RETENTION,
 } from "@/lib/config/client-constants";
+import { cadenceLabel, historyLabel } from "@/components/pricing/plan-words";
 import { PLANS, type PlanId } from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 
@@ -32,7 +32,7 @@ export interface PremiumFeature {
    *  from `features.<id>` in the messages instead. */
   name: string;
   description: string;
-  requiredPlan: "core_supporter" | "pro_supporter" | "elite_supporter";
+  requiredPlan: Exclude<PlanId, "free">;
 }
 
 // Define all premium features in one place. The words a reader sees are in
@@ -46,42 +46,40 @@ export const PREMIUM_FEATURES: Record<string, PremiumFeature> = {
     // caller that has no plan to hand gets.
     description:
       "You've used all your free scans for today. Upgrade to get more daily scans and keep your security monitoring running.",
-    requiredPlan: "core_supporter",
+    requiredPlan: "pro",
   },
   dns_refetch: {
     id: "dns_refetch",
     name: "DNS Re-fetch",
     description:
       "Re-fetch DNS records during scans to get the most up-to-date information about your domain's DNS configuration.",
-    requiredPlan: "pro_supporter",
+    requiredPlan: "pro",
   },
   port_refetch: {
     id: "port_refetch",
     name: "Port Re-scan",
     description:
       "Re-run the curated port and service sweep on demand to see the latest open ports for this host.",
-    requiredPlan: "pro_supporter",
+    requiredPlan: "pro",
   },
   screenshot_recapture: {
     id: "screenshot_recapture",
     name: "Screenshot Re-capture",
     description:
       "Capture a fresh page screenshot on demand so the report reflects how the site looks right now.",
-    requiredPlan: "pro_supporter",
+    requiredPlan: "pro",
   },
   subdomain_discovery: {
     id: "subdomain_discovery",
     name: "Subdomain Discovery",
     description:
       "Discover subdomains for this host and scan the ones you choose, expanding coverage beyond the entry URL.",
-    requiredPlan: "pro_supporter",
+    requiredPlan: "pro",
   },
 };
 
 // Derive plan labels, prices, and limits from centralized plans config
-// The plan's full name, as the pricing page and checkout print it. This used
-// to strip " Supporter", so the modal said "Upgrade to Pro" and sent people to
-// a page that has no plan called Pro.
+// The plan's name, as the pricing page and checkout print it.
 const PLAN_LABELS: Record<string, string> = Object.fromEntries(
   PLANS.map((p) => [p.id, p.name]),
 );
@@ -93,20 +91,12 @@ const PLAN_PRICES: Record<string, number> = Object.fromEntries(
 // Cheapest first, the order PLANS is written in.
 const PLAN_ORDER: string[] = PLANS.map((p) => p.id);
 
-// Retention is -1 for unlimited, like every plan quota.
-function getRetentionLabel(planId: string, t: ModalsT): string {
-  const retention =
-    BILLING_HISTORY_RETENTION[planId as keyof typeof BILLING_HISTORY_RETENTION];
-  if (retention === -1) return t("benefitRetentionUnlimited");
-  return t("benefitRetentionDays", { count: retention });
-}
-
 type PaidPlanId = PremiumFeature["requiredPlan"];
 
 /**
  * The plan to offer: the first one above what the person is on that also
- * satisfies the feature. A Core subscriber who hits the scan limit is offered
- * Pro rather than Core again, and a free account that taps a Pro-only feature
+ * satisfies the feature. A Pro subscriber who hits the scan limit is offered
+ * Team rather than Pro again, and a free account that taps a Pro-only feature
  * is offered Pro rather than the cheaper tier that would not unlock it. Null
  * on the top plan, where there is nothing left to sell.
  */
@@ -122,7 +112,7 @@ export function upgradeTarget(
 
 /**
  * What the scan-limit modal says. It used to tell every plan "you've used all
- * your free scans" and offer Core, so a paying Pro subscriber was told their
+ * your free scans" and offer the cheapest plan, so a paying Pro subscriber was told their
  * paid scans were free and pointed at a cheaper plan. "Free" now appears only
  * for the free plan, the plan offered is the one above the current one, and
  * the top plan, which has none, is told when the limit resets.
@@ -197,13 +187,14 @@ function PremiumUpgradeBody({
   // could not track any change at all, in config or catalog.
   const planLimits = usePlanLimits();
   const t = useTranslations("modals");
+  // The cadence and history words are the pricing page's, so a plan reads the
+  // same in the modal and on /pricing in every language.
+  const tp = useTranslations("pricing");
 
   const isScanLimit = feature.id === "scan_limit";
   const targetPlan = upgradeTarget(currentPlan, feature.requiredPlan);
   const targetLabel = targetPlan ? PLAN_LABELS[targetPlan] : null;
 
-  const apiLine = (limit: number) =>
-    limit === -1 ? t("benefitApiUnlimited") : t("benefitApi", { count: limit });
   // AI finding verification only: chat and AI scan summaries are free and
   // unmetered on every plan, so they are not listed here.
   const aiLine = (tokens: number) =>
@@ -211,47 +202,49 @@ function PremiumUpgradeBody({
 
   const getPlanBenefits = (planId: PaidPlanId): string[] => {
     const limits = planLimits[planId];
-    const retention = getRetentionLabel(planId, t);
-    const scansPerDay = t("benefitScansPerDay", { count: limits.dailyScans });
-
-    if (planId === "core_supporter") {
-      return [
-        scansPerDay,
-        retention,
-        limits.webhooks === -1
-          ? t("benefitWebhookAlertsUnlimited")
-          : t("benefitWebhookAlerts", { count: limits.webhooks }),
-        aiLine(limits.aiTokensPerWindow),
-        t("benefitEarlyAccess"),
-      ];
-    } else if (planId === "pro_supporter") {
-      return [
-        scansPerDay,
-        retention,
-        t("benefitTeams", { count: limits.teamMembers }),
-        apiLine(limits.apiRequestsPerDay),
-        aiLine(limits.aiTokensPerWindow),
-        t("benefitAllCore"),
-      ];
-    } else if (planId === "elite_supporter") {
-      return [
-        scansPerDay,
-        apiLine(limits.apiRequestsPerDay),
-        // Both unlimited is the shipped case and reads better said once.
-        limits.webhooks === -1 && limits.scheduledScans === -1
-          ? t("benefitBothUnlimited")
-          : t("benefitWebhooksScheduled", {
-              webhooks:
-                limits.webhooks === -1
-                  ? t("partWebhooksUnlimited")
-                  : t("partWebhooks", { count: limits.webhooks }),
-              scheduled:
-                limits.scheduledScans === -1
-                  ? t("partScheduledUnlimited")
-                  : t("partScheduled", { count: limits.scheduledScans }),
+    // Scans a day are an abuse limit, so they are only a selling point to
+    // someone who has just run into theirs.
+    const scans = isScanLimit
+      ? [t("benefitScansPerDay", { count: limits.dailyScans })]
+      : [];
+    const monitored = t("benefitMonitored", {
+      count: limits.scheduledScans,
+      cadence: cadenceLabel(limits.scheduleMinIntervalHours, tp),
+    });
+    const history =
+      limits.historyRetentionDays === -1
+        ? []
+        : [
+            t("benefitHistory", {
+              span: historyLabel(limits.historyRetentionDays, tp),
             }),
+          ];
+
+    if (planId === "pro") {
+      return [
+        ...scans,
+        monitored,
+        ...history,
+        t("benefitChatAlerts"),
+        t("benefitShareBadge"),
         aiLine(limits.aiTokensPerWindow),
+      ];
+    } else if (planId === "team") {
+      return [
+        ...scans,
+        monitored,
+        ...history,
+        t("benefitTeams", { count: limits.teamMembers }),
         t("benefitAllPro"),
+      ];
+    } else if (planId === "business") {
+      return [
+        ...scans,
+        monitored,
+        ...history,
+        t("benefitTeams", { count: limits.teamMembers }),
+        t("benefitApi", { count: limits.apiRequestsPerDay }),
+        t("benefitAllTeam"),
       ];
     }
     return [];

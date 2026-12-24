@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The next field and the Link header both repeat the caller's credential in the link they hand out.",
+  "mustFire": ["api-response-link-carries-credential"],
+  "mustNotFire": ["api-pagination-links-downgrade-to-http"]
+}

@@ -74,6 +74,18 @@ export interface V4Crawl {
   pages: V4CrawlPage[];
 }
 
+/** A running crawl, page by page. */
+export interface V4CrawlProgress {
+  pages: {
+    url: string;
+    /** unread: the page could not be fetched, so it has no result. */
+    state: "waiting" | "scanning" | "done" | "unread";
+    findingsCount?: number;
+  }[];
+  /** The first page to finish. */
+  firstResult?: V4CrawlPage;
+}
+
 export interface V4ScanDiff {
   newIds: string[];
   fixedIds: string[];
@@ -118,6 +130,12 @@ export interface V4Scan {
   diffAgainst?: V4ScanDiff;
   authReport?: ScanAuthReport;
   crawl?: V4Crawl;
+  /**
+   * Set on the saved result of one page of a crawl. Only page checks ran on
+   * it: the DNS, TLS, email and reputation checks ran once for the host and
+   * are on the crawl's own scan, so this one has no siteGrade or dangerScore.
+   */
+  crawlPage?: { crawlId: V4ScanId | null };
   /** Absent on a scan the scanner did not classify (an older scan, a single-page scan behind a login, a raw IP or non-HTTP target). */
   target?: {
     type: TargetType;
@@ -130,6 +148,8 @@ export interface V4Scan {
   };
   /** Findings the target type set aside; none of them count. */
   notApplicable?: { id: string; title: string; reason: string }[];
+  /** On an API target only. A separate grade that never changes the security grade. */
+  apiQuality?: ScanResult["apiQuality"];
   /** Absent on a history scan that has not finished. */
   outcome?: V4ScanOutcome;
   /** Why the outcome is not "complete". Absent when it is. */
@@ -146,6 +166,8 @@ export interface V4ScanStatus {
   categoriesTotal: number;
   elapsedMs: number;
   partialFindings?: { severity: Severity; title: string }[];
+  /** A running crawl only. */
+  crawlProgress?: V4CrawlProgress;
   result?: V4Scan;
   errorMessage?: string;
   failureKind?: FailureKind;
@@ -186,6 +208,8 @@ export interface V4HistoryRow {
   tags: V4ScanTag[];
   /** Null for a scan the scanner did not classify, and for a repository scan. */
   targetType: TargetType | null;
+  /** One page of a crawl: page checks only. The crawl has its own row. */
+  crawlPage: boolean;
 }
 
 export interface V4HistoryPage {

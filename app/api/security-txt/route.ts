@@ -1,5 +1,5 @@
 import { ROUTES } from "@/lib/config/constants";
-import { getSetting } from "@/lib/config/runtime-config";
+import { ownEmail } from "@/lib/config/own-email";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 
 // RFC 9116 (https://www.rfc-editor.org/rfc/rfc9116). This is the single
@@ -38,16 +38,17 @@ function expiresJustUnderOneYearFromNow(): string {
 
 export async function GET() {
   const [securityEmail, appUrl] = await Promise.all([
-    getSetting("SECURITY_EMAIL"),
+    ownEmail("SECURITY_EMAIL"),
     serverAppUrl(),
   ]);
-  const body = `Contact: mailto:${securityEmail}
-Contact: ${appUrl}${ROUTES.CONTACT}
+  // The contact page line stays either way: RFC 9116 requires one Contact.
+  const mailto = securityEmail ? `Contact: mailto:${securityEmail}\n` : "";
+  const body = `${mailto}Contact: ${appUrl}${ROUTES.CONTACT}
 Expires: ${expiresJustUnderOneYearFromNow()}
 Preferred-Languages: en
 Canonical: ${appUrl}/.well-known/security.txt
 Policy: ${appUrl}/security
-Acknowledgments: ${appUrl}${ROUTES.CHANGELOG}
+Acknowledgments: ${appUrl}${ROUTES.HALL_OF_FAME}
 `;
 
   return new Response(body, {

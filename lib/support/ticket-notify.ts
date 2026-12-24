@@ -9,7 +9,8 @@ import {
   supportTicketStatusChangedEmail,
 } from "@/lib/email/email";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
-import { APP_URL, ROUTES, SUPPORT_EMAIL } from "@/lib/config/constants";
+import { APP_URL, ROUTES } from "@/lib/config/constants";
+import { staffAlertAddress } from "@/lib/config/own-email";
 import { logError } from "@/lib/logging/log";
 import { INBOX_TICKET_PARAM } from "./inbox-deep-link";
 import type { TicketCategory } from "./ticket-constants";
@@ -58,10 +59,11 @@ export async function notifyStaffOfTicketActivity(opts: {
   isNew: boolean;
 }): Promise<void> {
   try {
+    const to = await staffAlertAddress();
     await sendEmail({
-      to: SUPPORT_EMAIL,
+      to,
       ...(await supportTicketStaffAlertEmail(
-        await resolveRecipientLocale({ email: SUPPORT_EMAIL }),
+        await resolveRecipientLocale({ email: to }),
         { ...opts, inboxUrl: staffTicketUrl(opts.ticketId) },
       )),
     });

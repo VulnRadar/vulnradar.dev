@@ -154,6 +154,7 @@ const MULTILINE_SETTING_KEYS: ReadonlySet<string> = new Set([
   "APP_DESCRIPTION",
   "SEO_TAGLINE",
   "TERMS_CHANGE_SUMMARY",
+  "TERMS_REVISION_SUMMARY",
 ]);
 
 export function isMultilineSetting(key: string): boolean {
@@ -169,9 +170,9 @@ export function isMultilineSetting(key: string): boolean {
  * replaces an input nothing would read. Every build-tier entry's default is
  * the CONFIG_ constant of the same name (registry.test.ts holds the registry
  * to that), and `env` is the build-time override when there is one. The
- * exception is a server-only name (no NEXT_PUBLIC_ prefix, today only the two
- * search-engine verification tokens): the server reads it on each request, so
- * `envAtBuild` is false and no rebuild is involved.
+ * exception is a server-only name (no NEXT_PUBLIC_ prefix: the search-engine
+ * verification tokens and the operator's details): the running server reads
+ * it, so `envAtBuild` is false and no rebuild is involved.
  */
 export function compiledSourceFor(key: SettingKey): {
   constant: string;
@@ -230,12 +231,7 @@ export function settingHelpPlacement(def: {
 }
 
 /** Registry key token for each plan, in the order plans are sold. */
-export const PLAN_KEY_TOKENS = [
-  "FREE",
-  "CORE_SUPPORTER",
-  "PRO_SUPPORTER",
-  "ELITE_SUPPORTER",
-] as const;
+export const PLAN_KEY_TOKENS = ["FREE", "PRO", "TEAM", "BUSINESS"] as const;
 export type PlanKeyToken = (typeof PLAN_KEY_TOKENS)[number];
 
 const PLAN_KEY_PATTERN = new RegExp(
@@ -275,7 +271,7 @@ export type SettingBlock =
  *
  * - Per-plan billing limits, BILLING_<PLAN>_<METRIC> for all four plans,
  *   become one matrix: fifteen rows with a column per plan instead of sixty
- *   rows reading "Free plan daily scans", "Core supporter daily scans"...
+ *   rows reading "Free plan daily scans", "Pro plan daily scans"...
  * - A rate limit's count and its window (RATE_LIMIT_X_ATTEMPTS or _REQUESTS
  *   beside RATE_LIMIT_X_WINDOW_MINUTES) become one row, "10 per 15 minutes",
  *   since neither number means anything without the other.

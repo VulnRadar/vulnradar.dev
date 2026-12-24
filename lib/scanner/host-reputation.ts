@@ -347,7 +347,7 @@ export async function getExactUrlReputation(
        WHERE ${URL_ORIGIN_PATH_SQL} = ANY($1::text[])
          AND is_public = true AND status = 'completed'
          AND ${WHOLE_SCAN_SQL}
-       ORDER BY scanned_at DESC
+       ORDER BY scanned_at DESC, (crawl_parent_id IS NOT NULL)
        LIMIT 1`,
       [variants],
     );

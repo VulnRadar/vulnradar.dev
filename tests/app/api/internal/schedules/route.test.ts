@@ -59,11 +59,13 @@ vi.mock("@/lib/api/request-utils", () => ({
 
 // getUserPlanLimits / userMeetsScheduleFrequency (lib/billing/plan-limits.ts)
 // are real: only their DB/setting touch points are mocked. Default plan is
-// elite_supporter (scheduledScans: -1, unlimited; clears every frequency
-// gate), which reproduces every existing test's original
-// unlimited-until-10 assumption without changing them.
+// team (scheduledScans: 30, a frequency floor of every 6 hours).
 const mockGetSetting = vi.fn();
 const mockGetFeatureScheduledScans = vi.fn();
+// Which side of BILLING_PLAN_CHANGES_EFFECTIVE_DATE the run is on. Past by
+// default, so the plans' own limits apply (weekly on Free, daily on Pro, every
+// 6 hours on Team, hourly on Business); before it, the pre-4.0 floor does.
+let planChangesDate = "2026-01-01";
 // getSettings resolves from the real registry defaults rather than
 // hand-copied numbers, so these tests can't silently drift from what the
 // registry actually ships.
@@ -88,6 +90,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
     if (key === "BILLING_ENABLED") return mockGetSetting();
     if (key === "FEATURE_SCHEDULED_SCANS")
       return mockGetFeatureScheduledScans();
+    if (key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE") return planChangesDate;
     const [resolved] = Object.values(await resolveFromRegistry([key]));
     return resolved;
   },
@@ -166,12 +169,13 @@ beforeEach(() => {
   mockValidateScanTarget.mockResolvedValue({ safe: true });
   mockScheduleCreatedEmail.mockClear();
   mockScheduleDeletedEmail.mockClear();
+  planChangesDate = "2026-01-01";
   mockGetSetting.mockReset();
   mockGetSetting.mockResolvedValue(true);
   mockGetFeatureScheduledScans.mockReset();
   mockGetFeatureScheduledScans.mockResolvedValue(true);
   mockGetUserPlan.mockReset();
-  mockGetUserPlan.mockResolvedValue("elite_supporter");
+  mockGetUserPlan.mockResolvedValue("team");
   mockIsUrlOwnedByUser.mockReset();
   mockIsUrlOwnedByUser.mockResolvedValue(false);
 });
@@ -315,7 +319,7 @@ describe("POST /api/v3/schedules", () => {
   });
 
   it("rejects creation once the caller is at their plan's scheduled-scan cap", async () => {
-    mockGetUserPlan.mockResolvedValue("pro_supporter"); // scheduledScans: 10
+    mockGetUserPlan.mockResolvedValue("pro"); // scheduledScans: 10
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 10 }] });
 
     const res = await POST(postRequest({ url: "https://example.com" }));
@@ -329,18 +333,18 @@ describe("POST /api/v3/schedules", () => {
 
   it("rejects creation once a free-plan caller is at their (now real, non-zero) scheduled-scan cap", async () => {
     // Free used to have zero scheduled-scan access at all; it now gets a
-    // real, if modest, allowance (scheduledScans: 3) like every other
+    // real, if modest, allowance (scheduledScans: 2) like every other
     // limit free is eligible for -- this exercises the ordinary
     // at-cap rejection for free instead of the no-access-at-all message,
     // since no plan resolves to a literal 0 for this limit anymore.
-    mockGetUserPlan.mockResolvedValue("free"); // scheduledScans: 3
-    mockQuery.mockResolvedValueOnce({ rows: [{ count: 3 }] });
+    mockGetUserPlan.mockResolvedValue("free"); // scheduledScans: 2
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 2 }] });
 
     const res = await POST(postRequest({ url: "https://example.com" }));
     const json = await res.json();
 
     expect(res.status).toBe(400);
-    expect(json.error).toContain("up to 3 Scheduled scans");
+    expect(json.error).toContain("up to 2 Scheduled scans");
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
@@ -488,8 +492,8 @@ describe("POST /api/v3/schedules", () => {
     expect(insertParams[5]).toBeLessThanOrEqual(28);
   });
 
-  it("allows hourly for an elite_supporter", async () => {
-    mockGetUserPlan.mockResolvedValue("elite_supporter");
+  it("allows hourly for a business account", async () => {
+    mockGetUserPlan.mockResolvedValue("business");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
     queueInsertAndUpdate(11, { id: 11, url: "https://example.com" });
 
@@ -500,8 +504,20 @@ describe("POST /api/v3/schedules", () => {
     expect(res.status).toBe(201);
   });
 
-  it("rejects hourly for a pro_supporter with a clear upgrade message, and never persists it", async () => {
-    mockGetUserPlan.mockResolvedValue("pro_supporter");
+  it("rejects hourly for a team (every 6 hours is its pace), and never persists it", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com", frequency: "hourly" }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects hourly for a pro with a clear upgrade message, and never persists it", async () => {
+    mockGetUserPlan.mockResolvedValue("pro");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
 
     const res = await POST(
@@ -516,8 +532,8 @@ describe("POST /api/v3/schedules", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects 6hourly for a free plan (which also has no scheduled-scan access at all)", async () => {
-    mockGetUserPlan.mockResolvedValue("free");
+  it("rejects 6hourly for a pro: daily is its pace", async () => {
+    mockGetUserPlan.mockResolvedValue("pro");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
 
     const res = await POST(
@@ -525,10 +541,47 @@ describe("POST /api/v3/schedules", () => {
     );
 
     expect(res.status).toBe(400);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
-  it("allows 6hourly for a pro_supporter", async () => {
-    mockGetUserPlan.mockResolvedValue("pro_supporter");
+  it("allows daily for a pro", async () => {
+    mockGetUserPlan.mockResolvedValue("pro");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(14, { id: 14, url: "https://example.com" });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com", frequency: "daily" }),
+    );
+
+    expect(res.status).toBe(201);
+  });
+
+  it("rejects daily for a free plan: weekly is its pace", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com", frequency: "daily" }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows weekly for a free plan", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(15, { id: 15, url: "https://example.com" });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com", frequency: "weekly" }),
+    );
+
+    expect(res.status).toBe(201);
+  });
+
+  it("allows 6hourly for a team", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
     queueInsertAndUpdate(12, { id: 12, url: "https://example.com" });
 
@@ -539,7 +592,27 @@ describe("POST /api/v3/schedules", () => {
     expect(res.status).toBe(201);
   });
 
-  it("rejects 6hourly for a pro_supporter when BILLING is disabled is irrelevant -- but bypasses the gate entirely when billing is off", async () => {
+  it("before the plan-changes date a pro keeps its pre-4.0 6hourly, and a free plan its daily", async () => {
+    planChangesDate = "2999-01-01";
+    mockGetUserPlan.mockResolvedValue("pro");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(16, { id: 16, url: "https://example.com" });
+    const sixHourly = await POST(
+      postRequest({ url: "https://example.com", frequency: "6hourly" }),
+    );
+    expect(sixHourly.status).toBe(201);
+
+    mockQuery.mockReset();
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(17, { id: 17, url: "https://example.com" });
+    const daily = await POST(
+      postRequest({ url: "https://example.com", frequency: "daily" }),
+    );
+    expect(daily.status).toBe(201);
+  });
+
+  it("bypasses the frequency gate entirely when billing is off", async () => {
     mockGetSetting.mockResolvedValue(false); // BILLING_ENABLED = false
     mockGetUserPlan.mockResolvedValue("free");
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
@@ -872,7 +945,7 @@ describe("PATCH /api/v3/schedules", () => {
     });
 
     it("refuses an hourly cadence for a Pro owner", async () => {
-      mockGetUserPlan.mockResolvedValue("pro_supporter");
+      mockGetUserPlan.mockResolvedValue("pro");
       queueSchedule(42);
 
       const res = await PATCH(patchRequest({ id: 5, frequency: "hourly" }));
@@ -883,7 +956,7 @@ describe("PATCH /api/v3/schedules", () => {
     });
 
     it("still lets a downgraded owner change the time of the cadence they hold", async () => {
-      mockGetUserPlan.mockResolvedValue("pro_supporter");
+      mockGetUserPlan.mockResolvedValue("pro");
       queueSchedule(42, null, { frequency: "hourly" });
       mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
 

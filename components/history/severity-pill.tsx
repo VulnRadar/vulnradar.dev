@@ -28,10 +28,15 @@ export function SeverityPill({ severity, count }: SeverityPillProps) {
   // severity information the row carries. The word is in the accessible name
   // instead of beside the number because a visible label would not fit five
   // pills in the findings column; the title gives sighted hover users the same
-  // thing. Fixed here, it fixes every list that renders the pill.
+  // thing. Fixed here, it fixes every list that renders the pill. A labelled
+  // image rather than visually hidden words: hidden text still has glyph boxes
+  // past its 1px clip, and in a row of five pills they ran into each other.
+  const label = th("severityPillLabel", { count, severity: name });
   return (
     <span
-      title={th("severityPillLabel", { count, severity: name })}
+      role="img"
+      aria-label={label}
+      title={label}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums",
         tone.surface,
@@ -44,7 +49,6 @@ export function SeverityPill({ severity, count }: SeverityPillProps) {
         className={cn("h-1.5 w-1.5 rounded-full", tone.solid)}
       />
       {count}
-      <span className="sr-only"> {name}</span>
     </span>
   );
 }

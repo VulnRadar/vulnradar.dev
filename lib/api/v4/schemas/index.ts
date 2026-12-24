@@ -126,6 +126,19 @@ export const ScanOutcomeSchema: Schema = {
     "Whether the scan looked at what it was asked to. blocked: the site refused the scanner or showed it a bot challenge. unreachable: the page could not be fetched. partial: some areas, listed in incomplete, were not checked. Only complete means a clean result is a clean site.",
 };
 
+const CRAWL_PAGE: Schema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["url", "findings", "findingsCount", "summary", "duration"],
+  properties: {
+    url: { type: "string" },
+    findings: FINDINGS,
+    findingsCount: COUNT,
+    summary: SUMMARY,
+    duration: COUNT,
+  },
+};
+
 const CRAWL: Schema = {
   type: "object",
   additionalProperties: false,
@@ -143,21 +156,7 @@ const CRAWL: Schema = {
         properties: { url: { type: "string" }, reason: { type: "string" } },
       },
     },
-    pages: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["url", "findings", "findingsCount", "summary", "duration"],
-        properties: {
-          url: { type: "string" },
-          findings: FINDINGS,
-          findingsCount: COUNT,
-          summary: SUMMARY,
-          duration: COUNT,
-        },
-      },
-    },
+    pages: { type: "array", items: CRAWL_PAGE },
   },
 };
 
@@ -232,6 +231,14 @@ const SCAN_PROPERTIES = {
   },
   authReport: DATA_OBJECT,
   crawl: CRAWL,
+  crawlPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["crawlId"],
+    properties: { crawlId: NULLABLE_SCAN_ID },
+    description:
+      "Set on the saved result of one page of a crawl. Only page checks ran on it: the DNS, TLS, email and reputation checks ran once for the host and are on the scan crawlId names, so this one has no siteGrade or dangerScore.",
+  },
   target: {
     type: "object",
     properties: {
@@ -269,6 +276,7 @@ const SCAN_PROPERTIES = {
       },
     },
   },
+  apiQuality: DATA_OBJECT,
   outcome: ScanOutcomeSchema,
   outcomeReason: { type: "string" },
 } as const;
@@ -333,6 +341,35 @@ export const ScanStatusSchema: Schema = {
         },
       },
     },
+    crawlProgress: {
+      type: "object",
+      additionalProperties: false,
+      required: ["pages"],
+      properties: {
+        pages: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["url", "state"],
+            properties: {
+              url: { type: "string" },
+              state: {
+                type: "string",
+                enum: ["waiting", "scanning", "done", "unread"],
+              },
+              findingsCount: COUNT,
+            },
+          },
+        },
+        firstResult: {
+          ...CRAWL_PAGE,
+          description: "The first page to finish.",
+        },
+      },
+      description:
+        "A running crawl only, page by page. May be absent, for instance right after a restart.",
+    },
     result: ScanSchema,
     errorMessage: { type: "string" },
     failureKind: { type: "string", enum: [...FAILURE_KINDS] },
@@ -379,6 +416,7 @@ const HISTORY_ROW: Schema = {
     "incomplete",
     "tags",
     "targetType",
+    "crawlPage",
   ],
   properties: {
     id: SCAN_ID,
@@ -393,6 +431,11 @@ const HISTORY_ROW: Schema = {
     incomplete: { type: "boolean" },
     tags: { type: "array", items: TAG },
     targetType: { type: ["string", "null"], enum: [...TARGET_TYPES, null] },
+    crawlPage: {
+      type: "boolean",
+      description:
+        "One page of a crawl: page checks only. The crawl has its own row.",
+    },
   },
 };
 

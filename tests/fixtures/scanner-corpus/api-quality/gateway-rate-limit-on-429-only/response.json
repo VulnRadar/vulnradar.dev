@@ -1,0 +1,11 @@
+{
+  "url": "https://gw.example.test/orders/v3/orders",
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "www-authenticate": "Bearer error=\"invalid_token\"",
+    "strict-transport-security": "max-age=31536000",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"error\":\"invalid_token\"}"
+}

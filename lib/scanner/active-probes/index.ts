@@ -8,3 +8,7 @@ export { checkSqlInjectionProbe } from "./sqli-error-based";
 export { checkSstiProbe } from "./ssti";
 export { checkCommandInjectionProbe } from "./command-injection";
 export { checkOpenRedirectProbe } from "./open-redirect";
+// The API quality report's two active items: they return answers for the
+// report, never findings, so buildBranches does not run them.
+export { probeApiMethods } from "./api-methods";
+export { probeGraphqlDepth } from "./graphql-depth";

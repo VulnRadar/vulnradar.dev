@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic Shop API description. No real credential appears.",
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

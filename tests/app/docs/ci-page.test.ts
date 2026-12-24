@@ -122,7 +122,7 @@ describe("the GitHub Action section", () => {
       const declared = actionDefault(input);
       // Only literal defaults are printed as such; the rest read in words.
       if (declared !== undefined && /^[a-z0-9.-]+$/.test(declared)) {
-        if (printed === "this site's API") continue;
+        if (printed === "the hosted service's API") continue;
         if (printed === "follows the scan") continue;
         expect(printed, input).toBe(declared);
       }

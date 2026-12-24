@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config/constants";
-import { getSetting } from "@/lib/config/runtime-config";
+import { OPERATOR } from "@/lib/config/operator";
+import { getSettings } from "@/lib/config/runtime-config";
 import { LegalLanguageNotice } from "@/components/legal";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { InlineLink } from "@/components/shared/inline-link";
+import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const legalPages = [
   {
@@ -43,6 +46,18 @@ const legalPages = [
       "How to file a copyright notice or a counter-notification, and where it goes.",
   },
   {
+    href: "/legal/refunds",
+    title: "Refund Policy",
+    description:
+      "14 days on your first paid purchase, how renewals and credit packs are treated, and how to cancel.",
+  },
+  {
+    href: "/legal/support",
+    title: "Support Terms",
+    description:
+      "How quickly support replies, which hours it covers, and where security reports go instead.",
+  },
+  {
     href: "/legal/referral-program",
     title: "Referral Program Terms",
     description:
@@ -51,9 +66,17 @@ const legalPages = [
 ];
 
 export default async function LegalIndexPage() {
-  const termsUpdatedAt = await getSetting("TERMS_UPDATED_AT");
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
+  // The documents no longer share one date (the privacy policy and the terms
+  // each carry their own), so this names the most recent change rather than
+  // claiming all six moved together.
+  const lastRevised = termsShownDate(
+    termsShownDate(termsUpdatedAt, termsRevisedAt),
+    CONFIG_PRIVACY_UPDATED_AT,
+  );
   const lastUpdatedDisplay = new Date(
-    `${termsUpdatedAt}T00:00:00Z`,
+    `${lastRevised}T00:00:00Z`,
   ).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -73,10 +96,9 @@ export default async function LegalIndexPage() {
           Legal
         </h1>
         <p className="max-w-prose text-sm text-muted-foreground">
-          The documents that govern using {APP_NAME}. The first six were last
-          revised <time dateTime={termsUpdatedAt}>{lastUpdatedDisplay}</time>.
-          The referral program terms are separate, with their own version and
-          date.
+          The documents that govern using {APP_NAME}, {OPERATOR.operatedBy}. The
+          most recent change was on{" "}
+          <time dateTime={lastRevised}>{lastUpdatedDisplay}</time>.
         </p>
         <LegalLanguageNotice className="mt-5" />
       </div>

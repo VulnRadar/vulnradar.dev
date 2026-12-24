@@ -115,6 +115,21 @@ const OptionalSchema = z.object({
   CONTACT_EMAIL: optional(z.string().email()),
   SUPPORT_EMAIL: optional(z.string().email()),
 
+  // Who operates this instance (lib/config/operator.ts). The email is checked
+  // because copyright notices go to it.
+  OPERATOR_NAME: optional(z.string()),
+  OPERATOR_TRADE_NAME: optional(z.string()),
+  OPERATOR_DESCRIPTION: optional(z.string()),
+  OPERATOR_ADDRESS: optional(z.string()),
+  OPERATOR_GOVERNING_STATE: optional(z.string()),
+  DMCA_AGENT_NAME: optional(z.string()),
+  DMCA_AGENT_ADDRESS: optional(z.string()),
+  DMCA_AGENT_PHONE: optional(z.string()),
+  DMCA_AGENT_EMAIL: optional(z.string().email()),
+  DMCA_DIRECTORY_NAMES: optional(z.string()),
+  HOSTING_PROVIDER_NAME: optional(z.string()),
+  HOSTING_PROVIDER_URL: optional(z.string()),
+
   // Turnstile
   TURNSTILE_SECRET_KEY: optional(z.string()),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional(z.string()),

@@ -12,11 +12,13 @@ import {
   DialogFocusOrigin,
   useDialogFocusRestore,
 } from "@/components/ui/dialog-focus";
+import { GrabHandle } from "@/components/ui/grab-handle";
 import {
   modalBand,
   modalCloseChip,
   modalCloseClearance,
   modalCompact,
+  modalMotion,
   modalScrim,
   type ModalTier,
 } from "@/components/ui/modal-grammar";
@@ -37,11 +39,7 @@ const SheetOverlay = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
-    className={cn(
-      modalScrim,
-      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className,
-    )}
+    className={cn(modalScrim, modalMotion.scrim, className)}
     {...props}
     ref={ref}
   />
@@ -64,7 +62,11 @@ const sheetVariants = cva(
   // @layer base, so source order decides, and border-border is emitted later
   // and wins. See modal-grammar.ts for why SC 1.4.11 does not reach a panel
   // edge.
-  "fixed z-50 flex flex-col bg-card shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+  //
+  // 200ms in and 150ms out, both ease-out. It was 500 and 300 on ease-in-out,
+  // which spends its first tenth of a second moving a few pixels: on a phone
+  // that read as the tap having been missed.
+  "fixed z-50 flex flex-col bg-card shadow-lg ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:duration-200",
   {
     variants: {
       side: {
@@ -118,6 +120,8 @@ const SheetContent = React.forwardRef<
     // none. See components/ui/dialog-focus.ts.
     const focus = useDialogFocusRestore(onCloseAutoFocus);
     const t = useTranslations("common");
+    const closeRef = React.useRef<HTMLButtonElement>(null);
+    const swipes = side === "bottom";
     return (
       <SheetPortal>
         <DialogFocusOrigin originRef={focus.originRef} />
@@ -137,10 +141,16 @@ const SheetContent = React.forwardRef<
           onCloseAutoFocus={focus.onCloseAutoFocus}
           {...props}
         >
+          {swipes && (
+            <GrabHandle
+              onClose={() => closeRef.current?.click()}
+              className={variant === "compact" ? "mt-0.5" : undefined}
+            />
+          )}
           <SheetTierContext.Provider value={variant ?? "shell"}>
             {children}
           </SheetTierContext.Provider>
-          <SheetPrimitive.Close className={modalCloseChip}>
+          <SheetPrimitive.Close ref={closeRef} className={modalCloseChip}>
             <X className="h-4 w-4" />
             <span className="sr-only">{t("close")}</span>
           </SheetPrimitive.Close>

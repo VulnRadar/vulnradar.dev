@@ -27,7 +27,6 @@ export { REQUIRED_EVENTS };
 export async function ensureStripeWebhook(): Promise<{
   success: boolean;
   webhookId?: string;
-  webhookSecret?: string;
   error?: string;
   alreadyExists?: boolean;
 }> {
@@ -120,10 +119,11 @@ export async function ensureStripeWebhook(): Promise<{
       description: `${APP_NAME} billing webhook - auto-created for ${appUrl}`,
     });
 
+    // newWebhook.secret is dropped here on purpose: the admin reads it from
+    // the Stripe dashboard, so no response or log of this app ever holds it.
     return {
       success: true,
       webhookId: newWebhook.id,
-      webhookSecret: newWebhook.secret,
       alreadyExists: false,
     };
   } catch (error) {

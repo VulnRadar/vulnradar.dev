@@ -149,7 +149,7 @@ export function confirmCopy(
       return {
         title: "Reject this referral?",
         description:
-          "The referrer never gets credit for it. The person who signed up keeps their discount. This cannot be undone.",
+          "The referrer never gets credit for it. The person who signed up keeps their discount. Neither is emailed. This cannot be undone.",
         confirmLabel: "Reject referral",
         danger: true,
       };
@@ -158,8 +158,8 @@ export function confirmCopy(
         title: "Reverse this referral?",
         description:
           row.state === "paid"
-            ? `${formatCents(unspentReward(row))} of credit comes off the referrer's balance, as much of it as is still unspent. This cannot be undone.`
-            : `The ${formatCents(row.rewardCents ?? 0)} of credit waiting to pay out is cancelled, so the referrer never gets it. This cannot be undone.`,
+            ? `${formatCents(unspentReward(row))} of credit comes off the referrer's balance, as much of it as is still unspent, and they get an email about it. This cannot be undone.`
+            : `The ${formatCents(row.rewardCents ?? 0)} of credit waiting to pay out is cancelled, so the referrer never gets it. They are not emailed. This cannot be undone.`,
         confirmLabel: "Reverse referral",
         danger: true,
       };
@@ -167,7 +167,7 @@ export function confirmCopy(
       return {
         title: `Disable code ${row.code}?`,
         description:
-          "Links with it stop working and it is never issued again. Referrals already made with it carry on.",
+          "Links with it stop working and it is never issued again. Referrals already made with it carry on. The owner is not emailed.",
         confirmLabel: "Disable code",
         danger: true,
       };

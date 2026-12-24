@@ -11,6 +11,7 @@ import { Intl } from "../../_helpers/intl";
 
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => router,
   usePathname: () => "/history",
 }));

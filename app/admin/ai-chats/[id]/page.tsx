@@ -333,7 +333,7 @@ export default function AdminConversationPage({ params }: PageProps) {
                   {formatTimestamp(detail.lastMessageAt)}
                 </span>
               </span>
-              <span className="font-mono text-xs break-all">
+              <span className="font-mono text-xs wrap-anywhere">
                 Session {detail.sessionId}
               </span>
             </div>

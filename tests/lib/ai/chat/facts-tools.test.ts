@@ -48,8 +48,8 @@ describe("get_plans", () => {
     expect(free.price).toBe("Free");
     expect(free.yearlyPrice).toBeUndefined();
     expect(free.limits["scans per day"]).toBe(PLANS[0].limits.dailyScans);
-    expect(out.plans[1].price).toBe("$5/mo");
-    expect(out.plans[1].yearlyPrice).toBe("$48/yr");
+    expect(out.plans[1].price).toBe("$9/mo");
+    expect(out.plans[1].yearlyPrice).toBe("$90/yr");
   });
 
   it("follows a setting an admin changed", async () => {
@@ -59,10 +59,10 @@ describe("get_plans", () => {
     expect(PLANS[0].limits.dailyScans).not.toBe(31);
   });
 
-  it("says unlimited for -1 and not included for 0", async () => {
-    stored = { BILLING_FREE_API_KEYS: "-1", BILLING_PRO_SUPPORTER_TEAMS: "0" };
+  it("says not included for 0 and never reads -1 as unlimited", async () => {
+    stored = { BILLING_FREE_API_KEYS: "-1", BILLING_TEAM_TEAMS: "0" };
     const out = (await getPlans()) as Plans;
-    expect(out.plans[0].limits["API keys"]).toBe("unlimited");
+    expect(out.plans[0].limits["API keys"]).toBe(PLANS[0].limits.apiKeys);
     expect(out.plans[2].limits["teams"]).toBe("not included");
   });
 
@@ -88,17 +88,17 @@ describe("get_plans", () => {
   });
 
   it("marks the reader's own plan, and only theirs", async () => {
-    userRow = { plan: "pro_supporter", role: "user" };
+    userRow = { plan: "team", role: "user" };
     const out = (await getPlans(7)) as Plans;
     expect(out.plans.filter((p) => p.yourPlan).map((p) => p.id)).toEqual([
-      "pro_supporter",
+      "team",
     ]);
   });
 
-  it("maps a staff account to the Pro Supporter row and says so", async () => {
+  it("maps a staff account to the Pro row and says so", async () => {
     userRow = { plan: "free", role: "admin" };
     const out = (await getPlans(7)) as Plans & { yourPlanNote?: string };
-    expect(out.plans.find((p) => p.yourPlan)?.id).toBe("pro_supporter");
+    expect(out.plans.find((p) => p.yourPlan)?.id).toBe("pro");
     expect(out.yourPlanNote).toContain("staff");
   });
 

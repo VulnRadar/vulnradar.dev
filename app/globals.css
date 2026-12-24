@@ -265,7 +265,7 @@
 
      This is a floor, not a licence: it hides a sliver, it does not fix a
      layout that is genuinely too wide. A long unbroken URL still needs
-     `min-w-0` and `break-all` at the component. */
+     `min-w-0` and `wrap-anywhere` at the component. */
   html,
   body {
     overflow-x: clip;
@@ -623,7 +623,7 @@
     --severity-high: 25 95% 28%;
     --severity-medium: 45 93% 22%;
     --severity-low: 210 90% 33%;
-    --severity-info: 220 10% 41%;
+    --severity-info: 220 10% 36%;
 
     /* Surface layers */
     --surface-1: 213 22% 95%;
@@ -739,7 +739,9 @@
     --severity-high: 25 95% 53%;
     --severity-medium: 45 93% 47%;
     --severity-low: 210 90% 61%;
-    --severity-info: 215 15% 55%;
+    /* 60%, not 55%: the info pill draws this on --muted, where 55% was 4.19:1.
+       4.98:1 now. */
+    --severity-info: 215 15% 60%;
 
     /* Surface layers */
     --surface-1: 224 18% 9%;
@@ -1091,22 +1093,46 @@
      a no-op there. */
   /* .text-primary override moved out of @layer base, see end of file. */
 
-  /* Selection - neutral gray for consistent highlight */
-  ::selection {
+  /* Selection - neutral gray for consistent highlight.
+
+     On the root, not on everything: a bare ::selection matches every element,
+     so Chrome works out a selection style for each one whenever the page is
+     restyled, and opening any modal restyles the page (Radix sets
+     pointer-events on <body>, which inherits). Those two rules were half of
+     the wait before a sheet appeared on a phone. Chrome inherits the colours
+     from the root. Browsers that do not yet get the bare rule, and they only
+     work it out for text that is selected; ::scroll-marker is how they are
+     told apart. */
+  :root::selection {
     background-color: hsl(220 10% 50% / 0.3);
     color: hsl(var(--foreground));
   }
-  ::-moz-selection {
-    background-color: hsl(220 10% 50% / 0.3);
-    color: hsl(var(--foreground));
-  }
-  .dark ::selection {
+  .dark::selection {
     background-color: hsl(220 8% 60% / 0.25);
     color: hsl(var(--foreground));
   }
-  .dark ::-moz-selection {
-    background-color: hsl(220 8% 60% / 0.25);
-    color: hsl(var(--foreground));
+  @supports not selector(::scroll-marker) {
+    ::selection {
+      background-color: hsl(220 10% 50% / 0.3);
+      color: hsl(var(--foreground));
+    }
+    .dark ::selection {
+      background-color: hsl(220 8% 60% / 0.25);
+      color: hsl(var(--foreground));
+    }
+  }
+
+  /* No waiting for a possible second tap: once a page is zoomed in, iOS holds
+     every tap back to see whether it is a double tap. */
+  a,
+  button,
+  label,
+  summary,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
   }
 }
 
@@ -1271,6 +1297,19 @@
   color: hsl(var(--primary-text) / 0.6);
 }
 
+/* What the cookie notice takes from the bottom-RIGHT corner. From lg it is a
+   card in the left corner with room for a 380px toast beside it, so the chat
+   launcher, the toasts and the social prompt keep their place. Below that
+   they stack above it. Centred and full-width bars read --vr-cookie-h. */
+:root {
+  --vr-cookie-right-h: var(--vr-cookie-h, 0px);
+}
+@media (min-width: 1024px) {
+  :root {
+    --vr-cookie-right-h: 0px;
+  }
+}
+
 /* The notice is in the server HTML (it is the page's first paint, not a
    post-hydration mount), so a visitor who already dismissed it would see it
    flash. The head script in app/layout.tsx stamps this attribute from
@@ -1285,6 +1324,17 @@
    Before it was server-rendered it never appeared without JavaScript either. */
 :root:not([data-vr-js]) .vr-cookie-notice {
   display: none;
+}
+
+/* A phone has room for one notice at the bottom, so the cookie one waits until
+   the terms one (components/auth/terms-revision-notice.tsx) is closed. It also
+   waits while a signed-in visitor's terms are still being looked up, or it
+   would show first and then give way. */
+@media (max-width: 639px) {
+  :root:has(.vr-terms-notice) .vr-cookie-notice,
+  :root[data-vr-auth]:has(.vr-terms-checking) .vr-cookie-notice {
+    display: none;
+  }
 }
 
 /* Site toast countdown bar. A scaleX animation instead of a state value
@@ -1310,4 +1360,13 @@
 .toast-card:hover .toast-countdown,
 .toast-card:focus-within .toast-countdown {
   animation-play-state: paused;
+}
+
+/* iOS zooms the whole page in when a field with text under 16px takes focus,
+   and leaves it zoomed. Unlayered, so it wins over the text-sm a dense admin
+   form or toolbar gives its fields; a mouse keeps the smaller text. */
+@media (pointer: coarse) and (max-width: 767px) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) {
+    font-size: 16px;
+  }
 }

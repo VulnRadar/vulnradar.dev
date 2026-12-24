@@ -17,6 +17,7 @@ import {
   ROUTES,
   BILLING_ENABLED,
   HOSTING_PROVIDER,
+  OPERATOR_MESSAGE_VALUES,
 } from "@/lib/config/client-constants";
 import { Button } from "@/components/ui/button";
 import { ThemedLogo } from "@/components/shared/themed-logo";
@@ -58,7 +59,7 @@ export function Footer() {
       {/* max-w-6xl and a flat px-6, the measure the nav and every public page
           above it use. This was max-w-7xl with a lg:px-8, so on a wide screen
           the footer's wordmark started about 56px to the left of the nav's. */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 max-sm:pb-20">
         {/* Two columns below md. One column stacked the brand block and 22 links
             into a screen and a half on a phone. The brand block spans both. */}
         <nav
@@ -136,6 +137,11 @@ export function Footer() {
             </h3>
             <ul className="text-sm text-muted-foreground">
               <li>
+                <Link href={ROUTES.ABOUT} className={listLinkClass}>
+                  {t("about")}
+                </Link>
+              </li>
+              <li>
                 <Link href={ROUTES.CONTACT} className={listLinkClass}>
                   {t("contact")}
                 </Link>
@@ -171,7 +177,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/security" className={listLinkClass}>
+                <Link href={ROUTES.SECURITY} className={listLinkClass}>
                   {t("security")}
                 </Link>
               </li>
@@ -213,8 +219,18 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/legal/dmca" className={listLinkClass}>
+                <Link href={ROUTES.LEGAL_DMCA} className={listLinkClass}>
                   {t("dmca")}
+                </Link>
+              </li>
+              <li>
+                <Link href={ROUTES.LEGAL_REFUNDS} className={listLinkClass}>
+                  {t("refunds")}
+                </Link>
+              </li>
+              <li>
+                <Link href={ROUTES.LEGAL_SUPPORT} className={listLinkClass}>
+                  {t("supportTerms")}
                 </Link>
               </li>
               <li>
@@ -237,7 +253,7 @@ export function Footer() {
             <p>
               {t("copyright", {
                 year: COPYRIGHT_YEAR,
-                app: APP_NAME,
+                ...OPERATOR_MESSAGE_VALUES,
               })}
             </p>
             {/* A plain followed link, not nofollow: crediting the company
@@ -330,7 +346,8 @@ const appLinkClass = `block rounded-sm py-2 transition-colors hover:text-foregro
  *
  * Legal, contact, the version (a link to what changed in it) and the credit
  * line. data-page-footer is what the floating assistant launcher reads to stop
- * at this footer's top edge instead of covering it.
+ * at this footer's top edge instead of covering it. On a phone it stays in its
+ * corner, so both footers end with room for it (max-sm:pb-20).
  *
  * A server component for the same reason Footer is: no state, no handlers.
  */
@@ -342,7 +359,7 @@ export function AppFooter() {
       data-page-footer
       className="mt-auto border-t border-border/50 bg-background"
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-0 px-4 py-2 text-xs text-muted-foreground sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-0 px-4 py-2 text-xs text-muted-foreground max-sm:pb-20 sm:px-6">
         <nav
           aria-label={t("appNavLabel")}
           className="flex flex-wrap items-center gap-x-5"
@@ -352,6 +369,9 @@ export function AppFooter() {
           </Link>
           <Link href={ROUTES.LEGAL_PRIVACY} className={appLinkClass}>
             {t("privacy")}
+          </Link>
+          <Link href={ROUTES.LEGAL_DMCA} className={appLinkClass}>
+            {t("dmca")}
           </Link>
           <Link href={ROUTES.CONTACT} className={appLinkClass}>
             {t("contact")}
@@ -365,6 +385,10 @@ export function AppFooter() {
           </Link>
         </nav>
         <p className="py-2 sm:ml-auto">
+          {t("copyright", {
+            year: COPYRIGHT_YEAR,
+            ...OPERATOR_MESSAGE_VALUES,
+          })}{" "}
           {host
             ? t.rich("madeBy", {
                 provider: host.name,

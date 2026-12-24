@@ -6,7 +6,7 @@
   "offline": "Você está offline, então não foi possível verificar",
   "bell": {
     "label": "Notificações",
-    "labelUnread": "Notificações ({count} não lidas)",
+    "labelUnread": "Notificações, {count} não lidas",
     "markAllRead": "Marcar tudo como lido",
     "loadFailed": "Não foi possível carregar as notificações",
     "emptyTitle": "Tudo em dia",
@@ -16,7 +16,6 @@
     "loading": "Carregando notificações"
   },
   "page": {
-    "summaryLoading": "Carregando suas notificações.",
     "summary": "{count, plural, =0 {Nada não lido.} one {# não lida.} other {# não lidas.}} Convites, alertas de varredura, respostas de tickets e avisos da equipe chegam aqui.",
     "hint": "Convites, alertas de varredura e avisos da equipe chegam aqui. Seguir o link de uma linha ou escolher Marcar tudo como lido a marca como lida; uma linha lida continua na lista até você sair da página.",
     "hintLabel": "Sobre as notificações",

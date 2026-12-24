@@ -4,8 +4,8 @@ import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { versioned } from "@/lib/api/v4/wrap";
 import { apiVersionOf } from "@/lib/api/versions";
 import { SUCCESS_MESSAGES } from "@/lib/config/constants";
-import { getSettings } from "@/lib/config/runtime-config";
-import type { SettingKey } from "@/lib/config/registry";
+import { getSetting } from "@/lib/config/runtime-config";
+import { visibleHistoryDays } from "@/lib/billing/plan-limits";
 import {
   buildHistoryCountsQuery,
   buildHistoryFilter,
@@ -19,17 +19,6 @@ import {
 import { parsePaging } from "@/lib/history/paging";
 import { authenticateHistoryCaller, completeCall } from "@/lib/history/caller";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
-
-// billing: mirrors lib/database/cleanup.ts's retention resolution, but
-// applied to what this route READS/SHOWS rather than what it deletes --
-// see the module comment on lib/billing/plan-limits.ts for why the
-// registry (not lib/billing/catalog.ts) is the source of truth here.
-const RETENTION_SETTING_KEYS: Record<string, SettingKey> = {
-  free: "BILLING_FREE_RETENTION",
-  core_supporter: "BILLING_CORE_SUPPORTER_RETENTION",
-  pro_supporter: "BILLING_PRO_SUPPORTER_RETENTION",
-  elite_supporter: "BILLING_ELITE_SUPPORTER_RETENTION",
-};
 
 /**
  * Read the optional `q` (URL substring) and `tag` filters off the query string.
@@ -121,30 +110,10 @@ export const GET = versioned(
     const { caller } = authenticated;
     const authedUserId = caller.userId;
 
-    // Get user's plan and role to determine history retention from the
-    // live admin-configured settings (database ?? env ?? shipped default),
-    // not the compiled BILLING_HISTORY_RETENTION table -- otherwise an
-    // admin-edited retention window would keep showing the old value here
-    // even though lib/database/cleanup.ts is already deleting on the new one.
-    const userRes = await pool.query(
-      "SELECT plan, role FROM users WHERE id = $1",
-      [authedUserId],
-    );
-    const userPlan = userRes.rows[0]?.plan || "free";
-    const userRole = userRes.rows[0]?.role || "user";
-
-    // Staff/admin always get unlimited retention regardless of plan
-    const isStaff = ["admin", "moderator", "support"].includes(userRole);
-    const retentionSettingKey =
-      RETENTION_SETTING_KEYS[userPlan] ?? RETENTION_SETTING_KEYS.free;
-    const retentionSettings = await getSettings([
-      retentionSettingKey,
-      "HISTORY_LIST_MAX_ROWS",
-    ] as const);
-    const retentionDays = isStaff
-      ? -1
-      : Number(retentionSettings[retentionSettingKey]);
-    const historyMaxRows = Number(retentionSettings.HISTORY_LIST_MAX_ROWS);
+    // The plan's history window, the one lib/database/cleanup.ts deletes
+    // outside of (see visibleHistoryDays).
+    const retentionDays = await visibleHistoryDays(authedUserId);
+    const historyMaxRows = Number(await getSetting("HISTORY_LIST_MAX_ROWS"));
     const { limit: pageLimit, offset: pageOffset } = parsePaging(
       request.nextUrl.searchParams,
       historyMaxRows,
@@ -195,9 +164,12 @@ export const GET = versioned(
     // a bulk submission inserts many rows inside one transaction, which share a
     // timestamp. Without it two rows with the same instant could swap places
     // between page 1 and page 2, so a client paging through would see one scan
-    // twice and miss another.
+    // twice and miss another. A crawl's page rows share its timestamp and have
+    // higher ids, so without the middle key the crawl itself, the row with the
+    // DNS and TLS findings and the grade, was listed last, under its pages.
     const list = pool.query(
       `SELECT sh.public_id AS id, sh.url, sh.summary, sh.findings_count, sh.duration, sh.scanned_at, sh.source, sh.status, sh.error_message, sh.target_type,
+         sh.crawl_parent_id IS NOT NULL AS crawl_page,
          ${incompleteFlagSql("sh.result_meta")} AS incomplete,
          COALESCE(
            (SELECT json_agg(json_build_object('tag', st.tag, 'source', st.source) ORDER BY st.source, st.tag)
@@ -206,7 +178,7 @@ export const GET = versioned(
          ) as tags
        FROM scan_history sh
        WHERE ${listWhere}
-       ORDER BY sh.scanned_at DESC, sh.id DESC
+       ORDER BY sh.scanned_at DESC, (sh.crawl_parent_id IS NOT NULL), sh.id DESC
        LIMIT $${listParams.length + 1} OFFSET $${listParams.length + 2}`,
       [...listParams, pageLimit, pageOffset],
     );

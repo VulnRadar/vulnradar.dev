@@ -28,7 +28,11 @@
 import type Stripe from "stripe";
 import pool from "@/lib/database/db";
 import { emitAuditEvent } from "@/lib/audit/record";
-import { getPlanById, isPaidPlan } from "@/lib/billing/catalog";
+import {
+  getPlanById,
+  isPaidPlan,
+  normalizePlanId,
+} from "@/lib/billing/catalog";
 
 interface MovedClaim {
   id: number | string;
@@ -180,7 +184,8 @@ export async function applyTrialSubscriptionEvent(
     // An update can arrive before the created event: link first, so a cancel
     // in it is not lost. The start is still audited by the created event.
     await move(LINK_SQL, [...params, trialEnd]);
-    const planId = subscription.metadata?.planId;
+    const rawPlanId = subscription.metadata?.planId;
+    const planId = rawPlanId && normalizePlanId(rawPlanId);
     const interval = subscription.items?.data?.[0]?.price?.recurring?.interval;
     if (
       planId &&

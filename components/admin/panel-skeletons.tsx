@@ -1,4 +1,13 @@
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { InfoHint } from "@/components/shared/info-hint";
+import { RevenuePanels } from "@/components/admin/features/revenue/revenue-panels";
+import { useAdminSeed } from "@/components/admin/admin-seed";
+import { cn } from "@/lib/ui/utils";
+import {
+  SKELETON_BLANK,
+  SkeletonBlock,
+  SkeletonRegion,
+  SkeletonText,
+} from "@/components/shared/skeleton";
 import { StatStripSkeleton } from "@/components/shared/stat-strip";
 import {
   CardBones,
@@ -126,12 +135,15 @@ export function NotificationsSkeleton() {
   );
 }
 
-/** RevenuePanel's shell: the 44px title band over a body of the given shape. */
+/** RevenuePanel's shell: the title band over a body of the given shape. */
 function RevenuePanelBones({
   section,
+  aside = false,
   children,
 }: {
   section: string;
+  /** The band holds a button, which makes it taller. */
+  aside?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -141,6 +153,7 @@ function RevenuePanelBones({
     >
       <div className="flex items-center gap-2 border-b border-border/50 bg-muted/30 px-4 py-3 sm:px-5">
         <SkeletonBlock width={112} height={20} />
+        {aside && <SkeletonBlock width={64} height={32} className="ml-auto" />}
       </div>
       {children}
     </div>
@@ -169,16 +182,43 @@ function RevenueRowsBones({ rows }: { rows: number }) {
 
 /** The seven regions the loaded Revenue page stacks under its heading. */
 function RevenueBones() {
+  const { revenue } = useAdminSeed();
+  if (revenue) {
+    return (
+      <div className={cn("space-y-4", SKELETON_BLANK)}>
+        <RevenuePanels data={revenue} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div data-skeleton-section="headline" className="space-y-2">
-        <StatStripSkeleton cells={5} />
-        <SkeletonBlock width="55%" height={16} />
+        <StatStripSkeleton
+          items={[
+            "MRR",
+            "Subscribers",
+            "At risk",
+            "Net, 30 days",
+            "Leaving",
+          ].map((label) => ({ label }))}
+        />
+        {/* The footnote's fixed words and hint buttons: they set its height
+            and where it wraps. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {["What counts as MRR", "At risk", "Leaving"].map((label) => (
+            <span key={label} className="inline-flex items-center">
+              {label}
+              <InfoHint label={label} size="lg" align="start">
+                {label}
+              </InfoHint>
+            </span>
+          ))}
+        </div>
       </div>
       <RevenuePanelBones section="attention">
         <RevenueRowsBones rows={2} />
       </RevenuePanelBones>
-      <RevenuePanelBones section="trend">
+      <RevenuePanelBones section="trend" aside>
         <div className="space-y-3 p-4 sm:p-5">
           <SkeletonBlock width="100%" height={160} />
           <SkeletonBlock width="60%" height={16} />
@@ -193,7 +233,7 @@ function RevenueBones() {
       <RevenuePanelBones section="plan-mix">
         <RevenueRowsBones rows={3} />
       </RevenuePanelBones>
-      <RevenuePanelBones section="ai-usage" />
+      <RevenuePanelBones section="ai-usage" aside />
     </div>
   );
 }
@@ -211,6 +251,16 @@ export function RevenueSkeleton() {
   );
 }
 
+/** The line under the Revenue heading, wrapped as the loaded one wraps. */
+export function RevenueSubtitleBone() {
+  return (
+    <SkeletonText>
+      As of 00:00 AM. Read from this app&apos;s own records, with no Stripe
+      call.
+    </SkeletonText>
+  );
+}
+
 /**
  * The Revenue panel before its chunk lands: the heading row the panel draws
  * itself (title, one line of subtitle, the Refresh button) over the data
@@ -223,7 +273,9 @@ export function RevenuePanelSkeleton() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
             <SkeletonBlock width={96} height={28} />
-            <SkeletonBlock width={256} height={20} />
+            <p className="text-sm">
+              <RevenueSubtitleBone />
+            </p>
           </div>
           <SkeletonBlock width={104} height={36} />
         </div>

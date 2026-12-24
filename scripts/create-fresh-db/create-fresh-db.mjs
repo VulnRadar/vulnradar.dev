@@ -17,12 +17,17 @@
  *      file: everything the source and the target both have is copied, in
  *      foreign-key order. Transient data is skipped and named on screen; a
  *      source table with rows the target schema lacks stops the run.
+ *      Pre-4.0 values the current schema refuses (old plan ids, a 'failed'
+ *      domain) are converted with the migration's own mapping. Any row the
+ *      new database still refuses, or a count that does not match, stops the
+ *      run with exit 1, and the new database has to be dropped and the run
+ *      repeated. Only rows already orphaned in the source are skipped, listed.
  *   8. Writes the meta row so the migrator sees the new schema version.
  *
  * Usage:
- *   npm run db:create                         # interactive (full flow)
- *   npm run db:create:dry-run                 # preview only, no DB changes
- *   npm run db:create -- --target <name>      # name the new database
+ *   node scripts/create-fresh-db/create-fresh-db.mjs                 # interactive (full flow)
+ *   node scripts/create-fresh-db/create-fresh-db.mjs --dry-run       # preview only, no DB changes
+ *   node scripts/create-fresh-db/create-fresh-db.mjs --target <name> # name the new database
  *
  * Requires DATABASE_URL in the environment, .env.local or .env.
  */
@@ -64,8 +69,10 @@ import { getForeignKeys } from "../_lib/_lib.schema-introspect.mjs";
 import { planTableCopy } from "../_lib/_lib.table-copy.mjs";
 import {
   carryLegacyTriageMark,
+  CopyRefusedError,
   copyTableData,
   newDatabaseNameProblem,
+  targetDatabasePlan,
   planCloneCopy,
   schemaTableNames,
   verifyCopiedCounts,
@@ -277,16 +284,45 @@ async function readTargetForeignKeys(newPool) {
   }
 }
 
-async function migrateData(originalPool, newPool, plan) {
+/**
+ * Copy every planned table, then check the counts, and return why the copy
+ * cannot be trusted (an empty list when it can). The check runs before
+ * "Data migration complete" is printed, so that line is never followed by a
+ * list of tables that came up short, as it was when production was cloned for
+ * 4.0 and 42 tables were short.
+ *
+ * Into the current schema each row is converted off its pre-4.0 values first
+ * (copyTableData). A row the new database refuses for any other reason stops
+ * the copy at that table: carrying on only produces the children that row
+ * takes down with it. A row already orphaned in the source is the one skip
+ * allowed, and every one is listed.
+ */
+async function migrateData(originalPool, newPool, plan, { remapLegacyValues }) {
   info(`Transferring data from source to target...`);
   log("");
 
   const copied = [];
   const refused = [];
+  const orphans = new Map();
+  const problems = [];
   for (const { table, count } of plan.copy) {
-    const ok = await copyTableData(originalPool, newPool, table, count);
-    if (ok) copied.push({ table, count });
-    else refused.push({ table, count });
+    let ok;
+    try {
+      ok = await copyTableData(originalPool, newPool, table, count, {
+        remapLegacyValues,
+        orphans,
+      });
+    } catch (err) {
+      problems.push(
+        err instanceof CopyRefusedError
+          ? `${err.table}: ${err.refusals.length} row(s) refused by the new database (listed above). Nothing after ${err.table} was copied.`
+          : `${table}: ${err.message}. Nothing after ${table} was copied.`,
+      );
+      break;
+    }
+    if (ok) {
+      copied.push({ table, count, skipped: orphans.get(table)?.length ?? 0 });
+    } else refused.push({ table, count });
   }
 
   // AUDIT-013 migrate-02: the old version reported nothing about what it
@@ -295,10 +331,13 @@ async function migrateData(originalPool, newPool, plan) {
   if (refused.length > 0) {
     log("");
     for (const { table, count } of refused) {
-      warn(
-        `  ${c.red}!${c.reset} ${c.bold}${table}${c.reset} ${c.dim}(${count} source rows)${c.reset}: ${c.red}NOT copied: the target has a NOT NULL column with no default that the source cannot supply${c.reset}`,
+      error(
+        `  ${c.bold}${table}${c.reset} ${c.dim}(${count} source rows)${c.reset}: NOT copied: the target has a NOT NULL column with no default that the source cannot supply`,
       );
     }
+    problems.push(
+      `${refused.length} table(s) could not be copied at all: ${refused.map((r) => r.table).join(", ")}`,
+    );
   }
   if (plan.transient.length > 0) {
     log("");
@@ -309,9 +348,66 @@ async function migrateData(originalPool, newPool, plan) {
       );
     }
   }
+  if (orphans.size > 0) {
+    log("");
+    warn(
+      "Skipped because they were already orphaned in the source (their parent row does not exist there, which a NOT VALID foreign key allowed):",
+    );
+    for (const [table, rows] of orphans) {
+      warn(`    ${c.bold}${table}${c.reset}: ${rows.length} row(s)`);
+    }
+  }
+
+  // Count-for-count and type-for-type. copyTableData stops on a refused row,
+  // but only this catches data lost without an error.
+  if (problems.length === 0) {
+    const shortfalls = await verifyCopiedCounts(originalPool, newPool, copied);
+    if (shortfalls.length > 0) {
+      log("");
+      error(
+        `${shortfalls.length} table(s) or JSON column(s) have fewer rows in the new database than in the source:`,
+      );
+      for (const s of shortfalls) {
+        log(
+          `    ${c.red}!${c.reset} ${c.bold}${s.table}${c.reset}  ${c.dim}source ${s.expected}, target ${s.got}${c.reset}`,
+        );
+      }
+      problems.push(
+        `${shortfalls.length} table(s) or JSON column(s) came up short (listed above)`,
+      );
+    }
+  }
+
   log("");
-  success("Data migration complete.");
-  return { copied, refused };
+  if (problems.length === 0) success("Data migration complete.");
+  return { copied, orphans, problems };
+}
+
+/**
+ * Stop a run whose copy cannot be trusted. The new database is left in place
+ * (dropping it would destroy the evidence), and the operator is told plainly
+ * that it has to be dropped and the run repeated: nothing in it is safe to cut
+ * over to.
+ */
+async function failCopy(problems, newDbName, sourceName, pools) {
+  log("");
+  error(`The copy did not complete. ${newDbName} is INCOMPLETE.`);
+  log("");
+  log(`  ${c.bold}Summary:${c.reset}`);
+  for (const p of problems) log(`    ${c.red}!${c.reset} ${p}`);
+  log("");
+  log(`  ${c.bold}What to do:${c.reset}`);
+  log(
+    `    1. Do NOT point DATABASE_URL at ${c.bold}${newDbName}${c.reset}. Drop it: ${c.bold}DROP DATABASE "${newDbName}";${c.reset}`,
+  );
+  log(`    2. Fix the cause named above.`);
+  log(`    3. Run this command again.`);
+  log(
+    `    The source database ${c.bold}${sourceName}${c.reset} was not modified.`,
+  );
+  log("");
+  for (const pool of pools) await pool.end();
+  process.exit(1);
 }
 
 /** Why a copy stops: the source tables with rows the new schema lacks. */
@@ -381,10 +477,13 @@ async function main() {
   const args = process.argv.slice(2);
   let targetVersion = null;
   let targetName = null;
+  let replaceTarget = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--dry-run" || a === "-n") {
       DRY_RUN = true;
+    } else if (a === "--replace-target") {
+      replaceTarget = true;
     } else if (a === "--yes") {
       // Read by _lib.prompts.mjs's NON_INTERACTIVE; accepted here so it is
       // not refused as unknown.
@@ -400,10 +499,14 @@ async function main() {
 VulnRadar: Safe Database Migration (Side-by-Side)
 
 Usage:
-  npm run db:create                        # interactive (full flow)
-  npm run db:create:dry-run                # preview only, no DB changes
-  npm run db:create -- --target <name>     # name the new database
-  npm run db:create -- --yes               # take every default, no prompts
+  node scripts/create-fresh-db/create-fresh-db.mjs                 # interactive (full flow)
+  node scripts/create-fresh-db/create-fresh-db.mjs --dry-run       # preview only, no DB changes
+  node scripts/create-fresh-db/create-fresh-db.mjs --target <name> # name the new database
+  node scripts/create-fresh-db/create-fresh-db.mjs --yes           # take every default, no prompts
+  node scripts/create-fresh-db/create-fresh-db.mjs --replace-target # drop and recreate a target that exists
+
+An existing target database is refused unless --replace-target is passed, and
+the target can never be the source database.
 
 The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
 Without --target the new database is named <source>_v<major>.
@@ -411,7 +514,7 @@ Without --target the new database is named <source>_v<major>.
       process.exit(0);
     } else {
       error(
-        `Unknown flag: ${a}. Only --dry-run, --target, --yes and --help are supported.`,
+        `Unknown flag: ${a}. Only --dry-run, --target, --replace-target, --yes and --help are supported.`,
       );
       process.exit(1);
     }
@@ -501,7 +604,7 @@ Without --target the new database is named <source>_v<major>.
     }
 
     success(
-      "[DRY-RUN] No changes were made. Run `npm run db:create` to apply.",
+      "[DRY-RUN] No changes were made. Run `node scripts/create-fresh-db/create-fresh-db.mjs` to apply.",
     );
     await sourcePool.end();
     return;
@@ -575,7 +678,8 @@ Without --target the new database is named <source>_v<major>.
     warnings: [
       "The source database is never modified.",
       "If the target name already exists you'll be asked before dropping it.",
-      "Data copy is best-effort: column mismatches are skipped with a warning.",
+      "Pre-4.0 plan ids and domain statuses are converted to the 4.0 values on the way.",
+      "Any row the new database refuses stops the copy with [ERR]: then drop the new database and run this again.",
     ],
   });
   if (!ok) {
@@ -673,21 +777,36 @@ Without --target the new database is named <source>_v<major>.
       `SELECT 1 FROM pg_database WHERE datname = $1`,
       [newDbName],
     );
-
-    if (existsRes.rows.length > 0) {
-      warn(`Database '${newDbName}' already exists.`);
-      if (await askYesNo(`Drop and recreate '${newDbName}'?`, false)) {
-        await adminPool.query(
-          `SELECT pg_terminate_backend(pg_stat_activity.pid)
-           FROM pg_stat_activity
-           WHERE pg_stat_activity.datname = $1 AND pid <> pg_backend_pid()`,
-          [newDbName],
-        );
-        await adminPool.query(`DROP DATABASE "${newDbName}"`);
-        success(`Dropped existing database '${newDbName}'`);
-      } else {
-        info("Using existing database.");
+    const plan = targetDatabasePlan({
+      target: newDbName,
+      source: chosenSource,
+      exists: existsRes.rows.length > 0,
+      replaceTarget,
+    });
+    if (plan.action === "refuse") {
+      error(plan.reason);
+      await adminPool.end();
+      await sourcePool.end();
+      process.exit(1);
+    }
+    if (plan.action === "replace") {
+      // Checked again right before the DROP: never the source, whatever
+      // happened above.
+      if (newDbName === chosenSource) {
+        error(`Refusing to drop '${newDbName}': it is the source database.`);
+        process.exit(1);
       }
+      warn(
+        `Database '${newDbName}' exists and --replace-target was given: dropping it.`,
+      );
+      await adminPool.query(
+        `SELECT pg_terminate_backend(pg_stat_activity.pid)
+         FROM pg_stat_activity
+         WHERE pg_stat_activity.datname = $1 AND pid <> pg_backend_pid()`,
+        [newDbName],
+      );
+      await adminPool.query(`DROP DATABASE "${newDbName}"`);
+      success(`Dropped existing database '${newDbName}'`);
     }
 
     const existsAgain = await adminPool.query(
@@ -785,32 +904,23 @@ Without --target the new database is named <source>_v<major>.
   }
 
   let copied = [];
-  let refused = [];
-  let shortfalls = [];
+  let orphans = new Map();
   if (!hasSourceData) {
     log("");
     info("No data to migrate from source database.");
   } else if (willMigrate) {
     section("Step 3: Data Migration");
     showDataMigrationPlan(plan);
-    ({ copied, refused } = await migrateData(sourcePool, newPool, plan));
-    // Count-for-count and type-for-type check. copyTableData reports its own
-    // per-table skips, but only this catches data lost without saying so.
-    shortfalls = await verifyCopiedCounts(sourcePool, newPool, copied);
-    if (shortfalls.length > 0) {
-      log("");
-      error(
-        `${shortfalls.length} table(s) or JSON column(s) have fewer rows in the new database than in the source:`,
-      );
-      for (const s of shortfalls) {
-        log(
-          `    ${c.red}!${c.reset} ${c.bold}${s.table}${c.reset}  ${c.dim}source ${s.expected}, target ${s.got}${c.reset}`,
-        );
-      }
-      log("");
-      warn(
-        "Do NOT cut over to this database until you understand why. The source database is untouched.",
-      );
+    let problems;
+    ({ copied, orphans, problems } = await migrateData(
+      sourcePool,
+      newPool,
+      plan,
+      // An older snapshot schema still allows the pre-4.0 values.
+      { remapLegacyValues: SCHEMA_SOURCES[targetVersion].snapshot === null },
+    ));
+    if (problems.length > 0) {
+      await failCopy(problems, newDbName, chosenSource, [newPool, sourcePool]);
     }
   } else {
     log("");
@@ -866,14 +976,10 @@ Without --target the new database is named <source>_v<major>.
         `    ${c.cyan}•${c.reset} ${c.dim}Skipped ${plan.transient.length} transient table(s) on purpose${c.reset}`,
       );
     }
-    if (refused.length > 0) {
+    if (orphans.size > 0) {
+      const n = [...orphans.values()].reduce((a, r) => a + r.length, 0);
       log(
-        `    ${c.cyan}•${c.reset} ${c.red}${refused.length} table(s) could not be copied${c.reset} ${c.dim}(NOT NULL column with no default)${c.reset}`,
-      );
-    }
-    if (shortfalls.length > 0) {
-      log(
-        `    ${c.cyan}•${c.reset} ${c.red}${shortfalls.length} table(s) or JSON column(s) came up short -- see above${c.reset}`,
+        `    ${c.cyan}•${c.reset} ${c.yellow}${n} row(s) already orphaned in the source were skipped${c.reset} ${c.dim}(${[...orphans].map(([t, r]) => `${t} ${r.length}`).join(", ")}; listed above)${c.reset}`,
       );
     }
   } else if (hasSourceData) {
@@ -888,7 +994,7 @@ Without --target the new database is named <source>_v<major>.
     `    1. Update DATABASE_URL in ${c.bold}.env.local${c.reset} or ${c.bold}.env${c.reset} to point to ${c.bold}${newDbName}${c.reset}`,
   );
   log(
-    `    2. Run ${c.bold}npm run db:migrate${c.reset} to verify the migrator recognises the new schema`,
+    `    2. Run ${c.bold}node scripts/migrate/migrate.mjs${c.reset} to verify the migrator recognises the new schema`,
   );
   log(
     `    3. Run ${c.bold}npm run dev${c.reset} to verify the app starts cleanly`,
@@ -898,11 +1004,6 @@ Without --target the new database is named <source>_v<major>.
 
   await newPool.end();
   await sourcePool.end();
-
-  // A clone that lost rows must not exit 0. The new database is left in
-  // place (dropping it would destroy the evidence) but the exit code says
-  // the copy is not trustworthy, so a script wrapping this command stops.
-  if (shortfalls.length > 0 || refused.length > 0) process.exitCode = 1;
 }
 
 main().catch((err) => {

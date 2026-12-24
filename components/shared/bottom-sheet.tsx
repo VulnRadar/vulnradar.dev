@@ -16,8 +16,9 @@ import { cn } from "@/lib/ui/utils";
  * (ledger 6k9 and 6k34: in-page menus on phones are bottom sheets, never a
  * half-width panel pinned to one side).
  *
- * Full width, a grab handle, at most 85dvh with its own scroll, the safe area
- * below the last row, and rounded only on top. Radix supplies what a sheet
+ * Full width, at most 85dvh with its own scroll, the safe area below the last
+ * row, and rounded only on top. The grab handle and the swipe down that closes
+ * it come with every bottom SheetContent (components/ui/grab-handle.tsx). Radix supplies what a sheet
  * needs to be a dialog: focus is trapped inside, Escape and the backdrop close
  * it, and focus returns to the trigger (or, for a sheet opened from state, to
  * whatever had focus, through `useDialogFocusRestore` in the Sheet).
@@ -64,10 +65,6 @@ export function BottomSheet({
           className,
         )}
       >
-        <div
-          aria-hidden
-          className="mx-auto mb-1 mt-0.5 h-1 w-9 rounded-full bg-muted"
-        />
         <div className="flex min-h-10 flex-col justify-center px-2.5 pr-12">
           <SheetTitle className="text-xs font-semibold leading-tight text-muted-foreground">
             {title}

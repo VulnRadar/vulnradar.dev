@@ -18,6 +18,8 @@ import { VALID_TABS, type AdminTabKey } from "@/components/admin/nav";
 import { AdminDataSkeleton } from "@/components/admin/admin-skeleton";
 import { OWN_PANEL_SKELETONS } from "@/components/admin/panel-skeletons";
 import { AdminPanelSkeleton } from "@/components/admin/shared/panel-skeleton";
+
+import { Intl } from "../../_helpers/intl";
 import { ConversationSkeleton } from "@/components/admin/ai-chats/conversation-skeleton";
 import { ScanInspectorSkeleton } from "@/components/admin/scans/scan-inspector-skeleton";
 
@@ -47,7 +49,9 @@ const ADMIN_FILES = [...walk("components/admin"), ...walk("app/admin")];
 const SKELETON_FILES = ADMIN_FILES.filter((f) =>
   /skeleton|loading/i.test(f.split("/").pop() ?? ""),
 );
-const render = (el: ReactElement) => renderToStaticMarkup(el);
+// The users, audit and settings placeholders draw the real translated controls.
+const render = (el: ReactElement) =>
+  renderToStaticMarkup(createElement(Intl, null, el));
 
 describe("the admin skeleton files", () => {
   it("finds them", () => {
@@ -102,11 +106,6 @@ describe("every admin destination has a loading branch", () => {
     },
   );
 
-  it("the shell fallback with no tab is one region too", () => {
-    const html = render(createElement(AdminDataSkeleton, {}));
-    expect(html.match(/role="status"/g)).toHaveLength(1);
-  });
-
   it("the own pictures are the four tabs that are not in the shape table", () => {
     expect(Object.keys(OWN_PANEL_SKELETONS).sort()).toEqual([
       "backup",
@@ -147,6 +146,12 @@ const LOADED: Partial<Record<AdminTabKey, string[]>> = {
   "engine-feedback": [
     "components/admin/features/engine-feedback-manager.tsx",
     "components/admin/features/promoted-rules-panel.tsx",
+  ],
+  "check-research": [
+    "components/admin/features/check-research/status-section.tsx",
+    "components/admin/features/check-research/check-sections.tsx",
+    "components/admin/features/check-research/advisories-section.tsx",
+    "components/admin/features/check-research/runs-section.tsx",
   ],
 };
 

@@ -301,7 +301,8 @@ export default function TroubleshootingPage() {
           title="A whole-scan timeout usually means the target is slow, not that the scan was too big"
         >
           <p>
-            The checks run in parallel, so a typical scan finishes in seconds.
+            The checks run in parallel, so a quick scan of one page typically
+            finishes in seconds. Deep crawls and active probes take longer.
             Hitting a five-minute ceiling almost always means individual
             requests to the target are each taking many seconds, which is worth
             knowing about the site in its own right. Try a Quick scan first to

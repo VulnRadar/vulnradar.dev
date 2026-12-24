@@ -1,0 +1,10 @@
+{
+  "comment": "Synthetic answer from an API behind a proxy that builds absolute URLs from the scheme it sees.",
+  "url": "https://api.example.test/v1/items",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "link": "<http://api.example.test/v1/items?page=2>; rel=\"next\""
+  },
+  "bodyFile": "body.txt"
+}

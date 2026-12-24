@@ -75,7 +75,7 @@ export function JoinDialog({
               />
               <Label
                 htmlFor="referral-terms"
-                className="text-sm font-normal leading-snug"
+                className="-my-1 py-1 text-sm font-normal leading-snug"
               >
                 {t.rich("join.agree", {
                   terms: (chunks) => (

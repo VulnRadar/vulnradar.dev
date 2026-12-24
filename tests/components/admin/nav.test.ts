@@ -64,6 +64,36 @@ describe("admin nav table", () => {
     );
   });
 
+  it("lists Check Research under Configuration after Engine Feedback, on its own grant", () => {
+    const configuration = ADMIN_NAV_GROUPS.find(
+      (g) => g.label === "Configuration",
+    )!;
+    expect(configuration.items.map((i) => i.key)).toEqual([
+      "settings",
+      "engine-feedback",
+      "check-research",
+    ]);
+    const item = configuration.items[2];
+    expect(item.label).toBe("Check Research");
+    expect(item.permission).toBe(STAFF_PERMISSIONS.MANAGE_CHECK_RESEARCH);
+    for (const role of ["admin", "super_admin"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        true,
+      );
+    }
+    for (const role of ["ops", "moderator", "support", "billing"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        false,
+      );
+    }
+  });
+
+  it("gives Check Research an icon no other tab uses", () => {
+    const icons = ALL_ADMIN_NAV_ITEMS.map((i) => i.icon);
+    const mine = ALL_ADMIN_NAV_ITEMS.find((i) => i.key === "check-research")!;
+    expect(icons.filter((icon) => icon === mine.icon)).toHaveLength(1);
+  });
+
   it("lists Referrals under Billing, after Revenue, on the Revenue grant", () => {
     // Read with VIEW_BILLING_OVERVIEW; its actions need GRANT_CREDITS, which
     // the route checks and the panel disables buttons for.

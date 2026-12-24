@@ -34,11 +34,11 @@
  * the next public scan of each host.
  *
  * Usage:
- *   npm run db:privatize-extension-scans                          # dry run
- *   npm run db:privatize-extension-scans -- --before=2026-11-29T00:00:00Z
- *   npm run db:privatize-extension-scans -- --user=42             # one account
- *   npm run db:backup
- *   npm run db:privatize-extension-scans -- --before=<deploy time> --apply
+ *   node scripts/maintenance/privatize-extension-scans.mjs           # dry run
+ *   node scripts/maintenance/privatize-extension-scans.mjs --before=2026-11-29T00:00:00Z
+ *   node scripts/maintenance/privatize-extension-scans.mjs --user=42 # one account
+ *   node scripts/backup-db.mjs
+ *   node scripts/maintenance/privatize-extension-scans.mjs --before=<deploy time> --apply
  *
  * --before limits the run to scans made before that moment, and is required
  * with --apply. Pass the time
@@ -252,7 +252,7 @@ async function main() {
   );
   if (options.apply) {
     warn(
-      "This writes to the database. Run `npm run db:backup` first if you have not.",
+      "This writes to the database. Run `node scripts/backup-db.mjs` first if you have not.",
     );
   }
   info(`Cutoff: scans made before ${options.before.toISOString()}`);

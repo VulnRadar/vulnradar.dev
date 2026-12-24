@@ -95,8 +95,11 @@ function cookieNameAfter(rest: string): string | null {
 const INJECTION_PAYLOAD =
   /\b(?:alert|prompt|confirm|eval)\s*\(|document\.(?:cookie|domain)|\bfetch\s*\(|\blocation\s*=|\batob\s*\(|String\.fromCharCode|javascript:/i;
 
-/** The src an error-forcing probe uses: nothing, or one throwaway token. */
-const INJECTION_PROBE_SRC = /^(?:x|1|#)?$/i;
+/**
+ * The src an error-forcing probe uses: one throwaway token. An empty src is how
+ * templates write an image that has no picture yet.
+ */
+const INJECTION_PROBE_SRC = /^(?:x|1|#)$/i;
 
 /** `</title>` followed straight away by a script whose first statement is a
  *  payload. The adjacency alone is how every minified head is written. */
@@ -638,6 +641,8 @@ const rawDetectors: Record<string, DetectFn> = {
       if (!identifier) return false;
       const lower = identifier.toLowerCase();
       if (/csrf|xsrf/.test(lower)) return false;
+      // Shopify prints its public storefront token on every shop page.
+      if (lower === "shopify-checkout-api-token") return false;
       return sensitiveNames.some((s) => lower.includes(s));
     });
     return found.length > 0
@@ -2377,7 +2382,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const forms = body.match(/<form[^>]{0,2000}>/gi) || [];
     const off = forms.filter((f) => /autocomplete\s*=\s*["']off["']/i.test(f));
     if (off.length > 0)
-      return `Found ${pluralize(off.length, "form")} with autocomplete="off": password managers disabled.`;
+      return `Found ${pluralize(off.length, "form")} with autocomplete="off".`;
     return null;
   },
 

@@ -1,3 +1,4 @@
+import { listMyTeams } from "@/lib/teams/my-teams";
 import { NextResponse } from "next/server";
 import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
@@ -31,9 +32,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { pluralize } from "@/lib/ui/plural";
 import {
   deleteTeamAvatarFile,
-  readTeamAvatarStamps,
   saveTeamAvatarFile,
-  teamAvatarUrl,
 } from "@/lib/uploads/team-avatar-storage";
 
 // List user's teams
@@ -48,59 +47,7 @@ export const GET = withErrorHandling(async () => {
   const gate = await teamsDisabledResponse();
   if (gate) return gate;
 
-  // The owner columns are joined in rather than left out: components/teams/
-  // teams-list.tsx renders owner_name/owner_email/owner_avatar_url on every
-  // row, and with none of them selected each row read "owned by undefined"
-  // over a "?" placeholder. LEFT JOIN, not JOIN, so a team can never drop out
-  // of somebody's list because of a problem with its owner row.
-  const result = await pool.query<{
-    id: number;
-    name: string;
-    slug: string;
-    owner_id: number;
-    owner_name: string | null;
-    owner_email: string | null;
-    owner_avatar_url: string | null;
-    created_at: Date;
-    role: string;
-    member_count: number;
-  }>(
-    `SELECT t.id, t.name, t.slug, t.owner_id, t.created_at, tm.role,
-       u.name AS owner_name, u.email AS owner_email,
-       u.avatar_url AS owner_avatar_url,
-       (SELECT COUNT(*)::int FROM team_members tm2 WHERE tm2.team_id = t.id) as member_count
-     FROM teams t
-     JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = $1
-     LEFT JOIN users u ON u.id = t.owner_id
-     ORDER BY t.name`,
-    [session.userId],
-  );
-
-  // Team pictures live in team_avatars (BYTEA in Postgres, the one image
-  // mechanism this app has) and are served from /api/v3/teams/avatar/[teamId].
-  // There is no teams.avatar_url column to select here: the row's own
-  // updated_at is what builds the URL, so the two cannot disagree about
-  // whether a team has a picture. See lib/uploads/team-avatar-storage.ts.
-  const avatarStamps = await readTeamAvatarStamps(
-    result.rows.map((row) => row.id),
-  );
-  const teams = result.rows.map((row) => ({
-    ...row,
-    avatar_url: teamAvatarUrl(row.id, avatarStamps.get(row.id) ?? null),
-  }));
-
-  // The caller's own plan caps: how many teams they can own and how many
-  // seats a team can hold. The create dialog uses teamMembers to cap the
-  // first-run invite rows. null means billing is off (unlimited); the client
-  // treats that as "no cap". -1 is the plan's own "unlimited" sentinel.
-  const planLimits = await getUserPlanLimits(session.userId);
-
-  return NextResponse.json({
-    teams,
-    limits: planLimits
-      ? { teams: planLimits.teams, teamMembers: planLimits.teamMembers }
-      : null,
-  });
+  return NextResponse.json(await listMyTeams(session.userId));
 });
 
 // Create a new team

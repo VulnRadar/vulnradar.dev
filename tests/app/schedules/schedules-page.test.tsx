@@ -108,10 +108,12 @@ describe("/schedules signed in", () => {
         <SchedulesPage />
       </Intl>,
     );
-    const input = (await screen.findByLabelText(
-      "URL to scan on a schedule",
-    )) as HTMLInputElement;
-    expect(input.value).toBe("https://blog.example.test/");
+    await waitFor(() => {
+      const input = screen.getByLabelText(
+        "URL to scan on a schedule",
+      ) as HTMLInputElement;
+      expect(input.value).toBe("https://blog.example.test/");
+    });
   });
 
   it("holds the panel's skeleton, labelled, until the list lands", () => {

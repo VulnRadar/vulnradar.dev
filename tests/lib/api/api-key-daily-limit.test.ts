@@ -126,17 +126,20 @@ beforeEach(() => {
     API_KEY_IP_BINDING_ENABLED: false,
     BILLING_ENABLED: true,
     BILLING_FREE_API_REQUESTS_PER_DAY: 25,
-    BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY: 100,
-    BILLING_PRO_SUPPORTER_API_REQUESTS_PER_DAY: 5000,
-    BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY: 20000,
+    // Past date: the pre-4.0 floor (plan-transition.ts) would otherwise lift
+    // every number below to what the plan had before 4.0.
+    BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01",
+    BILLING_PRO_API_REQUESTS_PER_DAY: 5000,
+    BILLING_TEAM_API_REQUESTS_PER_DAY: 20000,
+    BILLING_BUSINESS_API_REQUESTS_PER_DAY: 50000,
   };
 });
 
 describe("validateApiKey daily limit", () => {
   it("uses the owner's current plan, not the limit stored on the key", async () => {
     // The upgrade direction: key issued on Free (25 stamped into the column),
-    // owner has since paid for Elite. Before this, they kept the free cap.
-    setKeyOwner({ plan: "elite_supporter", daily_limit: 25 });
+    // owner has since paid for Team. Before this, they kept the free cap.
+    setKeyOwner({ plan: "team", daily_limit: 25 });
 
     const result = await validateApiKey(RAW_KEY);
 
@@ -145,7 +148,7 @@ describe("validateApiKey daily limit", () => {
 
   it("drops a cancelled subscriber back to their new plan's allowance", async () => {
     // The downgrade direction, and the one that costs money: key issued on
-    // Elite (999999 stamped), subscription cancelled, users.plan back to free.
+    // Team (999999 stamped), subscription cancelled, users.plan back to free.
     setKeyOwner({ plan: "free", daily_limit: 999999 });
 
     const result = await validateApiKey(RAW_KEY);
@@ -154,8 +157,8 @@ describe("validateApiKey daily limit", () => {
   });
 
   it("resolves an admin's edit to the per-plan setting without a rotation", async () => {
-    setKeyOwner({ plan: "core_supporter", daily_limit: 100 });
-    settings.BILLING_CORE_SUPPORTER_API_REQUESTS_PER_DAY = 250;
+    setKeyOwner({ plan: "pro", daily_limit: 100 });
+    settings.BILLING_PRO_API_REQUESTS_PER_DAY = 250;
 
     const result = await validateApiKey(RAW_KEY);
 
@@ -163,24 +166,24 @@ describe("validateApiKey daily limit", () => {
   });
 
   it("lets a gifted plan raise the limit, but never lower it", async () => {
-    // resolveEffectivePlan's rule: a gift is only ever an upgrade, so a Core
-    // gift handed to a paying Elite account must not cut them to 100.
+    // resolveEffectivePlan's rule: a gift is only ever an upgrade, so a Pro
+    // gift handed to a paying Team account must not cut them to Pro's cap.
     setKeyOwner({
-      plan: "elite_supporter",
-      gifted_plan: "core_supporter",
+      plan: "team",
+      gifted_plan: "pro",
       daily_limit: 25,
     });
     expect((await validateApiKey(RAW_KEY))?.dailyLimit).toBe(20000);
 
     setKeyOwner({
       plan: "free",
-      gifted_plan: "pro_supporter",
+      gifted_plan: "pro",
       daily_limit: 25,
     });
     expect((await validateApiKey(RAW_KEY))?.dailyLimit).toBe(5000);
   });
 
-  it("caps a staff account at the Pro Supporter allowance rather than unlimited", async () => {
+  it("caps a staff account at the Pro allowance rather than unlimited", async () => {
     setKeyOwner({ plan: "free", role: "moderator", daily_limit: 25 });
 
     const result = await validateApiKey(RAW_KEY);
@@ -188,9 +191,9 @@ describe("validateApiKey daily limit", () => {
     expect(result?.dailyLimit).toBe(5000);
   });
 
-  it("keeps a staff member's paid Elite allowance instead of cutting it to Pro", async () => {
+  it("keeps a staff member's paid Team allowance instead of cutting it to Pro", async () => {
     setKeyOwner({
-      plan: "elite_supporter",
+      plan: "team",
       role: "moderator",
       daily_limit: 25,
     });
@@ -198,19 +201,19 @@ describe("validateApiKey daily limit", () => {
     expect((await validateApiKey(RAW_KEY))?.dailyLimit).toBe(20000);
   });
 
-  it("keeps a staff member's gifted Elite allowance", async () => {
+  it("keeps a staff member's gifted Team allowance", async () => {
     setKeyOwner({
       plan: "free",
       role: "support",
-      gifted_plan: "elite_supporter",
+      gifted_plan: "team",
       daily_limit: 25,
     });
 
     expect((await validateApiKey(RAW_KEY))?.dailyLimit).toBe(20000);
   });
 
-  it("lifts a staff member on Core to the Pro Supporter floor", async () => {
-    setKeyOwner({ plan: "core_supporter", role: "ops", daily_limit: 100 });
+  it("keeps a staff member on Pro at the Pro allowance", async () => {
+    setKeyOwner({ plan: "pro", role: "ops", daily_limit: 100 });
 
     expect((await validateApiKey(RAW_KEY))?.dailyLimit).toBe(5000);
   });
@@ -218,8 +221,8 @@ describe("validateApiKey daily limit", () => {
   it("maps the -1 unlimited sentinel to a finite number, never Infinity", async () => {
     // This value is serialised into the 429 body and X-RateLimit-Limit, and
     // JSON.stringify(Infinity) is `null`.
-    setKeyOwner({ plan: "elite_supporter", daily_limit: 25 });
-    settings.BILLING_ELITE_SUPPORTER_API_REQUESTS_PER_DAY = -1;
+    setKeyOwner({ plan: "team", daily_limit: 25 });
+    settings.BILLING_TEAM_API_REQUESTS_PER_DAY = -1;
 
     const result = await validateApiKey(RAW_KEY);
 
@@ -249,7 +252,7 @@ describe("validateApiKey daily limit", () => {
     // The whole reason this can sit on every authenticated API request: the
     // plan columns ride the JOIN the key lookup already does, and the per-plan
     // numbers come out of the cached settings snapshot.
-    setKeyOwner({ plan: "pro_supporter", daily_limit: 25 });
+    setKeyOwner({ plan: "pro", daily_limit: 25 });
 
     await validateApiKey(RAW_KEY);
 
@@ -265,7 +268,7 @@ describe("getUserApiKeys daily limit", () => {
   it("reports the live plan allowance on every key, not the stored column", async () => {
     // Enforcement and the profile's "12 of 25 today" meter have to agree, or
     // the account is told a number the API is not applying.
-    setKeyOwner({ plan: "pro_supporter", daily_limit: 25 });
+    setKeyOwner({ plan: "pro", daily_limit: 25 });
 
     const keys = await getUserApiKeys(42);
 

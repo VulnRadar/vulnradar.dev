@@ -64,9 +64,9 @@ function isStrayFill(match: string): boolean {
 const FILL_BASELINE: Record<string, number> = {
   "app/alternatives/[competitor]/page.tsx": 1,
   "app/browser/[id]/page.tsx": 1,
-  "app/repos/page.tsx": 2,
+  "components/repos/repos-connect.tsx": 2,
   "components/admin/features/backup-manager.tsx": 1,
-  "components/admin/features/billing-overview-manager.tsx": 1,
+  "components/admin/features/revenue/revenue-panels.tsx": 1,
   "components/admin/features/content-manager.tsx": 1,
   "components/admin/features/email-logs-manager.tsx": 5,
   "components/admin/features/error-logs-manager.tsx": 1,
@@ -82,6 +82,7 @@ const FILL_BASELINE: Record<string, number> = {
   "components/docs/docs-search.tsx": 1,
   "components/history/history-detail-header.tsx": 1,
   "components/landing/landing-api-example.tsx": 1,
+  "components/profile/tab-skeletons.tsx": 1,
   "components/profile/tabs/profile-social-tab.tsx": 2,
   "components/scanner/issue-detail.tsx": 1,
   "components/shared/command-palette.tsx": 1,
@@ -90,7 +91,7 @@ const FILL_BASELINE: Record<string, number> = {
 const CARD_BASELINE: Record<string, number> = {
   "app/docs/rate-limits/page.tsx": 5,
   "app/docs/webhooks/page.tsx": 5,
-  "components/profile/tabs/profile-social-tab.tsx": 1,
+  "components/profile/community-card.tsx": 1,
 };
 
 const CARD_TAG = /<Card\b[^>]*?className="([^"]*)"/gs;

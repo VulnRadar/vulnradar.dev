@@ -1,96 +1,67 @@
 #!/usr/bin/env node
-// Rasterizes public/og-image.svg -> public/og-image.png (1200x630), the social
-// card referenced by CONFIG_SEO_OG_IMAGE. Run this after editing the SVG:
+// Renders the site-wide social card (OgDefaultCard in app/_og/card.tsx) to
+// public/og-image.png (1200x630), the file CONFIG_SEO_OG_IMAGE points at:
 //
 //   node scripts/assets/build-og-image.mjs
 //
-// It is intentionally NOT a build hook: the card is a static brand asset that
-// rarely changes, unlike the check-count constants (which compile-checks-
-// knowledge.mjs regenerates on every build).
+// It uses next/og, the same renderer and the same card.tsx the check, host and
+// shared-report cards go through, so the site card cannot drift from them the
+// way the hand-drawn SVG it replaced did. The name, host and check count on it
+// come from the same constants the app reads.
 //
-// The wordmark and the domain line are substituted from CONFIG_APP_NAME and
-// CONFIG_APP_URL at rasterize time (see the data-og markers in the SVG). The
-// card used to be a third hardcoded copy of the brand, so a renamed fork that
-// changed both config values still unfurled "VulnRadar / vulnradar.dev" on
-// every Twitter, Slack and Discord share of its own domain.
+// Why a script and not an app/opengraph-image.tsx route: the card is referenced
+// as /og-image.png?v=<hash> from the layout, the metadata helpers, the site
+// checker and the Cloudflare cache rules, and a route would change that URL and
+// render a PNG on a cold request for every crawler. A file beside a content
+// hash keeps all of that and serves from static. It has one address drawn on
+// it, so an instance with another one serves app/site-card.png instead.
+//
+// Rerun it whenever app/_og/card.tsx, the check count or the app name changes.
+// It is intentionally NOT a build hook, and tests/app/_og/site-card.test.ts
+// fails when the committed PNG no longer matches OG_IMAGE_HASH or carries an old
+// check count.
+//
+// jiti (a transitive of tailwind, like sharp is of next) compiles the TSX and
+// resolves "@/" for this one run.
 
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// sharp is not a declared dependency of this repo: it resolves today only as
-// an optional transitive of next. An install with --omit=optional, or a next
-// release that stops shipping it, turns this into a bare MODULE_NOT_FOUND at
-// the moment someone is rebranding and least wants to debug a toolchain.
-let sharp;
+let createJiti;
 try {
-  ({ default: sharp } = await import("sharp"));
+  ({ createJiti } = await import("jiti"));
 } catch {
   console.error(
-    "[build-og-image] sharp is not installed. It is not a declared dependency of this repo (it currently resolves as an optional transitive of next). Install it just for this run with `npm i --no-save sharp`, then re-run this script.",
+    "[build-og-image] jiti is not installed. It resolves today as a transitive dependency of tailwindcss; install it for this run with `npm i --no-save jiti`, then re-run this script.",
   );
   process.exit(1);
 }
 
-function readConfigString(source, name) {
-  const m = source.match(new RegExp(`${name}\\s*=\\s*"([^"]+)"`));
-  return m ? m[1] : null;
-}
+// jiti compiles JSX to React.createElement, and card.tsx imports no React.
+globalThis.React = (await import("react")).default;
 
-function escapeXmlText(value) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
+const jiti = createJiti(pathToFileURL(join(root, "scripts", "x.mjs")).href, {
+  alias: { "@": root },
+  jsx: true,
+  interopDefault: true,
+  moduleCache: false,
+});
 
-/**
- * Replace the text content of the single <text> node carrying
- * data-og="<marker>". Throws rather than silently shipping the old brand: a
- * missing marker means someone edited the SVG and dropped the attribute, and a
- * card with the wrong name on it is exactly the failure this substitution
- * exists to prevent.
- */
-function substituteMarker(svg, marker, value) {
-  const re = new RegExp(
-    `(<text[^>]*data-og="${marker}"[^>]*>)([\\s\\S]*?)(</text>)`,
-  );
-  if (!re.test(svg)) {
-    throw new Error(
-      `public/og-image.svg has no <text data-og="${marker}"> node. Re-add the attribute so the card can be rebranded from config.`,
-    );
-  }
-  return svg.replace(re, (_, open, __, close) => {
-    return `${open}${escapeXmlText(value)}${close}`;
-  });
-}
-
-const configSource = readFileSync(
-  join(root, "lib", "config", "config-values.ts"),
-  "utf8",
+const { OgDefaultCard, OG_SIZE } = await jiti.import(
+  join(root, "app", "_og", "card.tsx"),
 );
-const appName =
-  readConfigString(configSource, "CONFIG_APP_NAME") ?? "VulnRadar";
-const appUrl =
-  readConfigString(configSource, "CONFIG_APP_URL") ?? "https://vulnradar.dev";
-let appHost;
-try {
-  appHost = new URL(appUrl).host;
-} catch {
-  appHost = appUrl;
-}
+const { ImageResponse } = await jiti.import("next/og");
+const { APP_NAME, APP_URL, TOTAL_CHECKS_LABEL } = await jiti.import(
+  join(root, "lib", "config", "constants.ts"),
+);
 
-let svg = readFileSync(join(root, "public", "og-image.svg"), "utf8");
-svg = substituteMarker(svg, "app-name", appName);
-svg = substituteMarker(svg, "app-host", appHost);
-
-await sharp(Buffer.from(svg))
-  .resize(1200, 630)
-  .png()
-  .toFile(join(root, "public", "og-image.png"));
+const response = new ImageResponse(OgDefaultCard(), OG_SIZE);
+const pngBytes = Buffer.from(await response.arrayBuffer());
+writeFileSync(join(root, "public", "og-image.png"), pngBytes);
 
 // Stamp a content hash beside the image and reference it from the URL.
 //
@@ -105,7 +76,6 @@ await sharp(Buffer.from(svg))
 // X, LinkedIn) treats the full URL including the query as the cache key, and
 // keeping the path stable means anything linking /og-image.png directly still
 // resolves.
-const pngBytes = readFileSync(join(root, "public", "og-image.png"));
 const hash = createHash("sha256").update(pngBytes).digest("hex").slice(0, 8);
 
 writeFileSync(
@@ -113,12 +83,19 @@ writeFileSync(
   `// Generated by scripts/assets/build-og-image.mjs. Do not edit by hand.
 //
 // Content hash of public/og-image.png, used to bust the caches that key on
-// the image URL. Re-run the script whenever og-image.svg changes, or social
+// the image URL. Re-run the script whenever app/_og/card.tsx changes, or social
 // platforms will keep serving the previous card.
 export const OG_IMAGE_HASH = "${hash}";
+
+// The check count drawn on it. The test compares it with the real one, so the
+// card cannot keep an old number.
+export const OG_IMAGE_CHECKS_LABEL = "${TOTAL_CHECKS_LABEL}";
+
+// The address drawn on it. An instance with another one links /site-card.png.
+export const OG_IMAGE_APP_URL = "${APP_URL}";
 `,
 );
 
 console.log(
-  `[build-og-image] wrote public/og-image.png (1200x630) for "${appName}" / ${appHost}, hash ${hash}`,
+  `[build-og-image] wrote public/og-image.png (1200x630) for "${APP_NAME}", hash ${hash}`,
 );

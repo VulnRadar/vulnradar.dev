@@ -69,6 +69,8 @@ const { SETTINGS_REGISTRY, isSecretSetting } =
 const { openSetting } = await import("@/lib/config/secret-settings");
 
 const SQL_PHASES: Array<[string, (sql: string) => boolean]> = [
+  ["plan-ids", (sql) => sql.startsWith("UPDATE users SET plan")],
+  ["legacy-values", (sql) => sql.includes("UPDATE domains")],
   [
     "seal-secret-settings",
     (sql) => sql.includes("SELECT key, value FROM system_settings WHERE key"),
@@ -140,6 +142,10 @@ describe("runBootBackfills", () => {
     const { pool, release, onClient } = bootPool();
     await runBootBackfills(pool, "App");
     expect(order).toEqual([
+      // Before anything that writes a users row: the 4.0 CHECKs refuse an
+      // UPDATE to a row still holding a pre-4.0 value.
+      "plan-ids",
+      "legacy-values",
       "encrypted-secrets",
       "seal-secret-settings",
       "avatars-base64",
@@ -308,7 +314,26 @@ describe("carryOverLegacyTriage", () => {
         throw new Error("timeout exceeded when trying to connect");
       }),
     } as unknown as Pool;
-    await expect(carryOverLegacyTriage(pool, "App")).resolves.toBeUndefined();
+    await expect(
+      carryOverLegacyTriage(pool, "App", [0, 0]),
+    ).resolves.toBeUndefined();
+    // The first try and one per retry delay, then it gives up.
+    expect(pool.connect).toHaveBeenCalledTimes(3);
+  });
+
+  it("tries again when the first boot has no connection free, and finishes", async () => {
+    const { pool, recorded } = carryPool();
+    const connect = pool.connect as unknown as ReturnType<typeof vi.fn>;
+    const real = connect.getMockImplementation()!;
+    connect
+      .mockImplementationOnce(async () => {
+        throw new Error("Connection terminated due to connection timeout");
+      })
+      .mockImplementation(real);
+    await carryOverLegacyTriage(pool, "App", [0]);
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(mockRemap).toHaveBeenCalledTimes(1);
+    expect(recorded()).toBe(true);
   });
 });
 

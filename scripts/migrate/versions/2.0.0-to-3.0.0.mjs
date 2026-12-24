@@ -135,9 +135,8 @@
  * account default" shape as resolveScanIsPublic above -- except this one
  * fails closed to NOT listing on a lookup error, the more conservative
  * choice for a feature whose whole point is public exposure.
- * users.share_publicly_listed_by_default defaults to true (unlike
- * scans_private_by_default's false) so a NEW share reads as "on unless you
- * turn it off," matching the product decision for this feature --
+ * users.share_publicly_listed_by_default defaults to false and no longer
+ * decides listing: a share is listed only when the request asks for it --
  * scan_history.share_publicly_listed itself defaults to false, on
  * purpose, a different call: see that column's own comment below for why
  * (defaulting it to true would retroactively publish every scan anyone
@@ -245,6 +244,8 @@ import {
   OLD_ADDRESS_USE_SQL,
 } from "../../../lib/database/schema/02-features.mjs";
 import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
+import { PLAN_ID_MIGRATION_STATEMENTS } from "../../../lib/database/schema/plan-id-migration.mjs";
+import { LEGACY_VALUE_MIGRATION_STATEMENTS } from "../../../lib/database/schema/legacy-value-migration.mjs";
 import { FINDING_TRANSLATIONS_SQL } from "../../../lib/database/schema/03-integrations.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
@@ -1440,12 +1441,12 @@ export const upgrade = {
       definition: "TEXT DEFAULT (replace(gen_random_uuid()::text, '-', ''))",
     },
     // Account-level default for the column above -- see this file's
-    // header comment. Defaults to true, unlike scans_private_by_default's
-    // false, per the product decision for this feature.
+    // header comment. Defaults to false. The column no longer decides
+    // listing: a share is listed only when the request asks for it.
     {
       table: "users",
       column: "share_publicly_listed_by_default",
-      definition: "BOOLEAN NOT NULL DEFAULT true",
+      definition: "BOOLEAN NOT NULL DEFAULT false",
     },
     // Staff plan grant/revoke -- see this file's header comment. Nullable,
     // no default: NULL means "no staff-granted plan change is on record for
@@ -2647,6 +2648,29 @@ export const upgrade = {
         "Clear the stored Google sign-in data and mark Google-only accounts google_removed",
       destructive: true,
     },
+    // The 4.0 plans replaced the pre-4.0 plan ids. Same statements as the
+    // boot backfill; plan-id-migration.mjs has the mapping and the reasoning.
+    // The plan CHECKs are widened first so the new ids are accepted.
+    {
+      sql: "ALTER TABLE users DROP CONSTRAINT IF EXISTS users_plan_check, ADD CONSTRAINT users_plan_check CHECK (plan IN ('free', 'pro', 'team', 'business')) NOT VALID",
+      label: "Replace users_plan_check with the 4.0 plan ids",
+      destructive: false,
+    },
+    {
+      sql: "ALTER TABLE gifted_subscriptions DROP CONSTRAINT IF EXISTS gifted_subscriptions_plan_check, ADD CONSTRAINT gifted_subscriptions_plan_check CHECK (plan IN ('free', 'pro', 'team', 'business')) NOT VALID",
+      label: "Replace gifted_subscriptions_plan_check with the 4.0 plan ids",
+      destructive: false,
+    },
+    ...PLAN_ID_MIGRATION_STATEMENTS.map((sql) => ({
+      sql,
+      label: `Move pre-4.0 plan ids to the 4.0 plans: ${sql.split("SET")[0].replace("UPDATE", "").trim()}`,
+      destructive: false,
+    })),
+    ...LEGACY_VALUE_MIGRATION_STATEMENTS.map((sql) => ({
+      sql,
+      label: `Move a pre-4.0 value the 4.0 CHECKs refuse: ${sql}`,
+      destructive: false,
+    })),
     // lifecycle_emails' inline CHECK only reaches a table created by this
     // step; one created before 'google_removed', the referral kinds and
     // 'trial_ending' were kinds is widened here, as the boot path's

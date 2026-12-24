@@ -11,6 +11,7 @@ export const PERSONAS = Object.freeze({
   fresh: "Brand new: onboarding not done, no scans, free plan",
   free: "Free plan, onboarding done, nothing else",
   teamless: "Pro plan, in no team, no invitations",
+  business: "Business plan, onboarding done, nothing else",
   invitee: "Pro plan, in no team, one invitation to Kettle Labs",
   solo: "Pro plan, owns Just Me, its only member: as many teams as the plan allows",
   "seats-full":
@@ -19,6 +20,8 @@ export const PERSONAS = Object.freeze({
   watched: "Three watched sites, one paused and one failing",
   profile: "Every settings tab filled in, owns a team with three other members",
   "profile-plain": "Two-factor off, owns no team",
+  "profile-email":
+    "A password account that asks to change its email: the request signs its other sessions out, so every run has its own copy (ownAccountKey)",
   staff: "An admin",
   "ref-never": "Never joined the referral program",
   "ref-joined": "Joined the referral program, with sign-ups and rewards",
@@ -27,6 +30,17 @@ export const PERSONAS = Object.freeze({
   "trial-used": "Had its free trial already",
   "trial-ending": "In a trial of Pro that ends inside the reminder window",
 });
+
+/**
+ * Accounts whose state signs every other session of theirs out. The widths of
+ * one state run side by side, so sharing one account let whichever finished
+ * first sign the others out. The seed makes one copy per theme and width.
+ */
+export const ONE_PER_RUN = Object.freeze(["profile-email"]);
+export const RUN_THEMES = Object.freeze(["dark", "light"]);
+export const RUN_WIDTHS = Object.freeze([320, 390, 1440]);
+export const ownAccountKey = (as, theme, width) =>
+  ONE_PER_RUN.includes(as) ? `${as}-${theme}-${width}` : as;
 
 export const VALUES = Object.freeze([
   "teamId",

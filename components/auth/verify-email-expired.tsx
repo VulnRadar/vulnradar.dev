@@ -79,7 +79,7 @@ export function VerifyEmailExpired() {
             email: resendEmail,
             hours: VERIFY_HOURS,
             strong: (chunks) => (
-              <span className="font-medium text-foreground break-all">
+              <span className="font-medium text-foreground wrap-anywhere">
                 {chunks}
               </span>
             ),

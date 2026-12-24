@@ -70,6 +70,7 @@ describe("Deprecation, Sunset and Link on v3 aliases", () => {
     );
     expect(res.headers.get("sunset")).toBe(new Date(SUNSET).toUTCString());
     expect(links(res)).toEqual([
+      '</api/v3/openapi.json>; rel="service-desc"',
       '</api/v4/history/abc>; rel="successor-version"',
       '</docs/api/migrate-v4>; rel="deprecation"; type="text/html"',
     ]);

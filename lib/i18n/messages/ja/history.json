@@ -32,6 +32,7 @@
   "stateUnfinished": "未完了",
   "statePartial": "一部のみ確認",
   "partialHint": "このホストの一部は確認されていないため、検出なしは何もないことを意味しません。スキャンを開いて対象の領域を確認してください。",
+  "crawlPageRow": "クロールの 1 ページ（ページのチェックのみ）",
   "selectRowLabel": "{domain} を選択",
   "rowActionsLabel": "スキャンの操作",
   "rowViewDetails": "詳細を見る",

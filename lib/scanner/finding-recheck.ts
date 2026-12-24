@@ -25,6 +25,7 @@ import { extractCheckId } from "./check-id";
 import { getCheckDef } from "./registry";
 import { noPageChecks, runSyncChecksYielding } from "./engine";
 import { startAsyncPhase } from "./async-phase";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
 import { detectUnusablePage } from "./response-classifier";
@@ -70,7 +71,14 @@ export async function rerunFindingCheck(
   url: string,
   findingId: string,
   category: Category,
-  { skipPage = false }: { skipPage?: boolean } = {},
+  {
+    skipPage = false,
+    provenTarget,
+  }: {
+    skipPage?: boolean;
+    /** Needed for an active-probes category: see AsyncPhaseOptions. */
+    provenTarget?: ProvenTarget;
+  } = {},
 ): Promise<RecheckOutcome> {
   const {
     SCANNER_MAX_RESPONSE_BODY_BYTES: maxBody,
@@ -89,6 +97,7 @@ export async function rerunFindingCheck(
     scanners: [category],
     checksTimeoutMs,
     branchTimeoutMs,
+    provenTarget,
   });
 
   let sync = noPageChecks();

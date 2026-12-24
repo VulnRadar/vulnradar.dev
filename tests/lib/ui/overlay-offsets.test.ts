@@ -8,8 +8,11 @@ import { describe, expect, it } from "vitest";
 import {
   CHAT_LAUNCHER,
   chatLauncherRect,
+  LAUNCHER_BOTTOM_PHONE_VAR,
   LAUNCHER_BOTTOM_VAR,
+  PHONE_LAUNCHER_GAP,
   rectsOverlap,
+  shownLauncherRect,
   tabBarRect,
   TAB_BAR_HEIGHT,
   TOAST_GAP,
@@ -23,30 +26,43 @@ import {
 const TALLEST_STACK = 3 * 96 + 2 * 8 + 44;
 
 describe("overlay offsets", () => {
-  it("keeps the toast stack clear of the chat launcher at 1440x900", () => {
+  it("puts the toast stack where the launcher was, which is hidden, at 1440x900", () => {
     const stack = toastStackRect(1440, 900, TALLEST_STACK);
     const chat = chatLauncherRect(1440, 900);
-    expect(chat).not.toBeNull();
-    expect(rectsOverlap(stack, chat!)).toBe(false);
-    // Stacked above it with the gap, in the same right-hand column.
-    expect(chat!.top - stack.bottom).toBe(TOAST_GAP);
-    expect(stack.right).toBe(chat!.right);
+    // The stack takes the launcher's corner, so the two must never be shown
+    // together: a toast hides the launcher and it reserves no space.
+    expect(stack.bottom).toBe(chat.bottom);
+    expect(stack.right).toBe(chat.right);
+    expect(rectsOverlap(stack, chat)).toBe(true);
+    expect(shownLauncherRect(1440, 900, true)).toBeNull();
+    expect(shownLauncherRect(1440, 900, false)).toEqual(chat);
+    // An open panel keeps the launcher as its close button: stack above it.
+    const above = toastStackRect(1440, 900, TALLEST_STACK, undefined, true);
+    expect(rectsOverlap(above, chat)).toBe(false);
+    expect(chat.top - above.bottom).toBe(TOAST_GAP);
     expect(tabBarRect(1440, 900)).toBeNull();
   });
 
-  it("keeps the toast stack clear of the tab bar at 375x812", () => {
-    const stack = toastStackRect(375, 812, TALLEST_STACK);
-    const bar = tabBarRect(375, 812);
-    expect(bar).not.toBeNull();
-    expect(rectsOverlap(stack, bar!)).toBe(false);
-    expect(bar!.top - stack.bottom).toBe(TOAST_GAP);
-    // The launcher is not drawn on a phone, so nothing else to clear.
-    expect(chatLauncherRect(375, 812)).toBeNull();
+  it("keeps the launcher above the tab bar and the toast stack in its place at 390x844", () => {
+    const stack = toastStackRect(390, 844, TALLEST_STACK);
+    const bar = tabBarRect(390, 844)!;
+    const chat = chatLauncherRect(390, 844);
+    expect(rectsOverlap(chat, bar)).toBe(false);
+    expect(bar.top - chat.bottom).toBe(PHONE_LAUNCHER_GAP);
+    expect(chat.bottom).toBe(844 - 80);
+    expect(chat.right).toBe(390 - CHAT_LAUNCHER.inset);
+    expect(chat.bottom - chat.top).toBeGreaterThanOrEqual(44);
+    expect(stack.bottom).toBe(chat.bottom);
+    expect(shownLauncherRect(390, 844, true)).toBeNull();
+    expect(rectsOverlap(stack, bar)).toBe(false);
+    const above = toastStackRect(390, 844, TALLEST_STACK, undefined, true);
+    expect(rectsOverlap(above, chat)).toBe(false);
   });
 
   it("stays inside the viewport on both sizes", () => {
     for (const [w, h] of [
       [375, 812],
+      [390, 844],
       [1440, 900],
     ]) {
       const r = toastStackRect(w, h, TALLEST_STACK);
@@ -59,7 +75,7 @@ describe("overlay offsets", () => {
 
   it("detects an overlap when the stack is put where the old viewport was", () => {
     const old = { left: 1440 - 420, right: 1440, top: 900 - 200, bottom: 900 };
-    expect(rectsOverlap(old, chatLauncherRect(1440, 900)!)).toBe(true);
+    expect(rectsOverlap(old, chatLauncherRect(1440, 900))).toBe(true);
   });
 
   it("describes a 48px round launcher", () => {
@@ -68,7 +84,9 @@ describe("overlay offsets", () => {
 
   it("feeds the viewport the same numbers the rectangles use", () => {
     expect(toastViewportMetrics.bottomPhone).toBe(toastBottomOffset(375));
-    expect(toastViewportMetrics.bottomPhone).toBe(TAB_BAR_HEIGHT + TOAST_GAP);
+    expect(toastViewportMetrics.bottomPhone).toBe(
+      TAB_BAR_HEIGHT + PHONE_LAUNCHER_GAP,
+    );
     expect(toastViewportMetrics.bottomDesktop).toBe(toastBottomOffset(1440));
   });
 });
@@ -81,32 +99,31 @@ describe("the chat launcher draws the size and inset the stack clears", () => {
     expect(CHAT_LAUNCHER).toEqual({ size: 48, inset: 20 });
     expect(src).toContain("h-12 w-12");
     expect(src).toContain("right-5");
+    expect(src).toContain("PHONE_LAUNCHER_GAP");
     expect(src).toContain("`${CHAT_LAUNCHER.inset}px`");
   });
 });
 
 describe("a launcher that a footer or an action bar has lifted", () => {
   // The app footer is one line tall, so a launcher scrolled to the bottom of a
-  // page rises to about 52px, and its top (96px) reaches into a stack that
-  // started at 76px.
+  // page rises to about 52px.
   const LIFTED = 52;
 
-  it("overlaps the stack placed for the resting launcher", () => {
+  it("does not match the stack placed for the resting launcher", () => {
     const resting = toastStackRect(1440, 900, TALLEST_STACK);
-    expect(rectsOverlap(resting, chatLauncherRect(1440, 900, LIFTED)!)).toBe(
-      true,
-    );
+    expect(resting.bottom).not.toBe(chatLauncherRect(1440, 900, LIFTED).bottom);
   });
 
-  it("is cleared when the stack is placed from where the launcher is now", () => {
+  it("takes the lifted launcher's place when placed from where it is now", () => {
     const stack = toastStackRect(1440, 900, TALLEST_STACK, LIFTED);
-    const chat = chatLauncherRect(1440, 900, LIFTED)!;
-    expect(rectsOverlap(stack, chat)).toBe(false);
-    expect(chat.top - stack.bottom).toBe(TOAST_GAP);
+    expect(stack.bottom).toBe(chatLauncherRect(1440, 900, LIFTED).bottom);
   });
 
-  it("leaves the phone stack alone, since no launcher is drawn there", () => {
-    expect(toastBottomOffset(375, LIFTED)).toBe(toastBottomOffset(375));
+  it("does the same on a phone, above the open panel's launcher", () => {
+    const stack = toastStackRect(390, 844, TALLEST_STACK, 140);
+    expect(stack.bottom).toBe(chatLauncherRect(390, 844, 140).bottom);
+    const above = toastStackRect(390, 844, TALLEST_STACK, 140, true);
+    expect(rectsOverlap(above, chatLauncherRect(390, 844, 140))).toBe(false);
   });
 });
 
@@ -115,8 +132,10 @@ describe("the toast viewport follows the launcher", () => {
     const { readFileSync } = await import("node:fs");
     const toast = readFileSync("components/ui/toast.tsx", "utf8");
     expect(toast).toContain("var(${LAUNCHER_BOTTOM_VAR}, calc(");
-    expect(toast).toContain("${metrics.launcherClearance}px");
+    expect(toast).toContain("var(${LAUNCHER_CLEAR_VAR}, 0px)");
     expect(LAUNCHER_BOTTOM_VAR).toBe("--vr-launcher-bottom");
+    expect(LAUNCHER_BOTTOM_PHONE_VAR).toBe("--vr-launcher-bottom-phone");
+    expect(toast).toContain("var(${LAUNCHER_BOTTOM_PHONE_VAR}, calc(");
     expect(toastViewportMetrics.launcherClearance).toBe(
       CHAT_LAUNCHER.size + TOAST_GAP,
     );

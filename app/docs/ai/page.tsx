@@ -23,9 +23,9 @@ import { AI_MODEL_CATALOG } from "@/lib/ai/model-catalog";
 import { AI_CREDIT_TIERS } from "@/lib/billing/ai-credit-catalog";
 import {
   CONFIG_BILLING_FREE_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW,
-  CONFIG_BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_PRO_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_TEAM_AI_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_BUSINESS_AI_TOKENS_PER_WINDOW,
   CONFIG_AI_USAGE_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 
@@ -363,9 +363,20 @@ export default function AiDocsPage() {
         </p>
         <ul>
           <li>
-            <strong className="text-foreground">Provider and model</strong> are
-            chosen from a fixed catalog and validated server-side; an unknown
-            provider or model is rejected.
+            <strong className="text-foreground">Provider and model.</strong> The
+            provider comes from a fixed list. The model can be one we list or,
+            under <strong className="text-foreground">Other model</strong>, any
+            ID the provider serves, such as an older version you prefer.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Saving asks the provider about the model.
+            </strong>{" "}
+            If its own model list for your key does not have the ID, the dialog
+            says so and nothing is saved. If the provider cannot be reached or
+            does not answer the question, the save goes through. A model you
+            saved is never swapped for another one, including when it later
+            leaves our list.
           </li>
           <li>
             <strong className="text-foreground">
@@ -403,7 +414,8 @@ export default function AiDocsPage() {
 
         <DocsSubSection title="Supported providers">
           <p>
-            Each provider ships a small set of vetted models; see the{" "}
+            These are the models offered in the list, best first; any other
+            model of the same provider can be typed in by its ID. See the{" "}
             <Link href="/docs/config#ai-models" className={LINK}>
               Configuration reference
             </Link>{" "}
@@ -459,19 +471,17 @@ export default function AiDocsPage() {
               tokens: CONFIG_BILLING_FREE_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Core Supporter",
-              tokens:
-                CONFIG_BILLING_CORE_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+              plan: "Pro",
+              tokens: CONFIG_BILLING_PRO_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Pro Supporter",
-              tokens:
-                CONFIG_BILLING_PRO_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+              plan: "Team",
+              tokens: CONFIG_BILLING_TEAM_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
             {
-              plan: "Elite Supporter",
+              plan: "Business",
               tokens:
-                CONFIG_BILLING_ELITE_SUPPORTER_AI_TOKENS_PER_WINDOW.toLocaleString(),
+                CONFIG_BILLING_BUSINESS_AI_TOKENS_PER_WINDOW.toLocaleString(),
             },
           ]}
         />
@@ -622,6 +632,31 @@ export default function AiDocsPage() {
             Generate an AI Scan Summary
           </Link>
           .
+        </p>
+      </DocsSection>
+
+      <DocsSection id="markdown" title="Pages AI tools can read">
+        <p>
+          Every docs page, check page and check category, and every shared scan
+          report, is also served as Markdown, so an AI tool or an LLM agent can
+          read it without anyone exporting it first. Add{" "}
+          <InlineCode>.md</InlineCode> to the URL:{" "}
+          <InlineCode>/docs/ai.md</InlineCode>,{" "}
+          <InlineCode>/checks/clickjack-missing.md</InlineCode>,{" "}
+          <InlineCode>/shared/&lt;token&gt;.md</InlineCode>. A request for the
+          page itself whose <InlineCode>Accept</InlineCode> header prefers{" "}
+          <InlineCode>text/markdown</InlineCode> gets the same text, and each
+          page names its Markdown version in a{" "}
+          <InlineCode>rel=&quot;alternate&quot;</InlineCode> link.{" "}
+          <a href="/llms.txt" className={LINK}>
+            /llms.txt
+          </a>{" "}
+          lists them all.
+        </p>
+        <p>
+          A shared report&rsquo;s Markdown follows the link&rsquo;s rules:
+          revoked, expired or unknown links answer 404, it carries the same
+          noindex, and it shows no more than the shared page does.
         </p>
       </DocsSection>
 

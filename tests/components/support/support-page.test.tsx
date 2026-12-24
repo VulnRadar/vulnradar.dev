@@ -290,7 +290,12 @@ describe("a thread opened from ?ticket=", () => {
         <SupportTickets />
       </Intl>,
     );
-    const box = await screen.findByLabelText("Reply");
+    // The loading picture has a switched-off composer: wait for the real one.
+    const box = await waitFor(() => {
+      const el = screen.getByLabelText("Reply");
+      expect((el as HTMLTextAreaElement).disabled).toBe(false);
+      return el;
+    });
     fireEvent.change(box, { target: { value: "Yes, Saturday at 8 PM." } });
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
     await waitFor(() =>

@@ -107,15 +107,13 @@ describe("trialNoticeFor", () => {
 
   it("asks only for a trialing claim inside the reminder window", async () => {
     query.mockResolvedValue({
-      rows: [
-        { plan: "pro_supporter", billing_interval: "month", trial_end: endsAt },
-      ],
+      rows: [{ plan: "pro", billing_interval: "month", trial_end: endsAt }],
     });
     const notice = await trialNoticeFor(9);
     expect(notice).toEqual({
       planName: "Pro",
       endsAt: endsAt.toISOString(),
-      amountCents: 1000,
+      amountCents: 900,
       interval: "month",
     });
     const [sql, params] = query.mock.calls[0];
@@ -129,7 +127,7 @@ describe("trialNoticeFor", () => {
     query.mockResolvedValue({
       rows: [
         {
-          plan: "pro_supporter",
+          plan: "pro",
           billing_interval: "year",
           trial_end: endsAt,
           referred: true,
@@ -137,11 +135,11 @@ describe("trialNoticeFor", () => {
       ],
     });
     const yearly = PRODUCTS.find(
-      (p) => p.planId === "pro_supporter" && p.interval === "year",
+      (p) => p.planId === "pro" && p.interval === "year",
     )!;
     const notice = await trialNoticeFor(9);
-    // 50% of the MONTHLY price ($10), off whatever interval was bought.
-    expect(notice?.amountCents).toBe(yearly.priceInCents - 500);
+    // 50% of the MONTHLY price ($9), off whatever interval was bought.
+    expect(notice?.amountCents).toBe(yearly.priceInCents - 450);
     // The referral is read from a live, not-on-hold signed_up row.
     expect(query.mock.calls[0][0]).toMatch(
       /r\.state = 'signed_up' AND NOT r\.on_hold/,
@@ -150,15 +148,15 @@ describe("trialNoticeFor", () => {
 
   it("states the full price when the referral program is off or the member was not referred", async () => {
     const row = {
-      plan: "pro_supporter",
+      plan: "pro",
       billing_interval: "month",
       trial_end: endsAt,
     };
     query.mockResolvedValue({ rows: [{ ...row, referred: false }] });
-    expect((await trialNoticeFor(9))?.amountCents).toBe(1000);
+    expect((await trialNoticeFor(9))?.amountCents).toBe(900);
     settings.REFERRALS_ENABLED = false;
     query.mockResolvedValue({ rows: [{ ...row, referred: true }] });
-    expect((await trialNoticeFor(9))?.amountCents).toBe(1000);
+    expect((await trialNoticeFor(9))?.amountCents).toBe(900);
   });
 
   it("uses the reminder window from the setting", async () => {
@@ -170,9 +168,7 @@ describe("trialNoticeFor", () => {
 
   it("prices a yearly trial at the yearly product", async () => {
     query.mockResolvedValue({
-      rows: [
-        { plan: "core_supporter", billing_interval: "year", trial_end: endsAt },
-      ],
+      rows: [{ plan: "pro", billing_interval: "year", trial_end: endsAt }],
     });
     const notice = await trialNoticeFor(9);
     expect(notice?.interval).toBe("year");
@@ -200,9 +196,7 @@ describe("trialNoticeFor", () => {
   it("still answers with the trial program switched off, so a promised charge is never hidden", async () => {
     settings.TRIALS_ENABLED = false;
     query.mockResolvedValue({
-      rows: [
-        { plan: "pro_supporter", billing_interval: "month", trial_end: endsAt },
-      ],
+      rows: [{ plan: "pro", billing_interval: "month", trial_end: endsAt }],
     });
     await expect(trialNoticeFor(9)).resolves.not.toBeNull();
   });

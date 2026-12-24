@@ -1,15 +1,31 @@
+"use client";
+
+import { Fragment } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { CompareHeader } from "@/components/compare/compare-header";
+import { getQueryParam, useQuerySeededState } from "@/lib/ui/url-state";
 import {
   SkeletonBlock,
   SkeletonRegion,
   SkeletonRow,
+  SkeletonText,
 } from "@/components/shared/skeleton";
+import { CompareRail } from "@/components/compare/compare-rail";
+import { CompareSeverityTable } from "@/components/compare/compare-severity-table";
 
-/** The findings panel's placeholder rows: New, Fixed and a few of each. */
-const FINDING_ROWS = 6;
-/** The severity table has one row per level. */
-const SEVERITY_ROWS = 5;
+/** The findings panel's placeholder: New, Fixed and a few rows of each. */
+const GROUP_ROWS = 3;
+/** How many hosts the picker's placeholder shows. */
+const HOST_ROWS = 5;
+const NO_ACTIONS = {
+  exportJson: () => {},
+  exportCsv: () => {},
+  copyLink: async () => {},
+  copied: false,
+};
 
 /**
  * A picture of a finished comparison: the verdict panel, the severity table,
@@ -26,83 +42,135 @@ export function CompareDataSkeleton() {
   const t = useTranslations("compare");
   return (
     <SkeletonRegion label={t("skeletonLabel")}>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           <section
             data-skeleton-section="verdict"
             className="overflow-hidden rounded-xl border border-border bg-card"
           >
-            <div className="flex items-center gap-4 px-4 py-4 sm:px-5">
-              <SkeletonBlock width={110} height={48} className="rounded-lg" />
-              <SkeletonBlock width="55%" height={18} />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
+              {/* The two count tiles and the arrow between them. */}
+              <SkeletonBlock width={132} height={48} className="rounded-lg" />
+              <div
+                data-skeleton-varies="text"
+                className="flex min-w-[220px] flex-1 items-center text-[14.5px] leading-snug sm:min-h-12"
+              >
+                <p className="m-0 leading-snug">
+                  <b className="text-base font-semibold">
+                    <SkeletonText>{t("changeMore", { count: 3 })}</SkeletonText>
+                  </b>{" "}
+                  <SkeletonText>{t("changeNothing")}</SkeletonText>
+                </p>
+              </div>
             </div>
-            <div className="grid gap-2.5 border-t border-border px-4 pb-3.5 pt-3 sm:px-5">
-              <SkeletonBlock width="30%" height={20} />
-              <SkeletonBlock width="100%" height={6} className="rounded-full" />
-              <SkeletonBlock width="70%" height={18} />
+            {/* StatSummary's grid: the total, the bar and four parts. */}
+            <div className="grid grid-cols-1 items-center gap-x-5 gap-y-2.5 border-t border-border px-4 pb-3.5 pt-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-5">
+              <SkeletonBlock width={140} height={28} />
+              <SkeletonBlock
+                height={6}
+                className="max-w-[420px] rounded-full"
+              />
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <SkeletonBlock key={i} width={88} height={19.5} />
+                ))}
+              </div>
             </div>
           </section>
 
-          <section
-            data-skeleton-section="severity"
-            className="overflow-hidden rounded-xl border border-border bg-card"
-          >
-            <div className="border-b border-border px-4 py-3 sm:px-5">
-              <SkeletonBlock width={160} height={22} />
-            </div>
-            <div className="divide-y divide-transparent py-1">
-              {Array.from({ length: SEVERITY_ROWS }).map((_, i) => (
-                <SkeletonRow
-                  key={i}
-                  lineHeight={14}
-                  lines={["60%"]}
-                  className="px-4 py-2.5 sm:px-5"
-                />
-              ))}
-            </div>
-          </section>
+          <CompareSeverityTable />
 
           <section
             data-skeleton-section="findings"
+            data-skeleton-varies="rows"
             className="overflow-hidden rounded-xl border border-border bg-card"
           >
-            {Array.from({ length: FINDING_ROWS }).map((_, i) => (
-              <SkeletonRow
-                key={i}
-                lineHeight={16}
-                lines={[`${48 + ((i * 11) % 24)}%`]}
-                trailing={[56]}
-                className="px-4 py-2.5 sm:px-5"
-              />
+            {[t("groupNew"), t("groupFixed")].map((heading) => (
+              <Fragment key={heading}>
+                <p className="border-t border-border px-4 pb-1.5 pt-2.5 text-sm font-semibold sm:px-5">
+                  <SkeletonText>{heading}</SkeletonText>
+                </p>
+                {Array.from({ length: GROUP_ROWS }).map((_, i) => (
+                  <SkeletonRow
+                    key={i}
+                    lineHeight={21}
+                    lines={[`${48 + ((i * 11) % 24)}%`]}
+                    trailing={[48]}
+                    className="px-4 py-2.5 sm:px-5"
+                  />
+                ))}
+              </Fragment>
             ))}
+            <p className="border-t border-border px-4 py-2.5 text-sm font-semibold sm:px-5">
+              <SkeletonText>{t("groupUnchanged")}</SkeletonText>
+            </p>
           </section>
         </div>
 
-        <aside
-          data-skeleton-section="rail"
-          className="grid content-start gap-2.5 rounded-xl border border-border bg-card px-4 py-4 sm:px-5"
-        >
-          <SkeletonBlock width="40%" height={20} />
-          <SkeletonBlock width="100%" height={16} />
-          <SkeletonBlock width="100%" height={16} />
-        </aside>
+        {/* The rail: the two scans as bones, the actions as they are. */}
+        <div inert>
+          <CompareRail actions={NO_ACTIONS} onPickDifferent={() => {}} />
+        </div>
       </div>
     </SkeletonRegion>
   );
 }
 
-export function CompareSkeleton() {
+/** The host picker's rows: the same panel and two-line rows as the list. */
+export function CompareHostsSkeleton() {
+  const t = useTranslations("compare");
   return (
-    <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-8">
-      <div className="max-w-2xl space-y-2.5">
-        {/* h-7 rising to h-8: the h1 is text-xl sm:text-2xl, and a flat h-8
-            bar overstated it by 4px on a phone. */}
-        <SkeletonBlock className="h-7 sm:h-8 w-40" />
-        <SkeletonBlock className="h-4 w-full" />
-        <SkeletonBlock className="h-4 w-2/3" />
+    <SkeletonRegion label={t("hostsLoading")}>
+      <div
+        data-skeleton-section="hosts"
+        className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border bg-card"
+      >
+        {Array.from({ length: HOST_ROWS }).map((_, i) => (
+          <SkeletonRow
+            key={i}
+            lineHeight={16}
+            lines={["10rem", "7rem"]}
+            lineGap={6}
+            trailing={[16]}
+            className="px-4 py-3.5"
+          />
+        ))}
       </div>
+    </SkeletonRegion>
+  );
+}
 
-      <CompareDataSkeleton />
+/**
+ * The route fallback: the page as a visitor first lands on it (title, host
+ * search, host list), or the finished comparison for a link that names one.
+ * The server cannot read the URL, so it draws the landing shape and a layout
+ * effect swaps before paint, as the page itself does.
+ */
+export function CompareSkeleton() {
+  const t = useTranslations("compare");
+  const linked = useSearchParams()?.has("b") ?? false;
+  const [deepLink] = useQuerySeededState(
+    () => getQueryParam("b") !== null,
+    linked,
+  );
+  return (
+    <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-6">
+      <CompareHeader pending={deepLink} />
+      {!deepLink ? (
+        <div className="flex flex-col gap-6">
+          <ListSearchInput
+            value=""
+            onChange={() => {}}
+            placeholder={t("filterPlaceholder")}
+            label={t("filterLabel")}
+            className="max-w-sm flex-none"
+            disabled
+          />
+          <CompareHostsSkeleton />
+        </div>
+      ) : (
+        <CompareDataSkeleton />
+      )}
     </AppPageShell>
   );
 }

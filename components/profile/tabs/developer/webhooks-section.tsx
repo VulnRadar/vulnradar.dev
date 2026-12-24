@@ -23,7 +23,7 @@ import {
   MessagesSquare,
   MoreHorizontal,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { WebhookItem } from "@/components/profile/types";
 import type { ConfirmAction, DevTranslator, WebhookDelivery } from "./types";
@@ -121,7 +121,7 @@ function WebhookEventChoices({
           />
           <Label
             htmlFor={`${idPrefix}-${event}`}
-            className="-my-1 py-1 text-sm font-normal"
+            className="-my-1.5 py-1.5 text-sm font-normal"
           >
             {t(labelKey)}
           </Label>
@@ -195,6 +195,7 @@ export interface WebhooksSectionProps {
  * of it.
  */
 export function WebhooksSection({
+  loadingRows,
   webhooks,
   webhookEvents,
   onWebhookEventsChange,
@@ -225,7 +226,10 @@ export function WebhooksSection({
   teams,
   assigningTeamWebhookId,
   onAssignWebhookTeam,
-}: WebhooksSectionProps) {
+}: WebhooksSectionProps & {
+  /** The loading picture's rows, drawn where the list goes. */
+  loadingRows?: ReactNode;
+}) {
   const t = useTranslations("profileDeveloper");
   // From sm up the everyday actions are buttons; the More menu keeps the rest.
   const wide = useMediaQuery("(min-width: 640px)");
@@ -361,6 +365,10 @@ export function WebhooksSection({
                 </Label>
                 <Input
                   id="webhook-url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="https://discord.com/api/webhooks/..."
                   value={webhookUrl}
                   onChange={(e) => onWebhookUrlChange(e.target.value)}
@@ -395,7 +403,9 @@ export function WebhooksSection({
           {/* Webhook list. A failed load is its own state: an empty list reads
               as "nothing is listening", and the person may create a duplicate
               of a webhook that is still there. */}
-          {loadFailed ? (
+          {loadingRows ? (
+            loadingRows
+          ) : loadFailed ? (
             <div className="flex flex-col items-start gap-3">
               <InlineAlert tone="error">{t("webhooks.loadFailed")}</InlineAlert>
               {onRetryLoad && (

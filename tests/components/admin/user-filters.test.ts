@@ -23,9 +23,9 @@ describe("userFilterParams", () => {
     expect(
       userFilterParams({
         ...EMPTY_USER_FILTERS,
-        plan: "pro_supporter",
+        plan: "team",
       }).toString(),
-    ).toBe("plan=pro_supporter");
+    ).toBe("plan=team");
   });
 });
 

@@ -15,6 +15,7 @@
  * be added without appearing in the panel.
  */
 import {
+  CONFIG_CHECK_RESEARCH_TICK_INTERVAL_MS,
   CONFIG_DB_CLEANUP_INTERVAL_MS,
   CONFIG_DOMAIN_REVERIFY_TICK_INTERVAL_MS,
   CONFIG_POSTURE_DIGEST_POLL_INTERVAL_MS,
@@ -76,6 +77,11 @@ export const BACKGROUND_WORKERS: readonly BackgroundWorker[] = [
     event: "cert_expiry_worker_failing",
     label: "Certificate expiry warnings",
     intervalMs: CERT_EXPIRY_INTERVAL_MS,
+  },
+  {
+    event: "check_research_worker_failing",
+    label: "Check research schedule",
+    intervalMs: CONFIG_CHECK_RESEARCH_TICK_INTERVAL_MS,
   },
 ];
 

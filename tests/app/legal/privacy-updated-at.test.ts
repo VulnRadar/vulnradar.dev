@@ -19,7 +19,7 @@ describe("privacy page last-updated date", () => {
   const privacy = read("app/legal/privacy/page.tsx");
 
   it("shows CONFIG_PRIVACY_UPDATED_AT", () => {
-    expect(CONFIG_PRIVACY_UPDATED_AT).toBe("2026-12-14");
+    expect(CONFIG_PRIVACY_UPDATED_AT).toBe("2026-12-23");
     expect(privacy).toMatch(/lastUpdated=\{CONFIG_PRIVACY_UPDATED_AT\}/);
   });
 
@@ -40,8 +40,26 @@ describe("privacy page last-updated date", () => {
       /TERMS_UPDATED_AT: \{[^}]*default: CONFIG_TERMS_UPDATED_AT/,
     );
     expect(registry).not.toContain("CONFIG_PRIVACY_UPDATED_AT");
-    expect(read("app/legal/terms/page.tsx")).toMatch(
-      /lastUpdated=\{termsUpdatedAt\}/,
+  });
+});
+
+describe("terms and acceptable-use last-updated date", () => {
+  it("shows the later of the re-accept date and the revision date", () => {
+    for (const page of [
+      "app/legal/terms/page.tsx",
+      "app/legal/acceptable-use/page.tsx",
+    ]) {
+      const src = read(page);
+      expect(src).toMatch(
+        /lastUpdated=\{termsShownDate\(termsUpdatedAt, termsRevisedAt\)\}/,
+      );
+      expect(src).toContain('"TERMS_REVISED_AT"');
+    }
+  });
+
+  it("defaults the revision date in the registry", () => {
+    expect(read("lib/config/registry.ts")).toMatch(
+      /TERMS_REVISED_AT: \{[^}]*default: CONFIG_TERMS_REVISED_AT/,
     );
   });
 });
@@ -53,14 +71,16 @@ describe("privacy policy ModMail section", () => {
     expect(text).toContain(
       'id: "modmail", label: "12. Support Messages (ModMail)"',
     );
-    expect(text).toContain('title="13. Changes to This Policy"');
-    expect(text).toContain('title="14. Contact"');
+    expect(text).toContain('title="14. Changes to This Policy"');
+    expect(text).toContain('title="15. Contact"');
+    expect(text).toContain('id="after-deletion"');
   });
 
   it("states what is kept and what is not", () => {
     for (const phrase of [
       "Staff notes are not saved",
-      "transcripts do not expire automatically",
+      "closed-ticket transcripts are kept until you ask for them to be deleted",
+      "They do not expire automatically",
       "modmail.vulnradar.dev",
       "any blacklist entry remain",
       "direct messages with the bot remain in your Discord history",

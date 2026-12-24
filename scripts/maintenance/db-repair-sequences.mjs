@@ -8,7 +8,7 @@
  * any bulk import, seed, or restore to prevent duplicate-key errors.
  *
  * Usage:
- *   npm run db:repair-sequences
+ *   node scripts/maintenance/db-repair-sequences.mjs
  */
 
 import { loadEnv, requireDatabaseUrl } from "../_lib/_lib.env.mjs";

@@ -8,10 +8,16 @@ import { renderSitemap } from "@/lib/seo/sitemap-xml";
 // instruction. A route with no known date has no lastmod at all (see
 // lib/seo/routes.ts): the hand-listed pages used to fall back to the build
 // time, so every deploy told crawlers they had all changed that second.
-export const dynamic = "force-static";
+//
+// Not force-static: it names this deployment's URL, which an image learns when
+// it starts, not when it is built. Rendered once per process.
+export const dynamic = "force-dynamic";
+
+let body: string | undefined;
 
 export function GET(): Response {
-  return new Response(renderSitemap(PUBLIC_ROUTES, APP_URL), {
+  body ??= renderSitemap(PUBLIC_ROUTES, APP_URL);
+  return new Response(body, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       // What the metadata route sent.

@@ -113,6 +113,22 @@ export function scoreMeta(score: FindingsScore): {
 }
 
 /**
+ * scoreMeta for a row being recomputed. A crawl's page row has no risk score
+ * and no site grade, because the host's checks are on the crawl's own result
+ * (lib/scanner/execute-crawl-scan.ts), and a verdict or a type change must not
+ * give it one.
+ */
+export function rescoreMeta(
+  score: FindingsScore,
+  storedMeta: unknown,
+): Partial<ReturnType<typeof scoreMeta>> {
+  const meta = scoreMeta(score);
+  return (storedMeta as { crawlPage?: unknown } | null)?.crawlPage
+    ? { engineConfidence: meta.engineConfidence }
+    : meta;
+}
+
+/**
  * Whether a stored result_meta says the scan did not finish everything, for a
  * recompute that has only the row to go on. execute-scan lists every planned
  * branch in `incomplete` when the async phase times out, so the list alone is

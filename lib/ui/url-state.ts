@@ -220,10 +220,16 @@ export function clearQueryParams(opts: WriteOpts = {}): void {
 export function useQueryParam<T extends string = string>(
   name: string,
   fallback: T,
+  /**
+   * The param as the server sees it (useSearchParams() in the caller), for a
+   * page whose first HTML has to be the right branch: without it the server
+   * renders `fallback`, and that is what is painted until hydration.
+   */
+  serverValue?: string | null,
 ): [T, (next: T | null) => void] {
   const [value, setValue] = useQuerySeededState<T>(
     () => (getQueryParam(name) ?? fallback) as T,
-    fallback,
+    (serverValue ?? fallback) as T,
   );
 
   const valueRef = useRef(value);

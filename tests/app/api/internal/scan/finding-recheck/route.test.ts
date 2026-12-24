@@ -70,6 +70,32 @@ vi.mock("@/lib/domains/scope", () => ({
   isUrlOwnedByUser: (...args: unknown[]) => mockOwns(...args),
 }));
 
+// The server proof (lib/domains/target-proof.ts, its own suite). It starts
+// from zone ownership, as the real one does, and then proves the server; a
+// test that needs the server itself to refuse says so.
+const mockProveUrlTarget = vi.fn();
+const PROOF = Object.freeze({
+  host: "example.com",
+  ip: "93.184.216.34",
+  domainId: 1,
+  domain: "example.com",
+});
+function proofFollowsOwnership() {
+  mockProveUrlTarget.mockReset();
+  mockProveUrlTarget.mockImplementation(async (url: string, userId: number) =>
+    (await mockOwns(url, userId))
+      ? { ok: true, target: PROOF }
+      : {
+          ok: false,
+          code: "DOMAIN_NOT_VERIFIED",
+          reason: "No verified domain covers this host.",
+        },
+  );
+}
+vi.mock("@/lib/domains/target-proof", () => ({
+  proveUrlTarget: (...args: unknown[]) => mockProveUrlTarget(...args),
+}));
+
 const mockRunSync = vi.fn();
 vi.mock("@/lib/scanner/engine", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/scanner/engine")>()),
@@ -147,6 +173,7 @@ beforeEach(() => {
   mockValidate.mockResolvedValue({ safe: true });
   mockOwns.mockReset();
   mockOwns.mockResolvedValue(false);
+  proofFollowsOwnership();
   mockSafeFetch.mockReset();
   mockSafeFetch.mockImplementation(
     async () =>
@@ -296,6 +323,26 @@ describe("POST /api/internal/scan/finding-recheck", () => {
     expect((await post()).status).toBe(200);
   });
 
+  it("refuses an active-probe re-check with 403 when the server does not prove itself", async () => {
+    // The zone is verified; the server the name points at did not serve the
+    // token, so no probe is sent to it.
+    const probeFinding = "reflected-input-xss--abc123";
+    mockResolveScanRow.mockResolvedValue(
+      scanRow({ findings: [{ id: probeFinding }] }),
+    );
+    mockOwns.mockResolvedValue(true);
+    mockProveUrlTarget.mockResolvedValue({
+      ok: false,
+      code: "DOMAIN_NOT_VERIFIED",
+      reason: "Prove the server at 151.101.65.10 is yours.",
+    });
+
+    const res = await post({ scanId: 501, findingId: probeFinding });
+
+    expect(res.status).toBe(403);
+    expect(mockSafeFetch).not.toHaveBeenCalled();
+  });
+
   it("changes nothing when the page could not be fetched", async () => {
     mockSafeFetch.mockRejectedValue(new Error("ECONNREFUSED"));
     const res = await post();
@@ -321,6 +368,30 @@ describe("POST /api/internal/scan/finding-recheck", () => {
     expect(
       (await post({ scanId: 501, findingId: "open-port-6379--x" })).status,
     ).toBe(422);
+  });
+
+  describe("a finding from an active probe", () => {
+    const ACTIVE_ID = "reflected-input-xss--abc123";
+    beforeEach(() => {
+      mockResolveScanRow.mockResolvedValue(
+        scanRow({ findings: [{ id: ACTIVE_ID }] }),
+      );
+    });
+
+    it("is refused with 403 on a URL the user has not verified, and nothing is sent to the target", async () => {
+      mockOwns.mockResolvedValue(false);
+      const res = await post({ scanId: 501, findingId: ACTIVE_ID });
+      expect(res.status).toBe(403);
+      expect(mockSafeFetch).not.toHaveBeenCalled();
+      expect(mockRunSync).not.toHaveBeenCalled();
+    });
+
+    it("runs on a verified URL", async () => {
+      mockOwns.mockResolvedValue(true);
+      const res = await post({ scanId: 501, findingId: ACTIVE_ID });
+      expect(res.status).toBe(200);
+      expect(mockRunSync.mock.calls[0][3]).toEqual(["active-probes"]);
+    });
   });
 
   it("answers 409 for a scan that has not finished", async () => {

@@ -242,6 +242,19 @@ export function smokeCases(base) {
       check: (res) => jsonError(res, 403, "CSRF_REJECTED"),
     },
     {
+      // Only a real server shows that the header survives the merge of the
+      // middleware's headers with the handler's.
+      spec: { path: "/api/v4/finding-types" },
+      check: (res) => [
+        ...statusIn(res, [200]),
+        ...(res.headers.ratelimit ? [] : ["no RateLimit header"]),
+      ],
+    },
+    {
+      spec: { path: "/api/v4/no-such-route" },
+      check: (res) => jsonError(res, 404, "NOT_IN_V4"),
+    },
+    {
       spec: { path: "/api/v3/admin" },
       check: (res) => jsonError(res, 401, "UNAUTHENTICATED"),
     },

@@ -18,6 +18,7 @@ import {
   type AsyncBranchScope,
 } from "./async-checks";
 import { ScanCancelledError } from "./scan-jobs";
+import type { ProvenTarget } from "@/lib/domains/target-proof";
 import type { ScanProgressHook, Vulnerability } from "./types";
 
 /**
@@ -54,6 +55,11 @@ export interface AsyncPhaseOptions {
    * to stay above it (asyncOuterTimeoutMs).
    */
   branchTimeoutMs?: number;
+  /**
+   * The server proof active probes need (lib/domains/target-proof.ts). Without
+   * it a requested probe branch sends nothing and reports as not checked.
+   */
+  provenTarget?: ProvenTarget;
 }
 
 export interface AsyncPhaseResult {
@@ -90,6 +96,7 @@ export function startAsyncPhase(
     parentSignal,
     checksTimeoutMs,
     branchTimeoutMs,
+    provenTarget,
   } = options;
 
   const planned = getPlannedAsyncBranches(url, scanners, scope);
@@ -116,6 +123,7 @@ export function startAsyncPhase(
     onProgress,
     signal,
     scope,
+    provenTarget,
   ).then(
     (result): AsyncPhaseResult => ({ ...result, timedOut: false }),
     (err: unknown): AsyncPhaseResult => {

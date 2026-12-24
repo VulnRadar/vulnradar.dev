@@ -346,7 +346,7 @@ export async function backupDatabase(connectionString, schemaVersion) {
   }
 
   success(
-    `Backup written: ${relativePath}${cipherInfo ? " (encrypted)" : ""}. Restore with: npm run db:restore -- --file=${relativePath} --yes`,
+    `Backup written: ${relativePath}${cipherInfo ? " (encrypted)" : ""}. Restore with: node scripts/restore-db.mjs --file=${relativePath} --yes`,
   );
   await pruneOldMigrationBackups(backupDir);
   return filePath;

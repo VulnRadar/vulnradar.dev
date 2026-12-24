@@ -185,7 +185,7 @@ const INLINE_IN_SENTENCE: Record<string, string[]> = {
   "app/checks/[id]/page.tsx": [],
   "lib/seo/seo-ui.tsx": [],
   "app/checks/category/[category]/page.tsx": [],
-  "app/alternatives/page.tsx": [],
+  "app/alternatives/page.tsx": ["The scanning docs"],
   "app/alternatives/[competitor]/page.tsx": [],
   "app/tools/page.tsx": [],
   "app/tools/api-scanner/page.tsx": [],

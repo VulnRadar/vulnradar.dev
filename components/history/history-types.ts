@@ -52,6 +52,8 @@ export interface ScanRecord {
    * surfaces that select their own columns, and treated as false there.
    */
   incomplete?: boolean;
+  /** One page of a crawl: page checks only. Absent on the read-only surfaces. */
+  crawlPage?: boolean;
 }
 
 /**

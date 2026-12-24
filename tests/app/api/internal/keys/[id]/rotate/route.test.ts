@@ -110,9 +110,13 @@ beforeEach(() => {
   mockSendNotificationEmail.mockReset();
   mockSendNotificationEmail.mockResolvedValue(undefined);
   mockGetSetting.mockReset();
-  mockGetSetting.mockResolvedValue(true); // billing enabled by default
+  // Billing on, and the 4.0 plan-changes date behind us so the numbers are the
+  // new plans' own rather than the pre-4.0 floor's.
+  mockGetSetting.mockImplementation(async (key: string) =>
+    key === "BILLING_PLAN_CHANGES_EFFECTIVE_DATE" ? "2026-01-01" : true,
+  );
   mockGetUserPlan.mockReset();
-  mockGetUserPlan.mockResolvedValue("core_supporter");
+  mockGetUserPlan.mockResolvedValue("pro");
   process.env.API_KEY_ENCRYPTION_KEY = "a".repeat(64);
 });
 
@@ -242,8 +246,40 @@ describe("POST /api/v3/keys/[id]/rotate", () => {
     });
   });
 
-  it("maps an unlimited plan (-1) to the 999999 sentinel on rotation", async () => {
-    mockGetUserPlan.mockResolvedValue("elite_supporter");
+  it("rotates a team key onto the Team plan's own daily limit", async () => {
+    mockGetUserPlan.mockResolvedValue("team");
+    mockQuery.mockResolvedValueOnce({ rows: [activeKeyRow()] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ daily_limit: 25, scopes: null }],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 42,
+          key_prefix: "vr_live_gggggggg",
+          name: "Prod key",
+          daily_limit: 999999,
+          created_at: new Date().toISOString(),
+          scopes: null,
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ email: "owner@example.com" }],
+    }); // rotateApiKey's own "SELECT email FROM users" for the notification
+
+    await POST(postRequest(), params("42"));
+
+    const updateCall = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("UPDATE api_keys"),
+    );
+    expect(updateCall?.[1][4]).toBe(20000);
+  });
+
+  it("maps a billing-off deployment to the 999999 sentinel on rotation", async () => {
+    mockGetSetting.mockImplementation(async (key: string) =>
+      key === "BILLING_ENABLED" ? false : true,
+    );
     mockQuery.mockResolvedValueOnce({ rows: [activeKeyRow()] });
     mockQuery.mockResolvedValueOnce({
       rows: [{ daily_limit: 25, scopes: null }],

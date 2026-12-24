@@ -130,7 +130,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/remediation-store.ts::getFalsePositiveIds": 1,
   "lib/scanner/reputation-lookup.ts::queryWebRisk": 1,
   "lib/scanner/scan-privacy.ts::resolveScanIsPublic": 1,
-  "lib/scanner/share-privacy.ts::resolveSharePubliclyListed": 1,
   "lib/scanner/software-inventory.ts::analyzeSoftwareInventory": 1,
   "lib/scanner/subdomain-cache.ts::getCachedSubdomainSnapshot": 1,
   "lib/support/contact-submissions.ts::recordContactEmailOutcome": 1,
@@ -156,7 +155,7 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/host/[hostname]/trend/route.ts::GET": 1,
   "app/api/internal/scan/github/route.ts::POST": 3,
   "app/api/internal/scan/github-issue/route.ts::POST": 1,
-  "app/api/v4/scan/authenticated/route.ts::ownsUrl": 1,
+  "app/api/v4/scan/authenticated/route.ts::proveTarget": 1,
   "app/api/v4/scan/reputation/route.ts::handler": 1,
 };
 

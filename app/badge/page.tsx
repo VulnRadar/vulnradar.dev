@@ -16,6 +16,8 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
+import { cn } from "@/lib/ui/utils";
+import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 import {
   BadgeScanList,
   BadgePreview,
@@ -45,6 +47,25 @@ export default function BadgePage() {
   // it away, so that asks first.
   const [builderDirty, setBuilderDirty] = useState(false);
   const { confirm, confirmDialog } = useConfirm();
+  // Stacked below lg, the badge a tap opens is under the whole scan list, so
+  // choosing one looked like nothing happened. Counted, not keyed on the
+  // selection: tapping the chosen row again goes there again.
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [picks, setPicks] = useState(0);
+  useEffect(() => {
+    const el = previewRef.current;
+    if (
+      picks === 0 ||
+      !el ||
+      window.matchMedia?.("(min-width: 1024px)").matches
+    )
+      return;
+    const { top } = el.getBoundingClientRect();
+    if (top >= 0 && top < window.innerHeight / 2) return;
+    // Focus first and without its own scroll, which would cut the glide short.
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  }, [picks]);
 
   const fetchBadgeScans = async () => {
     setLoading(true);
@@ -93,6 +114,7 @@ export default function BadgePage() {
   }
 
   async function selectScan(scan: ScanEntry) {
+    setPicks((n) => n + 1);
     if (scan.site_badge_token) {
       selectionRef.current = scan.id;
       setSelected(scan);
@@ -190,7 +212,17 @@ export default function BadgePage() {
           {/* The scan list is the page's first step, so on a phone it comes
               first; from lg it is the right rail, as mocked. */}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 lg:order-first max-lg:order-last">
+            <div
+              ref={previewRef}
+              tabIndex={-1}
+              role="group"
+              aria-label={t("previewTitle")}
+              className={cn(
+                "min-w-0 scroll-mt-4 outline-hidden lg:order-first max-lg:order-last",
+                // Room to scroll it to the top while the badge is loading.
+                selected && "max-lg:min-h-[calc(100dvh-10rem)]",
+              )}
+            >
               <BadgePreview
                 selected={selected}
                 token={selected?.site_badge_token ?? null}

@@ -45,9 +45,6 @@ vi.mock("@/lib/database/boot/workers", () => ({
 vi.mock("@/lib/database/boot/safety-nets", () => ({
   runBootSafetyNets: vi.fn(async () => {}),
 }));
-vi.mock("@/lib/database/boot/app-url-drift", () => ({
-  reportAppUrlDrift: vi.fn(async () => {}),
-}));
 vi.mock("@/lib/admin/alert-webhook", () => ({ sendAdminAlert: vi.fn() }));
 
 const { register } = await import("@/instrumentation");

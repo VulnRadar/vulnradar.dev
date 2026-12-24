@@ -21,7 +21,9 @@
  */
 
 import dns from "dns/promises";
+import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
+import { checkAccessRules } from "@/lib/scanner/access-rules";
 import {
   pinToResolvedIp,
   safeFetch,
@@ -371,8 +373,23 @@ export async function discoverSubdomainsForRoot(
 
   // Brute-force DNS: check common prefixes in parallel (fast, DNS-only)
   setDiscoveryStage(requestId, "brute_force");
-  const bruteResults = await batchDnsResolve(
+  // A zone with a wildcard record answers every label, so each prefix would
+  // "resolve" to the same server and the reachability pass would send it a
+  // HEAD per prefix. Anyone can publish `*.their-zone A <someone else>`, so
+  // that was a way to aim several hundred requests at a stranger's server.
+  // A label nobody would pick tells the wildcard's addresses apart from real
+  // names, and a prefix that only lands on them is not a finding.
+  const wildcard = await wildcardAddresses(rootDomain);
+  const isWildcardEcho = (addresses: string[] | undefined) =>
+    wildcard.size > 0 &&
+    !!addresses &&
+    addresses.length > 0 &&
+    addresses.every((a) => wildcard.has(a));
+  const bruteResolved = await batchDnsResolve(
     BRUTE_FORCE_PREFIXES.map((p) => `${p}.${rootDomain}`),
+  );
+  const bruteResults = [...bruteResolved.keys()].filter(
+    (sub) => !isWildcardEcho(bruteResolved.get(sub)),
   );
   for (const sub of bruteResults) {
     if (!passiveMap.has(sub)) {
@@ -391,13 +408,30 @@ export async function discoverSubdomainsForRoot(
   // Only HTTP-check subdomains with DNS records
   setDiscoveryStage(requestId, "reachability");
   const passiveWithDns = passiveEntries.filter(([sub]) => dnsResolved.has(sub));
+  // Names that only reach the wildcard's server share one probe of it: the
+  // first is asked, and the rest take its answer.
+  const toProbe: string[] = [];
+  let wildcardProbe: string | undefined;
+  for (const [sub] of passiveWithDns) {
+    if (!isWildcardEcho(dnsResolved.get(sub))) toProbe.push(sub);
+    else if (!wildcardProbe) toProbe.push((wildcardProbe = sub));
+  }
   const httpConcurrency = await getSetting(
     "SUBDOMAIN_DISCOVERY_HTTP_CONCURRENCY",
   );
   const reachability = await batchHttpCheck(
-    passiveWithDns.map(([sub]) => sub),
+    toProbe,
     httpConcurrency,
+    dnsResolved,
   );
+  const wildcardReachable = wildcardProbe
+    ? !!reachability.get(wildcardProbe)?.reachable
+    : false;
+  for (const [sub] of passiveWithDns) {
+    if (!reachability.has(sub) && isWildcardEcho(dnsResolved.get(sub))) {
+      reachability.set(sub, { reachable: wildcardReachable });
+    }
+  }
 
   // Build results
   const results: DiscoveredSubdomain[] = passiveEntries.map(
@@ -431,7 +465,7 @@ export async function discoverSubdomainsForRoot(
     cached: false,
     sources: {
       ...sourceCounts,
-      "brute-force": bruteResults.size,
+      "brute-force": bruteResults.length,
     },
   };
 }
@@ -835,8 +869,27 @@ async function runPassiveSource(
 
 // ─── DNS Resolution ────────────────────────────────────────
 
-async function batchDnsResolve(subdomains: string[]): Promise<Set<string>> {
-  const resolved = new Set<string>();
+/**
+ * The addresses labels nobody would choose resolve to under `rootDomain`:
+ * empty for a zone without a wildcard record. Two labels, so a wildcard that
+ * rotates through a pool of addresses is less likely to show only part of it.
+ */
+async function wildcardAddresses(rootDomain: string): Promise<Set<string>> {
+  const labels = [0, 1].map(
+    () => `vr-wildcard-${randomBytes(8).toString("hex")}.${rootDomain}`,
+  );
+  const resolved = await batchDnsResolve(labels);
+  return new Set([...resolved.values()].flat());
+}
+
+/**
+ * The names that exist, each with the addresses it resolved to. A name with
+ * only a CNAME (a dangling one) exists with no addresses.
+ */
+async function batchDnsResolve(
+  subdomains: string[],
+): Promise<Map<string, string[]>> {
+  const resolved = new Map<string, string[]>();
   const BATCH_SIZE = 50;
 
   for (let i = 0; i < subdomains.length; i += BATCH_SIZE) {
@@ -845,11 +898,11 @@ async function batchDnsResolve(subdomains: string[]): Promise<Set<string>> {
       batch.map(async (sub) => {
         try {
           const addresses = await dns.resolve4(sub);
-          if (addresses.length > 0) return sub;
+          if (addresses.length > 0) return { sub, addresses };
         } catch {
           try {
             const addresses = await dns.resolve6(sub);
-            if (addresses.length > 0) return sub;
+            if (addresses.length > 0) return { sub, addresses };
           } catch {
             // Neither A nor AAAA resolved. The name can still be real,
             // provisioned infrastructure with a dangling CNAME -- one that
@@ -858,7 +911,7 @@ async function batchDnsResolve(subdomains: string[]): Promise<Set<string>> {
             // exists, so count it rather than silently dropping it.
             try {
               const cnames = await dns.resolveCname(sub);
-              if (cnames.length > 0) return sub;
+              if (cnames.length > 0) return { sub, addresses: [] };
             } catch {
               /* no DNS at all */
             }
@@ -869,7 +922,9 @@ async function batchDnsResolve(subdomains: string[]): Promise<Set<string>> {
     );
 
     for (const r of results) {
-      if (r.status === "fulfilled" && r.value) resolved.add(r.value);
+      if (r.status === "fulfilled" && r.value) {
+        resolved.set(r.value.sub, r.value.addresses);
+      }
     }
   }
 
@@ -881,6 +936,7 @@ async function batchDnsResolve(subdomains: string[]): Promise<Set<string>> {
 async function batchHttpCheck(
   subdomains: string[],
   concurrency: number,
+  addressesOf: Map<string, string[]>,
 ): Promise<Map<string, { reachable: boolean; statusCode?: number }>> {
   const results = new Map<
     string,
@@ -897,6 +953,17 @@ async function batchHttpCheck(
         // 169.254.169.254, etc.) and resolved DNS to whatever the
         // attacker-controlled NS said.
         const url = `https://${sub}`;
+        // The blocklist is per name, like a scan of it would be: a subdomain
+        // its owner or staff blocked is not probed because someone
+        // discovered its parent.
+        const addresses = addressesOf.get(sub) ?? [];
+        const access = await checkAccessRules(
+          url,
+          addresses.length > 0 ? { resolvedAddresses: addresses } : {},
+        );
+        if (!access.allowed) {
+          return { sub, reachable: false };
+        }
         const safety = await validateScanTarget(url);
         if (!safety.safe) {
           return { sub, reachable: false };

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { AdminLink, StatusPill } from "@/components/admin/shared";
+import { getPlanById } from "@/lib/billing/catalog";
 import { formatDateTime } from "@/lib/ui/format-date";
 import {
   REFERRAL_STAFF_ACTIONS,
@@ -36,7 +37,7 @@ function Person({ person }: { person: ReferralPerson }) {
   return (
     <AdminLink
       href={href}
-      className="-my-1 inline-block break-all rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="-my-1 inline-block wrap-anywhere rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
     </AdminLink>
@@ -128,7 +129,10 @@ function DrawerBody({
     [
       "Plan",
       row.plan
-        ? [row.plan, intervalWord(row.billingInterval)]
+        ? [
+            getPlanById(row.plan)?.name ?? row.plan,
+            intervalWord(row.billingInterval),
+          ]
             .filter(Boolean)
             .join(", ")
         : null,

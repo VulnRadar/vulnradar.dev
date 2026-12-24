@@ -177,8 +177,12 @@ export default function ArchitecturePage() {
               <InlineCode>04-constraints</InlineCode>,{" "}
               <InlineCode>seeds</InlineCode>), applied at boot by{" "}
               <InlineCode>lib/database/boot/apply-boot-schema.ts</InlineCode>{" "}
-              and by <InlineCode>npm run db:create</InlineCode>, so a database
-              built either way gets the same tables and constraints
+              and by{" "}
+              <InlineCode>
+                node scripts/create-fresh-db/create-fresh-db.mjs
+              </InlineCode>
+              , so a database built either way gets the same tables and
+              constraints
             </li>
             <li>
               <strong className="text-foreground">Schema version gate:</strong>{" "}
@@ -189,13 +193,16 @@ export default function ArchitecturePage() {
             </li>
             <li>
               <strong className="text-foreground">Migration:</strong>{" "}
-              <InlineCode>npm run db:migrate</InlineCode> runs{" "}
+              <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> runs{" "}
               <InlineCode>scripts/migrate/migrate.mjs</InlineCode> (interactive,
               with <InlineCode>--dry-run</InlineCode>)
             </li>
             <li>
               <strong className="text-foreground">Side-by-side clone:</strong>{" "}
-              <InlineCode>npm run db:create</InlineCode> runs{" "}
+              <InlineCode>
+                node scripts/create-fresh-db/create-fresh-db.mjs
+              </InlineCode>{" "}
+              runs{" "}
               <InlineCode>
                 scripts/create-fresh-db/create-fresh-db.mjs
               </InlineCode>
@@ -566,21 +573,29 @@ export default function ArchitecturePage() {
             <li>
               Plans are defined once in{" "}
               <InlineCode>lib/billing/catalog.ts</InlineCode>:{" "}
-              <InlineCode>free</InlineCode>,{" "}
+              <InlineCode>free</InlineCode>, <InlineCode>pro</InlineCode>,{" "}
+              <InlineCode>team</InlineCode>, <InlineCode>business</InlineCode>.
+              Each paid plan auto-generates monthly + yearly variants (yearly is
+              ten monthly payments, two months free). The pre-4.0 ids{" "}
               <InlineCode>core_supporter</InlineCode>,{" "}
-              <InlineCode>pro_supporter</InlineCode>,{" "}
-              <InlineCode>elite_supporter</InlineCode>. Each paid plan
-              auto-generates monthly + yearly variants (yearly is 20% off).
+              <InlineCode>pro_supporter</InlineCode> and{" "}
+              <InlineCode>elite_supporter</InlineCode> are rewritten to{" "}
+              <InlineCode>pro</InlineCode>, <InlineCode>pro</InlineCode> and{" "}
+              <InlineCode>team</InlineCode> by a boot migration, and any Stripe
+              price that still carries one goes through{" "}
+              <InlineCode>normalizePlanId</InlineCode>.
             </li>
             <li>
-              Stripe products are auto-created on first call to{" "}
+              Stripe products are created by{" "}
               <InlineCode>
-                GET {internalPath("/stripe/setup-products")}
+                POST {internalPath("/stripe/setup-products")}
               </InlineCode>
-              ; webhooks via{" "}
+              , the webhook endpoint by{" "}
               <InlineCode>
-                GET {internalPath("/stripe/setup-webhook")}
+                POST {internalPath("/stripe/setup-webhook")}
               </InlineCode>
+              . Both run from Admin &gt; Revenue and ask for the admin password
+              and a second factor
             </li>
             <li>
               Subscription state lives on the <InlineCode>users</InlineCode>{" "}

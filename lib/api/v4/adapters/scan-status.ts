@@ -1,3 +1,4 @@
+import { readCrawlProgress } from "@/lib/scanner/crawl-progress";
 import { FAILURE_KINDS, isFailureKind } from "@/lib/scanner/failure-kinds";
 
 import type { V4ScanStatus } from "../public-types";
@@ -42,6 +43,13 @@ export const scanStatusAdapter: V4Adapter = (body) => {
         : undefined;
 
   const out: JsonObject = { id, ...pick(body, PROGRESS_KEYS) };
+
+  // Added here and not by the route, whose body v3 sends as it is: v3 is
+  // frozen.
+  if (body.status === "running" && typeof id === "string") {
+    const crawlProgress = readCrawlProgress(id);
+    if (crawlProgress) out.crawlProgress = crawlProgress;
+  }
 
   if (result) {
     const scan = projectScan(result, id);

@@ -26,7 +26,7 @@ async function pastTrial(userId: number): Promise<string> {
   await pool.query(
     `INSERT INTO trial_claims (user_id, email_hash, card_fp_hash, plan, billing_interval,
                                state, trial_end)
-     VALUES ($1, $2, $3, 'core_supporter', 'month', 'ended', NOW() - interval '1 day')`,
+     VALUES ($1, $2, $3, 'pro', 'month', 'ended', NOW() - interval '1 day')`,
     [userId, emailHash, hash(unique("card"))],
   );
   return emailHash;
@@ -114,7 +114,7 @@ describeIntegration("allowing one more free trial", () => {
     bundle = await fetchUserDetailBundle(user.id, BILLING_ONLY);
     expect(bundle?.billing?.trial.last).toMatchObject({
       state: "ended",
-      plan: "core_supporter",
+      plan: "pro",
     });
     expect(bundle?.billing?.trial.canGrantExtra).toBe(true);
 

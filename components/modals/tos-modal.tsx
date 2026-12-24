@@ -4,7 +4,11 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Check, ShieldCheck, Loader2 } from "lucide-react";
-import { APP_NAME, API } from "@/lib/config/client-constants";
+import {
+  APP_NAME,
+  API,
+  OPERATOR_MESSAGE_VALUES,
+} from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
@@ -357,7 +361,11 @@ export function TosModal({
                       </p>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {t.rich(label, { ...LABEL_TAGS, app: APP_NAME })}
+                      {t.rich(label, {
+                        ...LABEL_TAGS,
+                        ...OPERATOR_MESSAGE_VALUES,
+                        app: APP_NAME,
+                      })}
                     </p>
                   </div>
                 </label>

@@ -39,7 +39,11 @@ const LIMIT_LABELS: Record<keyof PlanLimits, string> = {
   apiRequestsPerDay: "API calls per day",
   bulkScanUrls: "URLs per bulk scan",
   crawlPages: "pages per crawl",
-  scheduledScans: "scheduled scans",
+  scheduledScans: "monitored sites (scheduled scans)",
+  scheduleMinIntervalHours:
+    "hours between runs of a monitored site, at the fastest",
+  verifiedDomains: "verified domains",
+  historyRetentionDays: "days of scan history kept",
   webhooks: "webhooks",
   teams: "teams",
   teamMembers: "members per team",
@@ -88,8 +92,8 @@ export async function getPlans(userId?: number) {
     getAllPlanLimits(),
     userId === undefined ? undefined : getUserPlan(userId),
   ]);
-  // The staff tag means the Pro Supporter plan's limits.
-  const current = plan === "staff" ? "pro_supporter" : plan;
+  // The staff tag means the Pro plan's limits.
+  const current = plan === "staff" ? "pro" : plan;
 
   return {
     billingEnabled: true,
@@ -97,7 +101,7 @@ export async function getPlans(userId?: number) {
     ...(plan === "staff"
       ? {
           yourPlanNote:
-            "The reader's account is staff, which gets the Pro Supporter limits.",
+            "The reader's account is staff, which gets the Pro limits.",
         }
       : {}),
     plans: PLANS.map((p) => {

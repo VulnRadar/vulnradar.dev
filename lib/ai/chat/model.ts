@@ -6,7 +6,7 @@ import {
   type LanguageModel,
 } from "ai";
 
-import { anthropicUsesAdaptiveThinking } from "@/lib/ai/anthropic";
+import { anthropicThinkingFields } from "@/lib/ai/anthropic";
 import { anthropicMessagesBase, isAnthropicProvider } from "@/lib/ai/provider";
 import {
   resolveAnthropicThinkingBudget,
@@ -33,10 +33,9 @@ export interface ResolvedChatModel {
  * Merge extra top-level fields into an OpenAI-compatible request body.
  *
  * resolveOpenAiCompatReasoningExtras is the one answer to "does this model
- * reason and how is that asked for" for every AI call in the app, and some of
- * its answers (Gemini's google.thinking_config) are not fields the SDK has a
- * setting for. Splicing them into the body keeps that one answer, rather than
- * a second copy expressed as SDK options that could drift from it.
+ * reason and how is that asked for" for every AI call in the app. Splicing it
+ * into the body keeps that one answer, rather than a second copy expressed as
+ * SDK options that could drift from it.
  */
 function fetchWithExtraBody(extra: Record<string, unknown>): typeof fetch {
   return async (input, init) => {
@@ -72,29 +71,35 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
       baseURL: anthropicMessagesBase(cfg.baseUrl),
       apiKey: cfg.apiKey,
     });
-    const budget = cfg.reasoning
-      ? resolveAnthropicThinkingBudget(cfg.maxTokens)
-      : 0;
-    // Adaptive models think unless told not to, so "off" has to be said.
-    const thinking = anthropicUsesAdaptiveThinking(cfg.model)
-      ? budget > 0
-        ? { type: "adaptive" }
-        : { type: "disabled" }
-      : budget > 0
-        ? { type: "enabled", budgetTokens: budget }
-        : undefined;
+    const { thinking, effort } = anthropicThinkingFields(
+      cfg.model,
+      cfg.reasoning ? resolveAnthropicThinkingBudget(cfg.maxTokens) : 0,
+    );
+    const options: Record<string, unknown> = {
+      ...(thinking && {
+        // The SDK spells the one field that carries a number in camelCase.
+        thinking:
+          thinking.type === "enabled"
+            ? { type: "enabled", budgetTokens: thinking.budget_tokens }
+            : thinking,
+      }),
+      ...(effort && { effort }),
+    };
     return {
       model: wrapLanguageModel({
         model: anthropic(cfg.model),
         middleware: extractReasoningMiddleware({ tagName: "think" }),
       }),
-      providerOptions: thinking ? { anthropic: { thinking } } : {},
+      providerOptions: Object.keys(options).length
+        ? { anthropic: options }
+        : {},
     };
   }
 
-  const extras = cfg.reasoning
-    ? resolveOpenAiCompatReasoningExtras(cfg.baseUrl, cfg.model, "chat")
-    : {};
+  const extras = resolveOpenAiCompatReasoningExtras(
+    cfg.model,
+    cfg.reasoning && "chat",
+  );
   const openai = createOpenAI({
     baseURL: cfg.baseUrl,
     // Ollama and LM Studio take no key; the SDK insists on a string.

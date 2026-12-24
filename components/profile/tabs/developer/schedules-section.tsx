@@ -25,15 +25,14 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ROUTES, BILLING_ENABLED } from "@/lib/config/client-constants";
-import { hasFeatureAccess } from "@/components/modals/premium-upgrade-modal";
-import { getPlanById } from "@/lib/billing/catalog";
+import { PLANS } from "@/lib/billing/catalog";
 import { useFormatters } from "@/lib/i18n/hooks";
 import {
   FREQUENCIES,
   SCHEDULE_FREQUENCIES,
   type ScheduleFrequency,
 } from "@/lib/scanner/schedule-timing";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
@@ -103,9 +102,13 @@ export interface SchedulesSectionProps {
   ) => string | null;
   /** Session user's plan id, for the hourly/6-hourly upgrade gate. null
    *  while /auth/me is still in flight: nothing is locked on a plan nobody
-   *  knows yet, since the guess was "free" and that told a Pro Supporter
+   *  knows yet, since the guess was "free" and that told a paying user
    *  their hourly scans needed an upgrade they had already paid for. */
   userPlan: string | null;
+  /** The fastest the plan lets a schedule run, in hours between runs (168
+   *  weekly .. 1 hourly), from /auth/me. null while that is in flight, so
+   *  nothing is locked on a plan nobody knows yet. */
+  minIntervalHours: number | null;
   /** Pause/resume a schedule in place. Not routed through the destructive
    *  confirm dialog: flipping it back is one click either way. */
   onToggleSchedule: (id: number, active: boolean) => void;
@@ -129,13 +132,22 @@ export interface SchedulesSectionProps {
 const SELECT_CLASS =
   "h-9 px-2.5 rounded-md border border-border bg-card text-foreground text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
-function isFrequencyLocked(freq: ScheduleFrequency, userPlan: string | null) {
-  const def = FREQUENCIES[freq];
+function isFrequencyLocked(
+  freq: ScheduleFrequency,
+  minIntervalHours: number | null,
+) {
   return (
     BILLING_ENABLED &&
-    !!def.minPlan &&
-    userPlan !== null &&
-    !hasFeatureAccess(userPlan, def.minPlan)
+    minIntervalHours !== null &&
+    FREQUENCIES[freq].hours < minIntervalHours
+  );
+}
+
+/** The cheapest plan whose schedules may run this often, for the lock label. */
+function planNameFor(freq: ScheduleFrequency): string | null {
+  const hours = FREQUENCIES[freq].hours;
+  return (
+    PLANS.find((p) => p.limits.scheduleMinIntervalHours <= hours)?.name ?? null
   );
 }
 
@@ -145,13 +157,13 @@ function FrequencySelect({
   id,
   value,
   onChange,
-  userPlan,
+  minIntervalHours,
   className,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
-  userPlan: string | null;
+  minIntervalHours: number | null;
   className?: string;
 }) {
   const t = useTranslations("profileDeveloper");
@@ -163,14 +175,11 @@ function FrequencySelect({
       className={cn(SELECT_CLASS, "h-10 px-3", className)}
     >
       {SCHEDULE_FREQUENCIES.map((freq) => {
-        const def = FREQUENCIES[freq];
-        const locked = isFrequencyLocked(freq, userPlan);
+        const locked = isFrequencyLocked(freq, minIntervalHours);
         return (
           <option key={freq} value={freq} disabled={locked}>
             {t(`frequency.${freq}`)}
-            {locked
-              ? ` (${getPlanById(def.minPlan!)?.name ?? def.minPlan})`
-              : ""}
+            {locked ? ` (${planNameFor(freq) ?? ""})` : ""}
           </option>
         );
       })}
@@ -469,12 +478,14 @@ export function ScheduleEditDialog({
   schedule,
   isOwner,
   userPlan,
+  minIntervalHours,
   onSave,
   onClose,
 }: {
   schedule: ScheduleRow;
   isOwner: boolean;
   userPlan: string | null;
+  minIntervalHours: number | null;
   onSave: (
     id: number,
     patch: Record<string, unknown>,
@@ -491,7 +502,7 @@ export function ScheduleEditDialog({
   const locked =
     freq !== schedule.frequency &&
     freq in FREQUENCIES &&
-    isFrequencyLocked(freq, userPlan);
+    isFrequencyLocked(freq, minIntervalHours);
   const set = (next: Partial<ScheduleEditDraft>) =>
     setDraft((prev) => ({ ...prev, ...next }));
   const { confirm, confirmDialog } = useConfirm();
@@ -542,7 +553,7 @@ export function ScheduleEditDialog({
               />
             </div>
           ) : (
-            <p className="break-all font-mono text-sm text-foreground">
+            <p className="wrap-anywhere font-mono text-sm text-foreground">
               {schedule.url}
             </p>
           )}
@@ -554,7 +565,7 @@ export function ScheduleEditDialog({
               id="edit-schedule-freq"
               value={draft.frequency}
               onChange={(frequency) => set({ frequency })}
-              userPlan={userPlan}
+              minIntervalHours={minIntervalHours}
               className="w-full sm:w-auto sm:self-start"
             />
             <TimeFields
@@ -593,6 +604,7 @@ export function ScheduleEditDialog({
  * shell converts to UTC once at submit (see schedule-time-utils.ts).
  */
 export function SchedulesSection({
+  loadingRows,
   schedules,
   scheduleUrl,
   onScheduleUrlChange,
@@ -612,13 +624,17 @@ export function SchedulesSection({
   onRequestConfirm,
   scheduleTimestamp,
   userPlan,
+  minIntervalHours,
   onToggleSchedule,
   togglingScheduleId,
   currentUserId,
   teams,
   assigningTeamScheduleId,
   onAssignScheduleTeam,
-}: SchedulesSectionProps) {
+}: SchedulesSectionProps & {
+  /** The loading picture's rows, drawn where the list goes. */
+  loadingRows?: ReactNode;
+}) {
   const t = useTranslations("profileDeveloper");
   const fmt = useFormatters();
   const teamLabel = (teamId: number) =>
@@ -634,17 +650,14 @@ export function SchedulesSection({
     editingId === null
       ? null
       : (schedules.find((s) => s.id === editingId) ?? null);
-  const freqDef = FREQUENCIES[scheduleFreq as ScheduleFrequency];
-  const requiredPlan = freqDef?.minPlan;
   // Self-hosted with billing off: every frequency is unlocked, same as
   // every other plan-gated feature in this codebase (see
   // userMeetsScheduleFrequency in lib/billing/plan-limits.ts).
-  const isLocked = isFrequencyLocked(
-    scheduleFreq as ScheduleFrequency,
-    userPlan,
-  );
-  const requiredPlanName = requiredPlan
-    ? (getPlanById(requiredPlan)?.name ?? requiredPlan)
+  const isLocked =
+    scheduleFreq in FREQUENCIES &&
+    isFrequencyLocked(scheduleFreq as ScheduleFrequency, minIntervalHours);
+  const requiredPlanName = isLocked
+    ? planNameFor(scheduleFreq as ScheduleFrequency)
     : null;
 
   return (
@@ -679,6 +692,10 @@ export function SchedulesSection({
                 </Label>
                 <Input
                   id="schedule-url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="https://example.com"
                   value={scheduleUrl}
                   onChange={(e) => onScheduleUrlChange(e.target.value)}
@@ -693,7 +710,7 @@ export function SchedulesSection({
                   id="schedule-freq"
                   value={scheduleFreq}
                   onChange={onScheduleFreqChange}
-                  userPlan={userPlan}
+                  minIntervalHours={minIntervalHours}
                   className="w-full sm:w-auto"
                 />
               </div>
@@ -752,7 +769,9 @@ export function SchedulesSection({
           </div>
 
           {/* Schedule list */}
-          {loadFailed ? (
+          {loadingRows ? (
+            loadingRows
+          ) : loadFailed ? (
             <div className="flex flex-col items-start gap-3">
               <InlineAlert tone="error">
                 {t("schedules.loadFailed")}
@@ -986,6 +1005,7 @@ export function SchedulesSection({
             currentUserId !== null && editTarget.user_id === currentUserId
           }
           userPlan={userPlan}
+          minIntervalHours={minIntervalHours}
           onSave={onSaveScheduleEdit}
           onClose={() => setEditingId(null)}
         />

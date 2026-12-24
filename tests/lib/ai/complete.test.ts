@@ -104,6 +104,18 @@ describe("completeShortText: an OpenAI-compatible endpoint", () => {
     expect(sentBody()).not.toHaveProperty("reasoning_effort");
   });
 
+  it("leaves room for an answer after the thinking of a model that always thinks", async () => {
+    fetchMock.mockResolvedValueOnce(chatReply("de"));
+    await completeShortText(
+      { ...OPENAI, model: "MiniMax-M3.1-Flash" },
+      { ...input, maxTokens: 16 },
+    );
+    expect(sentBody()).toMatchObject({
+      max_tokens: 2048,
+      reasoning_effort: "low",
+    });
+  });
+
   it("does not retry an endpoint that answers 400, whatever it says about reasoning", async () => {
     fetchMock.mockResolvedValueOnce(
       new Response("reasoning_effort is not supported", { status: 400 }),

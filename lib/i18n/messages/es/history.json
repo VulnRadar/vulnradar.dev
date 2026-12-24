@@ -32,6 +32,7 @@
   "stateUnfinished": "No terminó",
   "statePartial": "Revisado en parte",
   "partialHint": "Una parte de este host nunca se revisó, así que no encontrar nada no significa que no haya nada. Abre el análisis para ver qué áreas faltaron.",
+  "crawlPageRow": "Página de un rastreo, solo comprobaciones de página",
   "selectRowLabel": "Seleccionar {domain}",
   "rowActionsLabel": "Acciones del análisis",
   "rowViewDetails": "Ver detalles",

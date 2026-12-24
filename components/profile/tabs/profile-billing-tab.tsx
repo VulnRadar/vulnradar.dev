@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { PlanChangeNotice } from "@/components/billing/plan-change-notice";
 import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,13 +34,10 @@ import {
   APP_NAME,
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
-import {
-  getPaidPlans,
-  getPlanById,
-  shortPlanName,
-} from "@/lib/billing/catalog";
+import { getPaidPlans, getPlanById, type PlanId } from "@/lib/billing/catalog";
 import { createBillingPortalSession } from "@/app/actions/stripe";
 import { useFormatters } from "@/lib/i18n/hooks";
+import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 import type { ProfileTabProps, BillingInfo } from "../types";
 import {
   BillingVerificationModal,
@@ -51,6 +49,9 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { removeQueryParam } from "@/lib/ui/url-state";
 import { ReferralEntryLine } from "@/components/referrals/referral-entry-line";
+
+/** The plan the list marks as the one most people pick. */
+const FEATURED_PLAN: PlanId = "pro";
 
 /** Whole minutes, one decimal only when there's a fractional remainder worth
  *  showing (e.g. "1.5 min" for 90s, but "3 min" for 180s, not "3.0 min"). */
@@ -68,6 +69,8 @@ export function ProfileBillingTab({
   preloadedBillingInfo,
 }: ProfileTabProps) {
   const t = useTranslations("profile.billing");
+  const tp = useTranslations("pricing");
+  const planLimits = usePlanLimits();
   const locale = useLocale();
   const fmt = useFormatters();
   const d = (value: string | null | undefined) => fmt.date(value) ?? "";
@@ -267,10 +270,7 @@ export function ProfileBillingTab({
       : null;
 
   function askCancelTrial() {
-    const planName = getPlanById(billingInfo?.plan ?? "")?.name?.replace(
-      " Supporter",
-      "",
-    );
+    const planName = getPlanById(billingInfo?.plan ?? "")?.name;
     confirm({
       title: t("trialCancelTitle"),
       description: t("trialCancelBody", {
@@ -429,6 +429,7 @@ export function ProfileBillingTab({
 
   return (
     <div className="flex flex-col gap-8">
+      <PlanChangeNotice />
       {/* Plan, first.
           This section used to sit last, below four usage meters that ran to
           roughly 700 lines of markup. What plan you are on, when it renews,
@@ -436,7 +437,7 @@ export function ProfileBillingTab({
           Billing tab, so "Cancel subscription" was several screens below the
           fold on the page that charges people money. The usage meters read
           better after it anyway: they are a consequence of the plan. */}
-      <section>
+      <section data-skeleton-section="plan">
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("planTitle")}
@@ -626,7 +627,7 @@ export function ProfileBillingTab({
                   <InlineAlert tone="warning" live="off" className="mt-2">
                     {trialSubscription?.currentPeriodEnd
                       ? t("trialCanceled", {
-                          plan: shortPlanName(planLabel),
+                          plan: planLabel,
                           date: d(trialSubscription.currentPeriodEnd),
                         })
                       : billingInfo.subscription.currentPeriodEnd
@@ -1082,7 +1083,7 @@ export function ProfileBillingTab({
 
             {/* Plan Comparison, priced straight from the plan catalog so
                     this can never drift from what checkout actually charges.
-                    The scans per day come from GET /billing's live limits,
+                    The monitored-site counts come from the live plan limits,
                     not the catalog, whose numbers are the shipped defaults
                     an admin may since have changed. */}
             {onFreePlan && (
@@ -1091,17 +1092,17 @@ export function ProfileBillingTab({
                   {t("availablePlans")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {getPaidPlans().map((paidPlan, i) => (
+                  {getPaidPlans().map((paidPlan) => (
                     <div
                       key={paidPlan.id}
                       className={cn(
                         "relative p-3 rounded-lg border transition-colors",
-                        i === 1
+                        paidPlan.id === FEATURED_PLAN
                           ? "border-primary/30 bg-primary/5"
                           : "border-border bg-card hover:bg-secondary/30",
                       )}
                     >
-                      {i === 1 && (
+                      {paidPlan.id === FEATURED_PLAN && (
                         <Badge className="absolute -top-2 right-2 text-[10px] bg-primary text-primary-foreground">
                           {t("popular")}
                         </Badge>
@@ -1110,11 +1111,9 @@ export function ProfileBillingTab({
                         {paidPlan.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {billingInfo.limits[paidPlan.id] === -1
-                          ? t("unlimitedScans")
-                          : t("scansPerDay", {
-                              count: billingInfo.limits[paidPlan.id],
-                            })}
+                        {tp("monitoredSitesUnit", {
+                          count: planLimits[paidPlan.id].scheduledScans,
+                        })}
                       </p>
                       <p className="text-sm font-semibold text-primary mt-1">
                         {t("pricePerMonth", {
@@ -1144,7 +1143,10 @@ export function ProfileBillingTab({
       {/* The four usage meters. A rule above the first one separates "what
           you pay for" from "what you have used", so the meters read as one
           group rather than four more peers of the plan section. */}
-      <section className="border-t border-border/50 pt-8">
+      <section
+        data-skeleton-section="daily"
+        className="border-t border-border/50 pt-8"
+      >
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("dailyTitle")}
@@ -1235,7 +1237,7 @@ export function ProfileBillingTab({
       </section>
 
       {/* AI Usage Card */}
-      <section>
+      <section data-skeleton-section="ai-usage">
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("aiTitle")}
@@ -1367,7 +1369,7 @@ export function ProfileBillingTab({
       </section>
 
       {/* GitHub Review Usage Card */}
-      <section>
+      <section data-skeleton-section="github-usage">
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("githubTitle")}
@@ -1523,7 +1525,7 @@ export function ProfileBillingTab({
       </section>
 
       {/* Browserbase (live-browser session) Usage Card */}
-      <section>
+      <section data-skeleton-section="browser-usage">
         <div className="mb-4">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {t("browserTitle")}

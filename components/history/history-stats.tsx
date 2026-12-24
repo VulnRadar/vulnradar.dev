@@ -1,11 +1,9 @@
 "use client";
 
+import { Bug, Globe, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getDomain, scanRowState, type ScanRecord } from "./history-types";
-import {
-  StatSummary,
-  type StatSummaryPart,
-} from "@/components/shared/stat-summary";
+import { StatStrip } from "@/components/shared/stat-strip";
 
 interface HistoryStatsProps {
   scans: ScanRecord[];
@@ -15,11 +13,10 @@ interface HistoryStatsProps {
 }
 
 /**
- * What the loaded scans add up to. "Came back clean" and "had findings" are
- * parts of one whole, so they are the bar and its legend (ledger 6k10, 6k17):
- * big individually coloured numbers were what the owner turned down twice. The
- * host count is the total beside the bar and the findings total is a legend
- * entry that stays out of it, since it counts findings, not scans.
+ * What the loaded scans add up to, as the shared strip of tiles. These are
+ * three different units (hosts, scans, findings), so they are not a bar and its
+ * legend: "9 hosts scanned" beside "136 had findings" read as a sum that did
+ * not add up.
  */
 export function HistoryStats({ scans, capped }: HistoryStatsProps) {
   const th = useTranslations("history");
@@ -34,29 +31,33 @@ export function HistoryStats({ scans, capped }: HistoryStatsProps) {
 
   if (totalScans === 0) return null;
 
-  const parts: StatSummaryPart[] = [
-    { key: "clean", label: th("statsClean"), count: cleanScans, tone: "ok" },
-    {
-      key: "findings",
-      label: th("statsFindings"),
-      count: issueScans,
-      tone: "warn",
-    },
-    {
-      key: "total",
-      label: th("statsFindingsTotal"),
-      count: totalIssues,
-      tone: "severity-medium",
-      inBar: false,
-    },
-  ];
-
   return (
     <div className="flex flex-col gap-2" data-skeleton-section="stats">
-      <StatSummary
-        parts={parts}
-        total={hosts}
-        totalLabel={th("statsHosts", { count: hosts })}
+      <StatStrip
+        items={[
+          {
+            label: th("statsHosts", { count: hosts }),
+            value: hosts,
+            icon: Globe,
+          },
+          {
+            label: th("statsClean"),
+            value: cleanScans,
+            icon: ShieldCheck,
+            tone: "success",
+          },
+          {
+            label: th("statsFindings"),
+            value: issueScans,
+            icon: ShieldAlert,
+            tone: "orange",
+          },
+          {
+            label: th("statsFindingsTotal"),
+            value: totalIssues,
+            icon: Bug,
+          },
+        ]}
       />
       {/* Only the host and findings numbers were ever fixed for the row cap.
           The heading above states the real account total, so on a capped

@@ -58,7 +58,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   // Mint + send a fresh verification link (stores hashAuthToken(token),
-  // clears any prior tokens first). Shared with the profile email-change path.
+  // keeps links already sent to this address). Shared with the profile
+  // email-change path.
   await sendEmailVerification(user.id, user.name, normalizedEmail);
 
   return ApiResponse.success({

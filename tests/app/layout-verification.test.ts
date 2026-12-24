@@ -65,7 +65,10 @@ describe("getSiteVerification", () => {
 describe("the root layout metadata", () => {
   async function metadata() {
     vi.resetModules();
-    vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
+    vi.doMock("next/headers", () => ({
+      headers: async () => new Headers(),
+      cookies: async () => ({ get: () => undefined }),
+    }));
     vi.doMock("next-intl", () => ({ NextIntlClientProvider: () => null }));
     vi.doMock("next-intl/server", () => ({
       getLocale: async () => "en",
@@ -73,6 +76,9 @@ describe("the root layout metadata", () => {
     }));
     vi.doMock("@/lib/admin/service-state", () => ({
       maintenanceGate: async () => ({ active: false }),
+    }));
+    vi.doMock("@/lib/notifications/active-notifications", () => ({
+      loadActiveNotifications: async () => [],
     }));
     const none = () => null;
     const mocks: Record<string, string[]> = {

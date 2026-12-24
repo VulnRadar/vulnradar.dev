@@ -330,14 +330,16 @@ interface EndpointTableRow {
  */
 function EndpointCell({ row }: { row: EndpointTableRow }) {
   if (!row.href) {
-    return <InlineCode className="break-all">{row.endpoint}</InlineCode>;
+    return <InlineCode className="wrap-anywhere">{row.endpoint}</InlineCode>;
   }
   return (
     <a
       href={row.href}
       className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <InlineCode className="break-all text-primary">{row.endpoint}</InlineCode>
+      <InlineCode className="wrap-anywhere text-primary">
+        {row.endpoint}
+      </InlineCode>
     </a>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { inlineLinkClass } from "@/components/shared/inline-link";
+import { Award, Share2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { formatDate } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
@@ -115,22 +116,36 @@ export function ResultNextSteps({
         <WatchSiteCard key={result.url} url={result.url} />
       )}
       {offersBadge(result) && result.siteGrade && (
-        <p className="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
-          <span>{t("goodGradeLine", { grade: result.siteGrade })}</span>
-          <a
-            href={`${ROUTES.BADGE}${host ? `?host=${encodeURIComponent(host)}` : ""}`}
-            className={inlineLinkClass}
-          >
-            {t("goodGradeBadge")}
-          </a>
-          <button
-            type="button"
-            onClick={() => requestShareModal(scanId)}
-            className={cn(inlineLinkClass, "min-h-6 cursor-pointer")}
-          >
-            {t("goodGradeShare")}
-          </button>
-        </p>
+        // A brand-tinted callout, not a line of muted text: the owner found the
+        // two links easy to miss, and they are the reason this row exists.
+        <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Award
+              className="h-4 w-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            {t("goodGradeLine", { grade: result.siteGrade })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" className="h-11 gap-1.5 sm:h-8">
+              <a
+                href={`${ROUTES.BADGE}${host ? `?host=${encodeURIComponent(host)}` : ""}`}
+              >
+                {t("goodGradeBadge")}
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 gap-1.5 sm:h-8"
+              onClick={() => requestShareModal(scanId)}
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              {t("goodGradeShare")}
+            </Button>
+          </div>
+        </div>
       )}
     </>
   );

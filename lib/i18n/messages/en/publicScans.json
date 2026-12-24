@@ -2,7 +2,7 @@
   "badge": "Public Scans",
   "title": "Public Scans",
   "aboutLabel": "About public scans",
-  "aboutBody": "Every listed scan links to the full read-only report. Sharing a scan lists it by default, unless you or your account settings say otherwise.",
+  "aboutBody": "Every listed scan links to the full read-only report. A shared scan appears here only when its owner turns on listing for that share link.",
   "subtitle": "Every scan someone chose to list here, most recent first.",
   "listed": "{count, number} listed",
   "loadFailed": "Could not load the Public Scans directory.",

@@ -53,7 +53,7 @@ describe("finding view heading", () => {
   });
 
   it("moves focus to the title when a finding opens or changes", () => {
-    const effect = DETAIL.slice(DETAIL.indexOf("window.scrollTo(0, 0)"));
+    const effect = DETAIL.slice(DETAIL.indexOf("jumpTo(0)"));
     expect(effect.slice(0, 200)).toContain("titleRef.current?.focus(");
     expect(effect.slice(0, 260)).toMatch(/\[issue\.id\]/);
   });
@@ -74,9 +74,7 @@ describe("findings list", () => {
   });
 
   it("puts focus back on that row when it mounts as a finding closes", () => {
-    const restore = LIST.slice(
-      LIST.indexOf("window.scrollTo(0, savedListScrollY)"),
-    );
+    const restore = LIST.slice(LIST.indexOf("jumpTo(savedListScrollY)"));
     const body = restore.slice(0, 700);
     expect(body).toContain("takeFindingToRefocus()");
     // Only for the same list the finding was opened from.

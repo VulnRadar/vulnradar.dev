@@ -14,7 +14,7 @@ import type { Fingerprint, Implied } from "../types";
  * carry `source`; THIRD_PARTY_NOTICES.md is built from those fields.
  *
  * Laravel is read from the shape of its cookie, not its name. The session
- * cookie is named after APP_NAME (`wslatl-llc-session`, `paymenter_session`,
+ * cookie is named after APP_NAME (`acme-inc-session`, `paymenter_session`,
  * `laravelcom_session`), so a rule on `laravel_session` finds almost nothing.
  * What every Laravel session and XSRF cookie shares is the encrypted payload,
  * which starts with `eyJpdiI6`, the base64 of `{"iv":"`. The name pattern is

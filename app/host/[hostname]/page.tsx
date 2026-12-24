@@ -164,7 +164,7 @@ export default function HostReportPage() {
       padding="py-6 sm:py-8"
     >
       <div className="flex flex-col gap-6">
-        {loading && <SharedScanSkeleton />}
+        {loading && <SharedScanSkeleton trend />}
 
         {!loading && failed && (
           <div className="flex flex-col items-center gap-5 py-20 text-center">

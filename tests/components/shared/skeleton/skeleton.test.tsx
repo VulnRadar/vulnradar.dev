@@ -36,7 +36,9 @@ describe("SkeletonRegion", () => {
   });
 
   it("hides the drawing from assistive tech", () => {
-    expect(out).toMatch(/<div aria-hidden="true"><span aria-hidden="true"/);
+    expect(out).toMatch(
+      /<div aria-hidden="true" inert=""><span aria-hidden="true"/,
+    );
   });
 });
 

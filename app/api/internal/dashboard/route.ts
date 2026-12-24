@@ -16,6 +16,11 @@ import {
 // same in the plain queries and in the joined one (days has no scan_type).
 const EXCLUDE_REPO_SCANS = "(scan_type IS NULL OR scan_type != 'github')";
 
+// A crawl's page rows share its URL and timestamp but hold page checks only.
+// The crawl's own row carries every page's findings and the host's, so it is
+// the one that stands for the site.
+const EXCLUDE_CRAWL_PAGES = "crawl_parent_id IS NULL";
+
 export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
@@ -71,7 +76,7 @@ export const GET = withErrorHandling(async () => {
         `SELECT public_id, url, summary, findings_count, duration, scanned_at, source, status, error_message,
               ${incompleteFlagSql("result_meta")} AS incomplete,
               result_meta->>'siteGrade' AS site_grade
-       FROM scan_history WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS}
+       FROM scan_history WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS} AND ${EXCLUDE_CRAWL_PAGES}
        ORDER BY scanned_at DESC LIMIT $2`,
         [userId, widgetLimit],
       ),
@@ -105,7 +110,7 @@ export const GET = withErrorHandling(async () => {
         `WITH latest_per_target AS (
          SELECT DISTINCT ON (url) url, summary, findings
          FROM scan_history
-         WHERE user_id = $1 AND status = 'completed' AND ${EXCLUDE_REPO_SCANS}
+         WHERE user_id = $1 AND status = 'completed' AND ${EXCLUDE_REPO_SCANS} AND ${EXCLUDE_CRAWL_PAGES}
          ORDER BY url, scanned_at DESC
        ),
        top_findings AS (

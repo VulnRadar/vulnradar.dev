@@ -1,11 +1,13 @@
 /**
- * The cookie notice on a phone (UI audit #14). At 375px it was a three-line
- * sentence over a row of buttons, 125px or more of every page. It is one row
- * now: a short sentence beside the buttons, about 60px. The meaning is the
- * same: essential cookies only, nothing for ads or tracking, a link to the
- * privacy policy, and one acknowledgement.
+ * The cookie notice's layout and copy. It was a full-width bar with two
+ * controls that did the same thing, it covered the phone tab bar, and it said
+ * "only essential cookies" while the privacy page lists preference cookies and
+ * a referral cookie. It is a small card now: bottom left on desktop, one
+ * compact row above the tab bar on a phone, with one acknowledgement.
  */
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { CookieNotice } from "@/components/shared/cookie-notice";
@@ -21,44 +23,48 @@ const html = renderToString(
   </NextIntlClientProvider>,
 );
 
-describe("the phone layout", () => {
-  it("keeps the sentence and the buttons on one row, with no stacking at the base size", () => {
-    const inner = /<div class="(mx-auto flex[^"]*)"/.exec(html)![1];
-    expect(inner).toContain("items-center");
-    expect(inner).not.toContain("flex-col");
-    // Tight vertical padding on a phone, the roomier one from sm.
-    expect(inner).toContain("py-2");
-    expect(inner).toContain("sm:py-3");
+describe("the layout", () => {
+  const src = readFileSync(
+    path.resolve(__dirname, "../../../components/shared/cookie-notice.tsx"),
+    "utf8",
+  );
+
+  it("is a card in the left corner from sm, not a bar across the page", () => {
+    expect(html).toContain("sm:right-auto");
+    expect(html).toContain("sm:w-[340px]");
+    expect(html).not.toContain("border-t ");
   });
 
-  it("sets the phone sentence in 13px with a snug line height", () => {
-    expect(html).toMatch(/<p class="[^"]*text-\[13px\][^"]*leading-snug/);
+  it("lets clicks through everywhere but on the card itself", () => {
+    expect(html).toMatch(/vr-cookie-notice pointer-events-none/);
+    expect(html).toContain("pointer-events-auto");
   });
 
-  it("keeps both controls at 44px on a phone", () => {
-    expect(html.match(/\bh-11\b/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("w-11");
+  it("sits above the phone tab bar instead of covering it", () => {
+    expect(src).toContain("max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)");
+  });
+
+  it("is one row on a phone, in 13px, with a 44px button", () => {
+    expect(html).toMatch(
+      /pointer-events-auto flex items-center gap-3 rounded-lg/,
+    );
+    expect(html).toMatch(/text-\[13px\] leading-snug/);
+    expect(html).toMatch(/<button[^>]*\bh-11\b/);
+  });
+
+  it("has exactly one control", () => {
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain(">Got it<");
   });
 });
 
-describe("the meaning is unchanged", () => {
-  it("says essential cookies only, with no ads or tracking, and links the privacy policy", () => {
-    expect(enCookie.body).toMatch(/only essential cookies/);
-    expect(enCookie.body).toMatch(/no advertising or third-party tracking/);
-    expect(enCookie.bodyShort).toMatch(/Essential cookies only/);
-    expect(enCookie.bodyShort).toMatch(/no ads or tracking/);
+describe("the copy", () => {
+  it("claims no advertising or tracking cookies and links the privacy policy", () => {
+    expect(html).toContain("No advertising or tracking cookies");
     expect(html).toContain('href="/legal/privacy"');
   });
 
-  it("still has one acknowledgement and one dismiss, both just closing the notice", () => {
-    expect(html).toContain(">Got it<");
-    expect(html).toContain('aria-label="Dismiss cookie notice"');
-  });
-
-  it("renders the short sentence for a phone and the full one from sm up", () => {
-    expect(html).toMatch(/class="sm:hidden"[^>]*>Essential cookies only/);
-    expect(html).toMatch(
-      /class="hidden sm:inline"[^>]*>We use only essential cookies/,
-    );
+  it("does not say essential only, which the privacy page contradicts", () => {
+    expect(JSON.stringify(enCookie)).not.toMatch(/essential/i);
   });
 });

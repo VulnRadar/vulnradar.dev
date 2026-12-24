@@ -8,7 +8,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { PERSONAS, VALUES } from "./lib/personas.mjs";
+import {
+  ONE_PER_RUN,
+  PERSONAS,
+  RUN_THEMES,
+  RUN_WIDTHS,
+  VALUES,
+  ownAccountKey,
+} from "./lib/personas.mjs";
 import { ADMIN_TABS, ALL_ROUTES } from "./lib/core-routes.mjs";
 import { VALID_TABS } from "@/components/admin/nav";
 import { assertFreshDatabase, assertLocalDatabase } from "./lib/seed-guard.mjs";
@@ -18,6 +25,7 @@ interface Step {
   value?: string;
   click?: string;
   press?: string;
+  select?: string;
 }
 interface Intercept {
   url: string;
@@ -26,6 +34,7 @@ interface Intercept {
   status?: number;
   abort?: boolean;
   body?: unknown;
+  patch?: Record<string, unknown>;
 }
 interface State {
   name: string;
@@ -33,6 +42,7 @@ interface State {
   as?: string;
   after?: string;
   skip?: string;
+  widths?: number[];
   steps?: Step[];
   intercept?: Intercept[];
   offline?: boolean;
@@ -72,7 +82,8 @@ function checkIntercepts(list: Intercept[] | undefined, where: string) {
       i.delayMs !== undefined ||
         i.status !== undefined ||
         i.abort ||
-        i.body !== undefined,
+        i.body !== undefined ||
+        i.patch !== undefined,
       `${where}: an intercept that does nothing`,
     ).toBe(true);
     if (typeof i.body === "string")
@@ -135,11 +146,16 @@ describe("the layout gate's route lists", () => {
             expect(typeof step, `${where}: steps are objects, not prose`).toBe(
               "object",
             );
-            const kinds = ["fill", "click", "press"].filter((k) => k in step);
+            const kinds = ["fill", "click", "press", "select"].filter(
+              (k) => k in step,
+            );
             expect(kinds.length, where).toBe(1);
-            if (step.fill) expect(typeof step.value, where).toBe("string");
+            if (step.fill || step.select)
+              expect(typeof step.value, where).toBe("string");
           }
           checkIntercepts(state.intercept, where);
+          for (const w of state.widths ?? [320, 390, 1440])
+            expect([320, 390, 1440], where).toContain(w);
           if (state.after) {
             expect(
               route.states.map((s) => s.name),
@@ -207,6 +223,21 @@ describe("the admin tabs the layout gate loads", () => {
     expect([...(ADMIN_TABS as string[])].sort()).toEqual(
       [...VALID_TABS].sort(),
     );
+  });
+});
+
+describe("an account whose state signs its other sessions out", () => {
+  it("is never shared by two runs", () => {
+    const runs = (RUN_THEMES as string[]).flatMap((theme) =>
+      (RUN_WIDTHS as number[]).map((width) => [theme, width] as const),
+    );
+    expect(ONE_PER_RUN).toContain("profile-email");
+    for (const as of ONE_PER_RUN as string[]) {
+      const keys = runs.map(([theme, width]) =>
+        ownAccountKey(as, theme, width),
+      );
+      expect(new Set(keys).size, as).toBe(runs.length);
+    }
   });
 });
 

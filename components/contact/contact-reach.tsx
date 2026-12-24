@@ -10,7 +10,7 @@ import {
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
 
 const LINK = cn(
-  "text-primary rounded-sm hover:underline underline-offset-4",
+  "text-primary rounded-sm underline underline-offset-4",
   focus.ring,
 );
 

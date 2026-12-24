@@ -1,33 +1,29 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { HistoryStatsSkeleton } from "./history-stats-skeleton";
 import { HistoryViewTabs } from "./history-view-tabs";
+import { HistoryFilters } from "./history-filters";
+import { DEFAULT_HISTORY_QUERY } from "./history-filter-utils";
 import { HistoryDetailSkeleton } from "./history-detail-skeleton";
 
 const ROW_COUNT = 6;
 
 /**
- * HistoryFilters exists the moment the account has a single scan, and this
- * skeleton did not draw it at all, so the list below jumped a whole control
- * row down every time data landed.
- *
- * Four triggers: severity, date, sort and Select are always there. The tag
- * dropdown only renders once the account has tags, so it is not drawn.
+ * The filter row needs no data, so it is the real one, switched off. It is
+ * drawn with a tag filter, which an account with any tagged scan has.
  */
 function HistoryFiltersSkeleton() {
   return (
-    <div
-      data-skeleton-section="filters"
-      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
-    >
-      <SkeletonBlock className="h-10 min-w-[12rem] flex-1" />
-      <div className="flex flex-wrap items-center gap-2">
-        <SkeletonBlock className="h-11 w-36 sm:h-10" />
-        <SkeletonBlock className="h-11 w-28 sm:h-10" />
-        <SkeletonBlock className="h-11 w-32 sm:h-10" />
-        <SkeletonBlock className="h-11 w-24 sm:h-10" />
-      </div>
+    <div inert>
+      <HistoryFilters
+        query={DEFAULT_HISTORY_QUERY}
+        onChange={() => {}}
+        allTags={["-"]}
+        onToggleSelect={() => {}}
+      />
     </div>
   );
 }
@@ -51,20 +47,20 @@ function HistoryScanListSkeleton() {
           what size the grid's auto tracks. */}
       <div className="hidden sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] gap-4 border-b border-border bg-muted/30 px-4 py-2.5">
         <span className="w-9" aria-hidden />
-        <SkeletonBlock className="h-3.5 w-14" />
+        <SkeletonBlock className="h-[16.5px] w-14" />
         <div className="hidden w-20 justify-center lg:flex">
-          <SkeletonBlock className="h-3.5 w-12" />
+          <SkeletonBlock className="h-[16.5px] w-12" />
         </div>
         <div className="flex w-32 justify-center lg:w-40">
-          <SkeletonBlock className="h-3.5 w-14" />
+          <SkeletonBlock className="h-[16.5px] w-14" />
         </div>
         <div className="flex w-20 justify-end">
-          <SkeletonBlock className="h-3.5 w-14" />
+          <SkeletonBlock className="h-[16.5px] w-14" />
         </div>
         <span className="w-12" aria-hidden />
       </div>
 
-      <div className="divide-y divide-border">
+      <div data-skeleton-varies="rows" className="divide-y divide-border">
         {Array.from({ length: ROW_COUNT }).map((_, i) => (
           <div
             key={i}
@@ -79,11 +75,11 @@ function HistoryScanListSkeleton() {
             <div className="flex items-center gap-3 sm:contents">
               <SkeletonBlock className="h-9 w-9 rounded-md shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <SkeletonBlock className="h-4 w-40 max-w-full" />
-                <SkeletonBlock className="h-3 w-32 sm:hidden" />
+                <SkeletonBlock className="h-5 w-40 max-w-full" />
+                <SkeletonBlock className="h-[16.5px] w-32 sm:hidden" />
                 {/* ScanTags always renders, tags or not: it carries the
                     add-a-tag control. */}
-                <SkeletonBlock className="mt-0.5 h-4 w-14 rounded-md" />
+                <SkeletonBlock className="mt-0.5 h-6 w-14 rounded-md" />
               </div>
             </div>
 
@@ -109,9 +105,9 @@ function HistoryScanListSkeleton() {
 
             {/* Mobile meta line: source, time, findings summary. */}
             <div className="ml-12 flex items-center justify-between gap-2 sm:hidden">
-              <SkeletonBlock className="h-3 w-8" />
-              <SkeletonBlock className="h-3 w-12" />
-              <SkeletonBlock className="h-3 w-20" />
+              <SkeletonBlock className="h-4 w-8" />
+              <SkeletonBlock className="h-4 w-12" />
+              <SkeletonBlock className="h-4 w-20" />
             </div>
           </div>
         ))}
@@ -172,7 +168,7 @@ export function HistorySkeleton() {
       <HistoryViewTabs />
 
       <div className="mb-1 flex flex-col gap-3 pb-2 pt-6 sm:flex-row sm:items-start sm:justify-between sm:pt-8">
-        <div className="space-y-2">
+        <div className="space-y-1">
           <SkeletonBlock className="h-7 w-28 sm:h-8" />
           <SkeletonBlock className="h-5 w-64 max-w-full" />
         </div>

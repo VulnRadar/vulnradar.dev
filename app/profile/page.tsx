@@ -375,8 +375,6 @@ function ProfileContent() {
   const [scansPrivateByDefault, setScansPrivateByDefault] = useState<
     boolean | null
   >(null);
-  const [sharePubliclyListedByDefault, setSharePubliclyListedByDefault] =
-    useState<boolean | null>(null);
   const [digestEmailEnabled, setDigestEmailEnabled] = useState<boolean | null>(
     null,
   );
@@ -443,7 +441,6 @@ function ProfileContent() {
         billingRes,
         dataReqRes,
         privacyRes,
-        sharePrivacyRes,
         postureDigestRes,
       ] = await Promise.all([
         fetch(API.AUTH.ME),
@@ -452,7 +449,6 @@ function ProfileContent() {
         fetch(API.BILLING),
         fetch(API.DATA_REQUEST),
         fetch(API.ACCOUNT_PRIVACY),
-        fetch(API.ACCOUNT_SHARE_PRIVACY),
         fetch(API.ACCOUNT_POSTURE_DIGEST),
       ]);
 
@@ -488,7 +484,6 @@ function ProfileContent() {
       // tell someone their scans are public when they are not, or the
       // reverse. A privacy control must never display a guess.
       if (!privacyRes.ok) failedSections.push(t("page.failedScanPrivacy"));
-      if (!sharePrivacyRes.ok) failedSections.push(t("page.failedListing"));
       // The same rule for the three below, each of which used to fail
       // silently into something that reads as a settled answer: the twenty
       // notification switches fell back to every category ON (so someone who
@@ -540,14 +535,6 @@ function ProfileContent() {
       if (privacyRes.ok) {
         const privacyData = await privacyRes.json();
         setScansPrivateByDefault(Boolean(privacyData.scansPrivateByDefault));
-      }
-
-      // Parse the account-level Public Scans directory listing default
-      if (sharePrivacyRes.ok) {
-        const sharePrivacyData = await sharePrivacyRes.json();
-        setSharePubliclyListedByDefault(
-          sharePrivacyData.sharePubliclyListedByDefault ?? true,
-        );
       }
 
       // Parse the account-level posture-digest opt-in
@@ -657,25 +644,6 @@ function ProfileContent() {
         }
         const data = await res.json();
         setScansPrivateByDefault(Boolean(data.scansPrivateByDefault));
-      }
-
-      // Save the account-level Public Scans directory listing default, if changed
-      if (pendingChanges.sharePubliclyListedByDefault !== undefined) {
-        const res = await fetch(API.ACCOUNT_SHARE_PRIVACY, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sharePubliclyListedByDefault:
-              pendingChanges.sharePubliclyListedByDefault,
-          }),
-        });
-        if (!res.ok) {
-          return { ok: false, error: t("page.saveListing") };
-        }
-        const data = await res.json();
-        setSharePubliclyListedByDefault(
-          Boolean(data.sharePubliclyListedByDefault),
-        );
       }
 
       // Save the account-level posture-digest opt-in, if changed
@@ -831,7 +799,7 @@ function ProfileContent() {
       {(error || success) && (
         <div
           ref={statusBannerRef}
-          className="sticky top-[calc(4.5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] z-30 backdrop-blur-sm transition-[top] duration-300"
+          className="sticky top-[calc(4.5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] max-sm:top-[calc(8rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] z-30 backdrop-blur-sm transition-[top] duration-300"
         >
           <InlineAlert
             tone={error ? "error" : "success"}
@@ -848,7 +816,10 @@ function ProfileContent() {
       {/* One section picker on a phone, a left sub-nav from 640px (ledger
             6k13): never two rows of tabs. The section column is static, so
             only the content column waits for the account. */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[188px_minmax(0,1fr)] sm:gap-10">
+      {/* A flex column on a phone, not a one-column grid: a sticky item only
+          travels inside its grid area, so the picker would scroll away with
+          the first screen. */}
+      <div className="flex flex-col gap-4 sm:grid sm:grid-cols-[188px_minmax(0,1fr)] sm:gap-10">
         {/* One anchor covering both renderings. The tour resolves an anchor
               to the first copy with a real box, and only one of the phone
               picker and the desktop nav is ever laid out. */}
@@ -856,7 +827,7 @@ function ProfileContent() {
           {...tourAnchor("profileTabs")}
           data-qa="profile-sections"
           data-skeleton-section="sections"
-          className="min-w-0"
+          className="min-w-0 max-sm:sticky max-sm:top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] max-sm:z-20 max-sm:-my-2 max-sm:bg-background max-sm:py-2"
           onMouseOver={prefetchUnder}
           onFocus={prefetchUnder}
         >
@@ -864,6 +835,7 @@ function ProfileContent() {
             groups={pickerGroups}
             current={activeProfileTabSafe}
             title={t("page.title")}
+            className="sm:h-full"
           />
         </div>
 
@@ -1015,9 +987,6 @@ function ProfileContent() {
                   discardKey={discardKey}
                   saveKey={saveKey}
                   preloadedScansPrivateByDefault={scansPrivateByDefault}
-                  preloadedSharePubliclyListedByDefault={
-                    sharePubliclyListedByDefault
-                  }
                 />
               )}
 
@@ -1051,20 +1020,21 @@ function ProfileContent() {
               )}
             </>
           )}
+          {/* Room under the last row for the floating save bar, inside the
+              column so the sticky side menu is not pushed up under the header
+              at the page's end. The bar's own spacer is turned off because it
+              does not know about the cookie notice: the bar rides up by
+              --vr-cookie-h while that notice shows, so this grows with it. */}
+          {pendingCount > 0 && (
+            <div
+              aria-hidden
+              className="h-[calc(6rem+var(--vr-cookie-h,0px))] max-sm:h-[calc(170px+var(--vr-cookie-h,0px))]"
+            />
+          )}
         </div>
       </div>
 
-      {/* The floating save bar (ledger 6k12). Its own spacer is turned off
-          because it does not know about the cookie notice: the bar rides up
-          by --vr-cookie-h while that notice is showing, so the room kept
-          under the last row has to grow by the same amount or the bar sits
-          on top of it. */}
-      {pendingCount > 0 && (
-        <div
-          aria-hidden
-          className="h-[calc(6rem+var(--vr-cookie-h,0px))] max-sm:h-[calc(170px+var(--vr-cookie-h,0px))]"
-        />
-      )}
+      {/* The floating save bar (ledger 6k12). */}
       <FloatingSaveBar
         count={pendingCount}
         spacer={false}

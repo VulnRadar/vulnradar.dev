@@ -225,7 +225,10 @@ export default async function ChecksIndexPage() {
                         <span data-label>{label}</span>
                         {/* The blurb sits in the closed row on a wide screen
                             and under the open one everywhere, never both. */}
-                        <span className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden">
+                        <span
+                          title={blurb}
+                          className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden"
+                        >
                           {blurb}
                         </span>
                         {/* data-count carries the unfiltered total so the
@@ -344,7 +347,7 @@ export default async function ChecksIndexPage() {
 
       <ScanCta
         heading="See which of these fire on your site"
-        body={`Paste a URL and ${APP_NAME} runs the relevant checks in seconds, then shows the exact evidence, severity, and fix for each finding.`}
+        body={`Paste a URL and ${APP_NAME} runs the relevant checks, then shows the exact evidence, severity, and fix for each finding. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover.`}
       />
     </SeoPageShell>
   );

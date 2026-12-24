@@ -1,4 +1,6 @@
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { OPERATOR } from "@/lib/config/operator";
+import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
@@ -6,6 +8,8 @@ import {
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import { ContactBy } from "@/app/legal/contact-by";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
@@ -21,8 +25,8 @@ const SECTIONS = [
 ];
 
 export default async function AccessibilityPage() {
-  const { SUPPORT_EMAIL: supportEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["SUPPORT_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
   const createdAt = new Date(`${termsUpdatedAt}T00:00:00Z`).toLocaleDateString(
     "en-US",
     {
@@ -32,19 +36,37 @@ export default async function AccessibilityPage() {
       timeZone: "UTC",
     },
   );
+  const supportEmail = await ownEmail("SUPPORT_EMAIL");
+  const captchaContact = (
+    <ContactBy address={supportEmail} subject="Accessibility CAPTCHA Issue">
+      our support team
+    </ContactBy>
+  );
+  const feedbackEmail = supportEmail ? (
+    <EmailLink
+      address={supportEmail}
+      subject="Accessibility Feedback"
+      reveal
+      className={inlineLinkClass}
+    >
+      our support team
+    </EmailLink>
+  ) : (
+    "this instance lists no address, so please use the contact form."
+  );
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Accessibility Statement"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="accessibility"
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {APP_NAME} is committed to ensuring digital accessibility for people
-        with disabilities. We are continually improving the user experience for
-        everyone and applying the relevant accessibility standards to ensure we
-        provide equal access to all users.
+        {APP_NAME}, {OPERATOR.operatedBy}, is committed to ensuring digital
+        accessibility for people with disabilities. We are continually improving
+        the user experience for everyone and applying the relevant accessibility
+        standards to ensure we provide equal access to all users.
       </p>
 
       <LegalToc items={SECTIONS} />
@@ -114,16 +136,7 @@ export default async function AccessibilityPage() {
             <>
               <strong>Third-party content:</strong> Some integrations (such as
               CAPTCHA) may have limitations. If unable to complete a CAPTCHA
-              challenge, please contact us at{" "}
-              <EmailLink
-                address={supportEmail}
-                subject="Accessibility CAPTCHA Issue"
-                reveal
-                className={inlineLinkClass}
-              >
-                our support team
-              </EmailLink>
-              .
+              challenge, please contact us {captchaContact}.
             </>,
             <>
               <strong>Complex data visualizations:</strong> Some security scan
@@ -146,15 +159,7 @@ export default async function AccessibilityPage() {
         <LegalList
           items={[
             <>
-              <strong>Email:</strong>{" "}
-              <EmailLink
-                address={supportEmail}
-                subject="Accessibility Feedback"
-                reveal
-                className={inlineLinkClass}
-              >
-                our support team
-              </EmailLink>
+              <strong>Email:</strong> {feedbackEmail}
             </>,
             <>
               <strong>Contact Form:</strong>{" "}

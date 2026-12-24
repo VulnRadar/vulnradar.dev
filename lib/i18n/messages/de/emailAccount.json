@@ -162,11 +162,11 @@
   },
   "emailVerified": {
     "subject": "Deine {app}-E-Mail-Adresse ist bestätigt",
-    "preheader": "URL einfügen, und der erste Scan dauert etwa drei Sekunden.",
+    "preheader": "URL einfügen, und ein Schnellscan einer Seite ist in der Regel in Sekunden fertig.",
     "heading": "Deine E-Mail-Adresse ist bestätigt",
     "leadNamed": "Hallo {name}, deine Adresse ist bestätigt und dein {app}-Konto ist voll aktiv.",
     "lead": "Deine Adresse ist bestätigt und dein {app}-Konto ist voll aktiv.",
-    "body": "Füge im Dashboard eine URL ein, und der erste Scan dauert etwa drei Sekunden. Es muss kein Agent installiert werden.",
+    "body": "Füge im Dashboard eine URL ein, und ein Schnellscan einer Seite ist in der Regel in Sekunden fertig. Es muss kein Agent installiert werden.",
     "button": "Ersten Scan starten",
     "docs": "Die {docs} erklären die API, geplante Scans und die CI-Integrationen, falls du sie brauchst.",
     "docsLink": "Dokumentation",

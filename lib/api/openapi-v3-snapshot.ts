@@ -18,7 +18,7 @@ import snapshot from "./openapi-v3.snapshot.json";
  * /health retires with the rest and says where it moved. The description opens with the notice. And `servers` is
  * rebuilt the way the live builder writes it (AUDIT-014#apidoc-03): the first
  * entry relative, so a self-hosted instance points clients at itself, and
- * the second the origin this build was compiled with, not the one the
+ * the second the URL this deployment is configured with, not the one the
  * snapshot happened to be taken on.
  */
 
@@ -59,7 +59,7 @@ export function servedOpenApiV3(
     },
     {
       url: `${baseUrl}${PREFIX.V3}`,
-      description: "The absolute origin this build was compiled with",
+      description: "The absolute URL this deployment is configured with",
     },
   ];
 

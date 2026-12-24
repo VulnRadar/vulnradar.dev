@@ -11,19 +11,10 @@ import { DocsTable } from "./docs-table";
  * wrong on four pages, because a wrong number compiles like a right one.
  */
 
-/** Short names a page can use: "pro" reads better than "pro_supporter" in JSX. */
-const PLAN_ALIASES = {
-  core: "core_supporter",
-  pro: "pro_supporter",
-  elite: "elite_supporter",
-} as const satisfies Record<string, PlanId>;
-
-export type DocsPlanRef = PlanId | keyof typeof PLAN_ALIASES;
+export type DocsPlanRef = PlanId;
 
 function planFor(ref: DocsPlanRef) {
-  const id =
-    ref in PLAN_ALIASES ? PLAN_ALIASES[ref as keyof typeof PLAN_ALIASES] : ref;
-  const plan = PLANS.find((candidate) => candidate.id === id);
+  const plan = PLANS.find((candidate) => candidate.id === ref);
   if (!plan) throw new Error(`Unknown plan: ${ref}`);
   return plan;
 }

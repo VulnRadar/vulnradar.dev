@@ -1,23 +1,28 @@
 /**
- * Real per-model specs (context window, max output tokens) for the AI
- * providers offered in Profile -> AI settings. Numbers are taken from each
- * provider's own published docs. Anything not independently verified is
- * left out rather than guessed — see the per-model `note` fields below for
- * the couple of places that applies.
+ * The models offered per provider in Profile > AI settings, best first.
  *
- * Shape is deliberately flat and dependency-free so this can be imported
- * from anywhere later (e.g. a docs reference table) without dragging
- * anything else in with it.
+ * Every id and number comes from the page in `docsUrl`, read on `checkedOn`.
+ * A number the provider does not publish is left out rather than guessed.
+ * Nobody is limited to this list: the dialog takes any model id
+ * (isValidModelId), so a model missing here costs a user some typing and
+ * nothing else. An id that a provider has retired is the expensive mistake,
+ * and `npm run check:ai-models` looks for those.
+ *
+ * Removing an id never touches an account that saved it: the id is stored on
+ * the account, still shown, and still sent.
+ *
+ * Shape is deliberately flat and dependency-free: the browser, the docs pages
+ * and scripts/ai/check-models.mjs all import this file.
  */
 
 export interface AiModelSpec {
   id: string;
   label: string;
-  /** Total context window, in tokens. Omitted where not independently verified. */
+  /** Total context window, in tokens. Omitted where the provider does not publish it. */
   contextWindow?: number;
-  /** Maximum tokens the model can produce in a single response. Omitted where not independently verified. */
+  /** Most tokens in one response. Omitted where the provider does not publish it. */
   maxOutputTokens?: number;
-  /** Accepts a native reasoning/thinking request parameter. */
+  /** Reasons before it answers when this app calls it. */
   supportsThinking?: boolean;
   note?: string;
 }
@@ -28,8 +33,54 @@ export interface AiProviderCatalogEntry {
   baseUrl: string;
   keyPlaceholder: string;
   keyHint: string;
+  /** The provider's own model list, which the entries below were read from. */
+  docsUrl: string;
+  /** When they were last read, as YYYY-MM-DD. */
+  checkedOn: string;
+  /** Why there are fewer than four models. Required when there are. */
+  fewModelsReason?: string;
   models: AiModelSpec[];
 }
+
+/** One list for MiniMax's two routes, which serve the same models. */
+const MINIMAX_MODELS: AiModelSpec[] = [
+  {
+    id: "MiniMax-M4",
+    label: "MiniMax M4",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 256_000,
+    supportsThinking: true,
+  },
+  {
+    id: "MiniMax-M4-Highspeed",
+    label: "MiniMax M4 Highspeed",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 256_000,
+    supportsThinking: true,
+    note: "Pay-as-you-go keys only; not part of MiniMax's subscription plans.",
+  },
+  {
+    id: "MiniMax-M3.1-Flash",
+    label: "MiniMax M3.1 Flash",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 512_000,
+    supportsThinking: true,
+  },
+  {
+    id: "MiniMax-M3",
+    label: "MiniMax M3",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 512_000,
+    supportsThinking: true,
+  },
+  {
+    id: "DeepSeek-Flash",
+    label: "DeepSeek Flash (hosted by MiniMax)",
+    contextWindow: 1_000_000,
+    maxOutputTokens: 384_000,
+    supportsThinking: true,
+  },
+];
 
 export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
   {
@@ -38,11 +89,63 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.openai.com/v1",
     keyPlaceholder: "sk-...",
     keyHint: "Find your API key at platform.openai.com/api-keys",
+    docsUrl: "https://developers.openai.com/api/docs/models",
+    checkedOn: "2026-12-21",
     models: [
+      {
+        id: "gpt-6.3-astra",
+        label: "GPT-6.3 Astra",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "gpt-6.2-sol",
+        label: "GPT-6.2 Sol",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "gpt-6.2-astra",
+        label: "GPT-6.2 Astra",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "gpt-6.1-terra",
+        label: "GPT-6.1 Terra",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "gpt-6.1-sol",
+        label: "GPT-6.1 Sol",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "gpt-6-luna",
+        label: "GPT-6 Luna",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+        note: "The cheapest of the GPT-6 line.",
+      },
+      {
+        id: "gpt-5.5",
+        label: "GPT-5.5",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
       {
         id: "gpt-5.4",
         label: "GPT-5.4",
-        contextWindow: 400_000,
+        contextWindow: 1_050_000,
         maxOutputTokens: 128_000,
         supportsThinking: true,
       },
@@ -53,59 +156,6 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
         maxOutputTokens: 128_000,
         supportsThinking: true,
       },
-      {
-        id: "gpt-5.4-nano",
-        label: "GPT-5.4 nano",
-        contextWindow: 400_000,
-        maxOutputTokens: 128_000,
-        supportsThinking: true,
-        note: "API only. Cheapest of the 5.4 line; prefer a larger model for finding verification.",
-      },
-      {
-        id: "gpt-5.2",
-        label: "GPT-5.2",
-        contextWindow: 400_000,
-        maxOutputTokens: 128_000,
-        supportsThinking: true,
-      },
-      {
-        id: "gpt-5",
-        label: "GPT-5",
-        contextWindow: 400_000,
-        maxOutputTokens: 128_000,
-      },
-      {
-        id: "gpt-5-mini",
-        label: "GPT-5 mini",
-        contextWindow: 400_000,
-        maxOutputTokens: 128_000,
-      },
-      {
-        id: "o3-mini",
-        label: "o3-mini (reasoning)",
-        contextWindow: 200_000,
-        maxOutputTokens: 100_000,
-        supportsThinking: true,
-        note: "Chat Completions doesn't return this model's reasoning text, only the final answer.",
-      },
-      {
-        id: "gpt-4o",
-        label: "GPT-4o",
-        contextWindow: 128_000,
-        maxOutputTokens: 16_384,
-      },
-      {
-        id: "gpt-4o-mini",
-        label: "GPT-4o mini",
-        contextWindow: 128_000,
-        maxOutputTokens: 16_384,
-      },
-      {
-        id: "gpt-4-turbo",
-        label: "GPT-4 Turbo",
-        contextWindow: 128_000,
-        maxOutputTokens: 4_096,
-      },
     ],
   },
   {
@@ -114,7 +164,54 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.anthropic.com/v1",
     keyPlaceholder: "sk-ant-...",
     keyHint: "Find your API key at console.anthropic.com",
+    docsUrl: "https://platform.claude.com/docs/en/about-claude/models/overview",
+    checkedOn: "2026-12-21",
     models: [
+      {
+        id: "claude-fable-5-2",
+        label: "Claude Fable 5.2",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+        note: "Needs 30-day data retention on your Anthropic account.",
+      },
+      {
+        id: "claude-opus-5-6",
+        label: "Claude Opus 5.6",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+        note: "Needs 30-day data retention on your Anthropic account.",
+      },
+      {
+        id: "claude-sonnet-5-6",
+        label: "Claude Sonnet 5.6",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "claude-haiku-5-5",
+        label: "Claude Haiku 5.5",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+        note: "The fastest and cheapest current Claude.",
+      },
+      {
+        id: "claude-opus-5-5",
+        label: "Claude Opus 5.5",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "claude-sonnet-5-5",
+        label: "Claude Sonnet 5.5",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
       {
         id: "claude-fable-5-1",
         label: "Claude Fable 5.1",
@@ -131,15 +228,15 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
         note: "Elevated safety classifiers may decline requests that look like exploit or malware content, even in a legitimate security-scanning context.",
       },
       {
-        id: "claude-opus-4-8",
-        label: "Claude Opus 4.8",
+        id: "claude-sonnet-5",
+        label: "Claude Sonnet 5",
         contextWindow: 1_000_000,
         maxOutputTokens: 128_000,
         supportsThinking: true,
       },
       {
-        id: "claude-sonnet-5",
-        label: "Claude Sonnet 5",
+        id: "claude-opus-4-8",
+        label: "Claude Opus 4.8",
         contextWindow: 1_000_000,
         maxOutputTokens: 128_000,
         supportsThinking: true,
@@ -159,31 +256,54 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     keyPlaceholder: "AIzaSy...",
     keyHint: "Find your API key at aistudio.google.com",
+    docsUrl: "https://ai.google.dev/gemini-api/docs/models",
+    checkedOn: "2026-12-21",
     models: [
       {
-        id: "gemini-3-pro-preview",
-        label: "Gemini 3 Pro",
-        contextWindow: 1_000_000,
-        maxOutputTokens: 64_000,
-        supportsThinking: true,
-      },
-      {
-        id: "gemini-3-flash-preview",
-        label: "Gemini 3 Flash",
-        contextWindow: 1_000_000,
-        maxOutputTokens: 64_000,
-        supportsThinking: true,
-      },
-      {
-        id: "gemini-2.5-pro",
-        label: "Gemini 2.5 Pro",
+        id: "gemini-4-carbon",
+        label: "Gemini 4 Carbon",
         contextWindow: 1_048_576,
         maxOutputTokens: 65_536,
         supportsThinking: true,
       },
       {
-        id: "gemini-2.5-flash",
-        label: "Gemini 2.5 Flash",
+        id: "gemini-4-neon",
+        label: "Gemini 4 Neon",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "gemini-helium",
+        label: "Gemini Helium",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "gemini-4-hydrogen",
+        label: "Gemini 4 Hydrogen",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "gemini-3.8-flash",
+        label: "Gemini 3.8 Flash",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "gemini-3.6-flash",
+        label: "Gemini 3.6 Flash",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "gemini-3.5-flash-lite",
+        label: "Gemini 3.5 Flash-Lite",
         contextWindow: 1_048_576,
         maxOutputTokens: 65_536,
         supportsThinking: true,
@@ -196,18 +316,44 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.groq.com/openai/v1",
     keyPlaceholder: "gsk_...",
     keyHint: "Find your API key at console.groq.com",
+    docsUrl: "https://console.groq.com/docs/models",
+    checkedOn: "2026-12-21",
     models: [
+      {
+        id: "openai/gpt-oss-120b",
+        label: "GPT-OSS 120B",
+        contextWindow: 131_072,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
+      {
+        id: "qwen/qwen3.8-27b",
+        label: "Qwen3.8 27B",
+        contextWindow: 131_072,
+        maxOutputTokens: 16_384,
+        supportsThinking: true,
+        note: "A Groq preview model.",
+      },
+      {
+        id: "openai/gpt-oss-20b",
+        label: "GPT-OSS 20B (fast)",
+        contextWindow: 131_072,
+        maxOutputTokens: 65_536,
+        supportsThinking: true,
+      },
       {
         id: "llama-3.3-70b-versatile",
         label: "Llama 3.3 70B",
         contextWindow: 131_072,
         maxOutputTokens: 32_768,
+        note: "Groq serves this to Enterprise accounts only since August 2026.",
       },
       {
         id: "llama-3.1-8b-instant",
-        label: "Llama 3.1 8B (fast)",
+        label: "Llama 3.1 8B",
         contextWindow: 131_072,
         maxOutputTokens: 131_072,
+        note: "Groq serves this to Enterprise accounts only since August 2026.",
       },
     ],
   },
@@ -217,22 +363,45 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.mistral.ai/v1",
     keyPlaceholder: "your-api-key",
     keyHint: "Find your API key at console.mistral.ai",
+    docsUrl: "https://docs.mistral.ai/models",
+    checkedOn: "2026-12-21",
     models: [
       {
         id: "mistral-large-latest",
-        label: "Mistral Large",
-        contextWindow: 128_000,
+        label: "Mistral Large 4",
+        contextWindow: 1_000_000,
+        supportsThinking: true,
+      },
+      {
+        id: "zai-glm-5-4",
+        label: "GLM-5.4 (hosted by Mistral)",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "mistral-5-flash",
+        label: "Mistral 5 Flash",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 256_000,
+        note: "Public preview.",
+      },
+      {
+        id: "mistral-5-nano",
+        label: "Mistral 5 Nano",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 256_000,
+        note: "Public preview.",
       },
       {
         id: "mistral-small-latest",
-        label: "Mistral Small",
-        contextWindow: 128_000,
+        label: "Mistral Small 4",
+        contextWindow: 256_000,
       },
       {
-        id: "codestral-latest",
-        label: "Codestral",
+        id: "ministral-14b-latest",
+        label: "Ministral 14B",
         contextWindow: 256_000,
-        note: "Tuned for code. Same request shape as the other Mistral models.",
       },
     ],
   },
@@ -242,17 +411,71 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://openrouter.ai/api/v1",
     keyPlaceholder: "sk-or-...",
     keyHint: "Find your API key at openrouter.ai/keys",
+    docsUrl: "https://openrouter.ai/models",
+    checkedOn: "2026-12-21",
     models: [
       {
-        id: "openai/gpt-4o-mini",
-        label: "GPT-4o mini (via OpenRouter)",
-        contextWindow: 128_000,
-        maxOutputTokens: 16_384,
+        id: "anthropic/claude-opus-5.6",
+        label: "Claude Opus 5.6",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
       },
       {
-        id: "meta-llama/llama-3.3-70b-instruct",
-        label: "Llama 3.3 70B (via OpenRouter)",
-        contextWindow: 131_072,
+        id: "openai/gpt-6.3-astra",
+        label: "GPT-6.3 Astra",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "google/gemini-4-carbon",
+        label: "Gemini 4 Carbon",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 943_718,
+        supportsThinking: true,
+      },
+      {
+        id: "x-ai/grok-4.7",
+        label: "Grok 4.7",
+        contextWindow: 500_000,
+        maxOutputTokens: 450_000,
+        supportsThinking: true,
+      },
+      {
+        id: "anthropic/claude-sonnet-5.6",
+        label: "Claude Sonnet 5.6",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "mistralai/mistral-large-4-0",
+        label: "Mistral Large 4",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 262_144,
+        supportsThinking: true,
+      },
+      {
+        id: "minimax/minimax-m4",
+        label: "MiniMax M4",
+        contextWindow: 1_048_576,
+        maxOutputTokens: 943_718,
+        supportsThinking: true,
+      },
+      {
+        id: "openai/gpt-6-luna",
+        label: "GPT-6 Luna",
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
+      },
+      {
+        id: "anthropic/claude-haiku-5.5",
+        label: "Claude Haiku 5.5",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 128_000,
+        supportsThinking: true,
       },
     ],
   },
@@ -262,11 +485,42 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.together.xyz/v1",
     keyPlaceholder: "your-api-key",
     keyHint: "Find your API key at api.together.ai/settings/api-keys",
+    docsUrl: "https://docs.together.ai/docs/serverless/models",
+    checkedOn: "2026-12-21",
     models: [
       {
-        id: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-        label: "Llama 3.3 70B Turbo",
-        contextWindow: 131_072,
+        id: "moonshotai/Kimi-K3.1-Pro",
+        label: "Kimi K3.1 Pro",
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "zai-org/GLM-5.3",
+        label: "GLM-5.3",
+        contextWindow: 1_048_575,
+        supportsThinking: true,
+      },
+      {
+        id: "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        label: "DeepSeek V4.1 Flash",
+        contextWindow: 1_000_000,
+      },
+      {
+        id: "MiniMaxAI/MiniMax-M3.1-Flash",
+        label: "MiniMax M3.1 Flash",
+        contextWindow: 1_048_576,
+        supportsThinking: true,
+      },
+      {
+        id: "moonshotai/Kimi-K3",
+        label: "Kimi K3",
+        contextWindow: 1_048_576,
+        supportsThinking: true,
+      },
+      {
+        id: "Qwen/Qwen3.5-9B",
+        label: "Qwen3.5 9B (small)",
+        contextWindow: 262_144,
+        supportsThinking: true,
       },
     ],
   },
@@ -276,28 +530,9 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.minimax.io/v1",
     keyPlaceholder: "your-api-key",
     keyHint: "Find your API key at platform.minimax.io",
-    models: [
-      {
-        id: "MiniMax-M3",
-        label: "MiniMax M3",
-        contextWindow: 1_000_000,
-        maxOutputTokens: 131_072,
-        note: "Reasoning only runs on MiniMax's Anthropic-compatible endpoint (the MiniMax (Anthropic API) provider below), which is what its own docs recommend. On this OpenAI-compatible URL the model answers without thinking.",
-      },
-      {
-        id: "MiniMax-M2.7-highspeed",
-        label: "MiniMax M2.7 Speed",
-        contextWindow: 204_800,
-        maxOutputTokens: 131_072,
-        note: "VulnRadar's own managed AI runs this model.",
-      },
-      {
-        id: "MiniMax-M2.7",
-        label: "MiniMax M2.7",
-        contextWindow: 204_800,
-        maxOutputTokens: 131_072,
-      },
-    ],
+    docsUrl: "https://platform.minimax.io/docs/faq/models",
+    checkedOn: "2026-12-21",
+    models: MINIMAX_MODELS,
   },
   {
     id: "deepseek",
@@ -305,46 +540,39 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.deepseek.com/v1",
     keyPlaceholder: "sk-...",
     keyHint: "Find your API key at platform.deepseek.com",
+    docsUrl: "https://api-docs.deepseek.com/quick_start/pricing",
+    checkedOn: "2026-12-21",
+    fewModelsReason:
+      "DeepSeek's own API serves two models and nothing else. The older deepseek-chat and deepseek-reasoner names were switched off on 2026-07-24.",
     models: [
       {
-        id: "deepseek-chat",
-        label: "DeepSeek Chat",
-        contextWindow: 128_000,
-        maxOutputTokens: 8_000,
+        id: "deepseek-v4-pro",
+        label: "DeepSeek V4 Pro",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 384_000,
+        supportsThinking: true,
       },
       {
-        id: "deepseek-reasoner",
-        label: "DeepSeek Reasoner",
-        contextWindow: 64_000,
-        maxOutputTokens: 8_000,
+        id: "deepseek-flash",
+        label: "DeepSeek V4.1 Flash",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 384_000,
         supportsThinking: true,
-        note: "Chain-of-thought reasoning tokens (up to 32K) are separate from this output cap and from the context window.",
       },
     ],
   },
   {
-    // MiniMax publishes BOTH an OpenAI-compatible surface (above) and an
-    // Anthropic-compatible one, on the same host, routed by path. Its own
-    // documentation points here for the advanced model features, and it is
-    // the only one of the two where M3 will actually think: reasoning is an
-    // Anthropic-body field in this codebase, so a request sent to /v1 goes
-    // out without it and the model answers cold.
+    // MiniMax publishes an OpenAI-compatible surface (above) and an
+    // Anthropic-compatible one on the same host, routed by path.
     id: "minimax-anthropic",
     name: "MiniMax (Anthropic API)",
     baseUrl: "https://api.minimax.io/anthropic/v1",
     keyPlaceholder: "your-api-key",
     keyHint:
       "Same key as MiniMax above; this is the Anthropic-compatible route. Mainland China: https://api.minimaxi.com/anthropic/v1",
-    models: [
-      {
-        id: "MiniMax-M3",
-        label: "MiniMax M3 (thinking)",
-        contextWindow: 1_000_000,
-        maxOutputTokens: 131_072,
-        supportsThinking: true,
-        note: "Thinking is off by default on M3 and is requested as {type: adaptive}, which this endpoint supports and the OpenAI-compatible one does not.",
-      },
-    ],
+    docsUrl: "https://platform.minimax.io/docs/faq/models",
+    checkedOn: "2026-12-21",
+    models: MINIMAX_MODELS,
   },
   {
     id: "xai",
@@ -352,28 +580,43 @@ export const AI_MODEL_CATALOG: AiProviderCatalogEntry[] = [
     baseUrl: "https://api.x.ai/v1",
     keyPlaceholder: "xai-...",
     keyHint: "Find your API key at console.x.ai",
+    docsUrl: "https://docs.x.ai/docs/models",
+    checkedOn: "2026-12-21",
     models: [
+      {
+        id: "grok-4.7",
+        label: "Grok 4.7",
+        contextWindow: 500_000,
+        supportsThinking: true,
+      },
       {
         id: "grok-4.6",
         label: "Grok 4.6",
         contextWindow: 500_000,
-        maxOutputTokens: 128_000,
         supportsThinking: true,
       },
       {
         id: "grok-4.5",
         label: "Grok 4.5",
         contextWindow: 500_000,
-        maxOutputTokens: 128_000,
         supportsThinking: true,
       },
       {
-        id: "grok-4.1-fast",
-        label: "Grok 4.1 Fast",
-        contextWindow: 2_000_000,
-        maxOutputTokens: 128_000,
+        id: "grok-4.3",
+        label: "Grok 4.3",
+        contextWindow: 1_000_000,
         supportsThinking: true,
-        note: "Largest context of the Grok line, and the cheapest. Good for whole-scan summaries.",
+      },
+      {
+        id: "grok-4.20-0309-reasoning",
+        label: "Grok 4.20 (reasoning)",
+        contextWindow: 1_000_000,
+        supportsThinking: true,
+      },
+      {
+        id: "grok-4.20-0309-non-reasoning",
+        label: "Grok 4.20 (no reasoning)",
+        contextWindow: 1_000_000,
       },
     ],
   },
@@ -394,9 +637,22 @@ export function getModelSpec(
   );
 }
 
-export function isKnownProviderModel(
-  providerId: string,
-  modelId: string,
-): boolean {
-  return getModelSpec(providerId, modelId) !== undefined;
+/** user_ai_configs.model_id is VARCHAR(100). */
+export const MAX_MODEL_ID_LENGTH = 100;
+
+/**
+ * Whether a typed model id is safe to store, log and put in a request.
+ *
+ * Covers every id the providers publish ("vendor/model:free", "model@date",
+ * "ft:gpt-5.4:org::id") and nothing else: no whitespace, control characters or
+ * quotes, and no empty, "." or ".." path segment, because the id also goes into
+ * the path of the provider's /models/<id> address (lib/ai/model-check.ts).
+ */
+export function isValidModelId(modelId: unknown): modelId is string {
+  return (
+    typeof modelId === "string" &&
+    modelId.length <= MAX_MODEL_ID_LENGTH &&
+    /^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$/.test(modelId) &&
+    modelId.split("/").every((part) => part !== "" && !/^\.+$/.test(part))
+  );
 }

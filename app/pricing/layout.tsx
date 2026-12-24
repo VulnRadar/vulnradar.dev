@@ -5,12 +5,13 @@ import {
   SoftwareStructuredData,
   WebPageStructuredData,
 } from "@/components/seo/structured-data";
-import {
-  APP_NAME,
-  BILLING_ENABLED,
-  BILLING_PLAN_LIMITS,
-} from "@/lib/config/constants";
-import { getPaidPlans } from "@/lib/billing/catalog";
+import { APP_NAME, BILLING_ENABLED } from "@/lib/config/constants";
+import { getFreePlan, getPaidPlans } from "@/lib/billing/catalog";
+import { getTrialOffer } from "@/app/actions/trial";
+import { loadPricingViewer } from "@/lib/billing/pricing-viewer";
+import { firstPaint } from "@/lib/database/first-paint";
+import { PricingViewerProvider } from "@/components/pricing/pricing-viewer";
+import { TrialOfferProvider } from "@/components/pricing/trial-offer-hint";
 
 // Cheapest paid plan, derived so the copy never drifts from the catalog.
 const CHEAPEST_PAID =
@@ -22,7 +23,7 @@ const CHEAPEST_PAID =
 // it computed the same figure from the catalog. Two renderings of one number,
 // one of which cannot follow a price change.
 const TITLE = `Pricing: Free Tier and Plans From $${CHEAPEST_PAID}/mo`;
-const DESCRIPTION = `${APP_NAME} pricing: a free tier with ${BILLING_PLAN_LIMITS.free} scans a day and no card, then paid plans from $${CHEAPEST_PAID} a month. The same detection engine on every plan.`;
+const DESCRIPTION = `${APP_NAME} pricing: a free tier that watches ${getFreePlan().limits.scheduledScans} sites every week with no card, then paid plans from $${CHEAPEST_PAID} a month. Every check runs on every plan.`;
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -46,8 +47,23 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const nonce = (await headers()).get("x-nonce") ?? "";
+  const [trial, viewer] = await Promise.all([
+    BILLING_ENABLED ? firstPaint("trial offer", getTrialOffer, null) : null,
+    firstPaint("pricing viewer", loadPricingViewer, null),
+  ]);
   return (
     <>
+      {/* A first visit with a session has no cached sign-in yet, and the header
+          swapped its buttons once /auth/me answered. */}
+      {viewer?.me && (
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: 'document.documentElement.setAttribute("data-vr-auth","1")',
+          }}
+        />
+      )}
       <WebPageStructuredData
         path="/pricing"
         name={TITLE}
@@ -71,7 +87,9 @@ export default async function Layout({
           nonce={nonce}
         />
       )}
-      {children}
+      <TrialOfferProvider value={trial?.eligible ? trial : null}>
+        <PricingViewerProvider value={viewer}>{children}</PricingViewerProvider>
+      </TrialOfferProvider>
     </>
   );
 }

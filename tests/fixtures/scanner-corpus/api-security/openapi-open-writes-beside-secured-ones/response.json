@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic description. Sign-in and sign-up are open on purpose and must not be listed.",
+  "url": "https://api.example.test/v1/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

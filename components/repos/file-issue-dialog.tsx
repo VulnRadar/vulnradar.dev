@@ -86,7 +86,7 @@ export function FileRepoIssueDialog({
                 href={safeHref(created)}
                 target="_blank"
                 rel="noreferrer"
-                className="text-primary hover:underline break-all"
+                className="text-primary hover:underline wrap-anywhere"
               >
                 {created}
               </a>

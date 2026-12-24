@@ -4,7 +4,7 @@ import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   crawlInfoFromV4,
   hasUnreadPages,
-  readOtherPages,
+  readPages,
   unreachablePages,
   unreadPageCounts,
   unreadSummary,
@@ -110,24 +110,24 @@ describe("hasUnreadPages", () => {
   });
 });
 
-describe("readOtherPages", () => {
-  it("drops the root page, which the scan's own result already shows", () => {
-    expect(readOtherPages([root, read], {})).toEqual([read]);
+describe("readPages", () => {
+  it("keeps the start page: the result above the list is the whole crawl's", () => {
+    expect(readPages([root, read], {})).toEqual([root, read]);
   });
 
   it("never lists an unreachable page among the results, even if it is still in `pages`", () => {
     // The crawl scanner is meant to keep such a page out of `pages`. If one
     // slips through it would render as "clean", the one label it cannot have.
-    const out = readOtherPages([root, read, blocked], {
+    const out = readPages([root, read, blocked], {
       pagesUnreachable: [{ url: blocked.url, reason: "bot challenge" }],
     });
-    expect(out).toEqual([read]);
+    expect(out).toEqual([root, read]);
   });
 
   it("keeps a read page that merely has no findings", () => {
     // A clean page that WAS read is a result. Only unread pages are removed.
     const clean = { url: "https://example.test/about", findings_count: 0 };
-    expect(readOtherPages([root, clean], {})).toEqual([clean]);
+    expect(readPages([root, clean], {})).toEqual([root, clean]);
   });
 });
 

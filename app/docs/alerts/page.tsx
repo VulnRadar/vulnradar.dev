@@ -68,7 +68,9 @@ const EventChoices = (
     Only new critical or high findings. Discord, Slack and Microsoft Teams start
     with only the second, so a schedule that runs every hour does not post
     twenty-four times a day. Tick the first box as well to hear about every
-    scan.
+    scan. Discord, Slack and Teams addresses are a Pro feature (email alerts and
+    plain webhooks stay on every plan), and they stay open to every plan until
+    the plan-changes date on Plans and Billing.
   </p>
 );
 

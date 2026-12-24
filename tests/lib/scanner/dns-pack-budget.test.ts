@@ -88,4 +88,24 @@ describe("checkDNSSecurity runs the packs' DNS checks inside the branch's time",
     await checkDNSSecurity("example.com", "https://example.com");
     expect(hoisted.runDnsPacks).not.toHaveBeenCalled();
   });
+
+  it("reports the packs it dropped, so the scan does not read as complete", async () => {
+    const run = (onDropped: () => void) =>
+      checkDNSSecurity(
+        "example.com",
+        "https://example.com",
+        undefined,
+        undefined,
+        onDropped,
+      );
+    const kept = vi.fn();
+    hoisted.branchMs = 12_000;
+    await run(kept);
+    expect(kept).not.toHaveBeenCalled();
+
+    const dropped = vi.fn();
+    hoisted.branchMs = 1;
+    await run(dropped);
+    expect(dropped).toHaveBeenCalledTimes(1);
+  });
 });

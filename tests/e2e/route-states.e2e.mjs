@@ -10,6 +10,9 @@
  * bar over the last row of the page (6k12). A state whose selector finds
  * nothing fails too, so a hook a page drops cannot rot unseen.
  *
+ * A state with `widths` exists only at those widths (a bottom sheet a phone
+ * opens, a button a desktop row shows) and is not run at the others.
+ *
  * A route or state with `skip` names the service CI does not have (Stripe, the
  * GitHub API, a live scan); it is reported as skipped with that reason.
  */
@@ -32,8 +35,9 @@ import {
   saveBarCover,
   targetSizes,
 } from "./lib/measure.mjs";
+import { RUN_WIDTHS } from "./lib/personas.mjs";
 
-const WIDTHS = [320, 390, 1440];
+const WIDTHS = RUN_WIDTHS;
 
 for (const list of routeLists()) {
   test.describe(list.file, () => {
@@ -42,7 +46,7 @@ for (const list of routeLists()) {
         ? route.states
         : [{ name: "loaded", open: null }];
       for (const state of states) {
-        for (const width of WIDTHS) {
+        for (const width of state.widths ?? WIDTHS) {
           test(`${route.path} #${index} ${state.name} at ${width}`, async ({
             browser,
           }, testInfo) => {
@@ -52,7 +56,7 @@ for (const list of routeLists()) {
             const { context, page } = await openPage(browser, {
               viewport,
               theme: testInfo.project.name,
-              as: accountFor(route, state),
+              as: accountFor(route, state, testInfo.project.name, width),
             });
             try {
               await applyIntercepts(page, [

@@ -5,10 +5,9 @@ import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
 /**
  * Opens the AI chat from anywhere, with nothing to send.
  *
- * Below 640px there is no floating launcher (components/ai-chat/chat-launcher.tsx),
- * so the chat has to be reachable from somewhere else: the More sheet in the
- * app, and the phone menu on public pages (components/landing/landing-nav.tsx).
- * Both call this.
+ * The floating launcher (components/ai-chat/chat-launcher.tsx) is not the only
+ * way in on a phone: the More sheet in the app and the phone menu on public
+ * pages (components/landing/landing-nav.tsx) also list the chat. Both call this.
  *
  * It is the same event "Ask about this" uses (lib/ai/chat-bridge.ts), with an
  * empty prompt, because that is the one signal both halves of the widget

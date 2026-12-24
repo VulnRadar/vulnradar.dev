@@ -8,6 +8,15 @@ import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import {
+  API_QUALITY_STATUSES,
+  API_QUALITY_VERSION,
+  API_QUALITY_WEIGHTS,
+  CAPPED_GRADE,
+  GRADE_THRESHOLDS,
+  MIN_CHECKED_ITEMS,
+  NOT_ENOUGH_TO_GRADE,
+} from "@/lib/scanner/api-quality/grade";
 
 /**
  * The OpenAPI 3.1 description of API v4, served at /api/v4/openapi.json.
@@ -204,9 +213,18 @@ function paths(): Record<string, Json> {
       get: operation("findingTypes.list", {
         tags: ["System"],
         summary: "List finding types",
-        description: `Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at ${PREFIX.V3}/finding-types until API v3 is retired.`,
-        success: ok("The catalogue of checks", schemaRef("FindingTypes")),
-        errors: [],
+        description: `Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at ${PREFIX.V3}/finding-types until API v3 is retired. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.`,
+        success: {
+          "200": {
+            description: "The catalogue of checks",
+            headers: {
+              "RateLimit-Policy": ref("headers", "RateLimit-Policy"),
+              RateLimit: ref("headers", "RateLimit"),
+            },
+            ...json(schemaRef("FindingTypes")),
+          },
+        },
+        errors: ["RateLimited"],
       }),
     },
     "/openapi.json": {
@@ -1295,9 +1313,71 @@ const SCAN_TARGET_PROPERTIES: Record<string, Json> = {
   },
 };
 
+const API_QUALITY_ITEM_IDS = Object.keys(API_QUALITY_WEIGHTS);
+
+/** result_meta.apiQuality, as lib/scanner/api-quality stores it. */
+const API_QUALITY_PROPERTIES: Record<string, Json> = {
+  apiQuality: {
+    type: "object",
+    description: `Whether an API is well built, on a scan of a REST, GraphQL, OpenAPI-described or gRPC-web API only: ${API_QUALITY_ITEM_IDS.length} items such as authentication, rate limits, CORS, error format and HTTPS, with an A to F grade of their own. It does not affect the grade: siteGrade, dangerScore, the badge and a CI gate read the security findings only. Items that were not checked or do not apply are left out of the score, and fewer than ${MIN_CHECKED_ITEMS} checked items give no grade. Absent on any other target.`,
+    properties: {
+      version: {
+        type: "integer",
+        description: `The report's format, ${API_QUALITY_VERSION} today.`,
+      },
+      grade: {
+        type: ["string", "null"],
+        enum: [...GRADE_THRESHOLDS.map(([g]) => g), null],
+        description: "Null when too few items were checked to grade.",
+      },
+      score: {
+        type: ["integer", "null"],
+        minimum: 0,
+        maximum: 100,
+      },
+      note: {
+        type: "string",
+        description: `"${NOT_ENOUGH_TO_GRADE}", or which failed items capped the grade at ${CAPPED_GRADE}.`,
+      },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              enum: API_QUALITY_ITEM_IDS,
+            },
+            title: { type: "string" },
+            explanation: {
+              type: "string",
+              description: "What the item measures and why it matters.",
+            },
+            fixSteps: { type: "array", items: { type: "string" } },
+            status: { type: "string", enum: [...API_QUALITY_STATUSES] },
+            evidence: {
+              type: "array",
+              items: { type: "string" },
+              description: "What the scanner saw, one line each.",
+            },
+            why: {
+              type: "string",
+              description:
+                "Why the item was not checked or does not apply. Absent otherwise.",
+            },
+            confidence: { type: "integer", minimum: 0, maximum: 100 },
+            label: { type: "string", enum: ["high", "medium", "low"] },
+          },
+        },
+      },
+    },
+  },
+};
+
 const FINDING_ITEMS = {
   findings: { items: schemaRef("Finding") },
   ...SCAN_TARGET_PROPERTIES,
+  ...API_QUALITY_PROPERTIES,
 };
 
 const HISTORY_ROW_TARGET = {
@@ -1372,6 +1452,18 @@ function components(sessionCookie: SessionCookieNames): Json {
         "The window the budget is counted over.",
         { type: "string" },
       ),
+      "RateLimit-Policy": {
+        description:
+          "The limit on calls from one address, as the IETF RateLimit header fields draft writes it: `q` calls per `w` seconds. Left out when the limit could not be counted.",
+        schema: { type: "string" },
+        example: '"per-ip";q=60;w=60',
+      },
+      RateLimit: {
+        description:
+          "What is left of that limit: `r` calls for the next `t` seconds.",
+        schema: { type: "string" },
+        example: '"per-ip";r=59;t=42',
+      },
     },
     responses: Object.fromEntries(
       Object.entries(ERROR_RESPONSES).map(([name, response]) => [
@@ -1421,8 +1513,8 @@ export function buildV4Document(
       license: { name: "GPL-3.0" },
     },
     // Relative first, so a client resolves it against the instance it fetched
-    // the document from: the compiled origin of a self-hosted image is the
-    // public SaaS host. ref: AUDIT-014#apidoc-03
+    // the document from, whatever URL that instance was told it has.
+    // ref: AUDIT-014#apidoc-03
     servers: [
       {
         url: PREFIX.V4,
@@ -1430,7 +1522,7 @@ export function buildV4Document(
       },
       {
         url: `${baseUrl}${PREFIX.V4}`,
-        description: "The absolute origin this build was compiled with",
+        description: "The absolute URL this deployment is configured with",
       },
     ],
     tags: [

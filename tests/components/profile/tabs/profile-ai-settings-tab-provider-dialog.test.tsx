@@ -306,6 +306,91 @@ describe("AiProviderDialog, rendered open", () => {
   });
 });
 
+describe("a model that is not in the list", () => {
+  const dialog = (over: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      <Intl>
+        <AiProviderDialog
+          config={saved(over)}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />
+      </Intl>,
+    );
+
+  it("ends every provider's list with Other model, and shows no text field for a listed one", () => {
+    const html = dialog({});
+    expect(html).toMatch(/Other model\.\.\.<\/option><\/select>/);
+    expect(html).not.toContain('id="ai-model-id-input"');
+  });
+
+  // gpt-4o was in the list and is gone from it. The select had no option for
+  // it, so it read "Choose a model" as if nothing were saved.
+  it("opens on a saved model that has left the list, in the text field", () => {
+    const html = dialog({ modelId: "gpt-4o" });
+    expect(html).toMatch(/<option value="\?other" selected="">/);
+    const input = html.match(/<input[^>]*id="ai-model-id-input"[^>]*>/);
+    expect(input![0]).toContain('value="gpt-4o"');
+    expect(html).toMatch(/<label[^>]*for="ai-model-id-input"/);
+    expect(html).toContain(`href="${openai.docsUrl}"`);
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("still shows its id in the summary, and leaves the draft clean", () => {
+    const config = saved({ modelId: "gpt-4o" });
+    expect(
+      renderToStaticMarkup(
+        <Intl>
+          <AiProviderSummary
+            config={config}
+            onEdit={() => {}}
+            onReset={() => {}}
+            resetting={false}
+          />
+        </Intl>,
+      ),
+    ).toContain("gpt-4o");
+    const draft = aiProviderDraftFrom(config);
+    expect(aiProviderDirty(draft, config)).toBe(false);
+    expect(aiProviderRequestBody(draft)).toMatchObject({ modelId: "gpt-4o" });
+  });
+
+  it("says beside the field what an id may contain, and holds Save", () => {
+    const html = dialog({ modelId: "gpt 4o" });
+    expect(html).toMatch(
+      /<p id="ai-model-error" role="alert"[^>]*>Use letters/,
+    );
+    expect(html).toMatch(/id="ai-model-id-input"[^>]*aria-invalid="true"/);
+    const config = saved();
+    const draft = aiProviderDraftFrom(config);
+    for (const model of ["gpt 4o", "   ", "a/../b", "x".repeat(101)]) {
+      expect(aiProviderCanSave({ ...draft, model }, config)).toBe(false);
+    }
+  });
+
+  it("trims a pasted id, in the gate, the body and the saved config", async () => {
+    const calls = stubFetch({ ok: true, body: { success: true } });
+    const config = saved();
+    const draft = { ...aiProviderDraftFrom(config), model: " gpt-older \n" };
+    expect(aiProviderCanSave(draft, config)).toBe(true);
+    const out = await saveAiProvider(draft, config, sayIn("profile.ai"));
+    expect(JSON.parse(String(calls[0].init.body)).modelId).toBe("gpt-older");
+    expect(out).toMatchObject({ ok: true, config: { modelId: "gpt-older" } });
+  });
+
+  it("puts the provider's 'no such model' on the model field, in the reader's language", async () => {
+    stubFetch({
+      ok: false,
+      body: { error: "raw server text", field: "model" },
+    });
+    const config = saved();
+    const draft = { ...aiProviderDraftFrom(config), model: "gpt-nope" };
+    const out = await saveAiProvider(draft, config, sayIn("profile.ai", "de"));
+    expect(out).toMatchObject({ ok: false, field: "model" });
+    expect((out as { error: string }).error).toMatch(/^OpenAI kennt.*gpt-nope/);
+  });
+});
+
 describe("the save gate", () => {
   it("allows a keyless save for the provider the key is stored under", () => {
     const config = saved();

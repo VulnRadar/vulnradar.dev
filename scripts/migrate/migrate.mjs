@@ -7,11 +7,11 @@
  * shows the diff as a plan, and applies it inside a single transaction.
  *
  * Usage:
- *   npm run db:migrate              # detect, target = recommended (app version)
- *   npm run db:migrate -- --dry-run # show plan only, don't execute
- *   npm run db:migrate -- --yes     # non-interactive: accept every default
- *   npm run db:migrate -- --skip-backup
- *                                   # migrate without the pre-migration dump
+ *   node scripts/migrate/migrate.mjs           # detect, target = recommended (app version)
+ *   node scripts/migrate/migrate.mjs --dry-run # show plan only, don't execute
+ *   node scripts/migrate/migrate.mjs --yes     # non-interactive: accept every default
+ *   node scripts/migrate/migrate.mjs --skip-backup
+ *                                              # migrate without the pre-migration dump
  *
  * Before any DDL runs, the database is dumped to
  * <BACKUP_DIR or ./backups>/pre-migration/ (see _lib.backup.mjs). If that
@@ -81,12 +81,12 @@ if (process.argv.includes("--help") || process.argv.includes("-h")) {
 VulnRadar: Version-aware Database Migration
 
 Usage:
-  npm run db:migrate              # run the migration
-  npm run db:migrate:dry-run      # show the plan, SQL runs in a rolled-back transaction
-  npm run db:migrate -- --yes     # non-interactive: accept every default
-  npm run db:migrate -- --skip-backup
-                                  # do not take the pre-migration dump (only
-                                  # when the dump itself is what fails)
+  node scripts/migrate/migrate.mjs           # run the migration
+  node scripts/migrate/migrate.mjs --dry-run # show the plan, SQL runs in a rolled-back transaction
+  node scripts/migrate/migrate.mjs --yes     # non-interactive: accept every default
+  node scripts/migrate/migrate.mjs --skip-backup
+                                             # do not take the pre-migration dump (only
+                                             # when the dump itself is what fails)
 
 Behavior:
   A database already at the target version has no DDL to run. The run
@@ -446,7 +446,7 @@ async function main() {
       // without a human.
       if (NON_INTERACTIVE && detected.confidence !== "high") {
         error(
-          `Refusing to migrate on a ${detected.confidence}-confidence version detection in an unattended run. Run npm run db:migrate interactively, or npm run db:diagnose to see what is missing.`,
+          `Refusing to migrate on a ${detected.confidence}-confidence version detection in an unattended run. Run node scripts/migrate/migrate.mjs interactively, or node scripts/maintenance/db-diagnose.mjs to see what is missing.`,
         );
         process.exit(1);
       }

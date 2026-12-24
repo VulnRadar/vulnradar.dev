@@ -23,6 +23,8 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
+import { useAdminSeed } from "@/components/admin/admin-seed";
+import { SKELETON_BLANK } from "@/components/shared/skeleton";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import {
   AuditDrawer,
@@ -126,6 +128,141 @@ function startsNewDay(logs: AuditEntry[], index: number): boolean {
   if (index === 0) return true;
   const previous = new Date(logs[index - 1].created_at);
   return current.toDateString() !== previous.toDateString();
+}
+
+/** The rows, as a table and as a phone's list. */
+export function AuditEntries({
+  logs,
+  openId,
+  busy,
+  actions,
+}: {
+  logs: AuditEntry[];
+  openId: number | null;
+  busy: boolean;
+  actions: AuditRowActions;
+}) {
+  return (
+    <>
+      {/* Desktop table */}
+      <div className="hidden md:block">
+        <div
+          className={cn(
+            "transition-opacity duration-200",
+            busy && "opacity-40 pointer-events-none",
+          )}
+        >
+          <TableScrollArea maxHeight="65vh">
+            <Table>
+              <TableHeader className="sticky top-0 z-20 bg-muted">
+                <TableRow className="border-y border-border/50 hover:bg-transparent">
+                  <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Event
+                  </TableHead>
+                  <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Actor
+                  </TableHead>
+                  <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Subject
+                  </TableHead>
+                  <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Time
+                  </TableHead>
+                  <TableHead className="w-10 px-3 h-10" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((log, index) => (
+                  <React.Fragment key={log.id}>
+                    {startsNewDay(logs, index) && (
+                      <TableRow className="border-border/40 hover:bg-transparent">
+                        <TableCell
+                          colSpan={5}
+                          className="bg-muted/30 px-5 py-1.5"
+                        >
+                          <span
+                            suppressHydrationWarning
+                            className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                          >
+                            {formatDayLabel(new Date(log.created_at))}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <AuditTableRow
+                      log={log}
+                      selected={openId === log.id}
+                      actions={actions}
+                    />
+                  </React.Fragment>
+                ))}
+              </TableBody>
+            </Table>
+          </TableScrollArea>
+        </div>
+      </div>
+
+      {/* Mobile view */}
+      <div className="md:hidden">
+        <div
+          className={cn(
+            "divide-y divide-border/40 transition-opacity duration-200",
+            busy && "opacity-40 pointer-events-none",
+          )}
+        >
+          {logs.map((log, index) => (
+            <React.Fragment key={log.id}>
+              {startsNewDay(logs, index) && (
+                <div className="bg-muted/30 px-4 py-1.5">
+                  <span
+                    suppressHydrationWarning
+                    className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                  >
+                    {formatDayLabel(new Date(log.created_at))}
+                  </span>
+                </div>
+              )}
+              <AuditCard
+                log={log}
+                selected={openId === log.id}
+                actions={actions}
+              />
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const NO_ACTIONS: AuditRowActions = { onOpen: () => {}, canOpenUsers: true };
+
+/** The entries while they load: the rows the server already read, blank, or
+ *  a page of plain ones. */
+export function AuditEntriesBones({ rows }: { rows: number }) {
+  const shape = useAdminSeed().audit;
+  if (!shape?.logs.length) return <DataTableSkeleton rows={rows} />;
+  return (
+    <div className={SKELETON_BLANK}>
+      <AuditEntries
+        logs={shape.logs}
+        openId={null}
+        busy={false}
+        actions={NO_ACTIONS}
+      />
+      {shape.totalPages > 1 && (
+        <div className="border-t border-border/40 bg-muted/20 px-4 py-4 sm:px-5">
+          <PaginationControl
+            currentPage={1}
+            totalPages={shape.totalPages}
+            onPageChange={() => {}}
+            pageSize={rows}
+            onPageSizeChange={() => {}}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AuditLog({
@@ -250,7 +387,16 @@ export function AuditLog({
           />
         </div>
       ) : (
-        <StatBarSkeleton segments={4} />
+        <StatBarSkeleton
+          items={[
+            [
+              "Last 24 hours",
+              "Last 7 days",
+              "Staff active (7d)",
+              "On accounts (7d)",
+            ].map((label) => ({ label })),
+          ]}
+        />
       )}
 
       {/* Filters */}
@@ -304,7 +450,7 @@ export function AuditLog({
           // auditPageSize, not a literal six: this panel's page size is a
           // control, so a fixed six was wrong for every setting but one.
           <SkeletonRegion label="Loading audit log">
-            <DataTableSkeleton rows={auditPageSize} />
+            <AuditEntriesBones rows={auditPageSize} />
           </SkeletonRegion>
         ) : view === "error" ? (
           // A log that could not be read is not a log with nothing in it, and
@@ -349,87 +495,12 @@ export function AuditLog({
           />
         ) : (
           <>
-            {/* Desktop table */}
-            <div className="hidden md:block">
-              <div
-                className={cn(
-                  "transition-opacity duration-200",
-                  auditPaging && "opacity-40 pointer-events-none",
-                )}
-              >
-                <TableScrollArea maxHeight="65vh">
-                  <Table>
-                    <TableHeader className="sticky top-0 z-20 bg-muted">
-                      <TableRow className="border-y border-border/50 hover:bg-transparent">
-                        <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Event
-                        </TableHead>
-                        <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Actor
-                        </TableHead>
-                        <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Subject
-                        </TableHead>
-                        <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Time
-                        </TableHead>
-                        <TableHead className="w-10 px-3 h-10" />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {auditLogs.map((log, index) => (
-                        <React.Fragment key={log.id}>
-                          {startsNewDay(auditLogs, index) && (
-                            <TableRow className="border-border/40 hover:bg-transparent">
-                              <TableCell
-                                colSpan={5}
-                                className="bg-muted/30 px-5 py-1.5"
-                              >
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                  {formatDayLabel(new Date(log.created_at))}
-                                </span>
-                              </TableCell>
-                            </TableRow>
-                          )}
-                          <AuditTableRow
-                            log={log}
-                            selected={drawer.id === log.id}
-                            actions={rowActions}
-                          />
-                        </React.Fragment>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableScrollArea>
-              </div>
-            </div>
-
-            {/* Mobile view */}
-            <div className="md:hidden">
-              <div
-                className={cn(
-                  "divide-y divide-border/40 transition-opacity duration-200",
-                  auditPaging && "opacity-40 pointer-events-none",
-                )}
-              >
-                {auditLogs.map((log, index) => (
-                  <React.Fragment key={log.id}>
-                    {startsNewDay(auditLogs, index) && (
-                      <div className="bg-muted/30 px-4 py-1.5">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          {formatDayLabel(new Date(log.created_at))}
-                        </span>
-                      </div>
-                    )}
-                    <AuditCard
-                      log={log}
-                      selected={drawer.id === log.id}
-                      actions={rowActions}
-                    />
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
+            <AuditEntries
+              logs={auditLogs}
+              openId={drawer.id}
+              busy={auditPaging}
+              actions={rowActions}
+            />
 
             {auditTotalPages > 1 && (
               <div className="px-4 sm:px-5 py-4 border-t border-border/40 bg-muted/20">

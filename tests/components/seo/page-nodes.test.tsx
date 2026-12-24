@@ -12,6 +12,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
 }));
+// The pricing layout asks who is signed in; no database here.
+vi.mock("@/lib/auth", () => ({ getSession: async () => null }));
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+vi.mock("@/app/actions/trial", () => ({ getTrialOffer: async () => null }));
 
 import { ChangelogPageNode } from "@/components/changelog/changelog-page-node";
 import { WebPageStructuredData } from "@/components/seo/structured-data";

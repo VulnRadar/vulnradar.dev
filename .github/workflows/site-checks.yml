@@ -567,20 +567,25 @@ jobs:
         run: docker logs vr-lighthouse || true
 
   layout:
-    name: Layout gate (${{ matrix.theme }})
+    name: Layout gate (${{ matrix.theme }}, ${{ matrix.shard }}/4)
     needs: image
     runs-on: ubuntu-latest
     # The image build (25) plus this stays inside the 85 minutes
-    # dependabot-auto-merge.yml waits for a pull request's checks.
-    timeout-minutes: 55
+    # dependabot-auto-merge.yml waits for a pull request's checks. A shard
+    # is a quarter of a theme's 1358 tests, about 12 minutes on 4 workers
+    # after setup; the rest of the 40 is headroom for a slow runner.
+    timeout-minutes: 40
     permissions:
       contents: read
     strategy:
-      # One theme per runner: each boots its own image and database, so the
-      # two halves of the suite run side by side.
+      # One theme and one quarter of its tests per runner: each boots its own
+      # image and database, so the eight pieces of the suite run side by side.
+      # Run as one piece per theme the suite outlasted its 55 minutes. If
+      # "/4" changes, change the --shard argument below with it.
       fail-fast: false
       matrix:
         theme: [dark, light]
+        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -661,21 +666,23 @@ jobs:
 
       - name: Run the layout gate
         # Seeds the job's database (tests/e2e/global-setup.mjs), then every
-        # route at 320, 375, 390, 768 and 1440 in this runner's theme. The
-        # audit's numbers go to the job summary.
+        # route at 320, 375, 390, 768 and 1440 in this runner's theme, this
+        # runner's quarter of them. The audit's numbers go to the job summary
+        # of whichever shard runs that one test.
         env:
           E2E_BASE_URL: http://localhost:3000
           E2E_DATABASE_URL: postgresql://vulnradar:ci_smoke_test_password@localhost:5432/vulnradar
           API_KEY_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
           E2E_OUTPUT_DIR: ${{ runner.temp }}/layout
           THEME: ${{ matrix.theme }}
-        run: npx playwright test -c tests/e2e/playwright.config.mjs --project="$THEME"
+          SHARD: ${{ matrix.shard }}
+        run: npx playwright test -c tests/e2e/playwright.config.mjs --project="$THEME" --shard="$SHARD/4"
 
       - name: Upload the layout report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: layout-report-${{ matrix.theme }}
+          name: layout-report-${{ matrix.theme }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/layout
           retention-days: 14
           if-no-files-found: warn

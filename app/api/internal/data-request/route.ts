@@ -11,6 +11,7 @@ import { readWebhookUrl } from "@/lib/webhooks/secret";
 import { openStoredExport, sealStoredExport } from "@/lib/auth/stored-export";
 import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
 import { PLATFORM_AUDIT_EVENTS } from "@/lib/audit/registry";
+import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 
 /**
  * The platform events about a person that their own export lists (owner
@@ -112,6 +113,14 @@ export async function GET() {
     );
   }
 
+  // The stored export is everything the account holds, in one file. Staff
+  // who need a customer's data have the admin panel, which is audited.
+  const refused = refuseWhileImpersonating(
+    session,
+    "Downloading a data export",
+  );
+  if (refused) return refused;
+
   try {
     // Get most recent download
     const result = await pool.query(
@@ -178,6 +187,9 @@ export async function POST(_request: NextRequest) {
       { status: 401 },
     );
   }
+
+  const refused = refuseWhileImpersonating(session, "Exporting your data");
+  if (refused) return refused;
 
   // Check if they can request new data (admin-configured cooldown)
   const cooldownDays = await getSetting("DATA_EXPORT_COOLDOWN_DAYS");

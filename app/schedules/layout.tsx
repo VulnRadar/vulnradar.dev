@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { SchedulesSeed } from "@/components/profile/tabs/developer/schedules-seed";
+import { getSession } from "@/lib/auth";
+import { firstPaint } from "@/lib/database/first-paint";
+import { listSchedules } from "@/lib/scanner/list-schedules";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -9,6 +13,16 @@ export const metadata: Metadata = privatePageMetadata(
   "/schedules",
 );
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+async function loadSchedules() {
+  const session = await getSession();
+  return session ? listSchedules(session.userId) : null;
+}
+
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const schedules = await firstPaint("scheduled_scans", loadSchedules, null);
+  return <SchedulesSeed value={schedules}>{children}</SchedulesSeed>;
 }

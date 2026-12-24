@@ -1,0 +1,14 @@
+{
+  "note": "Look-alike: an API behind a gateway that sends its rate limit fields only with a 429. The scan never provokes one, so rate limits are a warning, never a fail.",
+  "targetType": "rest-api",
+  "scanners": null,
+  "findings": [],
+  "expect": {
+    "items": {
+      "api-quality-authentication": "pass",
+      "api-quality-rate-limits": "warn",
+      "api-quality-status-codes": "pass",
+      "api-quality-error-format": "pass"
+    }
+  }
+}

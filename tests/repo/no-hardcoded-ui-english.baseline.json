@@ -1,6 +1,26 @@
 {
+  "app/about/page.tsx": {
+    "count": 7,
+    "reason": "the About text is the owner's exact English wording, not translated yet"
+  },
   "app/legal/page.tsx": {
+    "count": 7,
+    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
+  },
+  "app/security/hall-of-fame/page.tsx": {
     "count": 8,
+    "reason": "new page, English only until the security pages are translated together"
+  },
+  "app/security/page.tsx": {
+    "count": 2,
+    "reason": "one English link line to the hall of fame, translated with that page"
+  },
+  "components/auth/tos-gate.tsx": {
+    "count": 1,
+    "reason": "one English string from the 3.9.5 revision notice wiring"
+  },
+  "components/legal/legal-change-note.tsx": {
+    "count": 2,
     "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
   },
   "components/legal/legal-nav.tsx": {

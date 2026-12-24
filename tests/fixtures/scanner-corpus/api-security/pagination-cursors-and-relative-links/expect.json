@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "Relative and cursor links, a token parameter that is a cursor and not a JWT, a signed avatar in another field, a cleartext link to another host, and a preload hint (ssl-link-header-http-subresource's case).",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-response-link-carries-credential",
+    "api-pagination-links-downgrade-to-http"
+  ]
+}

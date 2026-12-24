@@ -41,8 +41,10 @@ describe("the admin page's startup requests", () => {
   const page = read("app/admin/page.tsx");
 
   it("asks the updater for the summary, not the full probe", () => {
-    expect(page).toContain("/updater/status?summary=1");
-    expect(page).not.toMatch(/updater\/status`/);
+    const hook = read("components/admin/hooks/use-update-available.ts");
+    expect(page).toContain("useUpdateAvailable()");
+    expect(hook).toContain("/updater/status?summary=1");
+    expect(page + hook).not.toMatch(/updater\/status`/);
   });
 
   it("does not poll while the forbidden screen is up", () => {

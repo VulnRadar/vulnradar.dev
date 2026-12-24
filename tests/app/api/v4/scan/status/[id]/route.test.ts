@@ -29,6 +29,8 @@ vi.mock("@/lib/api/api-keys", () => ({
 }));
 
 const { GET, DELETE } = await import("@/app/api/v4/scan/status/[id]/route");
+const { startCrawlProgress, clearCrawlProgress } =
+  await import("@/lib/scanner/crawl-progress");
 const { isCancelled, clearCancel } = await import("@/lib/scanner/scan-jobs");
 
 function req(method: "GET" | "DELETE" = "GET", apiKey?: string) {
@@ -99,6 +101,31 @@ describe("GET /api/v3/scan/status/:id", () => {
     expect(json.elapsedMs).toBeGreaterThanOrEqual(3000);
     expect(json.result).toBeUndefined();
     expect(json.error).toBeUndefined();
+  });
+
+  it("says where each page of a running crawl stands, on v4 only", async () => {
+    const progress = startCrawlProgress("b".repeat(32), [
+      "https://example.com/",
+    ]);
+    progress.pages[0] = { ...progress.pages[0], state: "scanning" };
+    try {
+      const get = async (version: "v3" | "v4") => {
+        mockQuery.mockResolvedValueOnce({ rows: [row({ status: "running" })] });
+        const res = await GET(
+          new NextRequest(`http://localhost/api/${version}/scan/status/x`),
+          ctx("b".repeat(32)),
+        );
+        return res.json();
+      };
+      expect(await get("v4")).toMatchObject({
+        crawlProgress: {
+          pages: [{ url: "https://example.com/", state: "scanning" }],
+        },
+      });
+      expect(await get("v3")).not.toHaveProperty("crawlProgress");
+    } finally {
+      clearCrawlProgress("b".repeat(32));
+    }
   });
 
   it("includes the full result inline when completed, with its auto/user tags", async () => {

@@ -13,7 +13,112 @@ import {
   SettingsFieldsSkeleton,
   StatBarSkeleton,
 } from "./skeleton";
+import { AuditEntriesBones } from "@/components/admin/audit/audit-log";
+import { AuditFilterBar } from "@/components/admin/audit/audit-filter-bar";
+import { EMPTY_AUDIT_FILTERS } from "@/components/admin/audit/audit-filters";
+import { FilterChips } from "@/components/admin/shared/filter-chips";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { ReferralTotalsList } from "@/components/admin/features/referrals/referral-totals";
+import type { ReferralTotalsWindow } from "@/lib/admin/referrals-shared";
 import { CardBones } from "./skeleton-parts";
+import { UsersDirectoryBones } from "@/components/admin/users/users-tab";
+import { SystemSettingsManager } from "@/components/admin/features/system-settings-manager";
+
+const NO_TOTALS: ReferralTotalsWindow = {
+  signups: 0,
+  notQualified: [],
+  conversions: 0,
+  onHold: 0,
+  discountCents: 0,
+  pendingCents: 0,
+  paidCents: 0,
+  clawedBackCents: 0,
+  expiredCents: 0,
+};
+
+/** One stand-in line where the reasons go; its words are never shown. */
+const BONE_TOTALS = {
+  ...NO_TOTALS,
+  notQualified: [{ reason: "self_referral", count: 0 }],
+};
+
+/** The real totals table, which is all static but its numbers and reasons. */
+function TotalsBones() {
+  return (
+    <div className="[&_[data-reason]]:text-transparent [&_td]:text-transparent">
+      <ReferralTotalsList
+        totals={{ allTime: BONE_TOTALS, last30Days: NO_TOTALS }}
+      />
+    </div>
+  );
+}
+
+/** AdminPanelHeader over the real filter bar, which takes no data. */
+function AuditFiltersBones() {
+  return (
+    <CardBones section="filters">
+      <div className="space-y-4 px-4 pb-5 pt-5 sm:px-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <SkeletonBlock width={32} height={32} />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <SkeletonBlock width={160} height={24} />
+              <SkeletonBlock width={224} height={16} />
+            </div>
+          </div>
+          <SkeletonBlock width={96} height={36} />
+        </div>
+        <AuditFilterBar filters={EMPTY_AUDIT_FILTERS} onChange={() => {}} />
+      </div>
+    </CardBones>
+  );
+}
+
+/** The list's real filter chips and search box over rows shaped like
+ *  ReferralListRow. */
+function ReferralListBones() {
+  const chips = (labels: string[]) => (
+    <FilterChips
+      label="Filter referrals"
+      options={labels.map((label) => ({ id: label, label }))}
+      value={labels[0]}
+      onChange={() => {}}
+    />
+  );
+  return (
+    <CardBones section="list">
+      <div className="space-y-3 border-b border-border/50 p-4 sm:p-5">
+        {chips([
+          "All",
+          "Signed up",
+          "Converted",
+          "Pending payout",
+          "Paid",
+          "Reversed",
+          "Rejected",
+        ])}
+        <div className="flex flex-wrap items-center gap-3">
+          {chips(["Any", "On hold"])}
+          <ListSearchInput
+            value=""
+            onChange={() => {}}
+            placeholder="Code, for example ABCD2345"
+            label="Filter by referral code"
+            className="max-w-xs"
+          />
+        </div>
+      </div>
+      <div data-skeleton-varies="rows" className="divide-y divide-border/50">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="flex flex-col gap-1 px-4 py-3 sm:px-5">
+            <SkeletonBlock width="60%" height={26} />
+            <SkeletonBlock className="h-8 w-4/5 sm:h-4" />
+          </div>
+        ))}
+      </div>
+    </CardBones>
+  );
+}
 
 /**
  * One table describing the shape of every admin destination that does not own
@@ -71,6 +176,8 @@ export interface CardShape {
   columns?: number[];
   /** Table bodies: the round lead the user and staff directories have. */
   avatar?: boolean;
+  /** Draws the whole section itself, for one that is mostly static text. */
+  render?: ComponentType;
 }
 
 export interface PanelShape {
@@ -82,12 +189,18 @@ export interface PanelShape {
    * "plain" (AI Conversations: the title and one line, nothing beside them).
    */
   heading?: "stack" | "wrap" | "plain";
+  /** The heading's static title and line, so it wraps as loaded. */
+  headingWords?: [string, string];
   /** Cells in the panel's stat strip, or one entry per strip for the panels
    *  that stack two (the user directory does). Omitted means no strip. */
   stats?: number | number[];
   /** True when every strip has a small heading over it, as the user
    *  directory's do. */
   statHeadings?: boolean;
+  /** The strips' static tile labels and headings, so they wrap as loaded. */
+  statLabels?: string[][];
+  statHeadingText?: string[];
+  statTrailing?: string[];
   /** Overview is the System Health card and nothing else. */
   health?: boolean;
   /** Support tickets is a two-pane mail layout, not a stack of cards. */
@@ -114,15 +227,53 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
   users: {
     stats: [5, 6, 6, 4],
     statHeadings: true,
-    cards: [
-      {
-        section: "directory",
-        filterRows: 1,
-        body: "table",
-        avatar: true,
-        columns: [96, 80, 72, 64],
-      },
+    statTrailing: [
+      "Ran a scan",
+      "Active schedule",
+      "Active webhook",
+      "Back a week later",
+      "2FA on",
     ],
+    statHeadingText: [
+      "Accounts",
+      "Usage",
+      "Signups in the last 30 days",
+      "Lifecycle emails",
+    ],
+    statLabels: [
+      [
+        "Total users",
+        "New users (7d)",
+        "2FA enabled",
+        "Disabled",
+        "Google-only left",
+      ],
+      [
+        "Total scans",
+        "Scans (24h)",
+        "Active API keys",
+        "Active webhooks",
+        "Schedules",
+        "Shared scans",
+      ],
+      [
+        "Signed up",
+        "Ran a scan",
+        "Active schedule",
+        "Active webhook",
+        "Back a week later",
+        "2FA on",
+      ],
+      [
+        "Watch reminders",
+        "Scheduled within 7d",
+        "Dormant notes",
+        "Scanned within 14d",
+      ],
+    ],
+    // A function, not the component itself: users-tab reads these labels, so
+    // the two files import each other.
+    cards: [{ section: "directory", render: () => <UsersDirectoryBones /> }],
   },
   teams: {
     cards: [
@@ -150,13 +301,19 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
   // header of their own.
   audit: {
     stats: 4,
+    statLabels: [
+      ["Last 24 hours", "Last 7 days", "Staff active (7d)", "On accounts (7d)"],
+    ],
     cards: [
-      { section: "filters", filterRows: 2, body: "none" },
+      { section: "filters", render: AuditFiltersBones },
       {
         section: "entries",
         header: "none",
-        body: "table",
-        columns: [96, 112, 160, 24],
+        render: () => (
+          <CardBones section="entries">
+            <AuditEntriesBones rows={10} />
+          </CardBones>
+        ),
       },
     ],
   },
@@ -224,21 +381,24 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
   // its two filter rows. Neither card has a header of its own.
   referrals: {
     heading: "stack",
+    headingWords: [
+      "Referrals",
+      "Sign-ups, conversions and credit, and every referral with its history.",
+    ],
     cards: [
-      { section: "totals", header: "none", body: "rows", rows: 9 },
-      {
-        section: "list",
-        header: "none",
-        filterRows: 2,
-        body: "rows",
-        rows: 6,
-      },
+      { section: "totals", header: "none", render: TotalsBones },
+      { section: "list", header: "none", render: ReferralListBones },
     ],
   },
   settings: {
     cards: [
-      { section: "settings", filterRows: 1, body: "settings" },
-      { section: "cleanup", body: "none" },
+      // The manager draws both cards itself, so what waits for the admin
+      // data or the chunk is exactly what waits for the settings.
+      {
+        section: "settings",
+        render: () => <SystemSettingsManager placeholder />,
+      },
+      { section: "cleanup", render: () => null },
     ],
   },
   "engine-feedback": {
@@ -270,6 +430,22 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
         rows: 2,
         columns: [96, 80, 72, 64],
       },
+    ],
+  },
+  "check-research": {
+    cards: [
+      { section: "status", body: "none" },
+      { section: "drafts", body: "rows", rows: 2 },
+      { section: "checks", body: "rows", rows: 2 },
+      { section: "proposals", body: "none" },
+      {
+        section: "advisories",
+        filterRows: 1,
+        body: "table",
+        rows: 5,
+        columns: [96, 72, 64, 64],
+      },
+      { section: "runs", body: "rows", rows: 3 },
     ],
   },
 };
@@ -320,7 +496,8 @@ function CardBody({ card }: { card: CardShape }) {
 }
 
 function PanelCard({ card }: { card: CardShape }) {
-  const { section, header = "panel", filterRows = 0 } = card;
+  const { section, header = "panel", filterRows = 0, render: Render } = card;
+  if (Render) return <Render />;
   return (
     <CardBones section={section}>
       {header === "panel" && <PanelHeaderSkeleton filterRows={filterRows} />}
@@ -337,7 +514,13 @@ function PanelCard({ card }: { card: CardShape }) {
 }
 
 /** The bare h2 and paragraph some panels open with, and their Refresh button. */
-function HeadingBones({ kind }: { kind: "stack" | "wrap" | "plain" }) {
+function HeadingBones({
+  kind,
+  words,
+}: {
+  kind: "stack" | "wrap" | "plain";
+  words?: [string, string];
+}) {
   return (
     <div
       data-skeleton-section="heading"
@@ -348,10 +531,19 @@ function HeadingBones({ kind }: { kind: "stack" | "wrap" | "plain" }) {
         kind === "wrap" && "flex-wrap items-start justify-between",
       )}
     >
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <SkeletonBlock width={176} height={kind === "plain" ? 24 : 28} />
-        <SkeletonBlock width="54ch" height={20} />
-      </div>
+      {words ? (
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            {words[0]}
+          </h2>
+          <p className="text-sm text-muted-foreground">{words[1]}</p>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <SkeletonBlock width={176} height={kind === "plain" ? 24 : 28} />
+          <SkeletonBlock width="54ch" height={20} />
+        </div>
+      )}
       {kind !== "plain" && <SkeletonBlock width={104} height={36} />}
     </div>
   );
@@ -446,10 +638,21 @@ export function AdminPanelSkeleton({
  * point, and a second nested status region means the same load is announced
  * twice.
  */
+/** The strips' tiles from a shape's labels. */
+export function statItems(labels?: string[][], trailing?: string[]) {
+  return labels?.map((strip) =>
+    strip.map((label) => ({ label, note: trailing?.includes(label) })),
+  );
+}
+
 export function PanelSkeleton({
   heading,
+  headingWords,
   stats,
   statHeadings,
+  statLabels,
+  statHeadingText,
+  statTrailing,
   health,
   panes,
   cards = DEFAULT_CARDS,
@@ -458,7 +661,7 @@ export function PanelSkeleton({
 
   return (
     <div className="space-y-4">
-      {heading && <HeadingBones kind={heading} />}
+      {heading && <HeadingBones kind={heading} words={headingWords} />}
 
       {/* The strip sits above the cards, which is where every panel that has
           one puts it (see components/admin/users/users-tab.tsx). Scanner Queue
@@ -468,6 +671,8 @@ export function PanelSkeleton({
         <StatBarSkeleton
           groups={Array.isArray(stats) ? stats : [stats]}
           headings={statHeadings}
+          items={statItems(statLabels, statTrailing)}
+          headingText={statHeadingText}
         />
       )}
 

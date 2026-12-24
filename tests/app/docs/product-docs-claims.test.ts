@@ -238,9 +238,9 @@ describe("/docs/teams", () => {
   });
 
   it("says staff keep a higher paid or gifted plan", () => {
-    expect(page).not.toContain("treated as the Pro Supporter plan");
+    expect(page).not.toContain("Supporter");
     expect(page).toContain(
-      "Staff accounts get at least the Pro Supporter plan here, not unlimited; a higher paid or gifted plan is kept.",
+      "Staff accounts get at least the Pro plan here, which has no teams, not unlimited; a higher paid or gifted plan is kept.",
     );
   });
 

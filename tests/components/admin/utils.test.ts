@@ -61,12 +61,12 @@ describe("parseChangeDiff", () => {
   it("parses an update_plan sentence with a trailing 'for <email>' clause", () => {
     expect(
       parseChangeDiff(
-        'Changed subscription plan from "free" to "core_supporter" for user@example.com',
+        'Changed subscription plan from "free" to "pro" for user@example.com',
       ),
     ).toEqual({
       field: "subscription plan",
       from: "free",
-      to: "core_supporter",
+      to: "pro",
     });
   });
 

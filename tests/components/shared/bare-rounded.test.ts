@@ -11,8 +11,8 @@
  *
  * tests/components/ui/primitive-radius.test.ts pins the shared primitives
  * one by one; this is the whole tree. BASELINE is every file that still has
- * one, by count, so it only shrinks and a new one fails. Comments are not
- * code: "the rounded label" in prose is not a class.
+ * one, by count, so it only shrinks and a new one fails. Comments and JSX
+ * text are not code: "the rounded label" in prose is not a class.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -36,7 +36,6 @@ const BASELINE: Record<string, number> = {
   "components/docs/docs-search.tsx": 1,
   "components/landing/landing-api-example.tsx": 1,
   "components/shared/command-palette.tsx": 1,
-  "components/shared/cookie-notice.tsx": 1,
 };
 
 /** Drops block comments, JSX comments and whole-line or trailing `//` comments. */
@@ -46,8 +45,14 @@ function withoutComments(source: string): string {
     .replace(/(^|[\s;{(,])\/\/.*$/gm, "$1");
 }
 
+/** String literals: a class is always written in one, JSX text never is. */
+const STRING_LITERAL = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/g;
+
 function bareRoundedIn(source: string): number {
-  return withoutComments(source).match(BARE_ROUNDED)?.length ?? 0;
+  return (withoutComments(source).match(STRING_LITERAL) ?? []).reduce(
+    (n, literal) => n + (literal.match(BARE_ROUNDED)?.length ?? 0),
+    0,
+  );
 }
 
 describe("bare rounded", () => {
@@ -69,6 +74,12 @@ describe("bare rounded", () => {
     expect(bareRoundedIn('<code className="rounded-md bg-muted">')).toBe(0);
     expect(bareRoundedIn("// the rounded label, not the exact total")).toBe(0);
     expect(bareRoundedIn("{/* a rounded overflow box */}")).toBe(0);
+    expect(
+      bareRoundedIn("<p>\n  every other control is a rounded rectangle.\n</p>"),
+    ).toBe(0);
+    expect(
+      bareRoundedIn('<p>Don\'t <code className="rounded">x</code></p>'),
+    ).toBe(1);
   });
 
   it("keeps the marketing, pricing and failure pages on the ladder", () => {

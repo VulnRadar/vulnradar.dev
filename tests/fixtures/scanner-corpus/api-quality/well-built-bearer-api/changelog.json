@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/v1/changelog",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "link": "<https://api.example.test/v1/changelog?cursor=b2>; rel=\"next\""
+  },
+  "body": "{\"data\":[{\"version\":\"1.4.0\",\"date\":\"2026-11-02\"},{\"version\":\"1.3.0\",\"date\":\"2026-09-14\"}],\"next_cursor\":\"b2\"}"
+}

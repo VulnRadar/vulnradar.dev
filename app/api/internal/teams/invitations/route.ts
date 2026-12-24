@@ -1,3 +1,4 @@
+import { listMyInvitations } from "@/lib/teams/my-teams";
 import { NextResponse } from "next/server";
 import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { parseRowId } from "@/lib/teams/parse-id";
@@ -28,36 +29,9 @@ export const GET = withErrorHandling(async () => {
   const gate = await teamsDisabledResponse();
   if (gate) return gate;
 
-  // email_verified_at, not just email: the same boundary POST
-  // /api/v3/teams/accept-invite enforces. An account can point itself at any
-  // unclaimed address (PATCH /api/v3/auth/update) and keep its session, so
-  // listing by users.email alone would show a stranger's pending invites --
-  // team name and inviter name included -- to whoever typed that address in.
-  // An unverified account simply has no invitations to show yet.
-  const userRes = await pool.query(
-    "SELECT email, email_verified_at FROM users WHERE id = $1",
-    [session.userId],
-  );
-  const email = userRes.rows[0]?.email;
-  if (!email || !userRes.rows[0]?.email_verified_at)
-    return NextResponse.json({ invitations: [] });
-
-  // LOWER on both sides, as the unique index on users compares: an invite is
-  // written lowercased, while the account's address can still hold the
-  // capitals it was saved with, and `=` hid every invite from such an account.
-  const invites = await pool.query(
-    `SELECT ti.id, ti.role, ti.created_at, ti.expires_at,
-            t.name AS team_name,
-            inviter.name AS invited_by_name
-     FROM team_invites ti
-     JOIN teams t ON t.id = ti.team_id
-     LEFT JOIN users inviter ON inviter.id = ti.invited_by
-     WHERE LOWER(ti.email) = LOWER($1) AND ti.accepted_at IS NULL AND ti.expires_at > NOW()
-     ORDER BY ti.created_at DESC`,
-    [email],
-  );
-
-  return NextResponse.json({ invitations: invites.rows });
+  return NextResponse.json({
+    invitations: await listMyInvitations(session.userId),
+  });
 });
 
 // Decline one of the caller's own pending invitations.

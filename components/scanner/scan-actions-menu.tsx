@@ -344,7 +344,7 @@ export function ScanActionsMenu({
   const [shareLoading, setShareLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [sharePubliclyListed, setSharePubliclyListed] = useState(true);
+  const [sharePubliclyListed, setSharePubliclyListed] = useState(false);
   const [togglingShareListing, setTogglingShareListing] = useState(false);
   // POST /api/internal/history/[id]/share has accepted expiresInDays (7, 30, 90 or
   // null for never) since the field was added, and returns the resolved
@@ -674,10 +674,8 @@ export function ScanActionsMenu({
       const data = await res.json();
       if (res.ok && data.token) {
         setShareUrl(`${window.location.origin}/shared/${data.token}`);
-        // Defaults to true (matches the account-level default) if this
-        // response shape predates publiclyListed -- never silently claims
-        // "not listed" for a share that actually is.
-        setSharePubliclyListed(data.publiclyListed ?? true);
+        // A new share is a private link; only an explicit true lists it.
+        setSharePubliclyListed(data.publiclyListed === true);
         setShareExpiresAt(data.expiresAt ?? null);
         setShareModalOpen(true);
       } else {
@@ -1629,7 +1627,7 @@ export function ScanActionsMenu({
                   href={safeHref(githubResult.url)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary hover:underline break-all"
+                  className="text-primary hover:underline wrap-anywhere"
                 >
                   {githubResult.url}
                 </a>

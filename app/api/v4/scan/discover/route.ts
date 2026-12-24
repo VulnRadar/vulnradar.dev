@@ -159,7 +159,7 @@ async function handler(request: NextRequest) {
       // billing: the plan gate, which lived only in the browser.
       //
       // components/scanner/subdomain-discovery.tsx refuses the click below
-      // pro_supporter and premium-upgrade-modal.tsx declares it as such, but
+      // pro and premium-upgrade-modal.tsx declares it as such, but
       // this route imported no plan module at all: a direct POST, or any API
       // key with scan:write, forced a fresh run on a free account whenever it
       // liked, cache or not.
@@ -171,7 +171,7 @@ async function handler(request: NextRequest) {
       //
       // requireRefreshPlan is the same helper the three sibling refresh routes
       // use (history/[id]/dns, ports, screenshot) and resolves to the same
-      // pro_supporter minimum, so all four premium re-runs now answer
+      // pro minimum, so all four premium re-runs now answer
       // identically instead of this one being the exception.
       const planCheck = await requireRefreshPlan(userId);
       if (!planCheck.ok) return planCheck.response;

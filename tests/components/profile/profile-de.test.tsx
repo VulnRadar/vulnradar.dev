@@ -45,6 +45,7 @@ vi.mock("@/components/shared/route-error", () => ({
   ),
 }));
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => {} }),
 }));
 vi.mock("@/app/actions/stripe", () => ({
@@ -194,7 +195,6 @@ describe("the profile in German", () => {
       <ProfilePrivacyTab
         {...tabProps({
           preloadedScansPrivateByDefault: true,
-          preloadedSharePubliclyListedByDefault: false,
         })}
       />,
     );
@@ -202,8 +202,6 @@ describe("the profile in German", () => {
       "defaultsTitle",
       "defaultsDescription",
       "scansTitle",
-      "listTitle",
-      "unlistedNow",
     ]);
   });
 
@@ -242,9 +240,9 @@ describe("the profile in German", () => {
       },
       limits: {
         free: 5,
-        core_supporter: 25,
-        pro_supporter: 100,
-        elite_supporter: -1,
+        pro: 25,
+        team: 100,
+        business: -1,
       },
       aiUsage: {
         used: 100,

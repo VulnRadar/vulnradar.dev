@@ -55,6 +55,7 @@ export const toc: TocItem[] = [
   { id: "disable-csp", label: "Debug: DISABLE_CSP=1", level: 2 },
   { id: "operations-env", label: "Operations and debug flags", level: 2 },
   { id: "contact-overrides", label: "Contact / support overrides", level: 2 },
+  { id: "operator", label: "Who operates this instance", level: 2 },
   { id: "backups", label: "Database backups", level: 2 },
   { id: "docker-only", label: "Docker-only", level: 2 },
   { id: "ai-models", label: "AI Providers & Models" },

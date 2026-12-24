@@ -102,7 +102,7 @@ export function AccountCell({ account }: { account: Partial<RevenueAccount> }) {
       {href ? (
         <AdminLink
           href={href}
-          className="-my-1 inline-block break-all rounded-sm py-1 text-sm text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="-my-1 inline-block wrap-anywhere rounded-sm py-1 text-sm text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {label}
         </AdminLink>
@@ -119,7 +119,7 @@ export function AccountCell({ account }: { account: Partial<RevenueAccount> }) {
         </span>
       )}
       {sub && (
-        <div className="break-all font-mono text-xs text-muted-foreground">
+        <div className="wrap-anywhere font-mono text-xs text-muted-foreground">
           {sub}
         </div>
       )}

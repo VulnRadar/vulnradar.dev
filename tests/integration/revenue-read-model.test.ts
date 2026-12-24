@@ -116,9 +116,13 @@ describeIntegration("the revenue read model", () => {
     }
 
     const after = await getRevenueReadModel();
-    expect(after.mrr.cents - before.mrr.cents).toBe(6200);
-    expect(after.mrr.atRiskCents - before.mrr.atRiskCents).toBe(1000);
-    expect(after.mrr.leavingCents - before.mrr.leavingCents).toBe(800);
+    expect(after.mrr.cents - before.mrr.cents).toBe(users.expected.mrrCents);
+    expect(after.mrr.atRiskCents - before.mrr.atRiskCents).toBe(
+      users.expected.atRiskCents,
+    );
+    expect(after.mrr.leavingCents - before.mrr.leavingCents).toBe(
+      users.expected.leavingCents,
+    );
     expect(after.mrr.subscribers - before.mrr.subscribers).toBe(7);
     expect(after.mrr.trialing - before.mrr.trialing).toBe(1);
     expect(after.mrr.estimatedRows - before.mrr.estimatedRows).toBe(7);
@@ -138,13 +142,15 @@ describeIntegration("the revenue read model", () => {
       [ids.u13, "subscription_on_free_plan"],
     ]);
 
-    // A grandfathered Core price: Stripe bills 400, the catalog says 500.
+    // A grandfathered Pro price: Stripe bills 700, the catalog says 900.
     await pool.query(
-      "UPDATE users SET subscription_amount_cents = 400 WHERE id = $1",
-      [ids.u1],
+      "UPDATE users SET subscription_amount_cents = $2 WHERE id = $1",
+      [ids.u1, users.variantF1b.stamp.subscription_amount_cents],
     );
     const stamped = await getRevenueReadModel();
-    expect(stamped.mrr.cents - before.mrr.cents).toBe(6100);
+    expect(stamped.mrr.cents - before.mrr.cents).toBe(
+      users.variantF1b.expected.mrrCents,
+    );
     expect(stamped.mrr.estimatedRows - before.mrr.estimatedRows).toBe(6);
   });
 
@@ -168,7 +174,7 @@ describeIntegration("the revenue read model", () => {
         ...extra,
       });
 
-    const u6 = await account({ plan: "pro_supporter", status: "past_due" });
+    const u6 = await account({ plan: "pro", status: "past_due" });
     await failed(u6, "2026-10-28T10:00:00Z", 1, {
       nextAttemptAt: new Date("2026-10-31T10:00:00Z"),
     });
@@ -181,13 +187,13 @@ describeIntegration("the revenue read model", () => {
       at: "2026-10-23T10:00:05Z",
       userId: u15,
       stripeSubscriptionId: `${RUN}-sub-${u15}`,
-      plan: "core_supporter",
+      plan: "pro",
       mrrCents: 0,
       mrrDeltaCents: -500,
       reason: "non_payment",
     });
 
-    const u16 = await account({ plan: "pro_supporter", status: "active" });
+    const u16 = await account({ plan: "pro", status: "active" });
     await failed(u16, "2026-10-25T10:00:00Z", 1);
     await event({
       kind: "payment_succeeded",
@@ -200,7 +206,7 @@ describeIntegration("the revenue read model", () => {
 
     // Two failures of one invoice: the latest is the one shown, the first
     // dates the episode.
-    const u17 = await account({ plan: "pro_supporter", status: "past_due" });
+    const u17 = await account({ plan: "pro", status: "past_due" });
     await failed(u17, "2026-10-24T10:00:00Z", 1);
     await failed(u17, "2026-10-27T10:00:00Z", 2);
 
@@ -211,11 +217,11 @@ describeIntegration("the revenue read model", () => {
 
     // Past due, but its only failure is a first invoice, or one a later
     // payment already settled: listed, with no attempt to show.
-    const u19 = await account({ plan: "core_supporter", status: "past_due" });
+    const u19 = await account({ plan: "pro", status: "past_due" });
     await failed(u19, "2026-10-29T10:00:00Z", 1, {
       detail: { renewal: false },
     });
-    const u20 = await account({ plan: "core_supporter", status: "past_due" });
+    const u20 = await account({ plan: "pro", status: "past_due" });
     await failed(u20, "2026-10-10T10:00:00Z", 1);
     await event({
       kind: "payment_succeeded",
@@ -259,7 +265,7 @@ describeIntegration("the revenue read model", () => {
     );
     expect(cancelled).toEqual([
       expect.objectContaining({
-        plan: "core_supporter",
+        plan: "pro",
         mrrLostCents: 500,
         attempts: 2,
         at: "2026-10-23T10:00:05.000Z",
@@ -279,7 +285,7 @@ describeIntegration("the revenue read model", () => {
 
   it("lists open disputes and payments that matched no account", async () => {
     const now = new Date("2026-10-31T12:00:00.000Z");
-    const user = await account({ plan: "pro_supporter", status: "active" });
+    const user = await account({ plan: "pro", status: "active" });
     const dueBy = Math.floor(Date.parse("2026-11-02T00:00:00Z") / 1000);
     await event({
       kind: "dispute_opened",
@@ -379,7 +385,7 @@ describeIntegration("the revenue read model", () => {
 
   it("buckets cash by UTC month and nets refunds", async () => {
     const now = new Date("2024-06-20T12:00:00.000Z");
-    const user = await account({ plan: "pro_supporter", status: "active" });
+    const user = await account({ plan: "pro", status: "active" });
     const paid = (
       at: string,
       amountCents: number,
@@ -424,20 +430,20 @@ describeIntegration("the revenue read model", () => {
     const now = new Date("2024-06-20T12:00:00.000Z");
     const day = 24 * 60 * 60 * 1000;
     const renews = await account({
-      plan: "core_supporter",
+      plan: "pro",
       status: "active",
       interval: "year",
       periodEnd: new Date(now.getTime() + 3 * day),
     });
     const ends = await account({
-      plan: "pro_supporter",
+      plan: "pro",
       status: "canceling",
       interval: "month",
       amount: 900,
       periodEnd: new Date(now.getTime() + 5 * day),
     });
     const later = await account({
-      plan: "pro_supporter",
+      plan: "pro",
       status: "active",
       interval: "month",
       periodEnd: new Date(now.getTime() + 20 * day),
@@ -449,7 +455,7 @@ describeIntegration("the revenue read model", () => {
     );
 
     expect(mine.map((r) => [r.userId, r.amountCents, r.ends])).toEqual([
-      [renews, 4800, false],
+      [renews, 9000, false],
       [ends, 900, true],
     ]);
   });

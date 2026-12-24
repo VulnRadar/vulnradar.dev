@@ -1,13 +1,17 @@
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME, APP_URL, ROUTES } from "@/lib/config/constants";
+import { OPERATOR, TERMS_GOVERNING_LAW } from "@/lib/config/operator";
+import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
+  LegalChangeNote,
   LegalSection,
   LegalList,
   LegalToc,
 } from "@/components/legal";
-import { EmailLink } from "@/components/shared/email-link";
-import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
+import { ContactBy } from "@/app/legal/contact-by";
+import { InlineLink } from "@/components/shared/inline-link";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const SECTIONS = [
   { id: "description-of-service", label: "1. Description of Service" },
@@ -36,8 +40,8 @@ export default async function TermsPage() {
   // Two calls, not one: getSettings returns Record<K, SettingValue<K>>, so
   // mixing string-valued and number-valued keys in a single call widens every
   // field to `string | number`. Both read the same cached snapshot.
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
   const {
     CLEANUP_API_USAGE_RETENTION_DAYS: apiUsageDays,
     CLEANUP_DATA_REQUESTS_RETENTION_DAYS: dataRequestDays,
@@ -45,19 +49,57 @@ export default async function TermsPage() {
     "CLEANUP_API_USAGE_RETENTION_DAYS",
     "CLEANUP_DATA_REQUESTS_RETENTION_DAYS",
   ] as const);
+  const postalAddress =
+    OPERATOR.addressLine && ` Our postal address is ${OPERATOR.addressLine}.`;
+  const legalEmail = await ownEmail("LEGAL_EMAIL");
+  const legalContact = (
+    <ContactBy address={legalEmail}>our legal team</ContactBy>
+  );
+  // Plain text, as the clause has always printed it.
+  const disputeContact = legalEmail ? `at ${legalEmail}` : legalContact;
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Terms of Service"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="terms"
       />
 
+      <LegalChangeNote
+        effectiveDate={termsShownDate(termsUpdatedAt, termsRevisedAt)}
+        items={[
+          ...(OPERATOR.name
+            ? [
+                `VulnRadar is operated by ${[OPERATOR.name, OPERATOR.description].filter(Boolean).join(", ")}, and the Terms now name it as the party you agree with.`,
+              ]
+            : []),
+          <>
+            Scan history is kept until you delete it or your account, unless a
+            retention period is set for your plan.
+          </>,
+          <>
+            What we keep after you delete your account is explained in the{" "}
+            <InlineLink href="/legal/privacy#after-deletion">
+              Privacy Policy
+            </InlineLink>
+            .
+          </>,
+          <>
+            New: the{" "}
+            <InlineLink href={ROUTES.LEGAL_REFUNDS}>Refund Policy</InlineLink>,
+            the{" "}
+            <InlineLink href={ROUTES.LEGAL_SUPPORT}>Support Terms</InlineLink>{" "}
+            and a rewritten{" "}
+            <InlineLink href={ROUTES.LEGAL_DMCA}>DMCA Policy</InlineLink>.
+          </>,
+        ]}
+      />
+
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        Welcome to {APP_NAME} (&quot;the Service&quot;), operated at {APP_URL}.
-        By creating an account or using our Service, you agree to be bound by
-        these Terms of Service (&quot;Terms&quot;). If you do not agree, do not
-        use {APP_NAME}.
+        Welcome to {APP_NAME} (&quot;the Service&quot;), {OPERATOR.operatedBy}{" "}
+        at {APP_URL}. By creating an account or using our Service, you agree to
+        be bound by these Terms of Service (&quot;Terms&quot;). If you do not
+        agree, do not use {APP_NAME}.
       </p>
 
       <LegalToc items={SECTIONS} />
@@ -131,12 +173,31 @@ export default async function TermsPage() {
         <p>By using {APP_NAME}, you represent and warrant that:</p>
         <LegalList
           items={[
-            "You have proper authorization from the website owner to perform security scans.",
+            "You have permission from the owner or operator of every target you submit to scan it.",
             "You are using the Service for legitimate security research, testing, or educational purposes only.",
             "You will not use the Service to discover vulnerabilities for exploitation or malicious activity.",
             "You will comply with all applicable laws and regulations.",
           ]}
         />
+        <p>
+          <strong className="text-foreground">
+            Permission to scan is your responsibility, not ours.
+          </strong>{" "}
+          You alone are responsible for having permission from the owner or
+          operator of every target you submit, whether you submit it through the
+          website, the API, the browser extension or the CLI, and for every
+          target submitted with your account or your API keys. Nothing{" "}
+          {APP_NAME} does gives you that permission: a scan that is allowed to
+          run, a target that is not blocked, or a verified domain does not mean
+          you are allowed to scan it. If you scan something you were not allowed
+          to, you bear the liability for it, not {APP_NAME}, and you indemnify{" "}
+          {APP_NAME} against any claim that results, as set out in Section 9.
+          The{" "}
+          <InlineLink href="/legal/acceptable-use#scanning-responsibility">
+            Acceptable Use Policy
+          </InlineLink>{" "}
+          says the same.
+        </p>
       </LegalSection>
 
       <LegalSection id="prohibited-activities" title="5. Prohibited Activities">
@@ -173,14 +234,22 @@ export default async function TermsPage() {
         title="7. Data Retention &amp; Deletion"
       >
         <p>
-          Scan history is kept for as long as your account is active. API usage
-          logs are retained for {apiUsageDays} days. Data export requests are
-          retained for {dataRequestDays} days. You may delete your account and
-          all associated data at any time from your profile page; see the{" "}
+          Scan history is kept until you delete it or delete your account,
+          unless a retention period is set for your plan. That period is an
+          administrator setting, and where one is set, a cleanup job deletes
+          scans older than it. API usage logs are retained for {apiUsageDays}{" "}
+          days. Data export requests are retained for {dataRequestDays} days.
+          You may delete your account and all associated data at any time from
+          your profile page; see the{" "}
           <InlineLink href="/legal/privacy#data-retention">
             Privacy Policy&apos;s Data Retention section
           </InlineLink>{" "}
-          for the full list of retention windows.
+          for the full list of retention windows. What we keep after you delete
+          your account, and why, is in{" "}
+          <InlineLink href="/legal/privacy#after-deletion">
+            section 13 of the Privacy Policy
+          </InlineLink>
+          .
         </p>
         <p className="font-semibold text-foreground">
           <strong>Data Deletion Rights:</strong> We reserve the right to delete
@@ -191,9 +260,9 @@ export default async function TermsPage() {
           notice and without liability.
         </p>
         <p>
-          You agree that {APP_NAME} is under no obligation to retain, restore,
-          or provide backup copies of deleted data. We are not responsible for
-          any loss or damages resulting from data deletion.
+          You agree that {OPERATOR.legalParty} is under no obligation to retain,
+          restore, or provide backup copies of deleted data. We are not
+          responsible for any loss or damages resulting from data deletion.
         </p>
       </LegalSection>
 
@@ -206,11 +275,11 @@ export default async function TermsPage() {
           WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
         </p>
         <p>
-          {APP_NAME} shall not be liable for any direct, indirect, incidental,
-          special, consequential, or exemplary damages resulting from your use
-          of the Service, including damages from unauthorized scanning, legal
-          consequences from misuse, or false positives/negatives in scan
-          results.
+          {OPERATOR.legalPartyAtStart} shall not be liable for any direct,
+          indirect, incidental, special, consequential, or exemplary damages
+          resulting from your use of the Service, including damages from
+          unauthorized scanning, legal consequences from misuse, or false
+          positives/negatives in scan results.
         </p>
         <p className="text-xs font-medium text-foreground mt-2">
           TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR TOTAL LIABILITY SHALL NOT
@@ -221,9 +290,19 @@ export default async function TermsPage() {
 
       <LegalSection id="indemnification" title="9. Indemnification">
         <p>
-          You agree to indemnify, defend, and hold harmless {APP_NAME} and its
-          operators from any claims, damages, or expenses arising from your use
-          of the Service or violation of these Terms.
+          You agree to indemnify, defend, and hold harmless{" "}
+          {OPERATOR.legalParty} and its operators from any claims, damages, or
+          expenses arising from your use of the Service or violation of these
+          Terms.
+        </p>
+        <p>
+          That specifically includes any claim, demand, investigation or legal
+          action, whether by the owner or operator of a target or by a
+          government or law enforcement body, that arises from a scan of a
+          target you did not have permission to scan, run with your account or
+          your API keys through the website, the API, the browser extension or
+          the CLI. You will cover the costs {APP_NAME} incurs as a result,
+          including reasonable legal fees.
         </p>
       </LegalSection>
 
@@ -236,12 +315,7 @@ export default async function TermsPage() {
       </LegalSection>
 
       <LegalSection id="governing-law" title="11. Governing Law">
-        <p>
-          These Terms shall be governed by and construed in accordance with the
-          laws of the State of Missouri, United States. Any legal action shall
-          be brought exclusively in the state or federal courts located in
-          Missouri.
-        </p>
+        <p>{TERMS_GOVERNING_LAW}</p>
         <p>
           These Terms are written in English. The site offers other languages so
           that more people can understand what they are agreeing to, and any
@@ -257,18 +331,18 @@ export default async function TermsPage() {
           PLEASE READ THIS SECTION CAREFULLY. IT AFFECTS YOUR LEGAL RIGHTS.
         </p>
         <p>
-          You and {APP_NAME} agree that any dispute will be resolved through
-          binding arbitration, rather than in court, except for claims in small
-          claims court. Before initiating arbitration, contact us at{" "}
-          {legalEmail} to attempt informal resolution.
+          You and {OPERATOR.legalParty} agree that any dispute will be resolved
+          through binding arbitration, rather than in court, except for claims
+          in small claims court. Before initiating arbitration, contact us{" "}
+          {disputeContact} to attempt informal resolution.
         </p>
       </LegalSection>
 
       <LegalSection id="class-action-waiver" title="13. Class Action Waiver">
         <p className="text-xs font-medium text-foreground">
-          YOU AND {APP_NAME.toUpperCase()} AGREE THAT EACH MAY BRING CLAIMS ONLY
-          IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN
-          ANY CLASS OR REPRESENTATIVE PROCEEDING.
+          YOU AND {OPERATOR.legalParty.toUpperCase()} AGREE THAT EACH MAY BRING
+          CLAIMS ONLY IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR
+          CLASS MEMBER IN ANY CLASS OR REPRESENTATIVE PROCEEDING.
         </p>
       </LegalSection>
 
@@ -283,11 +357,14 @@ export default async function TermsPage() {
 
       <LegalSection id="contact" title="15. Contact">
         <p>
-          For questions about these Terms, please contact us at{" "}
-          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
-            our legal team
-          </EmailLink>
-          .
+          For questions about these Terms, please contact us {legalContact}.
+          {postalAddress}
+        </p>
+        <p>
+          Related policies: the{" "}
+          <InlineLink href={ROUTES.LEGAL_REFUNDS}>Refund Policy</InlineLink>,{" "}
+          <InlineLink href={ROUTES.LEGAL_SUPPORT}>Support Terms</InlineLink> and
+          the <InlineLink href={ROUTES.LEGAL_DMCA}>DMCA Policy</InlineLink>.
         </p>
       </LegalSection>
     </article>

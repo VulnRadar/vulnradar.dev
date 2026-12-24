@@ -360,7 +360,7 @@ export function BackupManager() {
 
           {job && job.log.length > 0 && (jobRunning || showOutcome) && (
             <ScrollArea className="h-32 rounded-lg border border-border/40 bg-muted/20">
-              <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground">
+              <pre className="p-3 text-xs font-mono whitespace-pre-wrap wrap-anywhere text-muted-foreground">
                 {job.log.join("\n")}
               </pre>
             </ScrollArea>
@@ -396,7 +396,7 @@ export function BackupManager() {
               {/* Was a pair of literal backtick characters in the prose,
                   which render as backticks, not as code. */}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-background border border-border/60 text-foreground">
-                npm run db:backup
+                node scripts/backup-db.mjs
               </code>{" "}
               with cron.
             </div>

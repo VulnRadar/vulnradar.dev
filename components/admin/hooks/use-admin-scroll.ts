@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { jumpTo } from "@/lib/hooks/use-view-scroll";
 
 /**
  * What the admin page does with scrolling when the operator changes tab.
@@ -44,7 +45,7 @@ export function useAdminScroll(
       first.current = false;
       return;
     }
-    window.scrollTo(0, positions.current[activeTab] ?? 0);
+    jumpTo(positions.current[activeTab] ?? 0);
   }, [activeTab]);
 
   useEffect(() => {

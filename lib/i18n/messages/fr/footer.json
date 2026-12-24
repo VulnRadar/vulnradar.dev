@@ -4,7 +4,7 @@
   "resources": "Ressources",
   "legal": "Mentions légales",
   "support": "Soutenir {app}",
-  "copyright": "© {year} {app}. Pour des tests de sécurité autorisés uniquement.",
+  "copyright": "© {year} {operator, select, none {l'exploitant de cette instance} other {{operator}}}{tradeName, select, none {} other {, doing business as {tradeName}}}. Tous droits réservés.",
   "hostedBy": "Hébergé par <link>{provider}</link>",
   "freeTools": "Outils gratuits",
   "checkReference": "Référence des vérifications",
@@ -30,5 +30,8 @@
   "logoAlt": "Logo {app}",
   "appNavLabel": "Pied de page de l'application",
   "madeBy": "Créé par RejectModders, hébergé par <link>{provider}</link>",
-  "madeByOnly": "Créé par RejectModders"
+  "madeByOnly": "Créé par RejectModders",
+  "about": "À propos",
+  "refunds": "Remboursements",
+  "supportTerms": "Conditions du support"
 }

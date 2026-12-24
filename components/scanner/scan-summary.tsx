@@ -223,7 +223,7 @@ export function Stat({
  * red. Shared by the SSL grade and the whole-site grade so the same letter
  * never reads as two different tiers on one page.
  */
-function letterGradeValueClass(grade: string): string {
+export function letterGradeValueClass(grade: string): string {
   const g = grade.toUpperCase();
   if (g === "A+" || g === "A") return "text-[hsl(var(--success))]";
   if (g === "B") return "text-primary";

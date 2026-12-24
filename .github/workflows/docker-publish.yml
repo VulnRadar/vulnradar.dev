@@ -265,11 +265,10 @@ jobs:
           # security: empty on purpose. Next.js inlines NEXT_PUBLIC_* at build
           # time, so a value here was compiled into every pulled image, and a
           # self-hosted instance's reset, verification and invite links could
-          # point at the upstream site with a live token in them. Server code
-          # reads the origin at run time now. A self-hoster who wants their
-          # own origin in the client bundles still builds the image themselves
-          # (`docker compose build app`), which is why docker-compose.yml
-          # carries a build context. See .env.example.
+          # point at the upstream site with a live token in them. The server
+          # reads the origin when it starts and gives it to the browser with
+          # each page (lib/config/app-url.ts), so one image serves every
+          # origin. See .env.example.
           build-args: |
             NEXT_PUBLIC_APP_URL=
 

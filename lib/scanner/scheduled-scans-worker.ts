@@ -69,6 +69,7 @@ import { executeCrawlScan } from "./execute-crawl-scan";
 import { finalizeScanFailureQuietly } from "./scan-jobs";
 import {
   computeNextRunAt,
+  fastestAllowedFrequency,
   isScheduleFrequency,
   FREQUENCIES,
   type ScheduleFrequency,
@@ -76,10 +77,7 @@ import {
 import { parseScannerSelection } from "./scanner-selection";
 import { requestsActiveProbing } from "./active-probe-catalog";
 import { DAILY_LIMIT_MESSAGE } from "./failure-messages";
-import {
-  getUserPlanLimits,
-  userMeetsScheduleFrequency,
-} from "@/lib/billing/plan-limits";
+import { getUserPlanLimits } from "@/lib/billing/plan-limits";
 import { checkAccessRules } from "./access-rules";
 import { ACCESS_REFUSAL_TEXT } from "./access-refusal";
 import {
@@ -87,6 +85,10 @@ import {
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import {
+  proveUrlTarget,
+  type TargetProofResult,
+} from "@/lib/domains/target-proof";
 import {
   canMakeRequest,
   incrementDailyCountCapped,
@@ -581,7 +583,7 @@ export async function processSchedule(
     }
 
     const normalizedUrl = normalizeUrl(schedule.url);
-    const frequency = scheduleFrequency(schedule);
+    let frequency = scheduleFrequency(schedule);
 
     // ssrf: re-validate at run time. A target that was safe when the
     // schedule was created can resolve to something blocked later (DNS
@@ -605,19 +607,37 @@ export async function processSchedule(
       );
     }
 
-    // billing: re-check the frequency's plan gate at run time too, not just
-    // at creation -- the user's plan could have been downgraded since. Not
-    // a permanent problem the way an unsafe target is, so this reschedules
-    // normally rather than deactivating; if the user re-upgrades, the next
-    // occurrence just runs.
-    const minPlan = FREQUENCIES[frequency].minPlan;
-    if (!(await userMeetsScheduleFrequency(schedule.user_id, minPlan))) {
-      return skipRun(
-        schedule,
-        owner,
-        "plan_gated",
-        `${FREQUENCIES[frequency].label} scans are not included in your current plan.`,
-      );
+    // billing: re-check the plan at run time too, not just at creation --
+    // the plan could have been downgraded since. A schedule past the plan's
+    // monitored-site count is skipped (and its owner told once); one that runs
+    // more often than the plan allows is slowed to the fastest pace it does
+    // allow. Before the 4.0 plan-changes date the limits carry the pre-4.0
+    // floor, so nothing an account had is cut early.
+    const limits = await getUserPlanLimits(schedule.user_id);
+    if (limits) {
+      if (limits.scheduledScans !== -1) {
+        const { rows } = await pool.query<{ ahead: number }>(
+          `SELECT COUNT(*)::int AS ahead FROM scheduled_scans
+            WHERE user_id = $1 AND active AND id < $2`,
+          [schedule.user_id, schedule.id],
+        );
+        if ((rows[0]?.ahead ?? 0) >= limits.scheduledScans) {
+          return skipRun(
+            schedule,
+            owner,
+            "plan_gated",
+            `Your plan monitors up to ${limits.scheduledScans} sites and this one is past that, so it is paused. Upgrade, or remove another monitored site, to run it again.`,
+          );
+        }
+      }
+      if (FREQUENCIES[frequency].hours < limits.scheduleMinIntervalHours) {
+        frequency = fastestAllowedFrequency(limits.scheduleMinIntervalHours);
+        schedule.frequency = frequency;
+        await pool.query(
+          `UPDATE scheduled_scans SET frequency = $2 WHERE id = $1`,
+          [schedule.id, frequency],
+        );
+      }
     }
 
     // security: honour the admin blocklist at run time, the same way the
@@ -664,8 +684,9 @@ export async function processSchedule(
     // every manual route. Re-checked here rather than trusted from creation,
     // because verification can lapse; without it the schedule keeps pointing
     // this server at a host its owner no longer proves they control.
+    const wantsActiveProbing = requestsActiveProbing(selectedScanners);
     if (
-      (portScan || requestsActiveProbing(selectedScanners)) &&
+      (portScan || wantsActiveProbing) &&
       !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
     ) {
       return deactivateForUnsafeTarget(
@@ -675,6 +696,19 @@ export async function processSchedule(
       );
     }
 
+    // security: the probes also need the server to prove itself, on THIS run.
+    // A proof from an earlier run says nothing about where the name points
+    // now, so none is kept between runs. A failed proof can be a server that
+    // is briefly down, so the run is skipped and the schedule stays on.
+    let targetProof: Promise<TargetProofResult> | undefined;
+    const proveTarget = () =>
+      (targetProof ??= proveUrlTarget(normalizedUrl, schedule.user_id));
+    const probeProof = wantsActiveProbing ? await proveTarget() : null;
+    if (probeProof && !probeProof.ok) {
+      return skipRun(schedule, owner, "target_gated", probeProof.reason);
+    }
+    const provenTarget = probeProof?.ok ? probeProof.target : undefined;
+
     // abuse: the per-target bucket every manual scan of this site counts
     // against, shared across accounts. A schedule never consulted it, so an
     // hourly schedule on each of several accounts was traffic at one site the
@@ -682,11 +716,11 @@ export async function processSchedule(
     // exempt, as on every route. Over the limit is transient, so the run is
     // deferred to its next occurrence and the schedule stays active.
     // ref: AUDIT-012#abuse-05
-    const targetLimit = await checkTargetScanLimit(normalizedUrl);
-    if (
-      !targetLimit.allowed &&
-      !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
-    ) {
+    const targetLimit = await checkTargetScanLimit(
+      normalizedUrl,
+      schedule.user_id,
+    );
+    if (!targetLimit.allowed && !(await proveTarget()).ok) {
       return skipRun(
         schedule,
         owner,
@@ -817,6 +851,7 @@ export async function processSchedule(
         isPublic,
         crawlPageLimit: planLimits?.crawlPages ?? -1,
         silenceRoutineEmail: true,
+        provenTarget,
       });
     } else {
       await executeScan({
@@ -832,6 +867,7 @@ export async function processSchedule(
         portScan,
         silenceRoutineEmail: true,
         source: "scheduled",
+        provenTarget,
       });
     }
 

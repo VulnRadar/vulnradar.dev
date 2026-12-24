@@ -504,6 +504,46 @@ describe("checkMtaStsPolicyContent", () => {
     expect(ids(findings)).toContain("email-mta-sts-max-age-short");
   });
 
+  it("leaves a short max_age alone while the policy is in testing", async () => {
+    txtByName({ "_mta-sts.example.com": ["v=STSv1; id=20260101000000Z"] });
+    dnsMock.resolveMx.mockResolvedValue([
+      { exchange: "mail.example.com", priority: 10 },
+    ]);
+    safeFetchMock.mockResolvedValue(
+      policyResponse(
+        "version: STSv1\nmode: testing\nmx: mail.example.com\nmax_age: 86400\n",
+      ),
+    );
+    const findings = await checkMtaStsPolicyContent(
+      "example.com",
+      URL_UNDER_TEST,
+    );
+    expect(ids(findings)).not.toContain("email-mta-sts-max-age-short");
+  });
+
+  it("writes the settled policy example with the policy's own mx hosts", async () => {
+    txtByName({ "_mta-sts.example.com": ["v=STSv1; id=20260101000000Z"] });
+    dnsMock.resolveMx.mockResolvedValue([
+      { exchange: "mx1.provider.test", priority: 10 },
+      { exchange: "mx2.provider.test", priority: 20 },
+    ]);
+    safeFetchMock.mockResolvedValue(
+      policyResponse(
+        "version: STSv1\nmode: enforce\nmx: mx1.provider.test\nmx: mx2.provider.test\nmax_age: 86400\n",
+      ),
+    );
+    const findings = await checkMtaStsPolicyContent(
+      "example.com",
+      URL_UNDER_TEST,
+    );
+    const short = findings.find((f) =>
+      f.id.startsWith("email-mta-sts-max-age-short"),
+    );
+    const code = short?.codeExamples?.[0]?.code ?? "";
+    expect(code).toContain("mx: mx1.provider.test\nmx: mx2.provider.test");
+    expect(code).not.toContain("mail.example.com");
+  });
+
   it("flags a policy that does not cover a published MX host", async () => {
     txtByName({ "_mta-sts.example.com": ["v=STSv1; id=20260101000000Z"] });
     dnsMock.resolveMx.mockResolvedValue([

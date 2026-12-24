@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/v2/reports?from=yesterday",
+  "status": 400,
+  "headers": {
+    "content-type": "application/problem+json",
+    "strict-transport-security": "max-age=31536000",
+    "x-content-type-options": "nosniff"
+  },
+  "body": "{\"type\":\"about:blank\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Traceback (most recent call last):\\n  File \\\"/srv/reports/views.py\\\", line 42, in get\\n    start = parse_date(request.args['from'])\\nValueError: Invalid isoformat string: 'yesterday'\"}"
+}

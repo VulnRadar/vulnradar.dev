@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, useCallback, useEffect, Suspense, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import {
+  clearQueryParams,
   setQueryParams,
   removeQueryParam,
   LOCATION_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { PlanChangeNotice } from "@/components/billing/plan-change-notice";
 import { ScanHero } from "@/components/scanner/scan-hero";
 import {
   ScanForm,
@@ -31,6 +35,7 @@ import {
 import { errorKindForFailure } from "@/components/scanner/scan-failure";
 import type { AccessRuleDetail } from "@/components/scanner/dashboard-error-state";
 import { DashboardBulkResult } from "@/components/scanner/dashboard-bulk-result";
+import { toast } from "@/components/ui/use-toast";
 import { DashboardResults } from "@/components/scanner/dashboard-results";
 import type { ScanAuthReport } from "@/lib/scanner/auth/types";
 import {
@@ -51,7 +56,7 @@ import {
 } from "./poll-scan-status";
 import { buildScanRequest, createdScanId } from "./scan-request";
 import { readCreateRefusal } from "./v4-scan";
-import { scanResultFromV4, summaryWithCounts } from "@/lib/history/detail";
+import { scanResultFromV4 } from "@/lib/history/detail";
 import { readErrorEnvelope } from "@/lib/api/client";
 import { useApiErrorMessage } from "@/components/scanner/use-api-error-message";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
@@ -63,6 +68,8 @@ import {
 } from "./scan-param";
 import { consumeScanAgain } from "@/lib/ui/scan-again";
 import { readRememberedScan, rememberRunningScan } from "./running-scan";
+import { useDashboardLink } from "./use-dashboard-link";
+import { useBulkProgress } from "./use-bulk-progress";
 
 import type {
   ScanResult,
@@ -89,6 +96,15 @@ import {
   crawlInfoFromV4,
   hasUnreadPages,
 } from "@/components/scanner/crawl-pages-utils";
+
+// Only a crawl shows it, and it brings the findings list and detail with it.
+const CrawlLiveResult = dynamic(
+  () =>
+    import("@/components/scanner/crawl-live-result").then(
+      (m) => m.CrawlLiveResult,
+    ),
+  { loading: () => null },
+);
 
 /** Gap between retries of a bulk URL that was refused for concurrency, and the
  *  ceiling on how long one URL is allowed to wait for a slot before it is
@@ -256,15 +272,25 @@ function DashboardContent() {
   const [bulkProgress, setBulkProgress] = useState<
     { current: number; total: number } | undefined
   >(undefined);
-  const [bulkResult, setBulkResult] = useState<{
-    submitted: number;
-    successful: number;
-    failed: number;
-    skipped: number;
-    /** Set when the batch was refused outright (feature off, bad request,
-     *  server or network failure) rather than partially queued. */
-    error?: string;
-  } | null>(null);
+  /** Why a whole batch was refused, when it was. */
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const {
+    items: bulkItems,
+    start: startBulk,
+    clear: clearBulk,
+  } = useBulkProgress({
+    pollIntervalMs: scanStatusPollIntervalMs,
+    maxWaitMs: maxWaitMs(scanTimeoutSeconds),
+    onAllDone: (items) => {
+      const ran = items.filter((item) => item.state !== "refused");
+      if (ran.length === 0) return;
+      toast({
+        variant: ran.some((item) => item.state === "done") ? "success" : "info",
+        title: t("bulkAllDone", { count: ran.length }),
+        description: t("bulkToastBody"),
+      });
+    },
+  });
   const aiAvailableRef = useRef(false);
   const [showAiModal, setShowAiModal] = useState(false);
   // Separate from showAiModal on purpose. Completion used to open the modal
@@ -646,25 +672,21 @@ function DashboardContent() {
   /** Put a finished scan on screen. Shared by runScan and the reload path. */
   const showScanResult = useCallback(
     (finalData: V4Scan | V4AuthenticatedScan) => {
-      const scanResult = scanResultFromV4(finalData);
-      let effectiveFindings: Vulnerability[] = [];
-      if (finalData.crawl && finalData.crawl.pages?.length > 0) {
-        const mainPage = finalData.crawl.pages[0];
-        effectiveFindings = mainPage.findings || [];
-        setResult({
-          ...scanResult,
-          findings: effectiveFindings,
-          summary: summaryWithCounts(mainPage.summary),
-          duration: mainPage.duration,
-        });
+      // A crawl shows its own merged findings, the way History does. This used
+      // to show the first page's, so the DNS, TLS, email and reputation
+      // findings, which belong to the host and to no page, were on screen
+      // nowhere.
+      const effectiveFindings: Vulnerability[] = finalData.findings || [];
+      setResult({
+        ...scanResultFromV4(finalData),
+        findings: effectiveFindings,
+      });
+      // A crawl that read no page still has a "not read" list to show.
+      if (
+        finalData.crawl &&
+        (finalData.crawl.pages?.length > 0 || hasUnreadPages(finalData.crawl))
+      )
         setCrawlInfo(crawlInfoFromV4(finalData.crawl));
-      } else {
-        effectiveFindings = finalData.findings || [];
-        // A crawl that read no page still has a "not read" list to show.
-        if (finalData.crawl && hasUnreadPages(finalData.crawl))
-          setCrawlInfo(crawlInfoFromV4(finalData.crawl));
-        setResult({ ...scanResult, findings: effectiveFindings });
-      }
       setAuthReport(finalData.authReport ?? null);
       // The authenticated route answers id: null for a result it could not
       // save, which is also the only result with no address of its own.
@@ -924,7 +946,8 @@ function DashboardContent() {
   const handleBulkScan = useCallback(
     async (urls: string[], isPublic?: boolean) => {
       setBulkStatus("scanning");
-      setBulkResult(null);
+      setBulkError(null);
+      clearBulk();
       // One request for the whole batch, so there is no per-URL network step
       // to count -- the endpoint admits or defers every URL atomically (see
       // the comment below on why this replaced a per-URL loop). `total` is
@@ -949,16 +972,6 @@ function DashboardContent() {
       // capacity. That is a "not yet", so wait for the running scan to drain
       // and resend, the same way the old per-URL loop did.
       const deadline = Date.now() + BULK_CONCURRENCY_MAX_WAIT_MS;
-
-      const refuse = (error: string) => {
-        setBulkResult({
-          submitted: urls.length,
-          successful: 0,
-          failed: urls.length,
-          skipped: 0,
-          error,
-        });
-      };
 
       try {
         while (true) {
@@ -988,48 +1001,26 @@ function DashboardContent() {
             // Only the daily cap has an upgrade path to offer. The envelope
             // names it, so the client never tells two 429s apart by their
             // message text.
-            if (data?.code === "DAILY_LIMIT") {
-              setShowLimitModal(true);
-              setBulkResult({
-                submitted: urls.length,
-                successful: 0,
-                failed: 0,
-                skipped: urls.length,
-              });
-            } else {
-              refuse(apiErrorText(data, t("bulkRefusedFallback")));
-            }
+            if (data?.code === "DAILY_LIMIT") setShowLimitModal(true);
+            setBulkError(apiErrorText(data, t("bulkRefusedFallback")));
             return;
           }
 
-          // `failed` from the route counts every non-success entry, the
-          // quota-skipped ones included. The summary prints refused and
-          // skipped as separate numbers, so take the skipped ones back out.
-          // `submitted` counts every entry the request sent, which is the
-          // number the person typed.
-          const skipped = Number(data?.skipped ?? 0);
-          const failed = Number(data?.failed ?? 0);
-          if (skipped > 0) setShowLimitModal(true);
-          // The batch call just resolved, so every URL now has a known
-          // outcome (queued, failed or skipped) even though none of them
-          // arrived one at a time.
+          if (Number(data?.skipped ?? 0) > 0) setShowLimitModal(true);
+          // The batch call just resolved, so every URL is queued or refused
+          // by now even though none of them arrived one at a time.
           setBulkProgress({ current: urls.length, total: urls.length });
-          setBulkResult({
-            submitted: Number(data?.submitted ?? urls.length),
-            successful: Number(data?.queued ?? 0),
-            failed: Math.max(0, failed - skipped),
-            skipped,
-          });
+          startBulk(data?.results ?? []);
           return;
         }
       } catch {
-        refuse(t("bulkNetworkFailed"));
+        setBulkError(t("bulkNetworkFailed"));
       } finally {
         setBulkProgress(undefined);
         setBulkStatus("done");
       }
     },
-    [t, apiErrorText],
+    [t, apiErrorText, startBulk, clearBulk],
   );
 
   useEffect(() => {
@@ -1204,7 +1195,6 @@ function DashboardContent() {
   // does: a live region inserted together with its first sentence is not
   // reliably announced, and the scanning card's own status region goes away
   // with the card. See scan-announcement.ts.
-  const bulkDone = bulkStatus === "done";
   const failure =
     status === "failed" && error
       ? describeFailure(
@@ -1218,6 +1208,18 @@ function DashboardContent() {
   const isScanning = status === "scanning";
   const isFailed = status === "failed";
   const isDone = status === "done";
+  useViewScroll(isIdle ? "" : status);
+
+  // The logo and the Scanner link bring back the form. A result with its own
+  // ?scan= is left to syncFromUrl, so Back still reaches it, and a scan that is
+  // running stays on screen.
+  useDashboardLink(() => {
+    if (!isFailed && !(isDone && !resultHasUrlRef.current)) return;
+    // First, because the form seeds its options from the URL as it mounts and
+    // would come back with the ones that were just refused.
+    clearQueryParams({ replace: true });
+    handleReset();
+  });
   const announcement = currentAnnouncement({
     status,
     findings: completedFindings,
@@ -1246,6 +1248,7 @@ function DashboardContent() {
       {isIdle && (
         <>
           <ScanHero />
+          <PlanChangeNotice className="mb-4" />
           {scanAgainNeedsLogin && (
             <InlineAlert
               tone="info"
@@ -1264,15 +1267,15 @@ function DashboardContent() {
             bulkProgress={bulkProgress}
             defaultPrivate={me?.scansPrivateByDefault}
           />
-          {bulkDone && bulkResult && (
-            <DashboardBulkResult
-              result={bulkResult}
-              onDismiss={() => {
-                setBulkResult(null);
-                setBulkStatus("idle");
-              }}
-            />
-          )}
+          <DashboardBulkResult
+            error={bulkError}
+            items={bulkItems}
+            onDismiss={() => {
+              setBulkError(null);
+              clearBulk();
+              setBulkStatus("idle");
+            }}
+          />
           <Dashboard />
         </>
       )}
@@ -1288,7 +1291,15 @@ function DashboardContent() {
           categoriesTotal={scanProgress?.categoriesTotal ?? 0}
           partialFindings={scanProgress?.partialFindings}
           onCancel={runningScanId ? confirmCancelScan : undefined}
-        />
+        >
+          {scanProgress?.crawl?.firstResult && (
+            <CrawlLiveResult
+              progress={scanProgress.crawl}
+              selectedIssue={selectedIssue}
+              onSelectIssue={setSelectedIssue}
+            />
+          )}
+        </ScanningIndicator>
       )}
 
       {/* Failed */}

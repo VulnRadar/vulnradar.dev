@@ -11,8 +11,9 @@ import { hashAuthToken } from "@/lib/auth/token-hash";
  * Mint a fresh single-use email-verification token for a user and send the
  * verification link (fire-and-forget). Stores hashAuthToken(token) (see
  * lib/auth/token-hash.ts) so verify-email matches on the hash, never the raw
- * token, and clears any prior tokens for the user first so only the newest
- * link is live.
+ * token. Links already mailed to this same address stay live until they
+ * expire: people press "Resend" seconds after signing up and then open
+ * whichever email lands first. Links to any other address are dropped.
  *
  * Shared by resend-verification and the profile email-change path so both
  * mint/store/send identically -- previously only resend-verification did
@@ -45,9 +46,10 @@ export async function sendEmailVerification(
     Date.now() + emailVerificationHours * 60 * 60 * 1000,
   );
 
-  await db.query("DELETE FROM email_verification_tokens WHERE user_id = $1", [
-    userId,
-  ]);
+  await db.query(
+    "DELETE FROM email_verification_tokens WHERE user_id = $1 AND email IS DISTINCT FROM $2",
+    [userId, to],
+  );
   await db.query(
     "INSERT INTO email_verification_tokens (user_id, token_hash, expires_at, email) VALUES ($1, $2, $3, $4)",
     [userId, tokenHash, expiresAt, to],

@@ -1,0 +1,6 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": { "content-type": "application/json" },
+  "body": "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"Public holidays\",\"version\":\"2\"},\"servers\":[{\"url\":\"/v2\"}],\"paths\":{\"/holidays\":{\"get\":{\"responses\":{\"200\":{\"content\":{\"application/json\":{\"example\":[{\"date\":\"2026-12-25\",\"name\":\"Christmas Day\"},{\"date\":\"2026-12-26\",\"name\":\"Boxing Day\"}]}}}}}}}}"
+}

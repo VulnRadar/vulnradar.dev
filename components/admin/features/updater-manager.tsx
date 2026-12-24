@@ -507,7 +507,9 @@ export function UpdaterManager() {
                 ? `v${job.targetVersion.replace(/^v/, "")}`
                 : "latest"
             }`}
-            subtitle={<span className="font-mono break-all">Job {job.id}</span>}
+            subtitle={
+              <span className="font-mono wrap-anywhere">Job {job.id}</span>
+            }
             status={
               <StatusPill tone={jobStatusMeta(job.status).tone}>
                 {jobStatusMeta(job.status).label}
@@ -587,7 +589,7 @@ export function UpdaterManager() {
 
             {job.log?.length > 0 && (
               <ScrollArea className="h-56 rounded-lg border border-border/40 bg-muted/20">
-                <pre className="p-3 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground">
+                <pre className="p-3 text-xs font-mono whitespace-pre-wrap wrap-anywhere text-muted-foreground">
                   {job.log.join("\n")}
                 </pre>
               </ScrollArea>

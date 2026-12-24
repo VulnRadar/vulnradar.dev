@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 // AppPageShell, not PublicPageShell. /compare diffs two scans out of the
 // caller's own history, so it has no meaning signed out and is not in
@@ -40,7 +42,7 @@ import {
   resolveCompareRegion,
   resolveCompareUrlChange,
 } from "@/components/compare/compare-view";
-import { InfoHint } from "@/components/shared/info-hint";
+import { CompareHeader } from "@/components/compare/compare-header";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
@@ -78,10 +80,13 @@ export default function ComparePage() {
    * cleared, a comparison the reader runs by hand from the picker is unaffected
    * and still shows its own inline pending state.
    */
+  // The server reads the address too, so the first HTML of a linked
+  // comparison is already the comparison's shape, not the host list's.
+  const linked = useSearchParams()?.has("b") ?? false;
   const [deepLinkPending, setDeepLinkPending] = useQuerySeededState(
     // A lone ?b= is a link to "this scan against the one before it".
     () => getQueryParam("b") !== null,
-    false,
+    linked,
   );
 
   useEffect(() => {
@@ -336,6 +341,7 @@ export default function ComparePage() {
     hasDiff: diffResult !== null,
     hasGroup: selectedGroup !== null,
   });
+  useViewScroll(region === "hosts" ? "" : region);
 
   function handleSelectHost(host: string) {
     setDiffResult(null);
@@ -431,20 +437,12 @@ export default function ComparePage() {
 
   return (
     <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 max-w-2xl">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              {t("title")}
-            </h1>
-            <InfoHint label={t("hintLabel")}>{t("hintBody")}</InfoHint>
-          </div>
-          <p className="text-muted-foreground mt-2 leading-relaxed">
-            {t("subtitle")}
-          </p>
-        </div>
-        {showDiff && diffResult && <CompareActionsMenu actions={actions} />}
-      </header>
+      <CompareHeader
+        pending={showSkeleton}
+        actions={
+          showDiff && diffResult && <CompareActionsMenu actions={actions} />
+        }
+      />
 
       {compareError && <InlineAlert tone="error">{compareError}</InlineAlert>}
 

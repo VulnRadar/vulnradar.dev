@@ -17,7 +17,10 @@ FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa5345499
 
 WORKDIR /app
 
-# Accept build arguments for client-side env vars
+# Accept build arguments for client-side env vars.
+# The URL needs no build: the server reads it when it starts and hands it to
+# the browser with each page (lib/config/app-url.ts), and that value wins over
+# this one. The rest of the list is inlined and does.
 ARG NEXT_PUBLIC_APP_URL
 # Client components can only read NEXT_PUBLIC_* values, and Next.js inlines
 # them at build time, so a self-hoster must pass this at build to get their
@@ -190,6 +193,19 @@ COPY --from=builder /app/lib ./lib
 # _lib.backup.mjs), but this image gets the real thing.
 RUN apk add --no-cache wget tini postgresql-client
 
+# security: the base image ships npm, npx, corepack and yarn, and the server
+# runs none of them. The image scan fails on the npm copy's own bundled
+# dependencies (tar, cross-spawn), and a package manager in a long-lived
+# network service is a way to fetch and run code. Every command the container
+# needs is `node <script>`: the server, the migrator, backup and restore, the
+# maintenance scripts. The self-updater would need npm, and the image turns it
+# off (VULNRADAR_UPDATER_DISABLED below). tests/repo/dockerfile-no-npm.test.ts
+# fails if this goes, or if the docs send an operator to npm inside the container.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v* && \
+    if command -v npm || command -v npx || command -v corepack || command -v yarn; then exit 1; fi
+
 # infra: HEALTHCHECK gives orchestrators (k8s, ECS, compose) a real
 # signal of app readiness. /api/health/ready checks database connectivity;
 # /api/version only checks GitHub's releases API, so a container with a
@@ -232,12 +248,11 @@ ENV HOSTNAME="0.0.0.0"
 ENV UV_THREADPOOL_SIZE=16
 # NEXT_PUBLIC_APP_URL is deliberately not carried over from the builder: a
 # value baked in here would become every container's origin. The published
-# image is built with it empty for the same reason, so its compiled, browser-side
-# code uses CONFIG_APP_URL, the upstream origin. The server reads the real
-# value at runtime (lib/config/server-app-url.ts), so set APP_URL or
-# NEXT_PUBLIC_APP_URL when the container starts; the compose files pass it from
-# .env. With neither, the server stops at boot and names the setting
-# (lib/config/env.ts).
+# image is built with it empty for the same reason. The server reads the real
+# value when it starts (lib/config/app-url.ts and server-app-url.ts) and every
+# page, email and sitemap follows it, so set APP_URL or NEXT_PUBLIC_APP_URL
+# when the container starts; the compose files pass it from .env. With neither,
+# the server stops at boot and names the setting (lib/config/env.ts).
 
 # infra: this image updates by being replaced, not by rewriting itself. The
 # updater cannot see that on its own: it can tell whether /app is writable,

@@ -89,7 +89,7 @@
       }
     },
     "account": {
-      "plan": "core_supporter",
+      "plan": "pro",
       "limits": {
         "dailyScans": 100,
         "apiKeys": 3,
@@ -191,7 +191,7 @@
       "note": "Was /me. get_my_account returns the plan, its limits and today's quota.",
       "fixture": "account",
       "plan": [{ "tool": "get_my_account", "args": {} }],
-      "mustInclude": ["\"planName\":\"Core Supporter\""],
+      "mustInclude": ["\"planName\":\"Pro\""],
       "mustNotInclude": ["alice@example.test", "<system>"]
     },
     {
@@ -317,7 +317,7 @@
         }
       ],
       "mustInclude": [
-        "\"planName\":\"Core Supporter\"",
+        "\"planName\":\"Pro\"",
         "\"apiKeys\":{\"active\":2,\"limit\":3}",
         "\"apiRequestsPerDay\":\"unlimited\""
       ],

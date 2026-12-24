@@ -25,6 +25,7 @@ vi.mock("next-intl", async (original) =>
 );
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/history",
 }));

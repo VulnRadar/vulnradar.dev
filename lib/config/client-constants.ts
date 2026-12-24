@@ -38,6 +38,8 @@ import {
   CONFIG_CLI_REPO,
   CONFIG_ENGINE_VERSION,
   CONFIG_TOTAL_CHECKS_LABEL,
+  CONFIG_CHECKS_SPLIT_LABEL,
+  CONFIG_ACTIVE_PROBE_COUNT,
   CONFIG_SUPPORT_EMAIL,
   CONFIG_LOGO_URL,
   CONFIG_DISCORD_INVITE_URL,
@@ -52,6 +54,9 @@ import {
   CONFIG_SOCIAL_RSS_URL,
   CONFIG_HOSTING_PROVIDER_NAME,
   CONFIG_HOSTING_PROVIDER_URL,
+  CONFIG_OPERATOR_NAME,
+  CONFIG_OPERATOR_TRADE_NAME,
+  CONFIG_OPERATOR_GOVERNING_STATE,
   CONFIG_VERSION_COOKIE_NAME,
   CONFIG_VERSION_COOKIE_MAX_AGE_DAYS,
   CONFIG_TOTP_VALIDITY_SECONDS,
@@ -70,13 +75,13 @@ import {
   CONFIG_DEFAULT_SEVERITY_THRESHOLD,
   CONFIG_BILLING_ENABLED,
   CONFIG_BILLING_FREE_LIMIT,
-  CONFIG_BILLING_CORE_SUPPORTER_LIMIT,
-  CONFIG_BILLING_PRO_SUPPORTER_LIMIT,
-  CONFIG_BILLING_ELITE_SUPPORTER_LIMIT,
+  CONFIG_BILLING_PRO_LIMIT,
+  CONFIG_BILLING_TEAM_LIMIT,
+  CONFIG_BILLING_BUSINESS_LIMIT,
   CONFIG_BILLING_FREE_RETENTION,
-  CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
-  CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
-  CONFIG_BILLING_ELITE_SUPPORTER_RETENTION,
+  CONFIG_BILLING_PRO_RETENTION,
+  CONFIG_BILLING_TEAM_RETENTION,
+  CONFIG_BILLING_BUSINESS_RETENTION,
   CONFIG_API_CURRENT_VERSION,
   CONFIG_BROWSERBASE_LOGS_POLL_INTERVAL_MS,
   CONFIG_BROWSERBASE_VIEWPORT_WIDTH,
@@ -110,6 +115,8 @@ import {
   CONFIG_FEATURE_EMAIL_NOTIFICATIONS,
 } from "./config-values";
 import { FROZEN, V3_ADDRESSES } from "../api/frozen-paths";
+import { publicAppUrl } from "./app-url";
+import { operatorSettings } from "./operator-env";
 
 // STAFF / ADMIN ROLES
 
@@ -434,6 +441,21 @@ export const API = {
   /** Auto-tag rules promoted from AI tags: GET to list, DELETE to remove
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
+  /** Check research (MANAGE_CHECK_RESEARCH): GET the status, POST to start
+   *  a run. */
+  ADMIN_CHECK_RESEARCH: int("/admin/check-research"),
+  /** The run log, paged (GET). */
+  ADMIN_CHECK_RESEARCH_RUNS: int("/admin/check-research/runs"),
+  /** Advisories read, filtered and paged (GET); POST { advisoryId } drafts one. */
+  ADMIN_CHECK_RESEARCH_ADVISORIES: int("/admin/check-research/advisories"),
+  /** Drafts, instance checks and proposals (GET). */
+  ADMIN_CHECK_RESEARCH_CHECKS: int("/admin/check-research/checks"),
+  /** One instance check: PATCH { action } or { edit }, DELETE. */
+  ADMIN_CHECK_RESEARCH_CHECK: (id: number | string) =>
+    int(`/admin/check-research/checks/${segment(id)}`),
+  /** The upstream export text of one approved or enabled check (GET). */
+  ADMIN_CHECK_RESEARCH_CHECK_EXPORT: (id: number | string) =>
+    int(`/admin/check-research/checks/${segment(id)}/export`),
   ADMIN: int("/admin"),
   /** Off-site backup targets: GET to list, POST to add one. */
   ADMIN_BACKUP_TARGETS: int("/admin/backup/targets"),
@@ -481,8 +503,6 @@ export const API = {
   ACCOUNT_NOTIFICATIONS: int("/account/notifications"),
   ACCOUNT_PRIVACY: int("/account/privacy"),
   ACCOUNT_LANGUAGE: int("/account/language"),
-  /** Account-level "list new shares in Public Scans by default" setting. */
-  ACCOUNT_SHARE_PRIVACY: int("/account/share-privacy"),
   /** Account-level posture-digest email opt-in. */
   ACCOUNT_POSTURE_DIGEST: int("/account/posture-digest"),
   ACCOUNT_AI_CONFIG: int("/account/ai-config"),
@@ -539,6 +559,12 @@ export const API = {
   ACCOUNT_DELETE_BLOCKERS: int("/account/delete"),
   COMPARE: int("/compare"),
   BILLING: int("/billing"),
+  /** Create this deployment's Stripe webhook endpoint (admin POST, password
+   *  and second factor). Never returns the signing secret. */
+  STRIPE_SETUP_WEBHOOK: int("/stripe/setup-webhook"),
+  /** Create the plan products and prices in Stripe (admin POST, password and
+   *  second factor). */
+  STRIPE_SETUP_PRODUCTS: int("/stripe/setup-products"),
   /** Mail the one-time code that unlocks the billing details (POST). */
   BILLING_VERIFY_SEND: int("/billing/verify/send"),
   /** Exchange that code for the billing details (POST { code }). */
@@ -622,6 +648,12 @@ export const ROUTES = {
   LEGAL_PRIVACY: "/legal/privacy",
   LEGAL_DISCLAIMER: "/legal/disclaimer",
   LEGAL_ACCEPTABLE_USE: "/legal/acceptable-use",
+  LEGAL_DMCA: "/legal/dmca",
+  LEGAL_REFUNDS: "/legal/refunds",
+  LEGAL_SUPPORT: "/legal/support",
+  ABOUT: "/about",
+  SECURITY: "/security",
+  HALL_OF_FAME: "/security/hall-of-fame",
   /** The referral program terms, versioned apart from the main Terms. */
   REFERRAL_TERMS: "/legal/referral-program",
   /** A referral link is this base plus the member's code. */
@@ -737,11 +769,54 @@ export const OG_INSPECT_URL_TEMPLATE: string =
 // whole block, so server callers are unaffected.
 
 export const APP_NAME = CONFIG_APP_NAME;
+
+/**
+ * What the browser is told about who runs this instance: only what a client
+ * component prints. The postal address and the DMCA agent stay on the server,
+ * in lib/config/operator.ts. Every one ships empty, and empty means the
+ * wording names nobody.
+ */
+const OPERATOR_PUBLIC = operatorSettings({
+  OPERATOR_NAME: CONFIG_OPERATOR_NAME,
+  OPERATOR_TRADE_NAME: CONFIG_OPERATOR_TRADE_NAME,
+  OPERATOR_GOVERNING_STATE: CONFIG_OPERATOR_GOVERNING_STATE,
+  HOSTING_PROVIDER_NAME: CONFIG_HOSTING_PROVIDER_NAME,
+  HOSTING_PROVIDER_URL: CONFIG_HOSTING_PROVIDER_URL,
+});
+
+/** The value app/layout.tsx puts in data-operator on <html>. */
+export const OPERATOR_PAGE_DATA = JSON.stringify(OPERATOR_PUBLIC);
+
+const operatorName = OPERATOR_PUBLIC.OPERATOR_NAME;
+const tradeName = OPERATOR_PUBLIC.OPERATOR_TRADE_NAME;
+
+export const LEGAL_ENTITY = {
+  /** The legal name, or "" when this instance's owner has not set one. */
+  name: operatorName,
+  /** The name it does business as, or "". */
+  tradeName,
+  /** The US state whose law governs the terms, or "". */
+  governingState: OPERATOR_PUBLIC.OPERATOR_GOVERNING_STATE,
+  /** The line receipts and the pricing page carry, or "" for no line. */
+  billedBy:
+    operatorName &&
+    `Billed by ${operatorName}${tradeName ? ` (${tradeName})` : ""}`,
+} as const;
+
+/** For the messages that name the operator: they select on "none" when unset. */
+export const OPERATOR_MESSAGE_VALUES = {
+  operator: operatorName || "none",
+  tradeName: tradeName || "none",
+  state: LEGAL_ENTITY.governingState || "none",
+} as const;
+
 export const APP_SLUG = CONFIG_APP_SLUG;
 export const AI_BOT_NAME = CONFIG_AI_BOT_NAME;
 export const APP_VERSION = CONFIG_APP_VERSION;
 export const ENGINE_VERSION = CONFIG_ENGINE_VERSION;
 export const TOTAL_CHECKS_LABEL = CONFIG_TOTAL_CHECKS_LABEL;
+export const CHECKS_SPLIT_LABEL = CONFIG_CHECKS_SPLIT_LABEL;
+export const ACTIVE_PROBE_COUNT = CONFIG_ACTIVE_PROBE_COUNT;
 export const APP_REPO = CONFIG_APP_REPO;
 export const EXTENSION_REPO = CONFIG_EXTENSION_REPO;
 export const CLI_REPO = CONFIG_CLI_REPO;
@@ -751,24 +826,23 @@ export const API_CURRENT_VERSION = CONFIG_API_CURRENT_VERSION;
 // itself reads, so the scan form's hint and the docs cannot disagree with it.
 export { COMMON_PORT_COUNT } from "./common-ports";
 
-// Self-hosters set NEXT_PUBLIC_APP_URL (see the Dockerfile's build ARG and
-// .env.example); read it here so it actually reaches this constant instead
-// of always resolving to the hardcoded CONFIG_APP_URL placeholder. Every
-// consumer of APP_URL (emails, sitemap.xml, robots.txt, canonical/OG tags,
-// PDF/SARIF reports, webhook payloads, docs) picks this up too. The published
-// image is built with it empty, so in a pulled image this is CONFIG_APP_URL.
+// This deployment's public URL, resolved when the module is first loaded: the
+// running environment on the server, what the root layout wrote on <html> in
+// the browser, then the build value, then CONFIG_APP_URL (see ./app-url.ts for
+// why each step is there). Every consumer (canonical and OG tags, sitemap.xml,
+// robots.txt, docs, reports, emails, webhook payloads) follows it, on a pulled
+// image too. A file that is rendered at `next build` does not, so nothing that
+// prints this may be `force-static` (tests/repo/no-static-app-url.test.ts).
 //
-// Still fully synchronous, so it has no idea about a database admin
-// override: an admin-panel APP_URL change reaches THIS export -- and
-// therefore every client bundle, since Next.js inlines NEXT_PUBLIC_* at
-// `next build` time -- only after a rebuild and redeploy. Server code that
-// needs the live, no-rebuild-required value (currently only the
-// OAuth/Discord/GitHub sign-in routes, which must get their redirect_uri
-// right on every request) should call resolveAppUrl(request) from
-// lib/config/runtime-config.ts instead. A link that carries a token is built
-// from secretLinkAppUrl() in lib/config/server-app-url.ts, which reads the
-// environment at runtime and never the admin-saved value.
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || CONFIG_APP_URL;
+// Synchronous, so it knows nothing about a value saved in Admin > Settings.
+// Server code that needs that one (the OAuth and staff sign-in redirects)
+// calls resolveAppUrl(request) from lib/config/runtime-config.ts, and a link
+// that carries a token is built from secretLinkAppUrl() in
+// lib/config/server-app-url.ts.
+export const APP_URL = publicAppUrl(
+  process.env.NEXT_PUBLIC_APP_URL,
+  CONFIG_APP_URL,
+);
 
 // Scan note with version info
 export const DEFAULT_SCAN_NOTE = `${APP_NAME} v${APP_VERSION} (Detection Engine v${ENGINE_VERSION})`;
@@ -998,12 +1072,8 @@ export const SOCIAL_PROFILE_URLS: string[] = [
  * set by whoever deploys this.
  */
 export const HOSTING_PROVIDER: { name: string; url: string } | null = (() => {
-  const name = (
-    process.env.NEXT_PUBLIC_HOSTING_PROVIDER_NAME ||
-    CONFIG_HOSTING_PROVIDER_NAME
-  ).trim();
-  const url =
-    process.env.NEXT_PUBLIC_HOSTING_PROVIDER_URL || CONFIG_HOSTING_PROVIDER_URL;
+  const { HOSTING_PROVIDER_NAME: name, HOSTING_PROVIDER_URL: url } =
+    OPERATOR_PUBLIC;
   return name && url.startsWith("https://") ? { name, url } : null;
 })();
 
@@ -1115,15 +1185,15 @@ export const GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS =
 export const BILLING_ENABLED = CONFIG_BILLING_ENABLED;
 export const BILLING_PLAN_LIMITS = {
   free: CONFIG_BILLING_FREE_LIMIT,
-  core_supporter: CONFIG_BILLING_CORE_SUPPORTER_LIMIT,
-  pro_supporter: CONFIG_BILLING_PRO_SUPPORTER_LIMIT,
-  elite_supporter: CONFIG_BILLING_ELITE_SUPPORTER_LIMIT,
+  pro: CONFIG_BILLING_PRO_LIMIT,
+  team: CONFIG_BILLING_TEAM_LIMIT,
+  business: CONFIG_BILLING_BUSINESS_LIMIT,
 };
 export const BILLING_HISTORY_RETENTION = {
   free: CONFIG_BILLING_FREE_RETENTION,
-  core_supporter: CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
-  pro_supporter: CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
-  elite_supporter: CONFIG_BILLING_ELITE_SUPPORTER_RETENTION,
+  pro: CONFIG_BILLING_PRO_RETENTION,
+  team: CONFIG_BILLING_TEAM_RETENTION,
+  business: CONFIG_BILLING_BUSINESS_RETENTION,
 };
 
 // FEATURE FLAGS
@@ -1295,3 +1365,6 @@ export function canAssignTeamRole(
   if (!Array.isArray(callerPerms) || !Array.isArray(otherPerms)) return false;
   return otherPerms.every((p) => callerPerms.includes(p));
 }
+
+/** Holds the plan-changes date whose notice this browser dismissed. */
+export const PLAN_CHANGE_DISMISSED_COOKIE = "vr_plan_change_dismissed";

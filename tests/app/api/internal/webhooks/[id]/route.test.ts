@@ -35,6 +35,30 @@ vi.mock("@/lib/notifications/notifications", () => ({
     mockSendNotificationEmail(...args),
 }));
 
+// The gate (userHasPlanFeature) is the real one: only its two inputs are
+// stand-ins, the settings resolver and the caller's plan, so a case about which
+// side of BILLING_PLAN_CHANGES_EFFECTIVE_DATE it runs on proves the real rule.
+let settingOverrides: Record<string, unknown> = {};
+vi.mock("@/lib/config/runtime-config", async () => {
+  const resolve = async (key: string) => {
+    if (key in settingOverrides) return settingOverrides[key];
+    const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+    return SETTINGS_REGISTRY[key as keyof typeof SETTINGS_REGISTRY].default;
+  };
+  return {
+    getSetting: resolve,
+    getSettings: async (keys: string[]) =>
+      Object.fromEntries(
+        await Promise.all(keys.map(async (k) => [k, await resolve(k)])),
+      ),
+  };
+});
+
+const mockGetUserPlan = vi.fn();
+vi.mock("@/lib/rate-limiting/daily-limits", () => ({
+  getUserPlan: (...args: unknown[]) => mockGetUserPlan(...args),
+}));
+
 const { PATCH } = await import("@/app/api/internal/webhooks/[id]/route");
 
 function params(id = "10") {
@@ -57,6 +81,10 @@ beforeEach(() => {
   mockValidateScanTarget.mockResolvedValue({ safe: true });
   mockSendNotificationEmail.mockReset();
   mockSendNotificationEmail.mockResolvedValue(true);
+  // After the plan-changes date, on a plan that includes chat alerts.
+  settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01" };
+  mockGetUserPlan.mockReset();
+  mockGetUserPlan.mockResolvedValue("pro");
 });
 
 describe("PATCH /api/v3/webhooks/[id]", () => {
@@ -844,5 +872,61 @@ describe("PATCH /api/v3/webhooks/[id]: events, severity floor and the streak", (
     ]) {
       expect(sql).toContain(column);
     }
+  });
+});
+
+describe("PATCH /api/v3/webhooks/[id]: chat alerts are a Pro feature (chat_alerts)", () => {
+  const SLACK_URL = "https://hooks.slack.com/services/x/y/z";
+  const updated = {
+    id: 10,
+    url: SLACK_URL,
+    name: "Prod",
+    type: "slack",
+    active: true,
+    team_id: null,
+    created_at: new Date().toISOString(),
+  };
+
+  it("refuses moving a free account's webhook to a Slack URL after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7, team_id: null }] });
+
+    const res = await PATCH(patchRequest({ url: SLACK_URL }), params("10"));
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.error).toContain("included from the Pro plan");
+    // Only the ownership SELECT ran: nothing was written.
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a Pro account move its webhook to a Slack URL", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7, team_id: null }] });
+    mockQuery.mockResolvedValueOnce({ rows: [updated] });
+
+    const res = await PATCH(patchRequest({ url: SLACK_URL }), params("10"));
+
+    expect(res.status).toBe(200);
+  });
+
+  it("lets a free account pause a Slack webhook it already has: only the type matters, and that does not change", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7, team_id: null }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ ...updated, active: false }] });
+
+    const res = await PATCH(patchRequest({ active: false }), params("10"));
+
+    expect(res.status).toBe(200);
+  });
+
+  it("lets a free account edit to a Slack URL before the date", async () => {
+    settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2999-01-01" };
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7, team_id: null }] });
+    mockQuery.mockResolvedValueOnce({ rows: [updated] });
+
+    const res = await PATCH(patchRequest({ url: SLACK_URL }), params("10"));
+
+    expect(res.status).toBe(200);
   });
 });

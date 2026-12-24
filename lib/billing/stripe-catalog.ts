@@ -9,7 +9,7 @@ import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
 
 /**
  * The metadata key that ties a Stripe Product or Price back to our catalog id
- * (e.g. "pro_supporter_monthly"). getOrCreateStripePriceId below writes it on
+ * (e.g. "pro_monthly"). getOrCreateStripePriceId below writes it on
  * both, and searches by it.
  */
 export const STRIPE_CATALOG_ID_KEY = "vulnradar_id";

@@ -132,7 +132,7 @@
           "name": "change-role",
           "open": [
             "li:nth-child(2) button[aria-label^=\"Actions for\"]",
-            "[role=\"menuitem\"]:nth-of-type(2), [role=\"dialog\"] button[data-primary-action]:nth-of-type(2)"
+            "[role=\"menuitem\"]:has-text(\"Change role\"), [role=\"dialog\"] button:has-text(\"Change role\")"
           ],
           "mockup": "team-role.html"
         },

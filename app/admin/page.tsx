@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import {
   Users,
   ShieldOff,
@@ -34,14 +35,18 @@ import {
   type AdminTocItem,
   type SortDirection,
 } from "@/components/admin/shared";
-import { SkeletonRegion } from "@/components/shared/skeleton";
 import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
-import {
-  CardBones,
-  PanelHeaderBones,
-} from "@/components/admin/shared/skeleton-parts";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { AdminDataSkeleton } from "@/components/admin/admin-skeleton";
+// Static: the audit placeholder already draws it, and arriving after its card
+// it pushed the whole log down.
+import { AuditFilterBar } from "@/components/admin/audit/audit-filter-bar";
+import { UserDetailFallback } from "@/components/admin/users/user-detail-fallback";
+import {
+  AdminDataSkeleton,
+  useAdminTabFromUrl,
+} from "@/components/admin/admin-skeleton";
+import { useLinkedAccount } from "@/components/admin/hooks/use-linked-account";
+import { useUpdateAvailable } from "@/components/admin/hooks/use-update-available";
 import { useAdminScroll } from "@/components/admin/hooks/use-admin-scroll";
 import { actionSuccessMessage } from "@/components/admin/config";
 import {
@@ -118,7 +123,7 @@ import {
   type TeamDeleteResponse,
 } from "@/components/admin/types.responses";
 import { pageAfterEmpty } from "@/components/admin/users/paging";
-import { scrollBehavior } from "@/lib/ui/scroll-behavior";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import {
   canOpenUserRecords,
   loadUserDetail,
@@ -227,6 +232,11 @@ const EngineFeedbackManager = panel("engine-feedback", () =>
     default: m.EngineFeedbackManager,
   })),
 );
+const CheckResearchManager = panel("check-research", () =>
+  import("@/components/admin/features/check-research/check-research-manager").then(
+    (m) => ({ default: m.CheckResearchManager }),
+  ),
+);
 const QueueStatusManager = panel("queue-status", () =>
   import("@/components/admin/features/queue-status-manager").then((m) => ({
     default: m.QueueStatusManager,
@@ -272,17 +282,7 @@ const UserDetailPanel = dynamic(
     })),
   {
     ssr: false,
-    // Not a tab of its own: it opens above the user directory, and it is one
-    // Card whose body is a stat strip and a stack of sections the placeholder
-    // has no way to predict. A header and nothing under it is the honest
-    // reservation.
-    loading: () => (
-      <SkeletonRegion label="Loading account">
-        <CardBones section="detail">
-          <PanelHeaderBones />
-        </CardBones>
-      </SkeletonRegion>
-    ),
+    loading: () => <UserDetailFallback />,
   },
 );
 // Imported from its own path rather than the components/admin/users barrel:
@@ -297,13 +297,6 @@ const UsersTab = dynamic(
   { ssr: false, loading: () => <AdminPanelSkeleton tab="users" /> },
 );
 // The slots the audit log fills: loaded with it, not with the page.
-const AuditFilterBar = dynamic(
-  () =>
-    import("@/components/admin/audit/audit-filter-bar").then((m) => ({
-      default: m.AuditFilterBar,
-    })),
-  { ssr: false },
-);
 const AuditExportMenu = dynamic(
   () =>
     import("@/components/admin/audit/audit-export-menu").then((m) => ({
@@ -355,6 +348,7 @@ function AdminContent() {
   const { me, isLoading: authLoading } = useAuth();
   const viewerIsStaff = isStaffRole(me?.role);
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [statsPending, setStatsPending] = useState(true);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -372,7 +366,11 @@ function AdminContent() {
   // Lands on the health overview, not the user directory. AUDIT-014
   // qols-02: "is anything wrong right now" used to cost six clicks through
   // six panels, so it was the check that got skipped.
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  // Seeded from the URL so the server HTML is already this section's skeleton.
+  const [activeTab, setActiveTab] = useState<ActiveTab>(useAdminTabFromUrl());
+  const [openingLinked, linkedSettled] = useLinkedAccount(
+    useSearchParams()?.get("user"),
+  );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -384,7 +382,6 @@ function AdminContent() {
   // the whole fix; "start" rather than "nearest" because the panel is taller
   // than a phone viewport, so its top is the only part worth landing on.
   const userDetailRef = useRef<HTMLDivElement | null>(null);
-  const scrolledToUserRef = useRef<number | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [auditPage, setAuditPage] = useState(1);
   const [auditTotalPages, setAuditTotalPages] = useState(1);
@@ -455,13 +452,14 @@ function AdminContent() {
   // are shown as stale rather than passed off as this search's results.
   const [searchFailed, setSearchFailed] = useState(false);
   const [auditLoadError, setAuditLoadError] = useState<string | null>(null);
-  const [auditPaging, setAuditPaging] = useState(false);
+  // True until the first answer: false drew the empty log for a frame.
+  const [auditPaging, setAuditPaging] = useState(true);
   const [allBadges, setAllBadges] = useState<BadgeDef[]>([]);
   const [userSort, setUserSort] = useState<{
     column: "name" | "joined" | null;
     direction: SortDirection;
   }>({ column: null, direction: null });
-  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const updateAvailable = useUpdateAvailable();
   // Health lives at the page level rather than inside the overview panel so
   // the worst state can be mirrored onto the nav item as a coloured dot: an
   // operator sitting on any other tab still sees that something went red.
@@ -635,6 +633,8 @@ function AdminContent() {
       setStats(data.stats);
     } catch (error) {
       console.error("Failed to fetch admin stats", error);
+    } finally {
+      setStatsPending(false);
     }
   }, []);
 
@@ -823,27 +823,6 @@ function AdminContent() {
     fetchTeamsRef.current = fetchTeams;
   }, [fetchTeams]);
 
-  // Bring a freshly opened user detail panel onto the screen. Keyed on the id
-  // so it fires once per user rather than on every badge edit or action that
-  // replaces the object, and skipped entirely when the panel is already where
-  // the user is looking.
-  useEffect(() => {
-    const id = selectedUser?.user?.id ?? null;
-    if (id === null) {
-      scrolledToUserRef.current = null;
-      return;
-    }
-    if (scrolledToUserRef.current === id) return;
-    scrolledToUserRef.current = id;
-    const el = userDetailRef.current;
-    if (!el) return;
-    const top = el.getBoundingClientRect().top;
-    // Already at the top of the viewport, or close to it: moving the page
-    // under someone who can see the panel is worse than doing nothing.
-    if (top >= 0 && top < 120) return;
-    el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
-  }, [selectedUser]);
-
   // Which open of the detail panel the answer in flight belongs to. Opening
   // account 7 and then 9 before 7 answers must not leave 7 on screen.
   const detailRequestRef = useRef(0);
@@ -855,6 +834,7 @@ function AdminContent() {
       // A reload after the operator's own write (refresh) is not logged by the
       // route as a view of the account.
       const outcome = await loadUserDetail(userId, refresh);
+      linkedSettled();
       if (requestId !== detailRequestRef.current) return;
       if (outcome.ok) {
         setSelectedUser(outcome.detail);
@@ -879,7 +859,7 @@ function AdminContent() {
       }
       setDetailLoading(false);
     },
-    [activeTab, updateUrlWithUser, showToast],
+    [activeTab, updateUrlWithUser, showToast, linkedSettled],
   );
 
   const fetchHealth = useCallback(async (isInitial = false) => {
@@ -994,14 +974,6 @@ function AdminContent() {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchData(1, "", true, 10);
     fetchHealth(true);
-    // Lightweight, once-per-page-load check so the "Updater" nav item can
-    // show a dot without every admin having to open that tab first.
-    // ?summary=1: the cached release and no cosign or tar probes. This runs on
-    // every /admin load for one boolean that changes once per release.
-    fetch(`${API.ADMIN}/updater/status?summary=1`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setUpdateAvailable(data?.status === "behind"))
-      .catch(() => {});
   }, [fetchData, fetchHealth]);
 
   // The counters feed only the Users tab (ten sub-selects, three of them over
@@ -1419,6 +1391,12 @@ function AdminContent() {
 
   // Above the early returns below, like every hook on this page.
   const adminNavRef = useRef<HTMLElement | null>(null);
+  // Before useAdminScroll: leaving the tab with an account open closes it too,
+  // and then the new tab's own position is the one that counts.
+  useViewScroll(
+    selectedUser && activeTab === "users" ? String(selectedUser.user?.id) : "",
+    userDetailRef,
+  );
   useAdminScroll(activeTab, adminNavRef, gate !== "loading");
 
   // Server fault, not an authorization one. Shown only to a viewer whose
@@ -1538,7 +1516,9 @@ function AdminContent() {
   // Worst health state, mirrored onto the Overview nav item so a fault is
   // visible from whichever tab the operator happens to be on. Amber and red
   // only: a green dot on a healthy panel is noise.
-  const healthRows = buildHealthRows(health, { updateAvailable });
+  const healthRows = buildHealthRows(health, {
+    updateAvailable: updateAvailable === true,
+  });
   const worstHealth = worstHealthState(healthRows);
   const healthProblemCount = healthRows.filter(
     (r) => r.state === "crit" || r.state === "warn",
@@ -1600,49 +1580,51 @@ function AdminContent() {
             from the summary that explains it. Nothing renders when everything
             is healthy: a green "all clear" on every page is the noise that
             makes a red one easy to miss. */}
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
+        {/* The verdict shares the title's line: it arrives with the health
+            request, and on a line of its own it pushed every panel down. */}
+        <div className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
               Admin Panel
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Every section here is filtered to what your role can act on.
-            </p>
-          </div>
-          {(worstHealth === "crit" || worstHealth === "warn") &&
-            activeTab !== "overview" && (
-              <a
-                href={`${ROUTES.ADMIN}?tab=overview`}
-                onClick={(e) => {
-                  if (!e.ctrlKey && !e.metaKey) {
-                    e.preventDefault();
-                    handleTabChange("overview");
-                  }
-                }}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                  worstHealth === "crit"
-                    ? "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
-                    : "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] hover:bg-[hsl(var(--warning))]/15",
-                )}
-              >
-                <span
+            {(worstHealth === "crit" || worstHealth === "warn") &&
+              activeTab !== "overview" && (
+                <a
+                  href={`${ROUTES.ADMIN}?tab=overview`}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey) {
+                      e.preventDefault();
+                      handleTabChange("overview");
+                    }
+                  }}
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full",
+                    "-my-1.5 inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                     worstHealth === "crit"
-                      ? "bg-destructive"
-                      : "bg-[hsl(var(--warning))]",
+                      ? "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                      : "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] hover:bg-[hsl(var(--warning))]/15",
                   )}
-                  aria-hidden="true"
-                />
-                <span className="tabular-nums">
-                  {healthProblemCount}{" "}
-                  {healthProblemCount === 1 ? "check needs" : "checks need"}{" "}
-                  attention
-                </span>
-              </a>
-            )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      worstHealth === "crit"
+                        ? "bg-destructive"
+                        : "bg-[hsl(var(--warning))]",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">
+                    {healthProblemCount}{" "}
+                    {healthProblemCount === 1 ? "check needs" : "checks need"}{" "}
+                    attention
+                  </span>
+                </a>
+              )}
+          </div>
+          <p className="text-sm text-muted-foreground mt-1">
+            Every section here is filtered to what your role can act on.
+          </p>
         </div>
 
         {panelLoading ? (
@@ -1654,7 +1636,9 @@ function AdminContent() {
         ) : (
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Sidebar */}
-            <aside className="w-full min-w-0 lg:w-52 shrink-0">
+            {/* Stuck under the header on a phone too: the section button is the
+                only way between sections there. */}
+            <aside className="w-full min-w-0 lg:w-52 shrink-0 max-lg:sticky max-lg:top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] max-lg:z-20 max-lg:-my-2 max-lg:bg-background max-lg:py-2">
               {/* Mobile: single button opens a grouped section drawer,
                   same interaction as the docs mobile nav, instead of the
                   horizontal icon strip this replaces. The button itself
@@ -1680,14 +1664,6 @@ function AdminContent() {
                   statusLabel={`${healthProblemCount} ${healthProblemCount === 1 ? "check needs" : "checks need"} attention`}
                 />
               </div>
-              <AdminMobileToc
-                id="admin-section-nav"
-                eyebrow="Navigate to"
-                title="Admin Panel"
-                items={mobileSectionItems}
-                isOpen={mobileNavOpen}
-                onClose={() => setMobileNavOpen(false)}
-              />
 
               {/* Desktop: grouped vertical nav, self-start is required for sticky to work in a flex row */}
               {/* The sticky offset has to track both banner heights the way
@@ -1698,14 +1674,15 @@ function AdminContent() {
                   own (owner, 2026-12-08). Sticky alone left a sidebar taller
                   than the viewport with its bottom groups unreachable until
                   the page was scrolled to the end, and then the page and the
-                  sidebar moved together. The 1rem past the 5rem header offset
-                  is the gap kept under the last item. */}
+                  sidebar moved together. The 6rem past the 5rem header offset
+                  is the room the page's footer takes, so the end of the page
+                  does not push the top of this nav under the header. */}
               <nav
                 ref={adminNavRef}
                 {...tourAnchor("adminNav")}
                 aria-label="Admin sections"
                 data-skeleton-section="sidebar"
-                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start max-h-[calc(100dvh-6rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] transition-[top] duration-300"
+                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start max-h-[calc(100dvh-11rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] transition-[top] duration-300"
               >
                 {NAV_GROUPS.map((group) => (
                   <div key={group.label}>
@@ -1792,6 +1769,17 @@ function AdminContent() {
               </nav>
             </aside>
 
+            {/* Outside the aside: it is stuck with its own stacking level,
+                which would hold this full-screen drawer under the header. */}
+            <AdminMobileToc
+              id="admin-section-nav"
+              eyebrow="Navigate to"
+              title="Admin Panel"
+              items={mobileSectionItems}
+              isOpen={mobileNavOpen}
+              onClose={() => setMobileNavOpen(false)}
+            />
+
             {/* Main content */}
             <div
               {...tourAnchor("adminContent")}
@@ -1802,10 +1790,10 @@ function AdminContent() {
               {activeTab === "overview" && (
                 <HealthOverview
                   metrics={health}
-                  loading={healthLoading}
+                  loading={healthLoading || updateAvailable === null}
                   refreshing={healthRefreshing}
                   loadFailed={healthFailed}
-                  updateAvailable={updateAvailable}
+                  updateAvailable={updateAvailable === true}
                   onRefresh={() => fetchHealth(false)}
                   onNavigate={handleTabChange}
                 />
@@ -1821,7 +1809,9 @@ function AdminContent() {
 
               {/* User detail */}
               {selectedUser && activeTab === "users" && (
-                <div ref={userDetailRef} className="scroll-mt-4">
+                // A screen tall from the start: the panel's own code loads after
+                // it opens, and a page too short to scroll cannot start at it.
+                <div ref={userDetailRef} className="min-h-dvh scroll-mt-4">
                   <UserDetailPanel
                     detail={selectedUser}
                     detailLoading={detailLoading}
@@ -1884,10 +1874,14 @@ function AdminContent() {
                   </span>
                 </InlineAlert>
               )}
-              {activeTab === "users" && !selectedUser && (
+              {activeTab === "users" && !selectedUser && openingLinked && (
+                <UserDetailFallback />
+              )}
+              {activeTab === "users" && !selectedUser && !openingLinked && (
                 <div className={cn(searchFailed && "opacity-60")}>
                   <UsersTab
                     stats={stats}
+                    statsPending={statsPending}
                     users={sortedUsers}
                     page={page}
                     totalPages={totalPages}
@@ -2012,6 +2006,7 @@ function AdminContent() {
               {activeTab === "error-logs" && <ErrorLogsManager />}
               {activeTab === "email-logs" && <EmailLogsManager />}
               {activeTab === "engine-feedback" && <EngineFeedbackManager />}
+              {activeTab === "check-research" && <CheckResearchManager />}
               {activeTab === "billing-overview" && <BillingOverviewManager />}
               {activeTab === "referrals" && <ReferralsManager />}
               {activeTab === "api-key-versions" && <ApiKeyVersionsManager />}

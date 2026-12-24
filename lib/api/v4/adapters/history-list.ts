@@ -30,6 +30,7 @@ function projectRow(row: unknown): V4HistoryRow | unknown {
     incomplete: row.incomplete === true,
     tags: Array.isArray(row.tags) ? row.tags : [],
     targetType: row.target_type ?? null,
+    crawlPage: row.crawl_page === true,
   };
 }
 

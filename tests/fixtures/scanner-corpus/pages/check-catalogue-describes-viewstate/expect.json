@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A check catalogue page that describes the __VIEWSTATE hidden field in prose, a code example and the flight payload. The page has no form and no ViewState of its own.",
+  "mustFire": [],
+  "mustNotFire": [
+    "aspnet-viewstate-no-mac",
+    "aspnet-viewstate-readable-strings"
+  ],
+  "linear": true
+}

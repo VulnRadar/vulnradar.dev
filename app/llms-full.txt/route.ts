@@ -22,7 +22,12 @@ import { languagesSection } from "@/lib/seo/llms-languages";
 // "how do I fix X" answer can reach the exact page. Built from the same
 // loaders (checks-content.ts) as the sitemap and the pages, so it stays in
 // sync with what ships.
-export const dynamic = "force-static";
+//
+// Not force-static: every link carries this deployment's URL, which an image
+// learns when it starts, not when it is built. Rendered once per process.
+export const dynamic = "force-dynamic";
+
+let body: string | undefined;
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -30,6 +35,11 @@ function oneLine(text: string): string {
 
 function abs(path: string): string {
   return `${APP_URL}${path}`;
+}
+
+/** The page's Markdown twin (lib/seo/markdown-twin.ts), as a link after the page's own. */
+function md(path: string): string {
+  return `([Markdown](${abs(`${path}.md`)}))`;
 }
 
 function clamp(text: string, max = 160): string {
@@ -54,6 +64,10 @@ function buildLlmsFullTxt(): string {
     `This is the detailed companion to [/llms.txt](${abs("/llms.txt")}). Source: ${SEO_GITHUB_URL}`,
   );
   lines.push("");
+  lines.push(
+    `Each guide is also served as Markdown at its URL plus .md, linked after it below, or at the page URL to a request whose Accept header prefers text/markdown.`,
+  );
+  lines.push("");
 
   for (const cat of SEO_CATEGORIES) {
     const checks = getChecksInCategory(cat);
@@ -67,7 +81,7 @@ function buildLlmsFullTxt(): string {
     lines.push("");
     for (const check of checks) {
       lines.push(
-        `- [How to fix: ${check.title}](${abs(`/checks/${check.id}`)}): ${check.severity} severity. ${clamp(check.description)}`,
+        `- [How to fix: ${check.title}](${abs(`/checks/${check.id}`)}) ${md(`/checks/${check.id}`)}: ${check.severity} severity. ${clamp(check.description)}`,
       );
     }
     lines.push("");
@@ -79,7 +93,8 @@ function buildLlmsFullTxt(): string {
 }
 
 export function GET(): Response {
-  return new Response(buildLlmsFullTxt(), {
+  body ??= buildLlmsFullTxt();
+  return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, must-revalidate",

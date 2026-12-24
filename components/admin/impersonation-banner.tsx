@@ -43,7 +43,7 @@ export function ImpersonationBanner() {
     const observer = new ResizeObserver(([entry]) => {
       root.style.setProperty(
         "--vr-imp-banner-h",
-        `${entry.contentRect.height}px`,
+        `${entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height}px`,
       );
     });
     observer.observe(el);

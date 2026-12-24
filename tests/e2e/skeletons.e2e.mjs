@@ -5,7 +5,9 @@
  * - the layout shifts from navigation to one second after the last answer
  *   (input-driven shifts aside) add up to no more than 0.001;
  * - each [data-skeleton-section] has the top and height, within 2px, of the
- *   section it stands in for once the page has loaded;
+ *   section it stands in for once the page has loaded, apart from what an
+ *   element marked data-skeleton-varies accounts for
+ *   (lib/skeleton-compare.mjs);
  * - the waiting region carries aria-busy and a visually hidden label.
  *
  * Once more with reduced motion, where no skeleton may be animating. The
@@ -20,6 +22,7 @@ import {
   openPage,
   resolvePath,
 } from "./lib/harness.mjs";
+import { compareSkeleton, measureSkeleton } from "./lib/skeleton-compare.mjs";
 
 test.skip(
   ({ colorScheme }) => colorScheme !== "dark",
@@ -103,20 +106,11 @@ async function holdApi(context) {
 
 const BUSY = '[role="status"][aria-busy="true"], [aria-busy="true"]';
 
-/** The page-coordinate box of every skeleton section, inside or outside a busy region. */
-function sectionBoxes(insideBusy) {
-  const out = {};
-  for (const el of document.querySelectorAll("[data-skeleton-section]")) {
-    const busy = Boolean(el.closest('[aria-busy="true"]'));
-    if (busy !== insideBusy) continue;
-    const name = el.getAttribute("data-skeleton-section");
-    if (out[name]) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) continue;
-    out[name] = { top: r.top + window.scrollY, height: r.height };
-  }
-  return out;
-}
+/** Admin tabs held to the 2px rule everywhere (owner decision): their gaps are
+ *  fixed by reading the data first, never by marking them. */
+const UNMARKED = ["overview", "billing-overview", "audit"].map(
+  (tab) => `/admin?tab=${tab}`,
+);
 
 async function waitForQuiet(page) {
   await page.waitForFunction(
@@ -149,7 +143,7 @@ for (const [routePath, as] of PAGES) {
           .then(() => true)
           .catch(() => false);
 
-        let loading = {};
+        let loading = { sections: {}, marks: [] };
         if (skeleton) {
           const unlabelled = await page.evaluate(() =>
             [...document.querySelectorAll('[aria-busy="true"]')]
@@ -162,7 +156,7 @@ for (const [routePath, as] of PAGES) {
               .map((region) => region.className || region.tagName),
           );
           expectNone(unlabelled, "loading regions without a hidden label");
-          loading = await page.evaluate(sectionBoxes, true);
+          loading = await page.evaluate(measureSkeleton, true);
         }
 
         await waitForQuiet(page);
@@ -176,23 +170,17 @@ for (const [routePath, as] of PAGES) {
           description: `${routePath} ${width}: ${cls.toFixed(4)}`,
         });
 
-        const loaded = await page.evaluate(sectionBoxes, false);
-        const drift = [];
-        for (const [name, box] of Object.entries(loading)) {
-          const real = loaded[name];
-          if (!real) {
-            drift.push(`skeleton section "${name}" has no loaded section`);
-            continue;
-          }
-          const dTop = Math.abs(real.top - box.top);
-          const dHeight = Math.abs(real.height - box.height);
-          if (dTop > 2 || dHeight > 2) {
-            drift.push(
-              `"${name}" moved ${dTop.toFixed(1)}px and changed height by ${dHeight.toFixed(1)}px`,
-            );
-          }
+        const loaded = await page.evaluate(measureSkeleton, false);
+        if (UNMARKED.includes(routePath)) {
+          expect(
+            [...loading.marks, ...loaded.marks],
+            "this page may not use data-skeleton-varies",
+          ).toEqual([]);
         }
-        expectNone(drift, "skeleton sections against the loaded page");
+        expectNone(
+          compareSkeleton(loading, loaded),
+          "skeleton sections against the loaded page",
+        );
         expect(cls, "layout shift").toBeLessThanOrEqual(0.001);
       } finally {
         await context.close();
@@ -236,3 +224,29 @@ for (const [routePath, as] of PAGES) {
     }
   });
 }
+
+test("a list that opens at its end is measured from its start", async ({
+  page,
+}) => {
+  const measure = async (busy, padding) => {
+    await page.setContent(
+      `<div aria-busy="${busy}"><div data-skeleton-section="messages"
+        data-skeleton-varies="rows" id="list"
+        style="height:200px;overflow-y:auto;padding:${padding}px 0">
+        ${'<div style="height:100px;margin-bottom:10px"></div>'.repeat(4)}
+      </div></div>`,
+    );
+    if (!busy)
+      await page.evaluate(() => {
+        const list = document.getElementById("list");
+        list.scrollTop = list.scrollHeight;
+        if (list.scrollTop === 0) throw new Error("the list did not scroll");
+      });
+    return page.evaluate(measureSkeleton, busy);
+  };
+  const loading = await measure(true, 20);
+  expect(compareSkeleton(loading, await measure(false, 20))).toEqual([]);
+  expect(compareSkeleton(loading, await measure(false, 30))).toEqual([
+    '"messages" (rows) changed the space above its rows',
+  ]);
+});

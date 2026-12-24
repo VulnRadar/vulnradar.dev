@@ -195,7 +195,7 @@ describe("the host panels", () => {
         onSelectIssue={() => {}}
       />,
     );
-    expect(textOf(html)).toContain(result.crawlOtherPages);
+    expect(textOf(html)).toContain(result.crawlPages);
   });
 });
 
@@ -203,14 +203,17 @@ describe("the dashboard", () => {
   it("the bulk summary reads as one German sentence", () => {
     const html = inGerman(
       <DashboardBulkResult
-        result={{ submitted: 10, successful: 7, failed: 0, skipped: 0 }}
+        error={null}
+        items={[
+          { url: "https://a.test", id: "a".repeat(32), state: "scanning" },
+          { url: "https://b.test", id: "b".repeat(32), state: "waiting" },
+        ]}
         onDismiss={() => {}}
       />,
     );
-    expect(textOf(html)).toContain("von");
-    expect(textOf(html)).toContain("eingereiht");
+    expect(textOf(html)).toContain("0 von 2 fertig");
     expect(html).toContain(`aria-label="${dashboard.bulkDismiss}"`);
-    expect(html).not.toContain("queued");
+    expect(html).not.toContain("still being scanned");
   });
 
   it("the failure screen names the failure and its buttons in German", () => {

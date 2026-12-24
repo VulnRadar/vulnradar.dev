@@ -8,7 +8,7 @@ import {
   CONFIG_DEMO_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { STAFF_ROLES } from "@/lib/rate-limiting/daily-limits";
-import { PLANS, shortPlanName } from "@/lib/billing/catalog";
+import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -41,13 +41,13 @@ function quota(value: number): string {
 // below, never from this table.
 const QUOTA_TONE: Record<string, string> = {
   free: "text-muted-foreground",
-  core_supporter: "text-[hsl(var(--severity-low))]",
-  pro_supporter: "text-[hsl(var(--warning))]",
-  elite_supporter: "text-primary",
+  pro: "text-[hsl(var(--severity-low))]",
+  team: "text-[hsl(var(--warning))]",
+  business: "text-primary",
 };
 
 const plans = PLANS.map((plan, i) => ({
-  plan: shortPlanName(plan.name),
+  plan: plan.name,
   scans: quota(plan.limits.dailyScans),
   api: quota(plan.limits.apiRequestsPerDay),
   concurrent: quota(plan.limits.concurrentScans),
@@ -232,11 +232,11 @@ export default function RateLimitsPage() {
               </span>
             ))}{" "}
             is resolved to the <InlineCode>staff</InlineCode> plan tag, which
-            carries the same daily allowance as Pro Supporter, unless a paid or
-            gifted plan on the account ranks higher, in which case that plan
-            applies. That is a plan, not an exemption: staff still spend against
-            a quota and can still run out. Only running {APP_NAME} with billing
-            turned off makes a daily limit unlimited.
+            carries the same daily allowance as Pro, unless a paid or gifted
+            plan on the account ranks higher, in which case that plan applies.
+            That is a plan, not an exemption: staff still spend against a quota
+            and can still run out. Only running {APP_NAME} with billing turned
+            off makes a daily limit unlimited.
           </p>
         </DocsCallout>
       </DocsSection>
@@ -378,9 +378,25 @@ export default function RateLimitsPage() {
             split per tenant here.
           </li>
           <li>
-            An account that has verified the domain is exempt. The scan still
-            counts toward the total, so your own scans of your own site are not
-            free to everyone else.
+            Each account also has the same hourly allowance for every server
+            address a target resolves to, shared by all the names it points at
+            that address, so extra domains aimed at one server buy no extra
+            scans. Every address also has a total across all accounts (2,000 an
+            hour by default, set by an admin), high enough that the many sites
+            behind one CDN address do not reach it.
+          </li>
+          <li>
+            An account that has verified the domain and whose server serves its{" "}
+            <Link
+              href="/docs/sharing#server-token"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              token file
+            </Link>{" "}
+            is exempt. Verifying the DNS alone is not enough, because a name can
+            point at a server that is not yours. The scan still counts toward
+            the total, so your own scans of your own site are not free to
+            everyone else.
           </li>
           <li>
             The anonymous demo scan has its own, smaller bucket per domain, so
@@ -396,6 +412,11 @@ export default function RateLimitsPage() {
           carries all five and a <InlineCode>Retry-After</InlineCode>. The
           named, per-target and concurrency limits send only{" "}
           <InlineCode>Retry-After</InlineCode>: there is no counter to report.
+          The exception is{" "}
+          <InlineCode>GET {apiPath("/finding-types")}</InlineCode>, which needs
+          no key: every answer carries its limit per address in{" "}
+          <InlineCode>RateLimit-Policy</InlineCode> and what is left of it in{" "}
+          <InlineCode>RateLimit</InlineCode>, the fields of the IETF draft.
         </p>
 
         <Card className="p-6 border-border/40">

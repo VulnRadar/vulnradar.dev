@@ -16,9 +16,26 @@
  * domain, not the hostname: `a.example.com` and `b.example.com` are the same
  * victim, and per-hostname keying would be trivially defeated by pointing at
  * subdomains.
+ *
+ * The domain is not the victim either, the server is: anyone can publish an A
+ * record for a server they do not own, so N cheap domains pointed at one
+ * address were N separate budgets for it. Every address the name resolves to
+ * is counted in a bucket of its own as well, and the scan is refused when any
+ * of them is spent. That bucket belongs to the caller (the account, or the
+ * client address for the anonymous demo), not to everyone: thousands of
+ * unrelated sites share one CDN anycast address, and a global per-address
+ * budget let a few users scanning different sites behind it refuse every
+ * other account. The threat it answers is one caller pointing many names at
+ * one server, and that is what it counts. Many callers each pointing a few
+ * names at one server are bounded by a third bucket, keyed on the address
+ * alone and shared by everyone, with a ceiling high enough
+ * (TARGET_ADDRESS_SCANS_PER_HOUR) that a shared CDN address never reaches it.
  */
 
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { checkRateLimit } from "./rate-limit";
+import { getSetting } from "@/lib/config/runtime-config";
 import { extractRootDomain } from "@/lib/scanner/root-domain";
 
 /**
@@ -53,10 +70,11 @@ export interface TargetScanLimitResult {
  * Counts BEFORE the answer is known to the caller (the shared limiter is an
  * atomic increment-and-read), which is what makes it race-safe across the
  * concurrent requests this exists to bound. A caller that decides to let a
- * rejected scan through anyway (a verified domain owner: see the scan routes)
- * therefore still contributes to the count, which is the intended reading --
- * an owner hammering their own site is still traffic at that site, and the
- * exemption is about not blocking THEM, not about making their scans free.
+ * rejected scan through anyway (a proven owner of the server: see the scan
+ * routes) has still spent every bucket up to the one that refused it, which
+ * is the intended reading -- an owner hammering their own site is still
+ * traffic at that site, and the exemption is about not blocking THEM, not
+ * about making their scans free.
  *
  * Fails OPEN on an unparseable URL: URL validity is the SSRF guard's job and
  * it runs on the same request, so a malformed target is refused there with a
@@ -64,8 +82,14 @@ export interface TargetScanLimitResult {
  */
 export function checkTargetScanLimit(
   url: string,
+  userId: number,
 ): Promise<TargetScanLimitResult> {
-  return countTargetScan(url, "scantarget", TARGET_SCANS_PER_HOUR);
+  return countTargetScan(
+    url,
+    "scantarget",
+    `user:${userId}`,
+    TARGET_SCANS_PER_HOUR,
+  );
 }
 
 /**
@@ -81,20 +105,30 @@ export function checkTargetScanLimit(
  */
 const DEMO_TARGET_SCANS_PER_HOUR = 15;
 
+/** `clientKey` is the demo limiter's own key for the caller (rateLimitIpKey). */
 export function checkDemoTargetScanLimit(
   url: string,
+  clientKey: string,
 ): Promise<TargetScanLimitResult> {
-  return countTargetScan(url, "scantarget-demo", DEMO_TARGET_SCANS_PER_HOUR);
+  return countTargetScan(
+    url,
+    "scantarget-demo",
+    `ip:${clientKey}`,
+    DEMO_TARGET_SCANS_PER_HOUR,
+  );
 }
 
 async function countTargetScan(
   url: string,
   keyPrefix: string,
+  principal: string,
   maxAttempts: number,
 ): Promise<TargetScanLimitResult> {
+  let hostname: string;
   let rootDomain: string;
   try {
-    rootDomain = extractRootDomain(new URL(url).hostname).toLowerCase();
+    hostname = new URL(url).hostname;
+    rootDomain = extractRootDomain(hostname).toLowerCase();
   } catch {
     return { allowed: true, retryAfterSeconds: 0, rootDomain: "" };
   }
@@ -102,17 +136,63 @@ async function countTargetScan(
     return { allowed: true, retryAfterSeconds: 0, rootDomain: "" };
   }
 
-  const result = await checkRateLimit({
-    key: `${keyPrefix}:${rootDomain}`,
-    maxAttempts,
-    windowSeconds: TARGET_WINDOW_SECONDS,
-  });
+  const addresses = await serverAddresses(hostname);
+  const addressCeiling =
+    addresses.length > 0
+      ? await getSetting("TARGET_ADDRESS_SCANS_PER_HOUR")
+      : 0;
+  // Charged in stages, narrowest first, and a stage runs only when every
+  // bucket before it allowed the scan: the caller's own address budget, then
+  // the domain's, then the server's total. Charging them all at once let a
+  // caller already refused by its own budget keep spending the shared ones,
+  // so spamming refused requests could use up a CDN address's total and lock
+  // out every other account. Not all-or-none: each bucket is its own guarded
+  // upsert in checkRateLimit, so a scan refused at a later stage has still
+  // spent the earlier ones. That is the caller's own allowance (and the
+  // domain's, which it was asking to scan) either way.
+  const stages = [
+    addresses.map((ip) => ({
+      key: `${keyPrefix}-ip:${principal}:${ip}`,
+      maxAttempts,
+    })),
+    [{ key: `${keyPrefix}:${rootDomain}`, maxAttempts }],
+    // Shared by accounts and demo visitors alike: it is the server's total.
+    addresses.map((ip) => ({
+      key: `scantarget-address:${ip}`,
+      maxAttempts: addressCeiling,
+    })),
+  ];
+  let retryAfterSeconds = 0;
+  for (const stage of stages) {
+    const results = await Promise.all(
+      stage.map((bucket) =>
+        checkRateLimit({ ...bucket, windowSeconds: TARGET_WINDOW_SECONDS }),
+      ),
+    );
+    const refused = results.filter((r) => !r.allowed);
+    if (refused.length > 0) {
+      retryAfterSeconds = Math.max(...refused.map((r) => r.retryAfterSeconds));
+      return { allowed: false, retryAfterSeconds, rootDomain };
+    }
+  }
 
-  return {
-    allowed: result.allowed,
-    retryAfterSeconds: result.retryAfterSeconds,
-    rootDomain,
-  };
+  return { allowed: true, retryAfterSeconds, rootDomain };
+}
+
+/**
+ * The addresses `hostname` reaches, deduplicated. Empty when it does not
+ * resolve: the SSRF guard on the same request refuses that target anyway, and
+ * the domain bucket still counts it.
+ */
+async function serverAddresses(hostname: string): Promise<string[]> {
+  const bare = hostname.replace(/^\[|\]$/g, "");
+  if (isIP(bare) !== 0) return [bare.toLowerCase()];
+  try {
+    const answers = await lookup(bare, { all: true });
+    return [...new Set(answers.map((a) => a.address.toLowerCase()))];
+  } catch {
+    return [];
+  }
 }
 
 /** The message a rejected caller sees. Shared so every entry point agrees. */

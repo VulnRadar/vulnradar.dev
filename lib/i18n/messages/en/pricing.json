@@ -5,16 +5,14 @@
   "goToScanner": "Go to Scanner",
   "createAccount": "Create an account",
   "offPricedTitle": "How {app} is priced",
-  "offPricedBody": "For reference, the hosted {app} service is priced by scan volume rather than per target. Vulnerability assessment pricing stays simple: a free tier, then paid plans that buy {buys}. The same detection engine runs on every plan.",
-  "buysCapacity": "more scans a day, more running at once, and higher API and team limits",
-  "buysCapacityHistory": "more scans a day and a longer scan history",
+  "offPricedBody": "For reference, the hosted {app} service is priced by how many sites it keeps watching and how often, not per scan. Vulnerability assessment pricing stays simple: a free tier, then paid plans that buy {buys}. The same detection engine runs on every plan.",
+  "buysCapacity": "more monitored sites, checked more often, and higher API and team limits",
+  "buysCapacityHistory": "more monitored sites checked more often, chat alerts, and a longer scan history",
   "perMonth": "{price}/mo",
   "unitMonth": "/mo",
   "unitYear": "/yr",
   "free": "Free",
-  "offPlanLine": "{price}, {scans}",
-  "scansPerDayUnit": "{count, plural, one {# scan/day} other {# scans/day}}",
-  "scansPerDayUnlimited": "unlimited scans/day",
+  "offPlanLine": "{price}, {sites}",
   "offFaqTitle": "Pricing questions",
   "offFaq": {
     "free": {
@@ -23,7 +21,7 @@
     },
     "cost": {
       "q": "What does the hosted {app} vulnerability assessment cost?",
-      "a": "The hosted service is priced by scan volume, not per target: a free tier, then paid tiers that only buy {buys}. The detection engine is identical on every tier."
+      "a": "The hosted service is priced by monitored sites, not per scan or per target: a free tier, then paid tiers that only buy {buys}. The detection engine is identical on every tier."
     },
     "more": {
       "q": "Do paid plans detect more vulnerabilities?",
@@ -31,26 +29,21 @@
     }
   },
   "positioning": {
-    "free": "Enough to watch everything you ship.",
-    "core_supporter": "For more than one property. Also what pays the hosting.",
-    "pro_supporter": "Enough to gate a pipeline, with a team reading the output.",
-    "elite_supporter": "For an agency, or the portfolio nobody has counted lately."
+    "free": "Every check, and enough monitoring to watch what you ship.",
+    "pro": "For the sites that matter: checked on a schedule, with alerts in Slack, Discord or Teams.",
+    "team": "For a team that shares one set of sites, with roles.",
+    "business": "For an agency, or the portfolio nobody has counted lately: the most sites, checked the most often."
   },
   "universalEngine": "Every plan runs the same engine: all {checks} checks, every category, the same severities and the same finding IDs.",
-  "universalFeatures": "AI chat and AI scan summaries, the REST API and bearer tokens, PDF, JSON, SARIF and Markdown export, diffing any two runs of a URL, and unlimited verified domains are on the free tier too.",
+  "universalFeatures": "AI chat and AI scan summaries, the REST API and bearer tokens, PDF, JSON, SARIF, CSV, Markdown and compliance-mapped export, share links that expire when you choose, diffing any two runs of a URL, the CLI, the GitHub Action, a basic badge and email alerts are on the free tier too, and you can delete your own data on any plan.",
   "universalHistory": "Scan history is kept forever on all four, and the whole thing is self-hostable under GPL-3.0 with no plan limits at all.",
   "universalSelfHost": "The whole thing is self-hostable under GPL-3.0 with no plan limits at all.",
-  "universalClose": "Paying raises quotas, it does not unlock findings.",
-  "specScans": "Scans a day",
-  "specRunning": "Running at once",
-  "specApi": "API requests a day",
-  "specTeam": "Team members",
-  "specBadge": "Profile badge",
+  "universalClose": "Paying raises limits and adds alerts and team features, it does not unlock findings.",
   "unlimited": "Unlimited",
   "none": "None",
   "plansHeading": "Plans",
   "planShown": "Plan shown",
-  "mostPicked": "Most picked",
+  "recommended": "Recommended",
   "freeForever": "Free forever",
   "billedAnnually": "{price}/mo billed annually",
   "currentPlan": "Current Plan",
@@ -65,11 +58,12 @@
   "everyPlanTitle": "On every plan, free included",
   "usdNote": "Prices are in USD. Cancel whenever you like: access runs to the end of the period you already paid for.",
   "lineByLineLink": "Every limit, line by line",
-  "heroTitle": "Free until the free tier runs out.",
-  "heroBody": "Every plan runs the same detection engine on the same checks. Pay only when you want {buys}. Nothing is held back behind a tier.",
+  "heroTitle": "Every check is free. Pay for more monitoring.",
+  "heroBody": "Every plan runs the same detection engine on the same checks. Pay only when you want {buys}. No check is held back behind a tier.",
   "billingPeriod": "Billing period",
   "monthly": "Monthly",
   "yearly": "Yearly",
+  "twoMonthsFree": "2 months free",
   "lineByLine": "Line by line",
   "aboutLimits": "About these limits",
   "limitsHint": "These are the limits this deployment enforces, read from the same settings the API checks against. Your billing page is always the authority on what your own account gets.",
@@ -81,9 +75,9 @@
   "notIncluded": "Not included",
   "cellIncluded": "{label}: included",
   "cellNotIncluded": "{label}: not included",
-  "aiWindow": "{count, number} / {hours}hr",
-  "freeReview": "1 free review / {hours}hr",
-  "days": "{count, plural, one {# day} other {# days}}",
+  "aiVerifyWindow": "About {count, plural, one {# verification} other {# verifications}} / {hours} hr",
+  "aiReviewWindow": "About {count, plural, one {# review} other {# reviews}} / {hours} hr",
+  "freeReview": "1 review / {hours} hr",
   "secScanning": "Scanning",
   "secAi": "AI",
   "secBrowser": "Live browser",
@@ -93,7 +87,6 @@
   "rowRunning": "Scans running at once",
   "rowBulk": "URLs per bulk request",
   "rowCrawl": "Pages per crawl",
-  "rowScheduled": "Scheduled scans",
   "rowHistory": "Scan history kept",
   "rowAiVerify": "AI finding verification",
   "rowGithubReview": "AI GitHub code review",
@@ -103,7 +96,7 @@
   "rowApiKeys": "API keys",
   "rowWebhooks": "Webhook endpoints",
   "rowTeams": "Teams you can create",
-  "rowTeamMembers": "Team members per team",
+  "rowTeamMembers": "People per team you own",
   "faqTitle": "Before you enter a card",
   "faqCount": "{count} of them. Tap one to open it.",
   "faq": {
@@ -113,17 +106,17 @@
     },
     "trial": {
       "q": "Is there a trial on the paid plans?",
-      "a": "No, because the free tier is the trial. {scans} scans a day with unlimited history, no card, for as long as you want. Upgrade when you hit the ceiling.",
-      "aDays": "No, because the free tier is the trial. {scans} scans a day with {days}-day history, no card, for as long as you want. Upgrade when you hit the ceiling.",
-      "aOn": "Yes: a {trialDays}-day free trial on any paid plan, one per person. A card is needed to start it, and nothing is charged if you cancel before it ends. The free tier stays free as well, with {scans} scans a day and no card."
+      "a": "No. Trials are not available yet on the paid plans. The free tier has every check, no card, for as long as you want. Upgrade when you want more sites watched.",
+      "aDays": "No. Trials are not available yet on the paid plans. The free tier has every check, weekly monitoring and {retention} of scan history, no card, for as long as you want. Upgrade when you hit the ceiling.",
+      "aOn": "Yes: a {trialDays}-day free trial on any paid plan, one per person. A card is needed to start it, and nothing is charged if you cancel before it ends. The free tier stays free as well, with every check and no card."
     },
     "switching": {
       "q": "What happens if I switch plans mid-month?",
-      "a": "The change applies immediately and Stripe prorates the difference. Upgrading raises your daily limit on the spot rather than at the next renewal."
+      "a": "The change applies immediately and Stripe prorates the difference. Upgrading raises your limits on the spot rather than at the next renewal."
     },
     "detectMore": {
       "q": "Do paid plans detect more than the free one?",
-      "a": "No. The detection engine is identical on every plan, down to the check IDs. Paying raises daily scan quotas, it does not unlock findings."
+      "a": "No. The detection engine is identical on every plan, down to the check IDs. Paying raises limits and adds alerts and team features, it does not unlock findings."
     },
     "concurrency": {
       "q": "Why is there a limit on scans running at the same time?",
@@ -135,7 +128,7 @@
     },
     "refunds": {
       "q": "Do you give refunds?",
-      "a": "All purchases are final. The free tier exists so you can find out whether the tool works for you before any money changes hands."
+      "a": "Yes. Your first purchase of a paid plan is fully refundable for 14 days, no questions asked. Renewals are not refundable, but you can cancel anytime and keep access to the end of the period. Unused credit packs are refundable within the same 14 days; used credits are not."
     },
     "payment": {
       "q": "What payment methods work?",
@@ -144,20 +137,50 @@
     "downgrade": {
       "q": "What happens to my scan history if I downgrade?",
       "a": "Nothing. Every plan keeps scan history forever by default, downgrading doesn't shrink it.",
-      "aDays": "Scans outside your new retention window stop being listed. On the free tier that means anything older than {days} days."
+      "aDays": "Scans older than your new plan's history window stop being listed and are then deleted, so export what you want to keep first, from Profile > Data. On the free tier that means anything older than {retention}."
     },
     "selfHost": {
       "q": "Can I just self-host it instead?",
       "a": "Yes. It is GPL-3.0, the detection engine is in the same repo, and a self-hosted instance has no plan limits at all."
+    },
+    "monitored": {
+      "q": "What counts as a monitored site?",
+      "a": "A URL you put on a schedule, so it is scanned again on its own and you are told when something changes. Plans differ in how many you can have and how often each one runs. Scans you start by hand are not monitored sites: they only count against your scans a day."
     }
   },
   "ctaTitle": "Paste a URL. Get a report. Decide later.",
-  "ctaBody": "{free} scans a day on the free tier, no card, no agent to install.",
-  "ctaBodyPaid": "{free} scans a day on the free tier, no card, no agent to install. {plan} starts at {price} a month when you need more.",
+  "ctaBody": "Every check on the free tier, no card, no agent to install.",
+  "ctaBodyPaid": "Every check on the free tier, no card, no agent to install. {plan} starts at {price} a month when you need more sites watched.",
   "ctaStart": "Start scanning free",
   "ctaDocs": "Read the docs",
   "loading": "Loading pricing",
   "referralLine": "Refer someone: they get {percent}% off a first month, you get credit.",
   "startTrial": "Start {days}-day trial",
-  "trialLine": "{days}-day free trial, card required, cancel any time before it ends and you are not charged"
+  "trialLine": "{days}-day free trial, card required, cancel any time before it ends and you are not charged",
+  "fairUseNote": "The API cap is a fair-use limit, reviewed against real usage.",
+  "refundPolicyLink": "Refund policy",
+  "monitoredSitesUnit": "{count, plural, one {# monitored site} other {# monitored sites}}",
+  "specSites": "Monitored sites",
+  "specHistory": "Scan history",
+  "specBrowser": "Live-browser minutes a month",
+  "specWebhooks": "Webhooks",
+  "specTeams": "Teams",
+  "teamsJoinOnly": "Join only",
+  "teamsValue": "{teams}, up to {seats} people each",
+  "monitoredValue": "{count}, {cadence}",
+  "cadenceWeekly": "weekly",
+  "cadenceDaily": "daily",
+  "cadenceHourly": "hourly",
+  "cadenceEvery": "every {hours} hours",
+  "historyMonths": "{count, plural, one {# month} other {# months}}",
+  "historyYears": "{count, plural, one {# year} other {# years}}",
+  "changesNote": "Existing accounts keep everything they have today until {date}, when the plan changes take effect. Before then you get notice in the app, and a chance to export your scan history first.",
+  "secMonitoring": "Monitoring",
+  "secAlerts": "Alerts and sharing",
+  "rowMonitored": "Monitored sites (scheduled scans)",
+  "rowDomains": "Verified domains",
+  "rowChatAlerts": "Slack, Discord and Microsoft Teams alerts",
+  "rowRegressionAlerts": "Webhook event when a scan comes back worse",
+  "rowBadgeBuilder": "Custom badge builder",
+  "rowGithubIssues": "Open GitHub issues from findings"
 }

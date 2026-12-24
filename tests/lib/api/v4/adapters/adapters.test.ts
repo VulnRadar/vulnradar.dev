@@ -337,6 +337,7 @@ describe("history", () => {
       incomplete: false,
       tags: [],
       targetType: null,
+      crawlPage: false,
     });
     expect(body.total).toBe(41);
     expect(body).toHaveProperty("type", null);

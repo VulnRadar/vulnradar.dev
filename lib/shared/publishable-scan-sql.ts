@@ -54,13 +54,16 @@ export const LIVE_SHARE_LINK_SQL = `sh.share_token_hash = $1
  * The host_badges join and filter, newest completed publishable scan of the
  * badge's URL first. A 'user' scope badge follows its owner's scans; a
  * 'global' one follows anyone's, but only another account's whole scans
- * (wholeScanSql). The caller selects its columns, may join more tables after
- * this, and adds `ORDER BY sh.scanned_at DESC LIMIT 1`.
+ * (wholeScanSql). Never a crawl's page row: it shares the crawl's URL and
+ * timestamp but leaves out the DNS and TLS checks, so the badge could land on
+ * a better grade than the site has. The caller selects its columns, may join
+ * more tables after this, and adds `ORDER BY sh.scanned_at DESC LIMIT 1`.
  */
 export const BADGE_SCAN_JOIN_SQL = `host_badges hb
        JOIN scan_history sh ON sh.url = hb.url
          AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND ${wholeScanSql("sh")}))
          AND ${PUBLISHABLE_SCAN_SQL}
+         AND sh.crawl_parent_id IS NULL
          AND sh.status = 'completed'`;
 
 /** The badge token filter, for the WHERE clause after BADGE_SCAN_JOIN_SQL. */

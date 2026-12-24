@@ -182,3 +182,10 @@ fd1c8be20d653ff2f4eaf3d4c9966cacf4ab025e:app/docs/setup/page.tsx:generic-api-key
 56e0d74f01e4bdc85dd26979b630f6859e765de9:app/docs/setup/page.tsx:generic-api-key:485
 7f6b3d1878893a304c961bd1b1e5237957fd0ff5:app/docs/setup/page.tsx:vulnradar-hex-secret:443
 7f6b3d1878893a304c961bd1b1e5237957fd0ff5:app/docs/setup/page.tsx:generic-api-key:443
+
+# Check research fixture README: the table rows name the recorded NVD requests
+# by their query string (cveId=CVE-2021-23017 and the like). A CVE identifier,
+# not a key.
+56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:10
+56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:11
+56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:12

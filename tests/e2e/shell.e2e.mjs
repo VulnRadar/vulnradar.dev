@@ -11,6 +11,7 @@ import { ALL_ROUTES } from "./lib/core-routes.mjs";
 import {
   OUTPUT_DIR,
   VIEWPORTS,
+  closeToasts,
   expectNone,
   goto,
   openPage,
@@ -46,21 +47,33 @@ test("admin: the sidebar stays put while the page scrolls, and scrolls on its ow
   try {
     await goto(page, "/admin?tab=users");
     const nav = page.locator('nav[aria-label="Admin sections"]');
-    const before = await nav.boundingBox();
-    await page.evaluate(() =>
-      window.scrollTo({ top: 800, behavior: "instant" }),
-    );
-    await page.waitForTimeout(300);
-    expect(
-      await page.evaluate(() => window.scrollY),
-      "the seeded user list is long enough to scroll",
-    ).toBeGreaterThan(0);
-    const after = await nav.boundingBox();
+    // The sidebar starts under the page title, so it moves until it pins.
+    // Compare two positions past that point.
+    const at = async (top) => {
+      await page.evaluate(
+        (y) => window.scrollTo({ top: y, behavior: "instant" }),
+        top,
+      );
+      await page.waitForTimeout(300);
+      expect(
+        await page.evaluate(() => window.scrollY),
+        "the seeded user list is long enough to scroll",
+      ).toBe(top);
+      return nav.boundingBox();
+    };
+    const before = await at(300);
+    const after = await at(800);
     expect(
       Math.abs(after.y - before.y),
       "sidebar moved with the page",
     ).toBeLessThanOrEqual(1);
     expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+    for (const box of [before, after]) {
+      expect(box.y, "sidebar top is inside the window").toBeGreaterThanOrEqual(
+        0,
+      );
+      expect(box.y).toBeLessThan(VIEWPORTS[1440].height);
+    }
 
     // At 900px the 23 tabs may fit; at 600 they cannot, which is the case the
     // ledger is about: a sidebar taller than the window scrolls by itself.
@@ -165,6 +178,7 @@ for (const [label, as, routePath] of [
       const { context, page } = await openPage(browser, { viewport, as });
       try {
         await goto(page, routePath);
+        await closeToasts(page);
         await scrollToEnd(page);
         await page.waitForTimeout(400);
         expectNone(

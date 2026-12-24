@@ -88,6 +88,22 @@ describe("shapeDiff", () => {
     );
   });
 
+  it("reads the category named email as a count, and still needs it there", () => {
+    const old = { count: 1, categories: { email: 37, headers: 90 } };
+    expect(
+      shapeDiff(old, { count: 2, categories: { email: 58, headers: 80 } }),
+    ).toEqual([]);
+    expect(shapeDiff(old, { count: 1, categories: { headers: 90 } })).toEqual([
+      "$.categories.email: missing",
+    ]);
+    expect(
+      shapeDiff(
+        { user: { email: "a@x.test" } },
+        { user: { email: "b@x.test" } },
+      ),
+    ).toEqual(['$.user.email: "a@x.test" became "b@x.test"']);
+  });
+
   it("ignores the request id and the other values that change every call", () => {
     expect(
       shapeDiff(

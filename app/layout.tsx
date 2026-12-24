@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -23,6 +23,7 @@ import { OfflineBanner } from "@/components/shared/offline-banner";
 import { CommandPaletteMount } from "@/components/shared/command-palette-mount";
 import { MaintenanceScreen } from "@/components/shared/maintenance-screen";
 import { maintenanceGate } from "@/lib/admin/service-state";
+import { loadFirstPaintBanners } from "@/lib/notifications/active-notifications";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -38,6 +39,7 @@ import {
   SEO_LOCALE,
   getSiteVerification,
   BRANDING_PRIMARY_COLOR,
+  OPERATOR_PAGE_DATA,
 } from "@/lib/config/constants";
 import { OrganizationStructuredData } from "@/components/seo/structured-data";
 import { ChatWidgetMount } from "@/components/shared/chat-widget-mount";
@@ -207,6 +209,8 @@ export default async function RootLayout({
         className="dark"
         suppressHydrationWarning
         data-scroll-behavior="smooth"
+        data-app-url={APP_URL}
+        data-operator={OPERATOR_PAGE_DATA}
       >
         <body className="font-sans antialiased" suppressHydrationWarning>
           {/* No AuthProvider, no TosGate, no widgets: every one of those
@@ -227,12 +231,29 @@ export default async function RootLayout({
     );
   }
 
+  // This visitor's site banners, in the first HTML. Left to the client's
+  // fetch, a banner arrived with the API answer and pushed the header and
+  // every page below it down by its own height. Modals and toasts float, so
+  // they still come with the fetch. A banner dismissed by its cookie is left
+  // out here, as the client leaves it out.
+  const cookieStore = await cookies();
+  const siteBanners = (await loadFirstPaintBanners()).filter(
+    (n) => cookieStore.get(`dismissed_${n.cookie_id}`)?.value !== "1",
+  );
+
   return (
     <html
       lang={locale}
       className="dark"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
+      // Where the browser's own APP_URL comes from (lib/config/app-url.ts):
+      // this server's value, so what a client component prints matches the
+      // HTML it hydrates, whatever the image was built with.
+      data-app-url={APP_URL}
+      // The same for the operator's name (lib/config/operator-env.ts). Not the
+      // address or the DMCA agent, which this would print on every page.
+      data-operator={OPERATOR_PAGE_DATA}
     >
       <head>
         <script
@@ -312,7 +333,20 @@ export default async function RootLayout({
               <StaffHeartbeat />
               <Ipv4Capture />
               <ImpersonationBanner />
-              <SiteNotificationsWrapper />
+              <SiteNotificationsWrapper initial={siteBanners} />
+              {/* The fixed header sits below the banners by --vr-banner-h,
+                  which site-notifications.tsx measures once it has hydrated.
+                  Measured here as well, straight after the banners' HTML, so
+                  the header is in its place on the first paint rather than
+                  moving down to it. */}
+              {siteBanners.length > 0 && (
+                <script
+                  nonce={nonce}
+                  dangerouslySetInnerHTML={{
+                    __html: `var b=document.querySelector("[data-vr-banner-stack]");if(b)document.documentElement.style.setProperty("--vr-banner-h",b.getBoundingClientRect().height+"px")`,
+                  }}
+                />
+              )}
               <TosGate>{children}</TosGate>
               {/* App-wide, not per page: the product tour walks the reader from
                 the scanner through History, Compare, Profile and Teams, and a

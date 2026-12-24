@@ -89,7 +89,7 @@ describeIntegration("Stripe subscription writes", () => {
     const liveSub = unique("sub");
     const abandonedSub = unique("sub");
     const userId = await createBillingUser({
-      plan: "elite_supporter",
+      plan: "team",
       customerId,
       subscriptionId: liveSub,
       status: "active",
@@ -105,7 +105,7 @@ describeIntegration("Stripe subscription writes", () => {
 
     expect(result.userId).toBeNull();
     const row = await readBilling(userId);
-    expect(row.plan).toBe("elite_supporter");
+    expect(row.plan).toBe("team");
     expect(row.subscription_status).toBe("active");
     expect(row.stripe_subscription_id).toBe(liveSub);
   });
@@ -118,14 +118,14 @@ describeIntegration("Stripe subscription writes", () => {
     const result = await applySubscriptionUpdated({
       subscriptionId: sub,
       customerId,
-      plan: "pro_supporter",
+      plan: "pro",
       status: "active",
       billingInterval: "year",
     });
 
     expect(result.userId).toBe(userId);
     expect(await readBilling(userId)).toMatchObject({
-      plan: "pro_supporter",
+      plan: "pro",
       subscription_status: "active",
       stripe_subscription_id: sub,
       billing_interval: "year",
@@ -149,7 +149,7 @@ describeIntegration("Stripe subscription writes", () => {
     const result = await applySubscriptionUpdated({
       subscriptionId: freshSub,
       customerId,
-      plan: "core_supporter",
+      plan: "pro",
       status: "active",
       billingInterval: "month",
     });
@@ -157,14 +157,14 @@ describeIntegration("Stripe subscription writes", () => {
     expect(result.userId).toBe(userId);
     const row = await readBilling(userId);
     expect(row.stripe_subscription_id).toBe(freshSub);
-    expect(row.plan).toBe("core_supporter");
+    expect(row.plan).toBe("pro");
   });
 
   it("does not rewrite a row when nothing about it actually changed", async () => {
     const customerId = unique("cus");
     const sub = unique("sub");
     const userId = await createBillingUser({
-      plan: "core_supporter",
+      plan: "pro",
       customerId,
       subscriptionId: sub,
       status: "active",
@@ -173,13 +173,13 @@ describeIntegration("Stripe subscription writes", () => {
     const result = await applySubscriptionUpdated({
       subscriptionId: sub,
       customerId,
-      plan: "core_supporter",
+      plan: "pro",
       status: "active",
       billingInterval: null,
     });
 
     expect(result.userId).toBeNull();
-    expect((await readBilling(userId)).plan).toBe("core_supporter");
+    expect((await readBilling(userId)).plan).toBe("pro");
   });
 
   it("refuses a create event for a subscription the row already records", async () => {
@@ -190,7 +190,7 @@ describeIntegration("Stripe subscription writes", () => {
     const customerId = unique("cus");
     const sub = unique("sub");
     const userId = await createBillingUser({
-      plan: "elite_supporter",
+      plan: "team",
       customerId,
       subscriptionId: sub,
       status: "active",
@@ -214,7 +214,7 @@ describeIntegration("Stripe subscription writes", () => {
     }
 
     const row = await readBilling(userId);
-    expect(row.plan).toBe("elite_supporter");
+    expect(row.plan).toBe("team");
     expect(row.subscription_status).toBe("active");
   });
 
@@ -243,7 +243,7 @@ describeIntegration("Stripe subscription writes", () => {
     const liveSub = unique("sub");
     const abandonedSub = unique("sub");
     const userId = await createBillingUser({
-      plan: "elite_supporter",
+      plan: "team",
       role: "moderator",
       customerId,
       subscriptionId: liveSub,
@@ -255,7 +255,7 @@ describeIntegration("Stripe subscription writes", () => {
       customerId,
     });
     expect(other.userId).toBeNull();
-    expect((await readBilling(userId)).plan).toBe("elite_supporter");
+    expect((await readBilling(userId)).plan).toBe("team");
 
     const own = await applySubscriptionDeleted({
       subscriptionId: liveSub,
@@ -265,7 +265,7 @@ describeIntegration("Stripe subscription writes", () => {
     const row = await readBilling(userId);
     // A staff account holds a granted floor that a paid subscription sits on
     // top of, so the end of the subscription lands there, not on free.
-    expect(row.plan).toBe("pro_supporter");
+    expect(row.plan).toBe("pro");
     expect(row.subscription_status).toBe("canceled");
     expect(row.stripe_subscription_id).toBeNull();
   });
@@ -274,7 +274,7 @@ describeIntegration("Stripe subscription writes", () => {
     const customerId = unique("cus");
     const sub = unique("sub");
     const userId = await createBillingUser({
-      plan: "pro_supporter",
+      plan: "pro",
       customerId,
       subscriptionId: sub,
       status: "active",
@@ -324,7 +324,7 @@ describeIntegration("Stripe subscription writes", () => {
     const customerId = unique("cus");
     const sub = unique("sub");
     const userId = await createBillingUser({
-      plan: "pro_supporter",
+      plan: "pro",
       customerId,
       subscriptionId: sub,
       status: "canceling",
@@ -344,7 +344,7 @@ describeIntegration("Stripe subscription writes", () => {
     const write = {
       subscriptionId: sub,
       customerId,
-      plan: "core_supporter",
+      plan: "pro",
       status: "active",
       billingInterval: "month",
     };
@@ -387,7 +387,7 @@ describeIntegration("Stripe subscription writes", () => {
 
     const upgraded = await applySubscriptionUpdated({
       ...write,
-      plan: "pro_supporter",
+      plan: "team",
       stamp: {
         amountCents: 900,
         currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
@@ -406,7 +406,7 @@ describeIntegration("Stripe subscription writes", () => {
     });
 
     // A write without a stamp leaves the three columns alone.
-    await applySubscriptionUpdated({ ...write, plan: "pro_supporter" });
+    await applySubscriptionUpdated({ ...write, plan: "team" });
     expect((await readStamp(userId)).subscription_amount_cents).toBe(400);
 
     await applySubscriptionDeleted({ subscriptionId: sub, customerId });
@@ -422,7 +422,7 @@ describeIntegration("Stripe subscription writes", () => {
     const sub = unique("sub");
     const other = unique("sub");
     const userId = await createBillingUser({
-      plan: "elite_supporter",
+      plan: "team",
       customerId,
       subscriptionId: sub,
       status: "active",
@@ -471,7 +471,7 @@ describeIntegration("Stripe subscription writes", () => {
     const customerId = unique("cus");
     const sub = unique("sub");
     const userId = await createBillingUser({
-      plan: "pro_supporter",
+      plan: "pro",
       customerId,
       subscriptionId: sub,
       status: "past_due",

@@ -790,8 +790,16 @@ export async function checkMtaStsPolicyContent(
 
   const findings: Vulnerability[] = [];
 
+  const policyMx = [...text.matchAll(/^\s*mx:\s*(\S{1,255})\s*$/gim)].map((m) =>
+    m[1].toLowerCase().replace(/\.$/, ""),
+  );
+
+  // A short max_age is the right call while a policy is in testing; the
+  // finding's own advice says so, and mta-sts-mode-not-enforcing already
+  // covers a testing policy. Only an enforcing policy is held to a week.
+  const enforcing = /^\s*mode:\s*enforce\s*$/im.test(text);
   const maxAge = Number(/max_age:\s*(\d{1,12})/i.exec(text)?.[1] ?? NaN);
-  if (Number.isFinite(maxAge) && maxAge > 0 && maxAge < 604800) {
+  if (enforcing && Number.isFinite(maxAge) && maxAge > 0 && maxAge < 604800) {
     findings.push(
       makeEmailVuln(
         "email-mta-sts-max-age-short",
@@ -811,7 +819,14 @@ export async function checkMtaStsPolicyContent(
           {
             label: "Settled policy file",
             language: "text",
-            code: `version: STSv1\nmode: enforce\nmx: mail.${domain}\nmax_age: 1209600`,
+            code: [
+              "version: STSv1",
+              "mode: enforce",
+              ...(policyMx.length ? policyMx : [`mail.${domain}`]).map(
+                (mx) => `mx: ${mx}`,
+              ),
+              "max_age: 1209600",
+            ].join("\n"),
           },
         ],
         80,
@@ -819,9 +834,6 @@ export async function checkMtaStsPolicyContent(
     );
   }
 
-  const policyMx = [...text.matchAll(/^\s*mx:\s*(\S{1,255})\s*$/gim)].map((m) =>
-    m[1].toLowerCase().replace(/\.$/, ""),
-  );
   if (policyMx.length > 0) {
     let mxHosts: string[] = [];
     try {

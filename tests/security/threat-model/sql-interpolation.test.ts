@@ -209,8 +209,16 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     why: "boot schema: the frozen instance check status and proposal lists in this file",
   },
   "lib/database/schema/applied-probe.mjs": {
-    sites: 6,
-    why: "boot schema probe: names from the schema steps quoted with sqlLiteral, and conditions this file builds from them",
+    sites: 7,
+    why: "boot schema probe: names from the schema steps quoted with sqlLiteral, and conditions this file builds from them (the seventh is columnDefaultIs, whose table goes through regclass and whose column and expected default go through sqlLiteral like its neighbours)",
+  },
+  "lib/database/schema/legacy-value-migration.mjs": {
+    sites: 1,
+    why: "table, column and values from the fixed LEGACY_VALUE_RULES written in this file",
+  },
+  "lib/database/schema/plan-id-migration.mjs": {
+    sites: 2,
+    why: "table and column names from the fixed lists of plan columns, ids from the fixed PLAN_ID_MAP, all written in this file",
   },
   "lib/domains/owner-control.ts": {
     sites: 1,

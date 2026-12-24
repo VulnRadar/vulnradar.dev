@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -25,16 +24,22 @@ export function isCoveredByModal(
 }
 
 const link = (chunks: ReactNode) => (
-  <a href={ROUTES.LEGAL_PRIVACY} className="text-primary hover:underline">
+  <a
+    href={ROUTES.LEGAL_PRIVACY}
+    className="rounded-sm text-primary underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+  >
     {chunks}
   </a>
 );
 
 /**
- * Dismissible cookie notice, shown once until dismissed (persisted in
- * localStorage). VulnRadar sets only strictly-necessary cookies (session, CSRF,
- * theme, consent), so this is an informational bottom bar, not a
- * blocking accept/reject consent gate.
+ * Cookie notice, shown once until acknowledged (persisted in localStorage).
+ * Nothing here needs consent (no advertising or third-party tracking), so it
+ * informs and stays out of the way: a small card in the bottom-left corner,
+ * where nothing else sits, and on a phone a compact card above the tab bar.
+ * One control, because the old "Got it" and X did the same thing. The copy
+ * does not say "essential only": the privacy page lists preference cookies
+ * and a referral cookie too.
  *
  * Server-rendered, so it is in the first HTML and can paint with the page
  * instead of mounting after hydration, where it kept becoming the LCP element
@@ -61,13 +66,10 @@ export function CookieNotice() {
     if (dismissed) setVisible(false);
   }, []);
 
-  // Publish the bar's real height the way site-notifications.tsx publishes
-  // --vr-banner-h. This bar is mounted last in the root layout, so at an equal
-  // z-index it painted over every fixed bottom control in the app: the "Save
-  // Changes" bars on /profile and two admin editors, and the docs "Contents"
-  // button. At 375px it is roughly 125px tall (three lines of copy plus a
-  // button row), which covered those controls completely. Anything fixed to
-  // the bottom offsets by --vr-cookie-h instead of guessing a constant.
+  // Publish the notice's real height, its margin included (the wrapper is what
+  // is measured), so everything pinned to the bottom clears it instead of
+  // guessing. Right-corner items read --vr-cookie-right-h (app/globals.css),
+  // which is 0 once the card has the left corner to itself.
   useEffect(() => {
     const el = barRef.current;
     const root = document.documentElement;
@@ -76,7 +78,10 @@ export function CookieNotice() {
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
-      root.style.setProperty("--vr-cookie-h", `${entry.contentRect.height}px`);
+      root.style.setProperty(
+        "--vr-cookie-h",
+        `${entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height}px`,
+      );
     });
     observer.observe(el);
     return () => {
@@ -119,45 +124,34 @@ export function CookieNotice() {
       ref={barRef}
       role="region"
       aria-label={t("label")}
-      // Everything fixed to the bottom already adds --vr-cookie-h, so the chat
-      // launcher's collision probe must not also climb over this bar.
       data-publishes-bottom-offset="--vr-cookie-h"
-      // z-60, above the z-50 floating save bars, so the two never tie on
+      // z-60 so it wins over other bottom furniture whatever their DOM/React
       // paint order; they offset above it via --vr-cookie-h.
       className={cn(
-        "vr-cookie-notice fixed inset-x-0 bottom-0 z-60 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+        "vr-cookie-notice pointer-events-none fixed inset-x-0 bottom-0 z-60 p-3 max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom))] sm:right-auto sm:p-5",
         covered && "invisible",
       )}
     >
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3">
-        {/* Two renderings of the same notice: the full sentence is three
-            lines at 375px and made the bar 161px tall, so a phone gets the
-            short one. The unused one is display:none, so a screen reader
-            hears it once. On a phone the sentence and both controls share one
-            row (two lines of text beside a 44px button, about 60px in all)
-            instead of stacking the buttons under it. */}
-        <p className="min-w-0 flex-1 text-[13px] leading-snug text-muted-foreground sm:text-sm">
-          <span className="sm:hidden">{t.rich("bodyShort", { link })}</span>
-          <span className="hidden sm:inline">{t.rich("body", { link })}</span>
-        </p>
-        {/* Both controls at 44px on a phone, stepping back down from sm. This
-            bar sits over the bottom of every page in the product and its two
-            dismiss controls were 32px and 28px tall, which is the wrong place
-            to make someone aim. The bar republishes --vr-cookie-h on resize,
-            so the extra height is picked up by everything anchored above it. */}
-        <div className="flex shrink-0 items-center gap-2">
-          <Button size="sm" onClick={dismiss} className="h-11 sm:h-8">
-            {t("gotIt")}
-          </Button>
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label={t("dismiss")}
-            className="flex h-11 w-11 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-auto sm:w-auto sm:p-1.5"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-card py-2 pl-4 pr-2 shadow-lg sm:w-[340px] sm:flex-col sm:items-start sm:p-4">
+        <div className="min-w-0 flex-1 text-[13px] leading-snug">
+          <p className="font-medium text-foreground sm:text-sm">{t("title")}</p>
+          {/* The unused one is display:none, so a screen reader hears one. */}
+          {/* On its own line it is a tap target, so its box is padded to 24px. */}
+          <p className="sm:hidden [&>a]:-my-1 [&>a]:inline-block [&>a]:py-1">
+            {link(t("privacy"))}
+          </p>
+          <p className="mt-1 hidden leading-relaxed text-muted-foreground sm:block">
+            {t.rich("body", { link })}
+          </p>
         </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={dismiss}
+          className="h-11 shrink-0 sm:h-8"
+        >
+          {t("gotIt")}
+        </Button>
       </div>
     </div>
   );

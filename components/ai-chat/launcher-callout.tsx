@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { APP_NAME, AI_BOT_NAME } from "@/lib/config/client-constants";
 import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 import { focus } from "@/lib/ui/animations";
+import { cn } from "@/lib/ui/utils";
+import { LAUNCHER_TOAST_HIDE } from "@/components/ai-chat/chat-launcher";
 
 export const CALLOUT_STORAGE_KEY = "vr-chat-callout-seen";
 export const CALLOUT_DELAY_MS = 4000;
@@ -70,10 +72,14 @@ export function LauncherCallout({
       aria-label={t("calloutLabel")}
       style={{
         ...style,
+        bottom: "var(--vr-launcher-bottom)",
         right: CHAT_LAUNCHER.inset + CHAT_LAUNCHER.size + 12,
         height: CHAT_LAUNCHER.size,
       }}
-      className="fixed z-50 hidden items-center sm:flex"
+      className={cn(
+        "fixed z-50 hidden items-center sm:flex",
+        LAUNCHER_TOAST_HIDE,
+      )}
     >
       <div className="flex items-center gap-1 rounded-lg border border-border bg-popover py-1 pl-1 pr-1 text-popover-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200">
         <button

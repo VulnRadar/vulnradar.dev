@@ -29,6 +29,33 @@ vi.mock("@/lib/badge/resolve", async (importOriginal) => ({
   resolveBadge: (...args: unknown[]) => mockResolveBadge(...args),
 }));
 
+// The gate (userHasPlanFeature) is the real one: only its inputs are stand-ins,
+// the settings resolver and the caller's plan.
+let settingOverrides: Record<string, unknown> = {};
+vi.mock("@/lib/config/runtime-config", async (importOriginal) => {
+  const resolve = async (key: string) => {
+    if (key in settingOverrides) return settingOverrides[key];
+    const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+    return SETTINGS_REGISTRY[key as keyof typeof SETTINGS_REGISTRY].default;
+  };
+  return {
+    ...(await importOriginal<typeof import("@/lib/config/runtime-config")>()),
+    getSetting: resolve,
+    getSettings: async (keys: string[]) =>
+      Object.fromEntries(
+        await Promise.all(keys.map(async (k) => [k, await resolve(k)])),
+      ),
+  };
+});
+
+const mockGetUserPlan = vi.fn();
+vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/rate-limiting/daily-limits")
+  >()),
+  getUserPlan: (...args: unknown[]) => mockGetUserPlan(...args),
+}));
+
 const { GET, POST, PATCH, DELETE } =
   await import("@/app/api/internal/badge/site/route");
 const { BADGE_PRESETS } = await import("@/lib/badge/options");
@@ -68,6 +95,10 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 42 });
   mockEmitAudit.mockReset();
   mockResolveBadge.mockReset();
+  // After the plan-changes date, on a plan that includes the badge builder.
+  settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2026-01-01" };
+  mockGetUserPlan.mockReset();
+  mockGetUserPlan.mockResolvedValue("pro");
 });
 
 describe("POST /api/v3/badge/site", () => {
@@ -328,6 +359,45 @@ describe("PATCH /api/internal/badge/site options", () => {
     }
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("refuses saved options on the free plan after the date, naming the plan that includes the builder", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com/app", options: CUSTOM }),
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.error).toBe(
+      "The custom badge builder is included from the Pro plan. Upgrade to use it.",
+    );
+    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("still lets the free plan go back to the basic badge (options: null) after the date", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "77", before: CUSTOM }] });
+
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com/app", options: null }),
+    );
+
+    expect(res.status).toBe(200);
+  });
+
+  it("lets the free plan save options before the date: nothing is taken away early", async () => {
+    settingOverrides = { BILLING_PLAN_CHANGES_EFFECTIVE_DATE: "2999-01-01" };
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "77", before: null }] });
+
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com/app", options: CUSTOM }),
+    );
+
+    expect(res.status).toBe(200);
   });
 
   it("refuses scope and options in one request", async () => {

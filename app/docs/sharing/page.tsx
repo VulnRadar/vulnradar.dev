@@ -5,7 +5,11 @@ import {
   CONFIG_RATE_LIMIT_PUBLIC_SCANS_ATTEMPTS,
   CONFIG_RATE_LIMIT_PUBLIC_SCANS_WINDOW_MINUTES,
 } from "@/lib/config/config-values";
-import { verificationRecordName } from "@/lib/domains/verification";
+import {
+  verificationRecordName,
+  verificationRecordValue,
+} from "@/lib/domains/verification";
+import { targetProofPath } from "@/lib/domains/target-proof-path";
 import { EXPIRY_PRESETS } from "@/components/scanner/share-expiry";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
 import { DocsTocSpy } from "../docs-toc-spy";
@@ -28,6 +32,11 @@ const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 const EXPIRY_WORDS = EXPIRY_PRESETS.map((preset) => preset.label).join(", ");
+
+// Stands in for a domain's 64-character token in the examples below.
+const TOKEN = "YOUR_TOKEN";
+const PROOF_PATH = targetProofPath(TOKEN);
+const PROOF_BODY = verificationRecordValue(TOKEN);
 
 export default function SharingDocsPage() {
   return (
@@ -136,8 +145,9 @@ export default function SharingDocsPage() {
           <DocsStep title="Set the expiry and copy the link">
             <p>
               Link expires offers {EXPIRY_WORDS}. A link made without choosing
-              never expires. Press Copy and send it. Anyone with it reads the
-              report without logging in.
+              never expires, and choosing an expiry is free on every plan. Press
+              Copy and send it. Anyone with it reads the report without logging
+              in.
             </p>
           </DocsStep>
           <DocsStep title="Revoke it when it has done its job">
@@ -219,13 +229,10 @@ export default function SharingDocsPage() {
           title="What sets the listing switch"
         >
           <p>
-            When a new link is made, List in Public Scans starts at your account
-            setting, List new shares in the Public Scans directory, which is on
-            unless you turned it off. If the setting cannot be read, the link is
-            made unlisted: a database hiccup should never be the reason a scan
-            lands in a public directory its owner never opted into. So in
-            practice, sharing a scan lists it by default unless you say
-            otherwise.
+            A new link starts unlisted. There is no account setting that lists
+            new links for you: a link appears in Public Scans only when the
+            request that makes it asks for listing, or when you turn on List in
+            Public Scans for that link afterwards.
           </p>
           <p>
             After that, the listing only changes through the switch on that
@@ -333,9 +340,14 @@ export default function SharingDocsPage() {
               Attack surface
             </Link>{" "}
             page is your verified-domain portfolio, and it is where you add and
-            verify a domain. Verifying a domain proves you own it: a verified
-            apex covers every subdomain beneath it and unlocks active probing,
-            authenticated scans, and subdomain discovery across those assets.
+            verify a domain. Verifying a domain proves you control its DNS: a
+            verified apex covers every subdomain beneath it and gives you the
+            site-owner controls below. Active probing, port sweeps and form
+            logins also need each server you scan to serve a{" "}
+            <Link href="#server-token" className={LINK}>
+              token file
+            </Link>
+            .
           </p>
         </DocsSubSection>
       </DocsSection>
@@ -425,6 +437,169 @@ export default function SharingDocsPage() {
             if you think it is a mistake.
           </p>
         </DocsCallout>
+      </DocsSection>
+
+      <DocsSection id="server-token" title="Proving the server: the token file">
+        <p>
+          The DNS record proves you control the domain&apos;s names, and a name
+          can point at any server, including one that is not yours. So
+          everything that sends attack-shaped traffic or your password to a
+          server also asks that server to answer for itself, by serving your
+          token at a fixed path. The proof is taken again at the start of every
+          such scan, scheduled runs included, so leave the file in place.
+        </p>
+
+        <DocsTable
+          caption="What each feature needs: the DNS record alone, or the DNS record and the token file"
+          columns={[
+            { key: "feature", header: "Feature", className: "w-[44%]" },
+            { key: "dns", header: "DNS record" },
+            { key: "file", header: "Token file on the server" },
+          ]}
+          data={[
+            {
+              feature:
+                "Site-owner controls: unpublish, revoke share links, block scanning",
+              dns: "Required",
+              file: "Not needed",
+            },
+            {
+              feature: "Active probes",
+              dns: "Required",
+              file: "Required",
+            },
+            {
+              feature: "Port sweep",
+              dns: "Required",
+              file: "Required",
+            },
+            {
+              feature:
+                "Form login (signed-in scan, Deep scan and page discovery)",
+              dns: "Required",
+              file: "Required",
+            },
+            {
+              feature: "Scanning past the hourly per-site limit",
+              dns: "Required",
+              file: "Required",
+            },
+            {
+              feature:
+                "Ordinary scans, header or cookie sign-in, subdomain discovery",
+              dns: "Not needed",
+              file: "Not needed",
+            },
+          ]}
+        />
+
+        <DocsSubSection
+          id="server-token-where"
+          title="Where the token comes from"
+        >
+          <p>
+            It is the same token as the DNS record. The TXT value you published
+            reads <InlineCode>{PROOF_BODY}</InlineCode>, and the token is the
+            64-character string after the <InlineCode>=</InlineCode>. The Attack
+            surface page shows the value when you add a domain. If you no longer
+            have it, read the record back from DNS:
+          </p>
+          <CodeBlock
+            shell="host"
+            language="bash"
+            code={`dig +short TXT ${verificationRecordName("example.com")}`}
+          />
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="server-token-rules"
+          title="What the server must answer"
+        >
+          <ul>
+            <li>
+              <strong className="text-foreground">Path:</strong>{" "}
+              <InlineCode>{PROOF_PATH}</InlineCode>, with your token in place of{" "}
+              {TOKEN}, on every host you scan this way. Verifying{" "}
+              <InlineCode>example.com</InlineCode> covers{" "}
+              <InlineCode>app.example.com</InlineCode>, but it is{" "}
+              <InlineCode>app.example.com</InlineCode> that has to serve the
+              file when you probe it.
+            </li>
+            <li>
+              <strong className="text-foreground">Response:</strong> status{" "}
+              <InlineCode>200</InlineCode>, with a line in the body that is
+              exactly <InlineCode>{PROOF_BODY}</InlineCode>. Spaces around it
+              and other lines are fine; only the first 4 KB are read, and the
+              content type does not matter.
+            </li>
+            <li>
+              <strong className="text-foreground">No redirects:</strong> https
+              is tried first, then plain http, and a redirect is never followed.
+              A host that sends everything on port 80 to https is fine as long
+              as the https answer is the file itself; a redirect to www or to
+              another path counts as no answer.
+            </li>
+            <li>
+              <strong className="text-foreground">The address:</strong> the
+              check goes to the address the name resolves to, and the scan then
+              uses that address and no other. The name must resolve only to
+              public addresses, and if it is a CNAME, every name in the chain
+              must be inside the domain you verified. A name aliased to a CDN or
+              SaaS host outside it is refused, because a file served on a shared
+              edge does not make that edge yours.
+            </li>
+            <li>
+              <strong className="text-foreground">Timing:</strong> each attempt
+              gives up after 5 seconds.
+            </li>
+          </ul>
+          <p>
+            When the check fails, the scan is refused with{" "}
+            <InlineCode>DOMAIN_NOT_VERIFIED</InlineCode> and a message naming
+            the address it asked and the exact text it expected.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="server-token-examples" title="Serving it">
+          <p>
+            nginx, inside the <InlineCode>server</InlineCode> block for the
+            host:
+          </p>
+          <CodeBlock
+            language="nginx"
+            code={`location = ${PROOF_PATH} {
+    default_type text/plain;
+    return 200 "${PROOF_BODY}\\n";
+}`}
+          />
+          <p>
+            Apache, or any server that serves a document root: write the file
+            into it. Check that no rewrite rule redirects{" "}
+            <InlineCode>/.well-known/</InlineCode> before you verify.
+          </p>
+          <CodeBlock
+            shell="host"
+            language="bash"
+            code={`mkdir -p /var/www/html/.well-known/vulnradar-verify
+echo "${PROOF_BODY}" > /var/www/html${PROOF_PATH}`}
+          />
+          <p>
+            A static host (Netlify, Vercel, Cloudflare Pages, S3 and the like):
+            add a file named after your token in a{" "}
+            <InlineCode>.well-known/vulnradar-verify/</InlineCode> folder of the
+            site you publish, holding the value on one line. Some site
+            generators leave out folders whose names start with a dot; Jekyll,
+            and so GitHub Pages, needs{" "}
+            <InlineCode>include: [&quot;.well-known&quot;]</InlineCode> in{" "}
+            <InlineCode>_config.yml</InlineCode>.
+          </p>
+          <p>Check it the way the scanner will, with no redirects followed:</p>
+          <CodeBlock
+            shell="host"
+            language="bash"
+            code={`curl -i https://app.example.com${PROOF_PATH}`}
+          />
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="badges" title="Security badges">

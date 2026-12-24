@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "/api answers callback=vrjsonp with a call to vrjsonp around its JSON.",
+  "mustFire": ["api-jsonp-callback-reflected-at-path"],
+  "mustNotFire": []
+}

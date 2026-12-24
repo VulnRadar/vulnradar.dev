@@ -645,7 +645,10 @@ export function NotificationsManager() {
                     <div className="flex-1 min-w-0 space-y-2">
                       {/* Title and status row */}
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-foreground truncate">
+                        <span
+                          title={notif.title}
+                          className="font-semibold text-sm text-foreground truncate"
+                        >
                           {notif.title}
                         </span>
                         {!notif.is_active && (
@@ -691,8 +694,8 @@ export function NotificationsManager() {
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
                         {/* Was text-muted-foreground, i.e. an opacity step
                             on an already-muted token, which lands under AA.
-                            break-all because a cookie id is one token. */}
-                        <span className="text-[11px] text-muted-foreground font-mono break-all">
+                            wrap-anywhere because a cookie id is one token. */}
+                        <span className="text-[11px] text-muted-foreground font-mono wrap-anywhere">
                           ID: {notif.cookie_id}
                         </span>
                         {notif.action_url && (

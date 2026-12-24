@@ -8,12 +8,15 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import {
   LAUNCHER_CLASS,
+  LAUNCHER_TOAST_HIDE,
   LauncherFace,
+  launcherBottoms,
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
 import { LauncherCallout } from "@/components/ai-chat/launcher-callout";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
+import { cn } from "@/lib/ui/utils";
 import { AI_BOT_NAME } from "@/lib/config/client-constants";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
 
@@ -119,9 +122,19 @@ export function ChatWidgetMount() {
   // Once loaded it stays mounted, so an open conversation survives a
   // client-side trip through /docs; the widget hides itself there.
   if (Widget) return <Widget defaultOpen={openOnLoad} />;
-  if (hidden || !anonymous) return null;
+  if (hidden) return null;
+  // A signed-in account's widget loads when the browser goes idle, but a toast
+  // can be up before that: it needs the launcher's place now, or it is painted
+  // at rest and then slides clear of the footer.
+  if (!anonymous) return <RestingBottom />;
 
   return <StaticLauncher onOpen={() => load(true)} onWarm={warm} />;
+}
+
+/** Where the launcher will be, published while there is none yet. */
+function RestingBottom() {
+  usePublishLauncherBottom(launcherBottoms(0, useFooterStop()));
+  return null;
 }
 
 /**
@@ -137,7 +150,7 @@ function StaticLauncher({
 }) {
   const t = useTranslations("aiChat");
   const footerLift = useFooterStop();
-  usePublishLauncherBottom(String(launcherStyle(0, footerLift).bottom));
+  usePublishLauncherBottom(launcherBottoms(0, footerLift));
   return (
     <>
       <LauncherCallout
@@ -157,7 +170,7 @@ function StaticLauncher({
         // site notice stack and offline banner can still sit under it until the
         // visitor opens the real one. Upgrade if that gets reported.
         style={launcherStyle(0, footerLift)}
-        className={LAUNCHER_CLASS}
+        className={cn(LAUNCHER_CLASS, LAUNCHER_TOAST_HIDE)}
         aria-label={t("launcherOpen", { name: AI_BOT_NAME })}
       >
         <LauncherFace />

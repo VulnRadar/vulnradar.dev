@@ -20,6 +20,7 @@
  */
 
 import { CLASS_BASE, type EvidenceClass } from "./evidence-class";
+import { readOpenApi } from "./openapi-doc";
 import { classifyPageResponse } from "./response-classifier";
 import { registrableDomain } from "./root-domain";
 import type { ScanRedirectInfo } from "./scan-target-classify";
@@ -42,7 +43,10 @@ export const TARGET_TYPE_LABELS: Readonly<Record<TargetType, string>> = {
 
 export const TARGET_TYPES = Object.keys(TARGET_TYPE_LABELS) as TargetType[];
 
-/** The classifier reads at most this much of the body. */
+/**
+ * The classifier reads at most this much of the body, except to tell whether a
+ * longer JSON answer is an OpenAPI document.
+ */
 export const BODY_WINDOW = 64 * 1024;
 const MAX_EVIDENCE = 6;
 const MAX_DETAIL = 160;
@@ -364,6 +368,21 @@ export function classifyTarget(
   const shownType = ct || "no Content-Type";
 
   const page = classifyPageResponse(status, headers, body);
+  // An API that wants a credential refuses the anonymous scanner, and says so
+  // in a scheme and a JSON error: that refusal is the API, not a gate in front.
+  const scheme = headers.get("www-authenticate");
+  if (
+    page.kind === "blocked" &&
+    (status === 401 || status === 403) &&
+    scheme &&
+    isJsonMediaType(ct) &&
+    parseJson(body) !== undefined
+  ) {
+    return verdict("rest-api", "observed", [
+      ev("Status", `HTTP ${status}, ${shownType}.`),
+      ev("Credential", `The API asks for a credential: ${scheme}.`),
+    ]);
+  }
   if (page.kind === "challenge" || page.kind === "blocked") {
     return verdict("unknown", "heuristic", [
       ev(
@@ -415,7 +434,13 @@ export function classifyTarget(
   const json = isHtml ? undefined : parseJson(body);
   const parsed = json !== undefined;
 
-  if (!isHtml && looksLikeOpenApi(json, body, ct)) {
+  if (
+    !isHtml &&
+    (looksLikeOpenApi(json, body, ct) ||
+      // Cut to the window, a JSON document never parses, so the largest API
+      // descriptions read as plain JSON. This one is read whole.
+      (truncated && readOpenApi(res.body) !== null))
+  ) {
     return verdict(
       "openapi-api",
       "observed",

@@ -17,7 +17,6 @@
   "hostsNoneTitle": "Noch keine Hosts zum Vergleichen",
   "hostsNoneBody": "Für einen Vergleich braucht es zwei abgeschlossene Scans derselben URL. Starte jetzt einen und nach deinem nächsten Deploy einen weiteren.",
   "hostsScanAHost": "Host scannen",
-  "hostRowLabel": "Scans von {host} vergleichen",
   "hostScanCount": "{count, plural, one {# Scan} other {# Scans}}",
   "hostLatest": "zuletzt {when}",
   "unavailableIncomplete": "Einige Prüfungen liefen nicht",

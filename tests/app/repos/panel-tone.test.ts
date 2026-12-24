@@ -9,10 +9,9 @@ import path from "node:path";
  * other page-level panel. It sits on the page, not in a panel, so it takes the
  * first documented tone.
  */
-const src = fs.readFileSync(
-  path.resolve(__dirname, "../../../app/repos/page.tsx"),
-  "utf8",
-);
+const src = ["app/repos/page.tsx", "components/repos/repos-connect.tsx"]
+  .map((f) => fs.readFileSync(path.resolve(__dirname, "../../..", f), "utf8"))
+  .join("\n");
 
 describe("/repos panel tone", () => {
   it("uses no muted-fill panel", () => {

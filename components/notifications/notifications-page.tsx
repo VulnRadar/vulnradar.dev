@@ -3,14 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Bell, Check, SlidersHorizontal } from "lucide-react";
+import { AlertCircle, Check, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { NotificationsHeader } from "@/components/notifications/notifications-header";
+import {
+  NotificationGroups,
+  NotificationsEmpty,
+} from "@/components/notifications/notification-groups";
 import { NotificationRow } from "@/components/notifications/notification-row";
-import { NotificationsPageSkeleton } from "@/components/notifications/notification-skeletons";
+import {
+  NotificationsPageSkeleton,
+  NotificationsSummarySkeleton,
+} from "@/components/notifications/notification-skeletons";
 import { useNotificationFeed } from "@/components/notifications/use-notification-feed";
+import { useSeededItems } from "@/components/notifications/notification-seed";
 import { useRemovalFocus } from "@/components/notifications/use-removal-focus";
 import {
   LOAD_MORE_STEP,
@@ -25,15 +33,6 @@ import { focus } from "@/lib/ui/animations";
 
 const PREFERENCES_HREF = `${ROUTES.PROFILE}?tab=notifications`;
 
-/** A group's label. A paragraph, not a heading: it names rows, not a section. */
-function GroupLabel({ children }: { children: string }) {
-  return (
-    <p className="border-t border-border/70 bg-muted/30 px-4 py-2.5 text-[12.5px] font-semibold text-muted-foreground first:border-t-0">
-      {children}
-    </p>
-  );
-}
-
 /**
  * Everything the bell holds, as a page: Unread, then Earlier, each row with
  * the same inline actions the bell offers, Mark all read, a link to the
@@ -42,6 +41,7 @@ function GroupLabel({ children }: { children: string }) {
 export function NotificationsPage() {
   const t = useTranslations("notifications");
   const feed = useNotificationFeed();
+  const seeded = useSeededItems();
   const online = useOnline();
   const { confirm, confirmDialog } = useConfirm();
   const [limit, setLimit] = useState(LOAD_MORE_STEP);
@@ -53,8 +53,6 @@ export function NotificationsPage() {
   // reveals the next rows in reading order, whichever group they are in.
   const ordered = [...unread, ...earlier];
   const { shown, hidden } = windowRows(ordered, limit);
-  const shownUnread = shown.filter((i) => !i.read);
-  const shownEarlier = shown.filter((i) => i.read);
 
   const decline = (item: FeedItem) =>
     confirm({
@@ -82,20 +80,25 @@ export function NotificationsPage() {
     />
   );
 
+  // What the header and the closing line go by until the feed itself is in.
+  const listed = feed.pending ? seeded : feed.items;
   const failed = feed.loadError && feed.items.length === 0;
 
   return (
     <>
       <NotificationsHeader
         summary={
-          feed.loading
-            ? t("page.summaryLoading")
-            : t("page.summary", { count: unread.length })
+          feed.pending ? (
+            <NotificationsSummarySkeleton />
+          ) : (
+            t("page.summary", { count: unread.length })
+          )
         }
       >
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-          {unread.length > 0 && (
+          {(!listed || listed.some((i) => !i.read)) && (
             <Button
+              disabled={feed.pending}
               variant="outline"
               size="sm"
               className="h-11 gap-1.5 px-3 max-sm:flex-1 sm:h-8"
@@ -122,7 +125,7 @@ export function NotificationsPage() {
         </div>
       </NotificationsHeader>
 
-      {feed.loading ? (
+      {feed.pending ? (
         <NotificationsPageSkeleton />
       ) : failed ? (
         <EmptyState
@@ -142,11 +145,7 @@ export function NotificationsPage() {
           }
         />
       ) : feed.items.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          title={t("page.emptyTitle")}
-          description={t("page.emptyBody")}
-        />
+        <NotificationsEmpty />
       ) : (
         <>
           <div
@@ -154,22 +153,7 @@ export function NotificationsPage() {
             data-skeleton-section="notifications"
             className="max-w-[860px] overflow-hidden rounded-xl border border-border bg-card"
           >
-            {shownUnread.length > 0 && (
-              <section aria-label={t("page.groupUnread")}>
-                <GroupLabel>{t("page.groupUnread")}</GroupLabel>
-                <div className="divide-y divide-border/70">
-                  {shownUnread.map(renderRow)}
-                </div>
-              </section>
-            )}
-            {shownEarlier.length > 0 && (
-              <section aria-label={t("page.groupEarlier")}>
-                <GroupLabel>{t("page.groupEarlier")}</GroupLabel>
-                <div className="divide-y divide-border/70">
-                  {shownEarlier.map(renderRow)}
-                </div>
-              </section>
-            )}
+            <NotificationGroups items={shown} renderRow={renderRow} />
           </div>
           {hidden > 0 && (
             <div className="mt-4 flex max-w-[860px] flex-wrap items-center justify-center gap-3">
@@ -192,22 +176,24 @@ export function NotificationsPage() {
               </span>
             </div>
           )}
-          <p className="mt-4 text-sm text-muted-foreground">
-            {t.rich("page.footer", {
-              link: (chunks) => (
-                <Link
-                  href={PREFERENCES_HREF}
-                  className={cn(
-                    "-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline",
-                    focus.ring,
-                  )}
-                >
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
         </>
+      )}
+      {!failed && listed?.length !== 0 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {t.rich("page.footer", {
+            link: (chunks) => (
+              <Link
+                href={PREFERENCES_HREF}
+                className={cn(
+                  "-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline",
+                  focus.ring,
+                )}
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
       )}
       {confirmDialog}
     </>

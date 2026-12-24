@@ -32,6 +32,7 @@
   "stateUnfinished": "Nicht abgeschlossen",
   "statePartial": "Teilweise geprüft",
   "partialHint": "Ein Teil dieses Hosts wurde nie geprüft: Keine Funde heißt also nicht, dass dort nichts ist. Öffne den Scan, um zu sehen, welche Bereiche fehlen.",
+  "crawlPageRow": "Seite eines Crawls, nur Seitenprüfungen",
   "selectRowLabel": "{domain} auswählen",
   "rowActionsLabel": "Scan-Aktionen",
   "rowViewDetails": "Details ansehen",

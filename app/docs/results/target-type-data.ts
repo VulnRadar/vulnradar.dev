@@ -21,7 +21,8 @@ export const TYPE_SIGNAL: Readonly<Record<TargetType, string>> = {
   spa: "An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles.",
   "static-site":
     "An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back.",
-  "rest-api": "An answer labelled as JSON whose body parses as JSON.",
+  "rest-api":
+    "An answer labelled as JSON whose body parses as JSON, or a 401 or 403 that names its scheme in WWW-Authenticate with a JSON body.",
   graphql:
     "A /graphql address that answers with a GraphQL errors or data envelope.",
   "openapi-api":

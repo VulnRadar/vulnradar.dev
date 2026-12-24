@@ -79,7 +79,8 @@ interface TeamDetailHeaderProps {
   team: Team;
   currentRole: string;
   memberCount: number;
-  onBack: () => void;
+  /** Left out by the loading picture, which keeps the page's own control. */
+  onBack?: () => void;
   /** Throws an Error carrying the reason when the rename is refused. */
   onRename: (name: string) => Promise<void>;
   onInvite: () => void;
@@ -138,17 +139,19 @@ export function TeamDetailHeader({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onBack}
-        className={cn(
-          "inline-flex h-11 w-fit items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8",
-          focus.ring,
-        )}
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t("backToTeams")}
-      </button>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className={cn(
+            "inline-flex h-11 w-fit items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8",
+            focus.ring,
+          )}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t("backToTeams")}
+        </button>
+      )}
 
       <section
         data-skeleton-section="team-header"

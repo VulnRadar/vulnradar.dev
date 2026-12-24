@@ -195,10 +195,12 @@ describe("retired", () => {
     ).toBe(false);
   });
 
-  it("is dormant with the schedule the repository ships", () => {
-    expect(retired(Date.now(), true)).toBe(false);
-    expect(retired(Date.parse("2099-01-01"), true)).toBe(false);
-    expect(deprecationHeaders({})).toBeNull();
+  it("retires v3 at the shipped Sunset, and only where enforcement is on", () => {
+    const sunset = Date.parse(currentSchedule().sunset);
+    expect(retired(sunset - 1, true)).toBe(false);
+    expect(retired(sunset, true)).toEqual({ brownout: false });
+    expect(retired(sunset, false)).toBe(false);
+    expect(deprecationHeaders({})).not.toBeNull();
   });
 });
 
@@ -406,10 +408,10 @@ describe("the 410 answer built from the pieces", () => {
 });
 
 describe("currentSchedule", () => {
-  it("reads the three dormant constants", () => {
+  it("reads the three constants the release set", () => {
     expect(currentSchedule()).toEqual({
-      deprecatedAt: "",
-      sunset: "",
+      deprecatedAt: "2026-12-24T00:00:00.000Z",
+      sunset: "2027-06-24T00:00:00.000Z",
       brownouts: [],
     });
   });

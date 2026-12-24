@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   FREQUENCIES,
   SCHEDULE_FREQUENCIES,
+  fastestAllowedFrequency,
   isScheduleFrequency,
   jitterCapMinutes,
   jitterMinutesForSchedule,
@@ -17,12 +18,19 @@ describe("FREQUENCIES / isScheduleFrequency", () => {
     expect(FREQUENCIES.monthly.hours).toBe(24 * 30);
   });
 
-  it("gates hourly behind elite and 6hourly behind pro, leaving daily/weekly/monthly ungated", () => {
-    expect(FREQUENCIES.hourly.minPlan).toBe("elite_supporter");
-    expect(FREQUENCIES["6hourly"].minPlan).toBe("pro_supporter");
-    expect(FREQUENCIES.daily.minPlan).toBeUndefined();
-    expect(FREQUENCIES.weekly.minPlan).toBeUndefined();
-    expect(FREQUENCIES.monthly.minPlan).toBeUndefined();
+  it("carries no plan gate of its own: a plan's scheduleMinIntervalHours decides", () => {
+    for (const freq of SCHEDULE_FREQUENCIES) {
+      expect(FREQUENCIES[freq]).not.toHaveProperty("minPlan");
+    }
+  });
+
+  it("fastestAllowedFrequency picks the shortest frequency at or above the interval", () => {
+    expect(fastestAllowedFrequency(1)).toBe("hourly");
+    expect(fastestAllowedFrequency(6)).toBe("6hourly");
+    expect(fastestAllowedFrequency(24)).toBe("daily");
+    expect(fastestAllowedFrequency(168)).toBe("weekly");
+    expect(fastestAllowedFrequency(2)).toBe("6hourly");
+    expect(fastestAllowedFrequency(1000)).toBe("monthly");
   });
 
   it("SCHEDULE_FREQUENCIES lists exactly the FREQUENCIES keys", () => {

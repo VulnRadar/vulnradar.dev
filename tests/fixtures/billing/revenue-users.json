@@ -1,9 +1,9 @@
 {
-  "description": "F1: fourteen accounts covering every status the revenue page sorts. Catalog prices Core 500, Pro 1000, Elite 2000 cents a month; yearly is round(price * 12 * 0.8), so 400, 800, 1600 a month. Nothing is stamped, so every counted row is priced from the catalog.",
+  "description": "F1: fourteen accounts covering every status the revenue page sorts. Catalog prices Pro 900, Team 2900, Business 7900 cents a month; yearly is price * 10, so 750, 2417, 6583 a month. Nothing is stamped, so every counted row is priced from the catalog.",
   "users": [
     {
       "key": "u1",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "month",
       "role": "user",
@@ -11,7 +11,7 @@
     },
     {
       "key": "u2",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "month",
       "role": "user",
@@ -19,7 +19,7 @@
     },
     {
       "key": "u3",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "active",
       "billing_interval": "year",
       "role": "user",
@@ -27,7 +27,7 @@
     },
     {
       "key": "u4",
-      "plan": "pro_supporter",
+      "plan": "team",
       "subscription_status": "active",
       "billing_interval": "month",
       "role": "user",
@@ -35,7 +35,7 @@
     },
     {
       "key": "u5",
-      "plan": "pro_supporter",
+      "plan": "team",
       "subscription_status": "canceling",
       "billing_interval": "year",
       "role": "user",
@@ -43,7 +43,7 @@
     },
     {
       "key": "u6",
-      "plan": "pro_supporter",
+      "plan": "team",
       "subscription_status": "past_due",
       "billing_interval": "month",
       "role": "user",
@@ -51,7 +51,7 @@
     },
     {
       "key": "u7",
-      "plan": "elite_supporter",
+      "plan": "business",
       "subscription_status": "active",
       "billing_interval": "month",
       "role": "user",
@@ -59,7 +59,7 @@
     },
     {
       "key": "u8",
-      "plan": "elite_supporter",
+      "plan": "business",
       "subscription_status": "trialing",
       "billing_interval": "month",
       "role": "user",
@@ -67,7 +67,7 @@
     },
     {
       "key": "u9",
-      "plan": "pro_supporter",
+      "plan": "team",
       "subscription_status": null,
       "billing_interval": null,
       "role": "admin",
@@ -75,7 +75,7 @@
     },
     {
       "key": "u10",
-      "plan": "elite_supporter",
+      "plan": "business",
       "subscription_status": null,
       "billing_interval": null,
       "role": "super_admin",
@@ -91,7 +91,7 @@
     },
     {
       "key": "u12",
-      "plan": "core_supporter",
+      "plan": "pro",
       "subscription_status": "canceled",
       "billing_interval": null,
       "role": "user",
@@ -115,20 +115,29 @@
     }
   ],
   "expected": {
-    "mrrCents": 6200,
-    "healthyCents": 4400,
-    "atRiskCents": 1000,
-    "leavingCents": 800,
+    "mrrCents": 18667,
+    "healthyCents": 13350,
+    "atRiskCents": 2900,
+    "leavingCents": 2417,
     "subscribers": 7,
     "pastDue": 1,
     "canceling": 1,
-    "arpaCents": 886,
+    "arpaCents": 2667,
     "trialing": 1,
     "estimatedRows": 7,
     "byPlan": {
-      "core_supporter": { "subscribers": 3, "mrrCents": 1400 },
-      "pro_supporter": { "subscribers": 3, "mrrCents": 2800 },
-      "elite_supporter": { "subscribers": 1, "mrrCents": 2000 }
+      "pro": {
+        "subscribers": 3,
+        "mrrCents": 2550
+      },
+      "team": {
+        "subscribers": 3,
+        "mrrCents": 8217
+      },
+      "business": {
+        "subscribers": 1,
+        "mrrCents": 7900
+      }
     }
   },
   "readModel": {
@@ -140,8 +149,14 @@
     }
   },
   "variantF1b": {
-    "description": "u1 stamped at a grandfathered Core price of 400 a month: the case the catalog-only formula got wrong.",
-    "stamp": { "key": "u1", "subscription_amount_cents": 400 },
-    "expected": { "mrrCents": 6100, "estimatedRows": 6 }
+    "description": "u1 stamped at a grandfathered Pro price of 700 a month: the case the catalog-only formula got wrong.",
+    "stamp": {
+      "key": "u1",
+      "subscription_amount_cents": 700
+    },
+    "expected": {
+      "mrrCents": 18467,
+      "estimatedRows": 6
+    }
   }
 }

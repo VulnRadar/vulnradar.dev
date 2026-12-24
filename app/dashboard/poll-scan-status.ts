@@ -13,7 +13,7 @@ import {
   normalizePartialFindings,
   type PartialFinding,
 } from "@/lib/scanner/partial-findings";
-import type { V4ScanStatus } from "@/lib/api/v4/public-types";
+import type { V4CrawlProgress, V4ScanStatus } from "@/lib/api/v4/public-types";
 
 /**
  * Scans run as background jobs (see app/api/v4/scan/route.ts and
@@ -48,6 +48,8 @@ export interface ScanProgressState {
    * render it without a guard.
    */
   partialFindings: PartialFinding[];
+  /** A crawl's pages one by one, while it runs. */
+  crawl?: V4CrawlProgress;
 }
 
 /**
@@ -235,6 +237,7 @@ export async function pollScanStatus(
         categoriesCompleted: data.categoriesCompleted ?? 0,
         categoriesTotal: data.categoriesTotal ?? 0,
         partialFindings: normalizePartialFindings(data.partialFindings),
+        ...(data.crawlProgress ? { crawl: data.crawlProgress } : {}),
       });
       if (data.status === "completed" || data.status === "failed") {
         return data;

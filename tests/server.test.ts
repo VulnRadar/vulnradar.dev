@@ -335,6 +335,20 @@ describe("createFrontServer, over a real socket", () => {
     ).resolves.toBe("203.0.113.9");
   });
 
+  it("sends no-store on an API response that set no Cache-Control", async () => {
+    server = createFrontServer(
+      () => (_req: IncomingMessage, res: http.ServerResponse) => {
+        res.end("{}");
+      },
+      {},
+    );
+    await new Promise<void>((done) => server!.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+    const res = await fetch(`http://127.0.0.1:${port}/api/internal/auth/me`);
+    await res.text();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("answers 500 instead of hanging when the handler throws", async () => {
     server = createFrontServer(
       () => async () => {

@@ -1,6 +1,18 @@
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
-import { HEALTH_ROW_COUNT } from "@/components/admin/features/health-overview-utils";
+import {
+  StatStripSkeleton,
+  type StatSkeletonItem,
+} from "@/components/shared/stat-strip";
+import {
+  SKELETON_BLANK,
+  SkeletonBlock,
+  SkeletonRegion,
+} from "@/components/shared/skeleton";
+import { useAdminSeed } from "@/components/admin/admin-seed";
+import { HealthRows } from "@/components/admin/features/health-rows";
+import {
+  HEALTH_ROW_COUNT,
+  buildHealthRows,
+} from "@/components/admin/features/health-overview-utils";
 import {
   CardBones,
   DividedRowsBones,
@@ -32,14 +44,24 @@ export function StatBarSkeleton({
   segments = 5,
   groups,
   headings,
+  items,
+  headingText,
 }: {
+  items?: StatSkeletonItem[][];
+  headingText?: string[];
   segments?: number;
   groups?: number[];
   headings?: boolean;
 }) {
   return (
     <div data-skeleton-section="stats">
-      <StatStripSkeleton cells={segments} groups={groups} headings={headings} />
+      <StatStripSkeleton
+        cells={segments}
+        groups={groups}
+        headings={headings}
+        items={items}
+        headingText={headingText}
+      />
     </div>
   );
 }
@@ -49,13 +71,26 @@ export function StatBarSkeleton({
  * baseline, and a one-line detail underneath, matching the rows HealthOverview
  * renders (px-5 py-4, a 20px name line, a 19.5px text-xs leading-relaxed
  * detail). The row count comes from buildHealthRows itself (HEALTH_ROW_COUNT),
- * not from a number typed here.
+ * not from a number typed here. When the server already read the checks, the
+ * rows themselves are drawn, so one that wraps is as tall as it will be.
  */
 export function HealthListSkeleton({
   rows = HEALTH_ROW_COUNT,
 }: {
   rows?: number;
 }) {
+  const { health } = useAdminSeed();
+  if (health) {
+    return (
+      <div className={SKELETON_BLANK}>
+        <HealthRows
+          rows={buildHealthRows(health)}
+          tlsWarning={health.databaseTls?.warning ?? null}
+          onNavigate={() => {}}
+        />
+      </div>
+    );
+  }
   return (
     <ul className="divide-y divide-border/50 border-t border-border/50">
       {Array.from({ length: rows }).map((_, i) => (
@@ -87,8 +122,12 @@ export function HealthCardSkeleton() {
         <div className="flex min-w-0 items-center gap-3">
           <SkeletonBlock width={32} height={32} className="rounded-lg" />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <SkeletonBlock width={112} height={24} />
-            <SkeletonBlock width={224} height={16} />
+            <SkeletonBlock width={112} height={16} />
+            {/* One line, two on a phone, with no gap between them. */}
+            <div>
+              <SkeletonBlock width={224} height={16} />
+              <SkeletonBlock width={96} height={16} className="sm:hidden" />
+            </div>
           </div>
         </div>
         <SkeletonBlock className="size-9 sm:w-[6.5rem]" />

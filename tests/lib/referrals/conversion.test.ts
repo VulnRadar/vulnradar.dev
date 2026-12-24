@@ -76,9 +76,9 @@ function invoice(over: Partial<Stripe.Invoice> = {}): Stripe.Invoice {
   return {
     id: "in_1",
     customer: "cus_referee",
-    amount_paid: 250,
-    total_excluding_tax: 250,
-    total_discount_amounts: [{ amount: 250, discount: "di_1" }],
+    amount_paid: 450,
+    total_excluding_tax: 450,
+    total_discount_amounts: [{ amount: 450, discount: "di_1" }],
     status_transitions: { paid_at: NOW },
     parent: { subscription_details: { subscription: "sub_1" } },
     payments: {
@@ -113,7 +113,7 @@ function fakeStripe(
         id: "sub_1",
         start_date: opts.startDate,
         trial_end: opts.trialEnd,
-        metadata: { productId: opts.productId ?? "core_supporter_monthly" },
+        metadata: { productId: opts.productId ?? "pro_monthly" },
         items: {
           data: [
             { price: { recurring: { interval: opts.interval ?? "month" } } },
@@ -166,9 +166,9 @@ beforeEach(() => {
 
 describe("referralRewardCents", () => {
   it.each([
-    ["core", 500, 250],
-    ["pro", 1000, 500],
-    ["elite", 2000, 1000],
+    ["pro", 900, 450],
+    ["team", 2900, 1450],
+    ["business", 7900, 3950],
   ])(
     "pays half of the %s monthly price whatever the interval",
     (_plan, price, reward) => {
@@ -227,7 +227,7 @@ describe("convertReferralForInvoice", () => {
     expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
 
-  it("converts a Core payment into a pending payout of $2.50, due after the hold", async () => {
+  it("converts a Pro payment into a pending payout of $4.50, due after the hold", async () => {
     await convert();
     expect(moves()).toEqual([
       "signed_up>converted",
@@ -235,7 +235,7 @@ describe("convertReferralForInvoice", () => {
     ]);
     expect(ledger.transition.mock.calls[0][2]).toMatchObject({
       stripeEventId: "evt_paid",
-      amountCents: 250,
+      amountCents: 450,
     });
     // Only the conversion carries the Stripe event id: the ledger keeps one
     // event per Stripe event and referral.
@@ -243,33 +243,33 @@ describe("convertReferralForInvoice", () => {
       "stripeEventId",
     );
     expect(ledger.transition.mock.calls[1][2]).toMatchObject({
-      amountCents: 250,
+      amountCents: 450,
     });
 
     const stored = db.calls.find((c) => /first_invoice_id = \$5/.test(c.sql));
     expect(stored?.params.slice(0, 8)).toEqual([
       7,
-      "core_supporter",
+      "pro",
       "month",
-      250,
+      450,
       "in_1",
       "ch_1",
-      250,
+      450,
       new Date(NOW * 1000),
     ]);
     expect(stored?.params[8]).toMatch(/^[0-9a-f]{64}$/);
     expect(stored?.params[8]).not.toContain("fp_payer");
 
     const reward = db.calls.find((c) => /payout_due_at = \$3/.test(c.sql));
-    expect(reward?.params).toEqual([7, 250, new Date(NOW * 1000), 30]);
+    expect(reward?.params).toEqual([7, 450, new Date(NOW * 1000), 30]);
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({
         event: "referral.converted",
         targetUserId: 1,
         metadata: expect.objectContaining({
           referralId: 7,
-          plan: "core_supporter",
-          rewardCents: 250,
+          plan: "pro",
+          rewardCents: 450,
           onHold: false,
         }),
       }),
@@ -277,8 +277,8 @@ describe("convertReferralForInvoice", () => {
   });
 
   it.each([
-    ["pro_supporter_yearly", "year", 500],
-    ["elite_supporter_monthly", "month", 1000],
+    ["pro_yearly", "year", 450],
+    ["team_monthly", "month", 1450],
   ])("rewards %s by the monthly price", async (productId, interval, cents) => {
     await convert(
       fakeStripe({ productId, interval }),

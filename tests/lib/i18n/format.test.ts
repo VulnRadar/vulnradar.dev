@@ -50,6 +50,7 @@ describe("dates", () => {
       "Sep 16, 2026, 08:07:09 AM",
     );
     expect(en.monthDay(WHEN)).toBe("Sep 16");
+    expect(en.longDate(WHEN)).toBe("September 16, 2026");
     expect(plain(en.time(WHEN))).toBe("08:07 AM");
   });
 
@@ -57,6 +58,7 @@ describe("dates", () => {
     expect(ja.date(WHEN)).toBe("2026年9月16日");
     expect(plain(ja.dateTime(WHEN))).toBe("2026年9月16日 08:07");
     expect(ja.monthDay(WHEN)).toBe("9月16日");
+    expect(ja.longDate(WHEN)).toBe("2026年9月16日");
     expect(ja.time(WHEN)).toBe("08:07");
   });
 

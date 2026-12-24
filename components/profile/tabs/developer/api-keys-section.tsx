@@ -31,122 +31,30 @@ import {
 } from "lucide-react";
 import {
   ALL_API_KEY_SCOPES,
-  API,
-  APP_REPO,
-  APP_URL,
-  APP_VERSION,
   ROUTES,
   resolveApiKeyScopes,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
+import { CiNextStep, INLINE_LINK } from "./ci-next-step";
 import type { ApiKey } from "@/components/profile/types";
 import type { ConfirmAction, DevTranslator } from "./types";
+import {
+  NEAR_LIMIT,
+  SCOPE_KEYS,
+  expiryState,
+  expiryText,
+} from "./key-card-facts";
 import { CopiedAnnouncement } from "@/components/shared/copy-feedback";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ActionMenu } from "@/components/shared/action-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   API_KEY_LIFETIME_DAYS,
   type ApiKeyLifetime,
 } from "@/lib/api/api-key-lifetime";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { focus } from "@/lib/ui/animations";
-
-/** Where each scope's name lives in the catalog. */
-const SCOPE_KEYS: Record<ApiKeyScope, string> = {
-  "scan:write": "keys.scopeWrite",
-  "scan:read": "keys.scopeRead",
-  "scan:delete": "keys.scopeDelete",
-};
-
-/** The repo secret every snippet below reads, the name the CI docs use. */
-const CI_SECRET_NAME = "VULNRADAR_TOKEN";
-
-const CI_SNIPPETS = [
-  {
-    id: "github",
-    label: "GitHub Action",
-    code: [
-      `- uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION}`,
-      "  with:",
-      "    url: https://your-staging-url.com",
-      `    api-key: \${{ secrets.${CI_SECRET_NAME} }}`,
-      "    max-critical: 0",
-      "    max-high: 0",
-    ].join("\n"),
-  },
-  {
-    id: "gitlab",
-    label: "GitLab",
-    code: `include:
-  - remote: "${APP_URL}/gitlab/vulnradar-scan.gitlab-ci.yml"
-
-vulnradar_scan:
-  variables:
-    VR_URL: "https://your-staging-url.com"`,
-  },
-  {
-    id: "curl",
-    label: "curl",
-    code: `curl -X POST "${APP_URL}${API.SCAN}" \\
-  -H "Authorization: Bearer $${CI_SECRET_NAME}" \\
-  -H "Content-Type: application/json" \\
-  -d '{"url":"https://your-staging-url.com"}'`,
-  },
-] as const;
-
-const INLINE_LINK = `rounded-sm text-primary underline-offset-2 hover:underline ${focus.ring}`;
-
-/** Where a key goes next: the same gate in three CI shapes. */
-function CiNextStep() {
-  const t = useTranslations("profileDeveloper");
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/50 p-4">
-      <Tabs defaultValue={CI_SNIPPETS[0].id} className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-foreground">
-            {t("keys.ciTitle")}
-          </p>
-          <TabsList>
-            {CI_SNIPPETS.map((s) => (
-              <TabsTrigger key={s.id} value={s.id}>
-                {s.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        {CI_SNIPPETS.map((s) => (
-          <TabsContent key={s.id} value={s.id} className="mt-0">
-            <pre className="overflow-x-auto rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-xs text-foreground">
-              <code>{s.code}</code>
-            </pre>
-          </TabsContent>
-        ))}
-      </Tabs>
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {t.rich("keys.ciHelp", {
-          name: CI_SECRET_NAME,
-          code: (chunks) => (
-            <code className="font-mono text-foreground">{chunks}</code>
-          ),
-          guide: (chunks) => (
-            <a href={ROUTES.DOCS_CI} className={INLINE_LINK}>
-              {chunks}
-            </a>
-          ),
-          sarif: (chunks) => (
-            <a href={`${ROUTES.DOCS_CI}#sarif`} className={INLINE_LINK}>
-              {chunks}
-            </a>
-          ),
-        })}
-      </p>
-    </div>
-  );
-}
 
 function lifetimeLabel(choice: ApiKeyLifetime, t: DevTranslator): string {
   if (choice === "never") return t("keys.lifetimeNever");
@@ -195,11 +103,6 @@ function LifetimePicker({
   );
 }
 
-// A key near its daily budget, and one near its expiry, say so on the card.
-const NEAR_LIMIT = 0.9;
-const EXPIRY_WARNING_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 interface ApiKeysSectionProps {
   apiKeys: ApiKey[];
   /** The page's keys request failed. The list is not drawn and nothing can
@@ -233,33 +136,6 @@ interface ApiKeysSectionProps {
   keyActionPending: { id: number; kind: "rotate" | "revoke" } | null;
   onRequestConfirm: (action: ConfirmAction) => void;
   formatDate: (dateStr: string | null) => string;
-}
-
-/** "expires in 12 days", "expires today" or "expired", for the card's meta line. */
-function expiryText(
-  expiresAt: string,
-  t: DevTranslator,
-  now: number = Date.now(),
-): string {
-  const left = new Date(expiresAt).getTime() - now;
-  if (!Number.isFinite(left) || left <= 0) return t("keys.expiredShort");
-  const days = Math.floor(left / DAY_MS);
-  return days === 0
-    ? t("keys.expiresToday")
-    : t("keys.expiresIn", { count: days });
-}
-
-/** Whether a key has run out, or will within the warning window. */
-export function expiryState(
-  expiresAt: string | null | undefined,
-  now: number = Date.now(),
-): { expired: boolean; expiringSoon: boolean } {
-  if (!expiresAt) return { expired: false, expiringSoon: false };
-  const msLeft = new Date(expiresAt).getTime() - now;
-  return {
-    expired: msLeft <= 0,
-    expiringSoon: msLeft > 0 && msLeft <= EXPIRY_WARNING_DAYS * DAY_MS,
-  };
 }
 
 /** Checkbox row for one scope, used by the Create key dialog below. */
@@ -721,9 +597,9 @@ export function ApiKeysSection({
             <DialogDescription>{t("keys.revealBody")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
-            {/* break-all inside a full-width box: a key is one unbreakable
+            {/* wrap-anywhere inside a full-width box: a key is one unbreakable
                 string, and left alone it set the dialog's width on a phone. */}
-            <code className="block w-full break-all rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm text-foreground">
+            <code className="block w-full wrap-anywhere rounded-lg border border-border bg-background px-3 py-2.5 font-mono text-sm text-foreground">
               {newlyCreatedKey &&
                 (showKey
                   ? newlyCreatedKey

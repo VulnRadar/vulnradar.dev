@@ -6,7 +6,6 @@ import {
   listUserSessions,
   hashSessionId,
 } from "@/lib/auth";
-import { destroyParkedAdminSession } from "@/lib/auth/auth";
 import { sessionCookieName } from "@/lib/auth/cookie-names";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { summarizeUserAgent } from "@/lib/auth/user-agent-summary";
@@ -17,6 +16,7 @@ import { sessionRevokedEmail } from "@/lib/email/email";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import { logError } from "@/lib/logging/log";
+import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 
 /**
  * List the caller's own active sessions. Session-owner-only: always
@@ -67,6 +67,11 @@ export const DELETE = withErrorHandling(async () => {
     return ApiResponse.unauthorized();
   }
 
+  // It signs the customer out on every device, wipes their trusted devices
+  // and mails them an alert they would read as a break-in.
+  const refused = refuseWhileImpersonating(session, "Signing out everywhere");
+  if (refused) return refused;
+
   // Delete all sessions for this user (including current one)
   await deleteAllSessions(session.userId);
   // And every remembered device. "Sign out everywhere" is what someone does
@@ -76,9 +81,6 @@ export const DELETE = withErrorHandling(async () => {
   await pool.query("DELETE FROM device_trust WHERE user_id = $1", [
     session.userId,
   ]);
-  // Signed out of an impersonation: the admin session parked in this
-  // browser goes too (see destroyParkedAdminSession).
-  await destroyParkedAdminSession();
 
   // Clear the session cookie with the options createSession set it with: the
   // previous code used the literal name "session", which matched nothing,

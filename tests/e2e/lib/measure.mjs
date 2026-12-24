@@ -230,7 +230,13 @@ export function targetSizes(vw) {
     );
   };
   const inlineInSentence = (el) => {
-    if (el.tagName !== "A" || getComputedStyle(el).display !== "inline")
+    // A link-styled button in a sentence ("Looking for Security or Social?")
+    // is the same exemption: a button is inline-block by default.
+    const display = getComputedStyle(el).display;
+    const inline =
+      display === "inline" ||
+      (el.tagName === "BUTTON" && display === "inline-block");
+    if ((el.tagName !== "A" && el.tagName !== "BUTTON") || !inline)
       return false;
     const parent = el.parentElement;
     return (
@@ -319,14 +325,33 @@ export function dialogFooters([vw, vh, requireStacked]) {
       footer.clientWidth -
       parseFloat(fs.paddingLeft) -
       parseFloat(fs.paddingRight);
+    // A sheet that lists its actions scrolls them into view: one below the
+    // fold of a scroll container inside the dialog is not cut off.
+    const scrolls = (el) => {
+      for (let n = el; n && n !== dialog.parentElement; n = n.parentElement) {
+        const o = getComputedStyle(n).overflowY;
+        if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight)
+          return true;
+      }
+      return false;
+    };
+    // Every footer has to stack on a phone, except a row marked
+    // data-shared-row: the bell's toolbar (a link and its icon) and the tour
+    // callout's Back and Next, which share a line by design. A new footer is
+    // held to the rule until someone marks it, in review.
+    const stack = requireStacked && !footer.closest("[data-shared-row]");
     const tops = new Set();
     for (const a of actions) {
       const r = a.getBoundingClientRect();
       const label = a.textContent.trim().slice(0, 30);
-      if (r.left < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) {
+      if (
+        r.left < -0.5 ||
+        r.right > vw + 0.5 ||
+        (r.bottom > vh + 0.5 && !scrolls(a))
+      ) {
         problems.push(`dialog action "${label}" is cut off by the screen`);
       }
-      if (requireStacked) {
+      if (stack) {
         if (r.width < inner - 1)
           problems.push(
             `dialog action "${label}" is ${Math.round(r.width)}px of a ${Math.round(inner)}px footer`,
@@ -334,7 +359,7 @@ export function dialogFooters([vw, vh, requireStacked]) {
         tops.add(Math.round(r.top));
       }
     }
-    if (requireStacked && actions.length > 1 && tops.size < actions.length) {
+    if (stack && actions.length > 1 && tops.size < actions.length) {
       problems.push("dialog actions share a row instead of stacking");
     }
   }
@@ -410,7 +435,14 @@ export function saveBarCover() {
   return problems;
 }
 
-/** The Ask AI launcher (ledger 6f, 6k8): on screen, and never over a footer. */
+/**
+ * The Ask AI launcher (ledger 6f, 6k8): on screen, never over the phone tab
+ * bar, and never over a footer's words or links. Since 1ad0cf85 the launcher
+ * rests over a footer's empty right-hand margin on a wide screen rather than
+ * parking mid-screen above a short page's footer, so the footer's own box is
+ * not the line; what it holds is. Phones have had the launcher too since it
+ * moved above the tab bar (757d2499).
+ */
 export function launcherPlacement([vw, vh]) {
   const launchers = [...document.querySelectorAll(".vr-chat-launcher")].filter(
     (el) => {
@@ -422,24 +454,36 @@ export function launcherPlacement([vw, vh]) {
       );
     },
   );
-  if (vw < 640) {
-    return launchers.length
-      ? [`a launcher is rendered on a ${vw}px phone`]
-      : [];
-  }
   const problems = [];
-  if (launchers.length === 0) problems.push("no launcher is rendered");
+  if (vw >= 640 && launchers.length === 0)
+    problems.push("no launcher is rendered");
+  const overlaps = (a, b) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+  const footerContent = [];
+  for (const footer of document.querySelectorAll("[data-page-footer]")) {
+    const walker = document.createTreeWalker(footer, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      footerContent.push(...range.getClientRects());
+    }
+    for (const control of footer.querySelectorAll("a, button, svg"))
+      footerContent.push(control.getBoundingClientRect());
+  }
+  const tabBars = [
+    ...document.querySelectorAll('nav[aria-label="Mobile"]'),
+  ].map((el) => el.getBoundingClientRect());
   for (const l of launchers) {
     const r = l.getBoundingClientRect();
     if (r.left < 0 || r.top < 0 || r.right > vw || r.bottom > vh) {
       problems.push("launcher is not fully inside the viewport");
     }
-    for (const footer of document.querySelectorAll("[data-page-footer]")) {
-      const f = footer.getBoundingClientRect();
-      const w = Math.min(r.right, f.right) - Math.max(r.left, f.left);
-      const h = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
-      if (w > 0 && h > 0) problems.push("launcher sits over the footer");
-    }
+    if (footerContent.some((c) => c.width > 0 && overlaps(r, c)))
+      problems.push("launcher sits over the footer");
+    if (tabBars.some((t) => overlaps(r, t)))
+      problems.push("launcher sits over the tab bar");
   }
   return problems;
 }
@@ -460,11 +504,16 @@ export function toastPlacement([vw, vh]) {
       "the tab bar",
       el,
     ]),
-  ].filter(
-    ([, el]) =>
+  ].filter(([, el]) => {
+    // The closed launcher hands its corner to a toast and is hidden until the
+    // last one closes (LAUNCHER_TOAST_HIDE), so a hidden one is not covered.
+    const style = getComputedStyle(el);
+    return (
       el.getBoundingClientRect().width > 0 &&
-      getComputedStyle(el).display !== "none",
-  );
+      style.display !== "none" &&
+      style.visibility !== "hidden"
+    );
+  });
   for (const toast of toasts) {
     const t = toast.getBoundingClientRect();
     if (t.left < 0 || t.top < 0 || t.right > vw || t.bottom > vh) {

@@ -91,7 +91,10 @@ export function SectionPicker({
               />
               <span className="flex min-w-0 flex-1 items-baseline gap-2">
                 <span className="shrink-0">{selected.label}</span>
-                <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
+                <span
+                  title={selected.description}
+                  className="min-w-0 truncate text-xs font-normal text-muted-foreground"
+                >
                   {selected.description}
                 </span>
               </span>
@@ -122,7 +125,14 @@ export function SectionPicker({
         </BottomSheet>
       </div>
 
-      <nav aria-label={title} className="sticky top-20 hidden text-sm sm:block">
+      <nav
+        aria-label={title}
+        // Below the fixed header and whatever banners push it down, and
+        // scrolling on its own when the window is shorter than the list. The
+        // page stretches this component's column (sm:h-full), or there is
+        // nothing for the nav to stick inside.
+        className="sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] hidden max-h-[calc(100dvh-11rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px)-var(--vr-cookie-h,0px))] overflow-y-auto overscroll-contain text-sm transition-[top] duration-300 [scrollbar-width:thin] sm:block"
+      >
         {groups.map((group, g) => (
           <div key={group.label}>
             <p

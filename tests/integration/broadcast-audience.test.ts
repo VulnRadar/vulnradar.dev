@@ -17,8 +17,8 @@ import { describeIntegration, createUser, type TestUser } from "./_db";
  */
 describeIntegration("broadcast audience selection", () => {
   let verifiedFree: TestUser;
-  let verifiedCore: TestUser;
-  let verifiedElite: TestUser;
+  let verifiedPro: TestUser;
+  let verifiedTeam: TestUser;
   let unverified: TestUser;
   let disabled: TestUser;
   let optedOutAnnouncements: TestUser;
@@ -53,16 +53,16 @@ describeIntegration("broadcast audience selection", () => {
 
   beforeAll(async () => {
     verifiedFree = await verified();
-    verifiedCore = await verified("core_supporter");
-    verifiedElite = await verified("elite_supporter");
+    verifiedPro = await verified("pro");
+    verifiedTeam = await verified("team");
     unverified = await createUser();
     disabled = await verified();
     optedOutAnnouncements = await verified();
     tipsOptIn = await verified();
     all = [
       verifiedFree,
-      verifiedCore,
-      verifiedElite,
+      verifiedPro,
+      verifiedTeam,
       unverified,
       disabled,
       optedOutAnnouncements,
@@ -93,14 +93,14 @@ describeIntegration("broadcast audience selection", () => {
   });
 
   it("all: verified, active and not unsubscribed from announcements", async () => {
-    const expected = ids(verifiedFree, verifiedCore, verifiedElite, tipsOptIn);
+    const expected = ids(verifiedFree, verifiedPro, verifiedTeam, tipsOptIn);
     expect(await reached({ segment: "all" })).toEqual(expected);
     // A draft saved with no filter at all is the same audience.
     expect(await reached(null)).toEqual(expected);
   });
 
   it("never reaches an unverified or a disabled account in any segment", async () => {
-    for (const segment of ["all", "premium", "free", "core_supporter"]) {
+    for (const segment of ["all", "premium", "free", "pro"]) {
       const got = await reached({ segment });
       expect(got, segment).not.toContain(unverified.id);
       expect(got, segment).not.toContain(disabled.id);
@@ -109,7 +109,7 @@ describeIntegration("broadcast audience selection", () => {
 
   it("premium is every paid plan, free is only free", async () => {
     expect(await reached({ segment: "premium" })).toEqual(
-      ids(verifiedCore, verifiedElite),
+      ids(verifiedPro, verifiedTeam),
     );
     expect(await reached({ segment: "free" })).toEqual(
       ids(verifiedFree, tipsOptIn),
@@ -117,9 +117,9 @@ describeIntegration("broadcast audience selection", () => {
   });
 
   it.each([
-    ["core_supporter", () => [verifiedCore]],
-    ["elite_supporter", () => [verifiedElite]],
-    ["pro_supporter", () => []],
+    ["pro", () => [verifiedPro]],
+    ["team", () => [verifiedTeam]],
+    ["business", () => []],
   ])("the %s segment is that plan only", async (segment, expected) => {
     expect(await reached({ segment })).toEqual(ids(...expected()));
   });

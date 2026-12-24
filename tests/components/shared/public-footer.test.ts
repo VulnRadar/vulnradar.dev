@@ -27,7 +27,9 @@ describe("the footer", () => {
   const src = code("components/scanner/footer.tsx");
 
   it("uses the measure of the nav and every public page above it", () => {
-    expect(src).toContain('"max-w-6xl mx-auto px-4 sm:px-6 py-16"');
+    expect(src).toContain(
+      '"max-w-6xl mx-auto px-4 sm:px-6 py-16 max-sm:pb-20"',
+    );
     expect(src).not.toContain("max-w-7xl");
     expect(src).not.toContain("lg:px-8");
   });
@@ -39,8 +41,8 @@ describe("the footer", () => {
   });
 
   it("credits the host from config, as a followed link in the server HTML", () => {
-    // From HOSTING_PROVIDER, so a self-hosted deployment that changes or
-    // blanks the config does not keep vulnradar.dev's host in its footer.
+    // From HOSTING_PROVIDER, which ships empty, so a self-hosted deployment
+    // never credits somebody else's host.
     expect(src).toContain("const host = HOSTING_PROVIDER;");
     expect(src).toContain("{host && (");
     expect(src).toContain("href={host.url}");

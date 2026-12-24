@@ -4,7 +4,7 @@
   "resources": "Recursos",
   "legal": "Jurídico",
   "support": "Apoiar o {app}",
-  "copyright": "© {year} {app}. Somente para testes de segurança autorizados.",
+  "copyright": "© {year} {operator, select, none {o operador desta instância} other {{operator}}}{tradeName, select, none {} other {, doing business as {tradeName}}}. Todos os direitos reservados.",
   "hostedBy": "Hospedado por <link>{provider}</link>",
   "freeTools": "Ferramentas gratuitas",
   "checkReference": "Referência de verificações",
@@ -30,5 +30,8 @@
   "logoAlt": "Logotipo do {app}",
   "appNavLabel": "Rodapé do aplicativo",
   "madeBy": "Feito por RejectModders, hospedado por <link>{provider}</link>",
-  "madeByOnly": "Feito por RejectModders"
+  "madeByOnly": "Feito por RejectModders",
+  "about": "Sobre",
+  "refunds": "Reembolsos",
+  "supportTerms": "Termos de suporte"
 }

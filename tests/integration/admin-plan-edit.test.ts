@@ -15,12 +15,12 @@ async function planAfter(
   status: string | null,
   role = "user",
 ): Promise<{ written: boolean; plan: string }> {
-  const user = await createUser({ plan: "core_supporter", role });
+  const user = await createUser({ plan: "pro", role });
   await pool.query("UPDATE users SET subscription_status = $1 WHERE id = $2", [
     status,
     user.id,
   ]);
-  const written = await writeAdminPlan(user.id, "elite_supporter");
+  const written = await writeAdminPlan(user.id, "team");
   const { rows } = await pool.query<{ plan: string }>(
     "SELECT plan FROM users WHERE id = $1",
     [user.id],
@@ -34,7 +34,7 @@ describeIntegration("the admin plan edit", () => {
     async (status) => {
       expect(await planAfter(status)).toEqual({
         written: false,
-        plan: "core_supporter",
+        plan: "pro",
       });
     },
   );
@@ -44,7 +44,7 @@ describeIntegration("the admin plan edit", () => {
     async (status) => {
       expect(await planAfter(status)).toEqual({
         written: true,
-        plan: "elite_supporter",
+        plan: "team",
       });
     },
   );
@@ -52,7 +52,7 @@ describeIntegration("the admin plan edit", () => {
   it("still writes a staff account's plan when nothing bills it", async () => {
     expect(await planAfter(null, "support")).toEqual({
       written: true,
-      plan: "elite_supporter",
+      plan: "team",
     });
   });
 

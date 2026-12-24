@@ -27,7 +27,8 @@ export const GET = withErrorHandling(async () => {
   // pending, or that failed, has empty findings, and the builder rates each
   // row from them, so it labelled the URL "Clean" while its real latest result
   // had criticals. This matches what the badge image itself resolves to
-  // (app/api/badge/[token] reads the latest completed scan of the URL).
+  // (app/api/badge/[token] reads the latest completed scan of the URL), a
+  // crawl's page rows left out there and here: they are not whole scans.
   const result = await pool.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (sh.url)
@@ -37,6 +38,7 @@ export const GET = withErrorHandling(async () => {
        LEFT JOIN host_badges hb
          ON hb.user_id = sh.user_id AND hb.url = sh.url AND hb.revoked_at IS NULL
        WHERE sh.user_id = $1 AND sh.status = 'completed'
+         AND sh.crawl_parent_id IS NULL
        ORDER BY sh.url, sh.scanned_at DESC
      ) latest_per_url
      ORDER BY scanned_at DESC

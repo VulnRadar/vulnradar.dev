@@ -215,7 +215,9 @@ function FlaggedOnlyPill({
     <button
       type="button"
       aria-pressed={pressed}
-      aria-label={label}
+      // A tooltip, not the name: the name is the words on the pill and its
+      // count, so a speech user can say what they see (WCAG 2.5.3).
+      title={label}
       onClick={onToggle}
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200 ease-out",

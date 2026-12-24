@@ -159,7 +159,7 @@ export function AuditSubject({
   }
   if (log.target_type && log.target_ref) {
     return (
-      <span className="block max-w-[160px] break-all font-mono text-xs text-muted-foreground">
+      <span className="block max-w-[160px] wrap-anywhere font-mono text-xs text-muted-foreground">
         {log.target_type}: {log.target_ref}
       </span>
     );
@@ -198,6 +198,8 @@ function ActorButton({
 function RelativeTime({ log }: { log: AuditEntry }) {
   return (
     <time
+      // The loading picture draws it on the server too, some seconds earlier.
+      suppressHydrationWarning
       dateTime={log.created_at}
       title={formatTimestamp(log.created_at, true)}
       className="whitespace-nowrap text-xs text-muted-foreground"

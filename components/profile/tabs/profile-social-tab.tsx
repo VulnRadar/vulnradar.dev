@@ -5,14 +5,12 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { FaGithub } from "react-icons/fa";
-import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   Check,
-  ExternalLink,
   RefreshCw,
   Unlink,
   Users,
@@ -21,12 +19,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
-import {
-  API,
-  APP_NAME,
-  ROUTES,
-  DISCORD_INVITE_URL,
-} from "@/lib/config/client-constants";
+import { API, APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { useOAuthProviders } from "@/lib/hooks/use-oauth-providers";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { getQueryParam, setQueryParams } from "@/lib/ui/url-state";
@@ -50,6 +43,10 @@ import {
   requestProviderStart,
 } from "./provider-reauth-dialog";
 import { socialErrorKey } from "./social-error-copy";
+import {
+  CommunityCard,
+  DiscordIcon,
+} from "@/components/profile/community-card";
 import type { ProfileTabProps } from "../types";
 
 /**
@@ -156,10 +153,6 @@ function ProviderConfirmDialog({
     <ProviderStepUpDialog {...props} />
   );
 }
-
-const DiscordIcon = () => (
-  <SiDiscord className="h-5 w-5 text-white" aria-hidden="true" />
-);
 
 /**
  * A stored avatar URL, but only if it really is one of Discord's CDN hosts.
@@ -654,6 +647,7 @@ export function ProfileSocialTab({
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  const [discordAsked, setDiscordAsked] = useState(false);
 
   // Load extended Discord connection details when account is linked
   useEffect(() => {
@@ -670,7 +664,8 @@ export function ProfileSocialTab({
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setDiscordAsked(true));
   }, [user?.discordId]);
 
   // A failed link lands back here as a full page redirect
@@ -780,7 +775,7 @@ export function ProfileSocialTab({
   return (
     <div className="flex flex-col gap-8">
       {/* Discord Integration */}
-      <section>
+      <section data-skeleton-section="discord">
         <Card className="overflow-hidden border-border/50 bg-card/50">
           {/* Same header as the GitHub card below. It used to be a
               full-bleed Discord gradient with a translucent white plate and a
@@ -870,8 +865,14 @@ export function ProfileSocialTab({
                         {t("discordReauth")}
                       </p>
                     )}
+                    {/* The date's line, held: arriving late it grew the card. */}
+                    {!discordAsked && (
+                      <p aria-hidden className="mt-0.5 text-xs">
+                        &nbsp;
+                      </p>
+                    )}
                     {connectedAt && (
-                      <p className="text-xs text-muted-foreground/60 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {t("connectedAt", { date: connectedAt })}
                       </p>
                     )}
@@ -996,34 +997,7 @@ export function ProfileSocialTab({
       )}
 
       {/* Community link */}
-      <section>
-        <Card className="border-border/60 bg-card/50">
-          <CardContent className="p-0">
-            <a
-              href={DISCORD_INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 p-5 hover:bg-muted/30 transition-colors"
-            >
-              <div className="flex items-center justify-center h-11 w-11 rounded-xl bg-[#5865F2] shrink-0">
-                <DiscordIcon />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground text-sm">
-                  {t("communityTitle")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("communityBlurb")}
-                </p>
-              </div>
-              <ExternalLink
-                className="h-4 w-4 text-muted-foreground shrink-0"
-                aria-hidden="true"
-              />
-            </a>
-          </CardContent>
-        </Card>
-      </section>
+      <CommunityCard />
 
       {showDiscordReauth && (
         <ProviderConfirmDialog

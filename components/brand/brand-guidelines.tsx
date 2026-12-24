@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { APP_NAME, TOTAL_CHECKS_LABEL } from "@/lib/config/client-constants";
 import {
@@ -158,7 +159,7 @@ function TokenRow({
     <tr>
       <th scope="row" className="py-3 pr-3 align-top font-normal">
         <span className="block font-medium text-foreground">{entry.name}</span>
-        <code className="block break-all font-mono text-xs text-muted-foreground">
+        <code className="block wrap-anywhere font-mono text-xs text-muted-foreground">
           --{entry.token}
         </code>
         {use && (
@@ -241,6 +242,13 @@ export const HIERARCHY = [
     sample: "Verified domains",
     className: "text-base font-semibold tracking-tight",
   },
+] as const;
+
+const RADII = [
+  { name: "Panel", use: "rounded-xl", className: "rounded-xl" },
+  { name: "Card, dialog", use: "rounded-lg", className: "rounded-lg" },
+  { name: "Control, chip", use: "rounded-md", className: "rounded-md" },
+  { name: "Pill, avatar", use: "rounded-full", className: "rounded-full" },
 ] as const;
 
 export function BrandType() {
@@ -341,6 +349,43 @@ export function BrandType() {
           </li>
         ))}
       </ul>
+
+      <h3 className="mt-14 mb-1 text-base font-semibold tracking-tight text-foreground">
+        Shape and focus
+      </h3>
+      <p className="mb-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
+        Corner radius follows the size of the thing. Marketing calls to action
+        are pills; every other control is a rounded rectangle. Controls do not
+        move on hover: state is shown with colour.
+      </p>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {RADII.map((rung) => (
+          <li key={rung.name} className="text-sm">
+            <div
+              className={cn(
+                "mb-2 h-14 border border-border bg-card",
+                rung.className,
+              )}
+            />
+            <span className="block font-medium text-foreground">
+              {rung.name}
+            </span>
+            <span className="text-muted-foreground">{rung.use}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Button size="lg" shape="pill" className="h-11 px-6" tabIndex={-1}>
+          Marketing action
+        </Button>
+        <Button variant="outline" tabIndex={-1}>
+          Everything else
+        </Button>
+      </div>
+      <p className="mt-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
+        Keyboard focus is a 2px neutral grey ring, shown on buttons, links and
+        switches. A text field never draws a ring: it brightens its own border.
+      </p>
     </KitSection>
   );
 }

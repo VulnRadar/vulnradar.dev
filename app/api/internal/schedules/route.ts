@@ -26,20 +26,11 @@ import {
   computeNextRunAt,
   type ScheduleFrequency,
 } from "@/lib/scanner/schedule-timing";
+import { listSchedules, SCHEDULE_COLUMNS } from "@/lib/scanner/list-schedules";
 import {
   getTeamResourceAccess,
   getAssignableTeamIds,
 } from "@/lib/auth/team-resource-access";
-
-// user_id is in here because GET mixes the caller's own schedules with any
-// their teams share, and PATCH refuses a team change from anyone but the
-// owner. A client that cannot tell whose row it is holding has to either hide
-// the team control from the owner or offer everyone one that answers 403.
-const SCHEDULE_COLUMNS =
-  "id, url, frequency, active, last_run_at, next_run_at, created_at, user_id, team_id, " +
-  "preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, " +
-  "last_outcome, last_outcome_reason, consecutive_failures, is_public, " +
-  "mode, scanners, port_scan, capture_screenshot";
 
 /** Clamp a request-supplied field to its valid range, falling back to a
  *  sensible default derived from `now` when omitted or out of range —
@@ -194,32 +185,13 @@ export const GET = withErrorHandling(async () => {
       { status: 401 },
     );
 
-  // last_grade is the caller's own latest completed scan of the URL, never a
-  // teammate's: a team schedule must not reveal the grade of a scan its creator
-  // kept private. A schedule keeps the URL as typed and scan_history the
-  // canonical one, which writes a bare root with its slash, so a root is
-  // matched in both spellings. A crawl's page rows are not scans of their own.
-  const result = await pool.query(
-    `SELECT s.*, g.last_grade
-       FROM (SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans
-              WHERE user_id = $1 OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)) s
-       LEFT JOIN LATERAL (
-         SELECT h.result_meta->>'siteGrade' AS last_grade
-           FROM scan_history h
-          WHERE h.user_id = $1 AND h.status = 'completed' AND h.crawl_parent_id IS NULL
-            AND h.url IN (s.url, regexp_replace(s.url, '^(https?://[^/?#]+)$', '\\1/'))
-          ORDER BY h.scanned_at DESC
-          LIMIT 1
-       ) g ON true
-      ORDER BY s.created_at DESC`,
-    [session.userId],
-  );
+  const schedules = await listSchedules(session.userId);
   // Named-key envelope, matching every other collection endpoint
   // ({ shares }, { teams }, { tickets }, ...). This used to return the bare
   // array, which is the one shape that can never gain a sibling field: no
   // total, no truncation flag, no pagination, without breaking every caller.
   // app/profile/page.tsx already reads either shape.
-  return NextResponse.json({ schedules: result.rows });
+  return NextResponse.json({ schedules });
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
@@ -321,11 +293,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  // Sub-day cadences (hourly, 6hourly) are additionally gated by plan tier
-  // -- see FREQUENCIES' minPlan in schedule-timing.ts. Checked here (create
-  // time) and again by the worker at run time, since a plan can be
-  // downgraded after a schedule already exists.
-  if (!(await userMeetsScheduleFrequency(session.userId, freqDef.minPlan))) {
+  // How often a schedule may run is a plan limit too (weekly on Free up to
+  // hourly on Business). Checked here (create time) and again by the worker
+  // at run time, since a plan can be downgraded after a schedule exists.
+  if (!(await userMeetsScheduleFrequency(session.userId, freqDef.hours))) {
     return NextResponse.json(
       {
         error: `${freqDef.label} scans require a higher plan. Upgrade to unlock this frequency.`,
@@ -643,7 +614,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     frequencyChanged &&
     !(await userMeetsScheduleFrequency(
       schedule.user_id,
-      FREQUENCIES[newFrequency].minPlan,
+      FREQUENCIES[newFrequency].hours,
     ))
   ) {
     return bad(

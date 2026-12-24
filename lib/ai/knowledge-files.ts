@@ -1,6 +1,18 @@
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 
+import {
+  APP_URL_PLACEHOLDER,
+  operatorPlaceholder,
+} from "@/lib/ai/knowledge-tokens.mjs";
+import { publicAppUrl } from "@/lib/config/app-url";
+import { CONFIG_APP_URL } from "@/lib/config/config-values";
+import {
+  DISCLAIMER_GOVERNING_LAW,
+  OPERATOR,
+  TERMS_GOVERNING_LAW,
+} from "@/lib/config/operator";
+
 /**
  * Cached reader for the compiled AI knowledge files (lib/ai/*-knowledge.md).
  *
@@ -23,6 +35,31 @@ import { join } from "path";
  */
 const cache = new Map<string, string>();
 
+// The files are committed, so they carry a marker where a page prints this
+// instance's URL or names its operator. From the running environment only,
+// never the build value.
+const OWN_URL = publicAppUrl(undefined, CONFIG_APP_URL);
+
+/** One entry per OPERATOR_EXPRESSIONS, which the legal compiler writes. */
+const OPERATOR_TEXT: Record<string, string> = {
+  "OPERATOR.party": OPERATOR.party,
+  "OPERATOR.partyAtStart": OPERATOR.partyAtStart,
+  "OPERATOR.legalParty": OPERATOR.legalParty,
+  "OPERATOR.legalParty.toUpperCase()": OPERATOR.legalParty.toUpperCase(),
+  "OPERATOR.legalPartyAtStart": OPERATOR.legalPartyAtStart,
+  TERMS_GOVERNING_LAW,
+  DISCLAIMER_GOVERNING_LAW,
+};
+
+export function fillInstanceText(text: string): string {
+  let filled = text.replaceAll(APP_URL_PLACEHOLDER, OWN_URL);
+  for (const [expression, value] of Object.entries(OPERATOR_TEXT)) {
+    // A function, so a "$&" in the operator's name is text and not a pattern.
+    filled = filled.replaceAll(operatorPlaceholder(expression), () => value);
+  }
+  return filled;
+}
+
 export function readKnowledgeFile(...segments: string[]): string {
   const p = join(process.cwd(), ...segments);
   const cached = cache.get(p);
@@ -30,7 +67,7 @@ export function readKnowledgeFile(...segments: string[]): string {
   let content = "";
   if (existsSync(p)) {
     try {
-      content = readFileSync(p, "utf8");
+      content = fillInstanceText(readFileSync(p, "utf8"));
     } catch {
       content = "";
     }

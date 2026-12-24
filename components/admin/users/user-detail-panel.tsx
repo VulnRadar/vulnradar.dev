@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountStatsBones } from "@/components/admin/users/account-stats-bones";
 import {
   Activity,
   AlertTriangle,
@@ -91,6 +92,7 @@ import {
   DANGER_ZONE_ACTIONS,
   SUPPORT_CARD_ACTIONS,
 } from "@/components/admin/config";
+import { actionSendsEmail, withActionNotice } from "@/lib/admin/action-notice";
 import { isPasswordGatedAction } from "@/lib/admin/password-gate";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
@@ -99,12 +101,11 @@ import {
   AdminMobileToc,
   AdminMobileTocTrigger,
   StatStrip,
-  StatStripSkeleton,
   StatusPill,
   EmptyState,
   type AdminTocItem,
 } from "@/components/admin/shared";
-import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { SkeletonRegion } from "@/components/shared/skeleton";
 import { AdminReauthDialog } from "@/components/admin/shared/admin-reauth-dialog";
 import { StaffSecondFactorDialog } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAdminPermissions } from "@/components/admin/hooks";
@@ -466,7 +467,7 @@ export function UserDetailPanel({
     setPendingSupportAction({
       action,
       label,
-      description,
+      description: withActionNotice(description, action),
       variant,
       extraPayload,
     });
@@ -801,28 +802,7 @@ export function UserDetailPanel({
 
           {detailLoading ? (
             <SkeletonRegion label="Loading user details">
-              {/* Matches the StatStrip the loaded state renders: four tiles, then the Security chips under a rule. */}
-              <div data-skeleton-section="stats" className="mt-5">
-                <StatStripSkeleton cells={4} />
-              </div>
-              <div
-                data-skeleton-section="security"
-                className="mt-4 border-t border-border/50 pt-4"
-              >
-                <SkeletonBlock width={64} height={16} className="mb-2.5" />
-                <div className="flex flex-wrap gap-2">
-                  <SkeletonBlock
-                    width={96}
-                    height={32}
-                    className="rounded-full"
-                  />
-                  <SkeletonBlock
-                    width={80}
-                    height={32}
-                    className="rounded-full"
-                  />
-                </div>
-              </div>
+              <AccountStatsBones />
             </SkeletonRegion>
           ) : (
             <>
@@ -3181,6 +3161,7 @@ export function UserDetailPanel({
         confirmText="Confirm"
         variant={pendingSupportAction?.variant}
         forceNotify={true}
+        sendsEmail={actionSendsEmail(pendingSupportAction?.action ?? "")}
       />
 
       <AdminReauthDialog

@@ -23,7 +23,9 @@ import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { AdminLink } from "@/components/admin/shared/admin-link";
 import { ContactSubmissionsView } from "@/components/admin/features/contact-submissions-view";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { cn } from "@/lib/ui/utils";
+import { useMediaQuery } from "@/components/shared/use-media-query";
 import { focus } from "@/lib/ui/animations";
 import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { useQueryParam } from "@/lib/ui/url-state";
@@ -533,6 +535,11 @@ function TicketInbox() {
   // claim nothing is waiting while brand new tickets sat untouched.
   const needsReply = (counts.open ?? 0) + (counts.awaiting_staff ?? 0);
 
+  // Side by side from lg up, where opening a ticket must not move the page.
+  const panesRef = useRef<HTMLDivElement>(null);
+  const sideBySide = useMediaQuery("(min-width: 1024px)");
+  useViewScroll(openId === null || sideBySide ? "" : String(openId), panesRef);
+
   function resetSelection() {
     setOpenId(null);
     setThread(null);
@@ -674,7 +681,14 @@ function TicketInbox() {
           the composer sits inside the thread pane, so the reply box is on
           screen without scrolling the admin page past a long conversation.
           On mobile the panes swap rather than stack, the way a mail app does. */}
-      <div className="grid gap-4 lg:h-[38rem] lg:grid-cols-[minmax(0,21rem)_1fr]">
+      <div
+        ref={panesRef}
+        className={cn(
+          "grid scroll-mt-4 content-start gap-4 lg:h-[38rem] lg:grid-cols-[minmax(0,21rem)_1fr] lg:content-stretch",
+          // So the page can scroll to the thread while it is still loading.
+          openId !== null && "max-lg:min-h-dvh",
+        )}
+      >
         <div
           className={cn(
             "flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card",
@@ -746,6 +760,7 @@ function TicketInbox() {
                       />
                       <span className="flex items-baseline justify-between gap-2">
                         <span
+                          title={t.subject}
                           className={cn(
                             "truncate text-sm text-foreground",
                             openId === t.id ? "font-semibold" : "font-medium",
@@ -949,7 +964,7 @@ function TicketInbox() {
                           confirm({
                             title: "Close this ticket?",
                             description:
-                              "The person who opened it can no longer add to the conversation. If they still need help they have to open a new ticket, so close it once the answer has actually gone out.",
+                              "The person who opened it can no longer add to the conversation. If they still need help they have to open a new ticket, so close it once the answer has actually gone out. They get an email saying it is closed.",
                             confirmLabel: "Close ticket",
                             onConfirm: () => setStatus("closed"),
                           })

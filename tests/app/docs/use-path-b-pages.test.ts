@@ -128,12 +128,7 @@ describe("/docs/github", () => {
 
   it("reads the review tokens and the window from the settings", () => {
     const code = strip(source);
-    for (const plan of [
-      "FREE",
-      "CORE_SUPPORTER",
-      "PRO_SUPPORTER",
-      "ELITE_SUPPORTER",
-    ]) {
+    for (const plan of ["FREE", "PRO", "TEAM", "BUSINESS"]) {
       expect(code).toContain(
         `CONFIG_BILLING_${plan}_GITHUB_REVIEW_TOKENS_PER_WINDOW`,
       );

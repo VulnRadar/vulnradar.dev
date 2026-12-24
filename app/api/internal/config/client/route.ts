@@ -40,6 +40,9 @@ export async function GET() {
     // The contact form's message limit, so its maxLength and counter follow
     // the limit the contact route enforces once an admin changes it.
     "CONTACT_MESSAGE_MAX_LENGTH",
+    // The date the pricing page prints beside "existing accounts keep what
+    // they have until...".
+    "BILLING_PLAN_CHANGES_EFFECTIVE_DATE",
   ] as const);
   const { maintenance } = await getServiceState();
 
@@ -63,6 +66,7 @@ export async function GET() {
       featureEmailNotifications: settings.FEATURE_EMAIL_NOTIFICATIONS,
       featureDomainVerification: settings.FEATURE_DOMAIN_VERIFICATION,
       contactMessageMaxLength: settings.CONTACT_MESSAGE_MAX_LENGTH,
+      planChangesEffectiveDate: settings.BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
       // Whether this server can send mail at all. The Security tab hides
       // email codes without it (the first sign-in after turning them on
       // would wait for a code that never arrives), and the step-up for an

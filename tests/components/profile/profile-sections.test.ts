@@ -139,7 +139,8 @@ describe("the page frame", () => {
     expect(page).not.toContain("scroll-x-only");
     expect(page).not.toContain("TABS.map");
     expect(page).toContain("sm:grid-cols-[188px_minmax(0,1fr)]");
-    expect(page).toContain("grid-cols-1");
+    // One column on a phone, as a flex column so the picker can stick.
+    expect(page).toContain("flex flex-col gap-4 sm:grid ");
   });
 
   it("uses the floating save bar and no review modal", () => {
@@ -215,7 +216,6 @@ describe("every request the changed sections make is the one they made", () => {
       "API.BILLING": 1,
       "API.DATA_REQUEST": 1,
       "API.ACCOUNT_PRIVACY": 2,
-      "API.ACCOUNT_SHARE_PRIVACY": 2,
       "API.ACCOUNT_POSTURE_DIGEST": 2,
     },
     "components/profile/tabs/profile-general-tab.tsx": { "API.AUTH.UPDATE": 2 },
@@ -271,14 +271,23 @@ describe("the QA route list for wave 8g", () => {
   it("opens every state with a control the source really has", () => {
     for (const route of routes.routes) {
       for (const state of route.states) {
-        const qa = state.open
-          ? state.open.match(/data-qa="([^"]+)"/)?.[1]
-          : undefined;
-        if (!qa) continue;
-        expect(
-          sources.some((src) => src.includes(`data-qa="${qa}"`)),
-          qa,
-        ).toBe(true);
+        // `open` is a selector, a list of them, or a step object.
+        const strings = (v: unknown): string[] =>
+          typeof v === "string"
+            ? [v]
+            : Array.isArray(v)
+              ? v.flatMap(strings)
+              : v && typeof v === "object"
+                ? Object.values(v).flatMap(strings)
+                : [];
+        for (const selector of strings(state.open)) {
+          const qa = selector.match(/data-qa="([^"]+)"/)?.[1];
+          if (!qa) continue;
+          expect(
+            sources.some((src) => src.includes(`data-qa="${qa}"`)),
+            qa,
+          ).toBe(true);
+        }
       }
     }
   });

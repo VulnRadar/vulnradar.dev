@@ -1,7 +1,7 @@
 {
   "label": "Cookie-Hinweis",
-  "body": "Wir verwenden nur essenzielle Cookies, damit du angemeldet bleibst und die App funktioniert, ohne Werbung und ohne Tracking durch Dritte. Siehe unsere <link>Datenschutzerklärung</link>.",
-  "bodyShort": "Nur essenzielle Cookies, keine Werbung, kein Tracking. <link>Datenschutzerklärung</link>.",
-  "gotIt": "Verstanden",
-  "dismiss": "Cookie-Hinweis schließen"
+  "title": "Keine Werbe- oder Tracking-Cookies",
+  "body": "Cookies halten dich angemeldet und merken sich deine Einstellungen. In der <link>Datenschutzerklärung</link> steht jedes einzelne.",
+  "privacy": "Datenschutzerklärung",
+  "gotIt": "Verstanden"
 }

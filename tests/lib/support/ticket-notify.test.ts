@@ -60,6 +60,11 @@ vi.mock("@/lib/email/email", () => ({
   }),
 }));
 
+const mockAlertAddress = vi.fn();
+vi.mock("@/lib/config/own-email", () => ({
+  staffAlertAddress: () => mockAlertAddress(),
+}));
+
 const mockCreateNotification = vi.fn();
 vi.mock("@/lib/notifications/user-notifications", () => ({
   createUserNotification: (...args: unknown[]) =>
@@ -80,6 +85,8 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   mockSendEmail.mockReset();
   mockSendEmail.mockResolvedValue(undefined);
+  mockAlertAddress.mockReset();
+  mockAlertAddress.mockResolvedValue("help@example.org");
   mockCreateNotification.mockReset();
   mockCreateNotification.mockResolvedValue(undefined);
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -118,6 +125,13 @@ describe("notifyStaffOfTicketActivity", () => {
     const sent = mockSendEmail.mock.calls[0][0];
     expect(sent).not.toHaveProperty("replyTo");
     expect(sent.subject).toBe("Ticket #42");
+  });
+
+  it("sends nothing when the instance has no support address of its own", async () => {
+    mockAlertAddress.mockRejectedValue(new Error("SUPPORT_EMAIL is not set"));
+    await notifyStaffOfTicketActivity(opts);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(logged()).toContain("could not email staff about a ticket");
   });
 
   it("logs a failed send by ticket id, with the error, and never the address", async () => {

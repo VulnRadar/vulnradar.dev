@@ -176,7 +176,7 @@ export function TeamInviteLinkCard({
         </button>
       </div>
       <div className="flex items-center gap-2">
-        <code className="flex-1 text-xs bg-muted/50 border border-border/50 rounded-md px-3 py-2 font-mono break-all select-all min-w-0">
+        <code className="flex-1 text-xs bg-muted/50 border border-border/50 rounded-md px-3 py-2 font-mono wrap-anywhere select-all min-w-0">
           {inviteUrl}
         </code>
         <Button

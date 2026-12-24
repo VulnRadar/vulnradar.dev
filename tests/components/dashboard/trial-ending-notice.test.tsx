@@ -73,13 +73,13 @@ describe("the trial-ending notice", () => {
 
   it("says yearly for a yearly trial", async () => {
     getTrialNotice.mockResolvedValue({
-      planName: "Core",
+      planName: "Pro",
       endsAt: inHours(30),
       amountCents: 4800,
       interval: "year",
     });
     show();
-    expect(await screen.findByText(/\$48\.00 for Core, yearly/)).toBeTruthy();
+    expect(await screen.findByText(/\$48\.00 for Pro, yearly/)).toBeTruthy();
   });
 
   it("sends 'Review or cancel' to the signed-in billing section with the confirm open", async () => {

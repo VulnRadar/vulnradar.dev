@@ -38,6 +38,30 @@ function isPlausibleApiKeyValue(value: string): boolean {
   return true;
 }
 
+/** Text ending in `ws.`, `serviceWorker.` and the like, before a listener. */
+const NON_WINDOW_MESSAGE_TARGET =
+  /(?:^|[^\w$])(?:ws|(?:web)?socket|sse|es|eventSource|(?:service|shared)?worker|port\d?|channel|bc|broadcastChannel)\s*\??\.\s*$/i;
+
+/** `event.origin`, a destructured `{ origin }`, or a compared `event.source`. */
+const CHECKS_MESSAGE_SENDER =
+  /\w\.origin\b|\{[^{}]{0,200}\borigin\b[^{}]{0,200}\}\s*\)|\w\.source\s*[!=]==?/;
+
+/**
+ * The start of the function a listener names, `addEventListener("message", fn)`,
+ * or null when the handler is inline or is not defined on this page.
+ */
+function namedHandler(body: string, afterComma: string): string | null {
+  const name = /^\s*([\w$]{1,60})\s*[,)]/.exec(afterComma)?.[1];
+  if (!name) return null;
+  const id = escapeRegExp(name);
+  const at = body.search(
+    new RegExp(
+      `(?:function\\s+${id}\\s*\\(|(?:^|[^\\w$.])${id}\\s*=\\s*(?:async\\s*)?(?:function\\b|\\(|[\\w$]+\\s*=>))`,
+    ),
+  );
+  return at === -1 ? null : body.slice(at, at + 2000);
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   "cs-csp-unsafe-inline-script": (_url, headers) => {
     const csp = getHeader(headers, "content-security-policy");
@@ -78,10 +102,13 @@ const rawDetectors: Record<string, DetectFn> = {
       /addEventListener\s*\(\s*["']message["']\s*,([\s\S]{0,2000})/gi;
     let m: RegExpExecArray | null;
     while ((m = listenerPattern.exec(body)) !== null) {
-      const handlerRegion = m[1];
+      // Sockets, workers and channels raise "message" too, from no other page.
+      const receiver = body.slice(Math.max(0, m.index - 40), m.index);
+      if (NON_WINDOW_MESSAGE_TARGET.test(receiver)) continue;
+      const handlerRegion = namedHandler(body, m[1]) ?? m[1];
       // Match any identifier's .origin access, not just the literal names
       // "event"/"message" — handlers commonly name the param e, evt, ev, msg, etc.
-      if (!/\w+\.origin\b/.test(handlerRegion)) {
+      if (!CHECKS_MESSAGE_SENDER.test(handlerRegion)) {
         return "postMessage listener found without event.origin validation. Any page can send messages.";
       }
     }

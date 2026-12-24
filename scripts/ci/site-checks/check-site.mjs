@@ -6,7 +6,7 @@
 //     --baseline .github/site-checks/baseline.json
 //
 // The sitemap is read from <base>/sitemap.xml. It names every page with the
-// origin the image was built with, so each <loc> is fetched with its origin
+// origin the server was started with, so each <loc> is fetched with its origin
 // swapped for --base. Nothing else is ever requested: every request goes
 // through one function that refuses a URL whose origin is not --base, and
 // --base itself must be a loopback address. Redirects are not followed, so a

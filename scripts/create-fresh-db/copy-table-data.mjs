@@ -6,9 +6,18 @@
  */
 
 import pg from "pg";
-import { success, warn } from "../_lib/_lib.output.mjs";
+import { error, success, warn } from "../_lib/_lib.output.mjs";
 import { getExistingTables } from "../_lib/_lib.schema.mjs";
 import { planTableCopy } from "../_lib/_lib.table-copy.mjs";
+import {
+  PLAN_BUCKET_COLUMNS,
+  PLAN_ID_COLUMNS,
+  remapPlanIdsInRow,
+} from "../../lib/database/schema/plan-id-migration.mjs";
+import {
+  LEGACY_VALUE_RULES,
+  remapLegacyValuesInRow,
+} from "../../lib/database/schema/legacy-value-migration.mjs";
 
 /**
  * The tables a list of schema statements leaves behind, in the order they
@@ -68,6 +77,32 @@ export function newDatabaseNameProblem(name, sourceName) {
     return "New database name cannot be the same as the source.";
   }
   return null;
+}
+
+/**
+ * What to do about the target database before anything is created or dropped.
+ * Refused when it would be the source itself (whatever the flags), and when it
+ * already exists unless --replace-target was passed: an existing target is
+ * never silently reused, since copying into one that holds rows doubles them
+ * or fails half way.
+ *
+ * @param {{ target: string, source: string, exists: boolean, replaceTarget: boolean }} input
+ * @returns {{ action: "create" | "replace" } | { action: "refuse", reason: string }}
+ */
+export function targetDatabasePlan({ target, source, exists, replaceTarget }) {
+  if (target === source) {
+    return {
+      action: "refuse",
+      reason: `The new database '${target}' is the source database. Nothing was changed.`,
+    };
+  }
+  if (exists && !replaceTarget) {
+    return {
+      action: "refuse",
+      reason: `Database '${target}' already exists. Nothing was changed. Drop it first, or pass --replace-target to drop and recreate it.`,
+    };
+  }
+  return { action: exists ? "replace" : "create" };
 }
 
 // Hard-coded defaults for v1 -> v2 columns that are NOT NULL but missing in
@@ -135,7 +170,128 @@ function mapColumns(table, sourceCols, targetCols) {
   return mapping;
 }
 
-export async function copyTableData(originalPool, newPool, table, rowCount) {
+/** Tables holding a pre-4.0 value the copy converts. */
+const REMAPPED_TABLES = new Set(
+  [...PLAN_ID_COLUMNS, ...PLAN_BUCKET_COLUMNS, ...LEGACY_VALUE_RULES].map(
+    (c) => c.table,
+  ),
+);
+
+const FK_VIOLATION = "23503";
+
+/**
+ * Rows the new database refused, for a reason the copy cannot explain away.
+ * The run stops on it: a refused parent takes every row referencing it down
+ * with it, and those were only ever reported as WARN lines while the run
+ * carried on and printed [OK] per table.
+ */
+export class CopyRefusedError extends Error {
+  /**
+   * @param {string} table
+   * @param {{ key: string, constraint: string | null, message: string }[]} refusals
+   */
+  constructor(table, refusals) {
+    super(
+      `${refusals.length} row(s) of ${table} were refused by the new database`,
+    );
+    this.table = table;
+    this.refusals = refusals;
+  }
+}
+
+/** A table's primary key columns in the target, to name a row by. */
+async function primaryKeyColumns(pool, table) {
+  const res = await pool.query(
+    `SELECT a.attname::text AS name
+       FROM pg_index i
+       JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+      WHERE i.indrelid = $1::regclass AND i.indisprimary
+      ORDER BY array_position(i.indkey::int2[], a.attnum)`,
+    [`public."${table}"`],
+  );
+  return res.rows.map((r) => r.name);
+}
+
+/** The target's definition of one foreign key, or null. */
+async function foreignKey(pool, table, constraint) {
+  const res = await pool.query(
+    `SELECT c.confrelid::regclass::text AS parent,
+            ARRAY(SELECT a.attname::text FROM unnest(c.conkey) WITH ORDINALITY k(n, i)
+                    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.n
+                   ORDER BY k.i) AS columns,
+            ARRAY(SELECT a.attname::text FROM unnest(c.confkey) WITH ORDINALITY k(n, i)
+                    JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.n
+                   ORDER BY k.i) AS parent_columns
+       FROM pg_constraint c
+      WHERE c.contype = 'f' AND c.conname = $1 AND c.conrelid = $2::regclass`,
+    [constraint, `public."${table}"`],
+  );
+  return res.rows[0] ?? null;
+}
+
+/**
+ * Why a row the target refused on a foreign key is an orphan in the SOURCE,
+ * or null when it is not. Only two answers count: the source has no parent row
+ * either (a NOT VALID foreign key let it in), or the parent row was itself
+ * skipped as such an orphan earlier in this copy. A parent that exists in the
+ * source and is missing in the target means the copy lost it, and that is
+ * never a skip.
+ */
+async function orphanReason(originalPool, newPool, table, row, err, orphans) {
+  if (err.code !== FK_VIOLATION || !err.constraint) return null;
+  const fk = await foreignKey(newPool, table, err.constraint);
+  if (!fk) return null;
+  const values = fk.columns.map((c) => row[c]);
+  const where = fk.parent_columns
+    .map((c, i) => `"${c}" = $${i + 1}`)
+    .join(" AND ");
+  const ref = fk.parent_columns.map((c, i) => `${c}=${values[i]}`).join(", ");
+  let inSource;
+  try {
+    const res = await originalPool.query(
+      `SELECT 1 FROM "${fk.parent}" WHERE ${where} LIMIT 1`,
+      values,
+    );
+    inSource = res.rows.length > 0;
+  } catch {
+    return null;
+  }
+  if (!inSource) return `no ${fk.parent} row ${ref} in the source either`;
+  const skippedParent = (orphans.get(fk.parent) ?? []).some((o) =>
+    fk.parent_columns.every((c, i) => String(o.row[c]) === String(values[i])),
+  );
+  return skippedParent
+    ? `its ${fk.parent} row ${ref} was skipped as an orphan`
+    : null;
+}
+
+/**
+ * Copy one table's rows into the new database.
+ *
+ * Into the current schema (`remapLegacyValues`, the default) each row is first
+ * moved off any pre-4.0 value with the same mapping the migration and the boot
+ * backfill use (lib/database/schema/plan-id-migration.mjs and
+ * legacy-value-migration.mjs), because the 4.0 CHECKs refuse the old values on
+ * INSERT. An older snapshot schema still allows them, so a copy into one
+ * passes them through.
+ *
+ * A refused row throws CopyRefusedError naming the table, the constraint and
+ * the row's primary key, after the whole table has been tried so every refused
+ * row is listed at once. The one refusal that is skipped instead is a row
+ * already orphaned in the source (see orphanReason): it is recorded in
+ * `orphans` (table -> skipped rows, shared across the tables of one run) and
+ * printed.
+ *
+ * Returns false when the table cannot be copied at all (a NOT NULL column the
+ * source cannot fill), true otherwise.
+ */
+export async function copyTableData(
+  originalPool,
+  newPool,
+  table,
+  rowCount,
+  { remapLegacyValues = true, orphans = new Map() } = {},
+) {
   const sourceColumns = await readColumns(originalPool, table);
   const sourceTypes = new Map(
     sourceColumns.map((r) => [r.column_name, r.data_type]),
@@ -192,66 +348,131 @@ export async function copyTableData(originalPool, newPool, table, rowCount) {
   const placeholders = allCols.map((_, i) => `$${i + 1}`).join(", ");
   const colList = allCols.map((c) => `"${c}"`).join(", ");
 
+  const valuesFor = (row) => [
+    ...targetNames.map((t) => {
+      const sourceName = mappingReverseGet(mapping, t);
+      const v = row[sourceName];
+      if (v == null) return null;
+      if (
+        !JSON_TYPES.has(targetInfo.get(t).data_type) ||
+        JSON_TYPES.has(sourceTypes.get(sourceName))
+      ) {
+        return v;
+      }
+      // Into json from anything else: text from a v1 column, or a JS value
+      // such as an array, which node-pg would otherwise send as an array
+      // literal. If it cannot be serialized (malformed text, say), it
+      // becomes NULL with a warning.
+      try {
+        return JSON.stringify(typeof v === "string" ? JSON.parse(v) : v);
+      } catch (err) {
+        warn(`  Invalid JSON in ${table}.${t}: ${err.message.slice(0, 80)}`);
+        return null;
+      }
+    }),
+    ...extraVals,
+  ];
+
   let inserted = 0;
-  let skipped = 0;
-  for (const row of rows.rows) {
-    const values = [
-      ...targetNames.map((t) => {
-        const sourceName = mappingReverseGet(mapping, t);
-        const v = row[sourceName];
-        if (v == null) return null;
-        if (
-          !JSON_TYPES.has(targetInfo.get(t).data_type) ||
-          JSON_TYPES.has(sourceTypes.get(sourceName))
-        ) {
-          return v;
-        }
-        // Into json from anything else: text from a v1 column, or a JS value
-        // such as an array, which node-pg would otherwise send as an array
-        // literal. If it cannot be serialized (malformed text, say), it
-        // becomes NULL with a warning.
-        try {
-          return JSON.stringify(typeof v === "string" ? JSON.parse(v) : v);
-        } catch (err) {
-          warn(`  Invalid JSON in ${table}.${t}: ${err.message.slice(0, 80)}`);
-          return null;
-        }
-      }),
-      ...extraVals,
-    ];
+  let conflicts = 0;
+  /** Inserts one row; returns the error instead of throwing it. */
+  const attempt = async (row) => {
     try {
-      // ON CONFLICT DO NOTHING handles conflicts on ANY unique constraint
-      // (PK, name, etc.) by silently skipping. The count below reflects
-      // actual inserts, not attempts, so the user sees the real result.
-      await newPool.query(
+      // ON CONFLICT DO NOTHING: a reused target may already hold the row.
+      // rowCount says whether it was really written, and the count check
+      // after the copy catches a fresh target that came up short this way.
+      const res = await newPool.query(
         `INSERT INTO "${table}" (${colList}) VALUES (${placeholders})
          ON CONFLICT DO NOTHING`,
-        values,
+        valuesFor(row),
       );
-      inserted++;
+      if (res.rowCount === 0) conflicts++;
+      else inserted++;
+      return null;
     } catch (err) {
-      // FK violation: source has orphaned references (e.g. user_badges
-      // pointing at a badge_id that no longer exists). Log the row and skip.
-      skipped++;
-      const msg = err.message || "";
-      if (msg.includes("foreign key")) {
-        const fkMatch = msg.match(/"([^"]+)"/g);
-        const fkHint = fkMatch ? ` (${fkMatch.join(", ")})` : "";
-        warn(
-          `  Skipped ${table} row (FK violation${fkHint}): ${JSON.stringify(row).slice(0, 120)}`,
-        );
-      } else {
-        warn(`  Row insert failed in ${table}: ${msg}`);
+      return err;
+    }
+  };
+
+  const remapped = new Map();
+  let failures = [];
+  for (const row of rows.rows) {
+    if (remapLegacyValues) {
+      for (const column of [
+        ...remapPlanIdsInRow(table, row),
+        ...remapLegacyValuesInRow(table, row),
+      ]) {
+        remapped.set(column, (remapped.get(column) ?? 0) + 1);
       }
     }
+    const err = await attempt(row);
+    if (err) failures.push({ row, err });
   }
-  if (skipped > 0) {
+  if (remapLegacyValues && REMAPPED_TABLES.has(table)) {
+    const total = [...remapped.values()].reduce((a, b) => a + b, 0);
+    const detail = [...remapped].map(([c, n]) => `${c} ${n}`).join(", ");
     success(
-      `  ${table}: ${inserted}/${rowCount} rows copied (${skipped} skipped due to source data issues)`,
+      `  ${table}: ${total} pre-4.0 value(s) converted to the 4.0 ones${detail ? ` (${detail})` : ""}`,
     );
-  } else if (inserted < rowCount) {
+  }
+
+  // A row may reference a row of its own table that comes later in the read
+  // (a crawl child before its parent), so foreign key failures are retried
+  // for as long as a pass gets at least one of them in.
+  while (failures.some((f) => f.err.code === FK_VIOLATION)) {
+    const next = [];
+    for (const f of failures) {
+      const err = f.err.code === FK_VIOLATION ? await attempt(f.row) : f.err;
+      if (err) next.push({ row: f.row, err });
+    }
+    const progressed = next.length < failures.length;
+    failures = next;
+    if (!progressed) break;
+  }
+
+  const pk = failures.length > 0 ? await primaryKeyColumns(newPool, table) : [];
+  const keyOf = (row) =>
+    pk.length > 0
+      ? pk.map((c) => `${c}=${row[c]}`).join(", ")
+      : JSON.stringify(row).slice(0, 120);
+  const skipped = [];
+  const refusals = [];
+  for (const { row, err } of failures) {
+    const reason = await orphanReason(
+      originalPool,
+      newPool,
+      table,
+      row,
+      err,
+      orphans,
+    );
+    const key = keyOf(row);
+    if (reason) {
+      skipped.push({ row, key, constraint: err.constraint, reason });
+      warn(
+        `  SKIPPED ${table} row ${key}: orphaned in the source (${err.constraint}: ${reason})`,
+      );
+    } else {
+      refusals.push({
+        key,
+        constraint: err.constraint ?? null,
+        message: err.message || String(err),
+      });
+      error(
+        `  ${table} row ${key} refused${err.constraint ? ` by ${err.constraint}` : ""}: ${err.message || err}`,
+      );
+    }
+  }
+  if (refusals.length > 0) throw new CopyRefusedError(table, refusals);
+  if (skipped.length > 0) orphans.set(table, skipped);
+
+  if (skipped.length > 0) {
+    warn(
+      `  ${table}: ${inserted}/${rowCount} rows copied, ${skipped.length} orphaned in the source and skipped (listed above)`,
+    );
+  } else if (conflicts > 0) {
     success(
-      `  ${table}: ${inserted}/${rowCount} rows copied (${rowCount - inserted} skipped: target already has rows with conflicting keys)`,
+      `  ${table}: ${inserted}/${rowCount} rows copied (${conflicts} skipped: target already has rows with conflicting keys)`,
     );
   } else {
     success(`  ${table}: ${inserted}/${rowCount} rows copied`);
@@ -281,7 +502,7 @@ async function jsonTypeCounts(pool, table, column, dataType) {
  * that arrived as an object. Fewer of a type is the failure; more is fine,
  * because a reused target may already hold rows of its own.
  */
-async function jsonTypeShortfalls(originalPool, newPool, table) {
+async function jsonTypeShortfalls(originalPool, newPool, table, skipped = 0) {
   const sourceColumns = await readColumns(originalPool, table);
   const targetColumns = await readColumns(newPool, table);
   const targetTypes = new Map(
@@ -317,7 +538,7 @@ async function jsonTypeShortfalls(originalPool, newPool, table) {
     );
     for (const [type, expected] of before) {
       const got = after.get(type) ?? 0;
-      if (got < expected) {
+      if (got < expected - skipped) {
         shortfalls.push({
           table: `${table}.${target} (${type})`,
           expected,
@@ -335,19 +556,23 @@ async function jsonTypeShortfalls(originalPool, newPool, table) {
  * per-table skips, but only this check can catch a table that was silently
  * short or a value that silently changed shape.
  *
- * Returns the list of shortfalls so the caller can set the exit code.
+ * `skipped` is how many rows copyTableData skipped as orphaned in the source:
+ * that many fewer is expected, and no more.
+ *
+ * Returns the list of shortfalls so the caller can stop the run.
  */
 export async function verifyCopiedCounts(originalPool, newPool, copied) {
   const shortfalls = [];
-  for (const { table, count } of copied) {
+  for (const { table, count, skipped = 0 } of copied) {
     try {
       const res = await newPool.query(
         `SELECT COUNT(*)::int AS n FROM "${table}"`,
       );
       const got = res.rows[0].n;
-      if (got < count) shortfalls.push({ table, expected: count, got });
+      if (got < count - skipped)
+        shortfalls.push({ table, expected: count, got });
       shortfalls.push(
-        ...(await jsonTypeShortfalls(originalPool, newPool, table)),
+        ...(await jsonTypeShortfalls(originalPool, newPool, table, skipped)),
       );
     } catch (err) {
       shortfalls.push({ table, expected: count, got: `error: ${err.message}` });

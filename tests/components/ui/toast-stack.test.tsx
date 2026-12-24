@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { MAX_VISIBLE_TOASTS, Toaster } from "@/components/ui/toaster";
 import { toast } from "@/components/ui/use-toast";
-import { CHAT_LAUNCHER, TAB_BAR_HEIGHT } from "@/lib/ui/overlay-offsets";
+import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 
 vi.mock("next-intl", async (original) =>
   (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
@@ -86,21 +86,40 @@ describe("Toaster stack", () => {
     expect(el.getAttribute("role")).toBe("alert");
   });
 
+  it("hides the closed launcher while a toast shows and brings it back after", async () => {
+    const attr = "data-vr-toast";
+    render(<Toaster />);
+    expect(document.documentElement.hasAttribute(attr)).toBe(false);
+    const t = fire("Heads up");
+    expect(document.documentElement.hasAttribute(attr)).toBe(true);
+    act(() => t.dismiss());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 650));
+    });
+    expect(document.documentElement.hasAttribute(attr)).toBe(false);
+    const { LAUNCHER_TOAST_HIDE } =
+      await import("@/components/ai-chat/chat-launcher");
+    expect(LAUNCHER_TOAST_HIDE).toContain("[html[data-vr-toast]_&]:invisible");
+    expect(LAUNCHER_TOAST_HIDE).toContain("motion-reduce:transition-none");
+  });
+
   it("places the viewport from the shared offsets", () => {
     render(<Toaster />);
     fire("Placed");
     const list = screen.getByText("Placed").closest("ol") as HTMLElement;
     const phone = list.style.getPropertyValue("--vr-toast-bottom-phone");
     const desktop = list.style.getPropertyValue("--vr-toast-bottom-desktop");
-    expect(phone).toContain(`${TAB_BAR_HEIGHT + 12}px`);
+    expect(phone).toContain("var(--vr-launcher-bottom-phone, calc(");
+    expect(phone).toContain("var(--vr-tab-bar-h, 0px)");
+    expect(phone).toContain("var(--vr-launcher-clear, 0px)");
     expect(phone).toContain("env(safe-area-inset-bottom");
     // Above wherever the launcher is now (it publishes its bottom while a
     // footer has lifted it), falling back to its resting inset.
     expect(desktop).toContain("var(--vr-launcher-bottom, calc(");
     expect(desktop).toContain(`${CHAT_LAUNCHER.inset}px`);
-    expect(desktop).toContain(`+ ${CHAT_LAUNCHER.size + 12}px`);
+    expect(desktop).toContain("var(--vr-launcher-clear, 0px)");
     expect(phone).toContain("--vr-cookie-h");
-    expect(desktop).toContain("--vr-cookie-h");
+    expect(desktop).toContain("--vr-cookie-right-h");
     expect(list.className).toContain("bottom-(--vr-toast-bottom-phone)");
     expect(list.className).toContain("sm:bottom-(--vr-toast-bottom-desktop)");
   });

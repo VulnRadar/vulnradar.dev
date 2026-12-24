@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 import { API, APP_NAME, APP_URL } from "@/lib/config/constants";
 import { DISALLOWED_PATHS, SCANNER_DISALLOWED_PATHS } from "@/lib/seo/routes";
 
-// Served at /robots.txt.
-export const dynamic = "force-static";
+// Served at /robots.txt. Rendered on request: it names this deployment's URL,
+// which an image learns when it starts, not when it is built.
+export const dynamic = "force-dynamic";
 
 /**
  * The answer-engine and generative-engine crawlers we explicitly want reading

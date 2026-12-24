@@ -13,7 +13,9 @@ interface LandingReadoutProps {
  * One illustrative pass of the header checks. Real header names, real
  * severities (pulled from lib/scanner/checks-data/headers.json), a generic
  * host, not the real scan target, so nothing here reads as a live claim
- * about a specific site. Each row's detail is a key under "readout".
+ * about a specific site, and not the host on the hero card, whose sample
+ * finding says a header is missing that this one shows as present. Each row's
+ * detail is a key under "readout".
  */
 const READOUT_ROWS = [
   { header: "strict-transport-security", state: "pass", detail: "present" },
@@ -63,7 +65,7 @@ export function LandingReadout({ checkCount }: LandingReadoutProps) {
           <div className="order-last min-w-0 lg:order-none">
             <ResponseReadout
               size="lg"
-              host="example.com"
+              host="shop.example.com"
               rows={rows}
               leadCheckId="csp-missing"
               className="shadow-xs shadow-black/5 dark:shadow-black/20"

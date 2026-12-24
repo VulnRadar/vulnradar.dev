@@ -1,6 +1,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "fs";
 import { join } from "path";
 
+import { fillInstanceText } from "@/lib/ai/knowledge-files";
 import { tokenize } from "@/lib/ai/knowledge-tokens.mjs";
 
 /**
@@ -172,7 +173,7 @@ function readSection(file: string, offset: number, length: number): string {
     fd = openSync(path, "r");
     const buffer = Buffer.allocUnsafe(length);
     const read = readSync(fd, buffer, 0, length, offset);
-    return buffer.toString("utf8", 0, read);
+    return fillInstanceText(buffer.toString("utf8", 0, read));
   } catch {
     return "";
   } finally {
@@ -305,8 +306,8 @@ export function retrieveKnowledge(
       if (grouped) continue;
       break;
     }
-    // Byte length is an upper bound on character length, so this can only ever
-    // be conservative, never let the budget be exceeded.
+    // Byte length is an upper bound on character length, so this is
+    // conservative (bar the few characters a long URL adds to a section).
     if (used + length > maxChars) continue;
     const text = readSection(source.file, offset, length).trim();
     if (!text) continue;

@@ -71,8 +71,10 @@ describe("the type column", () => {
   it("shows a dash, read aloud as not classified, for a scan with no type", () => {
     const { container } = mountRow(scan("a"));
     const cell = container.querySelector("[data-history-type]")!;
-    expect(cell.textContent).toBe("-Not classified");
-    expect(cell.querySelector("[aria-hidden]")!.textContent).toBe("-");
+    expect(cell.textContent).toBe("-");
+    expect(cell.querySelector("[role=img]")!.getAttribute("aria-label")).toBe(
+      "Not classified",
+    );
   });
 
   it("shows Repo for a repository scan", () => {

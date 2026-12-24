@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
-import { SkeletonBlock } from "@/components/shared/skeleton";
+import { SkeletonBlock, SkeletonText } from "@/components/shared/skeleton";
 
 /**
  * The admin panel's stat strip: one bordered strip of compact tiles, each a
@@ -163,7 +163,7 @@ export function StatStrip({
                 tile,
                 "transition-colors hover:bg-muted/40 focus-visible:ring-inset",
                 focus.ring,
-                item.active && "bg-primary/5",
+                item.active && "shadow-[inset_0_-2px_0_0_hsl(var(--primary))]",
               )}
             >
               {body}
@@ -196,6 +196,10 @@ export function StatStrips({
   );
 }
 
+/** A tile's static words. `note` marks a number that carries a short trailing
+ *  note ("40%"), which makes that line a little taller. */
+export type StatSkeletonItem = { label: string; sub?: string; note?: boolean };
+
 /**
  * Loading placeholder for StatStrip, beside the real thing so the two cannot
  * drift: the same container and tile sizes, a 28px icon square, a 16px number
@@ -207,8 +211,15 @@ export function StatStripSkeleton({
   groups,
   headings = false,
   subLine = false,
+  items,
+  headingText,
   className,
 }: {
+  /** The tiles' own static words, one list or one per strip, drawn as bones so
+   *  a label wraps where the loaded one does. Overrides `cells` and `groups`. */
+  items?: StatSkeletonItem[] | StatSkeletonItem[][];
+  /** The strips' real headings, per strip. */
+  headingText?: string[];
   cells?: number;
   /** Tile counts of a page with several strips. Overrides `cells`. */
   groups?: number[];
@@ -218,13 +229,22 @@ export function StatStripSkeleton({
   subLine?: boolean;
   className?: string;
 }) {
-  const sizes = groups ?? [cells];
+  const strips =
+    items &&
+    (Array.isArray(items[0])
+      ? (items as StatSkeletonItem[][])
+      : [items as StatSkeletonItem[]]);
+  const sizes = strips?.map((s) => s.length) ?? groups ?? [cells];
   return (
     <div className={cn("space-y-4", className)} aria-hidden>
       {sizes.map((count, g) => (
         <div key={g}>
-          {headings && (
-            <SkeletonBlock width={96} height={16} className="mb-1.5" />
+          {headingText ? (
+            <Heading>{headingText[g]}</Heading>
+          ) : (
+            headings && (
+              <SkeletonBlock width={96} height={16} className="mb-1.5" />
+            )
           )}
           <div className={CONTAINER} style={colsStyle(count)}>
             {Array.from({ length: count }).map((_, i) => (
@@ -232,15 +252,40 @@ export function StatStripSkeleton({
                 key={i}
                 className={cn(
                   TILE_SIZE,
-                  "flex items-center gap-2.5 bg-card px-3 py-2.5 sm:px-4",
+                  "flex min-w-0 items-center gap-2.5 bg-card px-3 py-2.5 sm:px-4",
                 )}
               >
                 <SkeletonBlock width={28} height={28} className="rounded-md" />
-                <div className="flex flex-col gap-1">
-                  <SkeletonBlock width={40} height={16} />
-                  <SkeletonBlock width={64} height={16} />
-                  {subLine && <SkeletonBlock width={96} height={16} />}
-                </div>
+                {strips ? (
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {strips[g][i].note ? (
+                      <span className="self-start text-base font-bold leading-5">
+                        <SkeletonText>
+                          00
+                          <span className="ml-1.5 text-[11px] font-normal">
+                            0%
+                          </span>
+                        </SkeletonText>
+                      </span>
+                    ) : (
+                      <SkeletonBlock width={40} height={20} />
+                    )}
+                    <span className="text-[11px] font-medium uppercase tracking-wider">
+                      <SkeletonText>{strips[g][i].label}</SkeletonText>
+                    </span>
+                    {strips[g][i].sub && (
+                      <span className="text-[11px]">
+                        <SkeletonText>{strips[g][i].sub}</SkeletonText>
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    <SkeletonBlock width={40} height={16} />
+                    <SkeletonBlock width={64} height={16} />
+                    {subLine && <SkeletonBlock width={96} height={16} />}
+                  </div>
+                )}
               </div>
             ))}
           </div>

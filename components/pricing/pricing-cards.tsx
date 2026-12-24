@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -30,7 +31,8 @@ export interface Plan {
   positioning: string;
   price: number;
   interval: "month";
-  scansPerDay: number;
+  /** Sites the plan can have monitored (scheduled scans). */
+  monitoredSites: number;
   popular: boolean;
   specs: PlanSpec[];
 }
@@ -45,6 +47,8 @@ interface PricingCardsProps {
   isGifted: boolean;
   isLoggedIn: boolean;
   isStaff: boolean;
+  /** Nobody knows yet who is looking, so no button is drawn for them. */
+  pending?: boolean;
   /** What is true on every tier, as one sentence. It belongs under the whole
    *  rail rather than being repeated inside all four columns. */
   universal: string;
@@ -55,6 +59,8 @@ interface PricingCardsProps {
   /** The trial on offer, from the server: null when trials are off or this
    *  member is not eligible. Never worked out here. */
   trial?: { days: number } | null;
+  /** BILLING_PLAN_CHANGES_EFFECTIVE_DATE, YYYY-MM-DD. */
+  changesEffectiveDate: string;
 }
 
 /**
@@ -84,37 +90,45 @@ export function PricingCards({
   isGifted,
   isLoggedIn,
   isStaff,
+  pending = false,
   universal,
   selectedPlanId,
   onSelectPlan,
   trial = null,
+  changesEffectiveDate,
 }: PricingCardsProps) {
   const t = useTranslations("pricing");
   const fmt = useFormatters();
+  // A bare YYYY-MM-DD is midnight UTC: print it in UTC or it reads a day early
+  // west of Greenwich.
+  const changesDate = useFormatters({ timeZone: "UTC" }).longDate(
+    changesEffectiveDate,
+  );
   const isYearly = billing === "yearly";
   const getPrice = (basePrice: number) => {
     if (basePrice === 0) return 0;
-    return billing === "yearly" ? Math.round(basePrice * 0.8 * 12) : basePrice;
+    return billing === "yearly" ? basePrice * 10 : basePrice;
   };
 
   const getStripeProductId = (planId: string) =>
     `${planId}_${billing === "yearly" ? "yearly" : "monthly"}`;
 
-  // Plans are already ordered lowest-to-highest tier (free, core, pro,
-  // elite), so a plan's index in this list doubles as its tier rank.
+  // Plans are already ordered lowest-to-highest tier (free, pro, team,
+  // business), so a plan's index in this list doubles as its tier rank.
   const planRank = new Map(plans.map((p, i) => [p.id, i]));
   const currentRank = planRank.get(currentPlan) ?? 0;
   // billing: staff (lib/billing/staff-plan.ts) already hold a real, granted
-  // pro_supporter floor and cannot self-downgrade below it, but CAN pay for
-  // Elite on top of it -- so the "already included" block below only
-  // applies to plans ranked below Pro, not Pro or Elite themselves.
-  const proSupporterRank = planRank.get("pro_supporter") ?? 0;
+  // floor (Pro, or Business for a super admin) and cannot self-downgrade below
+  // it, but CAN pay for a plan above it -- so the "already included" block
+  // below only applies to paid plans ranked below the plan they are on.
+  const staffFloorRank = isStaff ? currentRank : 0;
 
   return (
     <section
       data-skeleton-section="rail"
       className={PRICING_RAIL_SECTION}
       aria-labelledby="pricing-plans-heading"
+      aria-busy={pending || undefined}
     >
       <h2 id="pricing-plans-heading" className="sr-only">
         {t("plansHeading")}
@@ -158,13 +172,15 @@ export function PricingCards({
             const productId = plan.stripeId
               ? getStripeProductId(plan.stripeId)
               : null;
-            // A trial is only ever for a plan you could otherwise subscribe to.
+            // A trial is only ever for a plan you could otherwise subscribe to,
+            // and never for the one you are on, whichever way it is billed.
             const showTrial =
+              !pending &&
               trial !== null &&
               productId !== null &&
               plan.price > 0 &&
-              !isCurrentPlan &&
-              !(isStaff && (planRank.get(plan.id) ?? 0) < proSupporterRank);
+              !isSamePlanId &&
+              !(isStaff && (planRank.get(plan.id) ?? 0) < staffFloorRank);
             const trialLabel = showTrial
               ? t("startTrial", { days: trial.days })
               : null;
@@ -204,7 +220,7 @@ export function PricingCards({
                   </h3>
                   {plan.popular && (
                     <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                      {t("mostPicked")}
+                      {t("recommended")}
                     </span>
                   )}
                 </div>
@@ -242,7 +258,9 @@ export function PricingCards({
                     column that ends in five rows of numbers buries the one
                     control the page exists for. */}
                 <div className="lg:pb-6">
-                  {isCurrentPlan ? (
+                  {pending ? (
+                    <SkeletonBlock height={40} className="w-full" />
+                  ) : isCurrentPlan ? (
                     <Button
                       variant="outline"
                       className={cn(
@@ -256,7 +274,7 @@ export function PricingCards({
                     </Button>
                   ) : isStaff &&
                     plan.price > 0 &&
-                    (planRank.get(plan.id) ?? 0) < proSupporterRank ? (
+                    (planRank.get(plan.id) ?? 0) < staffFloorRank ? (
                     <Button variant="outline" className="w-full h-10" disabled>
                       {t("includedStaff")}
                     </Button>
@@ -375,7 +393,12 @@ export function PricingCards({
       </div>
 
       <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted-foreground">{t("usdNote")}</p>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {t("changesNote", { date: changesDate ?? changesEffectiveDate })}
+          </p>
+        </div>
         <a
           href="#compare"
           className="-my-1 rounded-sm py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"

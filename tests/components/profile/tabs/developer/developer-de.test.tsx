@@ -31,7 +31,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({
-    me: { userId: 7, plan: "elite_supporter" },
+    me: { userId: 7, plan: "business", scheduleMinIntervalHours: 1 },
     isStaff: false,
     isLoading: false,
   }),
@@ -404,7 +404,8 @@ describe("scheduled scans", () => {
       onRequestConfirm: () => undefined,
       scheduleTimestamp: (s: { next_run: string | null }, which: string) =>
         which === "next_run" ? s.next_run : null,
-      userPlan: "elite_supporter",
+      userPlan: "business",
+      minIntervalHours: 1,
       onToggleSchedule: () => undefined,
       togglingScheduleId: null,
       currentUserId: 7,

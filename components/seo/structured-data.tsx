@@ -16,6 +16,7 @@ import {
   SOCIAL_PROFILE_URLS,
   TOTAL_CHECKS_LABEL,
   CHROME_WEB_STORE_URL,
+  LEGAL_ENTITY,
 } from "@/lib/config/constants";
 
 /**
@@ -116,6 +117,8 @@ export function OrganizationStructuredData({ nonce }: { nonce?: string }) {
         "@type": "Organization",
         "@id": ORGANIZATION_ID,
         name: APP_NAME,
+        // Who operates this deployment, once its owner has said so.
+        ...(LEGAL_ENTITY.name ? { legalName: LEGAL_ENTITY.name } : {}),
         // The bare domain, the same alternate name WebSite carries, which is
         // what Google's Organization guidance asks for.
         alternateName: [new URL(APP_URL).host],

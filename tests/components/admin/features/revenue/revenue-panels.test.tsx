@@ -122,7 +122,7 @@ describe("AttentionPanel", () => {
               {
                 ...person,
                 ...dunningFacts,
-                plan: "pro_supporter",
+                plan: "team",
                 amountDueCents: 1000,
                 currency: "usd",
                 stripeInvoiceId: "in_1",
@@ -157,7 +157,7 @@ describe("AttentionPanel", () => {
               {
                 ...person,
                 ...dunningFacts,
-                plan: "pro_supporter",
+                plan: "team",
                 amountDueCents: 1000,
                 currency: "usd",
                 stripeInvoiceId: null,
@@ -188,7 +188,7 @@ describe("AttentionPanel", () => {
               {
                 ...gone,
                 at: "2026-10-23T10:00:00Z",
-                plan: "core_supporter",
+                plan: "pro",
                 mrrLostCents: -500,
                 attempts: 2,
               },
@@ -214,7 +214,7 @@ describe("AttentionPanel", () => {
               account: {
                 ...person,
                 ...dunningFacts,
-                plan: "pro_supporter",
+                plan: "team",
                 stripeInvoiceId: null,
                 attemptCount: null,
                 nextAttemptAt: null,
@@ -280,7 +280,7 @@ describe("AttentionPanel", () => {
                 kind: "paid_plan_without_subscription",
                 userId: 7,
                 email: "comp@x.dev",
-                plan: "pro_supporter",
+                plan: "team",
                 subscriptionStatus: null,
               },
             },
@@ -309,7 +309,7 @@ describe("PaymentsPanel", () => {
                 id: 1,
                 kind: "payment_succeeded",
                 at: "2026-10-30T09:00:00Z",
-                plan: "pro_supporter",
+                plan: "team",
                 amountCents: 1000,
                 currency: "usd",
                 stripeCustomerId: null,
@@ -346,7 +346,7 @@ describe("RenewalsPanel", () => {
           renewals: [
             {
               ...person,
-              plan: "pro_supporter",
+              plan: "team",
               amountCents: 1000,
               billingInterval: "month",
               at: "2026-11-05T12:00:00Z",
@@ -355,7 +355,7 @@ describe("RenewalsPanel", () => {
             {
               ...person,
               userId: 8,
-              plan: "core_supporter",
+              plan: "pro",
               amountCents: 500,
               billingInterval: "month",
               at: "2026-11-06T12:00:00Z",
@@ -388,8 +388,8 @@ describe("PlanMixPanel", () => {
         data={overview({
           planMix: [
             {
-              planId: "pro_supporter",
-              planName: "Pro Supporter",
+              planId: "team",
+              planName: "Team",
               stripeSubscribers: 3,
               mrrCents: 2800,
               comped: 2,
@@ -403,7 +403,7 @@ describe("PlanMixPanel", () => {
     for (const label of ["Stripe", "Comped", "Gifted", "Free"]) {
       expect(html).toContain(label);
     }
-    expect(html).toContain("Pro Supporter");
+    expect(html).toContain("Team");
     expect(html).toContain("$28");
   });
 });

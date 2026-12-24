@@ -12,7 +12,7 @@
 #   2. Also in .env:
 #        COMPOSE_FILE=docker-compose.yml:docker-compose.managed-db.yml
 #      Compose reads COMPOSE_FILE from .env, so every documented command
-#      (`docker compose up -d`, `docker compose exec app npm run db:backup`,
+#      (`docker compose up -d`, `docker compose exec app node scripts/backup-db.mjs`,
 #      the upgrade steps) uses both files without extra flags.
 #
 # Keep the POSTGRES_* lines from .env.example: docker-compose.yml still names

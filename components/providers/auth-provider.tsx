@@ -31,6 +31,9 @@ export interface MeResponse {
   /** Runtime-configurable TERMS_UPDATED_AT setting, echoed by /auth/me so the
    *  ToS gate can compare it against tosAcceptedAt without a second request. */
   termsUpdatedAt: string | null;
+  /** TERMS_REVISED_AT: shown and announced once, never forces re-acceptance. */
+  termsRevisedAt: string | null;
+  termsRevisionSummary: string | null;
   /** True when this session is an active admin-impersonation session. */
   isImpersonating: boolean;
   totpEnabled: boolean;
@@ -73,6 +76,14 @@ export interface MeResponse {
    *  bulkScanUrls (admin edits, gifts, the staff floor), -1 meaning
    *  unlimited (billing disabled). What POST /keys enforces. */
   apiKeys: number;
+  /** Shortest interval, in hours, the plan lets a schedule run at (168
+   *  weekly .. 1 hourly), resolved live like bulkScanUrls. */
+  scheduleMinIntervalHours: number;
+  /** Set only in the notice period before the 4.0 plan changes apply. */
+  planChangeNotice: {
+    effectiveDate: string;
+    historyRetentionDays: number;
+  } | null;
   subscriptionStatus: string | null;
   giftedSubscription: {
     plan: string;
@@ -90,6 +101,9 @@ export interface MeResponse {
 interface AuthContextType {
   me: MeResponse | null;
   isLoading: boolean;
+  /** /auth/me has answered. False while it is out and after it failed, when a
+   *  null `me` does not mean signed out. */
+  settled: boolean;
   // Permission helpers
   isStaff: boolean;
   canAccessAdmin: boolean;
@@ -201,7 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [me, isLoading]);
 
   return (
-    <AuthContext.Provider value={{ me: me ?? null, isLoading, ...authHelpers }}>
+    <AuthContext.Provider
+      value={{
+        me: me ?? null,
+        isLoading,
+        settled: authPresenceSettled(me, isLoading),
+        ...authHelpers,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

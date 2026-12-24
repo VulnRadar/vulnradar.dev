@@ -151,21 +151,27 @@ describe("source priors", () => {
   });
 
   it("still weighs the changelog down when it is searched beside another source", () => {
-    // A term the changelog scores well above the floor even after the prior:
-    // "webhooks" sat at 4.3, so its top hit times 0.35 hovered on MIN_SCORE
-    // and any docs edit that moved the idf dropped every changelog hit.
-    const both = retrieveKnowledge("broadcast", {
-      sources: ["changelog", "docs"],
-      maxChars: 1_000_000,
-      maxSections: 50,
-    }).filter((h) => h.cmd === "changelog");
-    const alone = retrieveKnowledge("broadcast", {
-      sources: ["changelog"],
-      maxChars: 1_000_000,
-      maxSections: 50,
-    });
-    expect(both.length).toBeLessThan(alone.length);
-    expect(both[0].score).toBeCloseTo(alone[0].score * 0.35);
+    // Every hit against the rule itself, not a count for one word: which hits
+    // sit near the cutoff moves with any edit to the docs or the changelog.
+    const wide = { maxChars: 1_000_000, maxSections: 200 };
+    let dropped = 0;
+    for (const q of ["broadcast", "phone", "webhooks", "crawl"]) {
+      const alone = retrieveKnowledge(q, { ...wide, sources: ["changelog"] });
+      const both = retrieveKnowledge(q, {
+        ...wide,
+        sources: ["changelog", "docs"],
+      }).filter((h) => h.cmd === "changelog");
+      const kept = alone.filter((h) => h.score * 0.35 >= 1.5);
+      expect(
+        both.map((h) => h.ref),
+        q,
+      ).toEqual(kept.map((h) => h.ref));
+      both.forEach((h, n) =>
+        expect(h.score, q).toBeCloseTo(kept[n].score * 0.35),
+      );
+      dropped += alone.length - both.length;
+    }
+    expect(dropped).toBeGreaterThan(0);
   });
 });
 

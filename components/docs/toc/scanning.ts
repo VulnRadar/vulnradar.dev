@@ -12,5 +12,6 @@ export const toc: TocItem[] = [
   { id: "sends-and-refuses", label: "What the scanner sends and refuses" },
   { id: "sends", label: "What it sends", level: 2 },
   { id: "refuses", label: "What it refuses", level: 2 },
+  { id: "not-tested", label: "What it does not test" },
   { id: "next", label: "Next" },
 ];

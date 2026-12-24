@@ -140,7 +140,7 @@ export const detectors: Record<string, DetectFn> = {
     // cannot be a reflection. It is a constant, and a constant needs no Vary.
     if (acao.trim().toLowerCase() === originOf(url)) return null;
     if (!vary || !/origin/i.test(vary)) {
-      return `Access-Control-Allow-Origin: ${acao} is dynamic but Vary: Origin is missing. Cache poisoning risk across origins.`;
+      return `Access-Control-Allow-Origin: ${acao} is sent without Vary: Origin. If the server picks that value per request, a shared cache can hand one origin's answer to another.`;
     }
     return null;
   },
@@ -296,6 +296,7 @@ export const detectors: Record<string, DetectFn> = {
     if (
       /^https?:\/\/api\./i.test(url) &&
       !hasHeader(headers, "ratelimit-limit") &&
+      !hasHeader(headers, "ratelimit-policy") &&
       !hasHeader(headers, "x-ratelimit-limit") &&
       !hasHeader(headers, "retry-after")
     ) {

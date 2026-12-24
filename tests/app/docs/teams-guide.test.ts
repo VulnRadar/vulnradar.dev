@@ -70,7 +70,7 @@ describe("/docs/teams as a guide", () => {
   it("reads seats and team counts from the plans, not from a typed table", () => {
     expect(page).toContain("<DocsLimitsTable");
     expect(page).toContain('limit: "teamMembers"');
-    expect(page).not.toMatch(/(Pro|Elite|Core) Supporter",\s*teams:/);
+    expect(page).not.toMatch(/(Pro|Team|Business)",\s*teams:/);
   });
 
   it("keeps the endpoints heading with only the sentence, and the assignee note", () => {

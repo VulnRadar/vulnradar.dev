@@ -25,8 +25,8 @@ describe("the plan switch panel", () => {
   const html = renderToStaticMarkup(
     <Intl>
       <StripeCheckout
-        productId="elite_supporter_monthly"
-        planName="Elite Supporter"
+        productId="business_monthly"
+        planName="Business"
         amountCents={2000}
         hasActiveSubscription
       />

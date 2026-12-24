@@ -263,8 +263,11 @@ function buildOverlays(): Record<string, Overlay> {
             or <InlineCode>failed</InlineCode>. While it runs, the answer
             carries progress and <InlineCode>partialFindings</InlineCode>, a
             list of <InlineCode>{"{ severity, title }"}</InlineCode> for what
-            has been found so far. A completed one carries{" "}
-            <InlineCode>result</InlineCode>, the Scan resource.
+            has been found so far. A running crawl also carries{" "}
+            <InlineCode>crawlProgress</InlineCode>: the state of each page, and{" "}
+            <InlineCode>firstResult</InlineCode> once a page has finished. A
+            completed one carries <InlineCode>result</InlineCode>, the Scan
+            resource.
           </>,
         ),
         info(
@@ -459,6 +462,15 @@ function buildOverlays(): Record<string, Overlay> {
             row per page, and a finding seen on several pages is reported once
             with <InlineCode>affectedPages</InlineCode>. A crawl is held to{" "}
             {SCANNING.CRAWL_TIMEOUT_SECONDS} seconds.
+          </>,
+        ),
+        info(
+          <>
+            DNS, TLS, email and reputation are checked once for the host and
+            reported on the crawl&apos;s own scan. The pages it saves to history
+            have <InlineCode>crawlPage</InlineCode> set, hold page checks only,
+            and have no <InlineCode>siteGrade</InlineCode> or{" "}
+            <InlineCode>dangerScore</InlineCode>.
           </>,
         ),
         info(
@@ -671,7 +683,8 @@ function buildOverlays(): Record<string, Overlay> {
       "errorMessage": null,
       "incomplete": false,
       "tags": [{ "tag": "production", "source": "user" }],
-      "targetType": "website"
+      "targetType": "website",
+      "crawlPage": false
     }
   ],
   "total": 14,

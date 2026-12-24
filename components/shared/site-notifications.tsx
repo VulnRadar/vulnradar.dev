@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, safeHref } from "@/lib/ui/utils";
+import { usePublishToastPresence } from "@/components/ui/toast-presence";
 import {
+  LAUNCHER_BOTTOM_PHONE_VAR,
+  LAUNCHER_CLEAR_VAR,
   LAUNCHER_BOTTOM_VAR,
   toastViewportMetrics as metrics,
 } from "@/lib/ui/overlay-offsets";
@@ -646,7 +649,10 @@ export function SiteNotifications({
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
-      root.style.setProperty("--vr-banner-h", `${entry.contentRect.height}px`);
+      root.style.setProperty(
+        "--vr-banner-h",
+        `${entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height}px`,
+      );
     });
     observer.observe(el);
     return () => {
@@ -692,6 +698,8 @@ export function SiteNotifications({
     }
   }, [toasts, toastQueue.length]);
 
+  usePublishToastPresence(toastQueue.length > 0);
+
   const removeToast = useCallback(
     (id: number) => {
       setGoneToasts((prev) => new Set(prev).add(id));
@@ -711,6 +719,7 @@ export function SiteNotifications({
       {banners.length > 0 && (
         <div
           ref={bannerStackRef}
+          data-vr-banner-stack=""
           className="fixed left-0 right-0 z-60"
           style={{ top: "var(--vr-imp-banner-h, 0px)" }}
         >
@@ -747,19 +756,20 @@ export function SiteNotifications({
       <div
         aria-live="polite"
         aria-relevant="additions"
+        data-rides-launcher=""
         // Placed from lib/ui/overlay-offsets.ts, the same numbers the in-app
-        // toasts use: above the tab bar on a phone, above the Ask AI
-        // launcher wherever it is now on desktop, and above the cookie bar in
-        // both (--vr-cookie-h).
+        // toasts use: in the Ask AI launcher's place, wherever it is now (above
+        // the tab bar on a phone), and above the cookie bar (--vr-cookie-h).
         style={
           {
-            "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + ${metrics.launcherClearance}px)`,
+            "--vr-toast-bottom-phone": `calc(var(${LAUNCHER_BOTTOM_PHONE_VAR}, calc(var(--vr-tab-bar-h, 0px) + ${metrics.launcherPhoneGap}px + env(safe-area-inset-bottom, 0px) + var(--vr-cookie-h, 0px))) + var(${LAUNCHER_CLEAR_VAR}, 0px))`,
+            "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-right-h, 0px))) + var(${LAUNCHER_CLEAR_VAR}, 0px))`,
             "--vr-toast-right": `${metrics.right}px`,
             "--vr-toast-side": `${metrics.side}px`,
             "--vr-toast-width": `${metrics.width}px`,
           } as React.CSSProperties
         }
-        className="pointer-events-none fixed z-50 flex max-h-[60dvh] flex-col gap-2 inset-x-(--vr-toast-side) max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+0.75rem+env(safe-area-inset-bottom,0px)+var(--vr-cookie-h,0px))] sm:inset-x-auto sm:right-(--vr-toast-right) sm:bottom-(--vr-toast-bottom-desktop) sm:w-(--vr-toast-width) transition-[bottom] duration-300"
+        className="pointer-events-none fixed z-50 flex max-h-[60dvh] flex-col gap-2 inset-x-(--vr-toast-side) bottom-(--vr-toast-bottom-phone) sm:inset-x-auto sm:right-(--vr-toast-right) sm:bottom-(--vr-toast-bottom-desktop) sm:w-(--vr-toast-width) transition-[bottom] duration-300"
       >
         {toastQueue.slice(0, 3).map((notification) => (
           <SiteToast
@@ -774,8 +784,13 @@ export function SiteNotifications({
 }
 
 // Wrapper component that fetches notifications and renders them
-export function SiteNotificationsWrapper() {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+export function SiteNotificationsWrapper({
+  initial = [],
+}: {
+  /** What the root layout loaded for this request, so banners are in the first paint. */
+  initial?: Notification[];
+}) {
+  const [notifications, setNotifications] = useState<Notification[]>(initial);
   const { me } = useAuth();
   const isStaff =
     me?.role && (STAFF_ROLE_VALUES as readonly string[]).includes(me.role);

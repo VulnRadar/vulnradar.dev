@@ -116,7 +116,7 @@ beforeEach(() => {
   claims.push({
     id: 41,
     user_id: 7,
-    plan: "pro_supporter",
+    plan: "pro",
     billing_interval: "month",
     state: "claimed",
     stripe_subscription_id: null,
@@ -153,7 +153,7 @@ describe("customer.subscription.created", () => {
       event: "billing.trial_started",
       actorLabel: "stripe",
       targetUserId: 7,
-      metadata: { claimId: 41, plan: "pro_supporter" },
+      metadata: { claimId: 41, plan: "pro" },
     });
   });
 
@@ -256,23 +256,23 @@ describe("customer.subscription.updated", () => {
       });
     await twice(
       event("customer.subscription.updated", "evt_switch"),
-      switched("core_supporter", "year"),
+      switched("pro", "year"),
     );
     expect(claim()).toMatchObject({
-      plan: "core_supporter",
+      plan: "pro",
       billing_interval: "year",
       state: "trialing",
     });
     // A cancel after the switch keeps the new plan too.
     await applyTrialSubscriptionEvent(
       event("customer.subscription.updated", "evt_cancel"),
-      { ...switched("core_supporter", "year"), cancel_at_period_end: true },
+      { ...switched("pro", "year"), cancel_at_period_end: true },
     );
     expect(claim()).toMatchObject({
-      plan: "core_supporter",
+      plan: "pro",
       state: "canceled",
     });
-    expect(mockAudit.mock.calls[0][0].metadata.plan).toBe("core_supporter");
+    expect(mockAudit.mock.calls[0][0].metadata.plan).toBe("pro");
   });
 
   it("ignores a plan the catalog does not know and an interval that is not a month or a year", async () => {
@@ -286,7 +286,7 @@ describe("customer.subscription.updated", () => {
     for (const [planId, interval] of [
       ["legacy", "month"],
       ["free", "month"],
-      ["pro_supporter", "week"],
+      ["pro", "week"],
     ]) {
       await applyTrialSubscriptionEvent(
         event("customer.subscription.updated"),
@@ -294,7 +294,7 @@ describe("customer.subscription.updated", () => {
       );
     }
     expect(claim()).toMatchObject({
-      plan: "pro_supporter",
+      plan: "pro",
       billing_interval: "month",
     });
   });

@@ -303,7 +303,10 @@ export function ReferralsManager() {
                 className="m-4 sm:m-5"
               />
             ) : (
-              <ul className="divide-y divide-border/50">
+              <ul
+                data-skeleton-varies="rows"
+                className="divide-y divide-border/50"
+              >
                 {rows.map((row) => (
                   <li key={row.id}>
                     <ReferralListRow
@@ -385,7 +388,7 @@ function ReferralListRow({
           {formatDate(row.createdAt)}
         </span>
       </span>
-      <span className="min-w-0 break-all text-xs text-muted-foreground">
+      <span className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
         {personLabel(row.referrer)} referred {personLabel(row.referee)}
         {reason ? `. ${reason}` : ""}
       </span>

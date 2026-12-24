@@ -4,10 +4,20 @@
 
 # VulnRadar
 
-Open-source web vulnerability scanner. Paste a URL and get 1105+ deterministic
-checks back, each with the response evidence behind it, a finding ID that does
-not change between runs, and the config line that fixes it. No agent to
-install. GPL-3.0 and self-hostable.
+Open-source web vulnerability scanner. Paste a URL and get checks back, each
+with the response evidence behind it, a finding ID that does not change between
+runs, and the config line that fixes it. No agent to install. GPL-3.0 and
+self-hostable.
+
+<!-- checks-count:start -->
+
+1,110+ checks: 580 deterministic, 532 heuristic. A deterministic check reads a
+fact from the response (a header, a cookie flag, a certificate, a file that
+came back); a heuristic check matches a pattern that usually means the problem
+and says so in its confidence. The split and the rule behind it are generated
+from the scanner's own check definitions on every build.
+
+<!-- checks-count:end -->
 
 **[Scan a URL with no account](https://vulnradar.dev/demo)** |
 **[Docs](https://vulnradar.dev/docs)** |
@@ -203,6 +213,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `npm run db:backup`       | Full dump. `db:restore` puts one back                        |
 | `npm run db:rotate-key`   | Move encrypted data off the previous key. Dry run by default |
 
+The Docker image has no npm. Run the database scripts there with node, for
+example `docker compose run --rm app node scripts/migrate/migrate.mjs`; each
+`db:*` entry in `package.json` names the script it runs.
+
 Tests live in `tests/`, mirroring the source tree. See
 [tests/README.md](tests/README.md) for the layout and conventions.
 
@@ -236,3 +250,5 @@ a public issue.
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE) for the full text.
+
+VulnRadar, operated by WSLATL LLC (a Missouri limited liability company, doing business as VulnRadar).

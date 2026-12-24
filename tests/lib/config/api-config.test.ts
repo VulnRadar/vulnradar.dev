@@ -67,9 +67,9 @@ describe("the retirement calendar the repository ships", () => {
     ).toEqual([]);
   });
 
-  it("is dormant until the release commit", () => {
-    expect(CONFIG_API_V3_DEPRECATED_AT).toBe("");
-    expect(CONFIG_API_V3_SUNSET).toBe("");
+  it("is announced with 4.0.0, with no brownout scheduled yet", () => {
+    expect(CONFIG_API_V3_DEPRECATED_AT).toBe("2026-12-24T00:00:00.000Z");
+    expect(CONFIG_API_V3_SUNSET).toBe("2027-06-24T00:00:00.000Z");
     expect(CONFIG_API_V3_BROWNOUTS).toEqual([]);
   });
 });

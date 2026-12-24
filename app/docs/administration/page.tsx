@@ -745,8 +745,8 @@ export default function AdministrationPage() {
             start of the file, so that one file is all a restore needs and the
             only thing an offsite upload sends. A backup written before the
             header existed, and a dump{" "}
-            <InlineCode>npm run db:migrate</InlineCode> takes before changing
-            the schema, has no header: its values are in a small{" "}
+            <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> takes
+            before changing the schema, has no header: its values are in a small{" "}
             <InlineCode>.json</InlineCode> file beside it, and it cannot be
             restored without that file, so copy the two together.
           </p>

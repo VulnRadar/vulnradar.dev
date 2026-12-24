@@ -8,7 +8,8 @@ import {
   AI_MODEL_CATALOG,
   getProviderCatalogEntry,
   getModelSpec,
-  isKnownProviderModel,
+  isValidModelId,
+  MAX_MODEL_ID_LENGTH,
 } from "@/lib/ai/model-catalog";
 import { KNOWN_PROVIDER_BASE_URLS } from "@/lib/ai/provider";
 
@@ -38,15 +39,32 @@ describe("AI_MODEL_CATALOG", () => {
     }
   });
 
-  it("includes MiniMax M2.7 Speed as VulnRadar's production model", () => {
-    const minimax = getProviderCatalogEntry("minimax");
-    expect(minimax?.baseUrl).toBe("https://api.minimax.io/v1");
-    const speed = getModelSpec("minimax", "MiniMax-M2.7-highspeed");
-    expect(speed).toBeDefined();
-    expect(speed?.contextWindow).toBeGreaterThan(0);
+  it("records where each list came from and when", () => {
+    for (const p of AI_MODEL_CATALOG) {
+      expect(p.docsUrl, p.id).toMatch(/^https:\/\/[^\s]+$/);
+      expect(p.checkedOn, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Date.parse(p.checkedOn), p.id).not.toBeNaN();
+    }
   });
 
-  it("every model with supportsThinking has a real reasoning path (Anthropic native adapter or the OpenAI-compat reasoning_effort/thinking_config wiring)", () => {
+  it("offers at least four models per provider, or says why not", () => {
+    for (const p of AI_MODEL_CATALOG) {
+      expect(p.models.length, p.id).toBeGreaterThan(0);
+      if (p.models.length < 4) {
+        expect(p.fewModelsReason, `${p.id} needs a reason`).toBeTruthy();
+      } else {
+        expect(p.fewModelsReason, `${p.id} has a stale reason`).toBeUndefined();
+      }
+    }
+  });
+
+  it("lists only ids the save route accepts", () => {
+    for (const p of AI_MODEL_CATALOG) {
+      for (const m of p.models) expect(isValidModelId(m.id), m.id).toBe(true);
+    }
+  });
+
+  it("every model with supportsThinking has a real reasoning path (Anthropic native adapter or the OpenAI-compat reasoning_effort wiring)", () => {
     // This isn't exhaustive provider detection, it's a guard against
     // flagging a model as "thinking-capable" for a provider this app has no
     // native or OpenAI-compat reasoning wiring for at all.
@@ -90,17 +108,50 @@ describe("getProviderCatalogEntry", () => {
   });
 });
 
-describe("isKnownProviderModel", () => {
-  it("is true for a real provider/model pair", () => {
-    expect(isKnownProviderModel("openai", "gpt-4o")).toBe(true);
+describe("getModelSpec", () => {
+  it("finds a model under its own provider and nowhere else", () => {
+    const spec = getModelSpec("anthropic", "claude-opus-5-6");
+    expect(spec?.label).toBe("Claude Opus 5.6");
+    expect(getModelSpec("openai", "claude-opus-5-6")).toBeUndefined();
+    expect(getModelSpec("not-a-provider", "claude-opus-5-6")).toBeUndefined();
+  });
+});
+
+describe("isValidModelId", () => {
+  it.each([
+    "claude-opus-4-1-20250805",
+    "gpt-4o",
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "accounts/me/models/tuned@v2",
+    "ft:gpt-5.4-mini:my-org::abc123",
+    "a".repeat(MAX_MODEL_ID_LENGTH),
+  ])("accepts %s", (id) => {
+    expect(isValidModelId(id)).toBe(true);
   });
 
-  it("is false for an unknown model under a real provider", () => {
-    expect(isKnownProviderModel("openai", "gpt-3.5-turbo")).toBe(false);
-  });
-
-  it("is false for an unknown provider entirely", () => {
-    expect(isKnownProviderModel("not-a-provider", "gpt-4o")).toBe(false);
+  it.each([
+    ["empty", ""],
+    ["a space", "gpt 5"],
+    ["a leading space", " gpt-5"],
+    ["a trailing line break", "gpt-5\n"],
+    ["a line break inside", "gpt-5\r\n[AI] forged"],
+    ["a control character", `gpt-5${String.fromCharCode(0)}`],
+    ["a quote", 'gpt-5"'],
+    ["markup", "<b>gpt</b>"],
+    ["a query", "gpt-5?x=1"],
+    ["a fragment", "gpt-5#x"],
+    ["an escape", "gpt-5%2e%2e"],
+    ["a backslash", "a\\b"],
+    ["a path climb", "a/../../files"],
+    ["a dot segment", "a/./b"],
+    ["an empty segment", "a//b"],
+    ["a leading slash", "/v1/files"],
+    ["a trailing slash", "gpt-5/"],
+    ["too many characters", "a".repeat(MAX_MODEL_ID_LENGTH + 1)],
+    ["a number", 5],
+    ["an object", { id: "gpt-5" }],
+  ])("refuses %s", (_what, id) => {
+    expect(isValidModelId(id)).toBe(false);
   });
 });
 

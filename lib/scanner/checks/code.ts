@@ -77,6 +77,8 @@ function sessionLikeCookieWrites(
         .slice(m.index + m[0].length, m.index + m[0].length + 400)
         .split(/\r?\n/, 1)[0];
       const name = /^\s*(['"`])([^'"`=;\s$]+)=/.exec(rhs)?.[2];
+      // An empty value deletes the cookie, so there is nothing to steal.
+      if (/^\s*['"`][^'"`=;\s$]+=\s*;/.test(rhs)) continue;
       if (name && isSessionLikeName(name))
         writes.push({ name, assignment: rhs });
     }
@@ -183,7 +185,7 @@ function isConstantVariable(script: string, expr: string): boolean {
  * `keydown`, `tokenizer` and `author` do not; a bare "key" is not here at all.
  */
 const SECRET_WORD =
-  /\b(?:tokens?|passwords?|passwd|secrets?|nonces?|salts?|otp|csrf|session(?: ?id)?|api ?-?keys?)\b/;
+  /\b(?:tokens?|passwords?|passwd|secrets?|nonces?|salts?|otp|csrf|session ?id|api ?-?keys?)\b/;
 
 function namesASecret(text: string): boolean {
   return SECRET_WORD.test(
@@ -199,7 +201,9 @@ const CRYPTO_CONTEXT_CHARS = 80;
 const CRYPTO_MAX_CALLS = 200;
 
 /** Whether any call of `callPattern` has a secret named within the window. */
-function weakCallProtectingSecret(body: string, callPattern: RegExp): boolean {
+function weakCallProtectingSecret(html: string, callPattern: RegExp): boolean {
+  // A script tag's own nonce attribute is not a secret the script makes.
+  const body = html.replace(/<script\b[^>]{0,2000}>/gi, "<script>");
   let seen = 0;
   for (const m of body.matchAll(callPattern)) {
     if (++seen > CRYPTO_MAX_CALLS) return false;
@@ -720,6 +724,13 @@ const rawDetectors: Record<string, DetectFn> = {
           continue;
         }
         if (!tainted) continue;
+        // A link to a host written in the code: only its path or query varies.
+        if (
+          attribute === "href" &&
+          /^\s*["'`]https?:\/\/[^/"'`$]+\//i.test(value)
+        ) {
+          continue;
+        }
         const receiver = /[\w$]*$/.exec(
           script.slice(Math.max(0, m.index - 40), m.index),
         )?.[0];

@@ -30,7 +30,7 @@
  * descriptions of what's wrong.
  *
  * Usage:
- *   npm run db:diagnose-2fa
+ *   node scripts/maintenance/db-diagnose-2fa.mjs
  *
  * Exit code: 0 if no repair-eligible problems were found (or the run
  * itself couldn't determine that -- see the printed summary), 1 if at
@@ -249,7 +249,7 @@ function printReport(report) {
 
   if (repairEligibleUsers.length > 0) {
     info(
-      `Run ${c.bold}npm run db:repair-2fa${c.reset} to review the safe repair (dry run by default).`,
+      `Run ${c.bold}node scripts/maintenance/db-repair-2fa.mjs${c.reset} to review the safe repair (dry run by default).`,
     );
   }
 

@@ -30,9 +30,9 @@
  * repair path for 2FA data instead of two that could disagree.
  *
  * Usage:
- *   npm run db:repair                                 # dry run (default)
- *   npm run db:repair -- --apply --admin-id=<id>       # real run
- *   npm run db:repair -- --apply --admin-id=<id> --yes # skip the confirmation prompt
+ *   node scripts/maintenance/db-repair.mjs                               # dry run (default)
+ *   node scripts/maintenance/db-repair.mjs --apply --admin-id=<id>       # real run
+ *   node scripts/maintenance/db-repair.mjs --apply --admin-id=<id> --yes # skip the confirmation prompt
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -228,7 +228,7 @@ function printPlan(autoFixable, needsHuman) {
   if (needsHuman.length > 0) {
     log("");
     warn(
-      `${needsHuman.length} additional finding(s) need a human decision and will NOT be touched. Run ${c.bold}npm run db:diagnose${c.reset} for detail.`,
+      `${needsHuman.length} additional finding(s) need a human decision and will NOT be touched. Run ${c.bold}node scripts/maintenance/db-diagnose.mjs${c.reset} for detail.`,
     );
   }
 }
@@ -243,15 +243,15 @@ async function main() {
   if (help) {
     log(`
 Usage:
-  npm run db:repair                                 # dry run (default)
-  npm run db:repair -- --apply --admin-id=<id>       # real run
-  npm run db:repair -- --apply --admin-id=<id> --yes # real run, skip the confirmation prompt
+  node scripts/maintenance/db-repair.mjs                               # dry run (default)
+  node scripts/maintenance/db-repair.mjs --apply --admin-id=<id>       # real run
+  node scripts/maintenance/db-repair.mjs --apply --admin-id=<id> --yes # real run, skip the confirmation prompt
 
 Only touches findings scripts/maintenance/db-diagnose.mjs marked "auto-fixable" --
 run that first to review. Findings marked "needs-human" are never
 auto-fixed; see scripts/_lib/_lib.check-*.mjs for why each one requires
 a person. 2FA-specific data has its own separate tool:
-\`npm run db:repair-2fa\`.
+\`node scripts/maintenance/db-repair-2fa.mjs\`.
 `);
     process.exit(0);
   }

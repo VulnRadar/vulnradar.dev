@@ -32,6 +32,7 @@
   "stateUnfinished": "Não terminou",
   "statePartial": "Verificado em parte",
   "partialHint": "Parte deste host nunca foi verificada, então não encontrar nada não significa que não haja nada. Abra o escaneamento para ver quais áreas ficaram de fora.",
+  "crawlPageRow": "Página de um rastreamento, só verificações da página",
   "selectRowLabel": "Selecionar {domain}",
   "rowActionsLabel": "Ações do escaneamento",
   "rowViewDetails": "Ver detalhes",

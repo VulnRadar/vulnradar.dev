@@ -73,6 +73,37 @@ const fixtures: DetectorFixtures = {
       body: "<p>Never let a fetch reach http://169.254.169.254/.</p>",
       expect: "skip",
     },
+    {
+      description:
+        "regression: an example address in a sentence on a page about TLS SANs",
+      body: '<p>A name like db01.corp or 10.0.4.12 also says there is a private network.</p><script>self.__next_f.push([1,"3:[\\"$\\",\\"p\\",null,{\\"children\\":\\"A name like 10.0.4.12 also says there is a private network.\\"}]"])</script>',
+      expect: "skip",
+    },
+    {
+      description: "a private address as a whole table cell fires",
+      body: "<table><tr><td>SERVER_ADDR</td><td>10.0.3.14 </td></tr></table>",
+      expect: "fire",
+    },
+    {
+      description: "a private address after a label fires",
+      body: "<footer><p>Served by: 172.20.4.9</p></footer>",
+      expect: "fire",
+    },
+    {
+      description: "a private address in a link a browser follows fires",
+      body: '<p>Open the <a href="https://192.168.40.12/admin">admin console</a>.</p>',
+      expect: "fire",
+    },
+    {
+      description: "a private address in an HTML comment fires",
+      body: "<div><!-- rendered by node 10.20.30.40 --></div>",
+      expect: "fire",
+    },
+    {
+      description: "a private address in authored script fires",
+      body: '<script>window.API_BASE = "10.0.3.7";</script>',
+      expect: "fire",
+    },
   ],
   "aws-metadata-reference": [
     {

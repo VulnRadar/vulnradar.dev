@@ -45,8 +45,7 @@ type TranslationKey = Parameters<Awaited<ReturnType<typeof getTranslator>>>[0];
  *
  * Key names and client strings are the owner's and the caller's text, so they
  * reach the markup only through emailBulletList, which escapes. The guide link
- * is built from serverAppUrl(): the build-time APP_URL is the upstream origin
- * on a pulled image.
+ * is built from serverAppUrl().
  */
 export async function v3SunsetNotice(
   stageId: V3SunsetStageId,

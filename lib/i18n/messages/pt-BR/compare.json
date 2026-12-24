@@ -17,7 +17,6 @@
   "hostsNoneTitle": "Ainda não há hosts para comparar",
   "hostsNoneBody": "Comparar precisa de dois escaneamentos concluídos da mesma URL. Execute um agora e outro depois do seu próximo deploy.",
   "hostsScanAHost": "Escanear um host",
-  "hostRowLabel": "Comparar os escaneamentos de {host}",
   "hostScanCount": "{count, plural, one {# escaneamento} other {# escaneamentos}}",
   "hostLatest": "último {when}",
   "unavailableIncomplete": "Algumas verificações não rodaram",

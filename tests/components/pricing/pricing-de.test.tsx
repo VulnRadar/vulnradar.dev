@@ -40,15 +40,15 @@ const escaped = (text: string) =>
 const plans: Plan[] = PLANS.map((p) => ({
   id: p.id,
   stripeId: p.id === "free" ? null : p.id,
-  name: p.name.replace(" Supporter", ""),
+  name: p.name,
   positioning: "",
   price: p.priceInCents / 100,
   interval: "month",
-  scansPerDay: p.limits.dailyScans,
+  monitoredSites: p.limits.scheduledScans,
   popular: p.id === DEFAULT_PHONE_PLAN_ID,
   specs: [
-    { label: de.specScans, value: de.unlimited, tone: "unlimited" },
-    { label: de.specBadge, value: de.none, tone: "none" },
+    { label: de.specSites, value: de.unlimited, tone: "unlimited" },
+    { label: de.specHistory, value: de.none, tone: "none" },
   ],
 }));
 
@@ -75,9 +75,10 @@ describe("/pricing in German", () => {
         universal="x"
         selectedPlanId={DEFAULT_PHONE_PLAN_ID}
         onSelectPlan={() => {}}
+        changesEffectiveDate="2027-03-02"
       />,
     );
-    expect(out).toContain(de.mostPicked);
+    expect(out).toContain(de.recommended);
     expect(out).toContain(de.everyPlanTitle);
     expect(out).toContain(escaped(de.startFreeLater));
     expect(out).toContain(de.freeForever);

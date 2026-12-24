@@ -237,6 +237,41 @@ describe("2.0.0-to-3.0.0 migration: exports", () => {
     expect(column?.definition).toContain("CHECK (scope IN ('user', 'global'))");
   });
 
+  it("upgrade moves the pre-4.0 plan ids to the 4.0 plans, after the old staff backfill and with the CHECKs widened first", () => {
+    const sqls = migration.upgrade.dataUpdates.map((d) => d.sql);
+    const staffBackfill = sqls.findIndex((q) => q.includes("pre_staff_plan"));
+    const usersCheck = sqls.findIndex(
+      (q) => q.includes("users_plan_check") && q.includes("'business'"),
+    );
+    const giftsCheck = sqls.findIndex(
+      (q) =>
+        q.includes("gifted_subscriptions_plan_check") &&
+        q.includes("'business'"),
+    );
+    const usersRemap = sqls.findIndex((q) =>
+      q.startsWith("UPDATE users SET plan = CASE plan"),
+    );
+    expect(staffBackfill).toBeGreaterThanOrEqual(0);
+    expect(usersCheck).toBeGreaterThan(staffBackfill);
+    expect(giftsCheck).toBeGreaterThan(staffBackfill);
+    // The new ids must be accepted before any row is rewritten to one.
+    expect(usersRemap).toBeGreaterThan(usersCheck);
+    expect(usersRemap).toBeGreaterThan(giftsCheck);
+    // The widened CHECKs are NOT VALID: the old rows are not re-checked.
+    expect(sqls[usersCheck]).toContain("NOT VALID");
+    // core and pro_supporter -> pro, elite_supporter -> team.
+    for (const when of [
+      "WHEN 'core_supporter' THEN 'pro'",
+      "WHEN 'pro_supporter' THEN 'pro'",
+      "WHEN 'elite_supporter' THEN 'team'",
+    ]) {
+      expect(sqls[usersRemap]).toContain(when);
+    }
+    for (const q of sqls.filter((q) => q.includes("IN ('core_supporter'"))) {
+      expect(q).not.toMatch(/\bDROP\b|\bDELETE\b|\bTRUNCATE\b/);
+    }
+  });
+
   it("upgrade adds users.pre_staff_plan and backfills existing staff accounts", () => {
     const columns = migration.upgrade.addColumns.map(
       (c) => `${c.table}.${c.column}`,

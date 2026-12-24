@@ -20,11 +20,11 @@
  * `psql -v ON_ERROR_STOP=1 --single-transaction -f ...` anywhere psql exists.
  *
  * Usage:
- *   npm run db:restore -- --file=./backups/vulnradar-backup-2026-08-14T00-00-00-000Z.sql.gz --yes
- *   npm run db:restore -- --file=./backups/vulnradar-backup-...sql.gz.enc --yes   (needs BACKUP_ENCRYPTION_KEY, or API_KEY_ENCRYPTION_KEY, the fallback;
+ *   node scripts/restore-db.mjs --file=./backups/vulnradar-backup-2026-08-14T00-00-00-000Z.sql.gz --yes
+ *   node scripts/restore-db.mjs --file=./backups/vulnradar-backup-...sql.gz.enc --yes   (needs BACKUP_ENCRYPTION_KEY, or API_KEY_ENCRYPTION_KEY, the fallback;
  *                                                                                  a backup from before a key rotation also tries PREVIOUS_API_KEY_ENCRYPTION_KEY)
- *   npm run db:restore -- --file=... --yes --replace (drop everything in the public schema, then load the backup, in one transaction)
- *   npm run db:restore -- --file=... --yes --force   (only let the attempt start on a database that already has tables; see below)
+ *   node scripts/restore-db.mjs --file=... --yes --replace (drop everything in the public schema, then load the backup, in one transaction)
+ *   node scripts/restore-db.mjs --file=... --yes --force   (only let the attempt start on a database that already has tables; see below)
  *
  * Destructive: this applies whatever the dump contains on top of the database
  * DATABASE_URL points at. Requires --yes -- without it, this only prints what
@@ -486,7 +486,7 @@ async function runRestore() {
   const replace = args.includes("--replace");
 
   if (!filePath) {
-    error("Usage: npm run db:restore -- --file=<path-to-backup> --yes");
+    error("Usage: node scripts/restore-db.mjs --file=<path-to-backup> --yes");
     process.exit(1);
   }
 
@@ -606,7 +606,7 @@ async function runRestore() {
           (missingPsql
             ? ". This is a pg_dump-format dump, which needs psql (the " +
               "postgresql-client package) to restore. VulnRadar's own dumps " +
-              "restore without it; take one with `npm run db:backup -- --js`."
+              "restore without it; take one with `node scripts/backup-db.mjs --js`."
             : ""),
       );
     }

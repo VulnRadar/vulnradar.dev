@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 
 /**
- * Keeps the desktop launcher off the footer.
+ * Keeps the launcher off the footer, from sm up (a phone's launcher never
+ * moves: see launcherBottoms in chat-launcher.tsx).
  *
  * The launcher floats at the bottom-right while the page scrolls and, once a
  * footer comes up under it, stops at the footer's top edge instead of riding
@@ -69,10 +70,13 @@ export function clearsLauncher(
   return right + FOOTER_GAP <= launcherLeft;
 }
 
-/** `enabled` is false where the launcher is not shown, so a phone observes nothing. */
+// The launcher that replaces another starts where it left off, not at rest.
+let lastLift = 0;
+
+/** `enabled` is false where the launcher is not shown, so nothing is observed. */
 export function useFooterStop(enabled = true): number {
   const pathname = usePathname();
-  const [lift, setLift] = useState(0);
+  const [lift, setLift] = useState(lastLift);
 
   useEffect(() => {
     if (!enabled || typeof IntersectionObserver === "undefined") return;
@@ -88,6 +92,7 @@ export function useFooterStop(enabled = true): number {
           );
         }
         const next = Math.round(Math.max(0, ...lifts.values()));
+        lastLift = next;
         setLift((prev) => (prev === next ? prev : next));
       },
       { threshold: THRESHOLDS },

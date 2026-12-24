@@ -23,9 +23,10 @@ import {
   CONFIG_API_CURRENT_VERSION,
   CONFIG_API_SUPPORTED_VERSIONS,
   CONFIG_BILLING_FREE_RETENTION,
-  CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
-  CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
-  CONFIG_BILLING_ELITE_SUPPORTER_RETENTION,
+  CONFIG_BILLING_PRO_RETENTION,
+  CONFIG_BILLING_TEAM_RETENTION,
+  CONFIG_BILLING_BUSINESS_RETENTION,
+  CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 import { BUILD_TIME_VARIABLES } from "./build-time-variables";
@@ -110,7 +111,7 @@ export default function ConfigPage() {
           ]}
           data={[
             {
-              kind: "Build tier: app name, URL, branding, SEO",
+              kind: "Build tier: app name, branding, SEO",
               change:
                 "Edit lib/config/config-values.ts or set the NEXT_PUBLIC_* build arg, then rebuild.",
             },
@@ -118,6 +119,11 @@ export default function ConfigPage() {
               kind: "Runtime tier: rate limits, feature flags, billing, timeouts",
               change:
                 "Admin > Settings, or a bare-key env var such as RATE_LIMIT_LOGIN_ATTEMPTS=10. The database value wins.",
+            },
+            {
+              kind: "The deployment's own URL",
+              change:
+                "NEXT_PUBLIC_APP_URL or APP_URL in .env, then recreate the container. No rebuild.",
             },
             {
               kind: "Secrets: database URL, encryption keys, SMTP, OAuth, Stripe secret key",
@@ -144,8 +150,14 @@ export default function ConfigPage() {
             {
               what: "Your own domain",
               where:
-                ".env as NEXT_PUBLIC_APP_URL, then docker compose build app or npm run build.",
-              build: "Yes",
+                ".env as NEXT_PUBLIC_APP_URL (or APP_URL), then docker compose up -d app, or restart the server.",
+              build: "No",
+            },
+            {
+              what: "Who operates the instance, the DMCA agent, the hosting credit",
+              where:
+                ".env as OPERATOR_NAME and the names beside it, then docker compose up -d app, or restart the server.",
+              build: "No",
             },
             {
               what: "Rate limits, feature flags, billing plans, retention",
@@ -302,6 +314,13 @@ export default function ConfigPage() {
               <InlineCode>CONFIG_TERMS_UPDATED_AT</InlineCode>: ISO date; bumped
               when terms change. API-key creation refuses keys from users who
               have not accepted this date.
+            </li>
+            <li>
+              <InlineCode>CONFIG_TERMS_REVISED_AT</InlineCode>: ISO date shown
+              as the terms&apos; last-updated date. Signed-in users who accepted
+              before it get a one-time notice, with{" "}
+              <InlineCode>CONFIG_TERMS_REVISION_SUMMARY</InlineCode> as its
+              text. Nobody has to re-accept.
             </li>
           </ul>
         </DocsSubSection>
@@ -600,33 +619,35 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_FREE_LIMIT</InlineCode> (default:{" "}
-              <InlineCode>25</InlineCode>)
+              <InlineCode>20</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_CORE_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>100</InlineCode>)
+              <InlineCode>CONFIG_BILLING_PRO_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>200</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_PRO_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>150</InlineCode>)
+              <InlineCode>CONFIG_BILLING_TEAM_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>750</InlineCode>)
             </li>
             <li>
-              <InlineCode>CONFIG_BILLING_ELITE_SUPPORTER_LIMIT</InlineCode>{" "}
-              (default: <InlineCode>500</InlineCode>)
+              <InlineCode>CONFIG_BILLING_BUSINESS_LIMIT</InlineCode> (default:{" "}
+              <InlineCode>2000</InlineCode>)
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_FREE_RETENTION</InlineCode> (
               {CONFIG_BILLING_FREE_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_CORE_SUPPORTER_RETENTION</InlineCode> (
-              {CONFIG_BILLING_CORE_SUPPORTER_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_PRO_SUPPORTER_RETENTION</InlineCode> (
-              {CONFIG_BILLING_PRO_SUPPORTER_RETENTION}),{" "}
-              <InlineCode>CONFIG_BILLING_ELITE_SUPPORTER_RETENTION</InlineCode>{" "}
-              ({CONFIG_BILLING_ELITE_SUPPORTER_RETENTION}): scan-history
-              retention in days per plan. <InlineCode>-1</InlineCode>, the
-              shipped value on every plan, means keep forever. A stored result
-              is small enough that age-based deletion is not worth the data
-              loss; set a positive number per plan if you want a window back.
+              <InlineCode>CONFIG_BILLING_PRO_RETENTION</InlineCode> (
+              {CONFIG_BILLING_PRO_RETENTION}),{" "}
+              <InlineCode>CONFIG_BILLING_TEAM_RETENTION</InlineCode> (
+              {CONFIG_BILLING_TEAM_RETENTION}),{" "}
+              <InlineCode>CONFIG_BILLING_BUSINESS_RETENTION</InlineCode> (
+              {CONFIG_BILLING_BUSINESS_RETENTION}): scan-history retention in
+              days per plan, about 6 months, 2, 3 and 7 years. It is only
+              enforced from{" "}
+              <InlineCode>BILLING_PLAN_CHANGES_EFFECTIVE_DATE</InlineCode> (
+              {CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE} as shipped), and
+              never with billing off, so a self-hosted instance keeps every
+              scan.
             </li>
             <li>
               <InlineCode>CONFIG_BILLING_UNLIMITED_MODE_LIMIT</InlineCode>{" "}
@@ -673,11 +694,13 @@ export default function ConfigPage() {
               couple of client-side limits. These are compiled into the app: the
               running app uses the <InlineCode>CONFIG_*</InlineCode> constant or
               its <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override
-              (the two search-engine verification tokens are the exception:
-              their server-only variables are read on each request, no rebuild),
-              and nothing reads the database for them. The Settings page shows
-              them read-only, naming the constant (and the variable, where there
-              is one) to change, and the admin API refuses to save one.
+              (the exceptions are the two search-engine verification tokens,
+              whose server-only variables are read on each request, and the app
+              URL, which the server reads when it starts: no rebuild for
+              either), and nothing reads the database for them. The Settings
+              page shows them read-only, naming the constant (and the variable,
+              where there is one) to change, and the admin API refuses to save
+              one.
             </li>
           </ul>
           <DocsCallout
@@ -720,9 +743,18 @@ export default function ConfigPage() {
               <InlineCode>APP_URL</InlineCode> and{" "}
               <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> environment variables
               alone, then <InlineCode>CONFIG_APP_URL</InlineCode>, so an admin
-              cannot point them at a domain they control. Canonical URLs, social
-              cards, and the links in other emails still read the compiled
-              value.
+              cannot point them at a domain they control.
+            </p>
+            <p>
+              Everything else that prints the URL (pages, canonical tags, social
+              cards, <InlineCode>sitemap.xml</InlineCode>,{" "}
+              <InlineCode>robots.txt</InlineCode>,{" "}
+              <InlineCode>llms.txt</InlineCode>, the OpenAPI document, reports
+              and the links in other emails) uses the same two variables, in the
+              same order, as the server had them when it started. Then come the
+              value the build had and <InlineCode>CONFIG_APP_URL</InlineCode>.
+              So when the build and the running container disagree, the
+              container wins. A saved row does not reach any of these.
             </p>
           </DocsCallout>
           <DocsCallout
@@ -731,10 +763,9 @@ export default function ConfigPage() {
           >
             <p>
               The published image is built with{" "}
-              <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> empty, so its
-              compiled code uses <InlineCode>CONFIG_APP_URL</InlineCode>,
-              upstream&rsquo;s own domain. No image copies its build value into
-              the running container&rsquo;s environment: if one did, a container
+              <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> empty and takes your
+              URL when it starts. No image copies its build value into the
+              running container&rsquo;s environment: if one did, a container
               started with no URL would quietly use whatever the image was built
               with. So a pulled image and one you built yourself both need{" "}
               <InlineCode>APP_URL</InlineCode> or{" "}
@@ -791,11 +822,14 @@ export default function ConfigPage() {
             <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override (except{" "}
             <InlineCode>GOOGLE_SITE_VERIFICATION</InlineCode> and{" "}
             <InlineCode>BING_SITE_VERIFICATION</InlineCode>, which the running
-            server reads on each request), and nothing else. The one place the
-            chain does run for a build key is{" "}
-            <InlineCode>serverAppUrl()</InlineCode> reading{" "}
-            <InlineCode>APP_URL</InlineCode> for OAuth redirects, described
-            above.
+            server reads on each request, and{" "}
+            <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> and the{" "}
+            <InlineCode>OPERATOR_*</InlineCode>, <InlineCode>DMCA_*</InlineCode>{" "}
+            and <InlineCode>HOSTING_PROVIDER_*</InlineCode> names, which it
+            reads when it starts), and nothing else. The one place the chain
+            does run for a build key is <InlineCode>serverAppUrl()</InlineCode>{" "}
+            reading <InlineCode>APP_URL</InlineCode> for OAuth redirects,
+            described above.
           </p>
           <DocsCallout variant="info" title="~30 second propagation">
             The resolver caches the whole table for 30 seconds so a value read
@@ -867,10 +901,11 @@ export default function ConfigPage() {
           <InlineCode>docker compose up -d app</InlineCode> picks it up.
         </p>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          The published image is built with every one of these empty, so its
-          pages use <InlineCode>CONFIG_APP_URL</InlineCode>, upstream&rsquo;s
-          domain. Turnstile, Stripe checkout and your own domain therefore need
-          a source build from a checkout. A Docker build does not see{" "}
+          <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> is the exception: the
+          server reads it again when it starts and hands it to the browser with
+          each page, so it needs a restart and no build. The published image is
+          built with every one of these empty, so Turnstile and Stripe checkout
+          need a source build from a checkout. A Docker build does not see{" "}
           <InlineCode>.env</InlineCode> as a file: only the names{" "}
           <InlineCode>docker-compose.yml</InlineCode> lists under{" "}
           <InlineCode>build.args</InlineCode> reach it, and the table says which
@@ -953,14 +988,17 @@ export default function ConfigPage() {
               during a rotation, in the same 64-hex-character shape. Reads try
               the current key and fall back to this one; writes always use the
               current key. Anything else logs an error and is ignored. Remove it
-              once <InlineCode>npm run db:rotate-key</InlineCode> reports that
-              it is safe to, and leave it unset otherwise.
+              once{" "}
+              <InlineCode>
+                node scripts/maintenance/db-rotate-key.mjs
+              </InlineCode>{" "}
+              reports that it is safe to, and leave it unset otherwise.
             </li>
           </ul>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Values do not move to the new key on their own.{" "}
-            <InlineCode>npm run db:rotate-key</InlineCode> re-encrypts every one
-            still on the old key (a dry run first, then{" "}
+            <InlineCode>node scripts/maintenance/db-rotate-key.mjs</InlineCode>{" "}
+            re-encrypts every one still on the old key (a dry run first, then{" "}
             <InlineCode>--apply</InlineCode>), and says when nothing is left on
             it. API keys are not affected, because they are stored as a one-way
             digest rather than encrypted. The order of steps, what to check, and
@@ -1089,10 +1127,10 @@ export default function ConfigPage() {
               <InlineCode>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</InlineCode>
             </li>
             <li>
-              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: set after running{" "}
-              <InlineCode>
-                GET {internalPath("/stripe/setup-webhook")}
-              </InlineCode>
+              <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: the
+              endpoint&rsquo;s Signing secret, read from Developers &gt;
+              Webhooks in the Stripe dashboard. The app never shows it, not even
+              when it creates the endpoint
             </li>
           </ul>
           <p>
@@ -1167,7 +1205,7 @@ export default function ConfigPage() {
               {
                 flow: "GitHub: sign-in, sign-up, linking, repository connect",
                 uri: FROZEN.OAUTH_CALLBACK("github"),
-                note: "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
+                note: "One URI for all four. The repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
               },
               {
                 flow: "Discord sign-in and sign-up",
@@ -1530,7 +1568,21 @@ export default function ConfigPage() {
               <InlineCode>NEXT_PUBLIC_SUPPORT_EMAIL</InlineCode> for the
               client-side half): overrides the support address shown in the UI
               and used in support mail. Falls back to{" "}
-              <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>.
+              <InlineCode>CONFIG_SUPPORT_EMAIL</InlineCode>, which is
+              vulnradar.dev&rsquo;s. Set your own: the staff alerts for contact
+              messages and support tickets go to this address, and any other
+              host sends no alert until it is set. The messages are in the admin
+              panel either way.
+            </li>
+            <li>
+              <InlineCode>LEGAL_EMAIL</InlineCode> and{" "}
+              <InlineCode>SECURITY_EMAIL</InlineCode>: the addresses on the
+              legal pages, on <InlineCode>/security</InlineCode> and in{" "}
+              <InlineCode>security.txt</InlineCode>, also editable under Admin
+              &gt; Settings. The ones that ship are vulnradar.dev&rsquo;s, and
+              any other host treats them as not set: those pages then link the
+              contact page, and <InlineCode>security.txt</InlineCode> lists only
+              that.
             </li>
             <li>
               <InlineCode>CONTACT_EMAIL</InlineCode>: parsed and validated by{" "}
@@ -1539,12 +1591,58 @@ export default function ConfigPage() {
               Setting it changes no behaviour. This entry used to be paired with{" "}
               <InlineCode>SUPPORT_EMAIL</InlineCode> as if both worked, which
               made the no-op look like a bug. The contact form delivers to{" "}
-              <InlineCode>SMTP_FROM</InlineCode>, then{" "}
-              <InlineCode>SMTP_USER</InlineCode>, then the{" "}
-              <InlineCode>NOREPLY_EMAIL</InlineCode> setting; set one of those
-              instead. The variable is still accepted so an existing{" "}
+              <InlineCode>SUPPORT_EMAIL</InlineCode>; set that instead. The
+              variable is still accepted so an existing{" "}
               <InlineCode>.env</InlineCode> or compose file does not fail
               validation.
+            </li>
+          </ul>
+        </DocsSubSection>
+
+        <DocsSubSection id="operator" title="Who operates this instance">
+          <p className="max-w-[68ch] text-sm text-muted-foreground">
+            The footer, the legal pages, receipts and the structured data name
+            whoever runs the server. All of these ship empty: the pages then say
+            &ldquo;the operator of this instance&rdquo;, receipts carry no
+            billed-by line, and the DMCA page names no agent. The server reads
+            them when it starts, so a pulled image needs no rebuild. The legal
+            pages that ship are a starting point; have your own terms.
+          </p>
+          <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
+            <li>
+              <InlineCode>OPERATOR_NAME</InlineCode>: legal name of the person
+              or company. <InlineCode>OPERATOR_TRADE_NAME</InlineCode> is the
+              name it does business as, and{" "}
+              <InlineCode>OPERATOR_DESCRIPTION</InlineCode> what it is, as it
+              reads after the name.
+            </li>
+            <li>
+              <InlineCode>OPERATOR_ADDRESS</InlineCode>: postal address, on the
+              legal pages only. One line, with <InlineCode> | </InlineCode>{" "}
+              between the lines of the address.
+            </li>
+            <li>
+              <InlineCode>OPERATOR_GOVERNING_STATE</InlineCode>: the US state
+              whose law and courts the terms name. Leave it empty outside the
+              US, and the terms name none.
+            </li>
+            <li>
+              <InlineCode>DMCA_AGENT_NAME</InlineCode> and{" "}
+              <InlineCode>DMCA_AGENT_EMAIL</InlineCode>: the designated agent,
+              shown when both are set, with{" "}
+              <InlineCode>DMCA_AGENT_ADDRESS</InlineCode> and{" "}
+              <InlineCode>DMCA_AGENT_PHONE</InlineCode>. Without one, copyright
+              notices go to the <InlineCode>LEGAL_EMAIL</InlineCode> setting, or
+              to the contact page while you have set none. Set{" "}
+              <InlineCode>DMCA_DIRECTORY_NAMES</InlineCode> only once the agent
+              is registered with the U.S. Copyright Office: it makes the page
+              say so, under those alternate names.
+            </li>
+            <li>
+              <InlineCode>HOSTING_PROVIDER_NAME</InlineCode> and{" "}
+              <InlineCode>HOSTING_PROVIDER_URL</InlineCode>: the footer&rsquo;s
+              &ldquo;Hosted by&rdquo; credit. It shows when the name is set and
+              the URL is absolute https.
             </li>
           </ul>
         </DocsSubSection>
@@ -1552,8 +1650,8 @@ export default function ConfigPage() {
         <DocsSubSection id="backups" title="Database backups">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             All optional. Read by the built-in backup/restore scripts (
-            <InlineCode>npm run db:backup</InlineCode> /{" "}
-            <InlineCode>npm run db:restore</InlineCode>) and the{" "}
+            <InlineCode>node scripts/backup-db.mjs</InlineCode> /{" "}
+            <InlineCode>node scripts/restore-db.mjs</InlineCode>) and the{" "}
             <InlineCode>/admin</InlineCode> Backup button. They use{" "}
             <InlineCode>pg_dump</InlineCode> when the{" "}
             <InlineCode>postgresql-client</InlineCode> package is on PATH and a
@@ -1581,9 +1679,10 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>MIGRATION_BACKUP_RETENTION_DAYS</InlineCode>: the same
-              rule for the dumps <InlineCode>npm run db:migrate</InlineCode>{" "}
-              takes by itself before it changes the schema, which are kept apart
-              from the scheduled backups and pruned on their own clock. Default{" "}
+              rule for the dumps{" "}
+              <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> takes by
+              itself before it changes the schema, which are kept apart from the
+              scheduled backups and pruned on their own clock. Default{" "}
               <InlineCode>90</InlineCode>; <InlineCode>0</InlineCode> keeps
               everything.
             </li>
@@ -1664,9 +1763,11 @@ export default function ConfigPage() {
           Real context-window and max-output-token limits per model, for every
           provider currently in <InlineCode>lib/ai/model-catalog.ts</InlineCode>
           . Numbers come straight from each provider&rsquo;s own published
-          specs; a model is left off entirely rather than guessed at, so an
-          empty cell here means the number was not independently verified, not
-          that the model has no limit.
+          specs. &ldquo;Not verified&rdquo; means the provider does not publish
+          that number, not that the model has no limit. The list is a selection:
+          an account can use any other model of the same provider by its ID.
+          Maintainers check it against the providers&rsquo; live model lists
+          with <InlineCode>npm run check:ai-models</InlineCode>.
         </p>
 
         <DocsTable

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const REVENUE_DIR = "components/admin/features/revenue";
+/** Everything under the heading, which the loading picture draws too. */
+const PANELS = `${REVENUE_DIR}/revenue-panels.tsx`;
 const MANAGER = "components/admin/features/billing-overview-manager.tsx";
 
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -74,7 +76,7 @@ describe("Revenue 390px contract", () => {
     expect(parts).toContain("flex-col");
     expect(parts).toContain("sm:flex-row");
     expect(parts).toContain("min-w-0");
-    expect(parts).toContain("break-all");
+    expect(parts).toContain("wrap-anywhere");
   });
 
   it("keeps the header stack the mobile-layout invariant pins", () => {
@@ -133,13 +135,15 @@ describe("Revenue states", () => {
   });
 
   it("swaps the whole page for a Billing is off panel", () => {
-    expect(code(MANAGER)).toContain("Billing is off on this deployment");
+    expect(code(PANELS)).toContain("Billing is off on this deployment");
   });
 
   it("shows the test mode pill and the no-webhook-history banner", () => {
     const src = code(MANAGER);
     expect(src).toContain("Stripe test mode");
-    expect(src).toContain("No Stripe webhook events have been received");
+    expect(code(PANELS)).toContain(
+      "No Stripe webhook events have been received",
+    );
   });
 
   it("says the chart includes payments from deleted accounts", () => {
@@ -194,15 +198,18 @@ describe("Revenue skeleton matches the loaded page", () => {
   const skeleton = read("components/admin/panel-skeletons.tsx");
 
   it("reserves the five-cell headline strip", () => {
-    expect(skeleton).toContain("<StatStripSkeleton cells={5} />");
-    const labels =
-      code(`${REVENUE_DIR}/revenue-headline.tsx`).match(/\blabel:/g) ?? [];
+    const labels = [
+      ...code(`${REVENUE_DIR}/revenue-headline.tsx`).matchAll(
+        /\blabel: "([^"]+)"/g,
+      ),
+    ].map((m) => m[1]);
     expect(labels).toHaveLength(5);
+    for (const label of labels) expect(skeleton).toContain(`"${label}"`);
   });
 
   it("reserves the panels in the order the page draws them", () => {
     const jsx = [
-      ...code(MANAGER).matchAll(/<(\w+Panel)\s+(?:data|report)=/g),
+      ...code(PANELS).matchAll(/<(\w+Panel)\s+(?:data|report)=/g),
     ].map((m) => m[1]);
     expect(jsx).toEqual([
       "AttentionPanel",

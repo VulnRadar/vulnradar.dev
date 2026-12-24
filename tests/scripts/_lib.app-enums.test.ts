@@ -60,7 +60,7 @@ describe("APP_ENUM_COLUMNS matches real exported constants", () => {
  * `lib/rate-limiting/daily-limits.ts` keeps its own STAFF_ROLES array, which
  * `lib/billing/staff-plan.ts` also grants and revokes against. It is written
  * out rather than derived, and that is correct: it deliberately omits
- * `super_admin`, which gets a real elite_supporter plan grant instead of the
+ * `super_admin`, which gets a real team plan grant instead of the
  * shared "staff" tag, and its order is pinned by staff-plan's SQL parameter
  * assertions.
  *

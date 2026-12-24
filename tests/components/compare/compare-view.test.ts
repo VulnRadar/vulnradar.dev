@@ -328,7 +328,7 @@ describe("app/compare/page.tsx wiring", () => {
     );
     // A hostname is one unbroken token and must still wrap on a phone.
     expect(picker).toMatch(
-      /<span className="break-all font-mono">\{host\}<\/span>/,
+      /<span className="wrap-anywhere font-mono">\{host\}<\/span>/,
     );
   });
 });

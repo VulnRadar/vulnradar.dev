@@ -893,6 +893,7 @@ describe("GET /api/v3/shared/[token]", () => {
               notApplicable: [
                 { finding: csp, reason: "This response is JSON" },
               ],
+              apiQuality: { version: 1, grade: null, score: null, items: [] },
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
@@ -921,6 +922,12 @@ describe("GET /api/v3/shared/[token]", () => {
         reason: "This response is JSON",
       },
     ]);
+    expect(json.apiQuality).toEqual({
+      version: 1,
+      grade: null,
+      score: null,
+      items: [],
+    });
   });
 
   it("strips the internal per-page scan ids out of a shared crawl result", async () => {

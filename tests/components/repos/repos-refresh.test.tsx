@@ -18,10 +18,7 @@ import "../../_helpers/dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScanRepoPanel } from "@/components/repos/scan-repo-panel";
 import { ReposRail, SCAN_LOOKS_AT } from "@/components/repos/repos-rail";
-import {
-  modalPhoneSheet,
-  modalPhoneSheetHandle,
-} from "@/components/ui/modal-grammar";
+import { modalPhoneSheet } from "@/components/ui/modal-grammar";
 
 const read = (rel: string) =>
   readFileSync(path.resolve(__dirname, "../../..", rel), "utf8");
@@ -146,7 +143,6 @@ describe("the repos surfaces", () => {
     expect(modalPhoneSheet).toContain("max-sm:rounded-t-xl");
     expect(modalPhoneSheet).toContain("max-sm:max-h-[85dvh]");
     expect(modalPhoneSheet).toContain("env(safe-area-inset-bottom)");
-    expect(modalPhoneSheetHandle).toContain("w-9");
     expect(
       existsSync(
         path.resolve(__dirname, "../../../components/repos/phone-sheet.ts"),
@@ -173,14 +169,13 @@ describe("the repos surfaces", () => {
     const sheet = open(true);
     const panel = screen.getByRole("dialog");
     expect(panel.className).toContain("max-sm:rounded-t-xl");
-    expect(
-      panel.querySelector(
-        `.${modalPhoneSheetHandle.split(" ")[0]}[aria-hidden]`,
-      ),
-    ).not.toBeNull();
+    expect(panel.querySelector(".w-9[aria-hidden]")).not.toBeNull();
     sheet.unmount();
     open(false);
     expect(screen.getByRole("dialog").className).not.toContain("max-sm:");
+    expect(
+      screen.getByRole("dialog").querySelector(".w-9[aria-hidden]"),
+    ).toBeNull();
   });
 
   it("marks the primary phone actions", () => {

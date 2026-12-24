@@ -153,6 +153,27 @@ describe("DELETE /api/v3/auth/sessions", () => {
     expect(sessionsDeleteCalls).toHaveLength(0);
   });
 
+  // An admin impersonating the customer would sign them out on every device,
+  // forget their trusted devices and send them an alert reading as a
+  // break-in. The admin panel's revoke action does it with a password and a
+  // log entry.
+  it("refuses while staff impersonate the user, and touches nothing", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
+    cookieState.set("imp_return_session", "admin-token");
+    sessionRow = defaultSessionRow({ user_id: 33, impersonated_by: 2 });
+
+    const res = await DELETE();
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.impersonationBlocked).toBe(true);
+    expect(json.error).toMatch(/Signing out everywhere is not available/);
+    expect(sessionsDeleteCalls).toHaveLength(0);
+    expect(deviceTrustDeleteCalls).toHaveLength(0);
+    expect(cookieState.get(AUTH_SESSION_COOKIE_NAME)).toBe("session-1");
+    expect(sessionByIdDeleteCalls).toHaveLength(0);
+    expect(cookieState.get("imp_return_session")).toBe("admin-token");
+  });
+
   it("revokes every session for the user and clears the cookie", async () => {
     cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
     sessionRow = defaultSessionRow({ user_id: 33 });
@@ -196,18 +217,6 @@ describe("DELETE /api/v3/auth/sessions", () => {
     );
     expect(countQuery?.[1]).toEqual([33]);
   });
-
-  it("ends a parked admin session when signing out everywhere during an impersonation", async () => {
-    cookieState.set(AUTH_SESSION_COOKIE_NAME, "imp-token");
-    cookieState.set("imp_return_session", "admin-token");
-    sessionRow = defaultSessionRow({ user_id: 33, impersonated_by: 7 });
-
-    const res = await DELETE();
-
-    expect(res.status).toBe(200);
-    expect(sessionByIdDeleteCalls).toEqual([[hashSessionId("admin-token")]]);
-    expect(cookieState.has("imp_return_session")).toBe(false);
-  });
 });
 
 /**
@@ -250,23 +259,5 @@ describe("DELETE /api/v3/auth/sessions over HTTPS", () => {
 
     expect(res.status).toBe(401);
     expect(sessionsDeleteCalls).toHaveLength(0);
-  });
-
-  it("expires the prefixed parked admin cookie", async () => {
-    const del = vi.spyOn(cookieStore, "delete");
-    cookieState.set("__Host-vulnradar_session", "imp-token");
-    cookieState.set("__Host-imp_return_session", "admin-token");
-    sessionRow = defaultSessionRow({ user_id: 33, impersonated_by: 7 });
-
-    await DELETE();
-
-    expect(sessionByIdDeleteCalls).toEqual([[hashSessionId("admin-token")]]);
-    expect(del).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "__Host-imp_return_session",
-        secure: true,
-        path: "/",
-      }),
-    );
   });
 });

@@ -217,8 +217,10 @@ const TROUBLESHOOTING_ROWS: TroubleshootingRow[] = [
     cause: "The database is older than this build requires",
     fix: (
       <>
-        <InlineCode>docker compose run --rm app npm run db:migrate</InlineCode>.
-        Step 4 of{" "}
+        <InlineCode>
+          docker compose run --rm app node scripts/migrate/migrate.mjs
+        </InlineCode>
+        . Step 4 of{" "}
         <Link href="/docs/self-hosting/upgrades#upgrade" className={LINK}>
           Upgrade
         </Link>
@@ -381,7 +383,8 @@ export default function SelfHostingPage() {
           Next.js writes every <InlineCode>NEXT_PUBLIC_*</InlineCode> value into
           the browser bundle when the image is built, and setting one in{" "}
           <InlineCode>.env</InlineCode> afterwards cannot change a bundle that
-          already exists.
+          already exists. Your URL is the exception: the server reads{" "}
+          <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> when it starts.
         </p>
         <DocsTabs
           group="self-host-path"
@@ -393,17 +396,15 @@ export default function SelfHostingPage() {
               content: (
                 <>
                   <p>
-                    Use the GHCR image only if you accept the upstream URL
-                    compiled into its pages. It was built with{" "}
-                    <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> empty, which
-                    leaves links on pages, the sitemap and canonical tags on
-                    upstream&rsquo;s own domain, while token links in email come
-                    from the URL you give the container. It also has no
-                    Turnstile or Stripe publishable key, so Turnstile and Stripe
-                    Checkout cannot work on it. In return there is no build on
-                    your server, and an upgrade is: edit the tag, pull, migrate,
-                    up. Take both files from the release you want to run, then
-                    skip to{" "}
+                    The GHCR image takes your URL when it starts: set{" "}
+                    <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> in{" "}
+                    <InlineCode>.env</InlineCode> and every page, link preview,
+                    email, report and <InlineCode>sitemap.xml</InlineCode> names
+                    your domain. What it cannot take is a Turnstile or Stripe
+                    publishable key, so Turnstile and Stripe Checkout cannot
+                    work on it. In return there is no build on your server, and
+                    an upgrade is: edit the tag, pull, migrate, up. Take both
+                    files from the release you want to run, then skip to{" "}
                     <a href="#env" className={LINK}>
                       Create .env
                     </a>
@@ -431,8 +432,9 @@ curl -O https://raw.githubusercontent.com/${APP_REPO}/v${APP_VERSION}/.env.examp
               label: "Source",
               content: (
                 <p>
-                  Your domain in the browser bundle, Turnstile, Stripe Checkout:
-                  any <InlineCode>NEXT_PUBLIC_*</InlineCode> value needs{" "}
+                  Turnstile, Stripe Checkout, a support address or Discord
+                  invite in the UI: any <InlineCode>NEXT_PUBLIC_*</InlineCode>{" "}
+                  value but the URL needs{" "}
                   <InlineCode>docker compose up -d --build</InlineCode> from a
                   checkout. So do edits to{" "}
                   <InlineCode>lib/config/config-values.ts</InlineCode>. Start at{" "}
@@ -704,8 +706,15 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
             their scans and settings; when email is configured, each gets one
             email with a link to set a password, and Forgot password on the
             sign-in page sends the same link. Without SMTP nothing is sent, so
-            see the upgrade notes before you upgrade. Once nothing else uses it,
-            the OAuth client in Google Cloud can be deleted too.
+            see the{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#breaking-4-0"
+              className={LINK}
+            >
+              breaking changes
+            </Link>{" "}
+            before you upgrade. Once nothing else uses it, the OAuth client in
+            Google Cloud can be deleted too.
           </p>
         </DocsCallout>
       </DocsSection>
@@ -806,10 +815,9 @@ docker compose logs -f app   # watch startup`}
           when both are present a plain{" "}
           <InlineCode>docker compose up</InlineCode> pulls the published image
           rather than building yours. That image was built from upstream&rsquo;s{" "}
-          <InlineCode>config-values.ts</InlineCode> with{" "}
-          <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> empty, so its pages carry
-          upstream&rsquo;s own domain and the edits from the previous steps
-          would silently not be there.
+          <InlineCode>config-values.ts</InlineCode> with no{" "}
+          <InlineCode>NEXT_PUBLIC_*</InlineCode> values, so the edits from the
+          previous steps would silently not be there.
         </p>
         <p>
           On boot, <InlineCode>instrumentation.ts</InlineCode> checks the schema
@@ -822,7 +830,8 @@ docker compose logs -f app   # watch startup`}
           <InlineCode>vulnradar_schema_meta</InlineCode> row first, at schema v
           {MIN_SCHEMA_VERSION}. A database that has tables but no recorded
           version is not touched: the app prints a SCHEMA VERSION NOT SET box
-          and exits, and <InlineCode>npm run db:migrate</InlineCode> is what
+          and exits, and{" "}
+          <InlineCode>node scripts/migrate/migrate.mjs</InlineCode> is what
           records one. Look for{" "}
           <InlineCode>Database schema verified successfully</InlineCode> in the
           logs.
@@ -880,7 +889,7 @@ docker compose logs -f app   # watch startup`}
                 status: "degraded",
                 http: "503",
                 meaning:
-                  "The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run npm run db:migrate.",
+                  "The database answered, but its schema is older than this build needs or a required table is missing (named in database.missing_tables). Run node scripts/migrate/migrate.mjs.",
               },
               {
                 status: "unhealthy",
@@ -975,7 +984,15 @@ docker compose logs -f app   # watch startup`}
             <Link href="/docs/self-hosting/upgrades#upgrade" className={LINK}>
               Upgrade
             </Link>
-            .
+            . From 3.9, start with{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#upgrade-3-9"
+              className={LINK}
+            >
+              Upgrading from 3.9 to 4.0
+            </Link>
+            , which covers the in-place and the side-by-side path and every
+            change you have to act on.
           </p>
         </DocsSubSection>
       </DocsSection>
@@ -991,8 +1008,10 @@ docker compose logs -f app   # watch startup`}
             Visit <InlineCode>https://scanner.yourdomain.com/signup</InlineCode>{" "}
             and create an account. The schema creates itself the first time the
             app boots, with or without Docker, so there is nothing to run first.
-            <InlineCode>npm run db:create</InlineCode> is the side-by-side clone
-            tool, not a first-time setup step.
+            <InlineCode>
+              node scripts/create-fresh-db/create-fresh-db.mjs
+            </InlineCode>{" "}
+            is the side-by-side clone tool, not a first-time setup step.
           </li>
           <li>
             Nothing to run for the first account. Do not run an{" "}
@@ -1253,12 +1272,17 @@ UPDATE users
           </p>
           <DocsCallout variant="warning" title="db:repair-2fa is not this">
             <p>
-              <InlineCode>npm run db:repair-2fa</InlineCode> only touches rows
-              that <InlineCode>npm run db:diagnose-2fa</InlineCode> proves are
-              corrupt, such as <InlineCode>totp_enabled = true</InlineCode> with
-              no secret. A healthy row whose email simply cannot be delivered is
-              not corrupt, so the repair script will report nothing to do. Use
-              the SQL above.
+              <InlineCode>
+                node scripts/maintenance/db-repair-2fa.mjs
+              </InlineCode>{" "}
+              only touches rows that{" "}
+              <InlineCode>
+                node scripts/maintenance/db-diagnose-2fa.mjs
+              </InlineCode>{" "}
+              proves are corrupt, such as{" "}
+              <InlineCode>totp_enabled = true</InlineCode> with no secret. A
+              healthy row whose email simply cannot be delivered is not corrupt,
+              so the repair script will report nothing to do. Use the SQL above.
             </p>
           </DocsCallout>
         </DocsSubSection>

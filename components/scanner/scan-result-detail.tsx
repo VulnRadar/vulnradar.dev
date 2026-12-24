@@ -4,7 +4,8 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
-import { OG_INSPECT_URL_TEMPLATE } from "@/lib/config/client-constants";
+import Link from "next/link";
+import { OG_INSPECT_URL_TEMPLATE, ROUTES } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -21,10 +22,15 @@ import {
   type CrawlInfo,
   type CrawlPageData,
 } from "./crawl-pages-info";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 import { NotApplicableList } from "./not-applicable-list";
 import { TargetTypeChip } from "./target-type-chip";
+import { API_TARGET_TYPES } from "@/lib/scanner/api-quality/grade";
+import { readApiQuality } from "./api-quality";
+import { ApiQualityGrade } from "./api-quality-grade";
+import { ApiQualityPanel } from "./api-quality-panel";
 import {
   readNotApplicable,
   readResultTarget,
@@ -165,7 +171,7 @@ export interface ScanResultDetailProps {
   onTargetTypeChanged?: (change: TargetTypeChange) => void;
 }
 
-type ResultTab = "findings" | "host" | "notes";
+type ResultTab = "findings" | "api" | "host" | "notes";
 
 /**
  * A titled panel of host rows: the panel draws the border and the rules, each
@@ -253,11 +259,21 @@ export function ScanResultDetail({
   const [savedType, setSavedType] = useState<TargetType | null>(null);
   const target = readResultTarget(result);
   const notApplicable = readNotApplicable(result);
+  // The report is about an API. Once the type is changed to anything else it
+  // is kept but not shown, so changing the type back brings it back.
+  const shownType = savedType ?? target?.type;
+  const apiQuality =
+    shownType && API_TARGET_TYPES.has(shownType)
+      ? readApiQuality(result)
+      : null;
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
   const hasNotes = !!panelFooter;
   // A tab whose content is gone (the footer unmounted) falls back to findings.
-  const shownTab: ResultTab = tab === "notes" && !hasNotes ? "findings" : tab;
+  const shownTab: ResultTab =
+    (tab === "notes" && !hasNotes) || (tab === "api" && !apiQuality)
+      ? "findings"
+      : tab;
 
   // Branch keys the scanner records in ScanResult.incomplete, mapped to
   // words a user recognises. Anything unrecognised falls through as-is
@@ -293,11 +309,32 @@ export function ScanResultDetail({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {result.redirect.reason}
             </p>
-            <p className="break-all font-mono text-[11px] text-muted-foreground">
+            <p className="wrap-anywhere font-mono text-[11px] text-muted-foreground">
               {result.redirect.requestedUrl} &rarr; {result.redirect.finalUrl}
             </p>
           </div>
         </div>
+      )}
+
+      {/* Above the verdict: a page with no findings reads as a clean site
+          unless the reader knows the site's own checks are not in it. */}
+      {result.crawlPage && (
+        <InlineAlert
+          tone="info"
+          live="off"
+          actions={
+            result.crawlPage.crawlId ? (
+              <Link
+                href={`${ROUTES.HISTORY}?scan=${result.crawlPage.crawlId}`}
+                className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-[hsl(var(--primary-text))] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
+              >
+                {t("crawlPageOpen")}
+              </Link>
+            ) : undefined
+          }
+        >
+          {t("crawlPageNotice")}
+        </InlineAlert>
       )}
 
       <ScanSummary
@@ -326,6 +363,16 @@ export function ScanResultDetail({
         />
       )}
 
+      {/* Its own block, not a part of the verdict: the security grade above is
+          the one on badges, shares and the CI gate, and this one only says how
+          well the API is built. */}
+      {apiQuality && (
+        <ApiQualityGrade
+          report={apiQuality}
+          onSeeChecks={() => setTab("api")}
+        />
+      )}
+
       <Tabs
         value={shownTab}
         onValueChange={(v) => setTab(v as ResultTab)}
@@ -341,6 +388,11 @@ export function ScanResultDetail({
               {fmt.number(result.findings.length) ?? result.findings.length}
             </span>
           </TabsTrigger>
+          {apiQuality && (
+            <TabsTrigger value="api" className={tabClass}>
+              {t("apiQualityHeading")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="host" className={tabClass}>
             {t("hostTab")}
           </TabsTrigger>
@@ -414,6 +466,17 @@ export function ScanResultDetail({
 
           <NotApplicableList checks={notApplicable} />
         </TabsContent>
+
+        {apiQuality && (
+          <TabsContent
+            value="api"
+            forceMount
+            data-result-part="api-quality"
+            className={cn("min-w-0 max-w-3xl", panelClass)}
+          >
+            <ApiQualityPanel report={apiQuality} url={result.url} />
+          </TabsContent>
+        )}
 
         {/* The host context in headed panels, two columns where there is room.
             Each row inside still collapses to one line behind its own

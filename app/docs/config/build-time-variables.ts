@@ -38,8 +38,9 @@ function applyFor(name: string, dockerFallback: string): string {
 const WITHOUT_SETTING: BuildTimeVariable[] = [
   {
     name: "NEXT_PUBLIC_APP_URL",
-    sets: "Your own domain in pages, canonical tags, social cards, sitemap.xml and most email links. OAuth redirects and links that carry a token also read it from the running container, so it belongs in .env either way.",
-    apply: REBUILD,
+    sets: "Your own domain in pages, canonical tags, social cards, sitemap.xml, the API document and email links. The server reads it when it starts, and that wins over the value a build had. APP_URL, if set, wins over both.",
+    apply:
+      "docker compose up -d app, or a restart of the server. No rebuild, on a pulled image either.",
   },
   {
     name: "NEXT_PUBLIC_SUPPORT_EMAIL",

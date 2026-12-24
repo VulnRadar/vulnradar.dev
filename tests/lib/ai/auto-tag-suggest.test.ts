@@ -598,6 +598,7 @@ describe("generateAutoTagSuggestions: an endpoint that refuses the reasoning fie
   it("does not retry when the model was never asked to reason, whatever the 400 says", async () => {
     // gpt-4o-mini takes no reasoning field, so the 400 cannot be about one
     // and a second request would only repeat the first.
+    process.env.AI_MODEL = "gpt-4o-mini";
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       new Response("the reasoning you gave is invalid", { status: 400 }),
     );
@@ -679,6 +680,7 @@ describe("auto-tags: reasoning is never a tag", () => {
   });
 
   it("keeps the small cap for a model that answers without reasoning", async () => {
+    process.env.AI_MODEL = "gpt-4o-mini";
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       openAiResponse("Weak Redirect Chain"),
     );

@@ -171,7 +171,7 @@ describe("about", () => {
   it("keeps the origin note", () => {
     const text = getProductFacts("about");
     for (const needle of [
-      "Liam Henry",
+      "RejectModders",
       "rejectmodders.dev",
       "Zero-Trace",
       "GPL-3.0",

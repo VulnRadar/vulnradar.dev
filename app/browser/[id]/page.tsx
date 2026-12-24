@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemedLogo } from "@/components/shared/themed-logo";
+import { GrabHandle } from "@/components/ui/grab-handle";
 import { cn } from "@/lib/ui/utils";
 import {
   API,
@@ -679,10 +680,10 @@ export default function BrowserViewerPage({ params }: PageProps) {
             live browser visible above it. */}
         {showLogs && isLive && (
           <div className="fixed inset-x-0 bottom-0 top-auto z-30 max-h-[65vh] rounded-t-xl border-t border-border/70 shadow-2xl flex flex-col overflow-hidden bg-card sm:static sm:inset-auto sm:z-auto sm:max-h-none sm:rounded-none sm:shadow-none sm:border-t-0 sm:w-[280px] md:w-[320px] xl:w-[360px] sm:shrink-0 sm:border-l">
-            {/* Grab handle -- mobile bottom-sheet affordance, hidden on desktop */}
-            <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0">
-              <span className="h-1 w-9 rounded-full bg-border" />
-            </div>
+            <GrabHandle
+              onClose={toggleLogs}
+              className="pointer-coarse:hidden max-sm:pointer-coarse:block"
+            />
             {/* Dock header. Carries the count too, which is why the footer that
                 used to repeat it below the list is gone. */}
             <div className="h-10 sm:h-9 border-b border-border/60 flex items-center px-3 gap-2 shrink-0 bg-muted/30">

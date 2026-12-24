@@ -42,7 +42,8 @@
   "errors": {
     "cardInvalid": "Deine Kartendaten konnten nicht geprüft werden. Kontrolliere Kartennummer, Ablaufdatum und Prüfnummer (CVC) und sende das Formular erneut ab. Es wurde nichts abgebucht.",
     "stripeSilent": "Stripe konnte die Zahlung nicht ausführen und hat keinen Grund genannt. Es wurde nichts abgebucht. Sende das Formular erneut ab oder nutze eine andere Karte.",
-    "startFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts abgebucht. Versuche es gleich noch einmal."
+    "startFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts abgebucht. Versuche es gleich noch einmal.",
+    "addressIncomplete": "Deine Rechnungsadresse ist unvollständig. Fülle die markierten Felder aus und sende das Formular erneut ab. Es wurde nichts abgebucht."
   },
   "skeleton": {
     "checkout": "Checkout wird geladen",
@@ -113,18 +114,17 @@
   "checkout": {
     "nothingToPay": "Es gibt nichts zu bezahlen",
     "billingOff": "Die Abrechnung ist in dieser {app}-Installation abgeschaltet, daher hat jedes Konto bereits vollen Zugriff.",
-    "staffFloor": "Team-Konten haben bereits Zugriff auf {pro}, du musst also keinen niedrigeren Tarif abonnieren. Ein Upgrade auf {elite} ist über die Preisseite weiterhin möglich.",
+    "staffFloor": "Team-Konten haben bereits Zugriff auf {pro}, du musst also keinen niedrigeren Tarif abonnieren. Ein Upgrade auf {team} ist über die Preisseite weiterhin möglich.",
     "unknownTitle": "Diesen Tarif gibt es nicht",
     "unknownBody": "Der Link, dem du gefolgt bist, passt zu keinem aktuellen Tarif. Es wurde nichts abgebucht.",
     "headingYearly": "Zur jährlichen Abrechnung wechseln",
     "headingNew": "Dein Abo starten",
-    "lead": "{product} erlaubt {count, plural, one {# Scan} other {# Scans}} pro Tag, ab dem Moment, in dem die Zahlung durch ist.",
-    "scansPerDay": "{count, plural, one {# Scan/Tag} other {# Scans/Tag}}",
+    "lead": "{product} startet in dem Moment, in dem die Zahlung durch ist.",
     "yearlySubscription": "Jahresabo",
     "monthlySubscription": "Monatsabo",
     "perYear": "{price}/Jahr",
     "perMonth": "{price}/Monat",
-    "discount": "Jahresrabatt ({percent})",
+    "discount": "Jahresabrechnung: 2 Monate gratis",
     "discountIncluded": "Inklusive",
     "referralDiscount": "Empfehlungsrabatt, nur auf diese erste Zahlung",
     "referralDiscountAmount": "-{price}",
@@ -186,5 +186,12 @@
     },
     "intervalMonthly": "monatlich",
     "intervalYearly": "jährlich"
+  },
+  "planChange": {
+    "title": "Die neuen Tarife gelten ab {date}",
+    "bodyYears": "Ab {date} behält dein Tarif {count, plural, one {# Jahr} other {# Jahre}} Scan-Verlauf, ältere Scans werden gelöscht. Bis dahin ändert sich nichts und nichts wird gelöscht. Lade vorher eine Kopie deiner Daten herunter, wenn du alles behalten möchtest.",
+    "bodyMonths": "Ab {date} behält dein Tarif {count, plural, one {# Monat} other {# Monate}} Scan-Verlauf, ältere Scans werden gelöscht. Bis dahin ändert sich nichts und nichts wird gelöscht. Lade vorher eine Kopie deiner Daten herunter, wenn du alles behalten möchtest.",
+    "export": "Meine Daten exportieren",
+    "plans": "Tarife ansehen"
   }
 }

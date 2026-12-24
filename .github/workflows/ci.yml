@@ -716,6 +716,25 @@ jobs:
             fi
           '
 
+      - name: Assert the image has no package manager
+        # The runner stage deletes the npm, corepack and yarn the base image
+        # ships. The image scan failed on npm's bundled tar and cross-spawn,
+        # and nothing in the container runs them.
+        run: |
+          docker run --rm --entrypoint sh vulnradar:ci -c '
+            set -e
+            for pm in npm npx corepack yarn yarnpkg; do
+              if command -v "$pm"; then
+                echo "$pm is on PATH in the image"
+                exit 1
+              fi
+            done
+            test ! -e /usr/local/lib/node_modules/npm
+            test ! -e /usr/local/lib/node_modules/corepack
+            node --version
+            node scripts/migrate/migrate.mjs --help > /dev/null
+          '
+
       - name: Boot the documented compose quick start
         # The steps docker-compose.yml's header gives a self-hoster: copy
         # .env.example, set the two variables compose refuses to start
@@ -830,6 +849,29 @@ jobs:
         # container's disk after requesting made-up slugs.
         run: node scripts/ci/next16-runtime-probes.mjs http://localhost:3000 --container vr-smoke
 
+      # The self-scan below judges pages as a visitor behind TLS gets them, and
+      # an install behind TLS has an https APP_URL. vr-smoke has a plain-HTTP
+      # one, and links are printed with the scheme APP_URL has.
+      - name: Boot the image as an install behind TLS configures it
+        run: |
+          set -euo pipefail
+          docker run -d --name vr-tls --network host \
+            -e NODE_ENV=production \
+            -e PORT=3001 \
+            -e DATABASE_URL='postgresql://vulnradar:ci_smoke_test_password@localhost:5432/vulnradar' \
+            -e DATABASE_SSL=false \
+            -e APP_URL=https://localhost \
+            -e API_KEY_ENCRYPTION_KEY=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff \
+            vulnradar:ci
+          for _ in $(seq 1 60); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://localhost:3001/api/health/ready 2>/dev/null || true)
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "never became healthy within 5 minutes:"
+          docker logs vr-tls
+          exit 1
+
       # VulnRadar must pass VulnRadar. Every route the sitemap publishes is
       # fetched from the container just booted and run through the same engine
       # a scan uses. A finding fails the build unless tests/selfscan lists it
@@ -838,7 +880,7 @@ jobs:
       # are judged at their https URL (see the suite's header).
       - name: Self-scan every published route
         env:
-          VULNRADAR_SELF_SCAN_URL: http://localhost:3000
+          VULNRADAR_SELF_SCAN_URL: http://localhost:3001
           VULNRADAR_SELF_SCAN_BEHIND_TLS: "1"
         run: >-
           npx vitest run tests/selfscan
@@ -861,7 +903,7 @@ jobs:
             }
           "
 
-      # Black-box: every state-changing route of the container just booted
+      # Black-box: every state-changing route of the smoke container
       # refuses a request from another site's Origin, a cross-site fetch
       # with no Origin, and the session cookie alone, while a Bearer API
       # call and a same-origin request get past the check. Only
@@ -940,7 +982,9 @@ jobs:
 
       - name: Container logs on failure
         if: failure()
-        run: docker logs vr-smoke || true
+        run: |
+          docker logs vr-smoke || true
+          docker logs vr-tls || true
 
   # Proof that a client written against 3.9.1 keeps working: 3.9.1 and this
   # commit answer the same requests through the v3 aliases, on copies of one

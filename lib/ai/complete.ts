@@ -1,5 +1,9 @@
 import { postChatCompletion, type AiEndpoint } from "@/lib/ai/transport";
 import { visibleText } from "@/lib/ai/think-parser";
+import {
+  callWillReason,
+  REASONING_MIN_OUTPUT_TOKENS,
+} from "@/lib/ai/reasoning";
 import { logSafeError, logValue } from "@/lib/logging/log-value";
 
 /**
@@ -36,7 +40,10 @@ export async function completeShortText(
     const res = await postChatCompletion(endpoint, {
       system: input.system,
       prompt: input.prompt,
-      maxTokens: input.maxTokens,
+      // Some models think whatever they are asked, out of this same allowance.
+      maxTokens: callWillReason(endpoint.baseUrl, endpoint.model, "summary")
+        ? Math.max(input.maxTokens, REASONING_MIN_OUTPUT_TOKENS)
+        : input.maxTokens,
       reasoning: false,
       signal: controller.signal,
     });

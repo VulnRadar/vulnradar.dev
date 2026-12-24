@@ -120,7 +120,7 @@ describe("discoverPages: the host a response reports", () => {
       }
       return reply(
         '<a href="https://example.com/about">About</a>',
-        "https://example.com./",
+        url.replace("example.com", "example.com."),
       );
     });
 
@@ -136,7 +136,10 @@ describe("discoverPages: the host a response reports", () => {
       if (url.endsWith("/robots.txt") || url.endsWith("/sitemap.xml")) {
         return reply("", url, { status: 404 });
       }
-      return reply('<a href="/pricing">Pricing</a>', "https://example.com./");
+      return reply(
+        '<a href="/pricing">Pricing</a>',
+        url.replace("example.com", "example.com."),
+      );
     });
 
     const pages = await discoverPages("https://example.com/", SETTINGS);
@@ -225,5 +228,65 @@ describe("discoverPages: the start page's spelling", () => {
     );
     expect(sent.length).toBeGreaterThan(0);
     for (const ua of sent) expect(ua).toBe(`${SCANNER_UA_PRODUCT} (Crawler)`);
+  });
+});
+
+describe("discoverPages: one page per page", () => {
+  const site = (pages: Record<string, () => Response>) =>
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      const { pathname } = new URL(url);
+      return (
+        pages[pathname]?.() ?? new Response("", { status: 404, headers: {} })
+      );
+    });
+
+  it("lists a login page once, whatever address it sends people back to", async () => {
+    site({
+      "/": () =>
+        reply(
+          `<a href="/login?redirect=%2Fcompare">a</a>
+           <a href="/login?redirect=/history">b</a>
+           <a href="/login?returnTo=https%3A%2F%2Fexample.com%2Fdocs">c</a>
+           <a href="/blog?next=2">page two</a>
+           <a href="/blog?page=3">page three</a>`,
+          "https://example.com/",
+        ),
+    });
+    expect(await discoverPages("https://example.com/", SETTINGS)).toEqual([
+      "https://example.com/",
+      "https://example.com/login",
+      "https://example.com/blog?next=2",
+      "https://example.com/blog?page=3",
+    ]);
+  });
+
+  it("lists where a page redirects to, not the address that only redirects", async () => {
+    const login = () =>
+      reply("<p>Sign in</p>", "https://example.com/login?redirect=%2Fx");
+    site({
+      "/": () =>
+        reply(
+          '<a href="/dashboard">a</a><a href="/history">b</a><a href="/docs">c</a>',
+          "https://example.com/",
+        ),
+      "/dashboard": login,
+      "/history": login,
+      "/docs": () => reply("<p>Docs</p>", "https://example.com/docs"),
+    });
+    expect(
+      (await discoverPages("https://example.com/", SETTINGS)).sort(),
+    ).toEqual([
+      "https://example.com/",
+      "https://example.com/docs",
+      "https://example.com/login",
+    ]);
+  });
+
+  it("keeps the start page when it redirects", async () => {
+    site({ "/": () => reply("<p>Hi</p>", "https://example.com/en") });
+    expect(await discoverPages("https://example.com/", SETTINGS)).toEqual([
+      "https://example.com/",
+      "https://example.com/en",
+    ]);
   });
 });

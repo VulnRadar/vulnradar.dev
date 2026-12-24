@@ -20,6 +20,7 @@ import {
   changeTitle,
 } from "@/components/docs/api-differs-note";
 import { retirementMessage } from "@/lib/api/deprecation";
+import { CONFIG_API_V3_SUNSET } from "@/lib/config/config-values";
 import { V3_TO_V4 } from "@/lib/api/migration";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { PREFIX, resolveApiPath } from "@/lib/api/route-registry";
@@ -109,7 +110,7 @@ describe("a section per client", () => {
 
 describe("what the 410 says", () => {
   it("prints the sentence the middleware sends, from the same function", () => {
-    expect(text).toContain(retirementMessage("SUNSET_DATE"));
+    expect(text).toContain(retirementMessage(CONFIG_API_V3_SUNSET));
     expect(text).toContain("API_VERSION_SUNSET");
     expect(text).toContain("migrationGuide");
   });

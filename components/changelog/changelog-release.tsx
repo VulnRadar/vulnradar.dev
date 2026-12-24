@@ -279,7 +279,7 @@ function CondensedBody({
         </section>
       )}
       <div className="mt-5 flex flex-wrap gap-2.5">
-        <Button asChild>
+        <Button asChild className="max-sm:h-11">
           <Link href={permalink} data-primary-action>
             Read all {total} changes
             <ChevronRight aria-hidden="true" className="h-4 w-4" />

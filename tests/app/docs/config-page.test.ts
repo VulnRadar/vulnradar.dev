@@ -129,6 +129,11 @@ describe("the build-time variables table", () => {
 
   it("tells a build arg to rebuild and anything else that Docker cannot", () => {
     for (const { name, apply } of BUILD_TIME_VARIABLES) {
+      // The one the running server reads again (lib/config/app-url.ts).
+      if (name === "NEXT_PUBLIC_APP_URL") {
+        expect(apply).toContain("No rebuild");
+        continue;
+      }
       expect(apply, name).toContain("npm run build");
       if (COMPOSE_BUILD_ARGS.includes(name)) {
         expect(apply, name).toContain("docker compose build app");
@@ -147,9 +152,10 @@ describe("the build-time variables table", () => {
       expect(CONFIG_VALUES, name).toHaveProperty(name);
   });
 
-  it("marks the three things a pulled image cannot do in Quick Reference", () => {
+  it("marks what a pulled image cannot do in Quick Reference, and that it can take a domain", () => {
     const rows = flat(between('id="quick-reference"', 'id="architecture"'));
-    for (const what of ["Your own domain", "Turnstile", "Stripe checkout"]) {
+    expect(rows).toMatch(/what: "Your own domain",[^}]*build: "No"/);
+    for (const what of ["Turnstile", "Stripe checkout"]) {
       expect(rows, what).toMatch(
         new RegExp(`what: "${what}",[^}]*build: "Yes"`),
       );
