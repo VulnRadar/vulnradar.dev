@@ -136,6 +136,47 @@ export type DnsVerificationResult =
       cause: unknown;
     };
 
+async function resolveTxtInTime(host: string): Promise<string[][]> {
+  return Promise.race([
+    resolveTxt(host),
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new Error("DNS lookup timed out")),
+        DNS_LOOKUP_TIMEOUT_MS,
+      ),
+    ),
+  ]);
+}
+
+/**
+ * Which common mistake explains a missing record, or null. Looks at what was
+ * found at the record name and at the domain's own TXT records. The message is
+ * stored in last_check_error and logged, so it never repeats the value.
+ */
+async function describeMistake(
+  domain: string,
+  token: string,
+  found: string[][],
+): Promise<string | null> {
+  // Only explains a failure already decided, so it must never add one.
+  try {
+    const recordName = verificationRecordName(domain);
+    const own = await resolveTxtInTime(domain).catch(() => [] as string[][]);
+    const join = (records: string[][]) => records.map((c) => c.join(""));
+    if (join(own).includes(verificationRecordValue(token))) {
+      return `The record is on the wrong name. The value is published on ${domain} itself. Move it to a TXT record at ${recordName}.`;
+    }
+    if (
+      join([...found, ...own]).some((r) => r.toLowerCase().includes(recordName))
+    ) {
+      return `The name was pasted as the value. Create a TXT record named ${recordName} whose value starts with ${VERIFICATION_VALUE_PREFIX}=.`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Looks up `_vulnradar-verify.<domain>` and checks whether any TXT record
  * there matches this row's token exactly. A multi-string TXT record is
@@ -157,15 +198,7 @@ export async function checkDnsVerification(
 
   let records: string[][];
   try {
-    records = await Promise.race([
-      resolveTxt(recordName),
-      new Promise<never>((_, reject) =>
-        setTimeout(
-          () => reject(new Error("DNS lookup timed out")),
-          DNS_LOOKUP_TIMEOUT_MS,
-        ),
-      ),
-    ]);
+    records = await resolveTxtInTime(recordName);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     // The code is on the error itself (`err.code`) and is also the middle
@@ -181,7 +214,9 @@ export async function checkDnsVerification(
     if (/ENODATA|ENOTFOUND/i.test(verdictText)) {
       return {
         outcome: "not_found",
-        error: `No TXT record found at ${recordName}. Add it and try again -- DNS changes can take a few minutes to propagate.`,
+        error:
+          (await describeMistake(domain, token, [])) ??
+          `No TXT record found at ${recordName}. Add it and try again. DNS changes can take a few minutes to propagate.`,
       };
     }
     if (/timed out/i.test(message)) {
@@ -202,7 +237,9 @@ export async function checkDnsVerification(
   if (!matches) {
     return {
       outcome: "not_found",
-      error: `Found a TXT record at ${recordName}, but it doesn't match your verification token. Double-check you copied the full value.`,
+      error:
+        (await describeMistake(domain, token, records)) ??
+        `Found a TXT record at ${recordName}, but it doesn't match your verification token. Double-check you copied the full value.`,
     };
   }
   return { outcome: "verified" };

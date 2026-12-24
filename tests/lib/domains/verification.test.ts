@@ -291,3 +291,51 @@ describe("checkDnsVerification", () => {
     });
   });
 });
+
+describe("checkDnsVerification says which mistake was made", () => {
+  const token = "b".repeat(64);
+  const value = `vulnradar-verify=${token}`;
+  const name = "_vulnradar-verify.example.com";
+  const absent = Object.assign(new Error("queryTxt ENOTFOUND"), {
+    code: "ENOTFOUND",
+  });
+
+  function zone(records: Record<string, string>) {
+    mockResolveTxt.mockImplementation(async (host: string) => {
+      if (records[host] === undefined) throw absent;
+      return [[records[host]]];
+    });
+  }
+
+  async function error() {
+    const result = await checkDnsVerification("example.com", token);
+    expect(result.outcome).toBe("not_found");
+    const message = result.outcome === "not_found" ? result.error : "";
+    // Stored in last_check_error, which teammates read and the worker logs.
+    expect(message).not.toContain(token);
+    expect(message).not.toContain(" -- ");
+    return message;
+  }
+
+  it("the value is published on the domain itself", async () => {
+    zone({ "example.com": value });
+    expect(await error()).toContain("The record is on the wrong name.");
+  });
+
+  it("the name was pasted as the value, on the domain itself", async () => {
+    zone({ "example.com": name });
+    expect(await error()).toContain("The name was pasted as the value.");
+  });
+
+  it("the name was pasted as the value, at the record name", async () => {
+    zone({ [name]: name });
+    expect(await error()).toContain("The name was pasted as the value.");
+  });
+
+  it("keeps the plain message when the domain's records are unrelated", async () => {
+    zone({ "example.com": "v=spf1 -all" });
+    expect(await error()).toBe(
+      `No TXT record found at ${name}. Add it and try again. DNS changes can take a few minutes to propagate.`,
+    );
+  });
+});

@@ -150,6 +150,68 @@ describe("GET /api/v3/domains", () => {
 });
 
 /**
+ * The record value is published in public DNS, so its owner may read it back
+ * until the domain verifies. Nobody else may: not a teammate who sees the
+ * shared row, not a staff impersonation session, not an API key.
+ */
+describe("GET /api/v3/domains, the record value", () => {
+  const TOKEN = "a".repeat(64);
+  const row = (over: Record<string, unknown>) => ({
+    id: 1,
+    domain: "example.com",
+    user_id: 42,
+    team_id: null,
+    status: "pending",
+    verification_token: TOKEN,
+    ...over,
+  });
+
+  async function list(rows: Record<string, unknown>[]) {
+    mockQuery.mockResolvedValueOnce({ rows });
+    const res = await GET();
+    const text = await res.text();
+    expect(text).not.toContain("verification_token");
+    return { text, domains: JSON.parse(text).domains };
+  }
+
+  it.each(["pending", "reverify_failed"])(
+    "gives the owner the value of their %s domain",
+    async (status) => {
+      const { domains } = await list([row({ status })]);
+      expect(domains[0].verificationRecordValue).toBe(
+        `vulnradar-verify=${TOKEN}`,
+      );
+    },
+  );
+
+  it("leaves it out once the domain is verified", async () => {
+    const { text } = await list([row({ status: "verified" })]);
+    expect(text).not.toContain(TOKEN);
+  });
+
+  it("never gives a teammate's value to another user", async () => {
+    mockGetAssignableTeamIds.mockResolvedValue([7]);
+    const { text } = await list([row({ user_id: 99, team_id: 7 })]);
+    expect(text).not.toContain(TOKEN);
+  });
+
+  it("leaves it out of a staff impersonation session", async () => {
+    mockGetSession.mockResolvedValue({ ...SESSION, impersonatedBy: 1 });
+    const { text } = await list([row({})]);
+    expect(text).not.toContain(TOKEN);
+  });
+
+  it("answers an API key, which carries no session cookie, with 401 and reads nothing", async () => {
+    // getSession() reads the session cookie only, so a Bearer request is null.
+    mockGetSession.mockResolvedValue(null);
+    const res = await GET();
+    expect(res.status).toBe(401);
+    expect(await res.text()).not.toContain("vulnradar-verify=");
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+});
+
+/**
  * gap-domain-verification-active-gating-6: the scan form's "this domain is
  * verified" hint counted every verified row in this list, including a
  * teammate's domain shared into a team where the caller is only a viewer or a

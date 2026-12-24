@@ -44,9 +44,11 @@ export const GET = withErrorHandling(async () => {
     user_id: number;
     team_id: number | null;
     status: string;
+    verification_token: string;
   }>(
     `SELECT id, domain, user_id, team_id, status, verification_method,
-            created_at, verified_at, last_checked_at, last_check_error
+            created_at, verified_at, last_checked_at, last_check_error,
+            verification_token
      FROM domains
      WHERE user_id = $1
         OR (team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
@@ -69,9 +71,16 @@ export const GET = withErrorHandling(async () => {
     ? new Set(await getAssignableTeamIds(session.userId))
     : new Set<number>();
   return NextResponse.json({
-    domains: result.rows.map((row) => ({
+    domains: result.rows.map(({ verification_token: token, ...row }) => ({
       ...row,
       verificationRecordName: verificationRecordName(row.domain),
+      // The value ends up in public DNS, so its owner may read it back until
+      // the domain verifies. Not a teammate, not staff impersonating them.
+      ...(row.user_id === session.userId &&
+        !session.impersonatedBy &&
+        row.status !== "verified" && {
+          verificationRecordValue: verificationRecordValue(token),
+        }),
       usableForScanning:
         featureOn &&
         row.status === "verified" &&

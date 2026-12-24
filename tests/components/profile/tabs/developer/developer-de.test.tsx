@@ -502,8 +502,9 @@ describe("verified domains", () => {
     });
     expect(text()).toContain(de("domains.statusPending"));
     fireEvent.click(toggle);
-    await waitFor(() => expect(text()).toContain(de("domains.txtName")));
-    expect(text()).toContain(de("domains.valueLost"));
+    await waitFor(() => expect(text()).toContain(de("domains.recordIntro")));
+    // No value on this row, as for a teammate's domain.
+    expect(text()).toContain(de("domains.valueOwnerOnly"));
     expect(text()).toContain(de("domains.propagation"));
     expect(text()).not.toContain("Add a TXT record");
   });
