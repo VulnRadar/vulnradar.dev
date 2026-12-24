@@ -311,7 +311,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Server,
         label: "Building from Source on a Small Server",
-        desc: "npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. No check changed: a scan still runs 1,110+ checks.",
+        desc: "npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. The number of checks is the same: a scan still runs 1,110+.",
         category: "fixed",
       },
       {

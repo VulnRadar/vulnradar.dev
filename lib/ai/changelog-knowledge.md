@@ -53,7 +53,7 @@ What the first day of 4.0 on a live server turned up: a history search that look
 - [Database] **[SELFHOST]** **A Clearer Database Encryption Warning**
   The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.
 - [Server] **[FIXED]** **Building from Source on a Small Server**
-  npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. No check changed: a scan still runs 1,110+ checks.
+  npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. The number of checks is the same: a scan still runs 1,110+.
 - [Settings] **[SELFHOST]** **A Shorter .env.example**
   The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.
 - [CalendarClock] **[FIXED]** **Release Date in the 4.0.0 Notes**
