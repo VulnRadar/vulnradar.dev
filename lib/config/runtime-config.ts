@@ -12,6 +12,10 @@
 
 import pool from "@/lib/database/db";
 import { serverAppUrl } from "@/lib/config/server-app-url";
+import {
+  envSupportEmail,
+  publishSupportEmail,
+} from "@/lib/config/support-email";
 
 import {
   SETTINGS_REGISTRY,
@@ -141,7 +145,12 @@ async function load(): Promise<Snapshot> {
             values: cache.snapshot?.values ?? new Map(),
             freshUntil: Date.now() + FAILED_LOAD_RETRY_MS,
           };
-      if (generation === cache.generation) cache.snapshot = loaded;
+      if (generation === cache.generation) {
+        cache.snapshot = loaded;
+        publishSupportEmail(
+          loaded.values.get("SUPPORT_EMAIL") as string | undefined,
+        );
+      }
       return loaded;
     })
     .finally(() => {
@@ -159,7 +168,9 @@ function resolve<K extends SettingKey>(
   const stored = values.get(key);
   if (stored !== undefined) return stored as SettingValue<K>;
 
-  const fromEnv = process.env[key];
+  // The support address also answers to NEXT_PUBLIC_SUPPORT_EMAIL.
+  const fromEnv =
+    key === "SUPPORT_EMAIL" ? envSupportEmail() : process.env[key];
   if (fromEnv !== undefined && fromEnv !== "") {
     const coerced = coerceSettingValue(key, fromEnv);
     if (coerced !== undefined) return coerced;

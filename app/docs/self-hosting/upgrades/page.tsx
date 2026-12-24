@@ -1388,12 +1388,11 @@ FROM pg_stat_user_tables ORDER BY relname;`}
               . The legal pages and <InlineCode>security.txt</InlineCode> point
               at your contact page until you set{" "}
               <InlineCode>LEGAL_EMAIL</InlineCode> and{" "}
-              <InlineCode>SECURITY_EMAIL</InlineCode>. Set{" "}
-              <InlineCode>SUPPORT_EMAIL</InlineCode> too: alerts about new
-              contact messages and tickets go to it, and none are sent until it
-              is set (before 3.9.7 ticket alerts went to vulnradar.dev). The
-              legal pages that ship are a starting point: have your own terms
-              and privacy policy.
+              <InlineCode>SECURITY_EMAIL</InlineCode>. Set the support email too
+              (Admin &gt; Settings): alerts about new contact messages and
+              tickets go to it, and none are sent until it is set (before 3.9.7
+              ticket alerts went to vulnradar.dev). The legal pages that ship
+              are a starting point: have your own terms and privacy policy.
             </li>
           </ul>
         </DocsSubSection>

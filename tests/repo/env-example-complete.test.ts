@@ -17,8 +17,6 @@ const named = new Set(
 const KEPT = [
   // Break glass: middleware.ts reads it when the database is down.
   "MAINTENANCE_MODE",
-  // Email footers, reply-to and error messages read the variable, not the row.
-  "SUPPORT_EMAIL",
   // The saved row never reaches links that carry a token.
   "APP_URL",
 ];
@@ -27,6 +25,10 @@ const editable = (key: string) =>
   isSettingKey(key) &&
   SETTINGS_REGISTRY[key].tier === "runtime" &&
   !KEPT.includes(key);
+
+// Still read from an older .env: an old name for the support address, which is
+// set in the panel, and one that nothing uses.
+const RETIRED = new Set(["NEXT_PUBLIC_SUPPORT_EMAIL", "CONTACT_EMAIL"]);
 
 // Set by a host or a tool, not by an operator.
 const PLATFORM = new Set(
@@ -93,6 +95,7 @@ describe(".env.example", () => {
           !named.has(key) &&
           !editable(key) &&
           !PLATFORM.has(key) &&
+          !RETIRED.has(key) &&
           // Fallback spellings of the two tokens, described in prose.
           !/^NEXT_PUBLIC_(GOOGLE|BING)_SITE_VERIFICATION$/.test(key),
       ),

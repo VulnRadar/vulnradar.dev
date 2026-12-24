@@ -5,9 +5,10 @@ import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/client-constants";
+import { ROUTES } from "@/lib/config/client-constants";
 import { EmailLink } from "@/components/shared/email-link";
 import { useAuth } from "@/components/providers/auth-provider";
+import { supportEmail } from "@/lib/config/support-email";
 
 interface DemoErrorProps {
   /** The reason a target is refused, which an admin wrote (the block rule's
@@ -128,7 +129,7 @@ export function DemoError({
           {t.rich("blockedHelp", {
             link: (chunks) => (
               <EmailLink
-                address={SUPPORT_EMAIL}
+                address={supportEmail()}
                 reveal
                 className="text-primary underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >

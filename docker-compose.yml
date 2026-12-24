@@ -73,10 +73,11 @@ services:
         # Only a fallback: the server takes the URL from environment: below
         # when it starts, on a pulled image too (lib/config/app-url.ts).
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        # Only a fallback, like the URL above (lib/config/support-email.ts).
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
         # Client components can only read NEXT_PUBLIC_* values, and Next.js
         # inlines them at build time, so the rest have to be passed here rather
         # than as runtime environment.
-        NEXT_PUBLIC_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
         # Fork/rebrand overrides for the community and extension-store links.
         # Left empty they fall back to the upstream VulnRadar listings.
         NEXT_PUBLIC_DISCORD_INVITE_URL: ${NEXT_PUBLIC_DISCORD_INVITE_URL:-}
@@ -133,10 +134,8 @@ services:
       # localPlainHttpApplies in lib/server/http-front.mjs), and with 0.0.0.0
       # and no TRUSTED_PROXY_CIDR it logs a warning at boot.
       HOST_BIND: ${HOST_BIND:-127.0.0.1}
-      # SUPPORT_EMAIL reaches the server (outgoing email) through env_file,
-      # and the client through the NEXT_PUBLIC_SUPPORT_EMAIL build arg above:
-      # both read the same SUPPORT_EMAIL from your .env, so setting it once
-      # covers emails and the UI.
+      # SUPPORT_EMAIL reaches the server through env_file and covers emails and
+      # pages. Admin > Settings > Support email wins over it.
     volumes:
       # Both of these are on the container's throwaway writable layer without
       # a mount, and the documented upgrade (`docker compose pull && docker

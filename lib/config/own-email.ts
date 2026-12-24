@@ -3,7 +3,6 @@ import {
   CONFIG_SECURITY_EMAIL,
   CONFIG_SUPPORT_EMAIL,
 } from "@/lib/config/config-values";
-import { SUPPORT_EMAIL } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { serverAppUrl } from "@/lib/config/server-app-url";
 
@@ -41,10 +40,7 @@ export async function ownEmail(
  * vulnradar.dev. The message itself is in the admin inbox either way.
  */
 export async function staffAlertAddress(): Promise<string> {
-  const email =
-    SUPPORT_EMAIL === CONFIG_SUPPORT_EMAIL
-      ? await ownEmail("SUPPORT_EMAIL")
-      : SUPPORT_EMAIL;
+  const email = await ownEmail("SUPPORT_EMAIL");
   if (!email)
     throw new Error(
       "SUPPORT_EMAIL is not set, so staff were not emailed. The message is in the admin panel.",

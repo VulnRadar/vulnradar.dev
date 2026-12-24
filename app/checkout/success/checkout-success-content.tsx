@@ -4,11 +4,12 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ROUTES, APP_NAME, SUPPORT_EMAIL } from "@/lib/config/client-constants";
+import { ROUTES, APP_NAME } from "@/lib/config/client-constants";
 import { useVerifySubscription } from "@/hooks/use-verify-subscription";
 import { CheckoutMessage } from "@/components/billing/checkout-message";
 import { creditKindBySuccessKind } from "@/components/billing/credit-kinds";
 import { EmailLink } from "@/components/shared/email-link";
+import { supportEmail } from "@/lib/config/support-email";
 
 export function CheckoutSuccessContent() {
   const t = useTranslations("billing");
@@ -32,7 +33,7 @@ export function CheckoutSuccessContent() {
   const supportFootnote = t.rich("success.support", {
     support: (chunks) => (
       <EmailLink
-        address={SUPPORT_EMAIL}
+        address={supportEmail()}
         reveal
         className="underline hover:text-foreground"
       >

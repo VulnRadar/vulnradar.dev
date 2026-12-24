@@ -23,6 +23,7 @@ import { OfflineBanner } from "@/components/shared/offline-banner";
 import { CommandPaletteMount } from "@/components/shared/command-palette-mount";
 import { MaintenanceScreen } from "@/components/shared/maintenance-screen";
 import { maintenanceGate } from "@/lib/admin/service-state";
+import { supportEmail } from "@/lib/config/support-email";
 import { loadFirstPaintBanners } from "@/lib/notifications/active-notifications";
 import {
   APP_NAME,
@@ -211,6 +212,7 @@ export default async function RootLayout({
         data-scroll-behavior="smooth"
         data-app-url={APP_URL}
         data-operator={OPERATOR_PAGE_DATA}
+        data-support-email={supportEmail()}
       >
         <body className="font-sans antialiased" suppressHydrationWarning>
           {/* No AuthProvider, no TosGate, no widgets: every one of those
@@ -254,6 +256,8 @@ export default async function RootLayout({
       // The same for the operator's name (lib/config/operator-env.ts). Not the
       // address or the DMCA agent, which this would print on every page.
       data-operator={OPERATOR_PAGE_DATA}
+      // And for the support address an admin saved (lib/config/support-email.ts).
+      data-support-email={supportEmail()}
     >
       <head>
         <script

@@ -3,11 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { useTranslations } from "next-intl";
-import {
-  SUPPORT_EMAIL,
-  TURNSTILE_ENABLED,
-} from "@/lib/config/client-constants";
+import { TURNSTILE_ENABLED } from "@/lib/config/client-constants";
 import { EmailLink } from "@/components/shared/email-link";
+import { supportEmail } from "@/lib/config/support-email";
 
 /**
  * How long to wait for challenges.cloudflare.com before telling the user it is
@@ -151,7 +149,7 @@ export function TurnstileWidget({
           {t.rich("turnstileFailed", {
             support: (chunks) => (
               <EmailLink
-                address={SUPPORT_EMAIL}
+                address={supportEmail()}
                 reveal
                 className="text-primary hover:underline"
               >
