@@ -492,6 +492,14 @@ describe("executeCrawlScan", () => {
       (call) => call[4] === "host",
     );
     expect(hostCall![0]).toBe("https://example.com/");
+    // Only the host half gets the crawl's soft deadline: a page keeps the
+    // ordinary branch ceiling, and so does every single-page scan.
+    const softDeadline = hostCall![6] as number;
+    expect(softDeadline - Date.now()).toBeGreaterThan(700_000);
+    expect(softDeadline - Date.now()).toBeLessThanOrEqual(735_000);
+    for (const call of mockRunAsyncChecks.mock.calls) {
+      if (call[4] === "page") expect(call[6]).toBeUndefined();
+    }
   });
 
   it("merges the host-level findings into the crawl result", async () => {

@@ -1123,6 +1123,123 @@ describe("the live-fetch branch runs pack probes in the host half only", () => {
     }
   });
 
+  // A crawl hands the host half its own deadline, because the pages take
+  // minutes beside it. Everything else keeps the branch ceiling above.
+  describe("with the crawl's own deadline", () => {
+    /** A host half on a site that takes `answerMs` for every answer. */
+    async function slowCrawl(options: {
+      answerMs: number;
+      crawlMs: number;
+      cancelAtMs?: number;
+    }) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      try {
+        let packInFlight = 0;
+        let maxPackInFlight = 0;
+        const slowly = (init?: RequestInit) =>
+          new Promise<Response>((resolve, reject) => {
+            const timer = setTimeout(
+              () => resolve(new Response("", { status: 404 })),
+              options.answerMs,
+            );
+            const abort = () => {
+              clearTimeout(timer);
+              reject(new Error("aborted"));
+            };
+            if (init?.signal?.aborted) abort();
+            init?.signal?.addEventListener("abort", abort);
+          });
+        vi.stubGlobal(
+          "fetch",
+          vi.fn((_u: unknown, init?: RequestInit) => slowly(init)),
+        );
+        hoisted.safeFetch.mockImplementation(
+          async (u: unknown, init?: RequestInit) => {
+            // The one read of the scanned page is not a probe.
+            if (!String(u).includes("-probe")) return slowly(init);
+            maxPackInFlight = Math.max(maxPackInFlight, ++packInFlight);
+            try {
+              return await slowly(init);
+            } finally {
+              packInFlight--;
+            }
+          },
+        );
+        hoisted.samplePaths.length = 0;
+        hoisted.samplePaths.push(
+          probe("slow-sample", manyPaths(150, "/slow-probe"), {
+            scanTier: "deep",
+          }),
+        );
+        const cancel = new AbortController();
+        const started = Date.now();
+        let settledAfter = Infinity;
+        const run = runAsyncChecksDetailed(
+          `${ORIGIN}/`,
+          ["configuration"],
+          undefined,
+          cancel.signal,
+          "host",
+          undefined,
+          started + options.crawlMs,
+        ).finally(() => {
+          settledAfter = Date.now() - started;
+        });
+        if (options.cancelAtMs !== undefined) {
+          await vi.advanceTimersByTimeAsync(options.cancelAtMs);
+          cancel.abort();
+        }
+        await vi.advanceTimersByTimeAsync(120_000);
+        const { incomplete } = await run;
+        return { incomplete, settledAfter, maxPackInFlight };
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+
+    it("sends every deep probe to a site that answers in 1.5 s, three at a time", async () => {
+      const run = await slowCrawl({ answerMs: 1500, crawlMs: 735_000 });
+      expect(packUrls()).toHaveLength(150);
+      expect(run.incomplete).toEqual([]);
+      expect(run.maxPackInFlight).toBe(3);
+    });
+
+    it("is still bounded, at eight times the branch setting, and says so", async () => {
+      const run = await slowCrawl({ answerMs: 4000, crawlMs: 735_000 });
+      expect(run.settledAfter).toBeGreaterThan(90_000);
+      expect(run.settledAfter).toBeLessThan(96_000);
+      expect(packUrls().length).toBeLessThan(150);
+      expect(run.incomplete).toEqual(["live-fetch"]);
+    });
+
+    it("stops at the crawl's soft deadline when that comes first", async () => {
+      const run = await slowCrawl({ answerMs: 1500, crawlMs: 30_000 });
+      expect(run.settledAfter).toBeLessThan(30_000);
+      expect(run.settledAfter).toBeGreaterThan(25_000);
+      expect(run.incomplete).toEqual(["live-fetch"]);
+    });
+
+    it("keeps the ordinary ceiling when the crawl has no time left", async () => {
+      const run = await slowCrawl({ answerMs: 1500, crawlMs: -5000 });
+      expect(run.settledAfter).toBeLessThan(12_000);
+      expect(run.settledAfter).toBeGreaterThan(9_000);
+      expect(run.incomplete).toEqual(["live-fetch"]);
+    });
+
+    it.each([
+      ["the exposed-file table", 2000],
+      ["the pack probes", 30_000],
+    ])("ends at once when cancelled during %s", async (_phase, cancelAtMs) => {
+      const run = await slowCrawl({
+        answerMs: 1500,
+        crawlMs: 735_000,
+        cancelAtMs,
+      });
+      // robots.txt and security.txt finish the answer they are waiting for.
+      expect(run.settledAfter).toBeLessThanOrEqual(cancelAtMs + 1500);
+    });
+  });
+
   it("reads the soft-404 baseline once, through the pinned fetch the exposed-file table uses", async () => {
     await checkLiveFetch(`${ORIGIN}/`, "host");
     const pinnedUrls = vi

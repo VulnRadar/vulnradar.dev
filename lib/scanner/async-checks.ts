@@ -3429,6 +3429,7 @@ async function fetchFollowingSameHostRedirect(
 async function openProbeSite(
   origin: string,
   url: string,
+  cancelSignal?: AbortSignal,
 ): Promise<ProbeSite | null> {
   try {
     const parsed = new URL(origin);
@@ -3455,7 +3456,10 @@ async function openProbeSite(
     readProbeResponse(
       await fetchFollowingSameHostRedirect(
         probeUrl,
-        { headers: FETCH_OPTS.headers, signal: AbortSignal.timeout(5000) },
+        {
+          headers: FETCH_OPTS.headers,
+          signal: activeProbeSignal(cancelSignal),
+        },
         pinned,
       ),
       probeUrl,
@@ -4563,6 +4567,33 @@ export async function checkCspNonceReuse(
 const LIVE_FETCH_DEADLINE_MARGIN_MS = 1000;
 
 /**
+ * How many branch ceilings a crawl's host half of live-fetch may take. It
+ * sends about 35 requests for the fixed table and up to 150 deep probes, and
+ * politeness keeps those at three in flight, so a site that answers in 1.5 s
+ * needs about 85 s and never finished inside one 12 s ceiling. The crawl's
+ * pages take minutes beside it, so it gets the time instead of more requests.
+ */
+const CRAWL_LIVE_FETCH_CEILINGS = 8;
+
+/**
+ * The live-fetch branch's ceiling. Without `crawlDeadlineAt` (every scan but a
+ * crawl's host half) it is the admin's branch timeout. With it, a multiple of
+ * that timeout, cut at the crawl's soft deadline so the extra time can never
+ * run the crawl into its watchdog, and never less than the branch timeout.
+ */
+function liveFetchCeilingMs(
+  branchMs: number,
+  startedAt: number,
+  crawlDeadlineAt?: number,
+): number {
+  if (crawlDeadlineAt === undefined) return branchMs;
+  return Math.max(
+    branchMs,
+    Math.min(branchMs * CRAWL_LIVE_FETCH_CEILINGS, crawlDeadlineAt - startedAt),
+  );
+}
+
+/**
  * `onDeadline` is called when the pack probes stopped at the branch's
  * deadline, so the caller can report the area as not fully checked.
  */
@@ -4571,6 +4602,7 @@ export async function checkLiveFetch(
   scope: AsyncBranchScope = "all",
   signal?: AbortSignal,
   onDeadline?: () => void,
+  crawlDeadlineAt?: number,
 ): Promise<Vulnerability[]> {
   const startedAt = Date.now();
   let parsed: URL;
@@ -4604,7 +4636,7 @@ export async function checkLiveFetch(
     // One pinned origin and one soft-404 baseline for the exposed-file table
     // and the packs' probes. The host half runs once per crawl, so a crawl
     // reads the baseline once per host and runs the deep probe tier.
-    const site = openProbeSite(origin, url);
+    const site = openProbeSite(origin, url, signal);
     tasks.push(
       checkRobotsTxt(origin),
       checkSecurityTxt(origin),
@@ -4628,7 +4660,11 @@ export async function checkLiveFetch(
         // robots.txt with it, so the packs stop short of it on their own.
         const deadlineAt =
           startedAt +
-          (await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS")) -
+          liveFetchCeilingMs(
+            await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS"),
+            startedAt,
+            crawlDeadlineAt,
+          ) -
           LIVE_FETCH_DEADLINE_MARGIN_MS;
         const packs = await runPackProbes(
           url,
@@ -4717,6 +4753,7 @@ interface PartialBranch {
 async function boundedBranch(
   label: string,
   promise: Promise<Vulnerability[] | PartialBranch>,
+  ceilingMs: AsyncBranch["ceilingMs"] = (branchMs) => branchMs,
 ): Promise<{ label: string; findings: Vulnerability[]; timedOut: boolean }> {
   // `promise` is already running -- the caller invoked the branch's `run`
   // thunk in the argument position, before boundedBranch was entered. Attach
@@ -4747,7 +4784,7 @@ async function boundedBranch(
     },
   );
   const branchTimeoutMs = await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS");
-  return resolveWithin(settled, branchTimeoutMs, {
+  return resolveWithin(settled, ceilingMs(branchTimeoutMs), {
     label,
     findings: NO_FINDINGS,
     timedOut: true,
@@ -4829,6 +4866,8 @@ export type AsyncBranchScope = "all" | "host" | "page" | "network";
 type AsyncBranch = {
   label: string;
   run: () => Promise<Vulnerability[] | PartialBranch>;
+  /** This branch's own ceiling, from the admin's branch timeout. */
+  ceilingMs?: (branchMs: number) => number;
 };
 
 /**
@@ -4846,6 +4885,7 @@ function buildBranches(
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
   provenTarget?: ProvenTarget,
+  crawlDeadlineAt?: number,
 ): AsyncBranch[] {
   const wantsHost = scope !== "page";
   const wantsPage = scope !== "host" && scope !== "network";
@@ -5001,11 +5041,19 @@ function buildBranches(
       label: "live-fetch",
       run: async () => {
         let cut = false;
-        const findings = await checkLiveFetch(url, scope, signal, () => {
-          cut = true;
-        });
+        const findings = await checkLiveFetch(
+          url,
+          scope,
+          signal,
+          () => {
+            cut = true;
+          },
+          crawlDeadlineAt,
+        );
         return cut ? { findings, incomplete: true } : findings;
       },
+      ceilingMs: (branchMs) =>
+        liveFetchCeilingMs(branchMs, Date.now(), crawlDeadlineAt),
     });
   }
 
@@ -5145,6 +5193,10 @@ export function getPlannedAsyncBranches(
  * `scope` selects half the branch set for a crawl (see AsyncBranchScope).
  * It defaults to "all", which is every branch: a single-URL scan is
  * unaffected by the split.
+ *
+ * `crawlDeadlineAt` (epoch ms) is the crawl's soft deadline, given for its
+ * host half only. It lets live-fetch run past the branch timeout, so never
+ * pass it through startAsyncPhase: that outer race would discard the branch.
  */
 export async function runAsyncChecksDetailed(
   url: string,
@@ -5153,8 +5205,16 @@ export async function runAsyncChecksDetailed(
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
   provenTarget?: ProvenTarget,
+  crawlDeadlineAt?: number,
 ): Promise<AsyncCheckResult> {
-  const branches = buildBranches(url, categories, signal, scope, provenTarget);
+  const branches = buildBranches(
+    url,
+    categories,
+    signal,
+    scope,
+    provenTarget,
+    crawlDeadlineAt,
+  );
   if (branches.length === 0) return { findings: [], incomplete: [] };
 
   const results = await Promise.allSettled(
@@ -5163,7 +5223,7 @@ export async function runAsyncChecksDetailed(
       // Started HERE, not in buildBranches: every branch still begins in this
       // same synchronous pass, so they run concurrently exactly as before,
       // but a caller that only wants the labels never starts any of them.
-      return boundedBranch(b.label, b.run()).then((r) => {
+      return boundedBranch(b.label, b.run(), b.ceilingMs).then((r) => {
         onProgress?.(b.label, "done");
         return r;
       });

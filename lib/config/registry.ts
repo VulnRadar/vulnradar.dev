@@ -2872,7 +2872,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SCANNER_ASYNC_BRANCH_TIMEOUT_MS,
     group: "Scanning",
     label: "Async-checks branch timeout (ms)",
-    help: "Ceiling for one top-level branch (DNS, TLS, or live-fetch) of the async checks layer. A branch still running past this is reported as incomplete rather than blocking the others. Raising it past the async-checks timeout minus 2 seconds raises that timeout with it.",
+    help: "Ceiling for one top-level branch (DNS, TLS, or live-fetch) of the async checks layer. A branch still running past this is reported as incomplete rather than blocking the others. Raising it past the async-checks timeout minus 2 seconds raises that timeout with it. In a crawl, the live-fetch checks that run once for the whole site may take up to 8 times this, but never past the point where the crawl stops taking new pages.",
     min: 1000,
     max: 120000,
   },

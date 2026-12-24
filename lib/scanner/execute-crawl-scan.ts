@@ -908,6 +908,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             onProgress,
             cancelSignal,
             hostScope,
+            undefined,
+            softDeadlineAt,
           )
         : Promise.resolve({ findings: [], incomplete: [] });
     hostAsyncPromise.catch(() => {});
@@ -1031,8 +1033,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     const quotaLimited = pagesToScan.length < pages.length || quotaExhausted;
 
     // Host-level branch results. Each branch is individually bounded by
-    // SCANNER_ASYNC_BRANCH_TIMEOUT_MS inside runAsyncChecksDetailed, so this
-    // await cannot stall the crawl. A rejection means nothing host-level
+    // SCANNER_ASYNC_BRANCH_TIMEOUT_MS inside runAsyncChecksDetailed, live-fetch
+    // by a multiple of it cut at the crawl's soft deadline, so this await
+    // cannot run the crawl into its watchdog. A rejection means nothing host-level
     // reached a conclusion, which is what `incomplete` has to say: an empty
     // findings array with no marker is indistinguishable from "DNS, TLS and
     // live-fetch all ran and found nothing".
