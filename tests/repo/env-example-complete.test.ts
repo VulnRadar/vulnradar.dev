@@ -54,8 +54,14 @@ function sources(entry: string): string[] {
 function readByTheCode(): Set<string> {
   const keys = new Set<string>();
   const roots = [
-    ...["app", "components", "lib", "scripts"],
-    ...["instrumentation.ts", "middleware.ts", "server.mjs", "next.config.mjs"],
+    "app",
+    "components",
+    "lib",
+    "scripts",
+    "instrumentation.ts",
+    "middleware.ts",
+    "server.mjs",
+    "next.config.mjs",
   ];
   for (const file of roots.flatMap(sources)) {
     for (const m of read(file).matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) {
