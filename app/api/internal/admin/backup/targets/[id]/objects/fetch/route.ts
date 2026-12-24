@@ -7,6 +7,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { logAction } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
+import { backupDir } from "@/lib/backup/backup-dir";
 import { describeTargetError, objectKey } from "@/lib/backup/targets";
 import { backupNameFromKey } from "@/lib/backup/targets/retention";
 import {
@@ -15,7 +16,6 @@ import {
   getTarget,
 } from "@/lib/backup/targets/store";
 import {
-  backupDir,
   backupOpensWithKey,
   clientFor,
 } from "@/lib/backup/targets/upload-after-backup";

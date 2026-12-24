@@ -61,7 +61,10 @@ export function fillInstanceText(text: string): string {
 }
 
 export function readKnowledgeFile(...segments: string[]): string {
-  const p = join(process.cwd(), ...segments);
+  // turbopackIgnore: the build cannot see which file this is and would trace
+  // the whole project for it. The files are committed, and the image copies
+  // lib/ whole, so nothing depends on the trace.
+  const p = join(/*turbopackIgnore: true*/ process.cwd(), ...segments);
   const cached = cache.get(p);
   if (cached !== undefined) return cached;
   let content = "";

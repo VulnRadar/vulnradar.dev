@@ -47,11 +47,15 @@ const MIME_BY_EXT: Record<string, "image/png" | "image/jpeg"> = {
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 
-/** The legacy on-disk avatar directory (honors the old override env). */
+/**
+ * The legacy on-disk avatar directory (honors the old override env).
+ * turbopackIgnore here and at the reads: user data known only at run time, not
+ * files the build should trace.
+ */
 function legacyAvatarDir(): string {
   return (
     process.env.AVATAR_STORAGE_DIR ||
-    path.join(process.cwd(), "data", "avatars")
+    path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "avatars")
   );
 }
 
@@ -109,7 +113,7 @@ async function insertAvatarAndNormalizeUrl(
 export async function migrateAvatarFilesToDatabase(): Promise<number> {
   let entries: string[];
   try {
-    entries = await readdir(legacyAvatarDir());
+    entries = await readdir(/*turbopackIgnore: true*/ legacyAvatarDir());
   } catch (err) {
     // No legacy directory (the common case on a fresh or serverless
     // deployment): nothing to import.
@@ -150,7 +154,9 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       if (!currentUrl || !AVATAR_PREFIXES.some((p) => currentUrl.startsWith(p)))
         continue;
 
-      const bytes = await readFile(path.join(legacyAvatarDir(), name));
+      const bytes = await readFile(
+        path.join(/*turbopackIgnore: true*/ legacyAvatarDir(), name),
+      );
       if (bytes.length === 0 || bytes.length > LEGACY_AVATAR_MAX_BYTES)
         continue;
       if (!magicOk(mime, bytes)) continue;
