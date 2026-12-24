@@ -261,6 +261,122 @@ describe("checkSPF", () => {
   });
 });
 
+describe("checkSPF soft fail severity follows the DMARC policy", () => {
+  const SPF = "v=spf1 include:_spf.google.com ~all";
+  /** Answer TXT queries by name; a name not listed does not exist. */
+  async function softFail(
+    domain: string,
+    dmarc: Record<string, string[] | Error>,
+  ) {
+    dnsMock.resolveTxt.mockImplementation(async (name: string) => {
+      if (name === domain) return [[SPF]];
+      const answer = dmarc[name];
+      if (answer instanceof Error) throw answer;
+      if (!answer) throw dnsError("ENODATA");
+      return answer.map((r) => [r]);
+    });
+    const findings = await checkSPF(domain, `https://${domain}`);
+    expect(findings.map((f) => f.title)).toEqual([
+      "SPF Record Uses Soft Fail (~all)",
+    ]);
+    return findings[0];
+  }
+
+  it.each([
+    "v=DMARC1; p=quarantine",
+    "v=DMARC1; p=reject; pct=100; sp=none",
+    "v=DMARC1;p=REJECT;rua=mailto:a@example.com",
+  ])("is info with nothing to change under %s", async (record) => {
+    const finding = await softFail("example.com", {
+      "_dmarc.example.com": [record],
+    });
+    expect(finding.severity).toBe("info");
+    expect(finding.evidence).toContain(SPF);
+    expect(finding.evidence).toContain(record);
+    expect(finding.fixSteps.join(" ")).toMatch(/nothing needs changing/i);
+    expect(finding.fixSteps.join(" ")).not.toMatch(/change ~all to -all/i);
+    expect(finding.codeExamples).toEqual([]);
+  });
+
+  it("is info when a subdomain inherits an enforcing policy", async () => {
+    for (const record of [
+      "v=DMARC1; p=reject",
+      "v=DMARC1; p=none; sp=reject",
+    ]) {
+      const finding = await softFail("mail.example.com", {
+        "_dmarc.example.com": [record],
+      });
+      expect(finding.severity).toBe("info");
+      expect(finding.evidence).toContain("_dmarc.example.com");
+      expect(finding.evidence).toContain(record);
+    }
+  });
+
+  it.each([
+    ["no record", {}],
+    ["p=none", { "_dmarc.mail.example.com": ["v=DMARC1; p=none"] }],
+    [
+      "its own p=none under an enforcing parent",
+      {
+        "_dmarc.mail.example.com": ["v=DMARC1; p=none"],
+        "_dmarc.example.com": ["v=DMARC1; p=reject"],
+      },
+    ],
+    ["pct=50", { "_dmarc.mail.example.com": ["v=DMARC1; p=reject; pct=50"] }],
+    ["test mode", { "_dmarc.mail.example.com": ["v=DMARC1; p=reject; t=y"] }],
+    [
+      "an inherited sp=none",
+      { "_dmarc.example.com": ["v=DMARC1; p=reject; sp=none"] },
+    ],
+    [
+      "an inherited pct=10",
+      { "_dmarc.example.com": ["v=DMARC1; p=reject; pct=10"] },
+    ],
+    [
+      "two records, which receivers ignore",
+      {
+        "_dmarc.mail.example.com": ["v=DMARC1; p=reject", "v=DMARC1; p=reject"],
+      },
+    ],
+    [
+      "a lookup that failed",
+      {
+        "_dmarc.mail.example.com": dnsError("ESERVFAIL"),
+        "_dmarc.example.com": ["v=DMARC1; p=reject"],
+      },
+    ],
+  ])("stays low with %s", async (_name, dmarc) => {
+    const finding = await softFail(
+      "mail.example.com",
+      dmarc as Record<string, string[] | Error>,
+    );
+    expect(finding.severity).toBe("low");
+    const steps = finding.fixSteps;
+    const enforce = steps.findIndex((s) => /enforcing DMARC policy/i.test(s));
+    const hardFail = steps.findIndex((s) => /~all to -all/.test(s));
+    expect(enforce).toBeGreaterThanOrEqual(0);
+    expect(hardFail).toBeGreaterThan(enforce);
+  });
+
+  it("asks for the DMARC record once per scan", async () => {
+    dnsMock.resolveTxt.mockImplementation(async (name: string) =>
+      name === "example.com" ? [[SPF]] : [["v=DMARC1; p=reject"]],
+    );
+    const findings = await checkDNSSecurity(
+      "example.com",
+      "https://example.com",
+    );
+    expect(findings.find((f) => /Soft Fail/.test(f.title))?.severity).toBe(
+      "info",
+    );
+    expect(
+      dnsMock.resolveTxt.mock.calls.filter(
+        ([name]: string[]) => name === "_dmarc.example.com",
+      ),
+    ).toHaveLength(1);
+  });
+});
+
 describe("readSpf", () => {
   it("is present and authorizing for a record that names a sender", async () => {
     dnsMock.resolveTxt.mockResolvedValueOnce([

@@ -492,6 +492,14 @@ describe("executeCrawlScan", () => {
       (call) => call[4] === "host",
     );
     expect(hostCall![0]).toBe("https://example.com/");
+    // Only the host half gets the crawl's soft deadline: a page keeps the
+    // ordinary branch ceiling, and so does every single-page scan.
+    const softDeadline = hostCall![6] as number;
+    expect(softDeadline - Date.now()).toBeGreaterThan(700_000);
+    expect(softDeadline - Date.now()).toBeLessThanOrEqual(735_000);
+    for (const call of mockRunAsyncChecks.mock.calls) {
+      if (call[4] === "page") expect(call[6]).toBeUndefined();
+    }
   });
 
   it("merges the host-level findings into the crawl result", async () => {
@@ -1408,6 +1416,56 @@ describe("executeCrawlScan: pages that could not be read", () => {
       mockRunSyncChecks.mock.calls.map((call) => call[0] as string),
     ).not.toContain("https://example.com/admin");
     expect(meta.incomplete ?? []).toEqual([]);
+  });
+
+  /** A crawl whose listed paths redirect to another host. */
+  async function crawlWithRedirects(
+    scanId: number,
+    away: string[],
+    overrides: Parameters<typeof baseParams>[0] = {},
+  ) {
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (away.includes(new URL(url).pathname)) {
+        throw Object.assign(new Error("x"), { code: "cross_host_redirect" });
+      }
+      return new Response("<html></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    });
+    await executeCrawlScan(baseParams({ scanId, ...overrides }));
+    return completedMeta(scanId);
+  }
+
+  it("lists a link that leaves the site without marking the crawl incomplete", async () => {
+    const meta = await crawlWithRedirects(180, ["/about"]);
+    expect(meta.crawl.pagesScanned).toBe(1);
+    expect(meta.crawl.pagesUnreachable).toEqual([
+      {
+        url: "https://example.com/about",
+        reason: "Redirected to another host",
+      },
+    ]);
+    expect(meta.incomplete).toBeUndefined();
+  });
+
+  it("stays incomplete when the start page leaves the site, or every page does", async () => {
+    expect((await crawlWithRedirects(181, ["/"])).incomplete).toContain(
+      "osv-libraries",
+    );
+    const nothingRead = await crawlWithRedirects(182, ["/about"], {
+      selectedUrls: ["https://example.com/about"],
+    });
+    expect(nothingRead.crawl.pagesScanned).toBe(0);
+    expect(nothingRead.incomplete).toContain("osv-libraries");
+  });
+
+  it("stays incomplete when a signed-in crawl is sent to another host, which is a lost login", async () => {
+    const meta = await crawlWithRedirects(183, ["/about"], {
+      authenticated: true,
+    });
+    expect(meta.crawl.pagesScanned).toBe(1);
+    expect(meta.incomplete).toContain("osv-libraries");
   });
 
   it("keeps the host-level branches off HTTP when the main page is refused", async () => {

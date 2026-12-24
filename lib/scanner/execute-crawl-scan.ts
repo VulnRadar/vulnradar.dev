@@ -159,8 +159,9 @@ export function crawlSoftDeadlineMs(budgetMs: number): number {
 
 /** Why a page was not read, as shown beside it in the crawl result. */
 const BOT_CHALLENGE_REASON = "Blocked by a bot challenge";
+const OFF_HOST_REASON = "Redirected to another host";
 const FETCH_FAILURE_REASONS = new Map([
-  ["cross_host_redirect", "Redirected to another host"],
+  ["cross_host_redirect", OFF_HOST_REASON],
   ["timeout", "Did not answer in time"],
   ["tls", "TLS certificate or handshake failed"],
   ["unreachable", "Could not connect"],
@@ -907,6 +908,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             onProgress,
             cancelSignal,
             hostScope,
+            undefined,
+            softDeadlineAt,
           )
         : Promise.resolve({ findings: [], incomplete: [] });
     hostAsyncPromise.catch(() => {});
@@ -1030,8 +1033,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     const quotaLimited = pagesToScan.length < pages.length || quotaExhausted;
 
     // Host-level branch results. Each branch is individually bounded by
-    // SCANNER_ASYNC_BRANCH_TIMEOUT_MS inside runAsyncChecksDetailed, so this
-    // await cannot stall the crawl. A rejection means nothing host-level
+    // SCANNER_ASYNC_BRANCH_TIMEOUT_MS inside runAsyncChecksDetailed, live-fetch
+    // by a multiple of it cut at the crawl's soft deadline, so this await
+    // cannot run the crawl into its watchdog. A rejection means nothing host-level
     // reached a conclusion, which is what `incomplete` has to say: an empty
     // findings array with no marker is indistinguishable from "DNS, TLS and
     // live-fetch all ran and found nothing".
@@ -1059,10 +1063,24 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       slug === BOT_CHALLENGE_INCOMPLETE && readPages.length > 0
         ? CRAWL_PAGES_CHALLENGED_INCOMPLETE
         : slug;
+    // A link that leaves the site (/discord, a login at another host) is not a
+    // page of it, so there was nothing here to check: it is listed with its
+    // reason, like a refused link, and adds nothing. The start page leaving,
+    // or a crawl that read no page at all, still counts as not checked. So
+    // does every such page of a signed-in crawl: a protected page that sends
+    // the scanner to a login on another host is a lost session.
+    const leftTheSite = (pr: (typeof pageResults)[number]) =>
+      !authenticated &&
+      !session &&
+      pr.unreachable === OFF_HOST_REASON &&
+      pr.url !== startPage &&
+      readPages.length > 0;
     const incomplete = [
       ...new Set([
         ...hostAsync.incomplete,
-        ...pageResults.flatMap((pr) => pr.incomplete.map(pageIncomplete)),
+        ...pageResults.flatMap((pr) =>
+          leftTheSite(pr) ? [] : pr.incomplete.map(pageIncomplete),
+        ),
         // A login that dropped mid-crawl belongs here too, and did not: the
         // single-page authenticated route records "authenticated-session"
         // (app/api/v3/scan/authenticated/route.ts) and this executor only

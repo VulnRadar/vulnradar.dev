@@ -1522,6 +1522,9 @@ const PRE_AUTH_PATH_RE = /(?:^|\/)(?:login|signin|signup|register)(?:\/|$)/;
 
 const POST_AUTH_PATH_RE = /(?:^|\/)(?:admin|session|account|api\/auth)(?:\/|$)/;
 
+const ARTICLE_SECTION_RE =
+  /\/(?:articles?|category|categories|tags?|topics?|docs?|documentation|guides?|tutorials?|kb|knowledge-?base|wiki|faqs?|help)\//;
+
 /**
  * A path whose response can hold one user's data, shared by
  * cache-control-missing and cache-control-no-store-missing. A sign-in or
@@ -1531,11 +1534,18 @@ const POST_AUTH_PATH_RE = /(?:^|\/)(?:admin|session|account|api\/auth)(?:\/|$)/;
  * no-store made the two checks contradict each other. Segment-bounded so
  * public routes that merely contain these words as a substring --
  * /api/authors, /sessions/keynote-address, /accounting/reports -- don't match
- * "/api/auth", "/session", "/account" the way a plain .includes() did.
+ * "/api/auth", "/session", "/account" the way a plain .includes() did. A
+ * section of articles above the word (/category/account, /docs/api/auth) makes
+ * it a topic and not an area, while /en/account and /shop/account still count.
  */
 function isPostAuthPath(url: string): boolean {
   const path = lowerPathOf(url);
-  return POST_AUTH_PATH_RE.test(path) && !PRE_AUTH_PATH_RE.test(path);
+  const at = path.search(POST_AUTH_PATH_RE);
+  return (
+    at !== -1 &&
+    !ARTICLE_SECTION_RE.test(path.slice(0, at + 1)) &&
+    !PRE_AUTH_PATH_RE.test(path)
+  );
 }
 
 // Third-party iframes that are widely embedded, functionally required, and

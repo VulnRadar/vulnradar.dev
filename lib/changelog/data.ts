@@ -243,6 +243,24 @@ const CHANGELOG: Release[] = [
         category: "fixed",
       },
       {
+        icon: ScanSearch,
+        label: "Whole-Site Scans Finish What They Start",
+        desc: "On a slower site, a whole-site scan could end as partial because its check for exposed files ran out of time after 12 seconds. That check now gets longer in a whole-site scan, with no more requests at once than before. A link that leads to another site no longer makes the scan partial either, except in a signed-in scan, where it means the login was lost.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCheck,
+        label: "Fewer False Alarms",
+        desc: "SPF ending in ~all is now information only when an enforcing DMARC policy covers the domain. A link to another site's config.json is no longer reported as a leak on yours. A help article with account in its address is no longer read as a signed-in page. Pages that Cloudflare adds under /cdn-cgi/ are no longer scanned as yours.",
+        category: "fixed",
+      },
+      {
+        icon: Link2,
+        label: "Links With & in Them",
+        desc: "A whole-site scan asked for some addresses with &amp; still written in them, so it could read the wrong page. It now reads the address the way a browser does.",
+        category: "fixed",
+      },
+      {
         icon: Shield,
         label: "The Content Security Policy Examples Are Complete",
         desc: "Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.",

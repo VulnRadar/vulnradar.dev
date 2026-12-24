@@ -235,6 +235,28 @@ const fixtures: DetectorFixtures = {
       expect: "skip",
     },
   ],
+  "config-file-leaked": [
+    {
+      description: "regression: a guide linking another site's config.json",
+      url: "https://kb.example.com/article/openmp",
+      body: '<a href="https://open.mp/docs/server/config.json">config.json</a><a href="//cdn.example.net/config.yaml">x</a>',
+      expect: "skip",
+    },
+    {
+      description: "a relative link to this site's own config file fires",
+      url: "https://example.com/",
+      body: '<a href="https://open.mp/config.json">a</a><a href="/config.json">b</a>',
+      expect: "fire",
+      evidenceIncludes: 'links/assets: href="/config.json"',
+    },
+    {
+      description: "an absolute link to the scanned host fires",
+      url: "https://example.com/",
+      body: `<script src='https://example.com/.env.production'></script>`,
+      expect: "fire",
+      evidenceIncludes: ".env.production",
+    },
+  ],
   "swagger-docs-exposed": [
     {
       description: "regression: a page whose path starts with swagger",

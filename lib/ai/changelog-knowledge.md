@@ -30,6 +30,12 @@ What the first day of 4.0 on a live server turned up: a history search that look
   Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.
 - [Globe] **[FIXED]** **Your Domain's DNS Record Can Be Copied Again**
   Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.
+- [ScanSearch] **[FIXED]** **Whole-Site Scans Finish What They Start**
+  On a slower site, a whole-site scan could end as partial because its check for exposed files ran out of time after 12 seconds. That check now gets longer in a whole-site scan, with no more requests at once than before. A link that leads to another site no longer makes the scan partial either, except in a signed-in scan, where it means the login was lost.
+- [CheckCheck] **[FIXED]** **Fewer False Alarms**
+  SPF ending in ~all is now information only when an enforcing DMARC policy covers the domain. A link to another site's config.json is no longer reported as a leak on yours. A help article with account in its address is no longer read as a signed-in page. Pages that Cloudflare adds under /cdn-cgi/ are no longer scanned as yours.
+- [Link2] **[FIXED]** **Links With & in Them**
+  A whole-site scan asked for some addresses with &amp; still written in them, so it could read the wrong page. It now reads the address the way a browser does.
 - [Shield] **[FIXED]** **The Content Security Policy Examples Are Complete**
   Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.
 - [Monitor] **[FIXED]** **Page Screenshots in One Click**
@@ -2643,6 +2649,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 80
-- **Total changes documented:** 982
+- **Total changes documented:** 985
 - **Latest:** v4.0.1 (December 24, 2026) - Small Fixes After 4.0.0
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
