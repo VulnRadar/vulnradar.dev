@@ -30,7 +30,10 @@ import {
 /** Everything a row needs to know about one key, resolved by the manager. */
 export interface SettingFieldState {
   value: FieldValue;
+  /** There is a saved row, so there is something to reset. */
   isOverridden: boolean;
+  /** The saved value differs from the shipped default. */
+  isCustomized: boolean;
   isPending: boolean;
   isResetting: boolean;
   /** For a `secret` setting: whether one is stored. The value never reaches the browser. */
@@ -218,19 +221,19 @@ export function SettingRowShell({
 
 export function SettingStatePill({
   pending,
-  overridden,
+  customized,
   ignored = false,
 }: {
   pending: boolean;
-  overridden: boolean;
+  customized: boolean;
   /** A saved row for a compiled value: stored, and read by nothing. */
   ignored?: boolean;
 }) {
   if (pending) return <StatusPill tone="info">Unsaved</StatusPill>;
-  if (overridden && ignored) {
+  if (ignored) {
     return <StatusPill tone="warn">Saved value ignored</StatusPill>;
   }
-  if (overridden) return <StatusPill tone="neutral">Customized</StatusPill>;
+  if (customized) return <StatusPill tone="neutral">Customized</StatusPill>;
   return null;
 }
 
@@ -254,7 +257,14 @@ export function SettingField({
   onResetRequest: SettingResetHandler;
 }) {
   const def = SETTINGS_REGISTRY[fieldKey] as SettingDefinition;
-  const { value, isOverridden, isPending, isResetting, secretIsSet } = state;
+  const {
+    value,
+    isOverridden,
+    isCustomized,
+    isPending,
+    isResetting,
+    secretIsSet,
+  } = state;
   const id = `setting-${fieldKey}`;
   const readOnly = !isWritableSetting(fieldKey);
   const stringValue = typeof value === "boolean" ? "" : String(value);
@@ -388,8 +398,8 @@ export function SettingField({
           )}
           <SettingStatePill
             pending={isPending}
-            overridden={isOverridden}
-            ignored={readOnly}
+            customized={isCustomized}
+            ignored={readOnly && isOverridden}
           />
         </>
       }

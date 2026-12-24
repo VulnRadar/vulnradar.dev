@@ -51,6 +51,7 @@ import {
   SETTINGS_TABS,
   FIELDS_BY_GROUP,
   formatFieldValue,
+  isCustomized,
   isDestructiveToggle,
   effectiveValueFor,
   buildSettingBlocks,
@@ -151,8 +152,14 @@ export async function saveSettingsOneByOne(
     body: Record<string, unknown>,
   ) => Promise<{ ok: boolean; data: Record<string, unknown> }>,
   verb: "save" | "import",
-): Promise<{ saved: SettingKey[]; failures: string[] }> {
+): Promise<{
+  saved: SettingKey[];
+  /** The saved keys left with no row, because the value was the default. */
+  unstored: SettingKey[];
+  failures: string[];
+}> {
   const saved: SettingKey[] = [];
+  const unstored: SettingKey[] = [];
   const failures: string[] = [];
   for (const [key, value] of entries) {
     try {
@@ -162,15 +169,28 @@ export async function saveSettingsOneByOne(
         key,
         value,
       });
-      if (ok) saved.push(key);
-      else failures.push((data.error as string) || `Failed to ${verb} ${key}`);
+      if (ok) {
+        saved.push(key);
+        if (data.stored === false) unstored.push(key);
+      } else
+        failures.push((data.error as string) || `Failed to ${verb} ${key}`);
     } catch {
       failures.push(
         `Could not reach the server to ${verb} ${key}. Check the connection and try again.`,
       );
     }
   }
-  return { saved, failures };
+  return { saved, unstored, failures };
+}
+
+/** The keys with a saved row once a save or an import has gone through. */
+function storedAfterSave(
+  prev: Set<SettingKey>,
+  outcome: { saved: SettingKey[]; unstored: SettingKey[] },
+): Set<SettingKey> {
+  const next = new Set([...prev, ...outcome.saved]);
+  for (const key of outcome.unstored) next.delete(key);
+  return next;
 }
 
 /** `placeholder` is the admin skeleton: the same editor, never fetching. */
@@ -209,6 +229,16 @@ export function SystemSettingsManager({
     error?: string;
   } | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
+
+  const customized = new Set(
+    [...overridden].filter((key) =>
+      isCustomized(key, effective, overridden, secretsSet),
+    ),
+  );
+  // What "Changed only" lists: a saved value nothing reads is not a
+  // customisation, but it is there to be cleaned up.
+  const isChanged = (key: SettingKey) =>
+    customized.has(key) || (overridden.has(key) && !isWritableSetting(key));
 
   const filtering = query.trim() !== "" || changedOnly;
 
@@ -271,6 +301,7 @@ export function SystemSettingsManager({
   const stateOf = (key: SettingKey): SettingFieldState => ({
     value: (changes[key] ?? effectiveValueFor(key, effective)) as FieldValue,
     isOverridden: overridden.has(key),
+    isCustomized: customized.has(key),
     isPending: key in changes,
     isResetting: resettingKeys.has(key),
     secretIsSet: secretsSet.has(key),
@@ -325,11 +356,12 @@ export function SystemSettingsManager({
   };
 
   const applySave = async () => {
-    const { saved: succeeded, failures } = await saveSettingsOneByOne(
+    const outcome = await saveSettingsOneByOne(
       pendingKeys.map((key) => [key, changes[key] as FieldValue]),
       callFeaturesApi,
       "save",
     );
+    const { saved: succeeded, failures } = outcome;
 
     if (succeeded.length > 0) {
       setEffective((prev) => {
@@ -348,11 +380,7 @@ export function SystemSettingsManager({
         }
         return next;
       });
-      setOverridden((prev) => {
-        const next = new Set(prev);
-        for (const key of succeeded) next.add(key);
-        return next;
-      });
+      setOverridden((prev) => storedAfterSave(prev, outcome));
       setChanges((prev) => {
         const next = { ...prev };
         for (const key of succeeded) delete next[key];
@@ -512,7 +540,7 @@ export function SystemSettingsManager({
 
   const handleConfirmImport = async () => {
     setImporting(true);
-    let outcome: { saved: SettingKey[]; failures: string[] };
+    let outcome: Awaited<ReturnType<typeof saveSettingsOneByOne>>;
     try {
       outcome = await saveSettingsOneByOne(
         Object.entries(importPending) as [SettingKey, FieldValue][],
@@ -540,11 +568,7 @@ export function SystemSettingsManager({
         }
         return next;
       });
-      setOverridden((prev) => {
-        const next = new Set(prev);
-        for (const key of saved) next.add(key);
-        return next;
-      });
+      setOverridden((prev) => storedAfterSave(prev, outcome));
     }
     if (failures.length > 0) {
       setSaveError(failures.join(" "));
@@ -589,7 +613,7 @@ export function SystemSettingsManager({
 
   const keyMatches = (key: SettingKey) =>
     (!query.trim() || settingMatchesQuery(key, query)) &&
-    (!changedOnly || overridden.has(key) || key in changes);
+    (!changedOnly || isChanged(key) || key in changes);
 
   const filterBlocks = (blocks: SettingBlock[]): SettingBlock[] =>
     blocks.flatMap((block): SettingBlock[] => {
@@ -643,7 +667,7 @@ export function SystemSettingsManager({
 
   const tabSummary = (tab: string) => {
     const keys = (FIELDS_BY_GROUP[tab] ?? []).map(([key]) => key);
-    const changed = keys.filter((key) => overridden.has(key)).length;
+    const changed = keys.filter((key) => customized.has(key)).length;
     const compiled = keys.filter((key) => !isWritableSetting(key)).length;
     return { total: keys.length, changed, compiled };
   };
@@ -751,13 +775,13 @@ export function SystemSettingsManager({
           title="System Settings"
           subtitle={
             <>
-              <span className="tabular-nums">{overridden.size}</span> of{" "}
+              <span className="tabular-nums">{customized.size}</span> of{" "}
               <span className="tabular-nums">{TOTAL_SETTINGS}</span> settings
               changed from their defaults on this instance.
             </>
           }
           status={
-            overridden.size > 0 ? (
+            customized.size > 0 ? (
               <StatusPill tone="info">Customized</StatusPill>
             ) : null
           }

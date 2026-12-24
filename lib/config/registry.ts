@@ -4306,3 +4306,36 @@ export function coerceSettingValue<K extends SettingKey>(
   const parsed = schemaFor(key).safeParse(input);
   return parsed.success ? (parsed.data as SettingValue<K>) : undefined;
 }
+
+/**
+ * What a key resolves to with no saved row: its environment variable when that
+ * holds a valid value, then the shipped default. Meaningful on the server only.
+ * It lives here rather than in runtime-config.ts because it reads no table.
+ */
+export function settingWithoutRow<K extends SettingKey>(
+  key: K,
+): SettingValue<K> {
+  const fromEnv = process.env[key];
+  if (fromEnv !== undefined && fromEnv !== "") {
+    const coerced = coerceSettingValue(key, fromEnv);
+    if (coerced !== undefined) return coerced;
+  }
+  return SETTINGS_REGISTRY[key].default as SettingValue<K>;
+}
+
+/**
+ * Whether `value` is the shipped default and would still apply with no row, so
+ * saving it means deleting the row. A row holding the default reads as a
+ * customisation and stops a later release's new default from arriving. When
+ * the environment says something else the row stays, because it is what
+ * overrides the environment. APP_URL always keeps its row: without one the
+ * OAuth redirects fall back to the request's own origin, not to the default.
+ */
+export function saveMeansNoRow(key: SettingKey, value: unknown): boolean {
+  if (key === "APP_URL") return false;
+  const { default: shipped } = SETTINGS_REGISTRY[key];
+  return (
+    coerceSettingValue(key, value) === shipped &&
+    settingWithoutRow(key) === shipped
+  );
+}

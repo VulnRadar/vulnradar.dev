@@ -41,6 +41,7 @@ import {
   isSecretSetting,
   isSuperAdminOnlySetting,
   isWritableSetting,
+  saveMeansNoRow,
   validateSettingValue,
   SETTINGS_REGISTRY,
   type SettingKey,
@@ -800,6 +801,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // type and bounds. Keys it does not (maintenance_mode and friends)
         // are legacy free-form rows and pass through as before.
         let storedValue = value;
+        let deletesRow = false;
         if (isSettingKey(key)) {
           // A build-tier value is compiled into the app and nothing reads the
           // saved row, so accepting the write would record a change that never
@@ -835,6 +837,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           // above: the registry max describes the plaintext, and the
           // ciphertext is longer.
           if (isSecretSetting(key)) storedValue = sealSetting(checked);
+          deletesRow = saveMeansNoRow(key, checked);
         }
 
         const oldResult = await pool.query(
@@ -842,12 +845,16 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           [key],
         );
         const oldValue = oldResult.rows[0]?.value;
-        await pool.query(
-          `INSERT INTO system_settings (key, value, description, updated_by)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (key) DO UPDATE SET value = $2, updated_by = $4, updated_at = NOW()`,
-          [key, storedValue, description, user.id],
-        );
+        if (deletesRow) {
+          await pool.query(`DELETE FROM system_settings WHERE key = $1`, [key]);
+        } else {
+          await pool.query(
+            `INSERT INTO system_settings (key, value, description, updated_by)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (key) DO UPDATE SET value = $2, updated_by = $4, updated_at = NOW()`,
+            [key, storedValue, description, user.id],
+          );
+        }
         invalidateSettingsCache();
         // A credential's value never reaches the audit log. The log is read by
         // every admin and kept for a year, and "who changed the OIDC secret,
@@ -872,7 +879,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             settingMetadata(key, oldValue || undefined, storedValue),
           );
         }
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, stored: !deletesRow });
       }
 
       if (action === "list") {
@@ -893,9 +900,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // value for every registry key (database, then env, then shipped
         // default), plus which keys have a database row at all. The two are
         // kept separate on purpose: "overridden" drives the reset-to-default
-        // control and the Customized/Default badge, and it must mean "there
-        // is a row to delete", not "differs from the shipped default" (an
-        // env override with no database row is neither).
+        // control, and it must mean "there is a row to delete", not "differs
+        // from the shipped default" (an env override with no database row is
+        // neither). The Customized badge needs both, and the client has both.
         const keys = Object.keys(SETTINGS_REGISTRY) as SettingKey[];
         const [effective, overriddenResult] = await Promise.all([
           getSettings(keys),

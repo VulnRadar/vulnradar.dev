@@ -844,10 +844,12 @@ export default function ConfigPage() {
 
         <DocsSubSection title="Reset to default">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
-            A field with a database override shows a{" "}
-            <InlineCode>Customized</InlineCode> badge and a reset control next
-            to it; an unmodified field shows <InlineCode>Default</InlineCode>.
-            Reset <strong className="text-foreground">deletes</strong> the
+            A field whose saved value differs from the shipped default shows a{" "}
+            <InlineCode>Customized</InlineCode> badge. Saving exactly the
+            default removes the saved value, unless an environment variable sets
+            another one: the saved value then stays, because it is what
+            overrides the variable. Anything saved has a reset control next to
+            it. Reset <strong className="text-foreground">deletes</strong> the
             database row rather than writing today&rsquo;s default value back
             into it. If a later release ships a different default for that
             setting, an instance that reset to default picks up the new default
