@@ -9,6 +9,7 @@
  * build` in package.json does not run on Windows.
  */
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
@@ -25,12 +26,13 @@ export function buildNodeOptions(
   return `${current} --max-old-space-size=${HEAP_MB}`.trim();
 }
 
+// realpath: started through a linked folder, the two differ and nothing would run.
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-  const { status, error } = spawnSync(
+  const { status, signal, error } = spawnSync(
     process.execPath,
     [next, "build", ...process.argv.slice(2)],
     {
@@ -42,6 +44,11 @@ if (
     },
   );
   if (error) throw error;
-  // null when a signal ended it, which is not a success either.
+  if (signal) {
+    console.error(
+      `The build was stopped (${signal}). On a server with under 8 GB of memory that is usually the system running out: build on a bigger machine or use the Docker image.`,
+    );
+  }
+  // status is null when a signal ended it, which is not a success either.
   process.exit(status ?? 1);
 }
