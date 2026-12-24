@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.0.0";
+export const CONFIG_APP_VERSION = "4.0.1";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
