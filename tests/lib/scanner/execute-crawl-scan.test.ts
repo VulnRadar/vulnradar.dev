@@ -611,6 +611,7 @@ describe("executeCrawlScan", () => {
           "https://user:secret@not-example.com/page?token=1",
           "https://not-example.com/page?token=2",
           "not an address",
+          "https://user:secret@example.com:bad/page?token=3",
         ],
       }),
     );
@@ -633,8 +634,9 @@ describe("executeCrawlScan", () => {
         reason: "Not on https://example.com, so not part of this scan.",
       },
       { url: "not an address", reason: "Not a valid web address." },
+      { url: "(address not shown)", reason: "Not a valid web address." },
     ]);
-    expect(crawl.pagesDiscovered).toBe(4);
+    expect(crawl.pagesDiscovered).toBe(5);
     expect(crawl.pagesScanned).toBe(1);
     expect(crawl.pagesSkipped).toBe(0);
   });

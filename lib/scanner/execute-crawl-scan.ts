@@ -830,7 +830,12 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             );
           }
         } catch {
-          refusedPages.set(String(u), "Not a valid web address.");
+          // What does not parse cannot be cut safely, so it is shown only when
+          // it has no part that could hold a login or a token.
+          refusedPages.set(
+            /[@?#]/.test(String(u)) ? "(address not shown)" : String(u),
+            "Not a valid web address.",
+          );
         }
       }
       pages = checkedUrls;
