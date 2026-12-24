@@ -24,7 +24,7 @@ from the scanner's own check definitions on every build.
 **[Self-host](https://vulnradar.dev/docs/self-hosting)** |
 **[Changelog](https://vulnradar.dev/changelog)**
 
-[![Secured by VulnRadar](https://vulnradar.dev/api/v3/badge/9e5fb4e1fe33513bf6799a588fe9831b844f1cfbdedde844e5fafdd379f6a51c)](https://vulnradar.dev/shared/9e5fb4e1fe33513bf6799a588fe9831b844f1cfbdedde844e5fafdd379f6a51c)
+[![vulnradar.dev security badge](https://vulnradar.dev/api/badge/bfa17ba1262c1ad1fd3345c28134e2f7766e5af4dad6c00896faebbd07a65a81)](https://vulnradar.dev/shared/bfa17ba1262c1ad1fd3345c28134e2f7766e5af4dad6c00896faebbd07a65a81)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/VulnRadar/vulnradar.dev/actions/workflows/ci.yml/badge.svg)](https://github.com/VulnRadar/vulnradar.dev/actions/workflows/ci.yml)
 

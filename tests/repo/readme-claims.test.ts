@@ -164,14 +164,11 @@ describe("README.md", () => {
     expect(readme).toMatch(/`npm run lint`\s*\|\s*Oxlint, then ESLint/);
   });
 
-  it("points a new reader at /api/v4, and at /api/v3 only for the badge", () => {
-    // The badge image is a permalink the user's own embeds depend on, so it
-    // keeps its v3 address. Every other /api/ path a reader is sent to is the
-    // current API: v3 is on its way out and the README is where people copy
-    // from.
-    const v3 = readme.match(/\S*\/api\/v3\S*/g) ?? [];
-    expect(v3.length, "the badge image").toBeGreaterThan(0);
-    for (const hit of v3) expect(hit).toContain("/api/v3/badge/");
+  it("points a new reader at /api/v4, and never at /api/v3", () => {
+    // API v3 is retiring. The badge used to be the one exception; its image
+    // now has a permanent address outside the versioned API.
+    expect(readme).not.toContain("/api/v3");
+    expect(readme).toMatch(/\/api\/badge\/[0-9a-f]{64}\)/);
     expect(readme).toContain("/api/v4");
     expect(readme).not.toMatch(/REST API \(v3\)/);
     expect(readme).toContain("/docs/api/versioning");
