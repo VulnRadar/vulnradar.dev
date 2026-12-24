@@ -102,7 +102,9 @@ describe("HealthOverview: untrusted proxy", () => {
     );
 
     expect(screen.getByText(PROXY_WARNING)).toBeTruthy();
-    expect(screen.getByText("Client-address headers are being ignored")).toBeTruthy();
+    expect(
+      screen.getByText("Client-address headers are being ignored"),
+    ).toBeTruthy();
     expect(screen.getByText(WARNING)).toBeTruthy();
     expect(screen.getByText(/2 checks need attention\./)).toBeTruthy();
   });
@@ -110,7 +112,9 @@ describe("HealthOverview: untrusted proxy", () => {
   it("renders no row when there is nothing to say", () => {
     renderWith(undefined, { warning: null });
 
-    expect(screen.queryByText("Client-address headers are being ignored")).toBeNull();
+    expect(
+      screen.queryByText("Client-address headers are being ignored"),
+    ).toBeNull();
     expect(
       screen.getByText(/Nothing needs attention right now\./),
     ).toBeTruthy();

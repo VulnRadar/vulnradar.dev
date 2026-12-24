@@ -308,13 +308,9 @@ TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
             when it reaches the app over the server&rsquo;s public address, as
             on a Pterodactyl-style panel. The app says so once in its log and
             under System Health in the admin panel, with the address and the
-            line to add:
+            line to add, such as{" "}
+            <InlineCode>TRUSTED_PROXY_CIDR=203.0.113.7/32</InlineCode>.
           </p>
-          <CodeBlock
-            language="env"
-            code={`# .env: only if 203.0.113.7 is your own proxy
-TRUSTED_PROXY_CIDR=203.0.113.7/32`}
-          />
           <p>
             Compare the address with your own server&rsquo;s before you add it.
             Anyone who can reach the app&rsquo;s port can send the header
