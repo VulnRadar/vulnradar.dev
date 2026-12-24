@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/worker-registry";
 import { isEngineFailure, type FailureKind } from "@/lib/scanner/failure-kinds";
 import { databaseTlsStatus } from "@/lib/database/pg-ssl.mjs";
+import { untrustedProxyWarning } from "@/lib/server/http-front.mjs";
 import { readPaymentsHealth } from "@/lib/admin/revenue/read-model";
 import { readOldAddressUse } from "@/lib/api/old-addresses";
 
@@ -371,6 +372,11 @@ export async function readHealth(role: string) {
     // operator who never reads the server log. Booleans and that fixed
     // sentence only: neither the connection string nor the host leaves here.
     ...(wantsQueue ? { databaseTls: databaseTlsStatus(process.env) } : {}),
+    // The server log's line about a proxy nobody listed. Behind the
+    // maintenance grant because it carries an address that may be a visitor's.
+    ...(wantsMaintenance
+      ? { proxyTrust: { warning: untrustedProxyWarning(process.env) } }
+      : {}),
     ...(wantsMaintenance ? { backup } : {}),
     ...(wantsErrors ? { errorLogs } : {}),
     ...(wantsMaintenance ? { email } : {}),

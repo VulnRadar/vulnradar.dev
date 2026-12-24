@@ -26,8 +26,20 @@ describe("MaintenanceScreen", () => {
 
   it("shows the message and both links", () => {
     expect(html).toContain("Back in a few minutes.");
-    expect(html).toContain("Sign in");
+    expect(html).toContain("Staff sign in");
     expect(html).toContain("Changelog");
+  });
+
+  // The layout renders this screen in place of its children, and a Link keeps
+  // the layout that is already mounted: clicking one changed the address and
+  // left the maintenance screen up. Only a full page load reaches /login.
+  it("leaves through full page loads, not client navigation", () => {
+    const source = readFileSync(
+      path.join(ROOT, "components/shared/maintenance-screen.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/from "next\/link"/);
+    expect(html).toMatch(/<a href="\/login"/);
   });
 
   it("separates the links with spacing, not a glyph", () => {

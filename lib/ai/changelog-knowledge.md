@@ -20,12 +20,30 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
-## v4.0.1 - Unreleased
+## v4.0.1 - December 24, 2026
 **Small Fixes After 4.0.0**
 
-Fixes for self-hosting and for one wrong date in the 4.0.0 notes.
+What the first day of 4.0 on a live server turned up: a history search that looked like an empty account, a DNS record that could not be copied twice, and settings that did not reach everything they name.
 
 ### Changes
+- [Search] **[FIXED]** **A History Search That Finds Nothing**
+  Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.
+- [Globe] **[FIXED]** **Your Domain's DNS Record Can Be Copied Again**
+  Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.
+- [Monitor] **[FIXED]** **Page Screenshots in One Click**
+  Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.
+- [Mail] **[SELFHOST]** **The Support Email Setting Applies Everywhere**
+  The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild.
+- [Network] **[SELFHOST]** **A Proxy the App Does Not Trust Is No Longer Silent**
+  When a reverse proxy sends visitor addresses but is not on the trusted list, every visitor looks like the proxy. The log and System Health now say so, name the proxy's address and give the TRUSTED_PROXY_CIDR line to add. What is trusted by default has not changed.
+- [Sparkles] **[SELFHOST]** **Choose the AI Model in the Admin Panel**
+  Admin > Settings > AI has a list of models, or you can type a model id. It applies without a restart. AI_MODEL in the environment still works when nothing is saved.
+- [Lock] **[FIXED]** **Staff Can Sign In During Maintenance**
+  The maintenance page has a Staff sign in link again, in all six languages.
+- [Settings] **[FIXED]** **Customized Means What It Says**
+  Admin settings marked a setting as Customized even when it was saved with the shipped value. The mark now appears only when the value differs.
+- [Database] **[SELFHOST]** **A Clearer Database Encryption Warning**
+  The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.
 - [Server] **[FIXED]** **Building from Source on a Small Server**
   npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.
 - [Settings] **[SELFHOST]** **A Shorter .env.example**
@@ -2623,6 +2641,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 80
-- **Total changes documented:** 972
-- **Latest:** v4.0.1 (Unreleased) - Small Fixes After 4.0.0
+- **Total changes documented:** 981
+- **Latest:** v4.0.1 (December 24, 2026) - Small Fixes After 4.0.0
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -141,8 +141,10 @@ describe("POST /api/v3/admin/features, system_settings, for the webhook URL", ()
       post({ section: "system_settings", action: "set", key: KEY, value: "" }),
     );
     expect(res.status).toBe(200);
-    // A cleared secret stays '', so it still reads as unset.
-    expect(storedValue()).toBe("");
+    // Empty is the default, so clearing a secret leaves no row at all.
+    const statements = mockQuery.mock.calls.map(([sql]) => String(sql));
+    expect(statements).toContain("DELETE FROM system_settings WHERE key = $1");
+    expect(statements.join()).not.toContain("INSERT INTO system_settings");
     const message = mockLogAction.mock.calls[0][3] as string;
     expect(message).toContain("cleared");
     expect(message).not.toContain(OLD_URL);
@@ -250,11 +252,11 @@ describe("POST /api/v3/admin/features, system_settings set, sealing at rest (enc
         section: "system_settings",
         action: "set",
         key: "ENFORCE_STAFF_2FA",
-        value: "true",
+        value: "false",
       }),
     );
     expect(plain.status).toBe(200);
-    expect(storedValue()).toBe("true");
+    expect(storedValue()).toBe("false");
   });
 
   it("applies the registry max to the plaintext, not to the longer ciphertext", async () => {

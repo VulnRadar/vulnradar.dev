@@ -224,12 +224,66 @@ interface Release {
 const CHANGELOG: Release[] = [
   {
     version: "4.0.1",
-    date: "Unreleased",
+    date: "December 24, 2026",
     title: "Small Fixes After 4.0.0",
     highlights: false,
     summary:
-      "Fixes for self-hosting and for one wrong date in the 4.0.0 notes.",
+      "What the first day of 4.0 on a live server turned up: a history search that looked like an empty account, a DNS record that could not be copied twice, and settings that did not reach everything they name.",
     changes: [
+      {
+        icon: Search,
+        label: "A History Search That Finds Nothing",
+        desc: "Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.",
+        category: "fixed",
+      },
+      {
+        icon: Globe,
+        label: "Your Domain's DNS Record Can Be Copied Again",
+        desc: "Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.",
+        category: "fixed",
+      },
+      {
+        icon: Monitor,
+        label: "Page Screenshots in One Click",
+        desc: "Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.",
+        category: "fixed",
+      },
+      {
+        icon: Mail,
+        label: "The Support Email Setting Applies Everywhere",
+        desc: "The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild.",
+        category: "selfhost",
+      },
+      {
+        icon: Network,
+        label: "A Proxy the App Does Not Trust Is No Longer Silent",
+        desc: "When a reverse proxy sends visitor addresses but is not on the trusted list, every visitor looks like the proxy. The log and System Health now say so, name the proxy's address and give the TRUSTED_PROXY_CIDR line to add. What is trusted by default has not changed.",
+        category: "selfhost",
+      },
+      {
+        icon: Sparkles,
+        label: "Choose the AI Model in the Admin Panel",
+        desc: "Admin > Settings > AI has a list of models, or you can type a model id. It applies without a restart. AI_MODEL in the environment still works when nothing is saved.",
+        category: "selfhost",
+      },
+      {
+        icon: Lock,
+        label: "Staff Can Sign In During Maintenance",
+        desc: "The maintenance page has a Staff sign in link again, in all six languages.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Customized Means What It Says",
+        desc: "Admin settings marked a setting as Customized even when it was saved with the shipped value. The mark now appears only when the value differs.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "A Clearer Database Encryption Warning",
+        desc: "The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.",
+        category: "selfhost",
+      },
       {
         icon: Server,
         label: "Building from Source on a Small Server",

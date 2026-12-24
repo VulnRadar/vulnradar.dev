@@ -12,7 +12,7 @@
  * prove a value that fails its registry constraint is rejected before it
  * ever reaches the database.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { CONFIG_BROADCAST_RESEND_COOLDOWN_MINUTES } from "@/lib/config/config-values";
 
@@ -566,6 +566,127 @@ describe("POST /api/v3/admin/features — system_settings", () => {
     // calls[0] = requireAdmin's role lookup, [1] = oldResult SELECT, [2] = upsert.
     const upsertParams = mockQuery.mock.calls[2][1] as unknown[];
     expect(upsertParams[1]).toBe("10");
+  });
+
+  // The owner turned maintenance off, the row "false" stayed, and the panel
+  // called the shipped default a customisation.
+  describe("saving exactly the shipped default", () => {
+    const sqlOf = () => mockQuery.mock.calls.map(([sql]) => String(sql));
+    async function save(key: string, value: unknown, old: string) {
+      queueRole(key === "APP_URL" ? "super_admin" : "admin");
+      mockQuery.mockResolvedValueOnce({ rows: [{ value: old }] });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      const res = await POST(
+        postRequest({ section: "system_settings", action: "set", key, value }),
+      );
+      expect(res.status).toBe(200);
+      return res.json();
+    }
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("deletes the row, says so, and still audits the change", async () => {
+      vi.stubEnv("MAINTENANCE_MODE", "");
+      const json = await save("MAINTENANCE_MODE", false, "true");
+      expect(json).toEqual({ success: true, stored: false });
+      expect(sqlOf()).toContain("DELETE FROM system_settings WHERE key = $1");
+      expect(sqlOf().join()).not.toContain("INSERT INTO system_settings");
+      expect(mockInvalidateSettingsCache).toHaveBeenCalledTimes(1);
+      expect(mockLogAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("stores it when the environment says otherwise, because the row is what wins", async () => {
+      vi.stubEnv("MAINTENANCE_MODE", "true");
+      const json = await save("MAINTENANCE_MODE", false, "true");
+      expect(json).toEqual({ success: true, stored: true });
+      expect(sqlOf().join()).toContain("INSERT INTO system_settings");
+      expect(sqlOf().join()).not.toContain("DELETE FROM system_settings");
+    });
+
+    it("deletes it when the environment sets the same value or an invalid one", async () => {
+      vi.stubEnv("RATE_LIMIT_LOGIN_ATTEMPTS", "5");
+      expect(await save("RATE_LIMIT_LOGIN_ATTEMPTS", "5", "10")).toEqual({
+        success: true,
+        stored: false,
+      });
+      mockQuery.mockReset();
+      vi.stubEnv("RATE_LIMIT_LOGIN_ATTEMPTS", "lots");
+      expect(await save("RATE_LIMIT_LOGIN_ATTEMPTS", "5", "10")).toEqual({
+        success: true,
+        stored: false,
+      });
+    });
+
+    it("keeps an APP_URL row, whose absence falls back to the request's own origin", async () => {
+      const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+      vi.stubEnv("APP_URL", "");
+      vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+      const json = await save(
+        "APP_URL",
+        SETTINGS_REGISTRY.APP_URL.default,
+        "https://old.example",
+      );
+      expect(json).toEqual({ success: true, stored: true });
+    });
+  });
+
+  describe("AI_MODEL", () => {
+    beforeEach(() => {
+      vi.stubEnv("AI_BASE_URL", "https://api.openai.com/v1");
+      vi.stubEnv("AI_API_KEY", "sk-not-for-the-browser");
+      vi.stubEnv("AI_MODEL", "from-env");
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    const save = (value: string) =>
+      POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "AI_MODEL",
+          value,
+        }),
+      );
+
+    it("refuses something that is not a model ID", async () => {
+      queueRole("admin");
+      const res = await save("gpt 5; drop");
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/not a model ID/);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves a typed ID the catalog does not list", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValue({ rows: [] });
+      const res = await save("vendor/some-model:free");
+      expect(await res.json()).toEqual({ success: true, stored: true });
+    });
+
+    it("goes back to the environment's model when emptied", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValue({ rows: [] });
+      const res = await save("");
+      expect(await res.json()).toEqual({ success: true, stored: false });
+    });
+
+    it("tells the settings page what to offer, and no key or address", async () => {
+      queueRole("admin");
+      mockGetSettings.mockResolvedValueOnce({ AI_MODEL: "from-env" });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      const text = await (
+        await POST(
+          postRequest({ section: "system_settings", action: "effective" }),
+        )
+      ).text();
+      const json = JSON.parse(text);
+      expect(json.effective.AI_MODEL).toBe("");
+      expect(json.aiModel.provider).toBe("OpenAI");
+      expect(json.aiModel.fallback).toBe("from-env");
+      expect(json.aiModel.models.length).toBeGreaterThan(1);
+      expect(text).not.toContain("sk-not-for-the-browser");
+      expect(text).not.toContain("api.openai.com");
+    });
   });
 
   it("refuses to save a compiled (build-tier) value, which nothing would read", async () => {

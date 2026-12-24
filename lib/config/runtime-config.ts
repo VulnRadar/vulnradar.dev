@@ -12,16 +12,13 @@
 
 import pool from "@/lib/database/db";
 import { serverAppUrl } from "@/lib/config/server-app-url";
-import {
-  envSupportEmail,
-  publishSupportEmail,
-} from "@/lib/config/support-email";
+import { publishSupportEmail } from "@/lib/config/support-email";
 
 import {
-  SETTINGS_REGISTRY,
   coerceSettingValue,
   isSecretSetting,
   isSettingKey,
+  settingWithoutRow,
   type SettingKey,
   type SettingValue,
 } from "./registry";
@@ -166,17 +163,9 @@ function resolve<K extends SettingKey>(
   key: K,
 ): SettingValue<K> {
   const stored = values.get(key);
-  if (stored !== undefined) return stored as SettingValue<K>;
-
-  // The support address also answers to NEXT_PUBLIC_SUPPORT_EMAIL.
-  const fromEnv =
-    key === "SUPPORT_EMAIL" ? envSupportEmail() : process.env[key];
-  if (fromEnv !== undefined && fromEnv !== "") {
-    const coerced = coerceSettingValue(key, fromEnv);
-    if (coerced !== undefined) return coerced;
-  }
-
-  return SETTINGS_REGISTRY[key].default as SettingValue<K>;
+  return stored !== undefined
+    ? (stored as SettingValue<K>)
+    : settingWithoutRow(key);
 }
 
 /** Resolve one setting. Reads the cached table snapshot, not a per-key query. */

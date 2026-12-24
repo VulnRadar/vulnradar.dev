@@ -1094,6 +1094,10 @@ export const CONFIG_API_V3_SUNSET: string = "2027-06-24T00:00:00.000Z";
 export const CONFIG_API_V3_BROWNOUTS: readonly { from: string; to: string }[] =
   [];
 
+// CONFIG_AI_MODEL: the instance's own AI model. Empty means AI_MODEL from the
+//   environment, then the provider's default (lib/ai/instance-model.ts).
+export const CONFIG_AI_MODEL: string = "";
+
 // AI CHAT CONFIGURATION
 //
 // CONFIG_AI_CHAT_MAX_TOKENS: budget for one assistant reply. Reasoning

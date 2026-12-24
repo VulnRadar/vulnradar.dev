@@ -844,10 +844,12 @@ export default function ConfigPage() {
 
         <DocsSubSection title="Reset to default">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
-            A field with a database override shows a{" "}
-            <InlineCode>Customized</InlineCode> badge and a reset control next
-            to it; an unmodified field shows <InlineCode>Default</InlineCode>.
-            Reset <strong className="text-foreground">deletes</strong> the
+            A field whose saved value differs from the shipped default shows a{" "}
+            <InlineCode>Customized</InlineCode> badge. Saving exactly the
+            default removes the saved value, unless an environment variable sets
+            another one: the saved value then stays, because it is what
+            overrides the variable. Anything saved has a reset control next to
+            it. Reset <strong className="text-foreground">deletes</strong> the
             database row rather than writing today&rsquo;s default value back
             into it. If a later release ships a different default for that
             setting, an instance that reset to default picks up the new default
@@ -1079,6 +1081,15 @@ export default function ConfigPage() {
               <InlineCode>10.x</InlineCode> or a CDN connecting straight to the
               app, has to be listed. Until it is, every visitor is recorded as
               the proxy&rsquo;s own address and shares one rate-limit bucket.
+              The app logs the address it is ignoring and shows it under System
+              Health.{" "}
+              <Link
+                href="/docs/self-hosting/production#client-ips"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                Check that it is yours
+              </Link>{" "}
+              before you add it.
             </li>
           </ul>
         </DocsSubSection>
@@ -1442,8 +1453,11 @@ export default function ConfigPage() {
               . Ignored if <InlineCode>AI_BASE_URL</InlineCode> is set.
             </li>
             <li>
-              <InlineCode>AI_MODEL</InlineCode>: model id to call. If unset,{" "}
-              <InlineCode>resolveAiDefaultModel()</InlineCode> picks a
+              <InlineCode>AI_MODEL</InlineCode>: model id to call. The admin
+              panel has the same setting on the AI tab of System Settings, with
+              the provider&rsquo;s models to pick from. A model saved there wins
+              over this variable and applies without a restart. With neither
+              set, <InlineCode>resolveAiDefaultModel()</InlineCode> picks a
               reasonable default per provider (e.g.{" "}
               <InlineCode>llama3.2</InlineCode> for Ollama).
             </li>

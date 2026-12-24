@@ -17,7 +17,8 @@ import {
   type ProbeStatus,
   type ScannerSaw,
 } from "./verify-probe";
-import { resolveAiBaseUrl, resolveAiDefaultModel } from "@/lib/ai/provider";
+import { resolveInstanceModel } from "@/lib/ai/instance-model";
+import { resolveAiBaseUrl } from "@/lib/ai/provider";
 import { postChatCompletion, type AiEndpoint } from "@/lib/ai/transport";
 import { resolveAiCallTimeoutMs } from "@/lib/ai/reasoning";
 import { CALL_FRAMING_TOKENS, maxInputTokens } from "@/lib/ai/token-ceiling";
@@ -99,10 +100,10 @@ async function resolveVerifySettings(): Promise<VerifySettings> {
   };
 }
 
-export function resolveServerEndpoint(): AiEndpoint | null {
+export async function resolveServerEndpoint(): Promise<AiEndpoint | null> {
   const baseUrl = resolveAiBaseUrl();
   if (!baseUrl) return null;
-  const model = process.env.AI_MODEL || resolveAiDefaultModel(baseUrl);
+  const model = await resolveInstanceModel(baseUrl);
   return { baseUrl, apiKey: process.env.AI_API_KEY ?? "", model };
 }
 

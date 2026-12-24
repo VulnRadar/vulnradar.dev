@@ -18,7 +18,7 @@ vi.mock("@/lib/ai/complete", () => ({
   completeShortText: (...args: unknown[]) => mockComplete(...args),
 }));
 vi.mock("@/lib/ai/verify-findings", () => ({
-  resolveServerEndpoint: () => ({
+  resolveServerEndpoint: async () => ({
     baseUrl: "https://api.example/v1",
     apiKey: "k",
     model: "integration-model",

@@ -25,7 +25,7 @@ const scanQueue = {
   targetFailedLast24h: 0,
 };
 
-function renderWith(databaseTls: unknown) {
+function renderWith(databaseTls: unknown, proxyTrust?: unknown) {
   return render(
     <HealthOverview
       metrics={
@@ -33,6 +33,7 @@ function renderWith(databaseTls: unknown) {
           scanQueue,
           generatedAt: new Date().toISOString(),
           ...(databaseTls === undefined ? {} : { databaseTls }),
+          ...(proxyTrust === undefined ? {} : { proxyTrust }),
         } as never
       }
       loading={false}
@@ -83,6 +84,36 @@ describe("HealthOverview: database TLS", () => {
 
     expect(
       screen.queryByText("Database connection is not encrypted"),
+    ).toBeNull();
+    expect(
+      screen.getByText(/Nothing needs attention right now\./),
+    ).toBeTruthy();
+  });
+});
+
+describe("HealthOverview: untrusted proxy", () => {
+  const PROXY_WARNING =
+    "203.0.113.7 sends a client-address header and it is ignored.";
+
+  it("shows it beside the database warning and counts both", () => {
+    renderWith(
+      { encrypted: false, remote: true, warning: WARNING },
+      { warning: PROXY_WARNING },
+    );
+
+    expect(screen.getByText(PROXY_WARNING)).toBeTruthy();
+    expect(
+      screen.getByText("Client-address headers are being ignored"),
+    ).toBeTruthy();
+    expect(screen.getByText(WARNING)).toBeTruthy();
+    expect(screen.getByText(/2 checks need attention\./)).toBeTruthy();
+  });
+
+  it("renders no row when there is nothing to say", () => {
+    renderWith(undefined, { warning: null });
+
+    expect(
+      screen.queryByText("Client-address headers are being ignored"),
     ).toBeNull();
     expect(
       screen.getByText(/Nothing needs attention right now\./),

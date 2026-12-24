@@ -44,7 +44,7 @@ vi.mock("@/lib/audit/record", () => ({
 
 let endpoint: { baseUrl: string; apiKey: string; model: string } | null = null;
 vi.mock("@/lib/ai/verify-findings", () => ({
-  resolveServerEndpoint: () => endpoint,
+  resolveServerEndpoint: async () => endpoint,
 }));
 
 const SETTINGS: Record<string, number> = {

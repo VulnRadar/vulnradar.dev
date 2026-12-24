@@ -87,7 +87,7 @@ export interface RunOptions {
 
 /** What a test swaps; production reads the real ones. */
 export interface RunDeps {
-  endpoint?: () => AiEndpoint | null;
+  endpoint?: () => AiEndpoint | null | Promise<AiEndpoint | null>;
   collect?: (opts: {
     products: readonly ResearchableProduct[];
     since: Date | null;
@@ -381,7 +381,7 @@ export async function runResearch(
       }
     }
 
-    const endpoint = (deps.endpoint ?? resolveServerEndpoint)();
+    const endpoint = await (deps.endpoint ?? resolveServerEndpoint)();
     const offered = offeredProducts(products);
     const productName = (key: string) =>
       products.find((p) => p.key === key)?.name ?? key;
@@ -608,7 +608,7 @@ export async function draftAdvisoryNow(
   },
   deps: Pick<RunDeps, "endpoint" | "products" | "index" | "call"> = {},
 ): Promise<DraftNowResult> {
-  const endpoint = (deps.endpoint ?? resolveServerEndpoint)();
+  const endpoint = await (deps.endpoint ?? resolveServerEndpoint)();
   if (!endpoint) return { ok: false, reason: NO_PROVIDER_NOTE };
   let lock: PoolClient | null = null;
   try {

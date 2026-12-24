@@ -67,6 +67,75 @@ describe("saveSettingsOneByOne", () => {
   });
 });
 
+describe("the Customized badge", () => {
+  const respond = (set: Record<string, unknown> = { stored: true }) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}"));
+        return Response.json(
+          body.action === "effective"
+            ? {
+                effective: { MAINTENANCE_MODE: false, PAUSE_SIGNUPS: true },
+                overridden: ["MAINTENANCE_MODE", "PAUSE_SIGNUPS"],
+                secretsSet: [],
+              }
+            : { success: true, ...set },
+        );
+      }),
+    );
+  const rowOf = (label: string) =>
+    screen.getByText(label).closest(".grid") as HTMLElement;
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("is only on a setting whose saved value differs from the default", async () => {
+    respond();
+    render(<SystemSettingsManager />);
+    await waitFor(() =>
+      expect(
+        within(rowOf("Pause new signups")).getByText("Customized"),
+      ).toBeTruthy(),
+    );
+    const maintenance = rowOf("Maintenance mode");
+    expect(within(maintenance).queryByText("Customized")).toBeNull();
+    // The row is still stored, so it can still be reset.
+    expect(
+      within(maintenance).getByRole("button", {
+        name: "Reset Maintenance mode to default",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText(/1 changed/)).toBeTruthy();
+  });
+
+  it("drops the reset control when saving the default removed the row", async () => {
+    respond({ stored: false });
+    render(<SystemSettingsManager />);
+    await waitFor(() =>
+      within(rowOf("Pause new signups")).getByText("Customized"),
+    );
+    fireEvent.click(within(rowOf("Pause new signups")).getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save settings" }),
+    );
+    await waitFor(() =>
+      expect(
+        within(rowOf("Pause new signups")).queryByRole("button", {
+          name: /Reset/,
+        }),
+      ).toBeNull(),
+    );
+    expect(
+      within(rowOf("Pause new signups")).queryByText("Customized"),
+    ).toBeNull();
+  });
+});
+
 describe("importing settings when one request drops", () => {
   const sets: string[] = [];
 
