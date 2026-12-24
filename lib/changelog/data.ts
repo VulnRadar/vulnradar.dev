@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.0.1",
+    date: "Unreleased",
+    title: "Small Fixes After 4.0.0",
+    highlights: false,
+    summary:
+      "Fixes for self-hosting and for one wrong date in the 4.0.0 notes.",
+    changes: [
+      {
+        icon: Server,
+        label: "Building from Source on a Small Server",
+        desc: "npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "A Shorter .env.example",
+        desc: "The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.",
+        category: "selfhost",
+      },
+      {
+        icon: CalendarClock,
+        label: "Release Date in the 4.0.0 Notes",
+        desc: "The 4.0.0 notes gave the wrong day for the 4.0 release. It came out on December 23, 2026. The date the plan changes start, March 2, 2027, was right and has not moved.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     // Unreleased. Covers every meaningful change since the v3.9.1 tag
     // (git log v3.9.1..HEAD). Condensed on 2026-12-21 from 1,320 running
     // entries into grouped items, one per breaking change and one per theme
@@ -256,7 +284,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CalendarClock,
         label: "Nothing Changes Until the Plan-Changes Date",
-        desc: "The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, 60 days after the 4.0 release on January 1. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.",
+        desc: "The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, ten weeks after 4.0.0 came out on December 23, 2026. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.",
         category: "breaking",
       },
       {

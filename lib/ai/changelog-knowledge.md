@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.0.1 - Unreleased
+**Small Fixes After 4.0.0**
+
+Fixes for self-hosting and for one wrong date in the 4.0.0 notes.
+
+### Changes
+- [Server] **[FIXED]** **Building from Source on a Small Server**
+  npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.
+- [Settings] **[SELFHOST]** **A Shorter .env.example**
+  The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.
+- [CalendarClock] **[FIXED]** **Release Date in the 4.0.0 Notes**
+  The 4.0.0 notes gave the wrong day for the 4.0 release. It came out on December 23, 2026. The date the plan changes start, March 2, 2027, was right and has not moved.
+
+---
+
 ## v4.0.0 - December 23, 2026 **(highlights)**
 **The Things That Were Written Down Twice**
 
@@ -33,7 +48,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Gauge] **[BREAKING]** **Every Plan Limit Is Now a Number**
   Nothing is unlimited any more. Per plan (Free, Pro, Team, Business): scans a day 20, 200, 750 and 2,000; scans at once 1, 3, 5 and 10; pages per deep scan 25, 100, 250 and 500; URLs per bulk scan 5, 25, 100 and 250; API requests a day 100, 5,000, 20,000 and 50,000; webhooks 1, 5, 25 and 100; live-browser minutes a month 10, 60, 300 and 1,000. This replaces the 20,000 API requests a day cap Elite was going to get. Elite's unlimited API keys, webhooks and scheduled scans become 25, 25 and 30 on Team. Free drops from 25 scans a day to 20, from 3 monitored sites to 2, and from 30 browser minutes to 10. Pro Supporter's team and 3 seats are not part of Pro.
 - [CalendarClock] **[BREAKING]** **Nothing Changes Until the Plan-Changes Date**
-  The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, 60 days after the 4.0 release on January 1. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.
+  The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, ten weeks after 4.0.0 came out on December 23, 2026. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.
 - [Crown] **[BREAKING]** **What Moves Behind the Pro Plan**
   From the plan-changes date these need Pro: creating a webhook in the Slack, Discord or Microsoft Teams format or switching one to it, the scan.regressed webhook event (the regression email stays free), saving custom badge options, and opening GitHub issues from findings. Every export format, the compliance-mapped report included, and choosing a share-link expiry stay free. Chat webhooks and saved badges you already have keep working. Only creating or changing them is refused.
 - [Database] **[BREAKING]** **Scan History Kept for a Window per Plan**
@@ -2607,7 +2622,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 79
-- **Total changes documented:** 969
-- **Latest:** v4.0.0 (December 23, 2026) - The Things That Were Written Down Twice
+- **Total releases:** 80
+- **Total changes documented:** 972
+- **Latest:** v4.0.1 (Unreleased) - Small Fixes After 4.0.0
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
