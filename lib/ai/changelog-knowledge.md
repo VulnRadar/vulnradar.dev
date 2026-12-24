@@ -30,6 +30,8 @@ What the first day of 4.0 on a live server turned up: a history search that look
   Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.
 - [Globe] **[FIXED]** **Your Domain's DNS Record Can Be Copied Again**
   Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.
+- [Shield] **[FIXED]** **The Content Security Policy Examples Are Complete**
+  Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.
 - [Monitor] **[FIXED]** **Page Screenshots in One Click**
   Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.
 - [Mail] **[SELFHOST]** **The Support Email Setting Applies Everywhere**
@@ -2641,6 +2643,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 80
-- **Total changes documented:** 981
+- **Total changes documented:** 982
 - **Latest:** v4.0.1 (December 24, 2026) - Small Fixes After 4.0.0
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

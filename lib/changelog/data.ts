@@ -243,6 +243,12 @@ const CHANGELOG: Release[] = [
         category: "fixed",
       },
       {
+        icon: Shield,
+        label: "The Content Security Policy Examples Are Complete",
+        desc: "Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.",
+        category: "fixed",
+      },
+      {
         icon: Monitor,
         label: "Page Screenshots in One Click",
         desc: "Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.",
