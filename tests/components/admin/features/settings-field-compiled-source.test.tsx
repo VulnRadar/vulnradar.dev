@@ -14,6 +14,7 @@ import type { SettingKey } from "@/lib/config/registry";
 const state = {
   value: "",
   isOverridden: false,
+  isCustomized: false,
   isPending: false,
   isResetting: false,
   secretIsSet: false,

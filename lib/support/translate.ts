@@ -1,6 +1,7 @@
 import pool from "@/lib/database/db";
 import { logError } from "@/lib/logging/log";
 import { completeShortText } from "@/lib/ai/complete";
+import { resolveAiBaseUrl } from "@/lib/ai/provider";
 import { resolveServerEndpoint } from "@/lib/ai/verify-findings";
 import {
   DEFAULT_LOCALE,
@@ -62,14 +63,14 @@ Rules:
  * rate-limit slot on it.
  */
 export function translationAvailable(): boolean {
-  return resolveServerEndpoint() !== null;
+  return resolveAiBaseUrl() !== null;
 }
 
 /** The language a message is written in, as far as the model can tell. */
 export async function detectMessageLanguage(
   text: string,
 ): Promise<Locale | null> {
-  const endpoint = resolveServerEndpoint();
+  const endpoint = await resolveServerEndpoint();
   if (!endpoint) return null;
   const sample = text.trim().slice(0, 600);
   if (sample.length < 12) return null;
@@ -94,7 +95,7 @@ export async function translateText(
   text: string,
   target: Locale,
 ): Promise<string | null> {
-  const endpoint = resolveServerEndpoint();
+  const endpoint = await resolveServerEndpoint();
   if (!endpoint) return null;
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_TRANSLATABLE_CHARS) return null;

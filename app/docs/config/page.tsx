@@ -1452,8 +1452,11 @@ export default function ConfigPage() {
               . Ignored if <InlineCode>AI_BASE_URL</InlineCode> is set.
             </li>
             <li>
-              <InlineCode>AI_MODEL</InlineCode>: model id to call. If unset,{" "}
-              <InlineCode>resolveAiDefaultModel()</InlineCode> picks a
+              <InlineCode>AI_MODEL</InlineCode>: model id to call. The admin
+              panel has the same setting on the AI tab of System Settings, with
+              the provider&rsquo;s models to pick from. A model saved there wins
+              over this variable and applies without a restart. With neither
+              set, <InlineCode>resolveAiDefaultModel()</InlineCode> picks a
               reasonable default per provider (e.g.{" "}
               <InlineCode>llama3.2</InlineCode> for Ollama).
             </li>

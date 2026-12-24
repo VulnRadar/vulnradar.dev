@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import type { AiModelChoices } from "@/lib/ai/instance-model";
 import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 import { cn } from "@/lib/ui/utils";
 import {
@@ -38,6 +39,8 @@ export interface SettingFieldState {
   isResetting: boolean;
   /** For a `secret` setting: whether one is stored. The value never reaches the browser. */
   secretIsSet: boolean;
+  /** AI_MODEL only: the configured provider's models. Null with AI off. */
+  aiModel?: AiModelChoices | null;
 }
 
 export type SettingStateLookup = (key: SettingKey) => SettingFieldState;
@@ -127,6 +130,69 @@ function ListValueEditor({
         aria-label={ariaLabel}
         className={SETTING_INPUT_CLASS}
       />
+    </div>
+  );
+}
+
+const OTHER_MODEL = "__other__";
+
+/** The provider's models plus a typed ID, as the profile's AI dialog has it. */
+function AiModelControl({
+  id,
+  value,
+  choices,
+  isPending,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  choices: AiModelChoices;
+  isPending: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [typing, setTyping] = useState(false);
+  const listed = value === "" || choices.models.some((m) => m.id === value);
+  // Discarding the edit puts the list back.
+  const other = !listed || (typing && isPending);
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <select
+        id={id}
+        value={other ? OTHER_MODEL : value}
+        onChange={(e) => {
+          const wantsOther = e.target.value === OTHER_MODEL;
+          setTyping(wantsOther);
+          onChange(wantsOther ? "" : e.target.value);
+        }}
+        className={cn(NATIVE_SELECT_CLASS, "w-full text-base sm:text-sm")}
+      >
+        <option value="">Default ({choices.fallback})</option>
+        {choices.models.length > 0 && (
+          <optgroup label={choices.provider}>
+            {choices.models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <option value={OTHER_MODEL}>Other model</option>
+      </select>
+      {other && (
+        <Input
+          value={value}
+          onChange={(e) => {
+            setTyping(true);
+            onChange(e.target.value);
+          }}
+          placeholder={choices.models[0]?.id ?? choices.fallback}
+          aria-label="Model ID"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          className={cn(SETTING_INPUT_CLASS, "w-full font-mono")}
+        />
+      )}
     </div>
   );
 }
@@ -346,6 +412,16 @@ export function SettingField({
           </option>
         ))}
       </select>
+    );
+  } else if (state.aiModel) {
+    control = (
+      <AiModelControl
+        id={id}
+        value={stringValue}
+        choices={state.aiModel}
+        isPending={isPending}
+        onChange={(v) => onChange(fieldKey, v)}
+      />
     );
   } else if (isListSetting(fieldKey)) {
     control = (

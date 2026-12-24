@@ -51,6 +51,8 @@ import {
   getSettings,
 } from "@/lib/config/runtime-config";
 import { sealSetting } from "@/lib/config/secret-settings";
+import { instanceModelChoices } from "@/lib/ai/instance-model";
+import { isValidModelId } from "@/lib/ai/model-catalog";
 
 const INVALID_IP_RULE_MESSAGE =
   "That is not an IP address or a CIDR range, for example 203.0.113.7 or 203.0.113.0/24.";
@@ -832,6 +834,19 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           if (appUrlError) {
             return NextResponse.json({ error: appUrlError }, { status: 400 });
           }
+          if (
+            key === "AI_MODEL" &&
+            checked !== "" &&
+            !isValidModelId(checked)
+          ) {
+            return NextResponse.json(
+              {
+                error:
+                  "AI model (AI_MODEL): that is not a model ID. Use the ID from the provider's model list, for example gpt-5.4 or openai/gpt-oss-120b.",
+              },
+              { status: 400 },
+            );
+          }
           storedValue = key === "APP_URL" ? new URL(checked).origin : checked;
           // A credential is sealed at rest (enc-1), and only after the checks
           // above: the registry max describes the plaintext, and the
@@ -919,10 +934,17 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           if (effective[key]) secretsSet.push(key);
           delete effective[key];
         }
+        const overridden = overriddenResult.rows.map((r) => r.key);
+        // Shown as unset while it is unset. The environment's model is what
+        // "Default" stands for here, and aiModel.fallback names it.
+        if (effective.AI_MODEL && !overridden.includes("AI_MODEL")) {
+          effective.AI_MODEL = "";
+        }
         return NextResponse.json({
           effective,
-          overridden: overriddenResult.rows.map((r) => r.key),
+          overridden,
           secretsSet,
+          aiModel: instanceModelChoices(),
         });
       }
 

@@ -182,6 +182,7 @@ import {
   CONFIG_SCAN_AUTH_BROWSER_SESSION_TIMEOUT_SECONDS,
   CONFIG_SCAN_AUTH_BROWSER_MAX_HTML_CHARS,
   CONFIG_DEFAULT_API_KEY_DAILY_LIMIT,
+  CONFIG_AI_MODEL,
   CONFIG_AI_CHAT_MAX_TOKENS,
   CONFIG_AI_CHAT_HISTORY_DAYS,
   CONFIG_AI_CHAT_MAX_INPUT_LENGTH,
@@ -3226,6 +3227,15 @@ export const SETTINGS_REGISTRY = {
 
   // AI
 
+  AI_MODEL: {
+    tier: "runtime",
+    type: "string",
+    default: CONFIG_AI_MODEL,
+    group: "AI",
+    label: "AI model",
+    help: "The model the instance's own AI uses: the support chat, finding checks, summaries, tags, translations and check research. Empty uses AI_MODEL from the environment, then the provider's default. The endpoint has to serve it, so change it when you change provider. The endpoint and its key are set only in the environment, and anyone who set up their own AI in their profile keeps it.",
+    max: 100,
+  },
   AI_CHAT_MAX_TOKENS: {
     tier: "runtime",
     type: "int",
@@ -4330,9 +4340,11 @@ export function settingWithoutRow<K extends SettingKey>(
  * the environment says something else the row stays, because it is what
  * overrides the environment. APP_URL always keeps its row: without one the
  * OAuth redirects fall back to the request's own origin, not to the default.
+ * An empty AI_MODEL never has one: it means "use the environment's".
  */
 export function saveMeansNoRow(key: SettingKey, value: unknown): boolean {
   if (key === "APP_URL") return false;
+  if (key === "AI_MODEL") return coerceSettingValue(key, value) === "";
   const { default: shipped } = SETTINGS_REGISTRY[key];
   return (
     coerceSettingValue(key, value) === shipped &&

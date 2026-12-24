@@ -543,7 +543,8 @@ SMTP_FROM=<an address on your domain>`}
           >
             Configuration → AI Providers & Models
           </Link>
-          .
+          . The model can also be picked in the admin panel, on the AI tab of
+          System Settings, with no restart.
         </p>
         <DocsCallout variant="warning" title="Bring a real context window">
           <p>

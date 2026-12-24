@@ -1,8 +1,5 @@
-import {
-  resolveProviderName,
-  resolveAiBaseUrl,
-  resolveAiDefaultModel,
-} from "@/lib/ai/provider";
+import { resolveInstanceModel } from "@/lib/ai/instance-model";
+import { resolveProviderName, resolveAiBaseUrl } from "@/lib/ai/provider";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
 import { getSession } from "@/lib/auth";
 
@@ -28,7 +25,7 @@ export async function GET() {
 
   return Response.json({
     configured,
-    model: resolveAiDefaultModel(baseUrl),
+    model: await resolveInstanceModel(baseUrl),
     provider: resolveProviderName(baseUrl),
     aiDisabled,
   });

@@ -630,6 +630,65 @@ describe("POST /api/v3/admin/features — system_settings", () => {
     });
   });
 
+  describe("AI_MODEL", () => {
+    beforeEach(() => {
+      vi.stubEnv("AI_BASE_URL", "https://api.openai.com/v1");
+      vi.stubEnv("AI_API_KEY", "sk-not-for-the-browser");
+      vi.stubEnv("AI_MODEL", "from-env");
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    const save = (value: string) =>
+      POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "AI_MODEL",
+          value,
+        }),
+      );
+
+    it("refuses something that is not a model ID", async () => {
+      queueRole("admin");
+      const res = await save("gpt 5; drop");
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/not a model ID/);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves a typed ID the catalog does not list", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValue({ rows: [] });
+      const res = await save("vendor/some-model:free");
+      expect(await res.json()).toEqual({ success: true, stored: true });
+    });
+
+    it("goes back to the environment's model when emptied", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValue({ rows: [] });
+      const res = await save("");
+      expect(await res.json()).toEqual({ success: true, stored: false });
+    });
+
+    it("tells the settings page what to offer, and no key or address", async () => {
+      queueRole("admin");
+      mockGetSettings.mockResolvedValueOnce({ AI_MODEL: "from-env" });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      const text = await (
+        await POST(
+          postRequest({ section: "system_settings", action: "effective" }),
+        )
+      ).text();
+      const json = JSON.parse(text);
+      expect(json.effective.AI_MODEL).toBe("");
+      expect(json.aiModel.provider).toBe("OpenAI");
+      expect(json.aiModel.fallback).toBe("from-env");
+      expect(json.aiModel.models.length).toBeGreaterThan(1);
+      expect(text).not.toContain("sk-not-for-the-browser");
+      expect(text).not.toContain("api.openai.com");
+    });
+  });
+
   it("refuses to save a compiled (build-tier) value, which nothing would read", async () => {
     queueRole("admin");
     const res = await POST(

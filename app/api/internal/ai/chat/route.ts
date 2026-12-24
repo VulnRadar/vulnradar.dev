@@ -12,10 +12,10 @@ import {
 import { buildSystemPrompt, sanitizeUserName } from "@/lib/ai/system-prompt";
 import { LOCALE_ENGLISH_NAMES, isLocale } from "@/lib/i18n/config";
 import { buildRetrievedContextBlock } from "@/lib/ai/knowledge-retrieval";
+import { resolveInstanceModel } from "@/lib/ai/instance-model";
 import {
   resolveProviderName,
   resolveAiBaseUrl,
-  resolveAiDefaultModel,
   isAnthropicProvider,
 } from "@/lib/ai/provider";
 import { recordProviderFailure } from "@/lib/ai/provider-failure";
@@ -362,7 +362,7 @@ export async function POST(req: Request) {
 
   const baseUrl = resolveAiBaseUrl();
   const apiKey = process.env.AI_API_KEY ?? "";
-  const modelId = resolveAiDefaultModel(baseUrl);
+  const modelId = await resolveInstanceModel(baseUrl);
   const {
     AI_CHAT_MAX_TOKENS: maxTokens,
     AI_CHAT_MAX_INPUT_LENGTH: maxInputLength,

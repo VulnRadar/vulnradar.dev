@@ -26,6 +26,7 @@ import {
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
+import type { AiModelChoices } from "@/lib/ai/instance-model";
 import { downloadBlob } from "@/lib/ui/download";
 import { API, APP_SLUG } from "@/lib/config/client-constants";
 import {
@@ -205,6 +206,7 @@ export function SystemSettingsManager({
   const [effective, setEffective] = useState<EffectiveMap>({});
   const [overridden, setOverridden] = useState<Set<SettingKey>>(new Set());
   const [secretsSet, setSecretsSet] = useState<Set<SettingKey>>(new Set());
+  const [aiModel, setAiModel] = useState<AiModelChoices | null>(null);
   const [changes, setChanges] = useState<ChangesMap>({});
   const [saving, setSaving] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -277,6 +279,7 @@ export function SystemSettingsManager({
       setEffective((data.effective as EffectiveMap) ?? {});
       setOverridden(new Set((data.overridden as SettingKey[]) ?? []));
       setSecretsSet(new Set((data.secretsSet as SettingKey[]) ?? []));
+      setAiModel((data.aiModel as AiModelChoices | null) ?? null);
     } catch (error) {
       console.error("Error fetching effective settings:", error);
       setLoadError("Could not load the current settings.");
@@ -305,6 +308,7 @@ export function SystemSettingsManager({
     isPending: key in changes,
     isResetting: resettingKeys.has(key),
     secretIsSet: secretsSet.has(key),
+    ...(key === "AI_MODEL" ? { aiModel } : {}),
   });
 
   const pendingCountByTab = useMemo(() => {
