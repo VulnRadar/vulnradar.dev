@@ -19,6 +19,7 @@ import {
   enforceForwardedFor,
   localPlainHttpApplies,
   noStoreApiByDefault,
+  noteForwardingPeer,
   refuseUnservablePath,
   trustedProxyCidr,
   varyPagesByLocale,
@@ -36,6 +37,8 @@ import {
 export function createFrontServer(getRequestHandler, env = process.env) {
   const server = createServer(async (req, res) => {
     try {
+      // First: enforceForwardedFor removes the headers this looks for.
+      noteForwardingPeer(req, env);
       enforceForwardedFor(req, trustedProxyCidr(env));
       capRequestBody(req, res);
       if (refuseUnservablePath(req, env)) return;

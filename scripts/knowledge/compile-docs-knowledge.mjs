@@ -46,6 +46,7 @@ import {
   leftoverTokens,
   readAttributes,
   readDeclarations,
+  rowsAround,
   scanBalanced,
   stripJsx,
 } from "./docs-source.mjs";
@@ -54,6 +55,7 @@ import {
   extractDocsTables,
   loadEndpointSnapshot,
   loadTableSnapshot,
+  loadValueSnapshot,
   renderTable,
 } from "./docs-tables.mjs";
 import { replaceOutput } from "./replace-output.mjs";
@@ -74,6 +76,31 @@ const UNEXTRACTED_TABLES = new Set([
   // carries the same facts as the "Settings: <group>" sections, read from
   // lib/config/registry.ts, so a table of them would say everything twice.
   "/docs/config|${group} settings",
+]);
+
+/**
+ * `{expression}` children with no value until somebody is on the page, by
+ * route: what a visitor typed, and the answers to it. They are left out of the
+ * knowledge file without a warning. Anything else the compiler cannot read is
+ * reported, and tests/scripts/knowledge/compile-docs-knowledge.test.ts fails on
+ * it, so list an expression here only when a browser is what gives it a value.
+ */
+export const BROWSER_ONLY_EXPRESSIONS = new Map([
+  [
+    "/docs/api/playground",
+    new Set([
+      // The operation list and the one picked from it, from the OpenAPI
+      // document. The API reference page carries the same operations.
+      'filter ? `${visibleCount} of ${pluralize(ops.length, "operation")}` : pluralize(ops.length, "operation")',
+      "group.description",
+      "op.description",
+      "hint",
+      // The base URL the visitor typed.
+      'baseUrl || apiPath("")',
+      // Why the visitor's last request did not go out.
+      "sendError",
+    ]),
+  ],
 ]);
 
 /** The route the settings sections hang off. */
@@ -212,7 +239,7 @@ export function splitParagraph(text, max = MAX_BULLET_CHARS) {
 }
 
 function textOf(value, ctx) {
-  if (value instanceof JsxText) return stripJsx(value.source, ctx);
+  if (value instanceof JsxText) return stripJsx(value, ctx);
   if (typeof value === "string") return value;
   if (typeof value === "number") return String(value);
   return "";
@@ -362,23 +389,45 @@ export function extractFromPage(source, ctx, tableSnapshot) {
     }
   }
 
+  const seen = new Set();
+  const addParagraph = (text) => {
+    const t = text.replace(/\s+/g, " ").trim();
+    if (t.length >= MIN_PARAGRAPH_CHARS && !/^[{<]/.test(t) && !seen.has(t)) {
+      seen.add(t);
+      out.paragraphs.push(...splitParagraph(t));
+    }
+  };
+  // Text that names a list's row (`{entry.meaning}`) is not one paragraph but
+  // one a row, so the list is written out whole, once, a row at a time.
+  const listsWritten = new Set();
+  const textOrRows = (el) => {
+    const unresolved = new Set();
+    const text = stripJsx(el.body, { ...ctx, unresolved });
+    if (unresolved.size === 0) return text;
+    const list = rowsAround(source, el, ctx);
+    if (!list) {
+      for (const expression of unresolved) ctx.unresolved?.add(expression);
+      return text;
+    }
+    if (!listsWritten.has(list.index)) {
+      listsWritten.add(list.index);
+      // A row is one line, so its code sample is inline code, beside its label.
+      for (const row of list.rows)
+        addParagraph(stripJsx(row, ctx).replace(/```\w+\n|\n```(?!\w)/g, "`"));
+    }
+    return "";
+  };
+
   const heading = new Set();
   for (const tag of ["h3", "h4"]) {
     for (const el of findElements(source, tag)) {
-      const t = stripJsx(el.body, ctx).replace(/\s+/g, " ");
+      const t = textOrRows(el).replace(/\s+/g, " ");
       if (t) heading.add(t);
     }
   }
   out.headings = [...heading];
 
-  const seen = new Set();
-  for (const el of findElements(source, "p")) {
-    const t = stripJsx(el.body, ctx).replace(/\s+/g, " ").trim();
-    if (t.length >= MIN_PARAGRAPH_CHARS && !/^[{<]/.test(t) && !seen.has(t)) {
-      seen.add(t);
-      out.paragraphs.push(...splitParagraph(t));
-    }
-  }
+  for (const el of findElements(source, "p")) addParagraph(textOrRows(el));
 
   const endpointDecl = declared("endpoints");
   if (Array.isArray(endpointDecl)) {
@@ -619,6 +668,18 @@ function searchRecords(navPage, extracted, ctx, toc) {
   return records;
 }
 
+/** What a page's expressions can name: its own scope, under the snapshot's values for it. */
+export function pageScope(resolver, page, { labels, values, unresolved }) {
+  const { lookup } = resolver.scopeFor(page.disk.path);
+  const known = values[page.href] ?? {};
+  return resolver.scopeFor(page.disk.path, {
+    lookup: (name) => known[name] ?? lookup(name),
+    uiPathLabels: labels,
+    unresolved,
+    route: page.href,
+  });
+}
+
 /**
  * Compile every docs page. Pure: reads sources, returns the files' contents
  * and the problems found, writes nothing, so a test can call it.
@@ -632,6 +693,7 @@ export function compileDocs({
   const nav = readDocsNav(root, resolver);
   const snapshot = loadTableSnapshot(snapshotPath);
   const endpointSnapshot = loadEndpointSnapshot(snapshotPath);
+  const values = loadValueSnapshot(snapshotPath);
   const problems = [];
   const unresolved = new Map();
 
@@ -698,10 +760,10 @@ export function compileDocs({
       continue;
     }
     const source = readFileSync(page.disk.path, "utf8");
-    const ctx = resolver.scopeFor(page.disk.path, {
-      uiPathLabels: labels,
+    const ctx = pageScope(resolver, page, {
+      labels,
+      values,
       unresolved: new Set(),
-      route: page.href,
     });
     const extracted = extractFromPage(source, ctx, snapshot);
     if (extracted.endpoints.length === 0) {
@@ -710,7 +772,9 @@ export function compileDocs({
         .map(({ route: _route, ...endpoint }) => endpoint);
     }
     problems.push(...extracted.problems);
-    if (ctx.unresolved.size) unresolved.set(page.href, [...ctx.unresolved]);
+    const browserOnly = BROWSER_ONLY_EXPRESSIONS.get(page.href);
+    const unread = [...ctx.unresolved].filter((e) => !browserOnly?.has(e));
+    if (unread.length) unresolved.set(page.href, unread);
     if (!extracted.hero && extracted.sections.length === 0) {
       problems.push(
         `${page.href}: no hero and no sections were read, so the page would be empty in the knowledge file.`,

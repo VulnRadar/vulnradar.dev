@@ -843,6 +843,29 @@ const fixtures: DetectorFixtures = {
       url: "https://example.com/accounting/reports",
       expect: "skip",
     },
+    ...[
+      "/category/account",
+      "/article/account/enabling-2fa",
+      "/en/articles/account/support-tickets",
+      "/docs/api/auth",
+      "/help/admin",
+    ].map((path) => ({
+      description: `regression: ${path} is an article section, not a signed-in page`,
+      url: `https://example.com${path}`,
+      expect: "skip" as const,
+    })),
+    ...[
+      "/account/settings",
+      "/en/account",
+      "/shop/account",
+      "/api/v1/session",
+      "/blog/admin",
+      "/account/articles",
+    ].map((path) => ({
+      description: `${path} still counts as signed in`,
+      url: `https://example.com${path}`,
+      expect: "fire" as const,
+    })),
   ],
 
   // ── CORS ────────────────────────────────────────────────────────────

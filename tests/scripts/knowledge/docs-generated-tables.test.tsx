@@ -12,6 +12,9 @@
  *   UPDATE_DOCS_TABLE_SNAPSHOT=1 npx vitest run tests/scripts/knowledge/docs-generated-tables.test.tsx
  *
  * and commit the JSON.
+ *
+ * The same file holds the few values a page's prose names that only the real
+ * code can work out: the scores on /docs/results come from the grading engine.
  */
 import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,13 +22,18 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { APP_URL_PLACEHOLDER } from "@/lib/ai/knowledge-tokens.mjs";
+import { APP_URL } from "@/lib/config/constants";
 import { createResolver } from "../../../scripts/knowledge/docs-source.mjs";
-import { extractFromPage } from "../../../scripts/knowledge/compile-docs-knowledge.mjs";
 import {
   extractDocsTables,
   sameTable,
 } from "../../../scripts/knowledge/docs-tables.mjs";
-import { listDocPages } from "../../../scripts/knowledge/compile-docs-knowledge.mjs";
+import {
+  extractFromPage,
+  listDocPages,
+  uiPathLabels,
+} from "../../../scripts/knowledge/compile-docs-knowledge.mjs";
 
 interface Recorded {
   caption?: string;
@@ -111,10 +119,13 @@ function stripTags(text: string): string {
 }
 
 function plainText(node: unknown): string {
-  if (isValidElement(node)) {
-    return plainText(renderToStaticMarkup(node as never));
+  // A "<id>" in a plain string is text. Only markup has tags to drop.
+  if (!isValidElement(node)) {
+    return String(node ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
   }
-  return stripTags(String(node ?? ""))
+  return stripTags(renderToStaticMarkup(node as never))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
       String.fromCharCode(parseInt(h, 16)),
     )
@@ -125,6 +136,15 @@ function plainText(node: unknown): string {
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** A cell without what the compiler writes its own way: spacing, plain quotes, this instance's URL. */
+function comparable(cell: string): string {
+  return cell
+    .replaceAll(APP_URL_PLACEHOLDER, APP_URL)
+    .replace(/\s+/g, "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
 }
 
 async function renderPage(route: string): Promise<void> {
@@ -193,9 +213,25 @@ function cardRecord(route: string, card: RecordedCard) {
   };
 }
 
+/** By route, then by the name the page gives the value. */
+async function generatedValues() {
+  const { FIXED_EXAMPLE, WORKED_EXAMPLE, scoreOf } =
+    await import("@/app/docs/results/results-data");
+  const { UNSURE_EXAMPLE } = await import("@/app/docs/results/confidence-data");
+  return {
+    "/docs/results": {
+      worked: scoreOf(WORKED_EXAMPLE),
+      fixed: scoreOf(FIXED_EXAMPLE),
+      unsure: scoreOf(UNSURE_EXAMPLE),
+    },
+  };
+}
+
 async function generatedTables() {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
   const resolver = createResolver(ROOT);
+  const labels = uiPathLabels(ROOT);
+  const misread: string[] = [];
   const tables: {
     route: string;
     caption?: string;
@@ -222,7 +258,10 @@ async function generatedTables() {
     }
     const { literal } = extractDocsTables(
       source,
-      resolver.scopeFor(page.path, { route: page.route }),
+      resolver.scopeFor(page.path, {
+        route: page.route,
+        uiPathLabels: labels,
+      }),
     );
     for (const props of recorded as Recorded[]) {
       const headers = props.columns.map((c) => c.header);
@@ -236,18 +275,34 @@ async function generatedTables() {
           props.columns.map((c) => plainText(row[c.key])),
         ),
       };
-      if (literal.some((l: { rows: unknown[] }) => sameTable(l, table)))
+      const read = literal.find((l: { rows: string[][] }) =>
+        sameTable(l, table),
+      );
+      if (read) {
+        // The compiler reads this one from source, and has to read what the
+        // page prints.
+        table.rows.forEach((row, r) =>
+          row.forEach((printed, c) => {
+            if (comparable(read.rows[r][c]) !== comparable(printed))
+              misread.push(
+                `${page.route} "${table.caption}" row ${r + 1}, ${headers[c]}: read "${read.rows[r][c]}", printed "${printed}"`,
+              );
+          }),
+        );
         continue;
+      }
       tables.push(table);
     }
   }
-  return { tables, endpoints };
+  return { tables, endpoints, misread };
 }
 
 describe("docs tables built at render time", () => {
   it("matches the committed snapshot the knowledge compiler reads", async () => {
-    const { tables, endpoints } = await generatedTables();
-    const next = `${JSON.stringify({ tables, endpoints }, null, 2)}\n`;
+    const { tables, endpoints, misread } = await generatedTables();
+    expect(misread).toEqual([]);
+    const values = await generatedValues();
+    const next = `${JSON.stringify({ tables, endpoints, values }, null, 2)}\n`;
     if (process.env.UPDATE_DOCS_TABLE_SNAPSHOT) {
       writeFileSync(SNAPSHOT, next, "utf8");
     }

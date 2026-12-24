@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { readdir, stat } from "node:fs/promises";
 import pool from "@/lib/database/db";
 import {
@@ -8,6 +8,7 @@ import {
   type StaffPermission,
 } from "@/lib/auth/permissions-client";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
+import { backupDir } from "@/lib/backup/backup-dir";
 import { getSetting } from "@/lib/config/runtime-config";
 import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values";
 import { logError } from "@/lib/logging/log";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/admin/worker-registry";
 import { isEngineFailure, type FailureKind } from "@/lib/scanner/failure-kinds";
 import { databaseTlsStatus } from "@/lib/database/pg-ssl.mjs";
+import { untrustedProxyWarning } from "@/lib/server/http-front.mjs";
 import { readPaymentsHealth } from "@/lib/admin/revenue/read-model";
 import { readOldAddressUse } from "@/lib/api/old-addresses";
 
@@ -37,12 +39,6 @@ const REFUSED_KINDS = new Set<string>([
   "quota_refused",
   "not_run",
 ] satisfies FailureKind[]);
-
-/** Kept in step with app/api/v3/admin/backup/route.ts's copy: this is the
- *  directory scripts/backup-db.mjs actually writes into. */
-function resolveBackupDir(): string {
-  return resolve(process.env.BACKUP_DIR || join(process.cwd(), "backups"));
-}
 
 /** Newest backup file's mtime, or null when none exists. Only the newest is
  *  needed here, so this stats the directory rather than building the full
@@ -273,7 +269,7 @@ export async function readHealth(role: string) {
       : Promise.resolve(undefined),
     wantsMaintenance
       ? safe("backup", async () => ({
-          lastBackupAt: await newestBackupAt(resolveBackupDir()),
+          lastBackupAt: await newestBackupAt(backupDir()),
           scheduledEnabled: await getSetting("SCHEDULED_BACKUP_ENABLED"),
           // Source-only setting (see registry.ts's non-editable list: the
           // timer reads it once at registration), so the compiled constant
@@ -376,6 +372,11 @@ export async function readHealth(role: string) {
     // operator who never reads the server log. Booleans and that fixed
     // sentence only: neither the connection string nor the host leaves here.
     ...(wantsQueue ? { databaseTls: databaseTlsStatus(process.env) } : {}),
+    // The server log's line about a proxy nobody listed. Behind the
+    // maintenance grant because it carries an address that may be a visitor's.
+    ...(wantsMaintenance
+      ? { proxyTrust: { warning: untrustedProxyWarning(process.env) } }
+      : {}),
     ...(wantsMaintenance ? { backup } : {}),
     ...(wantsErrors ? { errorLogs } : {}),
     ...(wantsMaintenance ? { email } : {}),

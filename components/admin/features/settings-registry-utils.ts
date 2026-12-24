@@ -13,6 +13,8 @@
 
 import {
   SETTINGS_REGISTRY,
+  coerceSettingValue,
+  isSecretSetting,
   type SettingDefinition,
   type SettingKey,
 } from "@/lib/config/registry";
@@ -29,13 +31,9 @@ const REGISTRY_ENTRIES = Object.entries(SETTINGS_REGISTRY) as [
  * registry. This is the tab list: adding an entry with a new `group`
  * inserts a new tab here automatically.
  */
-export const SETTINGS_TABS: string[] = (() => {
-  const seen: string[] = [];
-  for (const [, def] of REGISTRY_ENTRIES) {
-    if (!seen.includes(def.group)) seen.push(def.group);
-  }
-  return seen;
-})();
+export const SETTINGS_TABS: string[] = [
+  ...new Set(Object.values(SETTINGS_REGISTRY).map((def) => def.group)),
+];
 
 /** Every registry entry, bucketed by its `group`. */
 export const FIELDS_BY_GROUP: Record<
@@ -121,6 +119,28 @@ export function effectiveValueFor(
 ): FieldValue {
   const resolved = effective[key];
   return resolved !== undefined ? resolved : SETTINGS_REGISTRY[key].default;
+}
+
+/**
+ * Whether a key has a saved value that differs from its shipped default, which
+ * is what "Customized" means. A row can also hold the default itself: one
+ * saved before 4.0.1, or one kept because it overrides the environment. That
+ * is still a row to reset, but calling it customised read as the default being
+ * something else.
+ */
+export function isCustomized(
+  key: SettingKey,
+  effective: Partial<Record<SettingKey, FieldValue>>,
+  stored: ReadonlySet<SettingKey>,
+  secretsSet: ReadonlySet<SettingKey>,
+): boolean {
+  if (!stored.has(key)) return false;
+  if (isSecretSetting(key)) return secretsSet.has(key);
+  // Coerced: right after a save the value is still what the input held.
+  return (
+    coerceSettingValue(key, effectiveValueFor(key, effective)) !==
+    SETTINGS_REGISTRY[key].default
+  );
 }
 
 // ---------------------------------------------------------------------

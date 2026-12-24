@@ -19,8 +19,11 @@ vi.mock("@/lib/ai/complete", () => ({
 }));
 
 const mockResolveEndpoint = vi.fn();
+vi.mock("@/lib/ai/provider", () => ({
+  resolveAiBaseUrl: () => mockResolveEndpoint()?.baseUrl ?? null,
+}));
 vi.mock("@/lib/ai/verify-findings", () => ({
-  resolveServerEndpoint: () => mockResolveEndpoint(),
+  resolveServerEndpoint: async () => mockResolveEndpoint(),
 }));
 
 const {

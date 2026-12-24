@@ -436,6 +436,14 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     values.scanId = scanB.public_id;
     values.findingId = CATALOGUE.critical[0].id;
     values.memberId = member;
+    // More history than the account panel shows at once, or its list has only
+    // the rows the pages opened before it happened to write.
+    for (let i = 1; i <= 10; i++)
+      await q(
+        `INSERT INTO admin_audit_log (admin_id, target_user_id, action, created_at)
+         VALUES ($1, $2, 'view_user_detail', $3)`,
+        [staff, member, daysAgo(i)],
+      );
     values.hostname = "status.kettle.test";
     await q(
       `INSERT INTO scan_tags (user_id, scan_id, tag) VALUES ($1, $2, 'checkout'), ($1, $2, 'production'), ($1, $2, 'pci')`,

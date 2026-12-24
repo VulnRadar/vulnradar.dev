@@ -187,7 +187,7 @@ export async function generateFindingTranslation(
   locale: Locale,
   hash: string,
 ): Promise<FindingTextFields | null> {
-  const endpoint = resolveServerEndpoint();
+  const endpoint = await resolveServerEndpoint();
   if (!endpoint) return null;
 
   const answer = await completeShortText(endpoint, {

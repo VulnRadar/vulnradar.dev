@@ -49,6 +49,7 @@ vi.mock("@/components/scanner/scan-result-detail", () => ({
 }));
 
 import HistoryPage from "@/app/history/page";
+import messages from "@/lib/i18n/messages/en/history.json";
 
 function scan(id: string, over: Record<string, unknown> = {}) {
   return {
@@ -203,5 +204,50 @@ describe("rows past the first page of results", () => {
     expect(screen.getAllByText(/older-1\.example\.com/).length).toBeGreaterThan(
       0,
     );
+  });
+});
+
+describe("a search that matches nothing", () => {
+  it("keeps the search box and says nothing matched, not that there are no scans", async () => {
+    window.history.replaceState(null, "", "/history?q=nomatch");
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("/scan/tags")
+          ? new Response(JSON.stringify({ tags: [] }), { status: 200 })
+          : list([], { total: 263, matched: 0 }),
+      ),
+    );
+
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
+
+    expect(await screen.findByText(messages.emptyFilteredTitle)).toBeTruthy();
+    expect(screen.queryByText(messages.emptyNoneTitle)).toBeNull();
+    expect(screen.getByDisplayValue("nomatch")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: messages.clearAll }),
+    ).toBeTruthy();
+  });
+
+  it("still tells an empty account to run its first scan", async () => {
+    window.history.replaceState(null, "", "/history");
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("/scan/tags")
+          ? new Response(JSON.stringify({ tags: [] }), { status: 200 })
+          : list([]),
+      ),
+    );
+
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
+
+    expect(await screen.findByText(messages.emptyNoneTitle)).toBeTruthy();
   });
 });

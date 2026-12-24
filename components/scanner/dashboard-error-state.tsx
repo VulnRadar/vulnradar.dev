@@ -19,11 +19,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  BILLING_ENABLED,
-  ROUTES,
-  SUPPORT_EMAIL,
-} from "@/lib/config/client-constants";
+import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
@@ -34,6 +30,7 @@ import {
   useCopyFeedback,
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
+import { supportEmail } from "@/lib/config/support-email";
 
 /** The access rule behind a refusal. The server sends it to admins only. */
 export interface AccessRuleDetail {
@@ -554,7 +551,7 @@ export function DashboardErrorState({
             </Button>
             {offersMail && (
               <EmailLink
-                address={SUPPORT_EMAIL}
+                address={supportEmail()}
                 className="ml-auto rounded-sm text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {/* No `reveal`: the address was spelled out mid-sentence here,

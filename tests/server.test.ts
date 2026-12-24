@@ -1,14 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import type { IncomingMessage } from "node:http";
 import { createFrontServer, prepareStartEnv } from "@/server.mjs";
 import {
   DEFAULT_TRUSTED_PROXY_CIDR,
+  FORWARDING_PEERS_SLOT,
   enforceForwardedFor,
   localPlainHttpApplies,
+  noteForwardingPeer,
   proxyTrustWarning,
   trustedProxyCidr,
+  untrustedProxyWarning,
 } from "@/lib/server/http-front.mjs";
 
 /**
@@ -131,6 +134,114 @@ describe("enforceForwardedFor", () => {
     const req = requestFrom("2001:db8::9", { "x-forwarded-for": "1.1.1.1" });
     expect(() => enforceForwardedFor(req, "2001:db8::/32.5")).not.toThrow();
     expect(req.headers["x-forwarded-for"]).toBe("2001:db8::9");
+  });
+});
+
+/**
+ * 4.0.0 on a host where nginx reaches the app over the machine's own public
+ * address dropped X-Forwarded-For, put every visitor in one rate-limit bucket
+ * and said nothing. 3.9 had read the header, so the upgrade broke it silently.
+ */
+describe("a forwarding header from an untrusted peer", () => {
+  const PROXY = "203.0.113.7";
+  const FORGED = "198.51.100.66";
+  const forwarded = (peer: string, header = "x-forwarded-for") =>
+    requestFrom(peer, { [header]: FORGED });
+  let warn: ReturnType<typeof vi.spyOn>;
+  const logged = () => warn.mock.calls.map((c: unknown[]) => String(c[0]));
+
+  beforeEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[FORWARDING_PEERS_SLOT];
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  it("is logged once per peer, with the address and the exact line to add", () => {
+    noteForwardingPeer(forwarded(PROXY), {});
+    noteForwardingPeer(forwarded(PROXY), {});
+    expect(logged()).toHaveLength(1);
+    expect(logged()[0]).toContain(`TRUSTED_PROXY_CIDR=${PROXY}/32`);
+    expect(logged()[0]).toMatch(/your own reverse proxy/);
+    expect(logged()[0]).toMatch(/do not recognise it, change nothing/);
+  });
+
+  it("reaches the health view with the same line", () => {
+    noteForwardingPeer(forwarded(PROXY), {});
+    expect(untrustedProxyWarning({})).toContain(
+      `TRUSTED_PROXY_CIDR=${PROXY}/32`,
+    );
+  });
+
+  it.each(["x-forwarded-for", "x-real-ip", "cf-connecting-ip"])(
+    "never repeats what the client put in %s",
+    (header) => {
+      noteForwardingPeer(forwarded(PROXY, header), {});
+      expect(logged()).toHaveLength(1);
+      expect(logged()[0]).not.toContain(FORGED);
+      expect(untrustedProxyWarning({})).not.toContain(FORGED);
+    },
+  );
+
+  it("keeps the ranges the operator already trusts in the line", () => {
+    // The variable replaces the list, so the peer on its own would drop them.
+    noteForwardingPeer(forwarded(PROXY), { TRUSTED_PROXY_CIDR: "10.0.0.0/8" });
+    expect(logged()[0]).toContain(`TRUSTED_PROXY_CIDR=10.0.0.0/8,${PROXY}/32`);
+  });
+
+  it("writes an IPv6 peer as a /128", () => {
+    noteForwardingPeer(forwarded("2001:db8::7"), {});
+    expect(logged()[0]).toContain("TRUSTED_PROXY_CIDR=2001:db8::7/128");
+  });
+
+  it("offers a line that the front server then honours", () => {
+    noteForwardingPeer(forwarded(PROXY), {});
+    const cidr = /TRUSTED_PROXY_CIDR=(\S+)/.exec(logged()[0])![1];
+    const req = forwarded(PROXY);
+    enforceForwardedFor(req, trustedProxyCidr({ TRUSTED_PROXY_CIDR: cidr }));
+    expect(req.headers["x-forwarded-for"]).toBe(FORGED);
+  });
+
+  it("says nothing for a peer that sent no such header, or a trusted one", () => {
+    noteForwardingPeer(requestFrom(PROXY), {});
+    noteForwardingPeer(forwarded("127.0.0.1"), {});
+    noteForwardingPeer(forwarded("172.17.0.1"), {});
+    expect(logged()).toEqual([]);
+    expect(untrustedProxyWarning({})).toBeNull();
+  });
+
+  // The trap: on an install whose proxy works, anyone who can reach the port
+  // sends the header themselves and gets their own address into the message.
+  it("never offers an outside client's address once a trusted proxy is delivering", () => {
+    noteForwardingPeer(forwarded("127.0.0.1"), {});
+    for (let i = 0; i < 50; i++) noteForwardingPeer(forwarded(PROXY), {});
+    expect(logged()).toHaveLength(1);
+    expect(logged()[0]).not.toContain("TRUSTED_PROXY_CIDR=");
+    expect(logged()[0]).toMatch(/connecting straight to the app/);
+    expect(untrustedProxyWarning({})).toBeNull();
+  });
+
+  it("says how much of the traffic the peer carried, and that others sent one", () => {
+    for (let i = 0; i < 9; i++) noteForwardingPeer(forwarded(PROXY), {});
+    noteForwardingPeer(requestFrom("198.51.100.1"), {});
+    noteForwardingPeer(forwarded("198.51.100.2"), {});
+    const warning = untrustedProxyWarning({});
+    expect(warning).toContain(`${PROXY}/32`);
+    expect(warning).toContain("9 of the 11");
+    expect(warning).toMatch(/Other addresses sent one too/);
+  });
+
+  it("holds a few peers and logs fewer, however many addresses send one", () => {
+    for (let i = 0; i < 20; i++) noteForwardingPeer(forwarded(PROXY), {});
+    for (let i = 0; i < 5000; i++) {
+      noteForwardingPeer(forwarded(`2001:db8::${i.toString(16)}`), {});
+    }
+    expect(logged()).toHaveLength(3);
+    const state = (globalThis as Record<symbol, unknown>)[
+      FORWARDING_PEERS_SLOT
+    ] as { peers: Map<string, number> };
+    expect(state.peers.size).toBeLessThanOrEqual(8);
+    // The busiest peer, the one a proxy would be, is never the one dropped.
+    expect(untrustedProxyWarning({})).toContain(`${PROXY}/32`);
   });
 });
 
@@ -333,6 +444,20 @@ describe("createFrontServer, over a real socket", () => {
         "203.0.113.9",
       ),
     ).resolves.toBe("203.0.113.9");
+  });
+
+  it("tells the operator about the peer it rewrote", async () => {
+    delete (globalThis as Record<symbol, unknown>)[FORWARDING_PEERS_SLOT];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await echoForwardedFor({}, "198.51.100.66", "203.0.113.9");
+      expect(warn.mock.calls.join()).toContain(
+        "TRUSTED_PROXY_CIDR=203.0.113.9/32",
+      );
+      expect(warn.mock.calls.join()).not.toContain("198.51.100.66");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("sends no-store on an API response that set no Cache-Control", async () => {

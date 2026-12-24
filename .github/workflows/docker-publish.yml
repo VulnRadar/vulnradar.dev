@@ -333,3 +333,8 @@ jobs:
           # would never find anything to upload. release.yml downloads
           # this artifact directly by name.
           artifact-name: vulnradar-${{ github.ref_name }}.sbom.cdx.json
+          # release: on a tag push the action also attaches the SBOM to the
+          # GitHub release when one exists, which this job's read-only
+          # contents token cannot do ("Resource not accessible by
+          # integration"). release.yml attaches it, signed for with the rest.
+          upload-release-assets: false

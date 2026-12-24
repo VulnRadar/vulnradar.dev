@@ -1,6 +1,6 @@
 {
   "name": "vulnradar",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Professional open-source web vulnerability scanner",
   "license": "GPL-3.0",
   "repository": {
@@ -18,7 +18,7 @@
     "predev": "npm run build:knowledge",
     "dev": "next dev",
     "prebuild": "npm run build:knowledge",
-    "build": "next build",
+    "build": "node scripts/build.mjs",
     "start": "node server.mjs",
     "lint": "oxlint && eslint .",
     "lint:fix": "oxlint --fix && eslint . --fix",

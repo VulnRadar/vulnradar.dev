@@ -223,6 +223,112 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.0.1",
+    date: "December 24, 2026",
+    title: "Small Fixes After 4.0.0",
+    highlights: false,
+    summary:
+      "What the first day of 4.0 on a live server turned up: a history search that looked like an empty account, a DNS record that could not be copied twice, and settings that did not reach everything they name.",
+    changes: [
+      {
+        icon: Search,
+        label: "A History Search That Finds Nothing",
+        desc: "Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.",
+        category: "fixed",
+      },
+      {
+        icon: Globe,
+        label: "Your Domain's DNS Record Can Be Copied Again",
+        desc: "Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Whole-Site Scans Finish What They Start",
+        desc: "On a slower site, a whole-site scan could end as partial because its check for exposed files ran out of time after 12 seconds. That check now gets longer in a whole-site scan, with no more requests at once than before. A link that leads to another site no longer makes the scan partial either, except in a signed-in scan, where it means the login was lost.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCheck,
+        label: "Fewer False Alarms",
+        desc: "SPF ending in ~all is now information only when an enforcing DMARC policy covers the domain. A link to another site's config.json is no longer reported as a leak on yours. A help article with account in its address is no longer read as a signed-in page. Pages that Cloudflare adds under /cdn-cgi/ are no longer scanned as yours.",
+        category: "fixed",
+      },
+      {
+        icon: Link2,
+        label: "Links With & in Them",
+        desc: "A whole-site scan asked for some addresses with &amp; still written in them, so it could read the wrong page. It now reads the address the way a browser does.",
+        category: "fixed",
+      },
+      {
+        icon: Shield,
+        label: "The Content Security Policy Examples Are Complete",
+        desc: "Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.",
+        category: "fixed",
+      },
+      {
+        icon: Monitor,
+        label: "Page Screenshots in One Click",
+        desc: "Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.",
+        category: "fixed",
+      },
+      {
+        icon: Mail,
+        label: "The Support Email Setting Applies Everywhere",
+        desc: "The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild. A saved address wins over the environment, and SUPPORT_EMAIL wins over NEXT_PUBLIC_SUPPORT_EMAIL.",
+        category: "selfhost",
+      },
+      {
+        icon: Network,
+        label: "A Proxy the App Does Not Trust Is No Longer Silent",
+        desc: "When a reverse proxy sends visitor addresses but is not on the trusted list, every visitor looks like the proxy. The log and System Health now say so, name the proxy's address and give the TRUSTED_PROXY_CIDR line to add. What is trusted by default has not changed.",
+        category: "selfhost",
+      },
+      {
+        icon: Sparkles,
+        label: "Choose the AI Model in the Admin Panel",
+        desc: "Admin > Settings > AI has a list of models, or you can type a model id. It applies without a restart. AI_MODEL in the environment still works when nothing is saved.",
+        category: "selfhost",
+      },
+      {
+        icon: Lock,
+        label: "Staff Can Sign In During Maintenance",
+        desc: "The maintenance page has a Staff sign in link again, in all six languages.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Customized Means What It Says",
+        desc: "Admin settings marked a setting as Customized even when it was saved with the shipped value. The mark now appears only when the value differs.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "A Clearer Database Encryption Warning",
+        desc: "The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.",
+        category: "selfhost",
+      },
+      {
+        icon: Server,
+        label: "Building from Source on a Small Server",
+        desc: "npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. The number of checks is the same: a scan still runs 1,110+.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "A Shorter .env.example",
+        desc: "The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.",
+        category: "selfhost",
+      },
+      {
+        icon: CalendarClock,
+        label: "Release Date in the 4.0.0 Notes",
+        desc: "The 4.0.0 notes gave the wrong day for the 4.0 release. It came out on December 23, 2026. The date the plan changes start, March 2, 2027, was right and has not moved.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     // Unreleased. Covers every meaningful change since the v3.9.1 tag
     // (git log v3.9.1..HEAD). Condensed on 2026-12-21 from 1,320 running
     // entries into grouped items, one per breaking change and one per theme
@@ -256,7 +362,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CalendarClock,
         label: "Nothing Changes Until the Plan-Changes Date",
-        desc: "The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, 60 days after the 4.0 release on January 1. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.",
+        desc: "The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, ten weeks after 4.0.0 came out on December 23, 2026. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.",
         category: "breaking",
       },
       {

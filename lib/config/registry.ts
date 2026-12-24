@@ -182,6 +182,7 @@ import {
   CONFIG_SCAN_AUTH_BROWSER_SESSION_TIMEOUT_SECONDS,
   CONFIG_SCAN_AUTH_BROWSER_MAX_HTML_CHARS,
   CONFIG_DEFAULT_API_KEY_DAILY_LIMIT,
+  CONFIG_AI_MODEL,
   CONFIG_AI_CHAT_MAX_TOKENS,
   CONFIG_AI_CHAT_HISTORY_DAYS,
   CONFIG_AI_CHAT_MAX_INPUT_LENGTH,
@@ -364,6 +365,7 @@ import {
   CONFIG_BILLING_BUSINESS_VERIFIED_DOMAINS,
   CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
 } from "./config-values";
+import { envSupportEmail } from "./support-email";
 
 /**
  * "runtime" takes effect within the resolver cache TTL with no deploy: the
@@ -2872,7 +2874,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SCANNER_ASYNC_BRANCH_TIMEOUT_MS,
     group: "Scanning",
     label: "Async-checks branch timeout (ms)",
-    help: "Ceiling for one top-level branch (DNS, TLS, or live-fetch) of the async checks layer. A branch still running past this is reported as incomplete rather than blocking the others. Raising it past the async-checks timeout minus 2 seconds raises that timeout with it.",
+    help: "Ceiling for one top-level branch (DNS, TLS, or live-fetch) of the async checks layer. A branch still running past this is reported as incomplete rather than blocking the others. Raising it past the async-checks timeout minus 2 seconds raises that timeout with it. In a crawl, the live-fetch checks that run once for the whole site may take up to 8 times this, but never past the point where the crawl stops taking new pages.",
     min: 1000,
     max: 120000,
   },
@@ -3226,6 +3228,15 @@ export const SETTINGS_REGISTRY = {
 
   // AI
 
+  AI_MODEL: {
+    tier: "runtime",
+    type: "string",
+    default: CONFIG_AI_MODEL,
+    group: "AI",
+    label: "AI model",
+    help: "The model the instance's own AI uses: the support chat, finding checks, summaries, tags, translations and check research. Empty uses AI_MODEL from the environment, then the provider's default. The endpoint has to serve it, so change it when you change provider. The endpoint and its key are set only in the environment, and anyone who set up their own AI in their profile keeps it.",
+    max: 100,
+  },
   AI_CHAT_MAX_TOKENS: {
     tier: "runtime",
     type: "int",
@@ -4305,4 +4316,41 @@ export function coerceSettingValue<K extends SettingKey>(
   const input = typeof raw === "string" ? raw.trim() : raw;
   const parsed = schemaFor(key).safeParse(input);
   return parsed.success ? (parsed.data as SettingValue<K>) : undefined;
+}
+
+/**
+ * What a key resolves to with no saved row: its environment variable when that
+ * holds a valid value, then the shipped default. Meaningful on the server only.
+ * It lives here rather than in runtime-config.ts because it reads no table.
+ */
+export function settingWithoutRow<K extends SettingKey>(
+  key: K,
+): SettingValue<K> {
+  // The support address also answers to NEXT_PUBLIC_SUPPORT_EMAIL.
+  const fromEnv =
+    key === "SUPPORT_EMAIL" ? envSupportEmail() : process.env[key];
+  if (fromEnv !== undefined && fromEnv !== "") {
+    const coerced = coerceSettingValue(key, fromEnv);
+    if (coerced !== undefined) return coerced;
+  }
+  return SETTINGS_REGISTRY[key].default as SettingValue<K>;
+}
+
+/**
+ * Whether `value` is the shipped default and would still apply with no row, so
+ * saving it means deleting the row. A row holding the default reads as a
+ * customisation and stops a later release's new default from arriving. When
+ * the environment says something else the row stays, because it is what
+ * overrides the environment. APP_URL always keeps its row: without one the
+ * OAuth redirects fall back to the request's own origin, not to the default.
+ * An empty AI_MODEL never has one: it means "use the environment's".
+ */
+export function saveMeansNoRow(key: SettingKey, value: unknown): boolean {
+  if (key === "APP_URL") return false;
+  if (key === "AI_MODEL") return coerceSettingValue(key, value) === "";
+  const { default: shipped } = SETTINGS_REGISTRY[key];
+  return (
+    coerceSettingValue(key, value) === shipped &&
+    settingWithoutRow(key) === shipped
+  );
 }

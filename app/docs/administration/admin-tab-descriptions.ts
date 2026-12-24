@@ -61,7 +61,7 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   referrals:
     "The referral program: sign-ups, conversions, credit pending, paid, clawed back and expired, for all time and the last 30 days, and every referral with its referrer, referee, reasons and history. Staff who can grant credits can hold, release, reject or reverse a referral and disable a code, each confirmed first and written to the audit log.",
   settings:
-    "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab.",
+    "Every runtime setting from the registry, grouped by tab, with a Customized badge on what you changed, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab.",
   "api-key-versions":
     "Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only.",
 };

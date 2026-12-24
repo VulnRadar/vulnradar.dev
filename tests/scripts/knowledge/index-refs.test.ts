@@ -249,13 +249,18 @@ describe("the real corpus", () => {
     expect(bareHeadings.map((s) => s[3])).toEqual([]);
   });
 
-  it("finds a fact the docs state once: hosting on a Pterodactyl panel", () => {
+  it("finds the two pages that name a Pterodactyl panel, each by its own fact", () => {
     __setKnowledgeIndexForTests(index as KnowledgeIndex);
     try {
-      const [first] = retrieveKnowledge("pterodactyl panel", {
-        groupByPage: true,
-      });
-      expect(first?.page).toBe("docs/Backups, upgrades and rollback");
+      const pages = (query: string) =>
+        retrieveKnowledge(query, { groupByPage: true }).map((r) => r.page);
+      expect(pages("pterodactyl panel").slice(0, 2).sort()).toEqual([
+        "docs/Backups, upgrades and rollback",
+        "docs/Going to production",
+      ]);
+      expect(pages("update from the admin panel on pterodactyl")[0]).toBe(
+        "docs/Backups, upgrades and rollback",
+      );
     } finally {
       __resetKnowledgeIndexForTests();
     }

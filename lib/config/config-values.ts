@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.0.0";
+export const CONFIG_APP_VERSION = "4.0.1";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
@@ -187,7 +187,11 @@ export const CONFIG_KNOWN_SCHEMA_VERSIONS = ["1.0.0", "2.0.0", "3.0.0"];
 // detectors that grew with the square of the page are linear, and the TLS
 // branch reads one certificate with one handshake. New checks, so a minor
 // bump.
-export const CONFIG_ENGINE_VERSION = "3.5.0";
+// 3.5.1: SPF soft fail is info under an enforcing DMARC policy, config-file-
+// leaked reads only the scanned host's links, article paths are not signed-in
+// pages, and a crawl decodes its links, skips /cdn-cgi/ and gives the site-wide
+// file check time to finish. Scan results change, so a patch bump.
+export const CONFIG_ENGINE_VERSION = "3.5.1";
 // The most syndicated sentence in the product: it is the root meta
 // description, the OpenGraph and Twitter description, the PWA manifest
 // description, all three JSON-LD description fields, and the opening line of
@@ -1093,6 +1097,10 @@ export const CONFIG_API_V3_DEPRECATED_AT: string = "2026-12-24T00:00:00.000Z";
 export const CONFIG_API_V3_SUNSET: string = "2027-06-24T00:00:00.000Z";
 export const CONFIG_API_V3_BROWNOUTS: readonly { from: string; to: string }[] =
   [];
+
+// CONFIG_AI_MODEL: the instance's own AI model. Empty means AI_MODEL from the
+//   environment, then the provider's default (lib/ai/instance-model.ts).
+export const CONFIG_AI_MODEL: string = "";
 
 // AI CHAT CONFIGURATION
 //

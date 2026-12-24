@@ -11,6 +11,7 @@ import { useAdminSeed } from "@/components/admin/admin-seed";
 import { HealthRows } from "@/components/admin/features/health-rows";
 import {
   HEALTH_ROW_COUNT,
+  buildHealthNotices,
   buildHealthRows,
 } from "@/components/admin/features/health-overview-utils";
 import {
@@ -85,7 +86,7 @@ export function HealthListSkeleton({
       <div className={SKELETON_BLANK}>
         <HealthRows
           rows={buildHealthRows(health)}
-          tlsWarning={health.databaseTls?.warning ?? null}
+          notices={buildHealthNotices(health)}
           onNavigate={() => {}}
         />
       </div>

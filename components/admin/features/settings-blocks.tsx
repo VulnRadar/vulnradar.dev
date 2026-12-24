@@ -78,7 +78,7 @@ export function SettingRateLimitRow({
           )}
           <SettingStatePill
             pending={pending}
-            overridden={overridden.length > 0}
+            customized={limit.isCustomized || windowState.isCustomized}
           />
         </>
       }
@@ -211,7 +211,7 @@ function PlanMetricRow({
 }) {
   const keys = PLAN_KEY_TOKENS.map((token) => metric.keys[token]);
   const pending = keys.some((k) => stateOf(k).isPending);
-  const overridden = keys.some((k) => stateOf(k).isOverridden);
+  const customized = keys.some((k) => stateOf(k).isCustomized);
   // The metric's help is the free plan's, so the free entry decides the type.
   const hinted =
     settingHelpPlacement({
@@ -235,7 +235,7 @@ function PlanMetricRow({
               {metric.help}
             </InfoHint>
           )}
-          <SettingStatePill pending={pending} overridden={overridden} />
+          <SettingStatePill pending={pending} customized={customized} />
         </div>
         {!hinted && (
           <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">

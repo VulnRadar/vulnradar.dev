@@ -7,7 +7,7 @@
   "contact": "お問い合わせ",
   "documentation": "ドキュメント",
   "changelog": "変更履歴",
-  "signIn": "サインイン",
+  "staffSignIn": "スタッフ用ログイン",
   "serverErrorTitle": "こちら側で問題が発生しました",
   "serverErrorLogged": "この問題は記録されました。もう一度お試しいただくか、確認が済んだころにあらためてお越しください。",
   "serverErrorUnlogged": "もう一度お試しください。何度も起きる場合は、操作の内容をお知らせください。原因を調べます。",

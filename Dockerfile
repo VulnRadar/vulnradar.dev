@@ -22,10 +22,9 @@ WORKDIR /app
 # the browser with each page (lib/config/app-url.ts), and that value wins over
 # this one. The rest of the list is inlined and does.
 ARG NEXT_PUBLIC_APP_URL
-# Client components can only read NEXT_PUBLIC_* values, and Next.js inlines
-# them at build time, so a self-hoster must pass this at build to get their
-# own support address into the UI (server-side email uses SUPPORT_EMAIL at
-# runtime and needs no rebuild).
+# Only a fallback: the server sends the support address to the browser with
+# each page (lib/config/support-email.ts), from Admin > Settings or
+# SUPPORT_EMAIL, and neither needs a rebuild.
 ARG NEXT_PUBLIC_SUPPORT_EMAIL
 # Community and extension-store links. The shipped defaults in
 # lib/config/config-values.ts are VulnRadar's own listings, and they end up in

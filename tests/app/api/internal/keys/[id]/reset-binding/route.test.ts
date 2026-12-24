@@ -113,8 +113,12 @@ describe("POST /api/v3/keys/[id]/reset-binding", () => {
     // In the key owner's saved language, by their id.
     expect(mockResolveLocale).toHaveBeenCalledWith({ userId: 7 });
     expect(call.emailContent.locale).toBe("de");
-    // The name comes back from the scoped UPDATE itself: no second read.
-    expect(mockQuery).toHaveBeenCalledTimes(1);
+    // The name comes back from the scoped UPDATE itself: no second read of the
+    // key. The email also reads the saved settings, for its support address.
+    const keyQueries = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes("api_keys"),
+    );
+    expect(keyQueries).toEqual([[RESET_SQL, [42, 7]]]);
   });
 
   it("records the reset as the owner's own action on that key", async () => {

@@ -214,6 +214,54 @@ export async function readSpf(domain: string): Promise<SpfRead> {
   }
 }
 
+/**
+ * The DMARC record that makes receivers quarantine or reject all failing mail
+ * for `domain`, its own or the one inherited from the organizational domain.
+ * Null when there is none, when it is only partly applied, or when a lookup
+ * did not answer: the caller must not claim protection it did not see.
+ * One deadline covers both lookups, so with the SPF read in front of it
+ * checkSPF stays inside the DNS branch's ceiling.
+ */
+async function readEnforcingDmarc(
+  domain: string,
+): Promise<{ host: string; record: string } | null> {
+  const read = async () => {
+    for (const name of new Set([domain, extractRootDomain(domain)])) {
+      const host = `_dmarc.${name}`;
+      let txt: string[][];
+      try {
+        txt = await resolveTxtOnce(host);
+      } catch (err: unknown) {
+        const code = dnsErrorCode(err);
+        if (code === "ENODATA" || code === "ENOTFOUND" || code === "ENOENT")
+          continue;
+        return null;
+      }
+      const records = txt
+        .map((r) => r.join("").trim())
+        .filter((r) => /^v=DMARC1\s*;/i.test(r));
+      if (records.length === 0) continue;
+      // RFC 7489 6.6.3: more than one record means no policy is applied.
+      if (records.length > 1) return null;
+      const tags = new Map(
+        records[0].split(";").map((tag) => {
+          const [key, value = ""] = tag.split("=", 2);
+          return [key.trim().toLowerCase(), value.trim().toLowerCase()];
+        }),
+      );
+      const policy =
+        (name === domain ? undefined : tags.get("sp")) ?? tags.get("p");
+      const enforced =
+        (policy === "quarantine" || policy === "reject") &&
+        (tags.get("pct") ?? "100") === "100" &&
+        tags.get("t") !== "y"; // t=y: the owner asks receivers not to act yet
+      return enforced ? { host, record: records[0] } : null;
+    }
+    return null;
+  };
+  return withDeadline(read(), DNS_LOOKUP_TIMEOUT_MS).catch(() => null);
+}
+
 export async function checkSPF(
   domain: string,
   url: string,
@@ -263,27 +311,42 @@ export async function checkSPF(
       ),
     );
   } else if (spf.includes("~all") && !spf.includes("-all")) {
+    const dmarc = await readEnforcingDmarc(domain);
     findings.push(
-      makeVuln(
-        url,
-        A.spfRecordUsesSoftFailAll,
-        "SPF record uses ~all (soft fail). Unauthorized senders are flagged but mail is still delivered.",
-        `SPF record: ${spf}`,
-        "Soft fail allows unauthorized email to reach recipients — receivers may still deliver spoofed messages.",
-        "~all is a reasonable starting point, but upgrading to -all (hard fail) fully blocks unauthorized senders.",
-        [
-          "Once you have verified all legitimate mail sources are in your SPF record, change ~all to -all.",
-          "Review DMARC aggregate reports (rua=) to identify any unauthorized senders before switching.",
-        ],
-        [
-          {
-            label: "DNS TXT Record",
-            language: "dns",
-            code: "v=spf1 include:_spf.google.com include:sendgrid.net -all",
-          },
-        ],
-        75,
-      ),
+      dmarc
+        ? makeVuln(
+            url,
+            asyncCheckVariant(A.spfRecordUsesSoftFailAll, { severity: "info" }),
+            "SPF record uses ~all (soft fail), and an enforcing DMARC policy already covers this domain. That is a sound setup, listed for information only.",
+            `SPF record: ${spf}\nDMARC record at ${dmarc.host}: ${dmarc.record}`,
+            "None. Mail that fails both SPF and DKIM is quarantined or rejected by the DMARC policy, whether SPF ends in ~all or -all.",
+            "DMARC treats an SPF soft fail and a hard fail the same way: neither counts as a pass. Under an enforcing policy -all adds no protection, and it can make some receivers reject forwarded mail before they read its DKIM signature.",
+            [
+              "Nothing needs changing. Keep ~all while the DMARC policy stays at quarantine or reject.",
+            ],
+            [],
+            75,
+          )
+        : makeVuln(
+            url,
+            A.spfRecordUsesSoftFailAll,
+            "SPF record uses ~all (soft fail), and no fully enforcing DMARC policy was confirmed for this domain. Unauthorized senders are flagged but their mail may still be delivered.",
+            `SPF record: ${spf}`,
+            "Without DMARC enforcement, a receiver may still deliver a spoofed message that soft fails SPF.",
+            "~all on its own only asks receivers to be suspicious. An enforcing DMARC policy (p=quarantine or p=reject, applied to all mail) is what tells them to act, and it treats ~all and -all alike.",
+            [
+              "Add an enforcing DMARC policy: publish p=none with rua= reporting first, then move to p=quarantine or p=reject once your legitimate mail passes.",
+              "With that in place ~all is fine to keep. If you cannot enforce DMARC, change ~all to -all once every legitimate mail source is in your SPF record; forwarded mail may then be rejected.",
+            ],
+            [
+              {
+                label: "DMARC TXT Record",
+                language: "dns",
+                code: `_dmarc.${domain}. IN TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@${domain}"`,
+              },
+            ],
+            75,
+          ),
     );
   }
   if (spf && /\bptr\b/.test(spf)) {
@@ -3366,6 +3429,7 @@ async function fetchFollowingSameHostRedirect(
 async function openProbeSite(
   origin: string,
   url: string,
+  cancelSignal?: AbortSignal,
 ): Promise<ProbeSite | null> {
   try {
     const parsed = new URL(origin);
@@ -3392,7 +3456,10 @@ async function openProbeSite(
     readProbeResponse(
       await fetchFollowingSameHostRedirect(
         probeUrl,
-        { headers: FETCH_OPTS.headers, signal: AbortSignal.timeout(5000) },
+        {
+          headers: FETCH_OPTS.headers,
+          signal: activeProbeSignal(cancelSignal),
+        },
         pinned,
       ),
       probeUrl,
@@ -4500,6 +4567,33 @@ export async function checkCspNonceReuse(
 const LIVE_FETCH_DEADLINE_MARGIN_MS = 1000;
 
 /**
+ * How many branch ceilings a crawl's host half of live-fetch may take. It
+ * sends about 35 requests for the fixed table and up to 150 deep probes, and
+ * politeness keeps those at three in flight, so a site that answers in 1.5 s
+ * needs about 85 s and never finished inside one 12 s ceiling. The crawl's
+ * pages take minutes beside it, so it gets the time instead of more requests.
+ */
+const CRAWL_LIVE_FETCH_CEILINGS = 8;
+
+/**
+ * The live-fetch branch's ceiling. Without `crawlDeadlineAt` (every scan but a
+ * crawl's host half) it is the admin's branch timeout. With it, a multiple of
+ * that timeout, cut at the crawl's soft deadline so the extra time can never
+ * run the crawl into its watchdog, and never less than the branch timeout.
+ */
+function liveFetchCeilingMs(
+  branchMs: number,
+  startedAt: number,
+  crawlDeadlineAt?: number,
+): number {
+  if (crawlDeadlineAt === undefined) return branchMs;
+  return Math.max(
+    branchMs,
+    Math.min(branchMs * CRAWL_LIVE_FETCH_CEILINGS, crawlDeadlineAt - startedAt),
+  );
+}
+
+/**
  * `onDeadline` is called when the pack probes stopped at the branch's
  * deadline, so the caller can report the area as not fully checked.
  */
@@ -4508,6 +4602,7 @@ export async function checkLiveFetch(
   scope: AsyncBranchScope = "all",
   signal?: AbortSignal,
   onDeadline?: () => void,
+  crawlDeadlineAt?: number,
 ): Promise<Vulnerability[]> {
   const startedAt = Date.now();
   let parsed: URL;
@@ -4541,7 +4636,7 @@ export async function checkLiveFetch(
     // One pinned origin and one soft-404 baseline for the exposed-file table
     // and the packs' probes. The host half runs once per crawl, so a crawl
     // reads the baseline once per host and runs the deep probe tier.
-    const site = openProbeSite(origin, url);
+    const site = openProbeSite(origin, url, signal);
     tasks.push(
       checkRobotsTxt(origin),
       checkSecurityTxt(origin),
@@ -4565,7 +4660,11 @@ export async function checkLiveFetch(
         // robots.txt with it, so the packs stop short of it on their own.
         const deadlineAt =
           startedAt +
-          (await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS")) -
+          liveFetchCeilingMs(
+            await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS"),
+            startedAt,
+            crawlDeadlineAt,
+          ) -
           LIVE_FETCH_DEADLINE_MARGIN_MS;
         const packs = await runPackProbes(
           url,
@@ -4654,6 +4753,7 @@ interface PartialBranch {
 async function boundedBranch(
   label: string,
   promise: Promise<Vulnerability[] | PartialBranch>,
+  ceilingMs: AsyncBranch["ceilingMs"] = (branchMs) => branchMs,
 ): Promise<{ label: string; findings: Vulnerability[]; timedOut: boolean }> {
   // `promise` is already running -- the caller invoked the branch's `run`
   // thunk in the argument position, before boundedBranch was entered. Attach
@@ -4684,7 +4784,7 @@ async function boundedBranch(
     },
   );
   const branchTimeoutMs = await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS");
-  return resolveWithin(settled, branchTimeoutMs, {
+  return resolveWithin(settled, ceilingMs(branchTimeoutMs), {
     label,
     findings: NO_FINDINGS,
     timedOut: true,
@@ -4766,6 +4866,8 @@ export type AsyncBranchScope = "all" | "host" | "page" | "network";
 type AsyncBranch = {
   label: string;
   run: () => Promise<Vulnerability[] | PartialBranch>;
+  /** This branch's own ceiling, from the admin's branch timeout. */
+  ceilingMs?: (branchMs: number) => number;
 };
 
 /**
@@ -4783,6 +4885,7 @@ function buildBranches(
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
   provenTarget?: ProvenTarget,
+  crawlDeadlineAt?: number,
 ): AsyncBranch[] {
   const wantsHost = scope !== "page";
   const wantsPage = scope !== "host" && scope !== "network";
@@ -4938,11 +5041,19 @@ function buildBranches(
       label: "live-fetch",
       run: async () => {
         let cut = false;
-        const findings = await checkLiveFetch(url, scope, signal, () => {
-          cut = true;
-        });
+        const findings = await checkLiveFetch(
+          url,
+          scope,
+          signal,
+          () => {
+            cut = true;
+          },
+          crawlDeadlineAt,
+        );
         return cut ? { findings, incomplete: true } : findings;
       },
+      ceilingMs: (branchMs) =>
+        liveFetchCeilingMs(branchMs, Date.now(), crawlDeadlineAt),
     });
   }
 
@@ -5082,6 +5193,10 @@ export function getPlannedAsyncBranches(
  * `scope` selects half the branch set for a crawl (see AsyncBranchScope).
  * It defaults to "all", which is every branch: a single-URL scan is
  * unaffected by the split.
+ *
+ * `crawlDeadlineAt` (epoch ms) is the crawl's soft deadline, given for its
+ * host half only. It lets live-fetch run past the branch timeout, so never
+ * pass it through startAsyncPhase: that outer race would discard the branch.
  */
 export async function runAsyncChecksDetailed(
   url: string,
@@ -5090,8 +5205,16 @@ export async function runAsyncChecksDetailed(
   signal?: AbortSignal,
   scope: AsyncBranchScope = "all",
   provenTarget?: ProvenTarget,
+  crawlDeadlineAt?: number,
 ): Promise<AsyncCheckResult> {
-  const branches = buildBranches(url, categories, signal, scope, provenTarget);
+  const branches = buildBranches(
+    url,
+    categories,
+    signal,
+    scope,
+    provenTarget,
+    crawlDeadlineAt,
+  );
   if (branches.length === 0) return { findings: [], incomplete: [] };
 
   const results = await Promise.allSettled(
@@ -5100,7 +5223,7 @@ export async function runAsyncChecksDetailed(
       // Started HERE, not in buildBranches: every branch still begins in this
       // same synchronous pass, so they run concurrently exactly as before,
       // but a caller that only wants the labels never starts any of them.
-      return boundedBranch(b.label, b.run()).then((r) => {
+      return boundedBranch(b.label, b.run(), b.ceilingMs).then((r) => {
         onProgress?.(b.label, "done");
         return r;
       });

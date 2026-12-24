@@ -181,6 +181,40 @@ export interface HealthReport extends HealthMetrics {
     remote: boolean;
     warning: string | null;
   } | null;
+  /** From lib/server/http-front.mjs. */
+  proxyTrust?: { warning: string | null } | null;
+}
+
+/**
+ * A fault in how the instance is configured. It has no tab to send anyone to,
+ * so it is not a HealthRow, but it still counts: a header saying nothing needs
+ * attention above a warning would contradict it.
+ */
+export interface HealthNotice {
+  key: string;
+  title: string;
+  text: string;
+}
+
+export function buildHealthNotices(
+  report: HealthReport | null,
+): HealthNotice[] {
+  const notices: HealthNotice[] = [];
+  if (report?.databaseTls?.warning) {
+    notices.push({
+      key: "database-tls",
+      title: "Database connection is not encrypted",
+      text: report.databaseTls.warning,
+    });
+  }
+  if (report?.proxyTrust?.warning) {
+    notices.push({
+      key: "proxy-trust",
+      title: "Client-address headers are being ignored",
+      text: report.proxyTrust.warning,
+    });
+  }
+  return notices;
 }
 
 export interface HealthRow {

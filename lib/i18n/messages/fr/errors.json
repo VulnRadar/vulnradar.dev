@@ -7,7 +7,7 @@
   "contact": "Contact",
   "documentation": "Documentation",
   "changelog": "Nouveautés",
-  "signIn": "Se connecter",
+  "staffSignIn": "Connexion de l'équipe",
   "serverErrorTitle": "Un problème est survenu de notre côté",
   "serverErrorLogged": "L'incident a été enregistré. Réessayez, ou revenez une fois que nous l'aurons examiné.",
   "serverErrorUnlogged": "Réessayez. Si cela continue, dites-nous ce que vous faisiez et nous irons voir.",

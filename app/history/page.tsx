@@ -736,6 +736,9 @@ export default function HistoryPage() {
   // in history-filter-utils.ts as plain .ts so they are unit-testable.
   const filtered = useMemo(() => filterHistory(scans, query), [scans, query]);
   const hasFilters = activeFilterCount(query) > 0;
+  // About the account, not the loaded rows: a search, tag or type runs on the
+  // server, so no rows can just mean nothing matched.
+  const hasAnyScans = scans.length > 0 || totalScans > 0;
   const trendHost = useMemo(
     () => singleHostOfList(query.search, scans),
     [query.search, scans],
@@ -1015,7 +1018,7 @@ export default function HistoryPage() {
             {loading ? (
               <SkeletonBlock className="h-9 w-40 shrink-0 self-start" />
             ) : (
-              scans.length > 0 && (
+              hasAnyScans && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -1076,14 +1079,16 @@ export default function HistoryPage() {
 
               {/* Against the matched set while a search is on, since that is
                   what the loaded rows are a window onto then. */}
-              <HistoryStats
-                scans={scans}
-                capped={
-                  scans.length < (serverFiltering ? matchedScans : totalScans)
-                }
-              />
+              {hasAnyScans && (
+                <HistoryStats
+                  scans={scans}
+                  capped={
+                    scans.length < (serverFiltering ? matchedScans : totalScans)
+                  }
+                />
+              )}
 
-              {scans.length > 0 && (
+              {hasAnyScans && (
                 <HistoryFilters
                   query={query}
                   onChange={updateQuery}
@@ -1091,7 +1096,9 @@ export default function HistoryPage() {
                   // Narrowing controls only, same threshold as /repos and
                   // /shares. Search stays up regardless: it costs one row and
                   // is still useful on a short list.
-                  showDropdowns={worthFiltering(scans.length)}
+                  showDropdowns={worthFiltering(
+                    Math.max(scans.length, totalScans),
+                  )}
                   selecting={selection.selecting}
                   onToggleSelect={selection.toggleMode}
                 />
@@ -1157,7 +1164,7 @@ export default function HistoryPage() {
               )}
 
               <HistoryEmptyState
-                hasScans={scans.length > 0}
+                hasScans={hasAnyScans}
                 hasFilters={hasFilters}
                 hasResults={filtered.length > 0}
                 onClearFilters={() => setQuery(DEFAULT_HISTORY_QUERY)}

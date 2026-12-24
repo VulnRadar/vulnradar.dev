@@ -695,3 +695,34 @@ describe("anchors other pages depend on", () => {
     }
   });
 });
+
+describe("a proxy the app does not trust", () => {
+  const upgradeProse = unwrap(flatUpgrades);
+
+  it("is on the 4.0 upgrade page, with the variable that fixes it", () => {
+    const section = between(
+      upgradeProse,
+      'id="other-operator-actions"',
+      "Staff two-step sign-in",
+    );
+    expect(section).toContain("TRUSTED_PROXY_CIDR");
+    expect(section).toContain("server's own public address");
+    expect(section).toContain("only when that address is your own proxy");
+  });
+
+  it("tells the production reader to check the address before trusting it", () => {
+    const section = between(
+      proseProduction,
+      'id="client-ips"',
+      'id="database-tls"',
+    );
+    expect(section).toContain("TRUSTED_PROXY_CIDR=203.0.113.7/32");
+    expect(section).toContain("Anyone who can reach the app's port can send");
+    expect(section).toContain("do not recognise it, change nothing");
+    // The ranges the page names are the ones the front server trusts.
+    for (const range of ["172.16.0.0/12", "192.168.0.0/16"]) {
+      expect(section).toContain(range);
+      expect(read("lib/server/http-front.mjs")).toContain(range);
+    }
+  });
+});

@@ -20,6 +20,47 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.0.1 - December 24, 2026
+**Small Fixes After 4.0.0**
+
+What the first day of 4.0 on a live server turned up: a history search that looked like an empty account, a DNS record that could not be copied twice, and settings that did not reach everything they name.
+
+### Changes
+- [Search] **[FIXED]** **A History Search That Finds Nothing**
+  Searching your scan history for something that matched no scan hid the search box and said you had not run any scans. It now says nothing matched, and the search box and filters stay where they are.
+- [Globe] **[FIXED]** **Your Domain's DNS Record Can Be Copied Again**
+  Attack Surface now shows the Type, Name and Value of the verification record for any domain of yours that is not verified yet, each with its own copy button. If a check fails because the record is on the wrong name, or because the name was pasted as the value, it says so.
+- [ScanSearch] **[FIXED]** **Whole-Site Scans Finish What They Start**
+  On a slower site, a whole-site scan could end as partial because its check for exposed files ran out of time after 12 seconds. That check now gets longer in a whole-site scan, with no more requests at once than before. A link that leads to another site no longer makes the scan partial either, except in a signed-in scan, where it means the login was lost.
+- [CheckCheck] **[FIXED]** **Fewer False Alarms**
+  SPF ending in ~all is now information only when an enforcing DMARC policy covers the domain. A link to another site's config.json is no longer reported as a leak on yours. A help article with account in its address is no longer read as a signed-in page. Pages that Cloudflare adds under /cdn-cgi/ are no longer scanned as yours.
+- [Link2] **[FIXED]** **Links With & in Them**
+  A whole-site scan asked for some addresses with &amp; still written in them, so it could read the wrong page. It now reads the address the way a browser does.
+- [Shield] **[FIXED]** **The Content Security Policy Examples Are Complete**
+  Pasting one of the examples for a missing Content Security Policy could bring up three new findings, because only the Next.js example set every directive. Now they all set object-src, base-uri and form-action, and all but the HTML meta tag, where browsers ignore it, set frame-ancestors.
+- [Monitor] **[FIXED]** **Page Screenshots in One Click**
+  Capture screenshot takes the screenshot straight away instead of asking a second time. The line under it still says that it uses your live-browser minutes.
+- [Mail] **[SELFHOST]** **The Support Email Setting Applies Everywhere**
+  The support address saved in Admin > Settings now reaches every page and every email. Before, it reached only staff alerts and the legal pages, and the rest needed an environment variable and a rebuild. A saved address wins over the environment, and SUPPORT_EMAIL wins over NEXT_PUBLIC_SUPPORT_EMAIL.
+- [Network] **[SELFHOST]** **A Proxy the App Does Not Trust Is No Longer Silent**
+  When a reverse proxy sends visitor addresses but is not on the trusted list, every visitor looks like the proxy. The log and System Health now say so, name the proxy's address and give the TRUSTED_PROXY_CIDR line to add. What is trusted by default has not changed.
+- [Sparkles] **[SELFHOST]** **Choose the AI Model in the Admin Panel**
+  Admin > Settings > AI has a list of models, or you can type a model id. It applies without a restart. AI_MODEL in the environment still works when nothing is saved.
+- [Lock] **[FIXED]** **Staff Can Sign In During Maintenance**
+  The maintenance page has a Staff sign in link again, in all six languages.
+- [Settings] **[FIXED]** **Customized Means What It Says**
+  Admin settings marked a setting as Customized even when it was saved with the shipped value. The mark now appears only when the value differs.
+- [Database] **[SELFHOST]** **A Clearer Database Encryption Warning**
+  The warning about an unencrypted database connection now explains that a database on the same server causes it too when the app reaches it through a public address.
+- [Server] **[FIXED]** **Building from Source on a Small Server**
+  npm run build stopped on servers where Node limits itself to about 2 GB, even with memory to spare. It now raises that limit itself. The build still peaks at about 4.5 GB, so use a machine with 8 GB, or the Docker image. The number of checks is the same: a scan still runs 1,110+.
+- [Settings] **[SELFHOST]** **A Shorter .env.example**
+  The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.
+- [CalendarClock] **[FIXED]** **Release Date in the 4.0.0 Notes**
+  The 4.0.0 notes gave the wrong day for the 4.0 release. It came out on December 23, 2026. The date the plan changes start, March 2, 2027, was right and has not moved.
+
+---
+
 ## v4.0.0 - December 23, 2026 **(highlights)**
 **The Things That Were Written Down Twice**
 
@@ -33,7 +74,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Gauge] **[BREAKING]** **Every Plan Limit Is Now a Number**
   Nothing is unlimited any more. Per plan (Free, Pro, Team, Business): scans a day 20, 200, 750 and 2,000; scans at once 1, 3, 5 and 10; pages per deep scan 25, 100, 250 and 500; URLs per bulk scan 5, 25, 100 and 250; API requests a day 100, 5,000, 20,000 and 50,000; webhooks 1, 5, 25 and 100; live-browser minutes a month 10, 60, 300 and 1,000. This replaces the 20,000 API requests a day cap Elite was going to get. Elite's unlimited API keys, webhooks and scheduled scans become 25, 25 and 30 on Team. Free drops from 25 scans a day to 20, from 3 monitored sites to 2, and from 30 browser minutes to 10. Pro Supporter's team and 3 seats are not part of Pro.
 - [CalendarClock] **[BREAKING]** **Nothing Changes Until the Plan-Changes Date**
-  The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, 60 days after the 4.0 release on January 1. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.
+  The new limits and gates start on a date an admin sets in Admin > Settings > Billing: 2027-03-02 as shipped, ten weeks after 4.0.0 came out on December 23, 2026. Until then every account keeps the higher of its old and new limits, every feature that moves behind a plan stays on for everyone, and no scan history is deleted or hidden. Signed-in users see a notice on the dashboard and the Billing tab with the date and a link to their data export under Profile > Data, so they can take their history with them before anything changes.
 - [Crown] **[BREAKING]** **What Moves Behind the Pro Plan**
   From the plan-changes date these need Pro: creating a webhook in the Slack, Discord or Microsoft Teams format or switching one to it, the scan.regressed webhook event (the regression email stays free), saving custom badge options, and opening GitHub issues from findings. Every export format, the compliance-mapped report included, and choosing a share-link expiry stay free. Chat webhooks and saved badges you already have keep working. Only creating or changing them is refused.
 - [Database] **[BREAKING]** **Scan History Kept for a Window per Plan**
@@ -2607,7 +2648,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 79
-- **Total changes documented:** 969
-- **Latest:** v4.0.0 (December 23, 2026) - The Things That Were Written Down Twice
+- **Total releases:** 80
+- **Total changes documented:** 985
+- **Latest:** v4.0.1 (December 24, 2026) - Small Fixes After 4.0.0
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -1,0 +1,16 @@
+{
+  // What `next build` type-checks: the app, without the tests. The tests are
+  // half of the program, and with them the check needs more than the 2 GB heap
+  // Node gives itself on a machine with less than 16 GB of memory. CI checks
+  // everything, tests included, with `npm run typecheck` (tsconfig.json).
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "tests/**",
+    "vitest.config.ts",
+    "scripts/create-fresh-db/schemas/**",
+    "extension/**",
+    "cli/**",
+    ".claude"
+  ]
+}

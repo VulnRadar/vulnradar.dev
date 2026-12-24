@@ -12,12 +12,13 @@
 
 import pool from "@/lib/database/db";
 import { serverAppUrl } from "@/lib/config/server-app-url";
+import { publishSupportEmail } from "@/lib/config/support-email";
 
 import {
-  SETTINGS_REGISTRY,
   coerceSettingValue,
   isSecretSetting,
   isSettingKey,
+  settingWithoutRow,
   type SettingKey,
   type SettingValue,
 } from "./registry";
@@ -141,7 +142,12 @@ async function load(): Promise<Snapshot> {
             values: cache.snapshot?.values ?? new Map(),
             freshUntil: Date.now() + FAILED_LOAD_RETRY_MS,
           };
-      if (generation === cache.generation) cache.snapshot = loaded;
+      if (generation === cache.generation) {
+        cache.snapshot = loaded;
+        publishSupportEmail(
+          loaded.values.get("SUPPORT_EMAIL") as string | undefined,
+        );
+      }
       return loaded;
     })
     .finally(() => {
@@ -157,15 +163,9 @@ function resolve<K extends SettingKey>(
   key: K,
 ): SettingValue<K> {
   const stored = values.get(key);
-  if (stored !== undefined) return stored as SettingValue<K>;
-
-  const fromEnv = process.env[key];
-  if (fromEnv !== undefined && fromEnv !== "") {
-    const coerced = coerceSettingValue(key, fromEnv);
-    if (coerced !== undefined) return coerced;
-  }
-
-  return SETTINGS_REGISTRY[key].default as SettingValue<K>;
+  return stored !== undefined
+    ? (stored as SettingValue<K>)
+    : settingWithoutRow(key);
 }
 
 /** Resolve one setting. Reads the cached table snapshot, not a per-key query. */

@@ -1188,6 +1188,21 @@ FROM pg_stat_user_tables ORDER BY relname;`}
               now: "The same key, protecting more of the database",
               act: "Do not change it during the upgrade.",
             },
+            {
+              what: "A reverse proxy that reaches the app over a public address",
+              old: "Its X-Forwarded-For was read, whoever sent it",
+              now: "Ignored unless the proxy connects from loopback, 172.16.0.0/12 or 192.168.0.0/16",
+              act: (
+                <>
+                  Set <InlineCode>TRUSTED_PROXY_CIDR</InlineCode>, or every
+                  visitor shares one rate limit. See{" "}
+                  <a href="#other-operator-actions" className={LINK}>
+                    other things to check
+                  </a>
+                  .
+                </>
+              ),
+            },
           ]}
         />
         <p>
@@ -1354,6 +1369,24 @@ FROM pg_stat_user_tables ORDER BY relname;`}
               there, or mail stops and signup fails its Turnstile check.
             </li>
             <li>
+              Your reverse proxy&rsquo;s address. 3.9 read the visitor from{" "}
+              <InlineCode>X-Forwarded-For</InlineCode> whoever sent it. 4.0
+              reads it only from loopback, Docker&rsquo;s bridge ranges and what
+              you list in <InlineCode>TRUSTED_PROXY_CIDR</InlineCode>. On a
+              panel such as Pterodactyl, nginx often reaches the app over the
+              server&rsquo;s own public address, which is none of those. The app
+              then logs one warning, shows it under System Health, and both name
+              the address and the line to add. Add it only when that address is
+              your own proxy: see{" "}
+              <Link
+                href="/docs/self-hosting/production#client-ips"
+                className={LINK}
+              >
+                client IPs
+              </Link>
+              .
+            </li>
+            <li>
               Staff two-step sign-in. A staff account without two-step sign-in
               cannot apply an update from the admin panel or sign in as another
               user, even with Require 2FA for staff off. Set it up first.
@@ -1388,12 +1421,11 @@ FROM pg_stat_user_tables ORDER BY relname;`}
               . The legal pages and <InlineCode>security.txt</InlineCode> point
               at your contact page until you set{" "}
               <InlineCode>LEGAL_EMAIL</InlineCode> and{" "}
-              <InlineCode>SECURITY_EMAIL</InlineCode>. Set{" "}
-              <InlineCode>SUPPORT_EMAIL</InlineCode> too: alerts about new
-              contact messages and tickets go to it, and none are sent until it
-              is set (before 3.9.7 ticket alerts went to vulnradar.dev). The
-              legal pages that ship are a starting point: have your own terms
-              and privacy policy.
+              <InlineCode>SECURITY_EMAIL</InlineCode>. Set the support email too
+              (Admin &gt; Settings): alerts about new contact messages and
+              tickets go to it, and none are sent until it is set (before 3.9.7
+              ticket alerts went to vulnradar.dev). The legal pages that ship
+              are a starting point: have your own terms and privacy policy.
             </li>
           </ul>
         </DocsSubSection>

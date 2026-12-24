@@ -33,6 +33,13 @@ import {
   type Resolved,
 } from "./lib/api/route-registry";
 import { API_VERSION_HEADER, type ApiMarker } from "./lib/api/versions";
+import { LOCALE_COOKIE, resolveLocale, type Locale } from "./lib/i18n/config";
+import deErrors from "./lib/i18n/messages/de/errors.json";
+import enErrors from "./lib/i18n/messages/en/errors.json";
+import esErrors from "./lib/i18n/messages/es/errors.json";
+import frErrors from "./lib/i18n/messages/fr/errors.json";
+import jaErrors from "./lib/i18n/messages/ja/errors.json";
+import ptBRErrors from "./lib/i18n/messages/pt-BR/errors.json";
 import {
   MAX_REQUEST_BODY_BYTES,
   BODY_CARRYING_METHODS,
@@ -175,6 +182,18 @@ const MAINTENANCE_ALWAYS_ALLOWED_PAGES = [
   "/robots.txt",
 ] as const;
 
+const MAINTENANCE_WORDS: Record<
+  Locale,
+  { maintenanceTitle: string; staffSignIn: string }
+> = {
+  en: enErrors,
+  es: esErrors,
+  fr: frErrors,
+  de: deErrors,
+  "pt-BR": ptBRErrors,
+  ja: jaErrors,
+};
+
 const MAINTENANCE_MESSAGE =
   "This service is down for maintenance. Nothing has been lost, and it will be back shortly.";
 
@@ -226,10 +245,19 @@ function isMaintenanceAllowed(r: Resolved, decisionPath: string): boolean {
  * because a rewrite renders through app/layout.tsx, and the break-glass form
  * exists precisely for the case where rendering is what is broken. Styled
  * inline for the same reason: it must not depend on a stylesheet chunk being
- * served.
+ * served. The words come from the message files, which are in this bundle, so
+ * the page needs nothing that can be down.
+ *
+ * It is also what a signed-out owner sees with the admin panel's switch on, so
+ * it carries the way back in. /login is on the allowlist above.
  */
-function maintenancePageResponse(): NextResponse {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Down for maintenance</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0a;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif"><main style="max-width:28rem;padding:1rem;text-align:center"><p style="font-family:ui-monospace,monospace;font-size:3.75rem;font-weight:600;margin:0">503</p><h1 style="font-size:1.125rem;font-weight:600;margin:0.75rem 0">Down for maintenance</h1><p style="font-size:0.875rem;line-height:1.6;color:#a1a1aa;margin:0">This service is down for maintenance. Nothing has been lost, and it will be back shortly.</p></main></body></html>`;
+function maintenancePageResponse(request: NextRequest): NextResponse {
+  const locale = resolveLocale({
+    cookie: request.cookies.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  const words = MAINTENANCE_WORDS[locale];
+  const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${words.maintenanceTitle}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0a;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif"><main style="max-width:28rem;padding:1rem;text-align:center"><p style="font-family:ui-monospace,monospace;font-size:3.75rem;font-weight:600;margin:0">503</p><h1 style="font-size:1.125rem;font-weight:600;margin:0.75rem 0">${words.maintenanceTitle}</h1><p lang="en" style="font-size:0.875rem;line-height:1.6;color:#a1a1aa;margin:0">This service is down for maintenance. Nothing has been lost, and it will be back shortly.</p><p style="font-size:0.75rem;margin:1.5rem 0 0"><a href="/login" style="display:inline-block;padding:0.5rem;color:#a1a1aa">${words.staffSignIn}</a></p></main></body></html>`;
   return new NextResponse(html, {
     status: 503,
     headers: {
@@ -951,7 +979,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
     (maintenanceEnvEnabled() ||
       (!isApi && !sessionCookie && registryMaintenanceOn(event)))
   ) {
-    if (!isApi) return finish(maintenancePageResponse());
+    if (!isApi) return finish(maintenancePageResponse(request));
     return fail(503, "SERVICE_PAUSED", MAINTENANCE_MESSAGE, {
       retryAfter: MAINTENANCE_RETRY_AFTER,
     });

@@ -60,7 +60,7 @@ export const GET = withErrorHandling(async () => {
       { status: 403 },
     );
   }
-  const endpoint = resolveServerEndpoint();
+  const endpoint = await resolveServerEndpoint();
   const [intervalSetting, caps, tokens, last, checks, advisories, lastRun] =
     await Promise.all([
       getSetting("CHECK_RESEARCH_INTERVAL_HOURS"),

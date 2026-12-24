@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { readdir, stat } from "node:fs/promises";
 import { requireAdmin, logAction } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
+import { backupDir } from "@/lib/backup/backup-dir";
 import {
   createJob,
   getActiveJobId,
@@ -23,14 +24,6 @@ interface BackupFileInfo {
    *  A dump from this version carries its IV and tag in its own header and
    *  restores with the key alone; an older one still needs that file. */
   encrypted?: boolean;
-}
-
-/** Same default scripts/backup-db.mjs itself resolves: BACKUP_DIR, or
- *  ./backups under the app root. Kept in sync deliberately -- this is
- *  what makes GET's file listing describe the same directory POST's
- *  spawned script actually writes into. */
-function resolveBackupDir(): string {
-  return resolve(process.env.BACKUP_DIR || join(process.cwd(), "backups"));
 }
 
 /** Lists the BACKUPS scripts/backup-db.mjs has written into `dir`, newest
@@ -170,7 +163,7 @@ export async function GET() {
     );
   }
 
-  const backups = await listBackupFiles(resolveBackupDir());
+  const backups = await listBackupFiles(backupDir());
 
   // Deliberately no `backupDir` (or any other filesystem path) in this
   // response -- the server's absolute directory layout is not something

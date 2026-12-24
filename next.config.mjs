@@ -41,10 +41,12 @@ const nextConfig = {
     // removed `ignoreBuildErrors: true`. Typecheck errors
     // must block the build. CI runs `tsc --noEmit` separately as a hard
     // gate; allowing the build to swallow type errors would silently ship
-    // broken code. `next build` runs the project's own tsc over the whole
-    // tsconfig project, tests included (`experimental.useTypeScriptCli`, on
-    // by default in Next 16.4.6), so a type error anywhere fails the build,
-    // as it already fails CI.
+    // broken code. `next build` runs the project's own tsc
+    // (`experimental.useTypeScriptCli`, on by default in Next 16.4.6) over
+    // this project: the app without its tests, which are half the program and
+    // took the check past the heap Node has on a small server. CI's Typecheck
+    // job runs tsconfig.json, tests included.
+    tsconfigPath: "tsconfig.build.json",
   },
   // ssh2 (the SFTP backup target) require()s an optional native .node
   // binding, which Turbopack cannot place in a server chunk and fails the

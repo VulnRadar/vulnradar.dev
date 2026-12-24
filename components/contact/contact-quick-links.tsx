@@ -2,8 +2,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/constants";
+import { ROUTES } from "@/lib/config/constants";
 import { EmailLink } from "@/components/shared/email-link";
+import { supportEmail } from "@/lib/config/support-email";
 
 const INLINE_LINK = cn(
   "text-primary rounded-sm underline underline-offset-4",
@@ -46,7 +47,7 @@ export function ContactQuickLinks() {
       <p className="text-xs text-muted-foreground mt-2">
         {t.rich("quickLinks.noForm", {
           mail: (chunks) => (
-            <EmailLink address={SUPPORT_EMAIL} reveal className={INLINE_LINK}>
+            <EmailLink address={supportEmail()} reveal className={INLINE_LINK}>
               {chunks}
             </EmailLink>
           ),

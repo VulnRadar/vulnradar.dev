@@ -2,7 +2,11 @@ import { Fragment } from "react";
 import { AlertTriangle, CheckCircle2, HelpCircle } from "lucide-react";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { cn } from "@/lib/ui/utils";
-import type { HealthRow, HealthState } from "./health-overview-utils";
+import type {
+  HealthNotice,
+  HealthRow,
+  HealthState,
+} from "./health-overview-utils";
 
 const STATE_STYLES: Record<
   HealthState,
@@ -41,34 +45,30 @@ const STATE_WORD: Record<HealthState, string> = {
  *  same list from what the server already read. */
 export function HealthRows({
   rows,
-  tlsWarning,
+  notices,
   onNavigate,
 }: {
   rows: HealthRow[];
-  tlsWarning: string | null;
+  notices: HealthNotice[];
   onNavigate: (tab: string) => void;
 }) {
   // Worst first, like the rows: after any critical row, before the rest.
   const firstNonCrit = rows.findIndex((r) => r.state !== "crit");
-  const tlsAt = firstNonCrit === -1 ? rows.length : firstNonCrit;
-  const tlsRow = tlsWarning ? (
-    <li key="database-tls" className="px-5 py-4">
-      <InlineAlert
-        tone="warning"
-        live="off"
-        title="Database connection is not encrypted"
-      >
-        <p>{tlsWarning}</p>
+  const noticesAt = firstNonCrit === -1 ? rows.length : firstNonCrit;
+  const noticeRows = notices.map((notice) => (
+    <li key={notice.key} className="px-5 py-4">
+      <InlineAlert tone="warning" live="off" title={notice.title}>
+        <p className="wrap-break-word">{notice.text}</p>
       </InlineAlert>
     </li>
-  ) : null;
+  ));
   return (
     <ul className="divide-y divide-border/50 border-t border-border/50">
       {rows.map((row, i) => {
         const style = STATE_STYLES[row.state];
         return (
           <Fragment key={row.key}>
-            {i === tlsAt && tlsRow}
+            {i === noticesAt && noticeRows}
             <li>
               <a
                 href={`/admin?tab=${row.tab}`}
@@ -119,8 +119,8 @@ export function HealthRows({
           </Fragment>
         );
       })}
-      {tlsAt === rows.length && tlsRow}
-      {rows.length === 0 && !tlsRow && (
+      {noticesAt === rows.length && noticeRows}
+      {rows.length === 0 && notices.length === 0 && (
         <li className="px-5 py-10 text-center text-sm text-muted-foreground">
           Your role does not grant any of the health checks.
         </li>

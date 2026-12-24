@@ -97,47 +97,47 @@
       {
         "label": "Nginx",
         "language": "nginx",
-        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nadd_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\" always;"
+        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nadd_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\" always;"
       },
       {
         "label": "Apache",
         "language": "apache",
-        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nHeader always set Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\""
+        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nHeader always set Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\""
       },
       {
         "label": "Caddy",
         "language": "plaintext",
-        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nheader Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\""
+        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\nheader Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\""
       },
       {
         "label": "Express (Node.js)",
         "language": "javascript",
-        "code": "import crypto from 'node:crypto';\n\napp.use((req, res, next) => {\n  res.locals.nonce = crypto.randomBytes(16).toString('base64');\n  res.setHeader('Content-Security-Policy',\n    `default-src 'self'; script-src 'self' 'nonce-${res.locals.nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;`);\n  next();\n});\n// Put the nonce on every script tag your templates render: <script nonce=\"<%= nonce %>\">"
+        "code": "import crypto from 'node:crypto';\n\napp.use((req, res, next) => {\n  res.locals.nonce = crypto.randomBytes(16).toString('base64');\n  res.setHeader('Content-Security-Policy',\n    `default-src 'self'; script-src 'self' 'nonce-${res.locals.nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';`);\n  next();\n});\n// Put the nonce on every script tag your templates render: <script nonce=\"<%= nonce %>\">"
       },
       {
         "label": "Deno (Hono)",
         "language": "typescript",
-        "code": "// Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\napp.use('*', async (c, next) => {\n  await next();\n  c.header('Content-Security-Policy',\n    \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\");\n});"
+        "code": "// Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\napp.use('*', async (c, next) => {\n  await next();\n  c.header('Content-Security-Policy',\n    \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\");\n});"
       },
       {
         "label": "Bun (Elysia)",
         "language": "typescript",
-        "code": "// Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\napp.onAfterHandle(({ set }) => {\n  set.headers['Content-Security-Policy'] =\n    \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\";\n});"
+        "code": "// Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\napp.onAfterHandle(({ set }) => {\n  set.headers['Content-Security-Policy'] =\n    \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\";\n});"
       },
       {
         "label": "HTML Meta Tag",
         "language": "html",
-        "code": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self';\">"
+        "code": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';\">"
       },
       {
         "label": "IIS (web.config)",
         "language": "xml",
-        "code": "<!-- Static site with no inline scripts. A server-rendered app needs a per-request nonce instead. -->\n<configuration>\n  <system.webServer>\n    <httpProtocol>\n      <customHeaders>\n        <add name=\"Content-Security-Policy\" value=\"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\" />\n      </customHeaders>\n    </httpProtocol>\n  </system.webServer>\n</configuration>"
+        "code": "<!-- Static site with no inline scripts. A server-rendered app needs a per-request nonce instead. -->\n<configuration>\n  <system.webServer>\n    <httpProtocol>\n      <customHeaders>\n        <add name=\"Content-Security-Policy\" value=\"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';\" />\n      </customHeaders>\n    </httpProtocol>\n  </system.webServer>\n</configuration>"
       },
       {
         "label": "Cloudflare",
         "language": "text",
-        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\n# Rules > Overview > Create rule > Response Header Transform Rule\n# Apply it to all incoming requests, then use the Set static operation.\nHeader name: Content-Security-Policy\nValue: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+        "code": "# Static site with no inline scripts. A server-rendered app needs a per-request nonce instead.\n# Rules > Overview > Create rule > Response Header Transform Rule\n# Apply it to all incoming requests, then use the Set static operation.\nHeader name: Content-Security-Policy\nValue: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
       }
     ],
     "_idx": 1,

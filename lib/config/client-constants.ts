@@ -7,7 +7,7 @@
 // THIS IS THE ONLY CONFIG MODULE A `"use client"` FILE MAY IMPORT.
 // lib/config/constants.ts is its server-side superset: it re-exports
 // everything here and adds the values that read non-public environment
-// variables (SMTP_*, the server-resolved SUPPORT_EMAIL/LOGO_URL overrides).
+// variables (SMTP_*, the server-resolved LOGO_URL override).
 // A client component that imports constants.ts drags those reads into the
 // browser bundle, which is exactly what AUDIT-012#fe-15 measured: the
 // committed build had `i.env.SMTP_PASS` and `i.env.BROWSERBASE_API_KEY` as
@@ -40,7 +40,6 @@ import {
   CONFIG_TOTAL_CHECKS_LABEL,
   CONFIG_CHECKS_SPLIT_LABEL,
   CONFIG_ACTIVE_PROBE_COUNT,
-  CONFIG_SUPPORT_EMAIL,
   CONFIG_LOGO_URL,
   CONFIG_DISCORD_INVITE_URL,
   CONFIG_SOCIAL_YOUTUBE_URL,
@@ -847,24 +846,7 @@ export const APP_URL = publicAppUrl(
 // Scan note with version info
 export const DEFAULT_SCAN_NOTE = `${APP_NAME} v${APP_VERSION} (Detection Engine v${ENGINE_VERSION})`;
 
-/**
- * The browser half of the support address.
- *
- * constants.ts declares its own SUPPORT_EMAIL that also honours the bare
- * `SUPPORT_EMAIL` server variable, so an operator gets their own address in
- * outgoing mail without a rebuild. That branch cannot work here: Next only
- * inlines `NEXT_PUBLIC_*` into client code, so a bare `process.env.SUPPORT_EMAIL`
- * read in a browser bundle is always `undefined` and only ever shipped the
- * variable name. The two declarations therefore resolve to exactly the same
- * value they always did on each side; the difference is that this one no
- * longer carries a dead server-variable read into every page.
- *
- * Self-hosters set both, or neither.
- */
-export const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || CONFIG_SUPPORT_EMAIL;
-
-// Same split as SUPPORT_EMAIL above: constants.ts layers the bare `LOGO_URL`
+// Split in two: constants.ts layers the bare `LOGO_URL`
 // server variable on top of this for email templates and report headers,
 // which is a read the browser can never satisfy. Client code gets the
 // deployment's own APP_URL joined to the shipped logo path.
