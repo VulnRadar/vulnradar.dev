@@ -27,7 +27,7 @@ Fixes for self-hosting and for one wrong date in the 4.0.0 notes.
 
 ### Changes
 - [Server] **[FIXED]** **Building from Source on a Small Server**
-  npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed.
+  npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.
 - [Settings] **[SELFHOST]** **A Shorter .env.example**
   The example environment file now lists only what Admin > Settings cannot change, plus the few variables still needed beside it, such as the maintenance switch for when the database is down. No variable stopped working: an environment value still applies, and a value saved in Admin > Settings is used before it.
 - [CalendarClock] **[FIXED]** **Release Date in the 4.0.0 Notes**

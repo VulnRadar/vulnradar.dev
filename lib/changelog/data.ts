@@ -233,7 +233,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Server,
         label: "Building from Source on a Small Server",
-        desc: "npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed.",
+        desc: "npm run build could run out of memory on a server where Node limits itself to about 2 GB. That is fixed. No check changed: a scan still runs 1,110+ checks.",
         category: "fixed",
       },
       {
