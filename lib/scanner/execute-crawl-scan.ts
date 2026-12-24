@@ -1063,8 +1063,12 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // A link that leaves the site (/discord, a login at another host) is not a
     // page of it, so there was nothing here to check: it is listed with its
     // reason, like a refused link, and adds nothing. The start page leaving,
-    // or a crawl that read no page at all, still counts as not checked.
+    // or a crawl that read no page at all, still counts as not checked. So
+    // does every such page of a signed-in crawl: a protected page that sends
+    // the scanner to a login on another host is a lost session.
     const leftTheSite = (pr: (typeof pageResults)[number]) =>
+      !authenticated &&
+      !session &&
       pr.unreachable === OFF_HOST_REASON &&
       pr.url !== startPage &&
       readPages.length > 0;

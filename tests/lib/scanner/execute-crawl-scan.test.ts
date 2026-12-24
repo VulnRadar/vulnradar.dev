@@ -1414,7 +1414,7 @@ describe("executeCrawlScan: pages that could not be read", () => {
   async function crawlWithRedirects(
     scanId: number,
     away: string[],
-    selectedUrls = ["https://example.com/", "https://example.com/about"],
+    overrides: Parameters<typeof baseParams>[0] = {},
   ) {
     mockSafeFetch.mockImplementation(async (url: string) => {
       if (away.includes(new URL(url).pathname)) {
@@ -1425,7 +1425,7 @@ describe("executeCrawlScan: pages that could not be read", () => {
         headers: { "content-type": "text/html" },
       });
     });
-    await executeCrawlScan(baseParams({ scanId, selectedUrls }));
+    await executeCrawlScan(baseParams({ scanId, ...overrides }));
     return completedMeta(scanId);
   }
 
@@ -1445,13 +1445,19 @@ describe("executeCrawlScan: pages that could not be read", () => {
     expect((await crawlWithRedirects(181, ["/"])).incomplete).toContain(
       "osv-libraries",
     );
-    const nothingRead = await crawlWithRedirects(
-      182,
-      ["/about"],
-      ["https://example.com/about"],
-    );
+    const nothingRead = await crawlWithRedirects(182, ["/about"], {
+      selectedUrls: ["https://example.com/about"],
+    });
     expect(nothingRead.crawl.pagesScanned).toBe(0);
     expect(nothingRead.incomplete).toContain("osv-libraries");
+  });
+
+  it("stays incomplete when a signed-in crawl is sent to another host, which is a lost login", async () => {
+    const meta = await crawlWithRedirects(183, ["/about"], {
+      authenticated: true,
+    });
+    expect(meta.crawl.pagesScanned).toBe(1);
+    expect(meta.incomplete).toContain("osv-libraries");
   });
 
   it("keeps the host-level branches off HTTP when the main page is refused", async () => {
