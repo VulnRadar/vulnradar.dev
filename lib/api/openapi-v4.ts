@@ -415,7 +415,9 @@ function paths(): Record<string, Json> {
               "Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in `findings` or `summary`, and the JSON answer and the SARIF run's properties carry `excludedLowConfidence`, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400.",
           },
         ],
-        success: ok("The report in the requested format"),
+        success: ok(
+          "The report in the requested format. As JSON it is the scan `GET /history/{id}` returns, with `excludedLowConfidence` when `minConfidence` is set.",
+        ),
         errors: [
           "BadRequest",
           "Unauthorized",

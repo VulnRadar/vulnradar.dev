@@ -938,7 +938,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 | md | text/markdown | Paste into a pull request, an issue, a wiki, or a chat message. Renders as a readable severity-ordered report. |
 | compliance | text/markdown | The control crosswalk below, as a Markdown summary for an auditor or GRC reviewer to prioritise remediation. |
 | csv | text/csv | One row per finding for a spreadsheet: finding id, severity, affected target, triage status, CWE, OWASP, CVE, CVSS, KEV, EPSS, plus the prose fields. The finding id is what makes two weeks' exports diffable. |
-| json | application/json | The raw ScanResult (findings, summary, response headers, metadata) when you would rather parse it yourself. This is the default. |
+| json | application/json | The same scan object GET /history/{id} returns (findings, summary, grade, response headers) when you would rather parse it yourself. This is the default. |
 
 **Table: Compliance frameworks in the crosswalk and what a mapping to each means**
 
