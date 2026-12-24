@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { noteOldAddress } from "@/lib/api/old-addresses";
+import { DONATION_PURPOSE } from "@/lib/billing/donation";
 import { getStripe } from "@/lib/billing/stripe";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
 import { invoicePaymentIntentId } from "@/lib/billing/invoice-payment-intent";
@@ -1719,6 +1720,19 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             amountCents: paymentIntent.amount_received,
             currency: paymentIntent.currency,
             detail: { credit: purchase.kind },
+          });
+        } else if (paymentIntent.metadata?.purpose === DONATION_PURPOSE) {
+          // Recorded as one-off money received, not as unmatched_payment: that
+          // kind raises an alert about an account missing its plan, and a
+          // donation has no account to miss.
+          await recordBillingEvent({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            kind: "credit_purchase",
+            stripePaymentIntentId: paymentIntent.id,
+            amountCents: paymentIntent.amount_received,
+            currency: paymentIntent.currency,
+            reason: DONATION_PURPOSE,
           });
         }
 

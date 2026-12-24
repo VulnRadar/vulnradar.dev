@@ -188,7 +188,7 @@ function CheckoutForm({
 
     const paid = await confirm(
       paymentIntent.clientSecret,
-      kind.successKind,
+      `/checkout/success?kind=${kind.successKind}`,
       t("credit.notCompleted", { unit: unit(kind.id) }),
     );
     if (paid) await run(paymentIntent.paymentIntentId);

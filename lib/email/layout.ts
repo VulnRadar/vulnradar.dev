@@ -191,7 +191,7 @@ const SPACE = {
   /** Gap under a block that another block follows. */
   block: "20px",
   cardPad: "30px 36px 32px 36px",
-  shellPad: "32px 16px",
+  shellPad: "32px 8px",
 };
 
 /**
@@ -359,7 +359,6 @@ function styleBlock(): string {
     "@media only screen and (max-width:600px){",
     ".v-shell{padding:12px 8px!important}",
     ".v-card{padding:24px 20px 26px 20px!important}",
-    ".v-w{width:100%!important}",
     "h1.v-h{font-size:21px!important}",
     // A 128px label column next to a long value is unreadable at 320px, so
     // label and value stack instead. The value loses its own top padding so
@@ -806,7 +805,7 @@ export function severityStrip(
     const empty = n <= 0;
     const dotColor = empty ? PALETTE.textFaint : SEVERITIES[s].light;
     const dotClass = empty ? C.faint : accentClass(s);
-    return `<td width="${cellWidth}%" valign="top" style="padding:0;font-family:${SANS_STACK};white-space:nowrap;"><span class="${dotClass}" style="font-size:14px;color:${dotColor};">${empty ? "&#9675;" : "&#9679;"}</span> <span class="${empty ? C.faint : C.text}" style="font-size:16px;font-weight:600;color:${empty ? PALETTE.textFaint : PALETTE.text};">${n}</span><span class="sv-l ${empty ? C.faint : C.body}" style="font-size:12.5px;color:${empty ? PALETTE.textFaint : PALETTE.textMuted};"> ${escapeHtml(labels[s])}</span></td>`;
+    return `<td width="${cellWidth}%" valign="top" style="padding:0;font-family:${SANS_STACK};word-break:normal;"><span style="white-space:nowrap;"><span class="${dotClass}" style="font-size:14px;color:${dotColor};">${empty ? "&#9675;" : "&#9679;"}</span> <span class="${empty ? C.faint : C.text}" style="font-size:16px;font-weight:600;color:${empty ? PALETTE.textFaint : PALETTE.text};">${n}</span></span><span class="sv-l ${empty ? C.faint : C.body}" style="font-size:12.5px;color:${empty ? PALETTE.textFaint : PALETTE.textMuted};"> ${escapeHtml(labels[s])}</span></td>`;
   });
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${SPACE.block} 0;">
@@ -879,16 +878,12 @@ export function emailFindingRows(
 }
 
 /**
- * One before/after row for the admin change notice: the old value struck
- * through in a red tint, the new one in a green tint. `&rarr;` rather than a
- * bare arrow glyph, because Outlook renders an unencoded U+2192 from a
- * non-UTF8 part as a question mark.
+ * A before/after value for a detail row: the old value struck through in a red
+ * tint, the new one in a green tint. `&rarr;` rather than a bare arrow glyph,
+ * because Outlook renders an unencoded U+2192 from a non-UTF8 part as a
+ * question mark.
  */
-export function emailChangeRow(
-  field: string,
-  oldValue: string,
-  newValue: string,
-): string {
+export function emailChange(oldValue: string, newValue: string): string {
   const pill = (
     value: string,
     tint: string,
@@ -897,14 +892,7 @@ export function emailChangeRow(
     strike: boolean,
   ) =>
     `<span class="${tint} ${accentClass(accent)}" style="display:inline-block;padding:3px 8px;background-color:${bg};border-radius:4px;font-family:${SANS_STACK};font-size:12px;color:${ACCENTS[accent].light};${strike ? "text-decoration:line-through;" : ""}">${escapeHtml(value || "(empty)")}</span>`;
-  return `<tr>
-        <td class="${C.faint} ${C.rule}" style="padding:10px 12px 10px 0;border-bottom:1px solid ${PALETTE.border};color:${PALETTE.textFaint};font-family:${SANS_STACK};font-size:13px;width:120px;vertical-align:top;">${escapeHtml(field)}</td>
-        <td class="${C.rule}" style="padding:10px 0;border-bottom:1px solid ${PALETTE.border};vertical-align:top;">
-          ${pill(oldValue, "v-tint-bad", PALETTE.dangerBg, "bad", true)}
-          <span class="${C.faint}" style="color:${PALETTE.textFaint};padding:0 6px;">&rarr;</span>
-          ${pill(newValue, "v-tint-ok", PALETTE.successBg, "ok", false)}
-        </td>
-      </tr>`;
+  return `${pill(oldValue, "v-tint-bad", PALETTE.dangerBg, "bad", true)} <span class="${C.faint}" style="color:${PALETTE.textFaint};">&rarr;</span> ${pill(newValue, "v-tint-ok", PALETTE.successBg, "ok", false)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1041,6 +1029,9 @@ export function emailLayout({
     footLink(appUrl, hostname),
   ].join(gap);
 
+  // The card is width:100% up to 600px without help from the stylesheet: some
+  // phone mail apps drop it, and a fixed 600px ran off the side of their screen.
+  // Word ignores max-width, so it gets the 600px table around it.
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(lang)}" dir="ltr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -1061,9 +1052,9 @@ export function emailLayout({
     <tr>
       <td align="center" class="${C.canvas} v-shell" bgcolor="${PALETTE.canvas}" style="background-color:${PALETTE.canvas};padding:${SPACE.shellPad};">
         <!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="v-w" style="width:600px;max-width:600px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="v-w" style="width:100%;max-width:600px;">
           <tr>
-            <td class="${C.card}" bgcolor="${PALETTE.surface}" style="background-color:${PALETTE.surface};border:1px solid ${PALETTE.border};border-radius:${R.card};padding:${SPACE.cardPad};">
+            <td class="${C.card}" bgcolor="${PALETTE.surface}" style="background-color:${PALETTE.surface};border:1px solid ${PALETTE.border};border-radius:${R.card};padding:${SPACE.cardPad};word-break:break-word;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px 0;">
                 <tr>
                   <td>

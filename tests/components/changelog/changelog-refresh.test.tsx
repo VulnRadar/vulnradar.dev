@@ -98,7 +98,7 @@ describe("ReleaseRail", () => {
       expect(html).toContain(
         `href="#${releaseSlug(small.version)}-${group.category}"`,
       );
-      expect(html).toContain(group.label);
+      expect(html).toContain(group.label.replaceAll("&", "&amp;"));
     }
     expect(html).toContain("hidden lg:block");
   });

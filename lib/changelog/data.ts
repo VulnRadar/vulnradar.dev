@@ -255,6 +255,18 @@ const CHANGELOG: Release[] = [
         category: "added",
       },
       {
+        icon: Heart,
+        label: "Donate Without Leaving the Page",
+        desc: "The donate page sent everyone to a Stripe link that no longer worked. It now has its own card form: pick an amount from $5, no account needed, and Stripe emails the receipt if you leave an address. A self-hosted copy points to the project's own page.",
+        category: "fixed",
+      },
+      {
+        icon: Mail,
+        label: "Emails That Fit and Match",
+        desc: "Every email now shrinks to the screen by itself: in phone mail apps that drop an email's style rules, all of them ran off the side. Long names and addresses wrap, every email carries its label beside the logo, and the two confirmation-code emails for security settings now arrive in your language.",
+        category: "fixed",
+      },
+      {
         icon: Menu,
         label: "Menus Without the Outline",
         desc: "The row under the mouse shows a hover colour and no box. The outline still appears when you move through a menu with the keyboard.",

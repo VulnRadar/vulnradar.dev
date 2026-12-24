@@ -159,6 +159,8 @@ export type PaymentKind =
   | "credit_purchase"
   /** Paid, but no account holds the Stripe customer. */
   | "unmatched_payment"
+  /** A credit_purchase row whose reason is a donation: nobody's account. */
+  | "donation"
   | "refund";
 
 export interface PaymentRow {

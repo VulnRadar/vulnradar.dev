@@ -38,10 +38,9 @@ import {
   emailFallbackLink,
   emailNote,
   emailDetailPanel,
-  emailPanel,
   emailCodeBlock,
   emailFindingRows,
-  emailChangeRow,
+  emailChange,
   severityStrip,
   emailProse,
   type EmailAccent,
@@ -257,6 +256,8 @@ const HEADER_LABELS: Record<string, MessageKey> = {
   googleRemovedNotice: "email.layout.label.account",
   dataRequestCreated: "email.layout.label.privacy",
   email2FACode: "email.layout.label.signIn",
+  stepUpCode: "email.layout.label.security",
+  emailCodesSetupCode: "email.layout.label.security",
   billingVerificationCode: "email.layout.label.billing",
   twoFactorRecoveryCode: "email.layout.label.signIn",
   newLogin: "email.layout.label.security",
@@ -295,7 +296,9 @@ const HEADER_LABELS: Record<string, MessageKey> = {
   planCancelled: "email.layout.label.billing",
   subscriptionChanged: "email.layout.label.billing",
   creditRefund: "email.layout.label.billing",
+  trialEnding: "email.layout.label.billing",
   referralWelcome: "email.layout.label.billing",
+  referralSignups: "email.layout.label.billing",
   referralCreditEarned: "email.layout.label.billing",
   referralCreditReversed: "email.layout.label.billing",
   supportTicketReceived: "email.layout.label.support",
@@ -3416,11 +3419,12 @@ export async function adminAccountChangeEmail(
 
   // The field names and values are the administrator's own words, written in
   // the admin panel, which stays English (lib/i18n/README.md).
-  const changesHtml = input.changes
-    .map((c) =>
-      emailChangeRow(c.field, c.oldValue || empty, c.newValue || empty),
-    )
-    .join("");
+  const changesHtml = emailDetailPanel(
+    input.changes.map((c) => ({
+      label: escapeHtml(c.field),
+      value: emailChange(c.oldValue || empty, c.newValue || empty),
+    })),
+  );
 
   const changesText = input.changes
     .map(
@@ -3446,10 +3450,7 @@ export async function adminAccountChangeEmail(
           date: escapeHtml(timestamp),
         }),
       )}
-      ${emailPanel(
-        t("email.label.changes"),
-        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${changesHtml}</table>`,
-      )}
+      ${changesHtml}
       ${emailParagraph(
         t("emailAccount.adminChange.footer", { support: supportLink() }),
       )}

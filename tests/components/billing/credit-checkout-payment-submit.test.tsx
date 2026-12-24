@@ -116,7 +116,13 @@ describe("usePaymentSubmit", () => {
       stripe.confirmPayment.mockResolvedValue({ paymentIntent: { status } });
       const { result } = started();
       await act(async () => {
-        expect(await result.current.confirm("pi_secret", "ai", "x")).toBe(true);
+        expect(
+          await result.current.confirm(
+            "pi_secret",
+            "/checkout/success?kind=ai",
+            "x",
+          ),
+        ).toBe(true);
       });
       const [args] = stripe.confirmPayment.mock.calls[0];
       expect(args.clientSecret).toBe("pi_secret");
@@ -131,9 +137,13 @@ describe("usePaymentSubmit", () => {
     stripe.confirmPayment.mockResolvedValue({ error: {} });
     const { result } = started();
     await act(async () => {
-      expect(await result.current.confirm("s", "ai", NOT_COMPLETED)).toBe(
-        false,
-      );
+      expect(
+        await result.current.confirm(
+          "s",
+          "/checkout/success?kind=ai",
+          NOT_COMPLETED,
+        ),
+      ).toBe(false);
     });
     expect(result.current.error).toBe(CHECKOUT_ERRORS.stripeSilent);
     expect(result.current.isProcessing).toBe(false);
@@ -145,9 +155,13 @@ describe("usePaymentSubmit", () => {
     });
     const { result } = started();
     await act(async () => {
-      expect(await result.current.confirm("s", "ai", NOT_COMPLETED)).toBe(
-        false,
-      );
+      expect(
+        await result.current.confirm(
+          "s",
+          "/checkout/success?kind=ai",
+          NOT_COMPLETED,
+        ),
+      ).toBe(false);
     });
     expect(result.current.error).toBe(NOT_COMPLETED);
     expect(result.current.isProcessing).toBe(false);

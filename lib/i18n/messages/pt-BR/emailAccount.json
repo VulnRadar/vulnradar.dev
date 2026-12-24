@@ -92,6 +92,21 @@
     "neverShare": "Nunca compartilhe.",
     "note": "O {app} nunca vai pedir este código. Se você não tentou fazer login, troque sua senha."
   },
+  "confirmCode": {
+    "textCode": "Seu código é {code}. Ele expira em {minutes, plural, one {# minuto} other {# minutos}}.",
+    "reauth": {
+      "subject": "Seu código de confirmação do {app}",
+      "heading": "Confirme que é você",
+      "lead": "Digite este código para confirmar que é você antes de alterar uma configuração de segurança.",
+      "note": "O {app} nunca vai pedir este código. Se você não pediu para alterar uma configuração de segurança, outra pessoa pode estar conectada à sua conta: encerre todas as sessões na aba Segurança do seu perfil."
+    },
+    "setup": {
+      "subject": "Ative os códigos por e-mail do {app}",
+      "heading": "Ative os códigos por e-mail",
+      "lead": "Digite este código para ativar os códigos de login por e-mail. Ele comprova que este endereço recebe nossas mensagens antes que sua conta dependa disso.",
+      "note": "O {app} nunca vai pedir este código. Se você não pediu para ativar os códigos por e-mail, outra pessoa pode estar conectada à sua conta: encerre todas as sessões na aba Segurança do seu perfil."
+    }
+  },
   "emailTwoFactorEnabled": {
     "subject": "A autenticação em dois fatores por e-mail está ativa na sua conta do {app}",
     "preheader": "Cada login agora envia um código de verificação para este endereço.",

@@ -226,6 +226,24 @@ supportTicketReply
 supportTicketStatusChanged
   Ticket #3182: Gelöst
   Antworte darauf, dann wird es wieder geöffnet. Ein neues ist nicht nötig.
+webhookModified
+  In deinem VulnRadar-Konto wurde ein Webhook geändert
+  Deploy alerts: Adresse und Team geändert.
+scheduledScanFailed
+  Geplanter Scan für app.example.com konnte nicht laufen
+  Wir versuchen es zum üblichen Zeitpunkt erneut.
+apiKeyExpiring
+  Dein API-Schlüssel CI pipeline läuft am 1. Sept. 2026 ab
+  Aufrufe mit CI pipeline schlagen nach dem 1. Sept. 2026 fehl.
+stepUpCode
+  Dein VulnRadar-Bestätigungscode
+  Der Code läuft in 10 Minuten ab. Wir werden dich nie bitten, ihn weiterzugeben.
+emailCodesSetupCode
+  VulnRadar-Codes per E-Mail einschalten
+  Der Code läuft in 10 Minuten ab. Wir werden dich nie bitten, ihn weiterzugeben.
+bulkScanComplete
+  Stapelscan abgeschlossen: 2.580 Funde in 1 URL
+  2.580 Funde in 1 von 2 URLs gescannt.
 adminNotification
   Scheduled maintenance on Saturday
   Von Priya aus dem VulnRadar-Team.
@@ -463,6 +481,24 @@ supportTicketReply
 supportTicketStatusChanged
   Ticket #3182: Resolved
   Reply on it and it reopens, no need to start a new one.
+webhookModified
+  A webhook was changed on your VulnRadar account
+  Deploy alerts: address and team changed.
+scheduledScanFailed
+  Scheduled scan could not run for app.example.com
+  We will try again on the usual schedule.
+apiKeyExpiring
+  Your API key CI pipeline expires on Sep 1, 2026
+  Calls with CI pipeline fail after Sep 1, 2026.
+stepUpCode
+  Your VulnRadar confirmation code
+  The code expires in 10 minutes. We will never ask you to share it.
+emailCodesSetupCode
+  Turn on VulnRadar email codes
+  The code expires in 10 minutes. We will never ask you to share it.
+bulkScanComplete
+  Bulk scan complete: 2,580 findings across 1 URL
+  2,580 findings across 1 of 2 URLs scanned.
 adminNotification
   Scheduled maintenance on Saturday
   From Priya on the VulnRadar team.
@@ -700,6 +736,24 @@ supportTicketReply
 supportTicketStatusChanged
   Ticket #3182: Resuelto
   Responde y se reabre, no hace falta abrir uno nuevo.
+webhookModified
+  Se modificó un webhook en tu cuenta de VulnRadar
+  Deploy alerts: cambios en dirección y equipo.
+scheduledScanFailed
+  No se pudo ejecutar el análisis programado de app.example.com
+  Lo intentaremos de nuevo en el horario habitual.
+apiKeyExpiring
+  Tu clave de API CI pipeline caduca el 1 sept 2026
+  Las llamadas con CI pipeline fallarán después del 1 sept 2026.
+stepUpCode
+  Tu código de confirmación de VulnRadar
+  El código caduca en 10 minutos. Nunca te pediremos que lo compartas.
+emailCodesSetupCode
+  Activa los códigos por correo de VulnRadar
+  El código caduca en 10 minutos. Nunca te pediremos que lo compartas.
+bulkScanComplete
+  Análisis por lotes completado: 2580 hallazgos en 1 URL
+  2580 hallazgos tras analizar 1 de 2 URL.
 adminNotification
   Scheduled maintenance on Saturday
   De Priya, del equipo de VulnRadar.
@@ -937,6 +991,24 @@ supportTicketReply
 supportTicketStatusChanged
   Ticket #3182 : Résolu
   Répondez dessus et il se rouvre, inutile d'en créer un nouveau.
+webhookModified
+  Un webhook a été modifié sur votre compte VulnRadar
+  Deploy alerts : adresse et équipe modifié.
+scheduledScanFailed
+  L'analyse planifiée de app.example.com n'a pas pu s'exécuter
+  Nous réessaierons selon la planification habituelle.
+apiKeyExpiring
+  Votre clé API CI pipeline expire le 1 sept. 2026
+  Les appels avec CI pipeline échoueront après le 1 sept. 2026.
+stepUpCode
+  Votre code de confirmation VulnRadar
+  Le code expire dans 10 minutes. Nous ne vous demanderons jamais de le communiquer.
+emailCodesSetupCode
+  Activez les codes VulnRadar par e-mail
+  Le code expire dans 10 minutes. Nous ne vous demanderons jamais de le communiquer.
+bulkScanComplete
+  Analyse en lot terminée : 2 580 résultats sur 1 URL
+  2 580 résultats au total, analyse terminée pour 1 sur 2 URL.
 adminNotification
   Scheduled maintenance on Saturday
   De Priya, de l'équipe VulnRadar.
@@ -1174,6 +1246,24 @@ supportTicketReply
 supportTicketStatusChanged
   チケット #3182: 解決済み
   返信すれば再開されるので、新しく作成する必要はありません。
+webhookModified
+  VulnRadar アカウントの Webhook が変更されました
+  Deploy alerts: アドレス、チームが変更されました。
+scheduledScanFailed
+  app.example.com の定期スキャンを実行できませんでした
+  通常のスケジュールで再度実行します。
+apiKeyExpiring
+  API キー CI pipeline は 2026年9月1日 に期限切れになります
+  2026年9月1日 以降、CI pipeline を使った呼び出しは失敗します。
+stepUpCode
+  VulnRadar の確認コード
+  コードの有効期限は10分です。このコードを教えるよう求めることはありません。
+emailCodesSetupCode
+  VulnRadar のメールコードを有効にする
+  コードの有効期限は10分です。このコードを教えるよう求めることはありません。
+bulkScanComplete
+  一括スキャンが完了しました: 1 件の URLで2,580 件の検出
+  2 件の URLのうち 1 件をスキャンし、2,580 件の検出がありました。
 adminNotification
   Scheduled maintenance on Saturday
   VulnRadar チームの Priya より。
@@ -1411,6 +1501,24 @@ supportTicketReply
 supportTicketStatusChanged
   Chamado #3182: Resolvido
   Responda e ele é reaberto, sem precisar abrir outro.
+webhookModified
+  Um webhook foi alterado na sua conta do VulnRadar
+  Deploy alerts: endereço e equipe alterado.
+scheduledScanFailed
+  A varredura agendada de app.example.com não pôde rodar
+  Vamos tentar de novo no horário de sempre.
+apiKeyExpiring
+  Sua chave de API CI pipeline expira em 1 de set. de 2026
+  Chamadas com CI pipeline vão falhar depois de 1 de set. de 2026.
+stepUpCode
+  Seu código de confirmação do VulnRadar
+  O código expira em 10 minutos. Nunca vamos pedir que você o compartilhe.
+emailCodesSetupCode
+  Ative os códigos por e-mail do VulnRadar
+  O código expira em 10 minutos. Nunca vamos pedir que você o compartilhe.
+bulkScanComplete
+  Escaneamento em lote concluído: 2.580 resultados em 1 URL
+  2.580 resultados após escanear 1 de 2 URLs.
 adminNotification
   Scheduled maintenance on Saturday
   De Priya, da equipe do VulnRadar.

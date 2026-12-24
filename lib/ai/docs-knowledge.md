@@ -3569,7 +3569,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 
 ### Code examples
 ```text
-{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"3.0.0b1"},"cli":{"minimum":"0.3.0","latest":"0.3.0"},"extension":{"minimum":"0.2.5","latest":"0.2.5"}}}
+{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"4.0.0"},"cli":{"minimum":"0.3.0","latest":"0.3.0"},"extension":{"minimum":"0.2.5","latest":"0.3.0"}}}
 ```
 
 ## Migrating to API v4
@@ -3649,7 +3649,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 - Every v4 path is its v3 path with the prefix changed. The operation names are the operation ids in the OpenAPI document at /api/v4/openapi.json. auth.me answers a key only on v4.
 - The web app's own routes moved to /api/internal. They are not part of this table because they never were part of the API: they take a browser session, not a key.
 - B1 to B6 are the six contract changes. The rest are smaller and each touches one or two operations. The operation cards in the API reference show the ones that apply to them.
-- Update to the latest release, 0.2.5. Browsers update extensions on their own. There is nothing to configure: the address is built in. An older copy keeps working through the window, and a 410 does not clear the key it has stored, so updating is all it needs.
+- Update to the latest release, 0.3.0. Browsers update extensions on their own. There is nothing to configure: the address is built in. An older copy keeps working through the window, and a 410 does not clear the key it has stored, so updating is all it needs.
 - Update to the latest release, 0.3.0. If you pin it in CI, change the pin. A self-hosted server needs its v4 base in --api-base or VULNRADAR_API_BASE. The CLI reads both v3 and v4 replies, so a self-hosted server older than 4.0 works with its v3 base.
 - Move the pin to the latest scan-gate release. Its default base is the v4 one, and it reads v3 and v4 replies, so a self-hosted server on either works. On a self-hosted server set api-base-url to that server's v4 base. Do not change the base on an old pin and stop there: the v4 create answer has no scanId, so the job fails reading it.
 - Take the template from the release you run, or copy its job again. It reads v3 and v4 replies and logs a line when the server calls its API version deprecated. Set VR_API_BASE to your server's v4 base.

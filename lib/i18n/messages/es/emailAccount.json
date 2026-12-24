@@ -92,6 +92,21 @@
     "neverShare": "No lo compartas nunca.",
     "note": "{app} no te pedirá este código. Si no intentaste iniciar sesión, cambia tu contraseña."
   },
+  "confirmCode": {
+    "textCode": "Tu código es {code}. Caduca en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "reauth": {
+      "subject": "Tu código de confirmación de {app}",
+      "heading": "Confirma que eres tú",
+      "lead": "Introduce este código para confirmar que eres tú antes de cambiar un ajuste de seguridad.",
+      "note": "{app} no te pedirá este código. Si no pediste cambiar un ajuste de seguridad, puede que otra persona haya iniciado sesión en tu cuenta: cierra todas las sesiones desde la pestaña Seguridad de tu perfil."
+    },
+    "setup": {
+      "subject": "Activa los códigos por correo de {app}",
+      "heading": "Activa los códigos por correo",
+      "lead": "Introduce este código para activar los códigos de inicio de sesión por correo. Así comprobamos que esta dirección recibe nuestros mensajes antes de que tu cuenta dependa de ella.",
+      "note": "{app} no te pedirá este código. Si no pediste activar los códigos por correo, puede que otra persona haya iniciado sesión en tu cuenta: cierra todas las sesiones desde la pestaña Seguridad de tu perfil."
+    }
+  },
   "emailTwoFactorEnabled": {
     "subject": "La autenticación en dos pasos por correo está activada en tu cuenta de {app}",
     "preheader": "Cada inicio de sesión envía ahora un código de verificación a esta dirección.",

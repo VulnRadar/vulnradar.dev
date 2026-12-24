@@ -34,6 +34,10 @@ Small fixes from the first days of 4.0: numbers that are easy to read, menus wit
   The daily usage card now says that every page scanned counts as one, whether the scan came from the site, the API or a schedule. The counting itself has not changed.
 - [Eye] **[ADDED]** **Show Your Reason on a Shared Scan**
   A note on a finding can now be shown to your team and to anyone with the share link, so they can see why it is marked as accepted or not being fixed. It is off for every note until you switch it on, and the assignee and due date always stay private. A long note folds behind a More button.
+- [Heart] **[FIXED]** **Donate Without Leaving the Page**
+  The donate page sent everyone to a Stripe link that no longer worked. It now has its own card form: pick an amount from $5, no account needed, and Stripe emails the receipt if you leave an address. A self-hosted copy points to the project's own page.
+- [Mail] **[FIXED]** **Emails That Fit and Match**
+  Every email now shrinks to the screen by itself: in phone mail apps that drop an email's style rules, all of them ran off the side. Long names and addresses wrap, every email carries its label beside the logo, and the two confirmation-code emails for security settings now arrive in your language.
 - [Menu] **[IMPROVED]** **Menus Without the Outline**
   The row under the mouse shows a hover colour and no box. The outline still appears when you move through a menu with the keyboard.
 - [Languages] **[FIXED]** **Severity Words That Agree**
@@ -2682,6 +2686,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 81
-- **Total changes documented:** 997
+- **Total changes documented:** 999
 - **Latest:** v4.0.2 (December 24, 2026) - Clearer Numbers and a More Careful Assistant
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

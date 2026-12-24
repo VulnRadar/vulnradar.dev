@@ -37,6 +37,13 @@ export function usePaymentSubmit() {
     return { name, address: { ...address, line2: address.line2 ?? "" } };
   };
 
+  /** Validates Stripe's own fields; false, with the message shown, if not. */
+  const validateFields = async (): Promise<boolean> => {
+    const { error: submitError } = await elements!.submit();
+    if (submitError) fail(submitError.message ?? t("errors.cardInvalid"));
+    return !submitError;
+  };
+
   return {
     ready: !!stripe && !!elements,
     isProcessing,
@@ -52,17 +59,14 @@ export function usePaymentSubmit() {
     },
 
     readBillingAddress,
+    validateFields,
 
     /**
      * Validates the card and the billing address. The address once both are
      * complete; null (with the message shown) if not.
      */
     async validateCard(): Promise<BillingDetails | null> {
-      const { error: submitError } = await elements!.submit();
-      if (submitError) {
-        fail(submitError.message ?? t("errors.cardInvalid"));
-        return null;
-      }
+      if (!(await validateFields())) return null;
       const billing = await readBillingAddress();
       if (!billing) fail(t("errors.addressIncomplete"));
       return billing;
@@ -75,7 +79,8 @@ export function usePaymentSubmit() {
      */
     async confirm(
       clientSecret: string,
-      successKind: string,
+      /** Where a payment method that leaves the page comes back to. */
+      returnPath: string,
       notCompleted: string,
     ): Promise<boolean> {
       const { error: confirmError, paymentIntent } =
@@ -83,9 +88,7 @@ export function usePaymentSubmit() {
           elements: elements!,
           clientSecret,
           confirmParams: {
-            // ?kind= tells /checkout/success what it is confirming, for a
-            // payment method that does redirect.
-            return_url: `${window.location.origin}/checkout/success?kind=${successKind}`,
+            return_url: `${window.location.origin}${returnPath}`,
           },
           redirect: "if_required",
         });

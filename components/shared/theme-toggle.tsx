@@ -14,7 +14,7 @@ const subscribeToNothing = () => () => {};
  * and it must not differ between the server's HTML and the client's first
  * render.
  */
-function useMounted(): boolean {
+export function useMounted(): boolean {
   return useSyncExternalStore(
     subscribeToNothing,
     () => true,

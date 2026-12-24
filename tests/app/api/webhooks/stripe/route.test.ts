@@ -729,6 +729,37 @@ describe("POST /api/webhooks/stripe: payment_intent.succeeded (AI credit purchas
     });
   });
 
+  it("records a donation as money received, with no account and no alert", async () => {
+    withIdempotency("evt_don_1");
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_don_1",
+          type: "payment_intent.succeeded",
+          created: 1_800_000_000,
+          data: {
+            object: {
+              id: "pi_don_1",
+              amount_received: 1000,
+              currency: "usd",
+              metadata: { purpose: "donation" },
+            },
+          },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent).toHaveBeenCalledTimes(1);
+    const event = mockRecordBillingEvent.mock.calls[0][0];
+    expect(event).toMatchObject({
+      kind: "credit_purchase",
+      reason: "donation",
+      stripePaymentIntentId: "pi_don_1",
+      amountCents: 1000,
+    });
+    expect(event).not.toHaveProperty("userId");
+  });
+
   it("does not double-credit when the ai_credit_purchases guard already has this payment intent recorded (e.g. confirmAiCreditPurchase already applied it)", async () => {
     withIdempotency("evt_pi_2");
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] }); // ai_credit_purchases INSERT conflicts
