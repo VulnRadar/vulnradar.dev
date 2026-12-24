@@ -29,8 +29,6 @@ export function HistoryStats({ scans, capped }: HistoryStatsProps) {
   const totalIssues = scans.reduce((acc, s) => acc + (s.findingsCount || 0), 0);
   const hosts = new Set(scans.map((s) => getDomain(s.url))).size;
 
-  if (totalScans === 0) return null;
-
   return (
     <div className="flex flex-col gap-2" data-skeleton-section="stats">
       <StatStrip
