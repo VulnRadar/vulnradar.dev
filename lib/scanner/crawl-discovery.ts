@@ -23,6 +23,7 @@ import { isIP } from "node:net";
 import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
 import type { ScanSessionBinding } from "./auth/types";
+import { decodeEntities } from "./html/tokenizer";
 import { canonicalPageUrl, isSamePageUrl } from "./page-url";
 import { SCANNER_UA_PRODUCT } from "./user-agent";
 
@@ -72,6 +73,13 @@ const SKIP_EXTENSIONS =
 const SKIP_PATH_SEGMENTS =
   /(\/_next\/|\/static\/|\/assets\/|\/api\/|\/favicon|\/robots\.txt|\/sitemap|\/manifest|\/sw\.js|\/workbox)/i;
 
+/**
+ * Cloudflare's reserved path, answered at its edge on every site behind it
+ * (/cdn-cgi/l/email-protection is linked by its own email rewriting). The
+ * pages under it are not the site's, and its owner cannot change them.
+ */
+const CLOUDFLARE_PATH = /^\/cdn-cgi\//i;
+
 export interface CrawlDiscoverySettings {
   /** Maximum URLs to return (the listed/scannable page cap). */
   maxPages: number;
@@ -107,6 +115,7 @@ function isSameOriginPageUrl(resolved: URL, entryHostname: string): boolean {
   if (resolved.protocol !== "http:" && resolved.protocol !== "https:")
     return false;
   if (resolved.hostname !== entryHostname) return false;
+  if (CLOUDFLARE_PATH.test(resolved.pathname)) return false;
   const fullPath = resolved.pathname + resolved.search;
   if (SKIP_PATH_SEGMENTS.test(fullPath)) return false;
   if (SKIP_EXTENSIONS.test(resolved.pathname)) return false;
@@ -229,22 +238,12 @@ async function pinnedFetch(
     : safeFetch(url, init, [entryHostname]);
 }
 
-function decodeXmlEntities(s: string): string {
-  return s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#0*39;/g, "'")
-    .replace(/&amp;/g, "&");
-}
-
 function extractSitemapLocs(xml: string): string[] {
   const locs: string[] = [];
   const re = /<loc>\s*([^<\s][^<]*?)\s*<\/loc>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml)) !== null) {
-    locs.push(decodeXmlEntities(m[1].trim()));
+    locs.push(decodeEntities(m[1].trim()));
   }
   return locs;
 }
@@ -619,6 +618,7 @@ export async function discoverPages(
         const at = found.indexOf(listedAs);
         if (at !== -1) found.splice(at, 1);
       }
+      if (CLOUDFLARE_PATH.test(redirectedUrl.pathname)) continue;
       if (!visited.has(redirectNormalized) && found.length < maxPages) {
         visited.add(redirectNormalized);
         found.push(redirectNormalized);
@@ -635,10 +635,13 @@ export async function discoverPages(
       // hangs the crawl worker's event loop (measured ~30s on 200KB with the
       // unbounded form). No real anchor carries 2000+ chars of attributes
       // before href, so this matches every legitimate link.
-      const anchorRegex = /<a\s[^>]{0,2000}href=["']([^"'#]+?)["']/gi;
+      // A "#" ends the match unless it opens a numeric entity: &#38; is an
+      // ampersand in the address, not the start of a fragment.
+      const anchorRegex =
+        /<a\s[^>]{0,2000}href=["']((?:[^"'#]|&#(?=x?[\da-f]))+?)["']/gi;
       let match: RegExpExecArray | null;
       while ((match = anchorRegex.exec(body)) !== null) {
-        const href = match[1].trim();
+        const href = decodeEntities(match[1]).trim();
         if (!isCleanUrl(href)) continue;
         if (SKIP_EXTENSIONS.test(href)) continue;
 

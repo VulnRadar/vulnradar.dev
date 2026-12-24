@@ -290,3 +290,71 @@ describe("discoverPages: one page per page", () => {
     ]);
   });
 });
+
+describe("discoverPages: what a link's address means", () => {
+  /** A site whose home page is `body` and whose sitemap lists `locs`. */
+  function site(body: string, locs: string[] = []) {
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/robots.txt")) return reply("", url, { status: 404 });
+      if (url.endsWith("/sitemap.xml")) {
+        return reply(
+          `<urlset>${locs.map((l) => `<url><loc>${l}</loc></url>`).join("")}</urlset>`,
+          url,
+        );
+      }
+      return reply(url === "https://example.com/" ? body : "", url);
+    });
+    return discoverPages("https://example.com/", SETTINGS);
+  }
+
+  it.each(["&amp;", "&#38;", "&#038;", "&#x26;", "&#X26;", "&"])(
+    "reads %s in an href as an ampersand",
+    async (amp) => {
+      const pages = await site(
+        `<a href="/register?tier=budget${amp}plan=X">Buy</a>`,
+      );
+      expect(pages).toEqual([
+        "https://example.com/",
+        "https://example.com/register?tier=budget&plan=X",
+      ]);
+    },
+  );
+
+  it("decodes once, so an escaped entity stays part of the address", async () => {
+    const pages = await site('<a href="/s?q=a&amp;amp;b">Search</a>');
+    expect(pages).toContain("https://example.com/s?q=a&amp;b");
+  });
+
+  it("decodes a numeric ampersand in a sitemap too", async () => {
+    const pages = await site("", ["https://example.com/p?a=1&#38;b=2"]);
+    expect(pages).toContain("https://example.com/p?a=1&b=2");
+  });
+
+  it("does not follow a script link hidden behind an entity", async () => {
+    const pages = await site('<a href="javascript&#58;alert(1)">x</a>');
+    expect(pages).toEqual(["https://example.com/"]);
+  });
+
+  it("leaves Cloudflare's own /cdn-cgi/ paths out, linked, listed or redirected to", async () => {
+    const pages = await site(
+      '<a href="/cdn-cgi/l/email-protection">[email&nbsp;protected]</a>' +
+        '<a href="/about">About</a><a href="/blog/cdn-cgi/notes">Post</a>',
+      ["https://example.com/cdn-cgi/l/email-protection"],
+    );
+    expect(pages).toEqual([
+      "https://example.com/",
+      "https://example.com/about",
+      "https://example.com/blog/cdn-cgi/notes",
+    ]);
+
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (/robots|sitemap/.test(url)) return reply("", url, { status: 404 });
+      return url === "https://example.com/"
+        ? reply('<a href="/members">Members</a>', url)
+        : reply("", "https://example.com/cdn-cgi/access/login");
+    });
+    expect(await discoverPages("https://example.com/", SETTINGS)).toEqual([
+      "https://example.com/",
+    ]);
+  });
+});
