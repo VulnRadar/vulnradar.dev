@@ -68,7 +68,11 @@ export function EmailLink({
     );
   }
 
-  const href = `mailto:${address}${
+  // Encoded around the "@": a plus sign or a quote is legal in an address.
+  const at = address.lastIndexOf("@");
+  const local = encodeURIComponent(address.slice(0, at));
+  const domain = encodeURIComponent(address.slice(at + 1));
+  const href = `mailto:${local}@${domain}${
     subject ? `?subject=${encodeURIComponent(subject)}` : ""
   }`;
 
