@@ -56,10 +56,8 @@ interface DomainItem {
   last_checked_at: string | null;
   last_check_error: string | null;
   verificationRecordName: string;
-  /** Only present on the create response (a fresh add or a re-add of an
-   *  already-pending domain) -- the token itself is never returned by the
-   *  list endpoint, same "shown when relevant, not stored client-side
-   *  forever" contract as a webhook's signing secret. */
+  /** Sent to the domain's owner while it is not verified. It is published in
+   *  public DNS, so it is not a secret from them. */
   verificationRecordValue?: string;
 }
 
@@ -354,8 +352,43 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     }
   }
 
-  async function handleCopy(field: string, value: string) {
-    await copyValue(value, field);
+  /** One value of the record, with its own copy button. */
+  function recordField(
+    key: string,
+    label: string | null,
+    value: string,
+    words: { copy: string; copied: string; noun: string },
+  ) {
+    const done = copiedField === key;
+    // The file path has no label, so it is not part of a description list.
+    const Row = label ? "dd" : "div";
+    return (
+      <div className="flex flex-col gap-1">
+        {label && (
+          <dt className="text-xs font-medium text-foreground">{label}</dt>
+        )}
+        <Row className="flex items-center gap-2">
+          <code className="flex-1 min-w-0 wrap-anywhere rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground">
+            {value}
+          </code>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
+            onClick={() => copyValue(value, key)}
+            title={words.copy}
+            aria-label={done ? words.copied : words.copy}
+          >
+            {done ? (
+              <Check aria-hidden className="h-3.5 w-3.5" />
+            ) : (
+              <Copy aria-hidden className="h-3.5 w-3.5" />
+            )}
+          </Button>
+          <CopiedAnnouncement copied={done} noun={words.noun} />
+        </Row>
+      </div>
+    );
   }
 
   return (
@@ -686,81 +719,44 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          {t("domains.txtName")}
+                          {t("domains.recordIntro")}
                         </p>
-                        <div className="flex items-center gap-2">
-                          <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
-                            {d.verificationRecordName}
-                          </code>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
-                            onClick={() =>
-                              handleCopy(
-                                `name-${d.id}`,
-                                d.verificationRecordName,
-                              )
-                            }
-                            title={t("domains.copyName")}
-                            aria-label={
-                              copiedField === `name-${d.id}`
-                                ? t("domains.nameCopied")
-                                : t("domains.copyName")
-                            }
-                          >
-                            {copiedField === `name-${d.id}` ? (
-                              <Check aria-hidden className="h-3.5 w-3.5" />
-                            ) : (
-                              <Copy aria-hidden className="h-3.5 w-3.5" />
+                        <dl className="flex flex-col gap-2">
+                          {recordField(
+                            `type-${d.id}`,
+                            t("domains.recordType"),
+                            "TXT",
+                            {
+                              copy: t("domains.copyType"),
+                              copied: t("domains.typeCopied"),
+                              noun: t("domains.typeNoun"),
+                            },
+                          )}
+                          {recordField(
+                            `name-${d.id}`,
+                            t("domains.recordName"),
+                            d.verificationRecordName,
+                            {
+                              copy: t("domains.copyName"),
+                              copied: t("domains.nameCopied"),
+                              noun: t("domains.nameNoun"),
+                            },
+                          )}
+                          {d.verificationRecordValue &&
+                            recordField(
+                              `value-${d.id}`,
+                              t("domains.recordValue"),
+                              d.verificationRecordValue,
+                              {
+                                copy: t("domains.copyValue"),
+                                copied: t("domains.valueCopied"),
+                                noun: t("domains.valueNoun"),
+                              },
                             )}
-                          </Button>
-                          <CopiedAnnouncement
-                            copied={copiedField === `name-${d.id}`}
-                            noun={t("domains.nameNoun")}
-                          />
-                        </div>
-                        {d.verificationRecordValue ? (
-                          <>
-                            <p className="text-xs text-muted-foreground">
-                              {t("domains.txtValue")}
-                            </p>
-                            <div className="flex items-center gap-2">
-                              <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
-                                {d.verificationRecordValue}
-                              </code>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
-                                onClick={() =>
-                                  handleCopy(
-                                    `value-${d.id}`,
-                                    d.verificationRecordValue!,
-                                  )
-                                }
-                                title={t("domains.copyValue")}
-                                aria-label={
-                                  copiedField === `value-${d.id}`
-                                    ? t("domains.valueCopied")
-                                    : t("domains.copyValue")
-                                }
-                              >
-                                {copiedField === `value-${d.id}` ? (
-                                  <Check aria-hidden className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Copy aria-hidden className="h-3.5 w-3.5" />
-                                )}
-                              </Button>
-                              <CopiedAnnouncement
-                                copied={copiedField === `value-${d.id}`}
-                                noun={t("domains.valueNoun")}
-                              />
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic">
-                            {t("domains.valueLost")}
+                        </dl>
+                        {!d.verificationRecordValue && (
+                          <p className="text-xs text-muted-foreground">
+                            {t("domains.valueOwnerOnly")}
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
@@ -771,38 +767,16 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                             <p className="text-xs text-muted-foreground">
                               {t("domains.fileLabel")}
                             </p>
-                            <div className="flex items-center gap-2">
-                              <code className="flex-1 min-w-0 rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap">
-                                {proofPathFor(d.verificationRecordValue)}
-                              </code>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-11 w-11 sm:h-8 sm:w-8 shrink-0"
-                                onClick={() =>
-                                  handleCopy(
-                                    `path-${d.id}`,
-                                    proofPathFor(d.verificationRecordValue!),
-                                  )
-                                }
-                                title={t("domains.copyPath")}
-                                aria-label={
-                                  copiedField === `path-${d.id}`
-                                    ? t("domains.pathCopied")
-                                    : t("domains.copyPath")
-                                }
-                              >
-                                {copiedField === `path-${d.id}` ? (
-                                  <Check aria-hidden className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Copy aria-hidden className="h-3.5 w-3.5" />
-                                )}
-                              </Button>
-                              <CopiedAnnouncement
-                                copied={copiedField === `path-${d.id}`}
-                                noun={t("domains.pathNoun")}
-                              />
-                            </div>
+                            {recordField(
+                              `path-${d.id}`,
+                              null,
+                              proofPathFor(d.verificationRecordValue),
+                              {
+                                copy: t("domains.copyPath"),
+                                copied: t("domains.pathCopied"),
+                                noun: t("domains.pathNoun"),
+                              },
+                            )}
                             <p className="text-xs text-muted-foreground">
                               {t("domains.fileBody")}
                             </p>
