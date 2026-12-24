@@ -341,8 +341,9 @@ export default function TeamsPage() {
         </ul>
         <p>
           The assignee field on a finding suggests your teammates&apos; names as
-          a convenience. It is a private label: remediation status, notes and
-          assignees are visible only to you, and teammates are not notified. See{" "}
+          a convenience. It is a private label: only you see it, and teammates
+          are not notified. The status and note are private too, unless you
+          switch on Show on shared pages for that note. See{" "}
           <Link href="/docs/triage#tracking-fields" className={LINK}>
             Fixing and tracking findings
           </Link>

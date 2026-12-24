@@ -2,7 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import pool from "@/lib/database/db";
+import { attachOwnerNotes } from "@/lib/scanner/remediation-store";
 import { scanUrlLookupForms } from "@/lib/scanner/scan-identity";
+import type { Vulnerability } from "@/lib/scanner/types";
 import { clearSettings, createUser, describeIntegration, unique } from "./_db";
 
 /**
@@ -252,5 +254,47 @@ describeIntegration("scan entry routes", () => {
     expect(after.rows).toEqual([
       { note: null, assignee: null, due_kept: true },
     ]);
+  });
+
+  it("publishes a note only while its owner says so", async () => {
+    const user = await createUser();
+    sessionUserId = user.id;
+    const finding = {
+      findingId: `csp-missing--${unique("f")}`,
+      findingUrl: "https://example.com/",
+    };
+    const set = async (body: Record<string, unknown>) => {
+      const res = await setRemediation(
+        post("/api/v3/scan/remediation", { ...finding, ...body }),
+      );
+      expect(res.status).toBe(200);
+    };
+    const published = async () => {
+      const [seen] = await attachOwnerNotes(user.id, finding.findingUrl, [
+        { id: finding.findingId } as Vulnerability,
+      ]);
+      return seen.ownerNote;
+    };
+
+    await set({ status: "wont_fix", note: "Private", assignee: "sam" });
+    expect(await published()).toBeUndefined();
+
+    await set({ status: "wont_fix", note: "On purpose", notePublic: true });
+    // Exactly these two fields: the assignee is not part of what is shown.
+    expect(await published()).toEqual({
+      status: "wont_fix",
+      note: "On purpose",
+    });
+
+    // A status change alone keeps the choice.
+    await set({ status: "accepted_risk" });
+    expect(await published()).toEqual({
+      status: "accepted_risk",
+      note: "On purpose",
+    });
+
+    // New text from a caller that says nothing about publishing is private.
+    await set({ status: "accepted_risk", note: "Internal: ask Sam" });
+    expect(await published()).toBeUndefined();
   });
 });

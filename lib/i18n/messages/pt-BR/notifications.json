@@ -28,7 +28,7 @@
     "groupUnread": "Não lidas",
     "groupEarlier": "Anteriores",
     "loadMore": "Carregar mais {count}",
-    "shown": "{shown} de {total} exibidas",
+    "shown": "{shown, number} de {total, number} exibidas",
     "footer": "Dispensar remove uma linha. <link>Escolha quais delas também chegam por e-mail</link>.",
     "loading": "Carregando suas notificações"
   },

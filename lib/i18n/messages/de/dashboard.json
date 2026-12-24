@@ -135,7 +135,7 @@
   "subLatestPerHost": "letzter Scan pro Host",
   "subDistinctAddresses": "verschiedene Adressen",
   "subInTheLast": "{scans} in den letzten {days}",
-  "subApiShare": "{api} von {total} Scans",
+  "subApiShare": "{api, number} von {total, number} Scans",
   "unexpectedError": "Es ist ein unerwarteter Fehler aufgetreten.",
   "trialEndingTitleDays": "Dein {plan}-Test endet in {days, plural, one {# Tag} other {# Tagen}}.",
   "trialEndingTitleHours": "Dein {plan}-Test endet in {hours, plural, one {# Stunde} other {# Stunden}}.",

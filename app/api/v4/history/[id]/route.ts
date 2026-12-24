@@ -18,7 +18,10 @@ import {
   setScanTeams,
 } from "@/lib/teams/scan-teams";
 import { resolveScanRow } from "@/lib/history/resolve-scan";
-import { attachOwnerFindingState } from "@/lib/scanner/remediation-store";
+import {
+  attachOwnerFindingState,
+  attachOwnerNotes,
+} from "@/lib/scanner/remediation-store";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 type ScanRouteContext = { params: Promise<{ id: string }> };
@@ -173,7 +176,11 @@ export const GET = versioned(
             scannedAt: scan.scanned_at,
             duration: scan.duration,
             summary: scan.summary,
-            findings: scan.findings || [],
+            findings: await attachOwnerNotes(
+              scan.user_id,
+              scan.url,
+              (scan.findings || []) as Vulnerability[],
+            ),
             responseHeaders: scan.response_headers || undefined,
             notes: scan.notes || "",
             userId: scan.user_id,

@@ -1030,7 +1030,7 @@ export function EngineFeedbackManager() {
                               {c.notApplicable}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm font-medium tabular-nums text-foreground">
-                              {c.total}
+                              {c.total.toLocaleString()}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
                               {c.aiHosts}
@@ -1152,7 +1152,7 @@ export function EngineFeedbackManager() {
                         N/A {c.notApplicable}
                       </span>
                       <span className="tabular-nums text-foreground">
-                        Total {c.total}
+                        Total {c.total.toLocaleString()}
                       </span>
                       <span className="tabular-nums">
                         AI hosts {c.aiHosts} ({c.aiFpHosts} FP)
@@ -1308,10 +1308,10 @@ export function EngineFeedbackManager() {
                             {t.tag}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {t.totalFired}
+                            {t.totalFired.toLocaleString()}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {t.dismissedCount}
+                            {t.dismissedCount.toLocaleString()}
                           </TableCell>
                           <TableCell className="px-5 py-3">
                             <div className="flex items-center justify-end gap-2">
@@ -1346,9 +1346,11 @@ export function EngineFeedbackManager() {
                       <FlaggedBadge flagged={t.flagged} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <span className="tabular-nums">Fired {t.totalFired}</span>
                       <span className="tabular-nums">
-                        Dismissed {t.dismissedCount}
+                        Fired {t.totalFired.toLocaleString()}
+                      </span>
+                      <span className="tabular-nums">
+                        Dismissed {t.dismissedCount.toLocaleString()}
                       </span>
                       <span
                         className={cn(
@@ -1440,10 +1442,10 @@ export function EngineFeedbackManager() {
                             {c.tag}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {c.scanCount}
+                            {c.scanCount.toLocaleString()}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {c.userCount}
+                            {c.userCount.toLocaleString()}
                           </TableCell>
                           <TableCell className="px-4 py-3">
                             <div className="flex flex-col gap-1">
@@ -1493,9 +1495,11 @@ export function EngineFeedbackManager() {
                       {c.tag}
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                      {c.scanCount} {c.scanCount === 1 ? "scan" : "scans"}
+                      {c.scanCount.toLocaleString()}{" "}
+                      {c.scanCount === 1 ? "scan" : "scans"}
                       {", "}
-                      {c.userCount} {c.userCount === 1 ? "user" : "users"}
+                      {c.userCount.toLocaleString()}{" "}
+                      {c.userCount === 1 ? "user" : "users"}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                       {c.examples.map((ex) => (
@@ -1633,8 +1637,8 @@ function VerdictDetail({
       </ul>
       {total > rows.length && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Showing the {rows.length} most recent of {total}. Export the verdict
-          detail for the rest.
+          Showing the {rows.length} most recent of {total.toLocaleString()}.
+          Export the verdict detail for the rest.
         </p>
       )}
     </div>

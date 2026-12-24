@@ -28,7 +28,7 @@
     "groupUnread": "未読",
     "groupEarlier": "以前",
     "loadMore": "さらに {count} 件を読み込む",
-    "shown": "{total} 件中 {shown} 件を表示",
+    "shown": "{total, number} 件中 {shown, number} 件を表示",
     "footer": "閉じると行が一覧から消えます。<link>どれをメールでも受け取るかを選ぶ</link>。",
     "loading": "通知を読み込み中"
   },

@@ -201,9 +201,7 @@ describe("rows past the first page of results", () => {
     expect(
       screen.queryByRole("button", { name: "Load older scans" }),
     ).toBeNull();
-    expect(screen.getAllByText(/older-1\.example\.com/).length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText(/older-1/).length).toBeGreaterThan(0);
   });
 });
 

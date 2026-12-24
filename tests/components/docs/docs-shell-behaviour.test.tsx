@@ -57,6 +57,8 @@ vi.mock("next-intl", async (original) =>
 );
 
 beforeEach(() => {
+  // jsdom has no scrollIntoView, and the open dialog keeps its active row in view.
+  Element.prototype.scrollIntoView = () => {};
   replace.mockClear();
   push.mockClear();
   pathname = "/docs/teams";

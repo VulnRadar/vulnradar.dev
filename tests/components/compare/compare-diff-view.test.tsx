@@ -15,7 +15,7 @@ import { createTranslator } from "next-intl";
 import "../../_helpers/dom";
 import { Intl } from "../../_helpers/intl";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
-import { severityLabeller } from "@/lib/i18n/severity";
+import { severityCounter } from "@/lib/i18n/severity";
 import {
   describeChange,
   type ChangeContext,
@@ -33,7 +33,7 @@ const ctx = {
     namespace: "compare",
   }) as unknown as ChangeContext["t"],
   locale: "en",
-  severityLabel: severityLabeller(
+  severityWord: severityCounter(
     createTranslator({
       locale: "en",
       messages: CATALOG.en,

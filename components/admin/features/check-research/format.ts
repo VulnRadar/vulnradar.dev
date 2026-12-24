@@ -1,4 +1,5 @@
 import type { AdminStatusTone } from "@/components/admin/shared/status-pill";
+import { escapeCsv } from "@/lib/ui/download";
 import { pluralize } from "@/lib/ui/plural";
 import type {
   AdvisoryView,
@@ -14,6 +15,7 @@ import type {
 /** One interval as a sentence: "1.18.0 up to, not including, 1.20.1". */
 export function rangeInWords(range: VersionRange): string {
   const { introduced, fixed, lastAffected } = range;
+  if (introduced === "*") return "Not provable from a version alone";
   const fromStart = introduced === "0";
   if (fixed !== undefined) {
     return fromStart
@@ -131,6 +133,21 @@ export const RUN_STATUS_WORD: Record<RunView["status"], string> = {
   partial: "Finished with errors",
   failed: "Failed",
 };
+
+/** The note lib/check-research/run.ts leaves when a run stopped at its limit. */
+const MORE_TO_READ =
+  /^(\d+) advisories over the per-run limit of \d+ were not stored$/;
+
+/**
+ * How many advisories the run left for the next one, when that is the only
+ * thing that kept it from finishing clean. Null when something really failed.
+ */
+export function advisoriesLeft(run: RunView): number | null {
+  const left = run.status === "partial" && run.error?.match(MORE_TO_READ);
+  if (!left) return null;
+  const sourcesOk = Object.values(run.sources).every((s) => s.status === "ok");
+  return sourcesOk ? Number(left[1]) : null;
+}
 
 /** What happened to an advisory, in words, with the note that explains it. */
 export function advisoryStateWords(advisory: AdvisoryView): {
@@ -253,4 +270,35 @@ export function changedFields(
     const a = printed(key, after);
     return a === b ? [] : [{ label, before: b, after: a }];
   });
+}
+
+/** The advisory list as a spreadsheet, one row each. */
+export function advisoriesCsv(advisories: readonly AdvisoryView[]): string {
+  const rows = advisories.map((a) => [
+    a.id,
+    a.cveIds.join(" "),
+    a.product ?? "",
+    rangesInWords(a.ranges),
+    a.severity ?? "",
+    a.kev ? "yes" : "no",
+    advisoryStateWords(a).label,
+    a.source.toUpperCase(),
+    a.title ?? "",
+  ]);
+  return [
+    [
+      "Advisory",
+      "CVEs",
+      "Product",
+      "Affected versions",
+      "Severity",
+      "Known exploited",
+      "State",
+      "Source",
+      "Title",
+    ],
+    ...rows,
+  ]
+    .map((row) => row.map(escapeCsv).join(","))
+    .join("\r\n");
 }

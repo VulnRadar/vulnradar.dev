@@ -24,6 +24,7 @@ import {
   buildDocsSearchRecords,
   parseDocsSearchIndex,
   searchDocs,
+  suggestedDocs,
   type DocsSearchRecord,
 } from "./docs-search-records";
 
@@ -82,9 +83,11 @@ export function DocsSearchButton({
       )}
     >
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="text-sm">{compact ? "Search" : "Search the docs"}</span>
+      <span className="min-w-0 truncate text-sm">
+        {compact ? "Search" : "Search the docs"}
+      </span>
       {!compact && (
-        <kbd className="ml-auto rounded border border-border/60 bg-background px-1 py-0.5 font-mono text-[11px]">
+        <kbd className="ml-auto shrink-0 whitespace-nowrap rounded border border-border/60 bg-background px-1 py-0.5 font-mono text-[11px]">
           {shortcut}
         </kbd>
       )}
@@ -124,8 +127,11 @@ function DocsSearchPanel({
     [richIndex],
   );
   const groups = useMemo(
-    () => searchDocs(records, query, section?.audience),
-    [records, query, section?.audience],
+    () =>
+      query.trim() === ""
+        ? suggestedDocs(records, pathname)
+        : searchDocs(records, query, section?.audience),
+    [records, query, section?.audience, pathname],
   );
   const flat = groups.flatMap((group) => group.records);
 

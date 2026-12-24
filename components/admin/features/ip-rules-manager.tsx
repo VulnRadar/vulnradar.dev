@@ -488,7 +488,7 @@ export function IPRulesManager() {
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/50">
                   <p className="text-2xl font-semibold tabular-nums text-foreground">
-                    {selectedRule.hit_count}
+                    {selectedRule.hit_count.toLocaleString()}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     Total Hits
@@ -1031,7 +1031,7 @@ export function IPRulesManager() {
                               </TableCell>
                               <TableCell className="px-4 py-2.5">
                                 <span className="text-sm font-medium text-foreground tabular-nums">
-                                  {rule.hit_count}
+                                  {rule.hit_count.toLocaleString()}
                                 </span>
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-sm text-muted-foreground whitespace-nowrap tabular-nums">

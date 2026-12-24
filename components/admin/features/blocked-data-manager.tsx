@@ -668,7 +668,7 @@ export function BlockedDataManager() {
                     <>
                       Found{" "}
                       <span className="font-medium text-foreground tabular-nums">
-                        {lookupScans.total}
+                        {lookupScans.total.toLocaleString()}
                       </span>{" "}
                       {plural(lookupScans.total, "scan")} for{" "}
                       <span className="font-mono text-foreground">
@@ -942,7 +942,7 @@ export function BlockedDataManager() {
                                 <p className="text-xs text-muted-foreground">
                                   Found{" "}
                                   <span className="font-medium text-foreground tabular-nums">
-                                    {scanTotal}
+                                    {scanTotal.toLocaleString()}
                                   </span>{" "}
                                   {plural(scanTotal, "scan")} matching this
                                   blocked entry

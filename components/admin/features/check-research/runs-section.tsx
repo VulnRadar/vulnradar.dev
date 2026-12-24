@@ -14,6 +14,7 @@ import { pluralize } from "@/lib/ui/plural";
 import { fetchRuns } from "./api";
 import {
   RUN_STATUS_WORD,
+  advisoriesLeft,
   runStatusTone,
   sourceLabel,
   sourceStatusTone,
@@ -22,11 +23,12 @@ import type { RunView } from "./types";
 
 function RunRow({ run }: { run: RunView }) {
   const sources = Object.entries(run.sources);
+  const left = advisoriesLeft(run);
   return (
     <li className="space-y-2 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <StatusPill tone={runStatusTone(run.status)}>
-          {RUN_STATUS_WORD[run.status]}
+        <StatusPill tone={left ? "info" : runStatusTone(run.status)}>
+          {left ? "Finished, more to read" : RUN_STATUS_WORD[run.status]}
         </StatusPill>
         <span className="text-sm font-medium">
           {formatDateTime(run.startedAt)}
@@ -49,7 +51,8 @@ function RunRow({ run }: { run: RunView }) {
                 tone={sourceStatusTone(source.status)}
                 className="whitespace-normal"
               >
-                {sourceLabel(key)}: {source.status}, {source.count}
+                {sourceLabel(key)}: {source.status},{" "}
+                {source.count.toLocaleString()}
               </StatusPill>
               {source.error && (
                 <span className="ml-2 break-words text-xs text-destructive">
@@ -60,8 +63,16 @@ function RunRow({ run }: { run: RunView }) {
           ))}
         </ul>
       )}
-      {run.error && (
-        <p className="break-words text-xs text-destructive">{run.error}</p>
+      {left ? (
+        <p className="text-xs text-muted-foreground">
+          One run stores a limited number at a time.{" "}
+          {pluralize(left, "advisory", "advisories")} left: press Run now again,
+          or the next scheduled run reads them.
+        </p>
+      ) : (
+        run.error && (
+          <p className="break-words text-xs text-destructive">{run.error}</p>
+        )
       )}
     </li>
   );

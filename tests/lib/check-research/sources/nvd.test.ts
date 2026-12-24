@@ -69,6 +69,55 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("an advisory that also needs a platform", () => {
+  const record = (runsOn: boolean) => ({
+    cve: {
+      id: "CVE-2024-4577",
+      configurations: [
+        {
+          operator: "AND",
+          nodes: [
+            {
+              cpeMatch: [
+                {
+                  vulnerable: true,
+                  criteria: "cpe:2.3:a:php:php:*:*:*:*:*:*:*:*",
+                  versionStartIncluding: "8.3.0",
+                  versionEndExcluding: "8.3.8",
+                },
+              ],
+            },
+            ...(runsOn
+              ? [
+                  {
+                    cpeMatch: [
+                      {
+                        vulnerable: false,
+                        criteria: "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*",
+                      },
+                    ],
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    },
+  });
+
+  it("is not provable from the version alone", () => {
+    expect(parseNvdRecord(record(true), PHP)?.ranges).toEqual([
+      { introduced: "*" },
+    ]);
+  });
+
+  it("keeps its range when nothing else is required", () => {
+    expect(parseNvdRecord(record(false), PHP)?.ranges).toEqual([
+      { introduced: "8.3.0", fixed: "8.3.8" },
+    ]);
+  });
+});
+
 describe("cpeMatchRange", () => {
   it("reads a start and versionEndExcluding as introduced and fixed", () => {
     const advisory = parseNvdRecord(

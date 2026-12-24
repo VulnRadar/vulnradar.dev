@@ -158,8 +158,8 @@
   "toastShowFewer": "Show fewer",
   "toastMore": "+{count, number} more",
   "paginationLabel": "Pagination",
-  "paginationPageOf": "Page {page} of {total}",
-  "paginationRange": "{from} to {to} of {total}",
+  "paginationPageOf": "Page {page, number} of {total, number}",
+  "paginationRange": "{from, number} to {to, number} of {total, number}",
   "paginationShow": "Show",
   "paginationShowPerPage": "Show {size} per page",
   "paginationFirst": "First page",
@@ -167,5 +167,5 @@
   "paginationNext": "Next page",
   "paginationLast": "Last page",
   "paginationPage": "Page {page}",
-  "paginationOf": "of {total}"
+  "paginationOf": "of {total, number}"
 }

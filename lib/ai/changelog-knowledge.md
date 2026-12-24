@@ -20,6 +20,39 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.0.2 - December 24, 2026
+**Clearer Numbers and a More Careful Assistant**
+
+Small fixes from the first days of 4.0: numbers that are easy to read, menus without an outline, an assistant that checks before it compares, and updates that work on a hosting panel.
+
+### Changes
+- [Sparkles] **[IMPROVED]** **A More Careful Assistant**
+  Vera now looks up the facts on both sides before it says which release or plan is bigger or better, and checks its source again when you doubt an answer instead of defending it. The 4.0.0 notes also say plainly that it is the largest release so far.
+- [Table2] **[FIXED]** **Numbers With Thousands Separators**
+  Daily scans, history, page counts and the admin tables now write 1,131 instead of 1131, in the form your language uses.
+- [ScanSearch] **[IMPROVED]** **What Counts as a Daily Scan**
+  The daily usage card now says that every page scanned counts as one, whether the scan came from the site, the API or a schedule. The counting itself has not changed.
+- [Eye] **[ADDED]** **Show Your Reason on a Shared Scan**
+  A note on a finding can now be shown to your team and to anyone with the share link, so they can see why it is marked as accepted or not being fixed. It is off for every note until you switch it on, and the assignee and due date always stay private. A long note folds behind a More button.
+- [Menu] **[IMPROVED]** **Menus Without the Outline**
+  The row under the mouse shows a hover colour and no box. The outline still appears when you move through a menu with the keyboard.
+- [Languages] **[FIXED]** **Severity Words That Agree**
+  In Spanish and other languages the severity after a number now has the right form, and the AI choice dialog's buttons no longer get cut off.
+- [Search] **[IMPROVED]** **Docs Search Suggests Pages**
+  The docs search shows a few pages worth reading before you type, and its button no longer wraps onto a second line.
+- [Settings] **[FIXED]** **Settings Open on the Right Section**
+  Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first.
+- [Shield] **[FIXED]** **Clearer Note on Framework CSPs**
+  The note about 'unsafe-inline' on a Next.js, Nuxt or Angular page now says what it means for styles and what it means for scripts, and its example uses a nonce.
+- [FileSpreadsheet] **[SELFHOST]** **Export Matching Advisories**
+  Admin > Check research can export every advisory your filters match as a CSV file. A run that only reached its limit says there is more to read instead of finishing with errors, and a CVE that needs a certain platform, such as Windows, is no longer drafted as a check.
+- [RefreshCw] **[SELFHOST]** **Updating on a Hosting Panel**
+  The updater unpacks releases inside the app folder instead of the system's temporary folder, which is often too small on a panel such as Pterodactyl. It also finds cosign at data/bin/cosign, where an update leaves it alone.
+- [Server] **[SELFHOST]** **The Ready Line Is Back**
+  The server prints a Ready in line when it has started, which hosting panels wait for before they show it as running. Installing no longer warns about packages whose install scripts are not needed.
+
+---
+
 ## v4.0.1 - December 24, 2026
 **Small Fixes After 4.0.0**
 
@@ -64,7 +97,7 @@ What the first day of 4.0 on a live server turned up: a history search that look
 ## v4.0.0 - December 23, 2026 **(highlights)**
 **The Things That Were Written Down Twice**
 
-The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.
+The largest release so far, with over 2,900 commits against about 1,150 for 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.
 
 ### Changes
 - [Container] **[BREAKING]** **Docker Image No Longer Includes npm**
@@ -2648,7 +2681,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 80
-- **Total changes documented:** 985
-- **Latest:** v4.0.1 (December 24, 2026) - Small Fixes After 4.0.0
+- **Total releases:** 81
+- **Total changes documented:** 997
+- **Latest:** v4.0.2 (December 24, 2026) - Clearer Numbers and a More Careful Assistant
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

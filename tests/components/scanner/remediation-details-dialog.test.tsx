@@ -72,6 +72,7 @@ function lastProps(): EditDialogProps {
 
 const SAVED = {
   note: "Patched in 4.2",
+  notePublic: false,
   assignee: "sam",
   dueAt: "2026-12-01",
 };
@@ -230,11 +231,50 @@ describe("RemediationDetailsDialog", () => {
   });
 });
 
+describe("publishing a note", () => {
+  const card = (notePublic: boolean, note = "Ticket VR-118") =>
+    renderToStaticMarkup(
+      <RemediationControl
+        findingId="f1"
+        findingUrl="https://example.com"
+        initial={{ status: "wont_fix", note, notePublic }}
+      />,
+    );
+
+  it("says so on the card only when the note is published", () => {
+    expect(card(true)).toContain("Shown on shared pages");
+    expect(card(false)).not.toContain("Shown on shared pages");
+  });
+
+  it("is off for a new note and cannot be switched on without one", () => {
+    const html = renderToStaticMarkup(
+      <RemediationDetailsDialog
+        status="wont_fix"
+        initial={{ note: "", notePublic: false, assignee: "", dueAt: "" }}
+        teammates={[]}
+        onSave={async () => null}
+        onClose={() => {}}
+      />,
+    );
+    const toggle = /<button[^>]*role="switch"[^>]*>/.exec(html)![0];
+    expect(toggle).toContain('aria-checked="false"');
+    expect(toggle).toContain("disabled");
+  });
+
+  it("folds a long note behind More... and leaves a short one alone", () => {
+    expect(card(false)).not.toContain("More...");
+    const long = card(false, "Because. ".repeat(40));
+    expect(long).toContain("line-clamp-4");
+    expect(long).toMatch(/<button[^>]*aria-expanded="false"[^>]*>More\.\.\./);
+  });
+});
+
 describe("the details save", () => {
   it("builds the same body the status chips send: current status plus the draft", () => {
     expect(
       remediationDetailsBody("f1", "https://example.com", "accepted_risk", {
         note: "  vendor fix due in Q1 ",
+        notePublic: true,
         assignee: "",
         dueAt: "2027-01-15",
       }),
@@ -243,6 +283,7 @@ describe("the details save", () => {
       findingUrl: "https://example.com",
       status: "accepted_risk",
       note: "vendor fix due in Q1",
+      notePublic: true,
       assignee: null,
       dueAt: "2027-01-15",
     });
@@ -256,12 +297,15 @@ describe("the details save", () => {
       JSON.stringify(
         remediationDetailsBody("f1", "https://example.com", "in_progress", {
           note: "   ",
+          // Nothing to publish, so the choice does not outlive the text.
+          notePublic: true,
           assignee: "",
           dueAt: "",
         }),
       ),
     );
     expect(sent).toHaveProperty("note", null);
+    expect(sent).toHaveProperty("notePublic", false);
     expect(sent).toHaveProperty("assignee", null);
     expect(sent).toHaveProperty("dueAt", null);
   });
@@ -273,7 +317,12 @@ describe("the details save", () => {
       "f1",
       "https://example.com",
       "in_progress",
-      { note: "Ticket VR-118", assignee: " Sam Lee ", dueAt: "" },
+      {
+        note: "Ticket VR-118",
+        notePublic: false,
+        assignee: " Sam Lee ",
+        dueAt: "",
+      },
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
@@ -287,12 +336,14 @@ describe("the details save", () => {
       findingUrl: "https://example.com",
       status: "in_progress",
       note: "Ticket VR-118",
+      notePublic: false,
       assignee: "Sam Lee",
       dueAt: null,
     });
     expect(saved).toEqual({
       status: "in_progress",
       note: "Ticket VR-118",
+      notePublic: false,
       assignee: "Sam Lee",
       dueAt: null,
     });

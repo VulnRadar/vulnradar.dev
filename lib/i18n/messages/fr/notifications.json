@@ -28,7 +28,7 @@
     "groupUnread": "Non lues",
     "groupEarlier": "Plus tôt",
     "loadMore": "Charger {count} de plus",
-    "shown": "{shown} sur {total} affichées",
+    "shown": "{shown, number} sur {total, number} affichées",
     "footer": "Ignorer une notification retire sa ligne. <link>Choisissez lesquelles vous sont aussi envoyées par e-mail</link>.",
     "loading": "Chargement de vos notifications"
   },

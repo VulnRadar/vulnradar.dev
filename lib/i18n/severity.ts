@@ -27,6 +27,30 @@ export type SeverityLabelKey =
 /** A translator scoped to the `result` namespace. */
 export type ResultTranslator = (key: SeverityLabelKey) => string;
 
+const SEVERITY_WORD_KEYS = {
+  critical: "severityWordCritical",
+  high: "severityWordHigh",
+  medium: "severityWordMedium",
+  low: "severityWordLow",
+  info: "severityWordInfo",
+} as const satisfies Record<SeverityName, string>;
+
+/**
+ * The severity as the word after a number: "3 medias", not "3 media". The
+ * label above is a heading and stays singular; this one agrees with the count.
+ */
+export function severityCounter(
+  t: (
+    key: (typeof SEVERITY_WORD_KEYS)[SeverityName],
+    values: { count: number },
+  ) => string,
+): (severity: SeverityName, count: number) => string {
+  return (severity, count) =>
+    Object.hasOwn(SEVERITY_WORD_KEYS, severity)
+      ? t(SEVERITY_WORD_KEYS[severity], { count })
+      : String(severity);
+}
+
 /**
  * The function that turns a severity into its word, for a translator already
  * scoped to `result`. The hook, the server component and the email sender

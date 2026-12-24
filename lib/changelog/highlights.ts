@@ -33,7 +33,7 @@ function sunsetDate(): string | null {
 function release4(): ReleaseHighlights {
   const sunset = sunsetDate();
   return {
-    lead: "4.0.0 is the largest release since 3.0, and the full list below is long. This is the short version: the changes you will notice the first time you sign in, what can break when you upgrade, and what to change if you call the API.",
+    lead: "4.0.0 is the largest release so far, and the full list below is long. This is the short version: the changes you will notice the first time you sign in, what can break when you upgrade, and what to change if you call the API.",
     items: [
       {
         title: "A result that leads with the verdict",

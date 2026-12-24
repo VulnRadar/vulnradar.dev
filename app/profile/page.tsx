@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -189,11 +189,19 @@ function ProfileContent() {
   const t = useTranslations("profile");
   const locale = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [activeProfileTab, setActiveProfileTabRaw] = useQueryParam<string>(
     "tab",
     "general",
+    // Read on the server too, or the first HTML highlights General whatever
+    // section was asked for.
+    searchParams?.get("tab"),
   );
-  const [devSection] = useQueryParam<string>("dtab", "");
+  const [devSection] = useQueryParam<string>(
+    "dtab",
+    "",
+    searchParams?.get("dtab"),
+  );
   // An old ?tab= lands on the section that holds it now, or on the page its
   // content moved to (webhooks, schedules, verified domains).
   const target = resolveProfileTab(activeProfileTab, devSection);

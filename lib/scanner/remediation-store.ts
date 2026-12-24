@@ -9,19 +9,25 @@
  * shows as "fixed" on a later scan of the same target.
  *
  * Owner-only: the caller passes its own authenticated user id, and the
- * public /shared/[token] and /host/[hostname] pages never call this, so a
- * user's private remediation tracking never leaks onto a shared view.
+ * public /shared/[token] and /host/[hostname] pages never call it, so a
+ * user's private remediation tracking never leaks onto a shared view. What
+ * those viewers may read is attachOwnerNotes: only a note its owner published.
  */
 
 import pool from "@/lib/database/db";
 import { HUMAN_FEEDBACK_SQL } from "./feedback-source";
-import type { FindingRemediation, RemediationStatus } from "./remediation";
+import type {
+  FindingRemediation,
+  OwnerNote,
+  RemediationStatus,
+} from "./remediation";
 import type { Vulnerability } from "./types";
 
 interface RemediationRow {
   finding_id: string;
   status: RemediationStatus;
   note: string | null;
+  note_public: boolean;
   assignee: string | null;
   due_at: string | null;
 }
@@ -39,7 +45,7 @@ export async function getRemediationMap(
   const map = new Map<string, FindingRemediation>();
   try {
     const res = await pool.query<RemediationRow>(
-      `SELECT finding_id, status, note, assignee, due_at
+      `SELECT finding_id, status, note, note_public, assignee, due_at
          FROM finding_remediation
         WHERE user_id = $1 AND finding_url = $2`,
       [userId, findingUrl],
@@ -48,6 +54,7 @@ export async function getRemediationMap(
       map.set(row.finding_id, {
         status: row.status,
         note: row.note,
+        notePublic: row.note_public,
         assignee: row.assignee,
         dueAt: row.due_at,
       });
@@ -137,4 +144,38 @@ export async function attachOwnerFindingState(
       ...(suppressed.has(f.id) ? { suppressed: true } : {}),
     };
   });
+}
+
+/**
+ * The notes the scan's owner published, for everyone who is not the owner: a
+ * teammate the scan is shared with, and the reader of a share link. The filter
+ * is in the query, so an unpublished note never leaves the database, and
+ * nothing but the status and the text is selected.
+ */
+export async function attachOwnerNotes(
+  ownerId: number,
+  findingUrl: string,
+  findings: Vulnerability[],
+): Promise<Vulnerability[]> {
+  if (!Array.isArray(findings) || findings.length === 0) return findings;
+  try {
+    const { rows } = await pool.query<OwnerNote & { finding_id: string }>(
+      `SELECT finding_id, status, note
+         FROM finding_remediation
+        WHERE user_id = $1 AND finding_url = $2
+          AND note_public AND note <> '' AND status <> 'open'`,
+      [ownerId, findingUrl],
+    );
+    const notes = new Map(
+      rows.map((r) => [r.finding_id, { status: r.status, note: r.note }]),
+    );
+    if (notes.size === 0) return findings;
+    return findings.map((f) => {
+      const ownerNote = notes.get(f.id);
+      return ownerNote ? { ...f, ownerNote } : f;
+    });
+  } catch (err) {
+    console.error("[remediation] Failed to load published notes:", err);
+    return findings;
+  }
 }

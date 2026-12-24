@@ -6,6 +6,8 @@ import {
   docsRecordLabel,
   parseDocsSearchIndex,
   searchDocs,
+  SUGGESTED_HREFS,
+  suggestedDocs,
   type DocsSearchRecord,
 } from "@/components/docs/docs-search-records";
 
@@ -130,5 +132,17 @@ describe("parseDocsSearchIndex", () => {
     expect(parseDocsSearchIndex([{ href: "https://evil.example" }])).toBeNull();
     expect(parseDocsSearchIndex("nope")).toBeNull();
     expect(parseDocsSearchIndex([])).toBeNull();
+  });
+});
+
+describe("suggestedDocs", () => {
+  it("offers real pages before anything is typed", () => {
+    const [group] = suggestedDocs(records);
+    expect(group.records.map((r) => r.href)).toEqual(SUGGESTED_HREFS);
+  });
+
+  it("leaves out the page already open", () => {
+    const [group] = suggestedDocs(records, SUGGESTED_HREFS[0]);
+    expect(group.records.map((r) => r.href)).toEqual(SUGGESTED_HREFS.slice(1));
   });
 });

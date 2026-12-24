@@ -124,6 +124,42 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(JSON.stringify(json)).not.toContain("super_admin");
   });
 
+  it("adds the owner's published note, and asks for nothing private", async () => {
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("finding_remediation"))
+        return {
+          rows: [{ finding_id: "f1", status: "wont_fix", note: "On purpose" }],
+        };
+      if (sql.includes("FROM scan_history sh"))
+        return {
+          rows: [
+            {
+              id: 9,
+              url: "https://example.com",
+              summary: {},
+              findings: [{ id: "f1" }, { id: "f2" }],
+              user_id: 1,
+              scanned_by: "Owner",
+            },
+          ],
+        };
+      return { rows: [] };
+    });
+
+    const json = await (await callGet("d".repeat(64))).json();
+
+    expect(json.findings).toEqual([
+      { id: "f1", ownerNote: { status: "wont_fix", note: "On purpose" } },
+      { id: "f2" },
+    ]);
+    const [sql, params] = mockQuery.mock.calls.find(([q]) =>
+      String(q).includes("finding_remediation"),
+    )!;
+    expect(sql).toContain("AND note_public");
+    expect(sql).not.toMatch(/assignee|due_at/);
+    expect(params).toEqual([1, "https://example.com"]);
+  });
+
   it("excludes an expired share link in SQL, so it 404s the same as a revoked one", async () => {
     const token = "1".repeat(64);
     // The WHERE clause itself filters out an expired row -- simulated here
@@ -662,7 +698,9 @@ describe("GET /api/v3/shared/[token]", () => {
     // inside getCachedSubdomainSnapshot, tags, then the subdomain_cache
     // lookup itself (that last query only fires once getSetting's own
     // await chain resolves, so it lands after the tags call, not before).
-    expect(mockQuery).toHaveBeenCalledTimes(5);
+    // The sixth is the notes the owner published.
+    expect(mockQuery).toHaveBeenCalledTimes(6);
+    expect(mockQuery.mock.calls[5][0]).toContain("AND note_public");
     const [badgeSql, badgeParams] = mockQuery.mock.calls[1];
     expect(badgeSql).toContain("WHERE ub.user_id = $1");
     expect(badgeParams).toEqual([42]);

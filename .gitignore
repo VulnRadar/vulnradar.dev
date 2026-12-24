@@ -31,6 +31,8 @@ graphify-out
 # operation and only then become stageable. /data/avatars is where older
 # builds left user avatars as files, which is personal data.
 /data/
+# Where the in-app updater unpacks releases.
+/.cache/updater/
 /engine/data/
 # Per-developer instruction files for whatever editor or tooling someone uses.
 # Never committed: they describe one person's setup, not the product.

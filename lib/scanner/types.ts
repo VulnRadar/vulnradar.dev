@@ -14,7 +14,7 @@ import type { ApiQualityReport } from "./api-quality";
 import type { DnsRecords } from "./dns-records";
 import type { ScanRedirectInfo } from "./scan-target-classify";
 import type { DiscoveryResult } from "./subdomain-types";
-import type { FindingRemediation } from "./remediation";
+import type { FindingRemediation, OwnerNote } from "./remediation";
 import type { PortScanResult } from "./port-scan";
 import type { ThreatIntelSummary } from "./reputation-lookup";
 import type { SoftwareInventorySummary } from "./software-inventory";
@@ -306,6 +306,9 @@ export interface Vulnerability {
    * has set no status (the implicit "open" default).
    */
   remediation?: FindingRemediation;
+  /** The note the scan's owner chose to publish on this finding. Attached for
+   *  everyone except the owner, who gets `remediation` instead. */
+  ownerNote?: OwnerNote;
 }
 
 export interface ScanResult {

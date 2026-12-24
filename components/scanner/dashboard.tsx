@@ -774,8 +774,8 @@ export function Dashboard() {
                       {activity.map((d) => (
                         <tr key={d.day}>
                           <th scope="row">{fmtDay(d.day, locale)}</th>
-                          <td>{d.scans}</td>
-                          <td>{d.issues}</td>
+                          <td>{fmt.number(d.scans)}</td>
+                          <td>{fmt.number(d.issues)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -823,7 +823,7 @@ export function Dashboard() {
                       />
                     </span>
                     <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
-                      {count}
+                      {fmt.number(count)}
                     </span>
                   </li>
                 );
@@ -870,7 +870,7 @@ export function Dashboard() {
                         {v.title}
                       </span>
                       <span className="w-8 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
-                        {v.count}
+                        {fmt.number(v.count)}
                       </span>
                     </li>
                   );

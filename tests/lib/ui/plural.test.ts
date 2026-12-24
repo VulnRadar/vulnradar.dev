@@ -56,3 +56,9 @@ describe("pluralize", () => {
     expect(pluralize("not a number", "scan")).toBe("0 scans");
   });
 });
+
+describe("pluralize on a large count", () => {
+  it("groups the thousands", () => {
+    expect(pluralize("1131", "scan")).toBe("1,131 scans");
+  });
+});

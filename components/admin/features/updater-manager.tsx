@@ -445,9 +445,10 @@ export function UpdaterManager() {
               ) : (
                 <span>
                   cosign isn&apos;t installed on this host, so an update is
-                  refused before anything is downloaded. Install cosign, or set
-                  VULNRADAR_UPDATER_ALLOW_UNSIGNED=true to accept an unsigned
-                  update.
+                  refused before anything is downloaded. Install cosign, or put
+                  its binary at data/bin/cosign in the app folder. You can also
+                  set VULNRADAR_UPDATER_ALLOW_UNSIGNED=true, which installs
+                  updates with no signature check.
                 </span>
               )}
             </p>

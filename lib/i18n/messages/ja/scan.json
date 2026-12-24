@@ -156,7 +156,7 @@
   "siShowFewer": "表示を減らす",
   "siShowMore": "さらに {count} 件を表示",
   "clPagesTitle": "ページ",
-  "clProgress": "{total} ページ中 {done} ページが完了しました。残りはスキャン中です。",
+  "clProgress": "{total, number} ページ中 {done, number} ページが完了しました。残りはスキャン中です。",
   "clAllRead": "{count, plural, other {# ページすべてが完了しました。}}サイト全体のチェックを仕上げています。",
   "clNote": "DNS、TLS、メール、レピュテーション、サイト評価は全体の結果に含まれます。クロールが終わるとここに表示されます。",
   "clFindings": "{count, plural, =0 {検出なし} other {# 件の検出}}",

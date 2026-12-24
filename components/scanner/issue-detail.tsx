@@ -18,6 +18,7 @@ import {
   CircleSlash,
   Copy,
   ExternalLink,
+  Eye,
   FileCode2,
   Flag,
   Terminal,
@@ -29,6 +30,7 @@ import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { useNow } from "@/lib/ui/clock";
@@ -48,7 +50,9 @@ import {
 import { API, APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { checkPageHref } from "@/lib/seo/check-page-href";
 import {
+  REMEDIATION_BADGE,
   REMEDIATION_STATUSES,
+  type OwnerNote,
   type RemediationStatus,
   type FindingRemediation,
 } from "@/lib/scanner/remediation";
@@ -275,6 +279,7 @@ export function FindingFeedback({
  *  dialog's fields hold them (dueAt is a `YYYY-MM-DD` date input value). */
 export interface RemediationDetailsDraft {
   note: string;
+  notePublic: boolean;
   assignee: string;
   dueAt: string;
 }
@@ -295,6 +300,7 @@ export function remediationDetailsBody(
     findingUrl,
     status,
     note: draft.note.trim() || null,
+    notePublic: draft.notePublic && draft.note.trim() !== "",
     assignee: draft.assignee.trim() || null,
     dueAt: draft.dueAt || null,
   };
@@ -308,6 +314,7 @@ export function savedRemediation(
   return {
     status,
     note: draft.note.trim() || null,
+    notePublic: draft.notePublic && draft.note.trim() !== "",
     assignee: draft.assignee.trim() || null,
     dueAt: draft.dueAt || null,
   };
@@ -319,6 +326,7 @@ export function remediationDraftDirty(
 ): boolean {
   return (
     draft.note !== saved.note ||
+    draft.notePublic !== saved.notePublic ||
     draft.assignee !== saved.assignee ||
     draft.dueAt !== saved.dueAt
   );
@@ -344,6 +352,72 @@ export async function postRemediationDetails(
   } catch {
     return null;
   }
+}
+
+/** Longer than this, or more lines, and a note starts folded. */
+const NOTE_FOLD_CHARS = 220;
+const NOTE_FOLD_LINES = 4;
+
+/** A tracking note. A long one shows its first lines and a More... button. */
+export function NoteText({ text }: { text: string }) {
+  const t = useTranslations("result");
+  const [open, setOpen] = useState(false);
+  const long =
+    text.length > NOTE_FOLD_CHARS || text.split("\n").length > NOTE_FOLD_LINES;
+  return (
+    <>
+      <p
+        className={cn(
+          "whitespace-pre-wrap wrap-anywhere text-foreground",
+          long && !open && "line-clamp-4",
+        )}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            "-mb-1 inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-primary hover:underline sm:min-h-6",
+            FOCUS_RING,
+          )}
+        >
+          {open ? t("excerptShowLess") : t("remNoteMore")}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** What the scan's owner decided about this finding, for everyone else. */
+function OwnerNoteCard({ note }: { note: OwnerNote }) {
+  const t = useTranslations("result");
+  const remediationLabel = useRemediationLabel();
+  return (
+    <section
+      aria-label={t("remOwnerNoteTitle")}
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          {t("remOwnerNoteTitle")}
+        </h2>
+        <span
+          className={cn(
+            "inline-flex items-center rounded-md border px-2 py-0.5 font-medium",
+            REMEDIATION_BADGE[note.status].className,
+          )}
+        >
+          {remediationLabel(note.status)}
+        </span>
+      </div>
+      <div>
+        <NoteText text={note.note} />
+      </div>
+    </section>
+  );
 }
 
 /**
@@ -388,6 +462,7 @@ export function RemediationControl({
     initial?.status ?? "open",
   );
   const [note, setNote] = useState(initial?.note ?? "");
+  const [notePublic, setNotePublic] = useState(initial?.notePublic ?? false);
   const [assignee, setAssignee] = useState(initial?.assignee ?? "");
   const [dueAt, setDueAt] = useState(toDateInputValue(initial?.dueAt));
   // False until the mount-time GET below settles. The details dialog seeds
@@ -416,6 +491,7 @@ export function RemediationControl({
             remediation?: {
               status: RemediationStatus;
               note: string | null;
+              note_public?: boolean;
               assignee: string | null;
               due_at: string | null;
             }[];
@@ -425,6 +501,7 @@ export function RemediationControl({
           const row = data.remediation[0];
           setStatus(row.status);
           setNote(row.note ?? "");
+          setNotePublic(row.note_public ?? false);
           setAssignee(row.assignee ?? "");
           setDueAt(toDateInputValue(row.due_at));
         },
@@ -488,13 +565,13 @@ export function RemediationControl({
         danger: true,
         onConfirm: async () => {
           setStatus(next);
-          await save(next, { note, assignee, dueAt });
+          await save(next, { note, notePublic, assignee, dueAt });
         },
       });
       return;
     }
     setStatus(next);
-    await save(next, { note, assignee, dueAt });
+    await save(next, { note, notePublic, assignee, dueAt });
   }
 
   async function saveDetails(
@@ -508,6 +585,7 @@ export function RemediationControl({
     );
     if (!saved) return t("issueDetailsSaveFailed");
     setNote(saved.note ?? "");
+    setNotePublic(saved.notePublic ?? false);
     setAssignee(saved.assignee ?? "");
     setDueAt(saved.dueAt ?? "");
     setError(false);
@@ -579,8 +657,14 @@ export function RemediationControl({
               {note && (
                 <>
                   <dt className="text-muted-foreground">{t("remNote")}</dt>
-                  <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">
-                    {note}
+                  <dd className="min-w-0">
+                    <NoteText text={note} />
+                    {notePublic && (
+                      <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+                        <Eye aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                        {t("remNoteIsPublic")}
+                      </p>
+                    )}
                   </dd>
                 </>
               )}
@@ -628,7 +712,7 @@ export function RemediationControl({
       {editingDetails && (
         <RemediationDetailsDialog
           status={status}
-          initial={{ note, assignee, dueAt }}
+          initial={{ note, notePublic, assignee, dueAt }}
           teammates={teammates}
           onSave={saveDetails}
           onClose={() => setEditingDetails(false)}
@@ -660,13 +744,15 @@ export function RemediationDetailsDialog({
   const t = useTranslations("result");
   const remediationLabel = useRemediationLabel();
   const [note, setNote] = useState(initial.note);
+  const [notePublic, setNotePublic] = useState(initial.notePublic);
   const [assignee, setAssignee] = useState(initial.assignee);
   const [dueAt, setDueAt] = useState(initial.dueAt);
   const noteFieldId = useId();
   const assigneeFieldId = useId();
   const dueFieldId = useId();
   const assigneeListId = useId();
-  const draft = { note, assignee, dueAt };
+  const publicFieldId = useId();
+  const draft = { note, notePublic, assignee, dueAt };
 
   return (
     <EditDialog
@@ -692,6 +778,24 @@ export function RemediationDetailsDialog({
             placeholder={t("remNotePlaceholder")}
             autoFocus
             className="resize-y"
+          />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Label htmlFor={publicFieldId}>{t("remNotePublic")}</Label>
+            <p
+              id={`${publicFieldId}-hint`}
+              className="mt-1 text-xs text-muted-foreground"
+            >
+              {t("remNotePublicHint")}
+            </p>
+          </div>
+          <Switch
+            id={publicFieldId}
+            aria-describedby={`${publicFieldId}-hint`}
+            checked={notePublic && note.trim() !== ""}
+            disabled={note.trim() === ""}
+            onCheckedChange={setNotePublic}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -1389,6 +1493,13 @@ export function IssueDetail({
                 }}
               />
             )}
+
+          {issue.ownerNote && (
+            <OwnerNoteCard
+              key={`owner-note:${issue.id}`}
+              note={issue.ownerNote}
+            />
+          )}
 
           {findingUrl && (
             <RemediationControl

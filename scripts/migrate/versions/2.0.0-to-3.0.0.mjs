@@ -1525,6 +1525,11 @@ export const upgrade = {
       definition: "TIMESTAMPTZ",
     },
     {
+      table: "finding_remediation",
+      column: "note_public",
+      definition: "BOOLEAN NOT NULL DEFAULT FALSE",
+    },
+    {
       table: "host_reputation",
       column: "auto_tags",
       definition: "JSONB NOT NULL DEFAULT '[]'",
@@ -2944,7 +2949,7 @@ export const downgrade = {
     { table: "users", column: "avatar_backfill_skipped_at" },
     // AUDIT-013 migrate-01: matching drops for the columns the upgrade
     // now adds. Columns on tables that are themselves dropped above
-    // (finding_remediation.due_at, host_reputation.auto_tags, the three
+    // (finding_remediation.due_at and note_public, host_reputation.auto_tags, the three
     // credit ledgers' refunded_at) are deliberately NOT listed: the table
     // drop already removes them, and DROP COLUMN IF EXISTS still errors
     // when the TABLE is gone.

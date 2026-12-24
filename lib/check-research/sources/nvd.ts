@@ -152,6 +152,23 @@ export function cpeMatchRange(
   };
 }
 
+/**
+ * NVD's "running on / with" half of a configuration: a node where nothing is
+ * vulnerable itself, such as Windows beside PHP on CVE-2024-4577. A version
+ * read from outside cannot say whether that half is true, so the advisory is
+ * unprovable rather than a false critical on every Linux server.
+ */
+function isRunsOnNode(node: { cpeMatch?: unknown[] }): boolean {
+  const matches = node.cpeMatch ?? [];
+  return (
+    matches.length > 0 &&
+    matches.every((raw) => {
+      const match = CPE_MATCH.safeParse(raw);
+      return match.success && !match.data.vulnerable;
+    })
+  );
+}
+
 type Metric = z.infer<typeof METRIC>;
 
 /** NVD's own (Primary) score when there is one, else the CNA's. */
@@ -199,12 +216,13 @@ export function parseNvdRecord(
   const ranges: AdvisoryRange[] = [];
   let aboutProduct = false;
   for (const config of cve.configurations ?? []) {
+    const conditional = config.nodes.some(isRunsOnNode);
     for (const node of config.nodes) {
       for (const entry of node.cpeMatch ?? []) {
         const range = cpeMatchRange(entry, target);
         if (range) {
           aboutProduct = true;
-          ranges.push(range);
+          ranges.push(conditional ? { introduced: "*" } : range);
         }
       }
     }

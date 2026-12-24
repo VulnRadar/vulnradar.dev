@@ -455,9 +455,10 @@ A scan tells you what is wrong. This is what happens next: give each finding a s
 - After a scan, the useful question is what you decided about each finding, and whether that decision is still there on the next scan. That is remediation tracking. It is private to you: it is per-user and never appears on a shared or public view of a scan.
 - Remediation tracking is separate from the accuracy feedback on a finding (confirmed, false positive, not applicable). That feedback tunes the global detection confidence model; remediation records what you have done about the finding and nothing else. The two controls sit next to each other on an open finding but never touch the same data. What each verdict changes is under False positives .
 - Asking us for help is on Getting help .
-- Any finding on a scan you ran has a Remediation tracking control beside its evidence. A shared or public view does not show it.
+- Any finding on a scan you ran has a Remediation tracking control beside its evidence. A shared or public view shows none of it unless you publish the note.
 - Start at In progress when you begin work, and move it to Fixed when the change is live. The row in the list takes the badge.
 - Press Add details for a note, an assignee and a due date. All three are optional.
+- Switch on Show on shared pages to let your team and anyone with the share link read the status and the note, for example why you accepted a risk. It is off until you do, and the assignee and due date are never shown.
 - Scan the same target again. A finding you marked Fixed still reads Fixed. If it is back in the list, the fix did not hold.
 - Five states, in the order they appear in the control. Open is the default; the other four are saved.
 - Once a finding is anything other than Open, the control offers Add details, or Edit details once something is saved. It opens a dialog with three optional fields:
@@ -745,7 +746,7 @@ A team lets several accounts share scan reports and the things attached to them.
 - Pick as many teams as you like. Only teams where your role can manage scans are listed. Just me stops sharing with every team.
 - Everyone on a team you ticked can open the scan from their own history. A scan is personal by default: it belongs to no team and only its owner sees it, even between teammates.
 - Once a scan is shared, what a teammate can do with it follows one rule:
-- The assignee field on a finding suggests your teammates' names as a convenience. It is a private label: remediation status, notes and assignees are visible only to you, and teammates are not notified. See Fixing and tracking findings . A teammate reading a shared report can look up any finding on its own page in the check catalogue , which has the explanation and the fix steps.
+- The assignee field on a finding suggests your teammates' names as a convenience. It is a private label: only you see it, and teammates are not notified. The status and note are private too, unless you switch on Show on shared pages for that note. See Fixing and tracking findings . A teammate reading a shared report can look up any finding on its own page in the check catalogue , which has the explanation and the fix steps.
 - Scans are not the only thing a team shares. Webhooks, scheduled scans and verified domains can each be given to a team from the picker on their row, and they follow the same rule: a team-scoped one is visible to every co-member and changeable by those who can manage scans. The lists union your own with any whose team you belong to, so shared and personal ones come back together. A teammate with read-only access sees a team-scoped webhook's host, never its full address. Webhooks are on Webhooks and Alerts , and the assets and verified domains are under Assets and attack surface .
 
 ## Sharing and public pages
@@ -786,7 +787,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 
 | Surface | Who can reach it | What they see | What controls it |
 |---|---|---|---|
-| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, and who ran it. Never your remediation tracking. | Created from the scan's menu, revoked there or on the Shared reports page. |
+| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private. | Created from the scan's menu, revoked there or on the Shared reports page. |
 | Public Scans directory | Anyone, browsable. On by default for a new share link. | The same report as the link it points to. | Profile > Privacy, List new shares in the Public Scans directory, or the listing switch on one link. |
 | Host page, /host/<hostname> | Anyone, no account. On by default. | The host's latest public scan: score, findings, headers and the rest of the result panels. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
 
@@ -985,7 +986,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.0.1",
+          "version": "4.0.2",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1577,9 +1578,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.1^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.2^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.1
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.2
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1687,7 +1688,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.1 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.2 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1697,7 +1698,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.1/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1728,7 +1729,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.1 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.2 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -2316,7 +2317,8 @@ Route: /docs/api
 | cvssVector | string | Always on a finished scan | A representative CVSS 3.1 vector for this kind of finding, not an assessment of your instance. |
 | cvssScore | number | Always on a finished scan | The base score of that vector, 0.0 to 10.0. |
 | suppressed | boolean | On your own scan, when you marked it | True when you marked it a false positive. History reads and reports leave such findings out of the counts. |
-| remediation | { status, note?, assignee?, dueAt? } | On your own scan, when you set one | Your own tracking for the finding: open, in progress, fixed, accepted risk or won't fix. |
+| remediation | { status, note?, notePublic?, assignee?, dueAt? } | On your own scan, when you set one | Your own tracking for the finding: open, in progress, fixed, accepted risk or won't fix. |
+| ownerNote | { status, note } | On a teammate's scan or a share link, when its owner published one | Why the owner of the scan marked the finding the way they did, in their words. |
 
 **Table: HTTP status codes the v4 API sends and what each one means**
 
@@ -3854,8 +3856,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.1/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.1/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/.env.example
 ```
 
 ```bash
@@ -3863,7 +3865,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.0.1
+git switch -c local-config v4.0.2
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -4279,7 +4281,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - The server tells you what you missed. While an outside system still calls an old address, the server log gets one line an hour for it, for example [old-address] Stripe is still calling /api/v3/webhooks/stripe: change the webhook endpoint URL in the Stripe dashboard to /api/webhooks/stripe before API v3 retires , and the admin Overview shows an Old v3 addresses row for 30 days after the last such call.
 - Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
 - It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
-- Without the cosign binary on the host the update stops before downloading anything. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
+- Without the cosign binary on the host the update stops before downloading anything. On a hosting panel, where you have no root and only the app folder is kept, put the binary at data/bin/cosign in that folder and make it executable; updates leave it alone. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
 - It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
 - Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then copies the files over the app directory, runs npm ci --include=dev (the build needs the dev dependencies), then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
 - The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.

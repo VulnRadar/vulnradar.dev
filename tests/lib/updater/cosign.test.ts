@@ -13,7 +13,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createHash, createVerify, X509Certificate } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const mockExecFile = vi.fn();
@@ -137,5 +138,20 @@ describe("verifyCosignSignature", () => {
     });
 
     expect(result).toEqual({ ok: false, error: "spawn cosign ENOENT" });
+  });
+
+  it("prefers a cosign kept in the app's data/bin folder", async () => {
+    const app = mkdtempSync(path.join(tmpdir(), "vr-cosign-"));
+    const local = path.join(app, "data", "bin", "cosign");
+    mkdirSync(path.dirname(local), { recursive: true });
+    writeFileSync(local, "");
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(app);
+    mockExecFile.mockResolvedValue({ stdout: "Verified OK", stderr: "" });
+    try {
+      await verifyCosignSignature({ bundlePath: "a.cert", blobPath: "a" });
+      expect(mockExecFile.mock.calls[0][0]).toBe(local);
+    } finally {
+      cwd.mockRestore();
+    }
   });
 });

@@ -4,6 +4,7 @@ import { publicNotApplicable, publicTarget } from "@/lib/api/v4/adapters/scan";
 import { publicRole } from "@/lib/auth/permissions-client";
 import { getCachedSubdomainSnapshot } from "@/lib/scanner/subdomain-cache";
 import { countSeverities } from "@/lib/scanner/host-reputation";
+import { attachOwnerNotes } from "@/lib/scanner/remediation-store";
 import {
   resultMetaIsIncomplete,
   scoreFindings,
@@ -268,7 +269,10 @@ export async function loadSharedScan(token: string) {
     scannedAt: row.scanned_at,
     duration: row.duration,
     summary,
-    findings,
+    // Only the notes the owner published, and never on a stranger's scan.
+    findings: isForeignScan
+      ? findings
+      : await attachOwnerNotes(row.user_id, row.url, findings),
     responseHeaders: row.response_headers || undefined,
     notes: isForeignScan ? "" : row.notes || "",
     authenticated: row.authenticated || false,

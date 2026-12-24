@@ -12,7 +12,7 @@ import {
   ChevronRight,
   AlertTriangle,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters, useSeverityWord } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { severityTone } from "@/components/scanner/severity-badge";
@@ -68,9 +68,8 @@ export function HistoryScanRow({
   onSelectedChange,
 }: HistoryScanRowProps) {
   const th = useTranslations("history");
-  const locale = useLocale();
   const fmt = useFormatters();
-  const severityLabel = useSeverityLabel();
+  const severityWord = useSeverityWord();
   const now = useNow();
   const scannedTitle = fmt.dateTime(scan.scannedAt) ?? th("unknownDate");
   const scannedAgo = fmt.relativeTime(scan.scannedAt, now) ?? th("unknownDate");
@@ -434,7 +433,7 @@ export function HistoryScanRow({
               ? th("rowFindingsWorst", {
                   count: scan.findingsCount,
                   worstCount,
-                  worst: severityLabel(worst).toLocaleLowerCase(locale),
+                  worst: severityWord(worst, worstCount),
                 })
               : th("rowFindings", { count: scan.findingsCount })}
           </span>

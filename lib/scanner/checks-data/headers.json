@@ -485,7 +485,7 @@
     "description": "The Content-Security-Policy carries 'unsafe-inline' or 'unsafe-eval' on a page built with Next.js, Nuxt or Angular, which is common for those frameworks and is recorded as a note.",
     "seoDescription": "Your CSP allows unsafe-inline or unsafe-eval on a Next.js, Nuxt or Angular page. What that costs, how to replace it with a nonce, and what to leave.",
     "evidence": "Framework-required CSP directives detected.",
-    "riskImpact": "'unsafe-inline' in script-src lets any injected inline script run, and 'unsafe-eval' lets string-to-code APIs run. A policy that needs them protects less against cross-site scripting than one that does not.",
+    "riskImpact": "It depends on which directive the scanner saw. In style-src, 'unsafe-inline' only lets injected CSS restyle the page, which is a small risk. In script-src it lets any injected inline script run, and 'unsafe-eval' lets string-to-code APIs run, so a policy with either one protects much less against cross-site scripting.",
     "explanation": "VulnRadar finds Next.js through __NEXT_DATA__ or /_next/ in the page, Nuxt through __nuxt or /_nuxt/, and Angular through an ng-version attribute. It then lists what the policy grants: for Next.js style-src or script-src 'unsafe-inline', for Nuxt any 'unsafe-inline' or 'unsafe-eval', for Angular 'unsafe-eval'. The stricter unsafe-inline and unsafe-eval findings skip pages that look like these frameworks, so this info line is where they show up. Treat it as a to-do, not an alarm: style-src 'unsafe-inline' is a small risk, while script-src 'unsafe-inline' is the one worth removing. Angular's ahead-of-time compiler does not need 'unsafe-eval'; only the old in-browser JIT compiler does.",
     "fixSteps": [
       "For Next.js, generate a nonce per request in middleware, send script-src 'nonce-<value>' 'strict-dynamic', and read the nonce in your layout. Next.js documents this setup, and it lets you drop script-src 'unsafe-inline'.",
@@ -497,7 +497,7 @@
       {
         "label": "Next.js CSP",
         "language": "javascript",
-        "code": "const csp = [\n  \"default-src 'self'\",\n  \"script-src 'self' 'unsafe-inline' 'unsafe-eval'\",\n  \"style-src 'self' 'unsafe-inline'\",\n  \"frame-ancestors 'none'\",\n  \"base-uri 'self'\",\n].join('; ');"
+        "code": "const nonce = btoa(crypto.randomUUID());\nconst csp = [\n  \"default-src 'self'\",\n  `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,\n  \"style-src 'self' 'unsafe-inline'\",\n  \"frame-ancestors 'none'\",\n  \"base-uri 'self'\",\n].join('; ');"
       }
     ],
     "_idx": 14,

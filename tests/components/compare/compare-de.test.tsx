@@ -5,7 +5,7 @@ import { render } from "@testing-library/react";
 import { NextIntlClientProvider, createTranslator } from "next-intl";
 import "../../_helpers/dom";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
-import { severityLabeller } from "@/lib/i18n/severity";
+import { severityCounter } from "@/lib/i18n/severity";
 import {
   describeChange,
   type ChangeContext,
@@ -61,7 +61,7 @@ describe("compare in German", () => {
         namespace: "compare",
       }) as unknown as ChangeContext["t"],
       locale: "de",
-      severityLabel: severityLabeller(
+      severityWord: severityCounter(
         createTranslator({
           locale: "de",
           messages: CATALOG.de,

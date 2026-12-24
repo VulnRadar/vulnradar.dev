@@ -28,7 +28,7 @@
     "groupUnread": "Sin leer",
     "groupEarlier": "Anteriores",
     "loadMore": "Cargar {count} más",
-    "shown": "{shown} de {total} mostradas",
+    "shown": "{shown, number} de {total, number} mostradas",
     "footer": "Descartar quita una fila. <link>Elige cuáles de estas te llegan también por correo</link>.",
     "loading": "Cargando tus notificaciones"
   },
