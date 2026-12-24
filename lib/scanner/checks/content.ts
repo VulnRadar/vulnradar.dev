@@ -267,6 +267,16 @@ const PUBLIC_RESOLVERS = new Set([
   "208.67.220.220",
 ]);
 
+/** A relative link, or one to the scanned page's own host. */
+function pointsAtScannedHost(value: string, url: string): boolean {
+  if (!/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(value)) return true;
+  try {
+    return new URL(value, url).hostname === new URL(url).hostname;
+  } catch {
+    return false;
+  }
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── iframes ──────────────────────────────────────────────────────────────
 
@@ -1814,16 +1824,22 @@ const rawDetectors: Record<string, DetectFn> = {
 
   // ── Config check missing (placeholder for config docs) ─────────────────
 
-  "config-file-leaked": (_url, _headers, body) => {
+  "config-file-leaked": (url, _headers, body) => {
     // Only flag when the reference appears inside an actual href/src/action
     // attribute -- same guard sensitive-files and env-file-reference already
     // use in this file, for the same reason: the old bare-substring version
     // matched ordinary setup prose like "cp .env.example to .env and run
     // docker-compose up" on any docs/README page.
-    const m = body.match(
-      /(?:href|src|action)=["'][^"']*(?:config\.ya?ml|config\.json|\.env(?:\.\w+)?|docker-compose)[^"']*["']/gi,
-    );
-    if (m && m.length > 0) {
+    // Only this site's own files: a guide linking a vendor's config.json says
+    // nothing about what this site serves.
+    const m = [
+      ...body.matchAll(
+        /(?:href|src|action)=["']([^"']*(?:config\.ya?ml|config\.json|\.env(?:\.\w+)?|docker-compose)[^"']*)["']/gi,
+      ),
+    ]
+      .filter((hit) => pointsAtScannedHost(hit[1], url))
+      .map((hit) => hit[0]);
+    if (m.length > 0) {
       return `Configuration file reference found in links/assets: ${m.slice(0, 2).join(", ")}`;
     }
     return null;
@@ -2700,24 +2716,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // This site's own documentation: a relative link or one to the same host.
     // A reference to a vendor's docs (developer.hashicorp.com/consul/api-docs)
     // says nothing about what this site serves.
-    let pageHost = "";
-    try {
-      pageHost = new URL(url).hostname;
-    } catch {
-      /* unparseable URL: only relative links count */
-    }
     const attrVals = [
       ...body.matchAll(/(?:href|src|action)=["']([^"']+)["']/gi),
     ]
       .map((m) => m[1])
-      .filter((v) => {
-        if (!/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(v)) return true;
-        try {
-          return new URL(v, url).hostname === pageHost;
-        } catch {
-          return false;
-        }
-      });
+      .filter((v) => pointsAtScannedHost(v, url));
     const bodyPatterns = [
       /\/swagger(?:\.json|\.yaml|[/-]ui)/i,
       /\/openapi(?:\.json|\.yaml)/i,
