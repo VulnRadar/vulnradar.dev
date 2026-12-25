@@ -10,6 +10,8 @@ export const SCOPE_KEYS: Record<ApiKeyScope, string> = {
   "scan:delete": "keys.scopeDelete",
   "badge:read": "keys.scopeBadgeRead",
   "badge:write": "keys.scopeBadgeWrite",
+  "schedule:read": "keys.scopeScheduleRead",
+  "schedule:write": "keys.scopeScheduleWrite",
 };
 
 const EXPIRY_WARNING_DAYS = 7;

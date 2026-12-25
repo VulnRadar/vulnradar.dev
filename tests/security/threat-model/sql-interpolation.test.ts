@@ -82,7 +82,7 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "picks between two fixed scope clauses by whether a session exists",
   },
-  "app/api/internal/schedules/route.ts": {
+  "lib/scanner/schedule-service.ts": {
     sites: 1,
     why: "SET list built by set() with column names written in the handler",
   },

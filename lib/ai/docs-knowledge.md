@@ -2282,7 +2282,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -3301,6 +3301,189 @@ The image stops showing a result everywhere it is embedded. No scan is deleted.
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `GET /schedules`: List your scheduled scans
+Your own schedules and the ones your teams share with you, newest first. owned tells them apart.
+
+- **Auth:** An API key with schedule:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "schedules": [
+    {
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+  ]
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /schedules`: Make a scheduled scan
+A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: An http or https URL.
+  - `frequency` (hourly | 6hourly | daily | weekly | monthly): How often it runs.
+  - `preferredHourUtc` (integer): The hour it runs, in UTC. An hourly schedule ignores it.
+  - `preferredDayOfWeek` (integer): For a weekly schedule: 0 is Sunday.
+  - `preferredDayOfMonth` (integer): For a monthly schedule.
+  - `isPublic` (boolean): Whether its results are public. A badge only follows public ones.
+  - `mode` (quick | deep): quick is the start page, deep crawls the site.
+  - `scanners` (string[]): The scanner categories to run. Null is all of them.
+  - `portScan` (boolean): Only for a domain you have verified.
+  - `captureScreenshot` (boolean): 
+  - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /schedules/{scheduleId}`: Change, pause or resume a schedule
+Send only the fields to change. active: false pauses it and true resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+```
+
+- **Path parameters:**
+  - `scheduleId` (integer) required: The schedule's id.
+
+- **Body parameters:**
+  - `active` (boolean): False pauses, true resumes.
+  - `url` (string): An http or https URL.
+  - `frequency` (hourly | 6hourly | daily | weekly | monthly): How often it runs.
+  - `preferredHourUtc` (integer): The hour it runs, in UTC. An hourly schedule ignores it.
+  - `preferredDayOfWeek` (integer): For a weekly schedule: 0 is Sunday.
+  - `preferredDayOfMonth` (integer): For a monthly schedule.
+  - `isPublic` (boolean): Whether its results are public. A badge only follows public ones.
+  - `mode` (quick | deep): quick is the start page, deep crawls the site.
+  - `scanners` (string[]): The scanner categories to run. Null is all of them.
+  - `portScan` (boolean): Only for a domain you have verified.
+  - `captureScreenshot` (boolean): 
+  - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such schedule, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /schedules/{scheduleId}`: Delete a schedule
+It stops running. The scans it made stay.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Schedule deleted."
+}
+```
+
+- **Path parameters:**
+  - `scheduleId` (integer) required: The schedule's id.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such schedule, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `GET /auth/me`: Identify the API key
 Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.
 
@@ -3547,7 +3730,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - critical , high , medium , low , info , most serious first. A summary counts one of each.

@@ -97,6 +97,8 @@
     "scopeDelete": "Scan-Verlauf löschen",
     "scopeBadgeRead": "Deine Badges auflisten",
     "scopeBadgeWrite": "Badges erstellen, ändern und abschalten",
+    "scopeScheduleRead": "Deine geplanten Scans auflisten",
+    "scopeScheduleWrite": "Geplante Scans erstellen, ändern und löschen",
     "legacyBadge": "Alle Scan-Berechtigungen (Altschlüssel)",
     "legacyHintLabel": "Über Altschlüssel",
     "legacyHint": "Wurde erstellt, bevor es Berechtigungen gab. Er kann Scans starten, lesen und löschen, aber nichts, was später dazukam.",

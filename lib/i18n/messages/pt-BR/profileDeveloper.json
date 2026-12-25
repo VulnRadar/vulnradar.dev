@@ -97,6 +97,8 @@
     "scopeDelete": "Excluir o histórico de escaneamentos",
     "scopeBadgeRead": "Listar seus selos",
     "scopeBadgeWrite": "Criar, alterar e desativar selos",
+    "scopeScheduleRead": "Listar seus escaneamentos agendados",
+    "scopeScheduleWrite": "Criar, alterar e excluir escaneamentos agendados",
     "legacyBadge": "Todos os escopos de escaneamento (chave antiga)",
     "legacyHintLabel": "Sobre chaves antigas",
     "legacyHint": "Criada antes de existirem escopos. Ela pode iniciar, ler e excluir escaneamentos, e nada do que foi adicionado depois.",

@@ -97,6 +97,8 @@
     "scopeDelete": "Eliminar el historial de análisis",
     "scopeBadgeRead": "Ver la lista de tus insignias",
     "scopeBadgeWrite": "Crear, cambiar y desactivar insignias",
+    "scopeScheduleRead": "Ver la lista de tus análisis programados",
+    "scopeScheduleWrite": "Crear, cambiar y eliminar análisis programados",
     "legacyBadge": "Todos los permisos de análisis (clave antigua)",
     "legacyHintLabel": "Acerca de las claves antiguas",
     "legacyHint": "Se creó antes de que existieran los permisos. Puede iniciar, leer y eliminar análisis, y nada de lo que se añadió después.",

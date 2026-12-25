@@ -17,6 +17,7 @@ import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
+import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import {
   API_QUALITY_STATUSES,
@@ -741,6 +742,64 @@ function paths(): Record<string, Json> {
         },
       }),
     },
+    "/schedules": {
+      get: operation("schedules.list", {
+        tags: ["Schedules"],
+        summary: "List your scheduled scans",
+        description:
+          "Your own schedules and the ones your teams share with you, newest first. `owned` tells them apart.",
+        success: ok("Your schedules", schemaRef("SchedulePage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("schedules.create", {
+        tags: ["Schedules"],
+        summary: "Make a scheduled scan",
+        description:
+          "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. `keepLatestOnly` deletes scans, so it also needs scan:delete.",
+        requestBody: schemaRef("ScheduleCreateRequest"),
+        success: {
+          ...ok("The site already had a schedule", schemaRef("Schedule")),
+          "201": {
+            description: "The schedule is made",
+            ...json(schemaRef("Schedule")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/schedules/{scheduleId}": {
+      parameters: [
+        {
+          name: "scheduleId",
+          in: "path",
+          required: true,
+          schema: { type: "integer" },
+          description: "The schedule's id.",
+        },
+      ],
+      patch: operation("schedules.update", {
+        tags: ["Schedules"],
+        summary: "Change, pause or resume a schedule",
+        description:
+          "Send only the fields to change. `active: false` pauses it and `true` resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.",
+        requestBody: schemaRef("ScheduleUpdateRequest"),
+        success: ok("The schedule as it now is", schemaRef("Schedule")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such schedule, or not one you may see."),
+        },
+      }),
+      delete: operation("schedules.delete", {
+        tags: ["Schedules"],
+        summary: "Delete a schedule",
+        description: "It stops running. The scans it made stay.",
+        success: ok("The schedule is deleted", schemaRef("Deleted")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such schedule, or not one you may see."),
+        },
+      }),
+    },
     [FROZEN.HEALTH]: {
       servers: [
         {
@@ -1016,6 +1075,66 @@ export const FINDING_CONFIDENCE_PROPERTIES: Record<string, Json> = {
 };
 
 /** The bodies v4 passes through unchanged, which lib/api/v4/schemas leaves out. */
+const SCHEDULE_TIMING = {
+  frequency: {
+    type: "string",
+    enum: Object.keys(FREQUENCIES),
+    description: "How often it runs.",
+  },
+  preferredHourUtc: {
+    type: "integer",
+    minimum: 0,
+    maximum: 23,
+    description: "The hour it runs, in UTC. An hourly schedule ignores it.",
+  },
+  preferredDayOfWeek: {
+    type: "integer",
+    minimum: 0,
+    maximum: 6,
+    description: "For a weekly schedule: 0 is Sunday.",
+  },
+  preferredDayOfMonth: {
+    type: "integer",
+    minimum: 1,
+    maximum: 28,
+    description: "For a monthly schedule.",
+  },
+};
+
+const SCHEDULE_SCAN = {
+  isPublic: {
+    type: "boolean",
+    description:
+      "Whether its results are public. A badge only follows public ones.",
+  },
+  mode: {
+    type: "string",
+    enum: ["quick", "deep"],
+    description: "`quick` is the start page, `deep` crawls the site.",
+  },
+  scanners: {
+    type: ["array", "null"],
+    items: { type: "string" },
+    description: "The scanner categories to run. Null is all of them.",
+  },
+  portScan: {
+    type: "boolean",
+    description: "Only for a domain you have verified.",
+  },
+  captureScreenshot: { type: "boolean" },
+  keepLatestOnly: {
+    type: "boolean",
+    description:
+      "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.",
+  },
+};
+
+const SCHEDULE_URL = {
+  type: "string",
+  description: "An http or https URL.",
+  example: "https://example.com",
+};
+
 const BADGE_SCOPE = {
   type: "string",
   enum: ["user", "global"],
@@ -1222,6 +1341,64 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
     properties: {
       success: { type: "boolean", const: true },
       message: { type: "string" },
+    },
+  },
+  Schedule: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "id",
+      "url",
+      "active",
+      ...Object.keys(SCHEDULE_TIMING),
+      ...Object.keys(SCHEDULE_SCAN),
+      "owned",
+      "lastRunAt",
+      "nextRunAt",
+      "lastOutcome",
+      "lastOutcomeReason",
+      "createdAt",
+    ],
+    properties: {
+      id: { type: "integer" },
+      url: { type: "string" },
+      active: { type: "boolean", description: "False while it is paused." },
+      ...SCHEDULE_TIMING,
+      ...SCHEDULE_SCAN,
+      owned: {
+        type: "boolean",
+        description: "False for one a teammate shares with you.",
+      },
+      lastRunAt: { type: ["string", "null"], format: "date-time" },
+      nextRunAt: { type: ["string", "null"], format: "date-time" },
+      lastOutcome: {
+        type: ["string", "null"],
+        description: "`scanned` when the last run worked, else why it did not.",
+      },
+      lastOutcomeReason: { type: ["string", "null"] },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  SchedulePage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["schedules"],
+    properties: {
+      schedules: { type: "array", items: schemaRef("Schedule") },
+    },
+  },
+  ScheduleCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: { url: SCHEDULE_URL, ...SCHEDULE_TIMING, ...SCHEDULE_SCAN },
+  },
+  ScheduleUpdateRequest: {
+    type: "object",
+    properties: {
+      active: { type: "boolean", description: "False pauses, true resumes." },
+      url: SCHEDULE_URL,
+      ...SCHEDULE_TIMING,
+      ...SCHEDULE_SCAN,
     },
   },
   BadgeOptions: BADGE_OPTIONS,

@@ -97,6 +97,8 @@
     "scopeDelete": "スキャン履歴の削除",
     "scopeBadgeRead": "バッジの一覧を見る",
     "scopeBadgeWrite": "バッジの作成、変更、停止",
+    "scopeScheduleRead": "定期スキャンの一覧を見る",
+    "scopeScheduleWrite": "定期スキャンの作成、変更、削除",
     "legacyBadge": "スキャンの全スコープ（旧式のキー）",
     "legacyHintLabel": "旧式のキーについて",
     "legacyHint": "スコープができる前に作成されたキーです。スキャンの開始、閲覧、削除ができますが、後から追加された機能は使えません。",

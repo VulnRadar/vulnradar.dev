@@ -3472,6 +3472,330 @@
     {
       "route": "/docs/api",
       "method": "GET",
+      "path": "/schedules",
+      "title": "List your scheduled scans",
+      "id": "get-schedules",
+      "description": "Your own schedules and the ones your teams share with you, newest first. owned tells them apart.",
+      "auth": "An API key with schedule:read, or a signed-in session",
+      "responseExample": "{\n  \"schedules\": [\n    {\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/schedules",
+      "title": "Make a scheduled scan",
+      "id": "post-schedules",
+      "description": "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.",
+      "auth": "An API key with schedule:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
+      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "An http or https URL."
+        },
+        {
+          "name": "frequency",
+          "type": "hourly | 6hourly | daily | weekly | monthly",
+          "required": false,
+          "description": "How often it runs."
+        },
+        {
+          "name": "preferredHourUtc",
+          "type": "integer",
+          "required": false,
+          "description": "The hour it runs, in UTC. An hourly schedule ignores it."
+        },
+        {
+          "name": "preferredDayOfWeek",
+          "type": "integer",
+          "required": false,
+          "description": "For a weekly schedule: 0 is Sunday."
+        },
+        {
+          "name": "preferredDayOfMonth",
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly schedule."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether its results are public. A badge only follows public ones."
+        },
+        {
+          "name": "mode",
+          "type": "quick | deep",
+          "required": false,
+          "description": "quick is the start page, deep crawls the site."
+        },
+        {
+          "name": "scanners",
+          "type": "string[]",
+          "required": false,
+          "description": "The scanner categories to run. Null is all of them."
+        },
+        {
+          "name": "portScan",
+          "type": "boolean",
+          "required": false,
+          "description": "Only for a domain you have verified."
+        },
+        {
+          "name": "captureScreenshot",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "keepLatestOnly",
+          "type": "boolean",
+          "required": false,
+          "description": "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "PATCH",
+      "path": "/schedules/{scheduleId}",
+      "title": "Change, pause or resume a schedule",
+      "id": "patch-schedules",
+      "description": "Send only the fields to change. active: false pauses it and true resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.",
+      "auth": "An API key with schedule:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
+      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false,
+          "description": "False pauses, true resumes."
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false,
+          "description": "An http or https URL."
+        },
+        {
+          "name": "frequency",
+          "type": "hourly | 6hourly | daily | weekly | monthly",
+          "required": false,
+          "description": "How often it runs."
+        },
+        {
+          "name": "preferredHourUtc",
+          "type": "integer",
+          "required": false,
+          "description": "The hour it runs, in UTC. An hourly schedule ignores it."
+        },
+        {
+          "name": "preferredDayOfWeek",
+          "type": "integer",
+          "required": false,
+          "description": "For a weekly schedule: 0 is Sunday."
+        },
+        {
+          "name": "preferredDayOfMonth",
+          "type": "integer",
+          "required": false,
+          "description": "For a monthly schedule."
+        },
+        {
+          "name": "isPublic",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether its results are public. A badge only follows public ones."
+        },
+        {
+          "name": "mode",
+          "type": "quick | deep",
+          "required": false,
+          "description": "quick is the start page, deep crawls the site."
+        },
+        {
+          "name": "scanners",
+          "type": "string[]",
+          "required": false,
+          "description": "The scanner categories to run. Null is all of them."
+        },
+        {
+          "name": "portScan",
+          "type": "boolean",
+          "required": false,
+          "description": "Only for a domain you have verified."
+        },
+        {
+          "name": "captureScreenshot",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "keepLatestOnly",
+          "type": "boolean",
+          "required": false,
+          "description": "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay."
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "scheduleId",
+          "type": "integer",
+          "required": true,
+          "description": "The schedule's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such schedule, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/schedules/{scheduleId}",
+      "title": "Delete a schedule",
+      "id": "delete-schedules",
+      "description": "It stops running. The scans it made stay.",
+      "auth": "An API key with schedule:write, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"Schedule deleted.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "scheduleId",
+          "type": "integer",
+          "required": true,
+          "description": "The schedule's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such schedule, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
       "path": "/auth/me",
       "title": "Identify the API key",
       "id": "get-auth-me",

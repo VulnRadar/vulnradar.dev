@@ -34,6 +34,10 @@ export const OP_NAMES = [
   "badges.create",
   "badges.update",
   "badges.revoke",
+  "schedules.list",
+  "schedules.create",
+  "schedules.update",
+  "schedules.delete",
 ] as const;
 
 export type OpName = (typeof OP_NAMES)[number];

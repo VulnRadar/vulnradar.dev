@@ -102,6 +102,28 @@ const QUOTA = `{
   }`;
 
 /** A trimmed finding as a scan returns it: see "The finding object" for all of them. */
+const SCHEDULE_EXAMPLE = `{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}`;
+
 const BADGE_EXAMPLE = `{
   "token": "9d2f6b1c",
   "url": "https://example.com/",
@@ -821,6 +843,21 @@ function buildOverlays(): Record<string, Overlay> {
           </>,
         ),
       ],
+    },
+    "schedules.list": {
+      response: `{
+  "schedules": [
+    ${SCHEDULE_EXAMPLE}
+  ]
+}`,
+    },
+    "schedules.create": { response: SCHEDULE_EXAMPLE },
+    "schedules.update": { response: SCHEDULE_EXAMPLE },
+    "schedules.delete": {
+      response: `{
+  "success": true,
+  "message": "Schedule deleted."
+}`,
     },
     "badges.list": {
       response: `{

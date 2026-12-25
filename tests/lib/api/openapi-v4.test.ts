@@ -58,12 +58,12 @@ describe("the v4 document: header", () => {
 });
 
 describe("the v4 document: operations", () => {
-  it("holds the 22 route files' 28 operations plus the two health URLs", () => {
+  it("holds the 24 route files' 32 operations plus the two health URLs", () => {
     const paths = Object.keys(doc.paths);
     expect(paths).toHaveLength(V4_ROUTES.length + PERMANENT.length);
-    expect(V4_ROUTES).toHaveLength(22);
+    expect(V4_ROUTES).toHaveLength(24);
     expect(operations()).toHaveLength(OP_NAMES.length + PERMANENT.length);
-    expect(OP_NAMES).toHaveLength(28);
+    expect(OP_NAMES).toHaveLength(32);
   });
 
   it("gives every operation a unique operationId, one per v4 operation", () => {

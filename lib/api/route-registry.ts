@@ -200,6 +200,18 @@ export const V4_ROUTES: readonly V4Route[] = [
     v4Only: true,
     operations: { PATCH: "badges.update", DELETE: "badges.revoke" },
   },
+  {
+    template: "/schedules",
+    bearer: "optional",
+    v4Only: true,
+    operations: { GET: "schedules.list", POST: "schedules.create" },
+  },
+  {
+    template: "/schedules/:scheduleId",
+    bearer: "optional",
+    v4Only: true,
+    operations: { PATCH: "schedules.update", DELETE: "schedules.delete" },
+  },
 ];
 
 /**

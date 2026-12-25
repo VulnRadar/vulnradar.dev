@@ -72,6 +72,10 @@ const CARD_LAYOUT = [
   { id: "post-badges", operationId: "badges.create" },
   { id: "patch-badges-token", operationId: "badges.update" },
   { id: "delete-badges-token", operationId: "badges.revoke" },
+  { id: "get-schedules", operationId: "schedules.list" },
+  { id: "post-schedules", operationId: "schedules.create" },
+  { id: "patch-schedules", operationId: "schedules.update" },
+  { id: "delete-schedules", operationId: "schedules.delete" },
   { id: "get-auth-me", operationId: "auth.me" },
   { id: "get-finding-types", operationId: "findingTypes.list" },
   { id: "get-billing-plan-limits", operationId: "planLimits.list" },
@@ -257,9 +261,11 @@ export default function APIDocsPage() {
                 reports, and <InlineCode>scan:delete</InlineCode> deletes scans.{" "}
                 <InlineCode>badge:read</InlineCode> lists your badges and{" "}
                 <InlineCode>badge:write</InlineCode> makes, changes and turns
-                them off. A new key has only the first two until you tick more,
-                and a key you already have never gains one by itself. Each card
-                names the one it needs. A call without it is a 403 with{" "}
+                them off, and <InlineCode>schedule:read</InlineCode> and{" "}
+                <InlineCode>schedule:write</InlineCode> do the same for
+                scheduled scans. A new key has only the first two until you tick
+                more, and a key you already have never gains one by itself. Each
+                card names the one it needs. A call without it is a 403 with{" "}
                 <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
