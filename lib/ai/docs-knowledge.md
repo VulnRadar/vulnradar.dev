@@ -3013,7 +3013,7 @@ Send only the fields to change: a field left out is kept, and a body with none o
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `DELETE /history/{id}`: Delete one scan
-Remove one past scan. Owner only. It cannot be undone.
+Remove one past scan. A whole-site scan goes with the page results it wrote. Owner only. It cannot be undone.
 
 - **Auth:** An API key with scan:delete, or a signed-in session
 - **Response (200):**
@@ -5604,6 +5604,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/public-scans/ | The public scans directory. | /docs/sharing |
 | components/referrals/ | The Referrals section in account settings and its entry lines. | /docs/billing#referrals |
 | components/repos/ | GitHub repository scans at /repos. | /docs/github |
+| components/roadmap/ | What the /roadmap page and the home page list. | /docs/architecture |
 | components/scanner/ | The scan form and the results view. | /docs/scanning |
 | components/seo/ | Structured data and the scan call-to-action on SEO pages. | /docs/architecture |
 | components/shared/ | Components more than one surface uses: dialogs, alerts, copy feedback, the tour. | /docs/architecture |

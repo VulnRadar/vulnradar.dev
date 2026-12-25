@@ -342,6 +342,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "GitHub repository scans at /repos.",
     doc: "/docs/github",
   },
+  "components/roadmap": {
+    what: "What the /roadmap page and the home page list.",
+    doc: "/docs/architecture",
+  },
   "components/scanner": {
     what: "The scan form and the results view.",
     doc: "/docs/scanning",
