@@ -986,7 +986,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.0.2",
+          "version": "4.0.3",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1165,9 +1165,9 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | Mistral | 6 | Mistral Large 4, GLM-5.4 (hosted by Mistral), Mistral 5 Flash |
 | OpenRouter | 9 | Claude Opus 5.6, GPT-6.3 Astra, Gemini 4 Carbon |
 | Together AI | 6 | Kimi K3.1 Pro, GLM-5.3, DeepSeek V4.1 Flash |
-| MiniMax | 5 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
+| MiniMax | 4 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
 | DeepSeek | 2 | DeepSeek V4 Pro, DeepSeek V4.1 Flash |
-| MiniMax (Anthropic API) | 5 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
+| MiniMax (Anthropic API) | 4 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
 | xAI (Grok) | 6 | Grok 4.7, Grok 4.6, Grok 4.5 |
 
 **Table: AI tokens per window by plan**
@@ -1578,9 +1578,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.2^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.3^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.2
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.3
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1688,7 +1688,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.2 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.3 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1698,7 +1698,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1729,7 +1729,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.2 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.3 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -3856,8 +3856,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.2/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/.env.example
 ```
 
 ```bash
@@ -3865,7 +3865,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.0.2
+git switch -c local-config v4.0.3
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -4570,14 +4570,12 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 | MiniMax | MiniMax M4 | 1,000,000 | 256,000 | Supports extended thinking. |
 | MiniMax | MiniMax M4 Highspeed | 1,000,000 | 256,000 | Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans. |
 | MiniMax | MiniMax M3.1 Flash | 1,000,000 | 512,000 | Supports extended thinking. |
-| MiniMax | MiniMax M3 | 1,000,000 | 512,000 | Supports extended thinking. |
 | MiniMax | DeepSeek Flash (hosted by MiniMax) | 1,000,000 | 384,000 | Supports extended thinking. |
 | DeepSeek | DeepSeek V4 Pro | 1,000,000 | 384,000 | Supports extended thinking. |
 | DeepSeek | DeepSeek V4.1 Flash | 1,000,000 | 384,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | MiniMax M4 | 1,000,000 | 256,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | MiniMax M4 Highspeed | 1,000,000 | 256,000 | Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans. |
 | MiniMax (Anthropic API) | MiniMax M3.1 Flash | 1,000,000 | 512,000 | Supports extended thinking. |
-| MiniMax (Anthropic API) | MiniMax M3 | 1,000,000 | 512,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | DeepSeek Flash (hosted by MiniMax) | 1,000,000 | 384,000 | Supports extended thinking. |
 | xAI (Grok) | Grok 4.7 | 500,000 | not verified | Supports extended thinking. |
 | xAI (Grok) | Grok 4.6 | 500,000 | not verified | Supports extended thinking. |
@@ -6057,7 +6055,7 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - Your first purchase of a paid plan is fully refundable for 14 days, no questions asked. Renewals are not refundable, but you can cancel anytime and keep access to the end of the period. Unused credit packs are refundable within the same 14 days; used credits are not. The full terms are in the Refund Policy . If something has gone wrong with a charge, open a support ticket rather than a chargeback: a dispute automatically claws back any credits the payment bought, which is worse for you than a conversation.
 - The refund position is stated on the pricing page. Payment processing, card handling and what billing data is retained are covered in the privacy policy .
 - A member can share a referral code. The person who signs up with it gets a discount on their first paid plan, and the member gets billing credit once that payment has stood for a while without being refunded or disputed. The credit comes off the member's next subscription invoice, has no cash value, and never pays for the one-time credit purchases above. The amounts, the limits and what does not qualify are in the referral program terms , which carry their own version and date.
-- For operators, every number is a setting in the Referrals group , and REFERRALS_ENABLED turns the program on. It ships off, and it does nothing unless billing is on as well: with billing off, no referral page renders and a referral link goes to plain sign-up.
+- For operators, every number is a setting in the Referrals group , and REFERRALS_ENABLED turns the program on. Admin, Referrals lists everyone who joined and can swap a member's code for one you choose. Members wear a Referral Partner badge while their code works. It ships off, and it does nothing unless billing is on as well: with billing off, no referral page renders and a referral link goes to plain sign-up.
 - Billing is a feature of the hosted service, not a requirement of the software. It is enabled on this deployment. When billing is turned off, every account resolves to unlimited plan limits, the pricing and checkout pages say there is nothing to buy, and upgrade prompts disappear. To turn billing on for your own instance, with your own Stripe account, follow Stripe in the production guide .
 - The admin toggle takes effect for limit enforcement within the settings cache window, with no redeploy. The user-interface half (the pricing page, the nav link, upgrade prompts, the checkout guards) and the Stripe client itself read the value compiled into the build, so a deployment that should never show billing at all wants CONFIG_BILLING_ENABLED=false set before the build, not just the admin toggle flipped afterwards.
 

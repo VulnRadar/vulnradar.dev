@@ -223,6 +223,58 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.0.3",
+    date: "December 25, 2026",
+    title: "Referrals and Phone Menus",
+    highlights: false,
+    summary:
+      "The referral program could not be joined in 4.0. It can now, and the smaller things that got in the way are fixed with it.",
+    changes: [
+      {
+        icon: Users,
+        label: "Joining the Referral Program",
+        desc: "Joining failed with an error for everyone. It works now, on every database, and needs no manual step after the update.",
+        category: "fixed",
+      },
+      {
+        icon: UserCheck,
+        label: "A Referral Partner Badge",
+        desc: "Members of the referral program wear a badge while their code works. Everyone who joined before this update gets it too.",
+        category: "added",
+      },
+      {
+        icon: Smartphone,
+        label: "Menus That Stay Closed on a Phone",
+        desc: "Swiping a menu down made it jump back up for a moment before it closed. Menus and phone dialogs now slide off the screen from where you let go.",
+        category: "fixed",
+      },
+      {
+        icon: Eye,
+        label: "Discord Pictures Stay Up to Date",
+        desc: "Changing your picture on Discord left a broken image here. It is now updated each time you sign in with Discord, and a picture that cannot be loaded shows your initial.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Referral Members in the Admin Panel",
+        desc: "Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.",
+        category: "selfhost",
+      },
+      {
+        icon: CalendarClock,
+        label: "Pausing a Scheduled Scan",
+        desc: "The pause button on a schedule only ever resumed it, and a paused schedule could not be started again. Both work now.",
+        category: "fixed",
+      },
+      {
+        icon: Sparkles,
+        label: "MiniMax M3 Is Ending",
+        desc: "MiniMax ends its M3 model on December 28, 2026, so it is no longer in the model list. If Admin > Settings > AI, AI_MODEL or your own AI settings name MiniMax-M3, change it to MiniMax-M4 or MiniMax-M3.1-Flash before then. The default, M3.1 Flash, is not affected.",
+        category: "selfhost",
+      },
+    ],
+  },
+  {
     version: "4.0.2",
     date: "December 24, 2026",
     title: "Clearer Numbers and a More Careful Assistant",

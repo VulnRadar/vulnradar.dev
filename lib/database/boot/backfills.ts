@@ -32,7 +32,10 @@ import {
 import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
-import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
+import {
+  DEFAULT_BADGES_SQL,
+  REFERRAL_BADGE_SQL,
+} from "@/lib/database/schema/seeds.mjs";
 import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
 import { PLAN_ID_MIGRATION_STATEMENTS } from "@/lib/database/schema/plan-id-migration.mjs";
 import { LEGACY_VALUE_MIGRATION_STATEMENTS } from "@/lib/database/schema/legacy-value-migration.mjs";
@@ -854,6 +857,7 @@ async function seedDefaultBadges(
 ): Promise<void> {
   try {
     await pool.query(DEFAULT_BADGES_SQL);
+    await pool.query(REFERRAL_BADGE_SQL);
     console.log(`[${appName}] Default badges seeded.`);
   } catch (seedError) {
     console.error(`[${appName}] Failed to seed badges (non-fatal):`, seedError);

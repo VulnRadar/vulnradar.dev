@@ -105,14 +105,24 @@ export const REFERRAL_TERMS_VERSION = "1.1";
 export const REFERRAL_TERMS_DATE = "2026-12-14";
 
 /**
- * Codes are 8 characters of Crockford base32: digits and capitals without I,
+ * Issued codes are 8 characters of Crockford base32: digits and capitals without I,
  * L, O and U, so a code read aloud or copied from a screenshot cannot be
  * mistaken for another.
  */
 export const REFERRAL_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export const REFERRAL_CODE_LENGTH = 8;
-export const REFERRAL_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{8}$/;
+/** What a code may look like: an issued one, or one staff chose for a member
+ *  (Admin > Referrals), which can use the whole alphabet. */
+export const REFERRAL_CODE_PATTERN = /^[0-9A-Z]{4,16}$/;
+
+/** The sign-up form sends ref=none for a visitor who removed the code, so no
+ *  member can have it as theirs. */
+const REFERRAL_CODE_NONE = "NONE";
 
 export function isReferralCode(value: unknown): value is string {
-  return typeof value === "string" && REFERRAL_CODE_PATTERN.test(value);
+  return (
+    typeof value === "string" &&
+    REFERRAL_CODE_PATTERN.test(value) &&
+    value !== REFERRAL_CODE_NONE
+  );
 }

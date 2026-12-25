@@ -67,13 +67,6 @@ const MINIMAX_MODELS: AiModelSpec[] = [
     supportsThinking: true,
   },
   {
-    id: "MiniMax-M3",
-    label: "MiniMax M3",
-    contextWindow: 1_000_000,
-    maxOutputTokens: 512_000,
-    supportsThinking: true,
-  },
-  {
     id: "DeepSeek-Flash",
     label: "DeepSeek Flash (hosted by MiniMax)",
     contextWindow: 1_000_000,

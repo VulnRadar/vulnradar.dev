@@ -19,6 +19,10 @@ import { EMPTY_AUDIT_FILTERS } from "@/components/admin/audit/audit-filters";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { ReferralTotalsList } from "@/components/admin/features/referrals/referral-totals";
+import {
+  MemberRowBones,
+  MembersHeader,
+} from "@/components/admin/features/referrals/referral-members";
 import type { ReferralTotalsWindow } from "@/lib/admin/referrals-shared";
 import { CardBones } from "./skeleton-parts";
 import { UsersDirectoryBones } from "@/components/admin/users/users-tab";
@@ -70,6 +74,15 @@ function AuditFiltersBones() {
         </div>
         <AuditFilterBar filters={EMPTY_AUDIT_FILTERS} onChange={() => {}} />
       </div>
+    </CardBones>
+  );
+}
+
+function MembersBones() {
+  return (
+    <CardBones section="members">
+      <MembersHeader search="" onSearch={() => {}} />
+      <MemberRowBones />
     </CardBones>
   );
 }
@@ -383,10 +396,11 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
     heading: "stack",
     headingWords: [
       "Referrals",
-      "Sign-ups, conversions and credit, and every referral with its history.",
+      "Sign-ups, conversions and credit, who is in the program, and every referral with its history.",
     ],
     cards: [
       { section: "totals", header: "none", render: TotalsBones },
+      { section: "members", header: "none", render: MembersBones },
       { section: "list", header: "none", render: ReferralListBones },
     ],
   },

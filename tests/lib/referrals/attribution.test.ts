@@ -88,7 +88,7 @@ describe("pickReferralCode", () => {
       code: "ABCD2345",
       source: "link",
     });
-    expect(pickReferralCode(undefined, "garbage").code).toBeNull();
+    expect(pickReferralCode(undefined, "not-a-code").code).toBeNull();
   });
 });
 

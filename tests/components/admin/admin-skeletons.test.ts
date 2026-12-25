@@ -142,6 +142,7 @@ const LOADED: Partial<Record<AdminTabKey, string[]>> = {
   referrals: [
     "components/admin/features/referrals/referrals-manager.tsx",
     "components/admin/features/referrals/referral-totals.tsx",
+    "components/admin/features/referrals/referral-members.tsx",
   ],
   "engine-feedback": [
     "components/admin/features/engine-feedback-manager.tsx",

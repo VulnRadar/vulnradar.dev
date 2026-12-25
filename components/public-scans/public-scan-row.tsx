@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { User, Clock } from "lucide-react";
@@ -87,17 +87,14 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
       {/* Scanned by + when */}
       <div className="flex items-center justify-between gap-2 md:flex-col md:items-end md:justify-center md:gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {scan.scannedByAvatar ? (
-            <Image
-              src={scan.scannedByAvatar}
-              alt=""
-              width={14}
-              height={14}
-              className="h-3.5 w-3.5 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <User aria-hidden className="h-3 w-3 shrink-0" />
-          )}
+          <AvatarPicture
+            src={scan.scannedByAvatar}
+            alt=""
+            width={14}
+            height={14}
+            className="h-3.5 w-3.5 shrink-0 rounded-full object-cover"
+            fallback={<User aria-hidden className="h-3 w-3 shrink-0" />}
+          />
           <span className="truncate">
             {scan.scannedByRole !== STAFF_ROLES.USER ? (
               <span className="font-medium text-primary">{scan.scannedBy}</span>

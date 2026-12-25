@@ -77,6 +77,7 @@ import { linkWouldTakeCreatingSlot } from "@/lib/auth/creating-identity";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
 import { logError } from "@/lib/logging/log";
+import { refreshDiscordProfile } from "@/lib/discord/discord-utils";
 import {
   attachReferral,
   pickReferralCode,
@@ -259,6 +260,15 @@ export async function GET(
           );
         }
         await persistGithubLogin(provider, linked.id, userInfo.login);
+        // GitHub keeps one address per person; Discord's changes with the
+        // picture, and the old one stops working.
+        if (provider === "discord") {
+          await refreshDiscordProfile(
+            userInfo.id,
+            userInfo.name,
+            userInfo.avatarHash ?? null,
+          );
+        }
         return signInOAuthUser(linked.id, ip, userAgent, baseUrl, afterSignIn);
       }
     }

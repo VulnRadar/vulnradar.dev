@@ -13,11 +13,13 @@ import pool from "@/lib/database/db";
 import { setHold, transition } from "@/lib/referrals/ledger";
 import { inTransaction } from "@/lib/referrals/conversion";
 import { clawBackReferral } from "@/lib/referrals/payout";
+import { REFERRAL_BADGE } from "@/lib/referrals/code";
 import { isReferralState } from "@/lib/referrals/states";
 import {
   referralActionAllowed,
   type ReferralListFilters,
   type ReferralEventRow,
+  type ReferralMember,
   type ReferralRow,
   type ReferralStaffAction,
   type ReferralTotals,
@@ -231,6 +233,137 @@ export async function listReferrals(
   };
 }
 
+/** Everyone who joined the program, newest first, with what each brought in.
+ *  `search` matches part of an email or name, or a whole code. */
+export async function listReferralMembers(
+  search: string | null,
+  limit: number,
+  offset: number,
+): Promise<{ rows: ReferralMember[]; total: number }> {
+  const { rows } = await pool.query<{
+    user_id: number;
+    email: string;
+    name: string | null;
+    code: string;
+    joined_at: Date;
+    left_at: Date | null;
+    disabled_at: Date | null;
+    signups: number;
+    conversions: number;
+    earned: string;
+    total: number;
+  }>(
+    `SELECT rc.user_id, u.email, u.name, rc.code, rc.joined_at, rc.left_at,
+            rc.disabled_at, s.signups, s.conversions, s.earned,
+            COUNT(*) OVER ()::int AS total
+       FROM referral_codes rc
+       JOIN users u ON u.id = rc.user_id
+       CROSS JOIN LATERAL (
+         SELECT COUNT(*)::int AS signups,
+                COUNT(*) FILTER (WHERE r.converted_at IS NOT NULL)::int AS conversions,
+                COALESCE(SUM(r.reward_cents) FILTER (WHERE r.state = 'paid'), 0)::bigint AS earned
+           FROM referrals r WHERE r.referrer_user_id = rc.user_id
+       ) s
+      WHERE $1::text IS NULL
+         OR strpos(lower(u.email), lower($1::text)) > 0
+         OR strpos(lower(u.name), lower($1::text)) > 0
+         OR rc.code = upper($1::text)
+      ORDER BY rc.joined_at DESC, rc.user_id DESC
+      LIMIT $2 OFFSET $3`,
+    [search, limit, offset],
+  );
+  return {
+    rows: rows.map((r) => ({
+      userId: r.user_id,
+      email: r.email,
+      name: r.name,
+      code: r.code,
+      status: r.left_at ? "left" : r.disabled_at ? "disabled" : "active",
+      joinedAt: new Date(r.joined_at).toISOString(),
+      signups: r.signups,
+      conversions: r.conversions,
+      earnedCents: money(r.earned),
+    })),
+    total: rows[0]?.total ?? 0,
+  };
+}
+
+const CODE_TAKEN = "That code is taken, or somebody used it before.";
+
+/**
+ * Give a member a code staff chose. The old one stops working at once. Its
+ * link opens move to the new code, so the member's count carries on and
+ * nothing of theirs stays behind under a code they no longer hold.
+ */
+export async function setReferralCode(
+  userId: number,
+  code: string,
+): Promise<ReferralActionOutcome> {
+  try {
+    return await inTransaction(async (client) => {
+      const { rows } = await client.query<{
+        code: string;
+        off: boolean;
+        used: boolean;
+      }>(
+        `SELECT rc.code,
+                (rc.left_at IS NOT NULL OR rc.disabled_at IS NOT NULL) AS off,
+                (EXISTS (SELECT 1 FROM referrals r
+                          WHERE r.code = $2::varchar
+                            AND r.referrer_user_id IS DISTINCT FROM rc.user_id)
+                 OR EXISTS (SELECT 1 FROM referral_click_days d
+                             WHERE d.code = $2::varchar)) AS used
+           FROM referral_codes rc
+          WHERE rc.user_id = $1
+            FOR UPDATE OF rc`,
+        [userId, code],
+      );
+      const member = rows[0];
+      if (!member) {
+        return {
+          ok: false,
+          status: 404,
+          error: "This person has not joined the referral program.",
+        };
+      }
+      if (member.off) {
+        return {
+          ok: false,
+          status: 409,
+          error: "This member's code is turned off, so it cannot be changed.",
+        };
+      }
+      if (member.code === code) {
+        return {
+          ok: false,
+          status: 409,
+          error: `Their code is already ${code}.`,
+        };
+      }
+      if (member.used) return { ok: false, status: 409, error: CODE_TAKEN };
+      await client.query(
+        "UPDATE referral_codes SET code = $2 WHERE user_id = $1",
+        [userId, code],
+      );
+      await client.query(
+        "UPDATE referral_click_days SET code = $2 WHERE code = $1",
+        [member.code, code],
+      );
+      return {
+        ok: true,
+        targetUserId: userId,
+        message: `The code is now ${code}. ${member.code} no longer works.`,
+      };
+    });
+  } catch (error) {
+    // referral_codes.code is UNIQUE: another member holds it.
+    if ((error as { code?: string }).code === "23505") {
+      return { ok: false, status: 409, error: CODE_TAKEN };
+    }
+    throw error;
+  }
+}
+
 export type ReferralActionOutcome =
   | {
       ok: true;
@@ -389,11 +522,18 @@ export async function applyReferralAction(input: {
     }
     case "disable_code": {
       const { rows: done } = await pool.query<{ user_id: number }>(
-        `UPDATE referral_codes
-            SET disabled_at = now(), disabled_by = $2, disabled_reason = 'staff'
-          WHERE code = $1 AND disabled_at IS NULL AND left_at IS NULL
-          RETURNING user_id`,
-        [row.code, staffId],
+        `WITH gone AS (
+           UPDATE referral_codes
+              SET disabled_at = now(), disabled_by = $2, disabled_reason = 'staff'
+            WHERE code = $1 AND disabled_at IS NULL AND left_at IS NULL
+            RETURNING user_id
+         ), badge AS (
+           DELETE FROM user_badges
+            WHERE user_id IN (SELECT user_id FROM gone)
+              AND badge_id IN (SELECT id FROM badges WHERE name = $3)
+         )
+         SELECT user_id FROM gone`,
+        [row.code, staffId, REFERRAL_BADGE],
       );
       if (done.length === 0) return { ok: false, status: 409, error: CHANGED };
       return {

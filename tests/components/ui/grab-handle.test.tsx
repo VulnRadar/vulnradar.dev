@@ -3,6 +3,8 @@
  * Swipe down to close a bottom sheet. Every sheet drew a grab handle and none
  * of them had the gesture behind it.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render as rtlRender, screen } from "@testing-library/react";
 import "../../_helpers/dom";
@@ -156,6 +158,27 @@ describe("swiping a bottom sheet down", () => {
       await new Promise((r) => setTimeout(r, 80));
     });
     expect(panel.style.transform).toBe("");
+  });
+});
+
+// Without `-full` the distance is 4px, so a sheet let go halfway down climbed
+// back up to its place before it disappeared.
+describe("the way out", () => {
+  it("is off the edge of the screen, on a sheet and on a phone dialog", () => {
+    const { panel } = openSheet();
+    expect(panel.className).toContain(
+      "data-[state=closed]:slide-out-to-bottom-full",
+    );
+    for (const file of ["sheet.tsx", "modal-grammar.ts"]) {
+      const code = readFileSync(join("components/ui", file), "utf8");
+      expect(code).toMatch(/slide-out-to-bottom-full/);
+      expect(
+        code.match(
+          /slide-(?:in-from|out-to)-(?:top|bottom|left|right)(?![\w-])/g,
+        ),
+        file,
+      ).toBeNull();
+    }
   });
 });
 

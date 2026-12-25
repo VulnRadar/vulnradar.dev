@@ -12,7 +12,7 @@ import {
 } from "@/lib/referrals/program";
 import { REFERRAL_TERMS_VERSION } from "@/lib/referrals/states";
 import { canJoin } from "@/lib/referrals/eligibility";
-import { joinWithNewCode } from "@/lib/referrals/code";
+import { joinWithNewCode, REFERRAL_BADGE } from "@/lib/referrals/code";
 
 const JOIN_LEAVE_PER_HOUR = 5;
 
@@ -212,13 +212,20 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   if (action === "leave") {
     const left = await pool.query(
-      `UPDATE referral_codes
-          SET left_at = now(),
-              disabled_at = COALESCE(disabled_at, now()),
-              disabled_reason = COALESCE(disabled_reason, 'left')
-        WHERE user_id = $1 AND left_at IS NULL
-        RETURNING user_id`,
-      [session.userId],
+      `WITH gone AS (
+         UPDATE referral_codes
+            SET left_at = now(),
+                disabled_at = COALESCE(disabled_at, now()),
+                disabled_reason = COALESCE(disabled_reason, 'left')
+          WHERE user_id = $1 AND left_at IS NULL
+          RETURNING user_id
+       ), badge AS (
+         DELETE FROM user_badges
+          WHERE user_id IN (SELECT user_id FROM gone)
+            AND badge_id IN (SELECT id FROM badges WHERE name = $2)
+       )
+       SELECT user_id FROM gone`,
+      [session.userId, REFERRAL_BADGE],
     );
     if (left.rows.length === 0) {
       return ApiResponse.conflict("You are not in the referral program.");

@@ -93,7 +93,7 @@ export const modalPanel =
  * panel it always was.
  */
 export const modalPhoneSheet =
-  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)] ease-out max-sm:data-[state=open]:duration-200 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:fade-in-100 max-sm:data-[state=closed]:fade-out-100";
+  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)] ease-out max-sm:data-[state=open]:duration-200 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=closed]:slide-out-to-bottom-full max-sm:data-[state=closed]:fill-mode-forwards max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:fade-in-100 max-sm:data-[state=closed]:fade-out-100";
 
 /** Tier bodies. `shell` is a flex column so the middle band can scroll on its
  *  own; `compact` scrolls as one box. */
