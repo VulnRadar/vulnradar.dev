@@ -140,4 +140,8 @@ export const VERSION_MARKER_USES: Readonly<
     handlers: ["GET"],
     why: "v4 takes ?type=; v3 is frozen and ignores it, as 3.9.1 did, so an old client is never refused for it.",
   },
+  "history.report": {
+    handlers: ["handleReport"],
+    why: "v4's JSON report carries the public scan id and leaves out the database row id (owner, 2026-12-24); v3 keeps its shape.",
+  },
 };
