@@ -20,6 +20,7 @@
 
 import { APP_NAME } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { versionBelow } from "./library-fingerprints";
 import type { Severity } from "./types";
 import { SCANNER_UA_PRODUCT } from "./user-agent";
@@ -194,10 +195,10 @@ function parseOsvVuln(raw: unknown, packageName: string): OsvVuln | null {
 /** Long enough for one whole-site scan, short enough to stay a live answer. */
 const ANSWER_TTL_MS = 10 * 60 * 1000;
 const MAX_ANSWERS = 500;
-const answers = new Map<
-  string,
-  { at: number; vulns: Promise<OsvVuln[] | null> }
->();
+const answers = globalSingleton(
+  "vulnradar.scanner.osvAnswers",
+  () => new Map<string, { at: number; vulns: Promise<OsvVuln[] | null> }>(),
+);
 
 /** Test-only: forget every answer. */
 export function __resetOsvAnswersForTests(): void {
