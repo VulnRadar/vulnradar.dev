@@ -194,18 +194,22 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
   // super-admin: a distinct color from admin's (not a reuse) so the badge
   // stands out at a glance in the users list, user detail panel, and the
   // active-staff panel.
-  super_admin: "bg-violet-500/10 text-violet-500 border-violet-500/20",
+  super_admin:
+    "bg-violet-500/10 text-violet-800 dark:text-violet-400 border-violet-500/20",
   admin: "bg-primary/10 text-primary border-primary/20",
   // The public label for every staff role. Same classes as admin, which are
   // built from --primary and used in scanned files, so no safelist entry.
   staff: "bg-primary/10 text-primary border-primary/20",
   moderator:
     "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))] border-[hsl(var(--severity-medium))]/20",
-  billing: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  security_analyst: "bg-rose-500/10 text-rose-500 border-rose-500/20",
-  content_manager: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20",
-  ops: "bg-orange-500/10 text-orange-500 border-orange-500/20",
-  support: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  billing:
+    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20",
+  security_analyst:
+    "bg-rose-500/10 text-rose-800 dark:text-rose-400 border-rose-500/20",
+  content_manager:
+    "bg-indigo-500/10 text-indigo-800 dark:text-indigo-400 border-indigo-500/20",
+  ops: "bg-orange-500/10 text-orange-800 dark:text-orange-400 border-orange-500/20",
+  support: "bg-blue-500/10 text-blue-800 dark:text-blue-400 border-blue-500/20",
   user: "bg-muted text-muted-foreground border-border",
 };
 

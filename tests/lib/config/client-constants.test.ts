@@ -65,6 +65,22 @@ describe("STAFF_ROLES / STAFF_ROLE_HIERARCHY (super_admin tier)", () => {
     expect(ROLE_BADGE_STYLES.super_admin).toBeTruthy();
     expect(ROLE_BADGE_STYLES.super_admin).not.toBe(ROLE_BADGE_STYLES.admin);
   });
+
+  // One shade cannot be read on both themes: a 500 on its own tint was as low
+  // as 2.3:1 on the light card and 3.6:1 on the dark one.
+  it("gives every palette colour a dark shade for light and a light one for dark, both safelisted", () => {
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "app/globals.css"),
+      "utf8",
+    );
+    for (const [role, classes] of Object.entries(ROLE_BADGE_STYLES)) {
+      const color = /(?:^| )bg-([a-z]+)-500\/10/.exec(classes)?.[1];
+      if (!color) continue;
+      const text = `text-${color}-800 dark:text-${color}-400`;
+      expect(classes, role).toContain(text);
+      expect(css, role).toContain(text);
+    }
+  });
 });
 
 /**

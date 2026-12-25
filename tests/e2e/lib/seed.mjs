@@ -682,7 +682,7 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
     for (const [name, scopes, expires] of [
       [
         "CI pipeline",
-        JSON.stringify(["scan:write", "history:read"]),
+        JSON.stringify(["scan:write", "scan:read"]),
         daysAhead(5),
       ],
       ["Old integration", null, null],
