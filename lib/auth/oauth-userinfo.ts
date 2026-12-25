@@ -39,6 +39,8 @@ export interface OAuthUserInfo {
   emailVerified: boolean;
   name: string | null;
   avatarUrl: string | null;
+  /** Discord's picture hash, which is what discord_connections stores. */
+  avatarHash?: string | null;
   // GitHub's @handle (the `login`), kept SEPARATE from `name` (which stays
   // the display name, falling back to the login only when no display name is
   // set). Unlike the display name, the login is the account's real
@@ -424,5 +426,6 @@ async function fetchDiscordUserInfo(
       typeof data.avatar === "string" && typeof data.id === "string"
         ? `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png?size=128`
         : null,
+    avatarHash: typeof data.avatar === "string" ? data.avatar : null,
   };
 }

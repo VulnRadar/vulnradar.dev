@@ -821,6 +821,10 @@ describe("GET /api/v3/auth/oauth/[provider]/callback", () => {
       expect(sessionInsertCalls).toHaveLength(1);
       expect(sessionInsertCalls[0][1]).toBe(777);
       expect(locationOf(res).pathname).toBe("/dashboard");
+      // The picture stored at sign-up breaks once they change it on Discord.
+      expect(queries.some((q) => q.sql.includes("SET discord_username"))).toBe(
+        true,
+      );
     });
 
     it("intent=signup refuses to silently sign in when the identity is already linked to an account", async () => {

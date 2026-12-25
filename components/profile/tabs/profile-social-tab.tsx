@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import { FaGithub } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -330,20 +330,19 @@ function OAuthIdentityCard({
           {identity ? (
             <>
               <div className="rounded-lg border border-border/60 bg-muted/30 p-4 flex items-center gap-4">
-                {identity.avatarUrl ? (
-                  <Image
-                    src={identity.avatarUrl}
-                    alt={t("avatarAlt", { label })}
-                    width={52}
-                    height={52}
-                    unoptimized
-                    className="h-13 w-13 rounded-full ring-2 ring-primary/30 shrink-0"
-                  />
-                ) : (
-                  <div className="h-13 w-13 rounded-full bg-primary/20 flex items-center justify-center text-primary text-lg font-semibold ring-2 ring-primary/30 shrink-0">
-                    {displayName[0]?.toUpperCase() || "?"}
-                  </div>
-                )}
+                <AvatarPicture
+                  src={identity.avatarUrl}
+                  alt={t("avatarAlt", { label })}
+                  width={52}
+                  height={52}
+                  unoptimized
+                  className="h-13 w-13 rounded-full ring-2 ring-primary/30 shrink-0"
+                  fallback={
+                    <div className="h-13 w-13 rounded-full bg-primary/20 flex items-center justify-center text-primary text-lg font-semibold ring-2 ring-primary/30 shrink-0">
+                      {displayName[0]?.toUpperCase() || "?"}
+                    </div>
+                  }
+                />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-foreground truncate">
                     {identity.name || t("unknown")}
@@ -656,6 +655,8 @@ export function ProfileSocialTab({
       .then((r) => r.json())
       .then((d) => {
         if (d.connected) {
+          // Discord had a newer name or picture than this page loaded with.
+          if (d.profileChanged) refreshAuthCache();
           setDiscordData({
             guildJoined: !!d.guildJoined,
             canJoin: !!d.canJoin,
@@ -819,20 +820,19 @@ export function ProfileSocialTab({
               <>
                 {/* Connected account card */}
                 <div className="rounded-lg border border-border/60 bg-muted/30 p-4 flex items-center gap-4">
-                  {discordAvatarSrc ? (
-                    <Image
-                      src={discordAvatarSrc}
-                      alt={t("discordAvatarAlt")}
-                      width={52}
-                      height={52}
-                      unoptimized
-                      className="h-13 w-13 rounded-full ring-2 ring-[#5865F2]/30 shrink-0"
-                    />
-                  ) : (
-                    <div className="h-13 w-13 rounded-full bg-[#5865F2] flex items-center justify-center text-white text-lg font-semibold ring-2 ring-[#5865F2]/30 shrink-0">
-                      {user.discordUsername?.[0]?.toUpperCase() || "?"}
-                    </div>
-                  )}
+                  <AvatarPicture
+                    src={discordAvatarSrc}
+                    alt={t("discordAvatarAlt")}
+                    width={52}
+                    height={52}
+                    unoptimized
+                    className="h-13 w-13 rounded-full ring-2 ring-[#5865F2]/30 shrink-0"
+                    fallback={
+                      <div className="h-13 w-13 rounded-full bg-[#5865F2] flex items-center justify-center text-white text-lg font-semibold ring-2 ring-[#5865F2]/30 shrink-0">
+                        {user.discordUsername?.[0]?.toUpperCase() || "?"}
+                      </div>
+                    }
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-foreground truncate">
                       {user.discordUsername || t("unknownUser")}

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import { cn } from "@/lib/ui/utils";
 import { AVATAR_COLORS, getAvatarColorIndex } from "../utils";
 
@@ -27,20 +27,7 @@ export function UserAvatar({
     lg: "h-12 w-12 text-sm",
   };
 
-  if (avatarUrl) {
-    return (
-      <Image
-        src={avatarUrl}
-        alt={name || email}
-        width={48}
-        height={48}
-        loading="lazy"
-        className={cn("rounded-full object-cover shrink-0", sizeClasses[size])}
-      />
-    );
-  }
-
-  return (
+  const letter = (
     // font-semibold, not font-bold. This design system uses three weights
     // (default, medium, semibold) and nothing else; bold appears nowhere in
     // the work this panel is measured against.
@@ -56,5 +43,17 @@ export function UserAvatar({
     >
       {initial}
     </div>
+  );
+
+  return (
+    <AvatarPicture
+      src={avatarUrl}
+      alt={name || email}
+      width={48}
+      height={48}
+      loading="lazy"
+      className={cn("rounded-full object-cover shrink-0", sizeClasses[size])}
+      fallback={letter}
+    />
   );
 }

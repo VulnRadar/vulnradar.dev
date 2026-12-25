@@ -10,7 +10,9 @@ import { noticeProfileNameChanged } from "@/lib/notifications/profile-name-chang
 import {
   DISCORD_TOKEN_TIMEOUT_MS,
   DiscordReauthRequiredError,
+  discordAvatarUrl,
   refreshDiscordAccessToken,
+  refreshDiscordProfile,
 } from "@/lib/discord/discord-utils";
 
 /** What a join attempt concluded, plus whether the stored authorization is
@@ -48,10 +50,6 @@ function connectedJustNow(updatedAt: unknown): boolean {
   return !Number.isNaN(at) && Date.now() - at < PROFILE_SYNC_WINDOW_MS;
 }
 
-function discordAvatarUrl(discordId: string, avatarHash: string): string {
-  return `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.png?size=256`;
-}
-
 /** Discord rejects a stale user token on the join PUT with a 401, or with a
  *  400 carrying error code 50025 ("Invalid OAuth2 access token"). Either one
  *  means "the token, not the request" and is worth one refresh. */
@@ -86,6 +84,12 @@ async function attemptGuildJoin(
   return { joined: false, status: res.status, body };
 }
 
+/** The member's current name and picture, which the same answer carries. */
+interface DiscordProfile {
+  username: string;
+  avatar: string | null;
+}
+
 /**
  * Re-checks guild membership live via the bot token (a GET, needs no user
  * token and so is unaffected by the stored OAuth access token expiring)
@@ -101,12 +105,14 @@ async function checkGuildMembership(
   userId: number,
   discordId: string,
   storedGuildJoined: boolean,
-): Promise<boolean> {
+): Promise<{ guildJoined: boolean; profile: DiscordProfile | null }> {
   const botToken = process.env.DISCORD_BOT_TOKEN;
   const guildId = process.env.DISCORD_GUILD_ID;
-  if (!botToken || !guildId) return storedGuildJoined;
+  if (!botToken || !guildId)
+    return { guildJoined: storedGuildJoined, profile: null };
 
   let guildJoined = storedGuildJoined;
+  let profile: DiscordProfile | null = null;
   try {
     const memberRes = await fetch(
       `https://discord.com/api/guilds/${guildId}/members/${discordId}`,
@@ -117,6 +123,14 @@ async function checkGuildMembership(
     );
     if (memberRes.status === 200) {
       guildJoined = true;
+      const member = await memberRes.json().catch(() => null);
+      if (typeof member?.user?.username === "string") {
+        const { username, avatar } = member.user;
+        profile = {
+          username,
+          avatar: typeof avatar === "string" ? avatar : null,
+        };
+      }
     } else if (memberRes.status === 404) {
       guildJoined = false;
     } else {
@@ -132,13 +146,13 @@ async function checkGuildMembership(
     }
   } catch (err) {
     console.error("[Discord] Live guild membership check request failed:", err);
-    return storedGuildJoined;
+    return { guildJoined: storedGuildJoined, profile: null };
   }
 
   if (guildJoined !== storedGuildJoined) {
     await recordGuildJoined(userId, guildJoined);
   }
-  return guildJoined;
+  return { guildJoined, profile };
 }
 
 /** Leaves updated_at alone: it is what the page prints as "Connected" and what
@@ -241,20 +255,28 @@ export async function GET() {
     }
 
     const connection = result.rows[0];
-    const guildJoined = await checkGuildMembership(
+    const { guildJoined, profile } = await checkGuildMembership(
       session.userId,
       connection.discord_id,
       connection.guild_joined,
     );
+    const username = profile?.username ?? connection.discord_username;
+    const avatar = profile ? profile.avatar : connection.discord_avatar;
+    const profileChanged =
+      username !== connection.discord_username ||
+      avatar !== connection.discord_avatar;
+    if (profileChanged) {
+      await refreshDiscordProfile(connection.discord_id, username, avatar);
+    }
 
     return NextResponse.json({
       connected: true,
       discordId: connection.discord_id,
-      discordUsername: connection.discord_username,
-      discordAvatar: connection.discord_avatar,
-      avatarUrl: connection.discord_avatar
-        ? discordAvatarUrl(connection.discord_id, connection.discord_avatar)
-        : null,
+      discordUsername: username,
+      discordAvatar: avatar,
+      avatarUrl: discordAvatarUrl(connection.discord_id, avatar),
+      // The page loaded its account before this answer, so it asks again.
+      profileChanged,
       guildJoined,
       // Whether "Join server" can do anything on this deployment.
       canJoin: Boolean(

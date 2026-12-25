@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, ScanSearch, Tag, User } from "lucide-react";
@@ -214,20 +214,19 @@ export default function SharedScanPage() {
                     <>
                       {scannedBy && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {scannedByAvatar ? (
-                            <Image
-                              src={scannedByAvatar}
-                              alt=""
-                              width={18}
-                              height={18}
-                              className="h-[18px] w-[18px] rounded-full object-cover"
-                            />
-                          ) : (
-                            <User
-                              aria-hidden
-                              className="h-3.5 w-3.5 text-muted-foreground"
-                            />
-                          )}
+                          <AvatarPicture
+                            src={scannedByAvatar}
+                            alt=""
+                            width={18}
+                            height={18}
+                            className="h-[18px] w-[18px] rounded-full object-cover"
+                            fallback={
+                              <User
+                                aria-hidden
+                                className="h-3.5 w-3.5 text-muted-foreground"
+                              />
+                            }
+                          />
                           <span className="text-xs text-muted-foreground">
                             {t.rich("sharedBy", {
                               name: scannedBy,
