@@ -16,6 +16,7 @@ import {
   stripDocBlocks,
   isDemonstratedExample,
   NODE_STACK_FRAME,
+  stripArticleProse,
   stripProse,
   withProseStripped,
   type EvidenceFn as DetectFn,
@@ -2639,7 +2640,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // is dense decimal geometry that can coincidentally read as a
     // dotted-quad -- strip it before scanning so icon libraries don't
     // self-trigger this check.
-    const withoutSvgCoords = body.replace(
+    const withoutSvgCoords = stripArticleProse(body).replace(
       /\s(?:d|points)\s*=\s*(["'])[\s\S]*?\1/gi,
       "",
     );

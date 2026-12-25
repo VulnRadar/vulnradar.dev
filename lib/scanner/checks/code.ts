@@ -19,7 +19,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
   extractScriptContents,
-  stripProse,
+  stripArticleProse,
 } from "../_helpers";
 import { isSessionLikeName } from "../cookie-names";
 import { openTags, hasTagWith } from "./_tag-scan";
@@ -493,10 +493,6 @@ function redactMatch(match: string): string {
 // into whatever array comes next.
 const READS_AS_REGEX_SOURCE = /\[\^|\(\?|\\[dDwWsSbB.+*?]|[.\])][+*]|[\])]\{\d/;
 
-/** og:type article, or a schema.org article type in the page's JSON-LD. */
-const DECLARES_ARTICLE =
-  /<meta\b[^>]{0,200}\bcontent=["']article["']|"@type"\s{0,5}:\s{0,5}\[?\s{0,5}"(?:Article|TechArticle|BlogPosting|NewsArticle)"/i;
-
 /**
  * Run one severity tier's patterns against the body, filtering obvious
  * placeholders (docs/example values) the same way for every tier. Patterns
@@ -947,8 +943,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "path-traversal-indicators": (_url, _headers, body) => {
+    // The value ends where the address does: a quote, a space or a tag. Without
+    // that, any ?path= link reached the next "../" anywhere down the page.
     const pattern =
-      /[?&](?:file|path|dir|folder|include)=[^&]*(?:\.\.\/|\.\.%2F)/gi;
+      /[?&](?:file|path|dir|folder|include)=[^&\s"'<>]*(?:\.\.\/|\.\.%2F)/gi;
     const match = body.match(pattern);
     if (!match) return null;
     const idx = body.indexOf(match[0]);
@@ -1082,9 +1080,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "default-credentials": (_url, _headers, page) => {
-    // An article about default logins names them in its text. On a page that
-    // declares itself one, only its scripts and markup can give a pair away.
-    const body = DECLARES_ARTICLE.test(page) ? stripProse(page) : page;
+    // An article about default logins names them in its text.
+    const body = stripArticleProse(page);
     const defaults = [
       "admin/admin",
       "root/root",

@@ -629,6 +629,19 @@ export function stripProse(body: string): string {
   return lastProseOutput;
 }
 
+/** og:type article, or a schema.org article type in the page's JSON-LD. */
+const DECLARES_ARTICLE =
+  /<meta\b[^>]{0,200}\bcontent=["']article["']|"@type"\s{0,5}:\s{0,5}\[?\s{0,5}"(?:Article|TechArticle|BlogPosting|NewsArticle)"/i;
+
+/**
+ * {@link stripProse}, but only for a page that declares itself an article: its
+ * text is about the thing, and only its scripts and markup can be the thing.
+ * Any other page is returned as it is, because there the text is evidence.
+ */
+export function stripArticleProse(body: string): string {
+  return DECLARES_ARTICLE.test(body) ? stripProse(body) : body;
+}
+
 let lastProseInput: string | null = null;
 let lastProseOutput = "";
 

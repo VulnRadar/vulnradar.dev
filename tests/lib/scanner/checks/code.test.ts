@@ -710,6 +710,20 @@ const fixtures: DetectorFixtures = {
     },
   ],
 
+  "path-traversal-indicators": [
+    {
+      description: "a traversal inside a parameter fires",
+      body: '<a href="/download?file=../../etc/passwd">Get</a>',
+      expect: "fire",
+    },
+    {
+      // knowledge.wslatl.com: a ?path= link, and "../" in the guide's text.
+      description: "regression: ../ in the text after an unrelated ?path= link",
+      body: '<a href="/report?path=%2Farticle%2Fsetup">Report</a><p>Choose Move and type ../ in the box.</p>',
+      expect: "skip",
+    },
+  ],
+
   "sql-injection-patterns": [
     {
       description:
