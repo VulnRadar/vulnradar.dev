@@ -190,7 +190,8 @@ export function useSchedulesManager() {
           variant: "error",
           title: t("schedulesMgr.createFailed"),
           description:
-            statusReason(res.status, t) ?? t("schedulesMgr.createFailedBody"),
+            statusReason(res.status, t, data.reason) ??
+            t("schedulesMgr.createFailedBody"),
         });
       }
     } catch {
@@ -288,7 +289,10 @@ export function useSchedulesManager() {
       });
       const data = await res.json();
       if (!res.ok) {
-        return statusReason(res.status, t) ?? t("schedulesMgr.updateFailed");
+        return (
+          statusReason(res.status, t, data.reason) ??
+          t("schedulesMgr.updateFailed")
+        );
       }
       setSchedules((prev) =>
         prev.map((s) => (s.id === id ? { ...s, ...data } : s)),

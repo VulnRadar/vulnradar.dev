@@ -13,8 +13,8 @@ import {
 const unauthorized = () =>
   NextResponse.json({ error: ERROR_MESSAGES.UNAUTHORIZED }, { status: 401 });
 
-const refused = ({ error, status }: ScheduleFailure) =>
-  NextResponse.json({ error }, { status });
+const refused = ({ error, status, reason }: ScheduleFailure) =>
+  NextResponse.json({ error, ...(reason && { reason }) }, { status });
 
 export const GET = withErrorHandling(async () => {
   const session = await getSession();

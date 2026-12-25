@@ -25,7 +25,10 @@
     "signedOut": "Tu sesión terminó. Vuelve a iniciar sesión.",
     "forbidden": "Tu plan o tu rol no permite esto.",
     "rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
-    "invalid": "El servidor no aceptó lo introducido. Revísalo e inténtalo de nuevo."
+    "invalid": "El servidor no aceptó lo introducido. Revísalo e inténtalo de nuevo.",
+    "url": "Revisa la dirección. Tiene que ser un sitio público, como https://example.com.",
+    "unverified": "Los análisis de puertos y las pruebas activas necesitan un dominio que hayas verificado. Verifícalo en la página Superficie de ataque o desmárcalos.",
+    "plan": "Tu plan no permite esto. Elige otra opción, elimina una programación que ya no necesites o mejora tu plan."
   },
   "confirm": {
     "rotateKeyTitle": "¿Rotar «{label}»?",
@@ -101,6 +104,8 @@
     "scopeScheduleWrite": "Crear, cambiar y eliminar análisis programados",
     "scopeShareWrite": "Crear y quitar enlaces para compartir",
     "scopeTagWrite": "Añadir y quitar etiquetas en tus análisis",
+    "scopeDomainRead": "Ver la lista de tus dominios",
+    "scopeDomainWrite": "Añadir dominios y comprobar su registro DNS",
     "legacyBadge": "Todos los permisos de análisis (clave antigua)",
     "legacyHintLabel": "Acerca de las claves antiguas",
     "legacyHint": "Se creó antes de que existieran los permisos. Puede iniciar, leer y eliminar análisis, y nada de lo que se añadió después.",

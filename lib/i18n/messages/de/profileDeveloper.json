@@ -25,7 +25,10 @@
     "signedOut": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
     "forbidden": "Dein Tarif oder deine Rolle erlaubt das nicht.",
     "rateLimited": "Zu viele Anfragen. Warte einen Moment und versuche es erneut.",
-    "invalid": "Der Server hat die Eingabe nicht akzeptiert. Prüfe sie und versuche es erneut."
+    "invalid": "Der Server hat die Eingabe nicht akzeptiert. Prüfe sie und versuche es erneut.",
+    "url": "Prüfe die Adresse. Es muss eine öffentliche Website sein, zum Beispiel https://example.com.",
+    "unverified": "Port-Scans und aktive Prüfungen brauchen eine Domain, die du verifiziert hast. Verifiziere sie auf der Seite Angriffsfläche oder entferne die Häkchen.",
+    "plan": "Dein Tarif erlaubt das nicht. Wähle eine andere Option, lösche einen Zeitplan, den du nicht mehr brauchst, oder wechsle den Tarif."
   },
   "confirm": {
     "rotateKeyTitle": "„{label}“ rotieren?",
@@ -101,6 +104,8 @@
     "scopeScheduleWrite": "Geplante Scans erstellen, ändern und löschen",
     "scopeShareWrite": "Freigabelinks erstellen und entfernen",
     "scopeTagWrite": "Tags an deinen Scans hinzufügen und entfernen",
+    "scopeDomainRead": "Deine Domains auflisten",
+    "scopeDomainWrite": "Domains hinzufügen und ihren DNS-Eintrag prüfen",
     "legacyBadge": "Alle Scan-Berechtigungen (Altschlüssel)",
     "legacyHintLabel": "Über Altschlüssel",
     "legacyHint": "Wurde erstellt, bevor es Berechtigungen gab. Er kann Scans starten, lesen und löschen, aber nichts, was später dazukam.",

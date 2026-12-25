@@ -70,10 +70,14 @@ interface ScanSettingsPatch {
   keepLatestOnly?: boolean;
 }
 
+/** What the website can put into words of its own, in the reader's language. */
+export type ScheduleRefusal = "url" | "unverified" | "plan";
+
 export interface ScheduleFailure {
   ok: false;
   status: number;
   error: string;
+  reason?: ScheduleRefusal;
 }
 
 export type ScheduleResult =
@@ -91,6 +95,19 @@ const bad = (error: string, status = 400): ScheduleFailure => ({
   status,
   error,
 });
+
+const refusedFor = (
+  reason: ScheduleRefusal,
+  error: string,
+): ScheduleFailure => ({ ...bad(error), reason });
+
+/** "example.com" is how people write a site, so it means https://example.com. */
+const withScheme = (url: string): string => {
+  const typed = url.trim();
+  return /^[^\s/:?#@]+\.[^\s/:?#@]+(?:[/:?#]|$)/.test(typed)
+    ? `https://${typed}`
+    : typed;
+};
 
 /** The scan options a schedule carries, shared by POST and PATCH so the two
  *  cannot accept different things. Only the keys the body actually holds come
@@ -137,7 +154,8 @@ async function intrusiveScanRefusal(
 ): Promise<ScheduleFailure | null> {
   if (!portScan && !requestsActiveProbing(scanners)) return null;
   if (await isUrlOwnedByUser(url, userId)) return null;
-  return bad(
+  return refusedFor(
+    "unverified",
     "Port scans and active probes only run against a domain you have verified.",
   );
 }
@@ -153,18 +171,22 @@ async function scheduleUrlRefusal(
   // applies here too instead of this route quietly keeping its own copy.
   const maxScheduleUrlLength = await getSetting("MAX_URL_LENGTH");
   if (url.length > maxScheduleUrlLength) {
-    return bad(`URL exceeds maximum length of ${maxScheduleUrlLength}`);
+    return refusedFor(
+      "url",
+      `URL exceeds maximum length of ${maxScheduleUrlLength}`,
+    );
   }
   try {
     new URL(url);
   } catch {
-    return bad("Invalid URL");
+    return refusedFor("url", "Invalid URL");
   }
   // ssrf: validate the URL is a public HTTP(S) target before storing
   // it. The scheduled scan worker will fetch this URL — we must not
   // allow private/loopback/link-local/metadata targets.
   const targetCheck = await validateScanTarget(url);
-  if (!targetCheck.safe) return bad(targetCheck.reason || "URL blocked");
+  if (!targetCheck.safe)
+    return refusedFor("url", targetCheck.reason || "URL blocked");
   return null;
 }
 
@@ -199,7 +221,7 @@ async function deepRefusal(
   if (mode !== "deep") return null;
   const limits = await getUserPlanLimits(userId);
   if (limits && limits.crawlPages === 0) {
-    return bad("Your plan does not include deep scans.");
+    return refusedFor("plan", "Your plan does not include deep scans.");
   }
   return null;
 }
@@ -222,10 +244,11 @@ export async function createSchedule(
     return bad("Scheduled scans are disabled on this deployment.", 403);
   }
 
-  const { url, watch } = data;
-  if (!url || typeof url !== "string") {
-    return bad("URL is required");
+  const { url: rawUrl, watch } = data;
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return refusedFor("url", "URL is required");
   }
+  const url = withScheme(rawUrl);
   if (watch !== undefined && typeof watch !== "boolean") {
     return bad("watch must be a boolean");
   }
@@ -299,14 +322,18 @@ export async function createSchedule(
     planLimits &&
     !withinPlanLimit(countRes.rows[0].count, planLimits.scheduledScans)
   ) {
-    return bad(planLimitMessage("Scheduled scans", planLimits.scheduledScans));
+    return refusedFor(
+      "plan",
+      planLimitMessage("Scheduled scans", planLimits.scheduledScans),
+    );
   }
 
   // How often a schedule may run is a plan limit too (weekly on Free up to
   // hourly on Business). Checked here (create time) and again by the worker
   // at run time, since a plan can be downgraded after a schedule exists.
   if (!(await userMeetsScheduleFrequency(actor.userId, freqDef.hours))) {
-    return bad(
+    return refusedFor(
+      "plan",
       `${freqDef.label} scans require a higher plan. Upgrade to unlock this frequency.`,
     );
   }
@@ -392,7 +419,8 @@ export async function createSchedule(
   if (insertRes.rows.length === 0) {
     // The guard refused: another request took the last slot between the
     // count above and this statement.
-    return bad(
+    return refusedFor(
+      "plan",
       planLimitMessage("Scheduled scans", planLimits?.scheduledScans ?? 0),
     );
   }
@@ -574,7 +602,7 @@ export async function updateSchedule(
     return bad("Only the schedule's owner can change what it scans.", 403);
   }
 
-  const newUrl = typeof rawUrl === "string" ? rawUrl : undefined;
+  const newUrl = typeof rawUrl === "string" ? withScheme(rawUrl) : undefined;
   const newFrequency = isScheduleFrequency(rawFrequency)
     ? rawFrequency
     : undefined;
@@ -591,7 +619,8 @@ export async function updateSchedule(
       FREQUENCIES[newFrequency].hours,
     ))
   ) {
-    return bad(
+    return refusedFor(
+      "plan",
       `${FREQUENCIES[newFrequency].label} scans require a higher plan. Upgrade to unlock this frequency.`,
     );
   }

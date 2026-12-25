@@ -25,7 +25,10 @@
     "signedOut": "Votre session a pris fin. Reconnectez-vous.",
     "forbidden": "Votre offre ou votre rôle ne le permet pas.",
     "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
-    "invalid": "Le serveur n’a pas accepté ce qui a été saisi. Vérifiez-le et réessayez."
+    "invalid": "Le serveur n’a pas accepté ce qui a été saisi. Vérifiez-le et réessayez.",
+    "url": "Vérifiez l’adresse. Il doit s’agir d’un site public, comme https://example.com.",
+    "unverified": "Les balayages de ports et les sondes actives demandent un domaine que vous avez vérifié. Vérifiez-le sur la page Surface d’attaque ou décochez-les.",
+    "plan": "Votre offre ne le permet pas. Choisissez une autre option, supprimez une planification dont vous n’avez plus besoin ou changez d’offre."
   },
   "confirm": {
     "rotateKeyTitle": "Renouveler « {label} » ?",
@@ -101,6 +104,8 @@
     "scopeScheduleWrite": "Créer, modifier et supprimer des analyses planifiées",
     "scopeShareWrite": "Créer et supprimer des liens de partage",
     "scopeTagWrite": "Ajouter et retirer des étiquettes sur vos analyses",
+    "scopeDomainRead": "Lister vos domaines",
+    "scopeDomainWrite": "Ajouter des domaines et vérifier leur enregistrement DNS",
     "legacyBadge": "Toutes les portées d’analyse (ancienne clé)",
     "legacyHintLabel": "À propos des anciennes clés",
     "legacyHint": "Créée avant l’existence des portées. Elle peut lancer, lire et supprimer des analyses, et rien de ce qui a été ajouté depuis.",
