@@ -20,6 +20,68 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.1.0 - December 25, 2026
+**Stricter Grades and API Keys That Do More**
+
+Grades now follow what a scan really found, whole-site scans say what they left out, and an API key can manage badges, schedules, share links, tags and domains.
+
+### Changes
+- [KeyRound] **[ADDED]** **API Keys That Can Do More**
+  A key can now manage your status badges, scheduled scans, share links, tags and domains, and read what each plan allows. Each part has its own permission, and no key gets a new one until you tick it. Keys still cannot touch sign-in, billing, teams or other keys.
+- [Gauge] **[CHANGED]** **Grades That Match the Findings**
+  A site with a high finding the scanner is sure of can no longer grade A, and neither can one that sends none of the four main security headers. Both stop at B, and the explanation under the grade says why. Scans you already have keep their grade until you run them again.
+- [Crosshair] **[ADDED]** **Three New Active Probes**
+  On a domain you have verified, a scan can now test a page's own parameters for path traversal, blind SQL injection and header injection. You choose them yourself: they are off by default, send only GET requests and report only what the answer proves.
+- [ScanSearch] **[FIXED]** **Whole-Site Scans Say What They Left Out**
+  A page you named that could not be scanned is listed with its reason, and a site larger than your page limit is marked partial. The same problem on many pages is now one finding, and deleting a whole-site scan removes its pages too.
+- [CalendarClock] **[ADDED]** **Keep Only the Newest Scheduled Result**
+  A schedule can delete its older results for a site each time it finishes, so a daily scan behind a badge does not fill your history. Scans you started yourself and scans with a share link always stay.
+- [Globe] **[FIXED]** **Schedules Accept a Plain Address**
+  example.com now works without https:// in front of it. When a schedule cannot be saved, the message says whether it is the address, a domain you have not verified, or your plan.
+- [Link2] **[ADDED]** **A Notice Before You Leave the Site**
+  A link to another website first shows where it goes, with a stronger warning when the address came from a scan or an AI answer. You can turn it off for each site you trust, but not for those addresses.
+- [List] **[ADDED]** **A Public Roadmap**
+  The new roadmap page, linked from the front page, lists what the next releases bring.
+- [Bug] **[ENGINE]** **Fewer False Alarms**
+  Guides that mention default passwords, file paths or version numbers are no longer reported for their own text. Linking to API docs you publish on purpose is now a note, not a finding against you.
+- [Layers] **[FIXED]** **Bulk Scans of 250 Addresses**
+  The API stopped a bulk scan at 100 addresses, even on a plan that includes 250.
+- [Sparkles] **[SELFHOST]** **Ask AI to Review Drafted Checks**
+  Admin > Check Research can have your server's own AI model read the waiting drafts. It turns on the ones it is sure about and leaves the rest for you with a reason. It never edits, rejects or deletes, and the audit log says when the AI decided.
+- [FileSearch] **[SELFHOST]** **More Advisories Become Checks**
+  One version range that could not be read used to set a whole advisory aside. The readable ranges are now used, and the draft says what was left out. Matching advisories can also be exported as JSON.
+- [Search] **[SELFHOST]** **Search in Hosts & Shares**
+  Admin > Hosts & Shares has a search box for hosts and for public shares, which can also be found by the owner's email.
+- [ServerCog] **[SELFHOST]** **Updates Check the Disk First**
+  The updater stops before it downloads anything when the server is nearly out of disk space, and says how much is needed.
+- [Tag] **[SELFHOST]** **One Staff Tag**
+  Staff accounts already show a STAFF tag, so the separate Staff badge is no longer one of the default badges. If you delete it, it stays deleted.
+
+---
+
+## v4.0.3 - December 25, 2026
+**Referrals and Phone Menus**
+
+The referral program could not be joined in 4.0. It can now, and the smaller things that got in the way are fixed with it.
+
+### Changes
+- [Users] **[FIXED]** **Joining the Referral Program**
+  Joining failed with an error for everyone. It works now, on every database, and needs no manual step after the update.
+- [UserCheck] **[ADDED]** **A Referral Partner Badge**
+  Members of the referral program wear a badge while their code works. Everyone who joined before this update gets it too.
+- [Smartphone] **[FIXED]** **Menus That Stay Closed on a Phone**
+  Swiping a menu down made it jump back up for a moment before it closed. Menus and phone dialogs now slide off the screen from where you let go.
+- [Eye] **[FIXED]** **Discord Pictures Stay Up to Date**
+  Changing your picture on Discord left a broken image here. It is now updated each time you sign in with Discord, and a picture that cannot be loaded shows your initial.
+- [Settings] **[SELFHOST]** **Referral Members in the Admin Panel**
+  Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.
+- [CalendarClock] **[FIXED]** **Pausing a Scheduled Scan**
+  The pause button on a schedule only ever resumed it, and a paused schedule could not be started again. Both work now.
+- [Sparkles] **[SELFHOST]** **MiniMax M3 Is Ending**
+  MiniMax ends its M3 model on December 28, 2026, so it is no longer in the model list. If Admin > Settings > AI, AI_MODEL or your own AI settings name MiniMax-M3, change it to MiniMax-M4 or MiniMax-M3.1-Flash before then. The default, M3.1 Flash, is not affected.
+
+---
+
 ## v4.0.2 - December 24, 2026
 **Clearer Numbers and a More Careful Assistant**
 
@@ -2685,7 +2747,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 81
-- **Total changes documented:** 999
-- **Latest:** v4.0.2 (December 24, 2026) - Clearer Numbers and a More Careful Assistant
+- **Total releases:** 83
+- **Total changes documented:** 1021
+- **Latest:** v4.1.0 (December 25, 2026) - Stricter Grades and API Keys That Do More
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

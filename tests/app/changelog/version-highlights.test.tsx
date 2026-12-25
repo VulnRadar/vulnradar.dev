@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ReleasePage from "@/app/changelog/[version]/page";
 import ChangelogPage from "@/app/changelog/page";
 import { CHANGELOG } from "@/lib/changelog/data";
+import { ChangelogIndex } from "@/components/changelog/changelog-index";
+import { CHANGELOG_PAGES } from "@/components/changelog/pagination";
 
 vi.mock("next/headers", () => ({
   headers: async () => new Map([["x-nonce", "test-nonce"]]),
@@ -44,8 +46,15 @@ describe("a release without highlights", () => {
 });
 
 describe("/changelog", () => {
-  it("points at the summary while 4.0.0 is the latest release", async () => {
-    const html = renderToStaticMarkup(await ChangelogPage());
-    expect(html).toContain('href="/changelog/4.0.0"');
+  it("links the newest release, and 4.0.0 from the page it has moved to", async () => {
+    expect(renderToStaticMarkup(await ChangelogPage())).toContain(
+      `href="/changelog/${CHANGELOG[0].version}"`,
+    );
+    const page = CHANGELOG_PAGES.findIndex((releases) =>
+      releases.some((r) => r.version === "4.0.0"),
+    );
+    expect(renderToStaticMarkup(<ChangelogIndex page={page + 1} />)).toContain(
+      'href="/changelog/4.0.0"',
+    );
   });
 });
