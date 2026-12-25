@@ -189,7 +189,7 @@ describe("the members", () => {
     render(<ReferralsManager />);
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Change the code of partner@example.com",
+        name: "Change code of partner@example.com",
       }),
     );
     const dialog = await screen.findByRole("dialog");

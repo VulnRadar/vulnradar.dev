@@ -67,8 +67,8 @@ export function MemberRowBones() {
   return (
     <div data-skeleton-varies="rows" className="divide-y divide-border/50">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex flex-col gap-1 px-4 py-3 sm:px-5">
-          <SkeletonBlock width="50%" height={24} />
+        <div key={i} className="flex flex-col gap-0.5 px-4 py-3 sm:px-5">
+          <SkeletonBlock width="50%" className="h-11 sm:h-5" />
           <SkeletonBlock width="70%" height={16} />
         </div>
       ))}
@@ -166,26 +166,26 @@ export function ReferralMembers({
               className="flex items-center gap-3 px-4 py-3 sm:px-5"
             >
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <p className="flex flex-col items-start gap-x-2 gap-y-1 text-sm sm:flex-row sm:items-center">
                   <AdminLink
                     href={personHref({ id: m.userId, email: m.email })!}
                     className="-my-1 inline-block wrap-anywhere rounded-sm py-1 font-medium text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {m.email}
                   </AdminLink>
-                  <span className="font-mono text-muted-foreground">
-                    {m.code}
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono text-muted-foreground">
+                      {m.code}
+                    </span>
+                    {m.status !== "active" && (
+                      <StatusPill tone="neutral" className="-my-1">
+                        {m.status === "left" ? "Left" : "Code off"}
+                      </StatusPill>
+                    )}
                   </span>
-                  {m.status !== "active" && (
-                    <StatusPill tone="neutral">
-                      {m.status === "left" ? "Left" : "Code off"}
-                    </StatusPill>
-                  )}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {m.name ? `${m.name}. ` : ""}Joined {formatDate(m.joinedAt)}.{" "}
-                  {pluralize(m.signups, "sign-up")}, {m.conversions} paid,{" "}
-                  {formatCents(m.earnedCents)} earned
+                  {`${m.name ? `${m.name}. ` : ""}Joined ${formatDate(m.joinedAt)}. ${pluralize(m.signups, "sign-up")}, ${m.conversions} paid, ${formatCents(m.earnedCents)} earned`}
                 </p>
               </div>
               {m.status === "active" && (
@@ -194,7 +194,7 @@ export function ReferralMembers({
                   size="sm"
                   className="h-9 shrink-0"
                   disabled={!data.canAct}
-                  aria-label={`Change the code of ${m.email}`}
+                  aria-label={`Change code of ${m.email}`}
                   onClick={() => setEditing(m)}
                 >
                   Change code
