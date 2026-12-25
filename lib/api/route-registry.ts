@@ -34,6 +34,11 @@ export interface V4Route {
   operations: Readonly<Partial<Record<HttpMethod, string>>>;
   /** Demo scan only: no Origin check, its limiter is keyed on the caller's IP. */
   csrfExempt?: true;
+  /**
+   * Added after v3 was frozen: there is no /api/v3 spelling of it, and a v3
+   * request for the same path goes where it always went.
+   */
+  v4Only?: true;
 }
 
 export interface Permalink {
@@ -76,7 +81,7 @@ export type Resolved =
   | { kind: "unsupported-version"; version: string }
   | { kind: "other-api"; path: string };
 
-/** The 20 operations a third party may depend on. */
+/** The paths a third party may depend on. */
 export const V4_ROUTES: readonly V4Route[] = [
   {
     template: "/auth/me",
@@ -182,6 +187,18 @@ export const V4_ROUTES: readonly V4Route[] = [
     template: "/scan/verify-batch",
     bearer: "optional",
     operations: { POST: "scan.verifyBatch" },
+  },
+  {
+    template: "/badges",
+    bearer: "optional",
+    v4Only: true,
+    operations: { GET: "badges.list", POST: "badges.create" },
+  },
+  {
+    template: "/badges/:token",
+    bearer: "optional",
+    v4Only: true,
+    operations: { PATCH: "badges.update", DELETE: "badges.revoke" },
   },
 ];
 
@@ -565,7 +582,7 @@ export function resolveApiPath(
 
   if (head === "v3") {
     const route = matchV4(tail);
-    if (route && (tail !== BEARER_SPLIT_TAIL || bearer)) {
+    if (route && !route.v4Only && (tail !== BEARER_SPLIT_TAIL || bearer)) {
       return {
         kind: "alias",
         from: path,

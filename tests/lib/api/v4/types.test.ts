@@ -4,9 +4,9 @@ import { V4_ROUTES } from "@/lib/api/route-registry";
 import { OP_NAMES } from "@/lib/api/v4/types";
 
 describe("OpName", () => {
-  it("has the 24 operations of the v4 contract, each once", () => {
-    expect(OP_NAMES).toHaveLength(24);
-    expect(new Set(OP_NAMES).size).toBe(24);
+  it("has the 28 operations of the v4 contract, each once", () => {
+    expect(OP_NAMES).toHaveLength(28);
+    expect(new Set(OP_NAMES).size).toBe(28);
   });
 
   it("is exactly what the route registry serves", () => {

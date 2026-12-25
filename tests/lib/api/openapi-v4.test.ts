@@ -46,7 +46,7 @@ describe("the v4 document: header", () => {
   it("is OpenAPI 3.1, versioned by the contract revision, with the app release beside it", () => {
     expect(doc.openapi).toBe("3.1.0");
     expect(doc.info.version).toBe(V4_CONTRACT_REVISION);
-    expect(V4_CONTRACT_REVISION).toBe("4.0.0");
+    expect(V4_CONTRACT_REVISION).toBe("4.1.0");
     expect(doc.info["x-app-version"]).toBe(APP_VERSION);
   });
 
@@ -58,12 +58,12 @@ describe("the v4 document: header", () => {
 });
 
 describe("the v4 document: operations", () => {
-  it("holds the 20 route files' 24 operations plus the two health URLs", () => {
+  it("holds the 22 route files' 28 operations plus the two health URLs", () => {
     const paths = Object.keys(doc.paths);
     expect(paths).toHaveLength(V4_ROUTES.length + PERMANENT.length);
-    expect(V4_ROUTES).toHaveLength(20);
+    expect(V4_ROUTES).toHaveLength(22);
     expect(operations()).toHaveLength(OP_NAMES.length + PERMANENT.length);
-    expect(OP_NAMES).toHaveLength(24);
+    expect(OP_NAMES).toHaveLength(28);
   });
 
   it("gives every operation a unique operationId, one per v4 operation", () => {

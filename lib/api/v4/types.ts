@@ -30,6 +30,10 @@ export const OP_NAMES = [
   "scan.cancel",
   "scan.verify",
   "scan.verifyBatch",
+  "badges.list",
+  "badges.create",
+  "badges.update",
+  "badges.revoke",
 ] as const;
 
 export type OpName = (typeof OP_NAMES)[number];

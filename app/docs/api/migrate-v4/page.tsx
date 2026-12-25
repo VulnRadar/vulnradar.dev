@@ -8,9 +8,8 @@ import {
   retirementMessage,
   successorLink,
 } from "@/lib/api/deprecation";
-import { V3_TO_V4, type MigrationChange } from "@/lib/api/migration";
+import { OPS_IN_V3, V3_TO_V4, type MigrationChange } from "@/lib/api/migration";
 import { OPERATIONS } from "@/lib/api/v4/operations";
-import { OP_NAMES } from "@/lib/api/v4/types";
 import { PREFIX } from "@/lib/api/route-registry";
 import { CONFIG_API_V3_SUNSET } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../../docs-toc-spy";
@@ -38,15 +37,18 @@ import {
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
-const pathRows = OPERATIONS.map((entry) => ({
-  operation: <InlineCode>{entry.op}</InlineCode>,
-  method: entry.method,
-  v3: <InlineCode>{`${PREFIX.V3}${entry.template}`}</InlineCode>,
-  v4: <InlineCode>{`${PREFIX.V4}${entry.template}`}</InlineCode>,
-}));
+// An operation added since has no v3 path to move from.
+const pathRows = OPERATIONS.filter((entry) => OPS_IN_V3.includes(entry.op)).map(
+  (entry) => ({
+    operation: <InlineCode>{entry.op}</InlineCode>,
+    method: entry.method,
+    v3: <InlineCode>{`${PREFIX.V3}${entry.template}`}</InlineCode>,
+    v4: <InlineCode>{`${PREFIX.V4}${entry.template}`}</InlineCode>,
+  }),
+);
 
 function ChangeBlock({ change }: { change: MigrationChange }) {
-  const everyOperation = change.ops.length === OP_NAMES.length;
+  const everyOperation = change.ops.length === OPS_IN_V3.length;
   return (
     <DocsSubSection id={changeAnchor(change.id)} title={changeTitle(change)}>
       <dl className="max-w-[68ch] space-y-3 text-sm">

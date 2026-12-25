@@ -68,6 +68,10 @@ const CARD_LAYOUT = [
   { id: "delete-history", operationId: "history.clear" },
   { id: "get-history-id-report", operationId: "history.report" },
   { id: "post-history-summary", operationId: "history.summarize" },
+  { id: "get-badges", operationId: "badges.list" },
+  { id: "post-badges", operationId: "badges.create" },
+  { id: "patch-badges-token", operationId: "badges.update" },
+  { id: "delete-badges-token", operationId: "badges.revoke" },
   { id: "get-auth-me", operationId: "auth.me" },
   { id: "get-finding-types", operationId: "findingTypes.list" },
   { id: "get-billing-plan-limits", operationId: "planLimits.list" },
@@ -250,9 +254,13 @@ export default function APIDocsPage() {
               <p>
                 <InlineCode>scan:write</InlineCode> starts and cancels scans,{" "}
                 <InlineCode>scan:read</InlineCode> reads history, status and
-                reports, and <InlineCode>scan:delete</InlineCode> deletes scans.
-                Each card names the one it needs. A call without it is a 403
-                with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                reports, and <InlineCode>scan:delete</InlineCode> deletes scans.{" "}
+                <InlineCode>badge:read</InlineCode> lists your badges and{" "}
+                <InlineCode>badge:write</InlineCode> makes, changes and turns
+                them off. A new key has only the first two until you tick more,
+                and a key you already have never gains one by itself. Each card
+                names the one it needs. A call without it is a 403 with{" "}
+                <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>

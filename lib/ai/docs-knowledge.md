@@ -2282,7 +2282,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -3141,6 +3141,166 @@ An AI summary of a completed scan you own, saved onto the scan. Once one exists 
   - `502`: The AI provider returned nothing usable.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `GET /badges`: List your badges
+The site badges that are switched on, newest first, with what each one shows and the address of its image.
+
+- **Auth:** An API key with badge:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "badges": [
+    {
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+  ],
+  "limit": 200,
+  "truncated": false
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /badges`: Make a badge for a site
+A badge for a site you have a finished scan of. It follows that site's newest public scan, so the image never has to be replaced. Asking again for the same site answers 200 with the badge you already have, and making one that was turned off gives it a new token.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: The address of a site you have scanned.
+
+- **Notes:**
+  - Embed imageUrl and link it to reportUrl. The badge follows your newest public scan of the site: with only private scans it has nothing to show.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: You have no finished scan of this address.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /badges/{token}`: Change a badge
+Send scope or options, one at a time. The embed does not change: the image shows the new look within five minutes. A look of your own needs a plan with the badge builder and is a 403 without it; scope and options: null work on every plan.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Request body:**
+```json
+{}
+```
+
+- **Response (200):**
+```json
+{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+```
+
+- **Path parameters:**
+  - `token` (string) required: The badge's token, the last part of its image address.
+
+- **Body parameters:**
+  - `scope` (user | global): Whose scans it follows: user is only yours, global is anyone's newest public scan of the site.
+  - `options` (object): The whole look, not only what changes. Null goes back to the original badge.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such badge, or it is not yours.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /badges/{token}`: Turn a badge off
+The image stops showing a result everywhere it is embedded. No scan is deleted.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Badge turned off."
+}
+```
+
+- **Path parameters:**
+  - `token` (string) required: The badge's token, the last part of its image address.
+
+- **Notes:**
+  - Every page that embeds it shows an expired badge from then on, and making the badge again gives it a new address.
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such badge, or it is not yours.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `GET /auth/me`: Identify the API key
 Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.
 
@@ -3387,7 +3547,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - critical , high , medium , low , info , most serious first. A summary counts one of each.

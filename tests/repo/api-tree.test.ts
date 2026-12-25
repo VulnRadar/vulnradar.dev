@@ -69,7 +69,7 @@ describe("app/api after the move", () => {
   it("has a V4_ROUTES row for every file under app/api/v4, and a file for every row", () => {
     const files = templates("v4").map((t) => t.slice(PREFIX.V4.length));
     expect(files.sort()).toEqual(V4_ROUTES.map((r) => r.template).sort());
-    expect(files).toHaveLength(20);
+    expect(files).toHaveLength(22);
   });
 
   it("serves every permalink and the catch-all from app/api itself", () => {
@@ -78,12 +78,12 @@ describe("app/api after the move", () => {
     );
   });
 
-  it("counts 212 route files: 10 v3 spellings, 20 v4, 169 internal, 12 permalinks and the catch-all", () => {
+  it("counts 214 route files: 10 v3 spellings, 22 v4, 169 internal, 12 permalinks and the catch-all", () => {
     expect(inSpace("v3")).toHaveLength(10);
-    expect(inSpace("v4")).toHaveLength(20);
+    expect(inSpace("v4")).toHaveLength(22);
     expect(inSpace("internal")).toHaveLength(169);
     expect(inSpace("root")).toHaveLength(13);
-    expect(routes).toHaveLength(212);
+    expect(routes).toHaveLength(214);
   });
 });
 

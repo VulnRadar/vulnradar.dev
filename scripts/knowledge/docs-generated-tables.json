@@ -3264,6 +3264,214 @@
     {
       "route": "/docs/api",
       "method": "GET",
+      "path": "/badges",
+      "title": "List your badges",
+      "id": "get-badges",
+      "description": "The site badges that are switched on, newest first, with what each one shows and the address of its image.",
+      "auth": "An API key with badge:read, or a signed-in session",
+      "responseExample": "{\n  \"badges\": [\n    {\n  \"token\": \"9d2f6b1c\",\n  \"url\": \"https://example.com/\",\n  \"scope\": \"user\",\n  \"options\": {\n    \"v\": 1,\n    \"label\": \"secured\",\n    \"parts\": [\"grade\", \"date\"],\n    \"date\": \"short\",\n    \"style\": \"classic\",\n    \"size\": \"default\",\n    \"theme\": \"dark\"\n  },\n  \"preset\": \"grade-date\",\n  \"imageUrl\": \"https://vulnradar.dev/api/badge/9d2f6b1c\",\n  \"reportUrl\": \"https://vulnradar.dev/shared/9d2f6b1c\",\n  \"createdAt\": \"2026-12-25T17:20:00.000Z\"\n}\n  ],\n  \"limit\": 200,\n  \"truncated\": false\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/badges",
+      "title": "Make a badge for a site",
+      "id": "post-badges",
+      "description": "A badge for a site you have a finished scan of. It follows that site's newest public scan, so the image never has to be replaced. Asking again for the same site answers 200 with the badge you already have, and making one that was turned off gives it a new token.",
+      "auth": "An API key with badge:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
+      "responseExample": "{\n  \"token\": \"9d2f6b1c\",\n  \"url\": \"https://example.com/\",\n  \"scope\": \"user\",\n  \"options\": {\n    \"v\": 1,\n    \"label\": \"secured\",\n    \"parts\": [\"grade\", \"date\"],\n    \"date\": \"short\",\n    \"style\": \"classic\",\n    \"size\": \"default\",\n    \"theme\": \"dark\"\n  },\n  \"preset\": \"grade-date\",\n  \"imageUrl\": \"https://vulnradar.dev/api/badge/9d2f6b1c\",\n  \"reportUrl\": \"https://vulnradar.dev/shared/9d2f6b1c\",\n  \"createdAt\": \"2026-12-25T17:20:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "The address of a site you have scanned."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [
+        "Embed imageUrl and link it to reportUrl. The badge follows your newest public scan of the site: with only private scans it has nothing to show."
+      ],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "You have no finished scan of this address."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "PATCH",
+      "path": "/badges/{token}",
+      "title": "Change a badge",
+      "id": "patch-badges-token",
+      "description": "Send scope or options, one at a time. The embed does not change: the image shows the new look within five minutes. A look of your own needs a plan with the badge builder and is a 403 without it; scope and options: null work on every plan.",
+      "auth": "An API key with badge:write, or a signed-in session",
+      "requestBody": "{}",
+      "responseExample": "{\n  \"token\": \"9d2f6b1c\",\n  \"url\": \"https://example.com/\",\n  \"scope\": \"user\",\n  \"options\": {\n    \"v\": 1,\n    \"label\": \"secured\",\n    \"parts\": [\"grade\", \"date\"],\n    \"date\": \"short\",\n    \"style\": \"classic\",\n    \"size\": \"default\",\n    \"theme\": \"dark\"\n  },\n  \"preset\": \"grade-date\",\n  \"imageUrl\": \"https://vulnradar.dev/api/badge/9d2f6b1c\",\n  \"reportUrl\": \"https://vulnradar.dev/shared/9d2f6b1c\",\n  \"createdAt\": \"2026-12-25T17:20:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "scope",
+          "type": "user | global",
+          "required": false,
+          "description": "Whose scans it follows: user is only yours, global is anyone's newest public scan of the site."
+        },
+        {
+          "name": "options",
+          "type": "object",
+          "required": false,
+          "description": "The whole look, not only what changes. Null goes back to the original badge."
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "token",
+          "type": "string",
+          "required": true,
+          "description": "The badge's token, the last part of its image address."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such badge, or it is not yours."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/badges/{token}",
+      "title": "Turn a badge off",
+      "id": "delete-badges-token",
+      "description": "The image stops showing a result everywhere it is embedded. No scan is deleted.",
+      "auth": "An API key with badge:write, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"Badge turned off.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "token",
+          "type": "string",
+          "required": true,
+          "description": "The badge's token, the last part of its image address."
+        }
+      ],
+      "queryParams": [],
+      "notes": [
+        "Every page that embeds it shows an expired badge from then on, and making the badge again gives it a new address."
+      ],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such badge, or it is not yours."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
       "path": "/auth/me",
       "title": "Identify the API key",
       "id": "get-auth-me",

@@ -21,7 +21,8 @@ interface OperationFacts {
   creates202: boolean;
 }
 
-const { SCAN_READ, SCAN_WRITE, SCAN_DELETE } = API_KEY_SCOPES;
+const { SCAN_READ, SCAN_WRITE, SCAN_DELETE, BADGE_READ, BADGE_WRITE } =
+  API_KEY_SCOPES;
 
 const FACTS: Record<OpName, OperationFacts> = {
   "auth.me": { scope: null, projects: true, creates202: false },
@@ -64,6 +65,10 @@ const FACTS: Record<OpName, OperationFacts> = {
   "scan.cancel": { scope: SCAN_WRITE, projects: true, creates202: false },
   "scan.verify": { scope: SCAN_WRITE, projects: true, creates202: false },
   "scan.verifyBatch": { scope: SCAN_WRITE, projects: false, creates202: false },
+  "badges.list": { scope: BADGE_READ, projects: false, creates202: false },
+  "badges.create": { scope: BADGE_WRITE, projects: false, creates202: false },
+  "badges.update": { scope: BADGE_WRITE, projects: false, creates202: false },
+  "badges.revoke": { scope: BADGE_WRITE, projects: false, creates202: false },
 };
 
 export interface Operation extends OperationFacts {

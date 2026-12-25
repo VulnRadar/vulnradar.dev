@@ -1,7 +1,17 @@
 import { APP_NAME, APP_VERSION } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { WWW_AUTHENTICATE_BEARER } from "@/lib/api/error-envelope";
+import { ALL_API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
+import {
+  BADGE_DATE_FORMATS,
+  BADGE_LABELS,
+  BADGE_PARTS,
+  BADGE_PRESETS,
+  BADGE_SIZES,
+  BADGE_STYLES,
+  BADGE_THEMES,
+} from "@/lib/badge/options";
 import { PREFIX, V4_ROUTES } from "@/lib/api/route-registry";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
@@ -38,7 +48,7 @@ import {
  * The API contract revision, which is not the app release: an additive change
  * to v4 bumps its minor, and the app release travels as info["x-app-version"].
  */
-export const V4_CONTRACT_REVISION = "4.0.0";
+export const V4_CONTRACT_REVISION = "4.1.0";
 
 type Json = Record<string, unknown>;
 
@@ -669,6 +679,68 @@ function paths(): Record<string, Json> {
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
       }),
     },
+    "/badges": {
+      get: operation("badges.list", {
+        tags: ["Badges"],
+        summary: "List your badges",
+        description:
+          "The site badges that are switched on, newest first, with what each one shows and the address of its image.",
+        success: ok("Your badges", schemaRef("BadgePage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("badges.create", {
+        tags: ["Badges"],
+        summary: "Make a badge for a site",
+        description:
+          "A badge for a site you have a finished scan of. It follows that site's newest public scan, so the image never has to be replaced. Asking again for the same site answers 200 with the badge you already have, and making one that was turned off gives it a new token.",
+        requestBody: schemaRef("BadgeCreateRequest"),
+        success: {
+          ...ok("The site already had a badge", schemaRef("Badge")),
+          "201": {
+            description: "The badge is made",
+            ...json(schemaRef("Badge")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("You have no finished scan of this address."),
+        },
+      }),
+    },
+    "/badges/{token}": {
+      parameters: [
+        {
+          name: "token",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The badge's token, the last part of its image address.",
+        },
+      ],
+      patch: operation("badges.update", {
+        tags: ["Badges"],
+        summary: "Change a badge",
+        description:
+          "Send `scope` or `options`, one at a time. The embed does not change: the image shows the new look within five minutes. A look of your own needs a plan with the badge builder and is a 403 without it; `scope` and `options: null` work on every plan.",
+        requestBody: schemaRef("BadgeUpdateRequest"),
+        success: ok("The badge as it now is", schemaRef("Badge")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such badge, or it is not yours."),
+        },
+      }),
+      delete: operation("badges.revoke", {
+        tags: ["Badges"],
+        summary: "Turn a badge off",
+        description:
+          "The image stops showing a result everywhere it is embedded. No scan is deleted.",
+        success: ok("The badge is off", schemaRef("Deleted")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such badge, or it is not yours."),
+        },
+      }),
+    },
     [FROZEN.HEALTH]: {
       servers: [
         {
@@ -944,6 +1016,33 @@ export const FINDING_CONFIDENCE_PROPERTIES: Record<string, Json> = {
 };
 
 /** The bodies v4 passes through unchanged, which lib/api/v4/schemas leaves out. */
+const BADGE_SCOPE = {
+  type: "string",
+  enum: ["user", "global"],
+  description:
+    "Whose scans it follows: `user` is only yours, `global` is anyone's newest public scan of the site.",
+};
+
+const choice = (values: readonly string[]) => ({
+  type: "string",
+  enum: [...values],
+});
+
+const BADGE_OPTIONS = {
+  type: "object",
+  additionalProperties: false,
+  required: ["v", "label", "parts", "date", "style", "size", "theme"],
+  properties: {
+    v: { type: "integer", const: 1 },
+    label: choice(BADGE_LABELS),
+    parts: { type: "array", items: choice(BADGE_PARTS) },
+    date: choice(BADGE_DATE_FORMATS),
+    style: choice(BADGE_STYLES),
+    size: choice(BADGE_SIZES),
+    theme: choice(BADGE_THEMES),
+  },
+};
+
 const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
   ScanAuth: SCAN_AUTH,
   Finding: {
@@ -1123,6 +1222,74 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
     properties: {
       success: { type: "boolean", const: true },
       message: { type: "string" },
+    },
+  },
+  BadgeOptions: BADGE_OPTIONS,
+  Badge: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "token",
+      "url",
+      "scope",
+      "options",
+      "preset",
+      "imageUrl",
+      "reportUrl",
+      "createdAt",
+    ],
+    properties: {
+      token: { type: "string" },
+      url: { type: "string", description: "The scanned address it follows." },
+      scope: BADGE_SCOPE,
+      options: {
+        oneOf: [schemaRef("BadgeOptions"), { type: "null" }],
+        description: "Null for the original badge look.",
+      },
+      preset: {
+        type: ["string", "null"],
+        enum: [...Object.keys(BADGE_PRESETS), "custom", null],
+        description:
+          "The ready-made look the options match, `custom` when they match none, or null for the original badge.",
+      },
+      imageUrl: { type: "string", description: "The image to embed." },
+      reportUrl: {
+        type: "string",
+        description: "The public report to link it to.",
+      },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  BadgePage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["badges", "limit", "truncated"],
+    properties: {
+      badges: { type: "array", items: schemaRef("Badge") },
+      limit: { type: "integer", description: "The most badges it lists." },
+      truncated: { type: "boolean", description: "There are more than that." },
+    },
+  },
+  BadgeCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: {
+      url: {
+        type: "string",
+        description: "The address of a site you have scanned.",
+        example: "https://example.com",
+      },
+    },
+  },
+  BadgeUpdateRequest: {
+    type: "object",
+    properties: {
+      scope: BADGE_SCOPE,
+      options: {
+        oneOf: [schemaRef("BadgeOptions"), { type: "null" }],
+        description:
+          "The whole look, not only what changes. Null goes back to the original badge.",
+      },
     },
   },
   DemoScanRequest: {
@@ -1422,7 +1589,9 @@ function components(sessionCookie: SessionCookieNames): Json {
         type: "http",
         scheme: "bearer",
         description:
-          "An API key from Profile > Developer > API Keys, sent as `Authorization: Bearer <key>`. A key carries scopes (scan:read, scan:write, scan:delete), and each operation names the one it needs. Only a SHA-256 digest of a key is stored, so the key is shown once, when it is created, and cannot be shown again.",
+          "An API key from Profile > Developer > API Keys, sent as `Authorization: Bearer <key>`. A key carries scopes (" +
+          ALL_API_KEY_SCOPES.join(", ") +
+          "), and each operation names the one it needs. Only a SHA-256 digest of a key is stored, so the key is shown once, when it is created, and cannot be shown again.",
       },
       cookieAuth: {
         type: "apiKey",

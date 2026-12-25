@@ -1,6 +1,7 @@
 import {
   API_KEY_SCOPES,
   ALL_API_KEY_SCOPES,
+  LEGACY_KEY_SCOPES,
   resolveApiKeyScopes,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
@@ -14,15 +15,20 @@ import {
  * implementation everywhere, tests included, with nothing to remember to
  * re-mock.
  */
-export { API_KEY_SCOPES, ALL_API_KEY_SCOPES, resolveApiKeyScopes };
+export {
+  API_KEY_SCOPES,
+  ALL_API_KEY_SCOPES,
+  LEGACY_KEY_SCOPES,
+  resolveApiKeyScopes,
+};
 export type { ApiKeyScope };
 
 /**
  * True if `scopes` (a KeyValidationResult.scopes value, or any value shaped
  * like one) grants `required`. A non-array value -- most commonly a
  * pre-scoping key's NULL column, but also whatever an older test mock or a
- * caller that predates this feature happens to pass -- resolves to full
- * access via resolveApiKeyScopes, so this never turns into an unintended
+ * caller that predates this feature happens to pass -- resolves to the first
+ * three scopes via resolveApiKeyScopes, so this never turns into an unintended
  * lockout.
  */
 export function hasApiKeyScope(

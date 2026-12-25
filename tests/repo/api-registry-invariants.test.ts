@@ -140,7 +140,7 @@ describe("v4 rows", () => {
     expect(new Set(operationIds).size).toBe(operationIds.length);
   });
 
-  it("are exactly the 24 operations the design names", () => {
+  it("are exactly the 24 operations the design names, and the four for badges", () => {
     expect([...operationIds].sort()).toEqual(
       [
         "auth.me",
@@ -167,6 +167,10 @@ describe("v4 rows", () => {
         "scan.cancel",
         "scan.verify",
         "scan.verifyBatch",
+        "badges.list",
+        "badges.create",
+        "badges.update",
+        "badges.revoke",
       ].sort(),
     );
     for (const id of operationIds) {

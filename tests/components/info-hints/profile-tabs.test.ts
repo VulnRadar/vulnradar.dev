@@ -98,7 +98,7 @@ const ROWS: Row[] = [
     file: API_KEYS,
     label: "About legacy keys",
     moved: ["Created before scopes existed"],
-    kept: ["All scopes (legacy key)"],
+    kept: ["All scan scopes (legacy key)"],
   },
 ];
 

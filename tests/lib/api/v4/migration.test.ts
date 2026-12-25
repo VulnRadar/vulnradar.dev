@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { V3_TO_V4 } from "@/lib/api/migration";
+import { OPS_IN_V3, V3_TO_V4 } from "@/lib/api/migration";
 import { getAdapter } from "@/lib/api/v4/adapters";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { OP_NAMES } from "@/lib/api/v4/types";
@@ -37,8 +37,8 @@ describe("the v3 to v4 migration table", () => {
     }
   });
 
-  it("B2 (the error envelope) applies to every operation", () => {
-    expect([...row("B2").ops].sort()).toEqual([...OP_NAMES].sort());
+  it("B2 (the error envelope) applies to every operation v3 has", () => {
+    expect([...row("B2").ops].sort()).toEqual([...OPS_IN_V3].sort());
   });
 
   it("B1 covers every operation that takes a scan id in its path", () => {

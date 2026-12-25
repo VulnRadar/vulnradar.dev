@@ -87,7 +87,7 @@ export interface CardLayout {
 
 export interface ReferenceEndpoint extends Endpoint {
   operationId: string;
-  /** Set for the 23 operations v4 owns, so the "differs from v3" note has a row to read. */
+  /** Set for the operations v4 owns, so the "differs from v3" note has a row to read. */
   op?: OpName;
 }
 
@@ -102,6 +102,25 @@ const QUOTA = `{
   }`;
 
 /** A trimmed finding as a scan returns it: see "The finding object" for all of them. */
+const BADGE_EXAMPLE = `{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}`;
+
 const FINDING = `{
         "id": "${FINDING_EXAMPLE_ID}",
         "title": "Missing HTTP Strict Transport Security (HSTS)",
@@ -799,6 +818,43 @@ function buildOverlays(): Record<string, Overlay> {
             It deletes every one of your scans, not only the page{" "}
             <InlineCode>GET /history</InlineCode> returns, and it cannot be
             undone.
+          </>,
+        ),
+      ],
+    },
+    "badges.list": {
+      response: `{
+  "badges": [
+    ${BADGE_EXAMPLE}
+  ],
+  "limit": 200,
+  "truncated": false
+}`,
+    },
+    "badges.create": {
+      response: BADGE_EXAMPLE,
+      notes: [
+        info(
+          <>
+            Embed <InlineCode>imageUrl</InlineCode> and link it to{" "}
+            <InlineCode>reportUrl</InlineCode>. The badge follows your newest
+            public scan of the site: with only private scans it has nothing to
+            show.
+          </>,
+        ),
+      ],
+    },
+    "badges.update": { response: BADGE_EXAMPLE },
+    "badges.revoke": {
+      response: `{
+  "success": true,
+  "message": "Badge turned off."
+}`,
+      notes: [
+        warning(
+          <>
+            Every page that embeds it shows an expired badge from then on, and
+            making the badge again gives it a new address.
           </>,
         ),
       ],

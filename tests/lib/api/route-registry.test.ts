@@ -27,7 +27,7 @@ const sample = (template: string) =>
 
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
-    expect(V4_ROUTES).toHaveLength(20);
+    expect(V4_ROUTES).toHaveLength(22);
     expect(PERMALINKS).toHaveLength(12);
     expect(V3_PERMALINKS).toHaveLength(10);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
@@ -185,10 +185,10 @@ describe("registry data", () => {
     expect(INTERNAL_MAINTENANCE).toEqual(["/auth", "/admin"]);
   });
 
-  it("names exactly 24 operations across the v4 routes", () => {
+  it("names exactly 28 operations across the v4 routes", () => {
     const ids = V4_ROUTES.flatMap((route) => Object.values(route.operations));
-    expect(ids).toHaveLength(24);
-    expect(new Set(ids).size).toBe(24);
+    expect(ids).toHaveLength(28);
+    expect(new Set(ids).size).toBe(28);
   });
 
   it("imports nothing, so the edge bundle stays a leaf", () => {
@@ -543,9 +543,23 @@ describe("resolveApiPath: /api/v3 aliases", () => {
     ).toMatchObject({ to: "/api/v4/scan/discover/progress/tok-1" });
   });
 
-  it("answers every v4 template through its alias", () => {
+  it("never lends v3 an address added after it was frozen", () => {
+    const added = V4_ROUTES.filter((route) => route.v4Only);
+    expect(added.map((route) => route.template)).toEqual([
+      "/badges",
+      "/badges/:token",
+    ]);
+    for (const route of added) {
+      expect(
+        resolveApiPath(`${PREFIX.V3}${sample(route.template)}`, true),
+        route.template,
+      ).toMatchObject({ kind: "alias", target: "internal" });
+    }
+  });
+
+  it("answers every v4 template it shares through its alias", () => {
     for (const route of V4_ROUTES) {
-      if (route.template === "/openapi.json") continue;
+      if (route.template === "/openapi.json" || route.v4Only) continue;
       const resolved = resolveApiPath(
         `${PREFIX.V3}${sample(route.template)}`,
         true,
