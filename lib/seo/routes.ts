@@ -55,6 +55,7 @@ export const UNDATED_ROUTES: readonly string[] = [
   "/about",
   "/brand",
   "/donate",
+  "/roadmap",
   "/signup",
   "/login",
 ];
@@ -83,6 +84,7 @@ export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
   { path: "/about" },
   { path: "/brand" },
   { path: "/donate" },
+  { path: "/roadmap" },
   { path: "/signup" },
   { path: "/login" },
   // The "Last updated" date each legal page shows by default.

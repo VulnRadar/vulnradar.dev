@@ -96,6 +96,7 @@ import enPublicScans from "./en/publicScans.json";
 import enReferrals from "./en/referrals.json";
 import enRepos from "./en/repos.json";
 import enResult from "./en/result.json";
+import enRoadmap from "./en/roadmap.json";
 import enScan from "./en/scan.json";
 import enScanForm from "./en/scanForm.json";
 import enShares from "./en/shares.json";
@@ -395,6 +396,7 @@ export const CATALOG = {
     referrals: enReferrals,
     repos: enRepos,
     result: enResult,
+    roadmap: enRoadmap,
     scan: enScan,
     scanForm: enScanForm,
     shares: enShares,

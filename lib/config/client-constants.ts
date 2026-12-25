@@ -663,6 +663,8 @@ export const ROUTES = {
   REFERRAL_LINK: "/r",
   GDPR_REQUEST: "/legal/privacy#gdpr",
   CHANGELOG: "/changelog",
+  /** What the next releases bring (app/roadmap). */
+  ROADMAP: "/roadmap",
   DOCS: "/docs",
   CHECKS: "/checks",
   DOCS_API: "/docs/api",

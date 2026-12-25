@@ -147,6 +147,7 @@ const APP_PAGE_PREFIXES = new Set([
   "docs",
   "domains",
   "donate",
+  "roadmap",
   "history",
   "legal",
   "login",
