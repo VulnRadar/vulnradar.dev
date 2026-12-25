@@ -21,6 +21,9 @@ export const CRAWL_TIME_LIMIT_INCOMPLETE = "crawl-time-limit";
 /** The daily scan quota ran out before every discovered page was read. */
 export const CRAWL_QUOTA_LIMIT_INCOMPLETE = "crawl-quota-limit";
 
+/** The site has more pages than one scan on this plan or server may read. */
+export const CRAWL_PAGE_LIMIT_INCOMPLETE = "crawl-page-limit";
+
 /**
  * Some crawled pages answered with a bot challenge while others were read.
  * Kept apart from "bot-challenge", which a CI gate treats as "nothing was
@@ -41,6 +44,8 @@ export const CRAWL_INCOMPLETE_LABELS: Record<string, string> = {
     "Some crawled pages (the crawl ran out of time)",
   [CRAWL_QUOTA_LIMIT_INCOMPLETE]:
     "Some crawled pages (your daily scan limit ran out)",
+  [CRAWL_PAGE_LIMIT_INCOMPLETE]:
+    "Some of the site's pages (it has more than one scan may read)",
   [CRAWL_PAGES_CHALLENGED_INCOMPLETE]:
     "Some crawled pages (the site showed the scanner a bot challenge on them)",
   [CRAWL_NAMED_PAGES_INCOMPLETE]:

@@ -73,6 +73,7 @@ import { insertCrawlPageRows } from "./crawl-page-rows";
 import { clearCrawlProgress, startCrawlProgress } from "./crawl-progress";
 import {
   CRAWL_NAMED_PAGES_INCOMPLETE,
+  CRAWL_PAGE_LIMIT_INCOMPLETE,
   CRAWL_PAGES_CHALLENGED_INCOMPLETE,
   CRAWL_QUOTA_LIMIT_INCOMPLETE,
   CRAWL_TIME_LIMIT_INCOMPLETE,
@@ -800,6 +801,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // Pages the caller named that are not going to be read. They used to be
     // dropped without a word, so the result looked like it covered them.
     const refusedPages = new Map<string, string>();
+    let pageLimitHit = false;
     if (selectedUrls && selectedUrls.length > 0) {
       const checkedUrls: string[] = [];
       // One page per address, not one per spelling of it: /landing and
@@ -841,7 +843,14 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       }
       pages = checkedUrls;
     } else {
-      pages = await discoverPages(normalizedMainUrl, crawlSettings, session);
+      // One more than will be read, which is how a capped crawl knows it.
+      const found = await discoverPages(
+        normalizedMainUrl,
+        { ...crawlSettings, maxPages: maxPages + 1 },
+        session,
+      );
+      pageLimitHit = found.length > maxPages;
+      pages = found.slice(0, maxPages);
     }
 
     if (pages.length === 0) {
@@ -1118,6 +1127,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // same engine confidence as one that read every page it discovered.
         ...(timeLimitHit ? [CRAWL_TIME_LIMIT_INCOMPLETE] : []),
         ...(quotaLimited ? [CRAWL_QUOTA_LIMIT_INCOMPLETE] : []),
+        ...(pageLimitHit ? [CRAWL_PAGE_LIMIT_INCOMPLETE] : []),
         ...(refusedPages.size > 0 ? [CRAWL_NAMED_PAGES_INCOMPLETE] : []),
       ]),
     ].sort();

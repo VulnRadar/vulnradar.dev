@@ -1750,6 +1750,35 @@ describe("executeCrawlScan: a crawl the quota cuts short", () => {
     await executeCrawlScan(baseParams({ scanId: 86 }));
     expect(completedMeta(86).incomplete).toBeUndefined();
   });
+
+  it.each([
+    { scanId: 87, crawlPageLimit: 2, scanned: 2, capped: true },
+    { scanId: 88, crawlPageLimit: 3, scanned: 3, capped: false },
+  ])(
+    "a three-page site under a cap of $crawlPageLimit: capped is $capped",
+    async ({ scanId, crawlPageLimit, scanned, capped }) => {
+      const usual = mockSafeFetch.getMockImplementation();
+      mockSafeFetch.mockImplementation(async (url: string) => {
+        const missing = /robots|sitemap/.test(String(url));
+        const res = new Response('<a href="/one">1</a><a href="/two">2</a>', {
+          status: missing ? 404 : 200,
+          headers: { "content-type": "text/html" },
+        });
+        return Object.defineProperty(res, "url", { value: String(url) });
+      });
+      try {
+        await executeCrawlScan(
+          baseParams({ scanId, crawlPageLimit, selectedUrls: undefined }),
+        );
+      } finally {
+        mockSafeFetch.mockImplementation(usual!);
+      }
+
+      const meta = completedMeta(scanId);
+      expect(meta.crawl.pagesScanned).toBe(scanned);
+      expect((meta.incomplete ?? []).includes("crawl-page-limit")).toBe(capped);
+    },
+  );
 });
 
 describe("executeCrawlScan: failure kinds and logging", () => {

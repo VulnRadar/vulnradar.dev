@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CRAWL_INCOMPLETE_LABELS,
   CRAWL_NAMED_PAGES_INCOMPLETE,
+  CRAWL_PAGE_LIMIT_INCOMPLETE,
   CRAWL_PAGES_CHALLENGED_INCOMPLETE,
   CRAWL_QUOTA_LIMIT_INCOMPLETE,
   CRAWL_TIME_LIMIT_INCOMPLETE,
@@ -22,11 +23,13 @@ describe("crawl incomplete markers", () => {
     expect(CRAWL_QUOTA_LIMIT_INCOMPLETE).toBe("crawl-quota-limit");
     expect(CRAWL_PAGES_CHALLENGED_INCOMPLETE).toBe("crawl-pages-challenged");
     expect(CRAWL_NAMED_PAGES_INCOMPLETE).toBe("crawl-named-pages");
+    expect(CRAWL_PAGE_LIMIT_INCOMPLETE).toBe("crawl-page-limit");
   });
 
   it("labels every marker in words, without an em dash", () => {
     expect(Object.keys(CRAWL_INCOMPLETE_LABELS).sort()).toEqual([
       CRAWL_NAMED_PAGES_INCOMPLETE,
+      CRAWL_PAGE_LIMIT_INCOMPLETE,
       CRAWL_PAGES_CHALLENGED_INCOMPLETE,
       CRAWL_QUOTA_LIMIT_INCOMPLETE,
       CRAWL_TIME_LIMIT_INCOMPLETE,
