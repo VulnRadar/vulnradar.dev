@@ -59,6 +59,8 @@ interface EntryPoint {
   file: string;
   meter: Meter;
   why?: string;
+  /** The module the route hands the request to, when the meter is in there. */
+  meteredIn?: string;
 }
 
 /** Any call that charges the daily scan quota. */
@@ -129,6 +131,7 @@ const ENTRY_POINTS: EntryPoint[] = [
     file: routeFile("scan/tags"),
     meter: "request-rate-limit-only",
     why: "Edits tags on a stored scan.",
+    meteredIn: "lib/tags/change-scan-tag",
   },
   {
     file: routeFile("scan/verify"),
@@ -304,7 +307,12 @@ describe("each entry point charges the meter its table row claims", () => {
     (e) => e.meter === "ip-rate-limit" || e.meter === "request-rate-limit-only",
   )) {
     it(`${entry.file} is bounded by the request rate limiter`, () => {
-      const text = source(entry.file);
+      if (entry.meteredIn) {
+        expect(source(entry.file)).toContain(`from "@/${entry.meteredIn}"`);
+      }
+      const text = source(
+        entry.meteredIn ? `${entry.meteredIn}.ts` : entry.file,
+      );
       const local = rateLimiterLocalName(text);
       expect(
         local,

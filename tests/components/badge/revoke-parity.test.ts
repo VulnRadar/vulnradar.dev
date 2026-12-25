@@ -20,6 +20,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const PREVIEW = read("components/badge/badge-preview.tsx");
 const PAGE = read("app/badge/page.tsx");
 const ROUTE = read("app/api/internal/badge/site/route.ts");
+const BADGES = read("lib/badge/site-badges.ts");
 
 describe("a badge can be turned off from the badge page", () => {
   it("calls the endpoint that exists, with the parameter it wants", () => {
@@ -34,7 +35,7 @@ describe("a badge can be turned off from the badge page", () => {
   it("confirms first, and says the part that is not obvious", () => {
     // Regenerating afterwards issues a new token, so a placed embed does not
     // come back. A button that only said "revoke" would not convey that.
-    expect(ROUTE).toContain("badge_token = EXCLUDED.badge_token");
+    expect(BADGES).toContain("badge_token = EXCLUDED.badge_token");
     expect(PREVIEW).toContain("<ConfirmDialog");
     expect(PREVIEW).toContain("danger");
     expect(PREVIEW).toContain('t("revokeConfirmBody")');

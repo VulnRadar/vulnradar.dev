@@ -127,7 +127,10 @@ export function classify(registry, rows) {
   // The v3 spellings of the permalinks: the first move left them in place,
   // and the permalinks themselves have no version in their path since.
   const permalinks = new Set(registry.V3_PERMALINKS.map((l) => l.template));
-  const v4 = new Set(registry.V4_ROUTES.map((r) => r.template));
+  const v4 = new Set(
+    // An address v4 gained later shares its tail with an internal route.
+    registry.V4_ROUTES.filter((r) => !r.v4Only).map((r) => r.template),
+  );
   return rows
     .filter((row) => row.template.startsWith("/api/v3/"))
     .map((row) => {

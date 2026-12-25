@@ -332,6 +332,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "eval-usage": "four legacy detectors rated medium to critical",
   "postmessage-wildcard": "legacy rated high, the others medium",
   "source-map-exposed": "legacy rated low, the other medium",
+  "api-docs-ui":
+    "a page that links its API docs is info, the documentation UI being served is low",
   "vite-dev-server": "legacy rated high, the path probe medium",
   "referrer-policy-weak": "one rated medium, the other low",
   "mixed-content": "passive mixed content is rated below active",

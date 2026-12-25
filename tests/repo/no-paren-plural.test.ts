@@ -29,8 +29,6 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/auth/update/route.ts": 2,
   "app/api/internal/browser/sessions/route.ts": 2,
   "app/api/internal/contact/route.ts": 1,
-  "app/api/internal/domains/route.ts": 1,
-  "app/api/internal/domains/[id]/verify/route.ts": 1,
   "app/api/internal/support-tickets/route.ts": 1,
   "app/api/internal/support-tickets/[id]/route.ts": 2,
   "app/api/internal/support-tickets/[id]/translate/route.ts": 1,

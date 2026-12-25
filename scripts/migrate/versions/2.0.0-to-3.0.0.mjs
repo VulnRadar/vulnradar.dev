@@ -1744,6 +1744,11 @@ export const upgrade = {
       column: "watch",
       definition: "BOOLEAN NOT NULL DEFAULT false",
     },
+    {
+      table: "scheduled_scans",
+      column: "keep_latest_only",
+      definition: "BOOLEAN NOT NULL DEFAULT false",
+    },
     // Which events a webhook gets, and its failure streak.
     {
       table: "webhooks",
@@ -2996,6 +3001,7 @@ export const downgrade = {
     { table: "scheduled_scans", column: "port_scan" },
     { table: "scheduled_scans", column: "capture_screenshot" },
     { table: "scheduled_scans", column: "watch" },
+    { table: "scheduled_scans", column: "keep_latest_only" },
     { table: "webhooks", column: "events" },
     { table: "webhooks", column: "min_severity" },
     { table: "webhooks", column: "consecutive_failures" },
