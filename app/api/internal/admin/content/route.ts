@@ -7,6 +7,7 @@ import { requirePermission, logAction } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
 import { getSession } from "@/lib/auth";
 import { parseIdParam } from "@/lib/api/path-id";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 // Content moderation (purge cached host reputation, unlist/revoke public
 // shares) -- gated by MODERATE_CONTENT so the content_manager and
@@ -40,7 +41,7 @@ function scanIdOf(value: unknown): number | null {
 }
 
 /**
- * GET /api/v3/admin/content?type=hosts|shares
+ * GET /api/v3/admin/content?type=hosts|shares&search=
  *
  * Browsable listings behind the two "delete by exact value" actions this
  * file's POST handler already had (purge_host, unlist_share, revoke_share) --
@@ -60,6 +61,9 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
     const { page, limit, offset } = parsePagination(searchParams);
+    // A substring to look for, with LIKE's own wildcards taken literally.
+    const search = (searchParams.get("search") ?? "").trim().slice(0, 255);
+    const like = search ? [`%${escapeLikePattern(search)}%`] : [];
 
     if (type === "hosts") {
       // perf: COUNT(*) scans the whole table whatever the sibling LIMIT is,
@@ -70,13 +74,18 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       // does the same for shares below, where every page of a crawl shares
       // one scanned_at: on the timestamp alone OFFSET pages drop or repeat.
       const [countRes, rowsRes] = await Promise.all([
-        pool.query<{ count: string }>(`SELECT COUNT(*) FROM host_reputation`),
+        pool.query<{ count: string }>(
+          `SELECT COUNT(*) FROM host_reputation
+           ${search ? "WHERE host ILIKE $1 ESCAPE '\\'" : ""}`,
+          like,
+        ),
         pool.query(
           `SELECT host, danger_score, severity_counts, last_scanned_at, source_scan_id, auto_tags
            FROM host_reputation
+           ${search ? "WHERE host ILIKE $3 ESCAPE '\\'" : ""}
            ORDER BY last_scanned_at DESC, host
            LIMIT $1 OFFSET $2`,
-          [limit, offset],
+          [limit, offset, ...like],
         ),
       ]);
       const total = parseInt(countRes.rows[0]?.count || "0", 10);
@@ -92,7 +101,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       // See the hosts branch above: count and page run together.
       const [countRes, rowsRes] = await Promise.all([
         pool.query<{ count: string }>(
-          `SELECT COUNT(*) FROM scan_history WHERE share_token IS NOT NULL`,
+          `SELECT COUNT(*)
+           FROM scan_history sh
+           LEFT JOIN users u ON sh.user_id = u.id
+          WHERE sh.share_token IS NOT NULL
+          ${search ? "AND (sh.url ILIKE $1 ESCAPE '\\' OR u.email ILIKE $1 ESCAPE '\\')" : ""}`,
+          like,
         ),
         pool.query(
           `SELECT sh.id, sh.url, sh.scanned_at, sh.findings_count,
@@ -101,9 +115,10 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
            FROM scan_history sh
            LEFT JOIN users u ON sh.user_id = u.id
           WHERE sh.share_token IS NOT NULL
+          ${search ? "AND (sh.url ILIKE $3 ESCAPE '\\' OR u.email ILIKE $3 ESCAPE '\\')" : ""}
           ORDER BY sh.scanned_at DESC, sh.id DESC
           LIMIT $1 OFFSET $2`,
-          [limit, offset],
+          [limit, offset, ...like],
         ),
       ]);
       const total = parseInt(countRes.rows[0]?.count || "0", 10);

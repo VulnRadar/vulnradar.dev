@@ -21,9 +21,9 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   "engine-feedback":
     "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically.",
   "check-research":
-    "Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list) for products a scan can read a version for. Each draft shows its source advisories and the gate result, and reaches scans only once it is approved and enabled: by hand, or with Ask AI to review, which turns on the drafts the server's AI is sure about and leaves the rest with its reason. Also lists proposals for built-in checks, the advisories behind them and a run log. Admin only.",
+    "Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list). A draft reaches scans only once it is approved and enabled: by hand, or with Ask AI to review, which turns on the ones the server's AI is sure about and leaves the rest with its reason. Also lists proposals for built-in checks, the advisories and a run log. Admin only.",
   content:
-    "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it.",
+    "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. Both can be searched.",
   "queue-status":
     "Pending and running scans right now, with completed and failed counts over a recent window, and a flag when the queue is backed up.",
   notifications:
