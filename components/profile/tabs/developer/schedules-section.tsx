@@ -954,7 +954,7 @@ export function SchedulesSection({
                           size="icon"
                           className="h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground shrink-0"
                           disabled={isToggling}
-                          onClick={() => onToggleSchedule(sch.id, !isPaused)}
+                          onClick={() => onToggleSchedule(sch.id, isPaused)}
                           aria-label={
                             isPaused
                               ? t("schedules.resumeAria", { url: sch.url })

@@ -49,6 +49,21 @@ vi.mock("@/components/ui/dialog", () => {
   };
 });
 
+type ButtonProps = { "aria-label"?: string; onClick?: () => void };
+const buttons: ButtonProps[] = [];
+
+vi.mock("@/components/ui/button", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/components/ui/button")>();
+  return {
+    ...actual,
+    Button: (props: React.ComponentProps<typeof actual.Button>) => {
+      buttons.push(props as ButtonProps);
+      return <actual.Button {...props} />;
+    },
+  };
+});
+
 type CapturedProps = {
   title: ReactNode;
   dirty?: boolean;
@@ -142,6 +157,7 @@ function section(
 beforeEach(() => {
   slots.length = 0;
   captured.length = 0;
+  buttons.length = 0;
   cursor = 0;
 });
 
@@ -188,6 +204,17 @@ describe("a row", () => {
       ]),
     );
     expect(html).toContain("Last run failed: site unreachable, 3 in a row");
+  });
+
+  it.each([
+    ["pauses a running schedule", true, "Pause", false],
+    ["resumes a paused one", false, "Resume", true],
+  ])("%s", (_, active, verb, asksFor) => {
+    const onToggleSchedule = vi.fn();
+    render(section([{ ...ROW, active }], { onToggleSchedule }));
+    const button = buttons.find((b) => b["aria-label"]?.startsWith(verb));
+    button?.onClick?.();
+    expect(onToggleSchedule).toHaveBeenCalledWith(ROW.id, asksFor);
   });
 
   it("badges visibility, and a stored null is private", () => {
