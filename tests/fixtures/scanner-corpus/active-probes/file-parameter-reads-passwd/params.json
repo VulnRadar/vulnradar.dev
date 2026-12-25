@@ -1,0 +1,5 @@
+[
+  ["^setup\\.txt$", "guide.json"],
+  ["^(\\.\\./)+etc/passwd$", "passwd.json"],
+  ["", "missing.json"]
+]

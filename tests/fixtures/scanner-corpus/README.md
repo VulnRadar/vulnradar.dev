@@ -21,13 +21,14 @@ tests/fixtures/scanner-corpus/<group>/<case>/
   body.html       the body, when response.json names it in bodyFile
   expect.json     what must and must not fire
   probes.json     optional: recorded answers for path probes
+  params.json     optional: how the server answers a value the active probes send
   dns.json        optional: the records the DNS checks read
   tls.json        optional: the handshake facts the TLS checks read
 ```
 
 Groups are by family (`secrets`, `code`, `pages`, `forms`, `headers`,
 `frameworks`, `disclosure`, `transport`, `cors`, `cookies`, `client-side`,
-`probes`). A
+`probes`, `active-probes`). A
 case is named after what it shows, never after a site.
 
 ### response.json
@@ -120,6 +121,23 @@ ignored):
 it does not list does not exist; a type it does not list has no records.
 
 The loader is `tests/lib/scanner/corpus/_probe-fixtures.ts`.
+
+### params.json
+
+The probes that put a value of their own in a page's parameter (the
+active-probe kind) send random numbers and names, so their answers are matched
+rather than listed: a list of `[pattern, answer file]`, read against the value
+sent, first match wins.
+
+```json
+[
+  ["^7( AND (\\d+)=\\2)?$", "item.json"],
+  ["", "empty.json"]
+]
+```
+
+`{{0}}`, `{{1}}` and on, in an answer's headers or body, become what the
+pattern matched. A value no pattern matches fails the case.
 
 ### tls.json
 

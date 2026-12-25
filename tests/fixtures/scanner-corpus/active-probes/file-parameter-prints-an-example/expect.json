@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A course on Linux answers every unknown lesson with its start page, which prints a sample /etc/passwd. It does so for a file that cannot exist too.",
+  "mustFire": [],
+  "mustNotFire": ["path-traversal-file-read"]
+}

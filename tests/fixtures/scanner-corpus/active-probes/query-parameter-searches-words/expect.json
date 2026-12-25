@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A search engine leaves one word it does not know out and gives up at two. A false comparison has two different numbers and a true one has one, so its answers follow the comparison without a database reading it. AND NOT, which is true with two numbers, still finds nothing.",
+  "mustFire": [],
+  "mustNotFire": ["sql-injection-boolean"]
+}

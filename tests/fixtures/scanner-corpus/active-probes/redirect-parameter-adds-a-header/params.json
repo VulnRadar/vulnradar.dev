@@ -1,0 +1,4 @@
+[
+  ["^home\\r\\nx-vulnradar-probe: (\\w+)$", "split.json"],
+  ["", "redirect.json"]
+]

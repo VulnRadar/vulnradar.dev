@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The id goes into a numeric WHERE clause, so a true comparison shows the item and a false one shows none.",
+  "mustFire": ["sql-injection-boolean"],
+  "mustNotFire": []
+}
