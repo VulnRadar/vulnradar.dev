@@ -66,6 +66,7 @@ const WRITTEN_PAGES = [
   "pricing",
   "profile",
   "reset-password",
+  "roadmap",
   "security",
   "signup",
   "staff-invite",

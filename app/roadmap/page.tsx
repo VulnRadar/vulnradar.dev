@@ -74,7 +74,7 @@ export default async function RoadmapPage() {
                 <span className="font-mono text-foreground">{version}</span>
                 <span>{t(`status.${status}`)}</span>
               </p>
-              <h2 className="text-2xl font-semibold tracking-tight mb-3 text-balance">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
                 {t(`releases.${key}.title`)}
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
