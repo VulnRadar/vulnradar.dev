@@ -1165,9 +1165,9 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | Mistral | 6 | Mistral Large 4, GLM-5.4 (hosted by Mistral), Mistral 5 Flash |
 | OpenRouter | 9 | Claude Opus 5.6, GPT-6.3 Astra, Gemini 4 Carbon |
 | Together AI | 6 | Kimi K3.1 Pro, GLM-5.3, DeepSeek V4.1 Flash |
-| MiniMax | 5 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
+| MiniMax | 4 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
 | DeepSeek | 2 | DeepSeek V4 Pro, DeepSeek V4.1 Flash |
-| MiniMax (Anthropic API) | 5 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
+| MiniMax (Anthropic API) | 4 | MiniMax M4, MiniMax M4 Highspeed, MiniMax M3.1 Flash |
 | xAI (Grok) | 6 | Grok 4.7, Grok 4.6, Grok 4.5 |
 
 **Table: AI tokens per window by plan**
@@ -4570,14 +4570,12 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 | MiniMax | MiniMax M4 | 1,000,000 | 256,000 | Supports extended thinking. |
 | MiniMax | MiniMax M4 Highspeed | 1,000,000 | 256,000 | Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans. |
 | MiniMax | MiniMax M3.1 Flash | 1,000,000 | 512,000 | Supports extended thinking. |
-| MiniMax | MiniMax M3 | 1,000,000 | 512,000 | Supports extended thinking. |
 | MiniMax | DeepSeek Flash (hosted by MiniMax) | 1,000,000 | 384,000 | Supports extended thinking. |
 | DeepSeek | DeepSeek V4 Pro | 1,000,000 | 384,000 | Supports extended thinking. |
 | DeepSeek | DeepSeek V4.1 Flash | 1,000,000 | 384,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | MiniMax M4 | 1,000,000 | 256,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | MiniMax M4 Highspeed | 1,000,000 | 256,000 | Supports extended thinking. Pay-as-you-go keys only; not part of MiniMax's subscription plans. |
 | MiniMax (Anthropic API) | MiniMax M3.1 Flash | 1,000,000 | 512,000 | Supports extended thinking. |
-| MiniMax (Anthropic API) | MiniMax M3 | 1,000,000 | 512,000 | Supports extended thinking. |
 | MiniMax (Anthropic API) | DeepSeek Flash (hosted by MiniMax) | 1,000,000 | 384,000 | Supports extended thinking. |
 | xAI (Grok) | Grok 4.7 | 500,000 | not verified | Supports extended thinking. |
 | xAI (Grok) | Grok 4.6 | 500,000 | not verified | Supports extended thinking. |

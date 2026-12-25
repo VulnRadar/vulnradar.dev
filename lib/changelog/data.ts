@@ -260,6 +260,12 @@ const CHANGELOG: Release[] = [
         desc: "Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.",
         category: "selfhost",
       },
+      {
+        icon: Sparkles,
+        label: "MiniMax M3 Is Ending",
+        desc: "MiniMax ends its M3 model on December 28, 2026, so it is no longer in the model list. If Admin > Settings > AI, AI_MODEL or your own AI settings name MiniMax-M3, change it to MiniMax-M4 or MiniMax-M3.1-Flash before then. The default, M3.1 Flash, is not affected.",
+        category: "selfhost",
+      },
     ],
   },
   {

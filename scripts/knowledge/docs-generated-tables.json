@@ -1159,13 +1159,6 @@
         ],
         [
           "MiniMax",
-          "MiniMax M3",
-          "1,000,000",
-          "512,000",
-          "Supports extended thinking."
-        ],
-        [
-          "MiniMax",
           "DeepSeek Flash (hosted by MiniMax)",
           "1,000,000",
           "384,000",
@@ -1202,13 +1195,6 @@
         [
           "MiniMax (Anthropic API)",
           "MiniMax M3.1 Flash",
-          "1,000,000",
-          "512,000",
-          "Supports extended thinking."
-        ],
-        [
-          "MiniMax (Anthropic API)",
-          "MiniMax M3",
           "1,000,000",
           "512,000",
           "Supports extended thinking."
