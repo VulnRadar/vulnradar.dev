@@ -32,8 +32,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "627af1f620e26a1c",
-    "lastModified": "2026-12-21"
+    "hash": "b0406a557fe52907",
+    "lastModified": "2026-12-24"
   },
   "/checks/category/active-probes": {
     "hash": "3689549e45558acb",
@@ -56,8 +56,8 @@
     "lastModified": "2026-12-21"
   },
   "/checks/category/content": {
-    "hash": "ca2942c543681b63",
-    "lastModified": "2026-12-21"
+    "hash": "64204f2bfa588ab0",
+    "lastModified": "2026-12-24"
   },
   "/checks/category/cookies": {
     "hash": "cbec8d0061c5d9ea",
@@ -3776,8 +3776,8 @@
     "lastModified": "2026-12-09"
   },
   "swagger-docs-exposed": {
-    "hash": "d0be256280e051ed",
-    "lastModified": "2026-12-09"
+    "hash": "8d07f038597f634a",
+    "lastModified": "2026-12-24"
   },
   "symfony-debug-token": {
     "hash": "c86b07c05b1d435e",

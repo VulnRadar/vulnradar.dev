@@ -52,7 +52,7 @@ const ACCEPTED: Readonly<Record<string, string>> = {
   "inline-style-attr":
     "Info. Severity pills set their colour through a React style prop (hsl(var(--severity-*))), which renders as a style attribute: 810 of them on /checks. They carry no user data and are permitted by the same style-src 'unsafe-inline' above; converting them would not let that directive go.",
   "swagger-docs-exposed":
-    "Low. We publish our OpenAPI 3.1 description on purpose at /api/v3/openapi.json and link it from /docs/api and the playground. Revisit if the spec ever lists internal or admin-only operations.",
+    "Info. We publish our OpenAPI 3.1 description on purpose at /api/v3/openapi.json and link it from /docs/api and the playground. Revisit if the spec ever lists internal or admin-only operations.",
 };
 
 interface RouteResult {
