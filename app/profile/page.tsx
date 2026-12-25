@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
+import { useAccountShape } from "@/components/profile/account-shape";
 import {
   useQueryParam,
   getQueryParam,
@@ -211,17 +212,19 @@ function ProfileContent() {
   // is the value the deployment was built with, so the nav does not reflow
   // after paint.
   const clientConfig = useClientConfig();
-  // Referrals exists only while the program is on, which only the route can
-  // say. It is listed once it has answered yes. A link straight to it holds
-  // the page on it while the answer is on its way, and drops to General if
-  // the answer is no, so a shared ?tab=referrals never shows a dead panel.
+  // Referrals exists only while the program is on. The server's first read says
+  // so, or the menu grew by a row once the route had answered. A link straight
+  // to it holds the page on it while the answer is on its way, and drops to
+  // General if the answer is no, so a shared ?tab=referrals never shows a dead
+  // panel.
   const referral = useReferralStatus();
+  const referralsOn = Boolean(useAccountShape()?.referral);
   const referralsLinked =
     target.kind === "section" && target.id === "referrals";
   const tabEnabled = (tab: ProfileTab): boolean =>
     tab === "referrals"
       ? referral.status.kind === "ready" ||
-        (referralsLinked && referral.status.kind !== "off")
+        ((referralsLinked || referralsOn) && referral.status.kind !== "off")
       : profileTabEnabled(tab, clientConfig);
   // A ?tab= pointing at a disabled tab lands on General rather than on a panel
   // the nav no longer offers a way back from.
