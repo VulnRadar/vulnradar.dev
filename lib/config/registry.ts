@@ -4130,6 +4130,10 @@ export const NEVER_CONFIGURABLE = {
     "Only the floor for the claim's soft lock. The scheduled-scans worker now derives the real lock length from the live SCAN_TIMEOUT_SECONDS setting on every claim, so raising that setting raises the lock in step; exposing this as a second, independently editable number would only give an admin a way to set a lock shorter than the scan it has to cover.",
   STALE_SCAN_SWEEP_INTERVAL_MS:
     "Read once when the stale-scan sweep timer is registered, so a runtime change would not take effect.",
+  SCANNER_ACTIVE_PROBE_MAX_REQUESTS:
+    "Same as SCANNER_ACTIVE_PROBE_MAX_FORMS: raising it sends more attack traffic to someone else's site.",
+  SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS:
+    "Same as SCANNER_ACTIVE_PROBE_MAX_FORMS: raising it sends more attack traffic to someone else's site.",
   SCANNER_ACTIVE_PROBE_MAX_FORMS:
     "The only check that submits real writes to a scanned target; raising it directly increases live traffic sent to someone else's site, so it warrants a deliberate code change and review rather than a runtime toggle.",
   DISCORD_OAUTH_STATE_TTL_SECONDS:

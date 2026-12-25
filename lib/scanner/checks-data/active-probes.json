@@ -148,5 +148,101 @@
     ],
     "cwe": "CWE-601",
     "owasp": "A01:2021"
+  },
+  {
+    "id": "path-traversal-file-read",
+    "type": "url-check",
+    "category": "active-probes",
+    "title": "Path Traversal (File Read)",
+    "severity": "critical",
+    "description": "A parameter on this page that names a file was asked for a system file, and the server sent that file's contents back. Anyone can read files outside the folder this feature is meant to serve.",
+    "evidence": "A request that put a path to a system file in the parameter returned that file's contents, and the same request for a file that does not exist did not.",
+    "riskImpact": "An attacker can read whatever the web server's account can read: configuration files with database passwords and API keys, source code, private uploads and logs. Leaked credentials often turn this into control of the whole application.",
+    "explanation": "This is a confirmed, active finding. The scanner replaced the parameter's value with a path to /etc/passwd or win.ini and recognised the file's own format in the answer. It reports nothing when the page already shows that text for the parameter's normal value, or shows it for a file that cannot exist, so a tutorial that quotes the file does not match. Only GET requests are sent, and the evidence never stores the file's contents. The active-probing category that produced it is opt-in and off by default.",
+    "fixSteps": [
+      "Do not build a file path from the request. Accept an id or a name and look the real path up in a fixed list on the server.",
+      "If a path has to be accepted, resolve it to its absolute form and refuse it unless it is still inside the folder you meant to serve.",
+      "Do the check after all decoding. Removing ../ from the text is not enough, because ....// and %252e%252e%252f survive it.",
+      "Run the web server as an account that cannot read secrets, and change any password or key stored in a file it could read.",
+      "Re-run this scan with the path traversal probe switched on to confirm the file no longer comes back."
+    ],
+    "codeExamples": [
+      {
+        "label": "Resolve first, then check the folder",
+        "language": "typescript",
+        "code": "import path from \"node:path\";\n\nconst ROOT = path.resolve(\"public/downloads\");\n\n// Bad: \"../../etc/passwd\" walks out of the folder\nconst file = path.join(ROOT, req.query.file);\n\n// Good: resolve, then refuse anything outside ROOT\nconst wanted = path.resolve(ROOT, req.query.file);\nif (!wanted.startsWith(ROOT + path.sep)) return res.status(404).end();"
+      }
+    ],
+    "references": [
+      "https://owasp.org/www-community/attacks/Path_Traversal",
+      "https://portswigger.net/web-security/file-path-traversal",
+      "https://cwe.mitre.org/data/definitions/22.html"
+    ],
+    "cwe": "CWE-22",
+    "owasp": "A01:2021"
+  },
+  {
+    "id": "sql-injection-boolean",
+    "type": "url-check",
+    "category": "active-probes",
+    "title": "SQL Injection (Blind, Boolean-Based)",
+    "severity": "critical",
+    "description": "The page stays the same when a true comparison is added to one of its parameters and changes with a false one. That shows the value reaches a SQL query and the database is working the comparison out.",
+    "evidence": "The page matched its normal self for a true comparison added to the parameter, and differed for a false one, both twice with the numbers swapped.",
+    "riskImpact": "An attacker can ask the database yes or no questions through this parameter and read it out one answer at a time: user records, password hashes, anything the application's database account can see. In many setups the same flaw also allows changing data.",
+    "explanation": "This is a confirmed, active finding that needs no error message on the page. The scanner loaded the page twice to check it is stable, then added AND with two equal numbers and AND with two different numbers, in a different order the second time, and last a reversed one (AND NOT) that is true with two different numbers. A search box that reads the text as words gives a different pattern, and so does a page that ignores the parameter. The comparisons use AND only, which can narrow a query's result but never widen it, and only GET requests are sent. The active-probing category that produced it is opt-in and off by default.",
+    "fixSteps": [
+      "Use parameterized queries or prepared statements everywhere a request value reaches SQL. The driver then sends the value apart from the query text.",
+      "Check numbers and ids as numbers before using them, and take sort columns and directions from a fixed list, because those cannot be bound as parameters.",
+      "If you use an ORM, look for its raw query helpers around this page first.",
+      "Give the application's database account only the rights it needs, so a missed query reaches less.",
+      "Re-run this scan with the blind SQL injection probe switched on to confirm both comparisons now give the same page."
+    ],
+    "codeExamples": [
+      {
+        "label": "Bind the value",
+        "language": "typescript",
+        "code": "// Bad: \"7 AND 1=1\" becomes part of the query\nconst rows = await db.query(`SELECT * FROM products WHERE id = ${req.query.id}`);\n\n// Good: the driver sends the value separately\nconst rows = await db.query(\"SELECT * FROM products WHERE id = $1\", [\n  Number(req.query.id),\n]);"
+      }
+    ],
+    "references": [
+      "https://portswigger.net/web-security/sql-injection/blind",
+      "https://owasp.org/www-community/attacks/Blind_SQL_Injection",
+      "https://cwe.mitre.org/data/definitions/89.html"
+    ],
+    "cwe": "CWE-89",
+    "owasp": "A03:2021"
+  },
+  {
+    "id": "crlf-header-injection",
+    "type": "url-check",
+    "category": "active-probes",
+    "title": "HTTP Header Injection (CRLF)",
+    "severity": "medium",
+    "description": "A line break sent in a parameter of this page was copied into the response's headers, where it started a new header. Anyone who can get a visitor to open a link can add headers to your site's answer.",
+    "evidence": "A line break followed by a random test header in the parameter came back as a real response header.",
+    "riskImpact": "With a crafted link an attacker can set cookies on your visitors, add a redirect, or end the headers early and supply the page body, which runs script as your site. If a cache stores such an answer, everyone who loads that address gets it.",
+    "explanation": "This is a confirmed, active finding. The scanner added a line break and a header with a random value to the parameter, and the answer carried that exact header and value. The usual cause is a redirect or a cookie built from a request value without removing line breaks. Current versions of most frameworks refuse such a header, so an old runtime or a proxy rule that copies the decoded address is a likely source. Only GET requests are sent. The active-probing category that produced it is opt-in and off by default.",
+    "fixSteps": [
+      "Find where this parameter ends up in a header. A redirect's Location and a Set-Cookie value are the usual places.",
+      "Refuse any value that contains a carriage return or a line feed, after decoding, before it goes near a header.",
+      "Encode values placed in a redirect address with your platform's URL encoder.",
+      "In nginx, use $request_uri rather than $uri or $document_uri in a return or rewrite, because $uri is already decoded.",
+      "Update the framework or server: current versions refuse line breaks in header values.",
+      "Re-run this scan with the header injection probe switched on to confirm the test header no longer comes back."
+    ],
+    "codeExamples": [
+      {
+        "label": "nginx: redirect without decoding",
+        "language": "nginx",
+        "code": "# Bad: $uri is decoded, so %0d%0a becomes a real line break\nreturn 302 https://example.com$uri;\n\n# Good: $request_uri keeps the address as it was sent\nreturn 302 https://example.com$request_uri;"
+      }
+    ],
+    "references": [
+      "https://owasp.org/www-community/vulnerabilities/CRLF_Injection",
+      "https://cwe.mitre.org/data/definitions/113.html"
+    ],
+    "cwe": "CWE-113",
+    "owasp": "A03:2021"
   }
 ]

@@ -90,6 +90,8 @@ const FETCHED_FILE =
 const LISTED_BUCKET = "The scanner listed the bucket's contents itself.";
 const OWN_CANARY =
   "The scanner's own test value came back as the attack would need it.";
+const SYSTEM_FILE_READ =
+  "The scanner asked for a system file and its contents came back.";
 const REDIRECT_PARAM =
   "The page redirected to the exact address its own query parameter named.";
 const ZONE_TRANSFER =
@@ -101,6 +103,8 @@ const PREFIXED_SECRET =
 
 const DB_ERROR_AFTER_PROBE =
   "A database error string appeared in the page after the scanner's probe.";
+const TRUE_FALSE_PAIR =
+  "The page changed with a false comparison and not with a true one, twice, which only a database working it out does.";
 const CERT = "Read from the certificate or the TLS handshake.";
 const DNS = "Read from the site's DNS records.";
 const HEADER = "Read directly from a response header.";
@@ -191,10 +195,12 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
   ]),
   group("proof", OWN_CANARY, [
     "confirmed-open-redirect",
+    "crlf-header-injection",
     "os-command-injection",
     "reflected-input-xss",
     "server-side-template-injection",
   ]),
+  group("proof", SYSTEM_FILE_READ, ["path-traversal-file-read"]),
   group("proof", REDIRECT_PARAM, [
     "open-redirect-location-confirmed",
     "open-redirect-meta-refresh-confirmed",
@@ -234,6 +240,7 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
   // A database error string in the page is a fact about the response; the
   // probe that provoked it is what makes it more than any error page.
   group("observed", DB_ERROR_AFTER_PROBE, ["sql-injection-error-based"], 92),
+  group("observed", TRUE_FALSE_PAIR, ["sql-injection-boolean"]),
   group("observed", CERT, [
     "async-expired-certificate-in-ca-chain",
     "async-expired-tls-certificate",

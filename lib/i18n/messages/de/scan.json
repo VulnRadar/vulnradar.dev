@@ -241,7 +241,7 @@
     },
     "active-probes": {
       "label": "Aktive Tests",
-      "blurb": "Nur auf Wunsch: Sendet echte Werte über gefundene Formulare und meldet XSS, SQL- und Template-Injection, offene Weiterleitungen und CORS anhand der Antwort selbst. Keine blinde oder zeitbasierte Erkennung."
+      "blurb": "Nur auf Wunsch: Sendet echte Werte über gefundene Formulare und Seitenparameter und meldet XSS, SQL- und Template-Injection, Path Traversal, offene Weiterleitungen und CORS anhand der Antwort selbst. Keine zeitbasierte oder Out-of-Band-Erkennung."
     }
   },
   "siScanningHost": "<h>{host}</h> wird gescannt",

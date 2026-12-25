@@ -72,7 +72,7 @@ import {
 import { API_QUALITY_ITEMS } from "@/lib/scanner/api-quality/items";
 import { API_QUALITY_DOCS_ANCHOR } from "@/components/scanner/api-quality";
 import {
-  ACTIVE_PROBE_OPTIONS,
+  LEGACY_UMBRELLA_PROBE_IDS,
   activeProbeScanner,
   resolveSelectedActiveProbes,
 } from "@/lib/scanner/active-probe-catalog";
@@ -430,7 +430,7 @@ describe("the API quality section", () => {
 
     const text = await rendered();
     const bare = resolveSelectedActiveProbes(["active-probes"]);
-    expect(bare).toHaveLength(ACTIVE_PROBE_OPTIONS.length);
+    expect(bare).toEqual(LEGACY_UMBRELLA_PROBE_IDS);
     const leftOut: string[] = [];
     for (const id of documented) {
       const { name, probe } = API_QUALITY_ITEM_DOCS[id];
@@ -438,7 +438,7 @@ describe("the API quality section", () => {
       if (!bare.includes(probe!)) leftOut.push(name);
     }
     expect(text).toContain(
-      `the original ${ACTIVE_PROBE_OPTIONS.length} probes, the introspection one among them, but not the probes for ${leftOut.join(" and ")}`,
+      `the original ${LEGACY_UMBRELLA_PROBE_IDS.length} probes, the introspection one among them, but not the ones added since, ${leftOut.join(" and ")} included`,
     );
   });
 

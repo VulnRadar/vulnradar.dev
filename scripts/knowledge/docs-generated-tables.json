@@ -638,8 +638,8 @@
         [
           "Active probing",
           "active-probes",
-          "Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection.",
-          "5"
+          "Opt-in only: submits real values in discovered forms and page parameters and flags XSS, SQL and template injection, path traversal, open redirects and CORS from the responses themselves. No time-based or out-of-band detection.",
+          "8"
         ]
       ]
     },
@@ -3319,7 +3319,7 @@
       "id": "get-finding-types",
       "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"success\": true,\n  \"count\": 1112,\n  \"categories\": {\n    \"headers\": 155,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 1115,\n  \"categories\": {\n    \"headers\": 155,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],

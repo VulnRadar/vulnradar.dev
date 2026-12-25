@@ -1008,6 +1008,12 @@ export const CONFIG_BULK_SCAN_CLIENT_URL_LIMIT = 10;
 // traffic sent to someone else's site.
 export const CONFIG_SCANNER_ACTIVE_PROBE_MAX_FORMS = 10;
 
+// Requests the GET-parameter probes (lib/scanner/active-probes/context.ts) may
+// send: one probe on one page, and all of them together in one scan, a crawl's
+// pages included. NOT admin-configurable, for the reason above.
+export const CONFIG_SCANNER_ACTIVE_PROBE_MAX_REQUESTS = 40;
+export const CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS = 300;
+
 // SCORING THRESHOLDS - UPDATE IF NEEDED
 //
 // The tier boundaries of the two user-visible scoring engines: the

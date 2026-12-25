@@ -45,7 +45,7 @@ import {
   MAX_MATCHED_OPERATIONS,
   OPENAPI_WELL_KNOWN_PATHS,
 } from "@/lib/scanner/api-quality/openapi-match";
-import { ACTIVE_PROBE_OPTIONS } from "@/lib/scanner/active-probe-catalog";
+import { LEGACY_UMBRELLA_PROBE_IDS } from "@/lib/scanner/active-probe-catalog";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -661,11 +661,12 @@ export default function ResultsDocsPage() {
           </p>
           <p>
             The bare <InlineCode>active-probes</InlineCode> selector runs the
-            original {ACTIVE_PROBE_OPTIONS.length} probes, the introspection one
-            among them, but not the probes for Allowed methods and GraphQL query
-            depth limit: a schedule saved before those existed does not start
-            sending them. On the result, a Not checked row opens the scan form
-            with its probe already named; through the API, add the selector to{" "}
+            original {LEGACY_UMBRELLA_PROBE_IDS.length} probes, the
+            introspection one among them, but not the ones added since, Allowed
+            methods and GraphQL query depth limit included: a schedule saved
+            before those existed does not start sending them. On the result, a
+            Not checked row opens the scan form with its probe already named;
+            through the API, add the selector to{" "}
             <InlineCode>scanners</InlineCode>.
           </p>
         </DocsSubSection>

@@ -26,6 +26,11 @@ import {
   checkSstiProbe,
   checkCommandInjectionProbe,
   checkOpenRedirectProbe,
+  checkPathTraversalProbe,
+  checkSqlBooleanProbe,
+  checkCrlfInjectionProbe,
+  createProbeContext,
+  type ContextProbe,
 } from "@/lib/scanner/active-probes";
 import { branchProbeIds } from "@/lib/scanner/active-probe-catalog";
 import type { ProvenTarget } from "@/lib/domains/target-proof";
@@ -208,6 +213,9 @@ type AsyncBranch = {
  * down with it. See the call site in buildBranches.
  */
 const EXTENDED_DNS_BUDGET_MS = 8000;
+
+/** How long before the branch's ceiling the GET-parameter probes stop. */
+const PROBE_HEADROOM_MS = 2000;
 
 function buildBranches(
   url: string,
@@ -447,8 +455,37 @@ function buildBranches(
   // plan a branch that runs nothing.
   const selectedProbes = new Set(branchProbeIds(categories));
   if (wantsPage && selectedProbes.size > 0) {
-    const runProbes = () => {
+    const contextProbes: ContextProbe[] = [];
+    if (selectedProbes.has("path-traversal"))
+      contextProbes.push(checkPathTraversalProbe);
+    if (selectedProbes.has("sqli-boolean"))
+      contextProbes.push(checkSqlBooleanProbe);
+    if (selectedProbes.has("crlf-injection"))
+      contextProbes.push(checkCrlfInjectionProbe);
+
+    // They share one budget and stop in time to keep what they found: past the
+    // branch's ceiling its findings are dropped.
+    let contextIncomplete = false;
+    const runContextProbes = async (proof: ProvenTarget) => {
+      const branchMs = await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS");
+      const ctx = await createProbeContext(
+        url,
+        proof,
+        Date.now() + branchMs - PROBE_HEADROOM_MS,
+        signal,
+      );
+      if (!ctx) {
+        contextIncomplete = true;
+        return [];
+      }
+      const found = await Promise.all(contextProbes.map((run) => run(ctx)));
+      contextIncomplete = ctx.incomplete;
+      return found.flat();
+    };
+
+    const runProbes = async (proof: ProvenTarget) => {
       const tasks: Promise<Vulnerability[]>[] = [];
+      if (contextProbes.length > 0) tasks.push(runContextProbes(proof));
       if (selectedProbes.has("xss")) tasks.push(checkActiveProbes(url, signal));
       if (selectedProbes.has("sqli"))
         tasks.push(checkSqlInjectionProbe(url, signal));
@@ -464,9 +501,12 @@ function buildBranches(
         tasks.push(checkActiveHttpMethods(origin, signal));
       if (selectedProbes.has("x-forwarded-host"))
         tasks.push(checkXForwardedHostInjection(url, signal));
-      return Promise.allSettled(tasks).then((results) =>
-        results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+      const findings = (await Promise.allSettled(tasks)).flatMap((r) =>
+        r.status === "fulfilled" ? r.value : [],
       );
+      return contextIncomplete
+        ? { findings, incomplete: true as const }
+        : findings;
     };
     branches.push({
       label: "active-probes",

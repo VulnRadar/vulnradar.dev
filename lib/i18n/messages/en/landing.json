@@ -152,7 +152,7 @@
       },
       "active-probes": {
         "label": "Active probing",
-        "blurb": "Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection."
+        "blurb": "Opt-in only: submits real values in discovered forms and page parameters and flags XSS, SQL and template injection, path traversal, open redirects and CORS from the responses themselves. No time-based or out-of-band detection."
       }
     }
   },

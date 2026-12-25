@@ -152,7 +152,7 @@
       },
       "active-probes": {
         "label": "Sondagem ativa",
-        "blurb": "Somente por opção: envia valores reais pelos formulários descobertos e aponta XSS, injeção de SQL e de template, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção cega ou baseada em tempo."
+        "blurb": "Somente por opção: envia valores reais pelos formulários e parâmetros de página descobertos e aponta XSS, injeção de SQL e de template, path traversal, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção baseada em tempo ou fora de banda."
       }
     }
   },
