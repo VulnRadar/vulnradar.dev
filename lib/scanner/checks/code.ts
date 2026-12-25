@@ -19,6 +19,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
   extractScriptContents,
+  stripProse,
 } from "../_helpers";
 import { isSessionLikeName } from "../cookie-names";
 import { openTags, hasTagWith } from "./_tag-scan";
@@ -491,6 +492,10 @@ function redactMatch(match: string): string {
 // one, and in an entity-encoded JSON attribute the match runs on past the URI
 // into whatever array comes next.
 const READS_AS_REGEX_SOURCE = /\[\^|\(\?|\\[dDwWsSbB.+*?]|[.\])][+*]|[\])]\{\d/;
+
+/** og:type article, or a schema.org article type in the page's JSON-LD. */
+const DECLARES_ARTICLE =
+  /<meta\b[^>]{0,200}\bcontent=["']article["']|"@type"\s{0,5}:\s{0,5}\[?\s{0,5}"(?:Article|TechArticle|BlogPosting|NewsArticle)"/i;
 
 /**
  * Run one severity tier's patterns against the body, filtering obvious
@@ -1076,7 +1081,10 @@ const rawDetectors: Record<string, DetectFn> = {
       : null;
   },
 
-  "default-credentials": (_url, _headers, body) => {
+  "default-credentials": (_url, _headers, page) => {
+    // An article about default logins names them in its text. On a page that
+    // declares itself one, only its scripts and markup can give a pair away.
+    const body = DECLARES_ARTICLE.test(page) ? stripProse(page) : page;
     const defaults = [
       "admin/admin",
       "root/root",

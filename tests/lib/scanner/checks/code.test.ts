@@ -697,6 +697,17 @@ const fixtures: DetectorFixtures = {
       body: "<html><body><p>Default username and password is admin/admin. Please change it after first login.</p></body></html>",
       expect: "skip",
     },
+    {
+      description: "an article naming the pair in its text does not fire",
+      body: '<html><head><meta property="og:type" content="article"></head><body><h1>Why guest/guest won\'t work</h1><p>RabbitMQ refuses guest/guest from another machine.</p></body></html>',
+      expect: "skip",
+    },
+    {
+      description: "a pair in a script still fires on an article",
+      body: '<html><head><script type="application/ld+json">{"@type":"BlogPosting"}</script></head><body><p>Hi</p><script>const login = "admin/admin";</script></body></html>',
+      expect: "fire",
+      evidenceIncludes: "admin/admin",
+    },
   ],
 
   "sql-injection-patterns": [
