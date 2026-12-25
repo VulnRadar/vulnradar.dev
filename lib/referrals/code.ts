@@ -58,9 +58,11 @@ export async function joinWithNewCode(
     // ON CONFLICT DO NOTHING covers both a second join racing this one (the
     // user_id key) and a candidate another user just took (the code key); the
     // loop reads which it was.
+    // $2 is cast because Postgres reads it as varchar for the column and text
+    // for the comparisons, and refuses a parameter with two types.
     const inserted = await pool.query<{ code: string }>(
       `INSERT INTO referral_codes (user_id, code, terms_version)
-       SELECT $1, $2, $3
+       SELECT $1, $2::varchar, $3
         WHERE NOT EXISTS (SELECT 1 FROM referrals WHERE code = $2)
           AND NOT EXISTS (SELECT 1 FROM referral_click_days WHERE code = $2)
        ON CONFLICT DO NOTHING
