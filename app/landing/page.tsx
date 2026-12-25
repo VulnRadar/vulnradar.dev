@@ -12,6 +12,7 @@ import { LandingFeatures } from "@/components/landing/landing-features";
 import { LandingUseCases } from "@/components/landing/landing-use-cases";
 import { LandingApiExample } from "@/components/landing/landing-api-example";
 import { LandingOpenSource } from "@/components/landing/landing-open-source";
+import { LandingRoadmap } from "@/components/landing/landing-roadmap";
 import { LandingFaq, type FaqItem } from "@/components/landing/landing-faq";
 import { LandingCta } from "@/components/landing/landing-cta";
 import { LandingSocialPrompt } from "@/components/landing/landing-social-prompt";
@@ -138,6 +139,7 @@ export default async function LandingPage() {
         <LandingUseCases />
         <LandingApiExample checkCount={checkCount} />
         <LandingOpenSource />
+        <LandingRoadmap />
         <LandingFaq items={faq} />
         <LandingCta freeScansPerDay={FREE_SCANS} />
       </main>
