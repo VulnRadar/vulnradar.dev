@@ -67,6 +67,7 @@ vi.mock("@/lib/audit/record", () => audit);
 
 const mockReadFile = vi.fn();
 const mockWriteFile = vi.fn();
+const mockStatfs = vi.fn();
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return {
@@ -80,6 +81,7 @@ vi.mock("node:fs", async (importOriginal) => {
       ]),
       readFile: (...a: unknown[]) => mockReadFile(...a),
       rm: vi.fn(async () => undefined),
+      statfs: (...a: unknown[]) => mockStatfs(...a),
     },
   };
 });
@@ -126,6 +128,7 @@ function installHappyPath() {
     JSON.stringify({ scripts: { start: "node server.mjs" } }),
   );
   mockWriteFile.mockResolvedValue(undefined);
+  mockStatfs.mockResolvedValue({ bavail: 1_000_000, bsize: 4096 });
   mockCopyTreeOverlay.mockResolvedValue({
     filesCopied: 10,
     dirsCreated: 2,
@@ -325,6 +328,27 @@ describe("runUpdateJob: verification gates run before anything is written", () =
     expect(getJob(job.id)!.error).toContain("refusing to downgrade");
     expect(mockDownloadReleaseAsset).not.toHaveBeenCalled();
     expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
+  });
+
+  it("stops before downloading when the disk is nearly full", async () => {
+    mockStatfs.mockResolvedValue({ bavail: 25_600, bsize: 4096 });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(getJob(job.id)!.status).toBe("failed");
+    expect(getJob(job.id)!.error).toContain("100 MB of free disk space");
+    expect(mockDownloadReleaseAsset).not.toHaveBeenCalled();
+    expectNothingInstalled();
+  });
+
+  it("goes ahead when the host cannot say how much space is free", async () => {
+    mockStatfs.mockRejectedValue(new Error("ENOSYS"));
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(getJob(job.id)!.status).toBe("completed");
   });
 
   it("aborts when no release matches the requested version", async () => {

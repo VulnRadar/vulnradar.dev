@@ -205,6 +205,22 @@ async function fetchVerifiedRelease(
   return sourceRoot;
 }
 
+/**
+ * Two releases, each a 15 MB archive and 55 MB unpacked (4.0.2), and the same
+ * again for what npm and the build write before they replace the old files.
+ */
+const MIN_FREE_MB = 300;
+
+/** Free space where `dir` is, or null when the host does not say. */
+async function freeMegabytes(dir: string): Promise<number | null> {
+  try {
+    const { bavail, bsize } = await fs.statfs(dir);
+    return Math.floor((bavail * bsize) / 1024 / 1024);
+  } catch {
+    return null;
+  }
+}
+
 export async function runUpdateJob(
   jobId: string,
   targetVersion: string,
@@ -268,6 +284,13 @@ export async function runUpdateJob(
     const workRoot = path.join(process.cwd(), ".cache", "updater");
     await fs.rm(workRoot, { recursive: true, force: true });
     await fs.mkdir(workRoot, { recursive: true });
+    const freeMb = await freeMegabytes(workRoot);
+    if (freeMb !== null && freeMb < MIN_FREE_MB) {
+      startStep("download");
+      throw new UpdaterError(
+        `This server has ${freeMb} MB of free disk space and an update needs ${MIN_FREE_MB} MB. Free some space and try again. Nothing was changed.`,
+      );
+    }
     workDir = await fs.mkdtemp(path.join(workRoot, "vulnradar-update-"));
     const sourceRoot = await fetchVerifiedRelease(
       release,
