@@ -228,7 +228,7 @@ const CHANGELOG: Release[] = [
     title: "Referrals and Phone Menus",
     highlights: false,
     summary:
-      "The referral program could not be joined in 4.0. It can now, and three smaller things that got in the way are fixed with it.",
+      "The referral program could not be joined in 4.0. It can now, and the smaller things that got in the way are fixed with it.",
     changes: [
       {
         icon: Users,
@@ -259,6 +259,12 @@ const CHANGELOG: Release[] = [
         label: "Referral Members in the Admin Panel",
         desc: "Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.",
         category: "selfhost",
+      },
+      {
+        icon: CalendarClock,
+        label: "Pausing a Scheduled Scan",
+        desc: "The pause button on a schedule only ever resumed it, and a paused schedule could not be started again. Both work now.",
+        category: "fixed",
       },
       {
         icon: Sparkles,

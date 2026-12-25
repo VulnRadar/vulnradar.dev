@@ -23,7 +23,7 @@ admin, cli, extension, accessibility, selfhost.
 ## v4.0.3 - December 25, 2026
 **Referrals and Phone Menus**
 
-The referral program could not be joined in 4.0. It can now, and three smaller things that got in the way are fixed with it.
+The referral program could not be joined in 4.0. It can now, and the smaller things that got in the way are fixed with it.
 
 ### Changes
 - [Users] **[FIXED]** **Joining the Referral Program**
@@ -36,6 +36,8 @@ The referral program could not be joined in 4.0. It can now, and three smaller t
   Changing your picture on Discord left a broken image here. It is now updated each time you sign in with Discord, and a picture that cannot be loaded shows your initial.
 - [Settings] **[SELFHOST]** **Referral Members in the Admin Panel**
   Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.
+- [CalendarClock] **[FIXED]** **Pausing a Scheduled Scan**
+  The pause button on a schedule only ever resumed it, and a paused schedule could not be started again. Both work now.
 - [Sparkles] **[SELFHOST]** **MiniMax M3 Is Ending**
   MiniMax ends its M3 model on December 28, 2026, so it is no longer in the model list. If Admin > Settings > AI, AI_MODEL or your own AI settings name MiniMax-M3, change it to MiniMax-M4 or MiniMax-M3.1-Flash before then. The default, M3.1 Flash, is not affected.
 
@@ -2707,6 +2709,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 82
-- **Total changes documented:** 1005
+- **Total changes documented:** 1006
 - **Latest:** v4.0.3 (December 25, 2026) - Referrals and Phone Menus
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
