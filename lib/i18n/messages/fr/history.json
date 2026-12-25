@@ -148,7 +148,7 @@
   "bulkRescanTitle": "{count, plural, one {Analyser # site à nouveau ?} other {Analyser # sites à nouveau ?}}",
   "bulkRescanBody": "Chacun est analysé de zéro et consomme une des analyses du jour. Les résultats que vous avez déjà sont conservés.",
   "bulkDeleteTitle": "{count, plural, one {Supprimer # analyse ?} other {Supprimer # analyses ?}}",
-  "bulkDeleteBody": "Leurs résultats et leurs notes sont supprimés avec elles. Cette action est irréversible.",
+  "bulkDeleteBody": "Leurs résultats et leurs notes sont supprimés avec elles, ainsi que les résultats page par page des analyses de sites entiers. Cette action est irréversible.",
   "toastRescanStarted": "Nouvelle analyse lancée",
   "toastRescanStartedBody": "{domain} est en cours d'analyse. Elle apparaît en haut de cette liste et se complète à sa fin, en une minute environ.",
   "toastRescanFailed": "Nouvelle analyse non lancée",

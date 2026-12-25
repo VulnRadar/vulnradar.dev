@@ -353,7 +353,7 @@
   "amFiling": "Creando...",
   "amCreateIssue": "Crear incidencia",
   "amDeleteTitle": "¿Eliminar este análisis?",
-  "amDeleteBody": "Esto elimina el análisis, sus hallazgos y las notas asociadas. No se puede deshacer.",
+  "amDeleteBody": "Esto elimina el análisis, sus hallazgos y las notas asociadas. Si analizó un sitio completo, también se eliminan los resultados de sus páginas. No se puede deshacer.",
   "amDeleteConfirm": "Eliminar",
   "heroAria": "Escáner"
 }

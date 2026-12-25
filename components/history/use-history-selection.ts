@@ -87,7 +87,12 @@ export function useHistorySelection({
     setBusy(true);
     const gone = new Set<string>();
     try {
-      for (const scan of selected) {
+      // Pages first: deleting a whole-site scan takes its pages with it, and
+      // the ones still to come would then count as failures.
+      const pagesFirst = [...selected].sort(
+        (a, b) => Number(b.crawlPage ?? false) - Number(a.crawlPage ?? false),
+      );
+      for (const scan of pagesFirst) {
         try {
           const res = await fetch(API.HISTORY_DELETE(scan.id), {
             method: "DELETE",
@@ -107,6 +112,8 @@ export function useHistorySelection({
     setTotalScans((n) => Math.max(0, n - gone.size));
     setMatchedScans((n) => Math.max(0, n - gone.size));
     setIds((prev) => new Set([...prev].filter((id) => !gone.has(id))));
+    // Pages nobody ticked may have gone with their scan.
+    if (scans.some((s) => s.crawlPage && !gone.has(s.id))) void fetchHistory();
     if (gone.size === selected.length) {
       toast({
         variant: "success",
@@ -123,7 +130,16 @@ export function useHistorySelection({
         description: th("deletedSomeBody"),
       });
     }
-  }, [selected, setScans, setTotalScans, setMatchedScans, toast, th]);
+  }, [
+    scans,
+    selected,
+    setScans,
+    setTotalScans,
+    setMatchedScans,
+    fetchHistory,
+    toast,
+    th,
+  ]);
 
   const rescanSelected = useCallback(async () => {
     setBusy(true);

@@ -70,6 +70,20 @@ export async function purgeScansWhere(
   };
 }
 
+/**
+ * One scan, and with a whole-site scan the page results it wrote: a page row
+ * left behind reads as a scan its owner deleted.
+ */
+export function purgeScan(
+  scanId: number,
+  ownerId: number,
+): Promise<ScanPurgeResult> {
+  return purgeScansWhere("(id = $1 OR crawl_parent_id = $1) AND user_id = $2", [
+    scanId,
+    ownerId,
+  ]);
+}
+
 /** Every scan one user owns, repo scans included, and their host reports. */
 export function purgeUserScans(userId: number): Promise<ScanPurgeResult> {
   return purgeScansWhere("user_id = $1", [userId]);

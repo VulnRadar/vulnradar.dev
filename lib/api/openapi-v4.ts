@@ -352,7 +352,8 @@ function paths(): Record<string, Json> {
       delete: operation("history.delete", {
         tags: ["History"],
         summary: "Delete one scan",
-        description: "Remove one past scan. Owner only. It cannot be undone.",
+        description:
+          "Remove one past scan. A whole-site scan goes with the page results it wrote. Owner only. It cannot be undone.",
         success: ok("The scan is deleted", schemaRef("Deleted")),
         errors: [
           "BadRequest",

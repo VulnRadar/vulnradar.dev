@@ -17,6 +17,7 @@ import {
   authorizeScanTeamChange,
   setScanTeams,
 } from "@/lib/teams/scan-teams";
+import { purgeScan } from "@/lib/admin/purge-user-scans";
 import { resolveScanRow } from "@/lib/history/resolve-scan";
 import {
   attachOwnerFindingState,
@@ -444,21 +445,12 @@ export const DELETE = versioned(
         );
       }
 
-      // Purge the public reputation cache this scan populated BEFORE deleting the
-      // scan row -- otherwise the cascade nulls host_reputation.source_scan_id and
-      // orphans the findings copy, which keeps serving on the unauthenticated /host
-      // and reputation endpoints. Mirrors the private-toggle purge above.
-      await pool.query(
-        `DELETE FROM host_reputation WHERE source_scan_id = $1`,
-        [scan.id],
-      );
+      // The host report the scan sourced goes in the same statement: deleting
+      // the scan first would null its source and leave the findings copy on
+      // the public /host page.
+      const { scans } = await purgeScan(scan.id, scan.user_id);
 
-      const result = await pool.query(
-        `DELETE FROM scan_history WHERE id = $1 RETURNING id`,
-        [scan.id],
-      );
-
-      if (result.rows.length === 0) {
+      if (scans === 0) {
         return scanNotFound(request);
       }
 

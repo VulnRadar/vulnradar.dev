@@ -148,7 +148,7 @@
   "bulkRescanTitle": "{count, plural, one {Escanear # site de novo?} other {Escanear # sites de novo?}}",
   "bulkRescanBody": "Cada um é escaneado do zero e gasta um dos escaneamentos de hoje. Os resultados que você já tem são mantidos.",
   "bulkDeleteTitle": "{count, plural, one {Excluir # escaneamento?} other {Excluir # escaneamentos?}}",
-  "bulkDeleteBody": "Os achados e as notas são excluídos junto. Isso não pode ser desfeito.",
+  "bulkDeleteBody": "Os achados e as notas são excluídos junto, assim como os resultados das páginas de escaneamentos de sites inteiros. Isso não pode ser desfeito.",
   "toastRescanStarted": "Novo escaneamento iniciado",
   "toastRescanStartedBody": "{domain} está sendo escaneado agora. Ele aparece no topo desta lista e é preenchido quando termina, em cerca de um minuto.",
   "toastRescanFailed": "Novo escaneamento não iniciado",

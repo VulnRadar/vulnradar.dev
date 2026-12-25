@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
-import { purgeUserScans } from "@/lib/admin/purge-user-scans";
+import { purgeScan, purgeUserScans } from "@/lib/admin/purge-user-scans";
 import { describeIntegration, createUser, unique } from "./_db";
 
 /**
@@ -108,5 +108,45 @@ describeIntegration("purging every scan a user owns", () => {
 
     await pool.query("DELETE FROM host_reputation WHERE host = $1", [host]);
     await pool.query("DELETE FROM scan_history WHERE id = $1", [secondScan]);
+  });
+});
+
+describeIntegration("deleting one scan", () => {
+  it("takes a whole-site scan's pages and their host reports, and no other scan", async () => {
+    const owner = await createUser();
+    const crawl = await seedScan(owner.id);
+    const pages = [await seedScan(owner.id), await seedScan(owner.id)];
+    const other = await seedScan(owner.id);
+    await pool.query(
+      "UPDATE scan_history SET crawl_parent_id = $1 WHERE id = ANY($2)",
+      [crawl, pages],
+    );
+    const report = await seedReport(pages[0]);
+
+    // One page alone leaves the crawl and the other page.
+    expect(await purgeScan(pages[1], owner.id)).toEqual({
+      scans: 1,
+      hostReports: 0,
+    });
+    expect(await scanExists(crawl)).toBe(true);
+
+    expect(await purgeScan(crawl, owner.id)).toEqual({
+      scans: 2,
+      hostReports: 1,
+    });
+    expect(await scanExists(pages[0])).toBe(false);
+    expect(await reportExists(report)).toBe(false);
+    expect(await scanExists(other)).toBe(true);
+
+    await purgeUserScans(owner.id);
+  });
+
+  it("does nothing for an account that does not own the scan", async () => {
+    const owner = await createUser();
+    const stranger = await createUser();
+    const scan = await seedScan(owner.id);
+    expect((await purgeScan(scan, stranger.id)).scans).toBe(0);
+    expect(await scanExists(scan)).toBe(true);
+    await purgeUserScans(owner.id);
   });
 });

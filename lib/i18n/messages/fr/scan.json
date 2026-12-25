@@ -353,7 +353,7 @@
   "amFiling": "Création...",
   "amCreateIssue": "Créer l'issue",
   "amDeleteTitle": "Supprimer cette analyse ?",
-  "amDeleteBody": "Cela supprime l'analyse, ses résultats et les notes associées. Cette action est irréversible.",
+  "amDeleteBody": "Cela supprime l'analyse, ses résultats et les notes associées. Si elle portait sur un site entier, les résultats de ses pages sont aussi supprimés. Cette action est irréversible.",
   "amDeleteConfirm": "Supprimer",
   "heroAria": "Scanner"
 }

@@ -353,7 +353,7 @@
   "amFiling": "Criando...",
   "amCreateIssue": "Criar issue",
   "amDeleteTitle": "Excluir este escaneamento?",
-  "amDeleteBody": "Isto remove o escaneamento, seus achados e as notas anexadas. Não é possível desfazer.",
+  "amDeleteBody": "Isto remove o escaneamento, seus achados e as notas anexadas. Se ele escaneou um site inteiro, os resultados das páginas também são removidos. Não é possível desfazer.",
   "amDeleteConfirm": "Excluir",
   "heroAria": "Scanner"
 }

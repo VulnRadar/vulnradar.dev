@@ -353,7 +353,7 @@
   "amFiling": "Wird angelegt ...",
   "amCreateIssue": "Issue anlegen",
   "amDeleteTitle": "Diesen Scan löschen?",
-  "amDeleteBody": "Dadurch werden der Scan, seine Funde und alle zugehörigen Notizen entfernt. Das lässt sich nicht rückgängig machen.",
+  "amDeleteBody": "Dadurch werden der Scan, seine Funde und alle zugehörigen Notizen entfernt. Bei einem Scan der ganzen Website gehen auch die Ergebnisse der einzelnen Seiten verloren. Das lässt sich nicht rückgängig machen.",
   "amDeleteConfirm": "Löschen",
   "heroAria": "Scanner"
 }

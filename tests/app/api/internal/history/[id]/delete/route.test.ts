@@ -82,8 +82,7 @@ describe("DELETE /api/v3/history/[id]/delete", () => {
 
   it("deletes the scan for its actual owner", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ id: 55, user_id: 7 }] }); // SELECT
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // host_reputation purge
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // scan_history DELETE
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const res = await DELETE(deleteRequest(), params());
     const json = await res.json();
@@ -91,13 +90,11 @@ describe("DELETE /api/v3/history/[id]/delete", () => {
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
 
-    // The reputation cache is purged first, then the scan row is deleted.
-    const [repSql] = mockQuery.mock.calls[1];
-    expect(repSql).toContain("DELETE FROM host_reputation");
-    const [sql, sqlParams] = mockQuery.mock.calls[2];
-    expect(sql).toContain(
-      "DELETE FROM scan_history WHERE id = $1 AND user_id = $2",
-    );
+    // One statement: the scan, its crawl pages and the host reports.
+    const [sql, sqlParams] = mockQuery.mock.calls[1];
+    expect(sql).toContain("DELETE FROM host_reputation");
+    expect(sql).toContain("DELETE FROM scan_history");
+    expect(sql).toContain("(id = $1 OR crawl_parent_id = $1) AND user_id = $2");
     // Resolved to the numeric primary key (55), not the raw param.
     expect(sqlParams).toEqual([55, 7]);
   });
