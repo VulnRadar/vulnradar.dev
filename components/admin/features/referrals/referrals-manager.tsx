@@ -30,6 +30,7 @@ import {
 } from "./referral-format";
 import { ReferralTotalsList } from "./referral-totals";
 import { ReferralDrawer } from "./referral-drawer";
+import { ReferralMembers } from "./referral-members";
 
 const LOAD_FAILED = "Couldn't load referrals";
 
@@ -188,8 +189,8 @@ export function ReferralsManager() {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Sign-ups, conversions and credit, and every referral with its
-            history.
+            Sign-ups, conversions and credit, who is in the program, and every
+            referral with its history.
           </p>
         </div>
         <Button
@@ -254,6 +255,13 @@ export function ReferralsManager() {
           )}
 
           <ReferralTotalsList totals={data.totals} />
+
+          <ReferralMembers
+            onChanged={(message) => {
+              setNotice(message);
+              void load();
+            }}
+          />
 
           <div
             data-skeleton-section="list"

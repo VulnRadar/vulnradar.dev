@@ -43,8 +43,8 @@ describe("referral code format", () => {
   it("accepts a typed code in any case and refuses anything else", () => {
     expect(normaliseReferralCode("abcd2345")).toBe("ABCD2345");
     expect(normaliseReferralCode(" ABCD2345 ")).toBe("ABCD2345");
-    expect(normaliseReferralCode("ABCD234")).toBeNull();
-    expect(normaliseReferralCode("ABCDI345")).toBeNull();
+    expect(normaliseReferralCode("welcome20")).toBe("WELCOME20");
+    expect(normaliseReferralCode("ABC")).toBeNull();
     expect(normaliseReferralCode("ABCD-345")).toBeNull();
     expect(normaliseReferralCode("")).toBeNull();
     expect(normaliseReferralCode(undefined)).toBeNull();

@@ -275,7 +275,7 @@ describe("applyReferralAction", () => {
     const update = mockQuery.mock.calls.find(([sql]) =>
       String(sql).includes("UPDATE referral_codes"),
     );
-    expect(update?.[1]).toEqual(["ABCD2345", 1]);
+    expect(update?.[1]).toEqual(["ABCD2345", 1, "referral_partner"]);
   });
 
   it.each([

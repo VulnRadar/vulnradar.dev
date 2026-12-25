@@ -610,9 +610,11 @@ export default function BillingDocsPage() {
             Referrals group
           </Link>
           , and <InlineCode>REFERRALS_ENABLED</InlineCode> turns the program on.
-          It ships off, and it does nothing unless billing is on as well: with
-          billing off, no referral page renders and a referral link goes to
-          plain sign-up.
+          Admin, Referrals lists everyone who joined and can swap a
+          member&apos;s code for one you choose. Members wear a Referral Partner
+          badge while their code works. It ships off, and it does nothing unless
+          billing is on as well: with billing off, no referral page renders and
+          a referral link goes to plain sign-up.
         </p>
       </DocsSection>
 

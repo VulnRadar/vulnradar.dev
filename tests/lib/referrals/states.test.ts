@@ -117,9 +117,11 @@ describe("terms and codes", () => {
   it("accepts a code in that format and nothing else", () => {
     expect(isReferralCode("7K3M9QXR")).toBe(true);
     expect(isReferralCode("7k3m9qxr")).toBe(false);
-    expect(isReferralCode("7K3M9QXO")).toBe(false);
-    expect(isReferralCode("7K3M9QX")).toBe(false);
-    expect(isReferralCode("7K3M9QXRZ")).toBe(false);
+    // One staff chose: any letter, 4 to 16 of them.
+    expect(isReferralCode("WELCOME20")).toBe(true);
+    expect(isReferralCode("ABC")).toBe(false);
+    expect(isReferralCode("A".repeat(17))).toBe(false);
+    expect(isReferralCode("WEL-COME")).toBe(false);
     expect(isReferralCode(12345678)).toBe(false);
   });
 });
