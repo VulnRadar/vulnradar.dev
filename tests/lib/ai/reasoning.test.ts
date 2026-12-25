@@ -264,19 +264,20 @@ describe("resolveAiCallTimeoutMs", () => {
 // assumed a model that does not think. Each failure was silent, so the only
 // symptom would have been worse answers. Asserting the chain rather than any
 // one link is the point.
-describe("production config: MiniMax M3 over the Anthropic-compatible route", () => {
+describe("production config: MiniMax M3.1 Flash over the Anthropic-compatible route", () => {
   const BASE_URL = "https://api.minimax.io/anthropic/v1";
-  const MODEL = "MiniMax-M3";
+  const MODEL = "MiniMax-M3.1-Flash";
 
   it("is routed as Anthropic, not OpenAI", () => {
     expect(isAnthropicProvider(BASE_URL)).toBe(true);
   });
 
   it("requests thinking in the dialect this model accepts", () => {
-    // M3 rejects {type: "enabled", budget_tokens} and defaults thinking OFF,
-    // so omitting the field would leave it answering cold.
+    // It rejects {type: "enabled", budget_tokens}, and how hard it thinks is
+    // the effort sent beside it.
     expect(anthropicThinkingFields(MODEL, 2000)).toEqual({
       thinking: { type: "adaptive" },
+      effort: "high",
     });
   });
 
@@ -290,7 +291,7 @@ describe("production config: MiniMax M3 over the Anthropic-compatible route", ()
     expect(resolveAiCallTimeoutMs(BASE_URL, MODEL, "verify", 60_000, 3)).toBe(
       180_000,
     );
-    // The tightest ceiling in the app, and the one M3 could never meet at 12s.
+    // The tightest ceiling in the app, and the one MiniMax could never meet at 12s.
     expect(resolveAiCallTimeoutMs(BASE_URL, MODEL, "summary", 12_000, 3)).toBe(
       36_000,
     );
