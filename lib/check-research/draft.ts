@@ -63,6 +63,18 @@ export const PLACEHOLDER_SEVERITY: Severity = "medium";
 export const PLACEHOLDER_SEVERITY_NOTICE =
   "No CVSS score or database rating: the severity is a placeholder. Set it before approving.";
 
+export const PARTIAL_RANGES_NOTICE =
+  "The advisory also names versions that cannot be read exactly, such as betas or a distribution's own builds. They are left out, so this check reports fewer versions than the advisory, never a wrong one.";
+
+/** What a person should know before approving a draft of this advisory, or null. */
+function draftNotice(advisory: Advisory): string | null {
+  const notes = [
+    advisorySeverity(advisory) ? null : PLACEHOLDER_SEVERITY_NOTICE,
+    advisory.publishedRanges ? PARTIAL_RANGES_NOTICE : null,
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join(" ") : null;
+}
+
 export const NO_PROVIDER_NOTE = "No AI provider configured";
 export const CAP_REACHED_NOTE = "Daily AI token cap reached";
 
@@ -564,7 +576,7 @@ export async function draftAdvisory(
     runId: ctx.runId,
     model: ctx.endpoint.model,
     createdBy: ctx.actorId,
-    notice: advisorySeverity(advisory) ? null : PLACEHOLDER_SEVERITY_NOTICE,
+    notice: draftNotice(advisory),
   });
   return { kind: "drafted", row, gate };
 }

@@ -34,6 +34,8 @@ import {
   cleanProse,
   NO_PROVIDER_NOTE,
   parseJsonObject,
+  PARTIAL_RANGES_NOTICE,
+  PLACEHOLDER_SEVERITY_NOTICE,
   type TokenMeter,
 } from "./draft";
 import { FIELD_LIMITS } from "./limits";
@@ -113,6 +115,11 @@ export function buildReviewPrompt(
     `Version read from: ${product?.versionFrom.join(", ") ?? "unknown"}`,
     `CVE ids: ${d.cves.join(", ")}`,
     `Affected: ${d.ranges.map(describeRange).join("; ")}`,
+    ...(row.notice?.includes(PARTIAL_RANGES_NOTICE)
+      ? [
+          "The advisory names more versions than these. The others cannot be read exactly and were left out on purpose, which is not a reason to answer leave.",
+        ]
+      : []),
     `Severity: ${d.severity}`,
     `CISA KEV: ${d.kev ? `listed on ${d.kev.dateAdded}, exploited in the wild` : "not listed"}`,
     "",
@@ -228,14 +235,15 @@ async function reviewAll(
 ): Promise<ReviewOutcome> {
   const outcome: ReviewOutcome = { turnedOn: 0, left: 0, stopped: null };
   for (const draft of drafts) {
+    // Without a published severity somebody has to choose one first.
+    const needsSeverity = !!draft.notice?.includes(PLACEHOLDER_SEVERITY_NOTICE);
     const review: AiReview = {
       decision: "leave",
-      reason: draft.notice ?? UNREADABLE,
+      reason: needsSeverity ? PLACEHOLDER_SEVERITY_NOTICE : UNREADABLE,
       model: null,
       definitionHash: draft.definition_hash,
     };
-    // A notice is something the draft says a person has to settle first.
-    if (!draft.notice) {
+    if (!needsSeverity) {
       const asked = await askAboutDraft(
         draft,
         ctx.endpoint,

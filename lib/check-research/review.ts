@@ -22,7 +22,7 @@ import { packVersionChecks } from "@/lib/scanner/packs";
 import type { VersionPackCheck, VersionRange } from "@/lib/scanner/packs/types";
 import type { CveIndex } from "@/lib/scanner/builtin-cve-index";
 import type { Severity } from "@/lib/scanner/types";
-import { describeRange } from "@/lib/scanner/version-range";
+import { describeRange, rangesCover } from "@/lib/scanner/version-range";
 import { type Advisory, advisorySeverity, cleanReferences } from "./advisory";
 import { hashDefinition } from "./definition";
 import { z } from "zod";
@@ -170,7 +170,10 @@ function compare(
   if (
     current.ranges &&
     a.ranges.length > 0 &&
-    !sameRanges(current.ranges, a.ranges)
+    !sameRanges(current.ranges, a.ranges) &&
+    // Only part of this advisory could be read, so a check that covers more
+    // than that part is not shown to be wrong.
+    !(a.publishedRanges && rangesCover(current.ranges, a.ranges))
   ) {
     changes.push(
       `The affected range changed: it was ${words(current.ranges)}; ${sourceName(a)} now says ${words(a.ranges)}.`,

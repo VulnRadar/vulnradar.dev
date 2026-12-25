@@ -817,6 +817,15 @@ describe("when the panel cannot load", () => {
   });
 });
 
+it("shows what a draft says to settle before approving it", async () => {
+  await mountWith(
+    makeWorld({
+      checks: [check({ notice: "The severity is a placeholder." })],
+    }),
+  );
+  expect(screen.getByText("The severity is a placeholder.")).toBeTruthy();
+});
+
 describe("asking AI to review the drafts", () => {
   const button = () =>
     screen.queryByRole("button", { name: "Ask AI to review" });

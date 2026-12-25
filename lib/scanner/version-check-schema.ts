@@ -46,6 +46,8 @@ const httpsUrl = z
 
 /** How many CVEs one check names. */
 export const MAX_CHECK_CVES = 10;
+/** How many separate affected ranges one check holds. */
+export const MAX_CHECK_RANGES = 16;
 
 const prose = (max: number) => z.string().trim().min(1).max(max);
 
@@ -79,7 +81,7 @@ export const versionPackCheckSchema = z.strictObject({
     .string()
     .regex(/^GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}$/)
     .optional(),
-  ranges: z.array(range).min(1).max(16),
+  ranges: z.array(range).min(1).max(MAX_CHECK_RANGES),
   versions: z.array(version).max(50).optional(),
   severity: z.enum(["critical", "high", "medium", "low", "info"]),
   kev: z

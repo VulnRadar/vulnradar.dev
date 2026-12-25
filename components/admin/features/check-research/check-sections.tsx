@@ -34,7 +34,7 @@ const PROPOSAL_WORD: Record<CheckView["proposal"], string | null> = {
   upstream: "For a built-in check",
 };
 
-/** The notices an instance check can carry, each in its own alert. */
+/** What a person should know about a check, each kind in its own alert. */
 function Notices({ check }: { check: CheckView }) {
   if (check.status === "superseded") {
     return (
@@ -47,6 +47,13 @@ function Notices({ check }: { check: CheckView }) {
     return (
       <InlineAlert tone="warning" title="Needs review" live="off">
         {check.notice ?? "The last release could not carry this check over."}
+      </InlineAlert>
+    );
+  }
+  if (check.status === "draft" && check.notice) {
+    return (
+      <InlineAlert tone="info" live="off">
+        {check.notice}
       </InlineAlert>
     );
   }

@@ -5,6 +5,7 @@ import {
   type MatchDeps,
   matchAdvisories,
   matchAdvisory,
+  readableRanges,
   toAdvisoryRow,
 } from "@/lib/check-research/match";
 
@@ -53,6 +54,75 @@ function deps(overrides: Partial<MatchDeps> = {}): MatchDeps {
   };
 }
 
+describe("readableRanges", () => {
+  const kept = (ranges: Advisory["ranges"]) =>
+    readableRanges(advisory({ ranges })).ranges;
+
+  it("keeps what it can read of a Tomcat advisory that also lists milestones", () => {
+    const ranges = [
+      { introduced: "0", fixed: "9.0.99" },
+      { introduced: "10.1.1", fixed: "10.1.35" },
+      {
+        introduced: "10.1.0-milestone1",
+        lastAffected: "10.1.0-milestone1",
+      },
+    ];
+    const read = readableRanges(advisory({ ranges }));
+    expect(read.ranges).toEqual(ranges.slice(0, 2));
+    // The list still shows what the database published.
+    expect(toAdvisoryRow(matchAdvisory(read, deps()))).toMatchObject({
+      state: "draft-ready",
+      ranges,
+    });
+  });
+
+  it("starts a range that opens at a pre-release at its release", () => {
+    expect(
+      kept([
+        { introduced: "16.0.0-beta.0", fixed: "16.2.3" },
+        { introduced: "2.0.0rc1", fixed: "3.0.6" },
+        { introduced: "9.0.0.M1", lastAffected: "9.0.0" },
+      ]),
+    ).toEqual([
+      { introduced: "16.0.0", fixed: "16.2.3" },
+      { introduced: "2.0.0", fixed: "3.0.6" },
+      { introduced: "9.0.0", lastAffected: "9.0.0" },
+    ]);
+  });
+
+  it.each([
+    // OpenSSL's 1.0.2zg came after 1.0.2, not before it.
+    ["a two-letter release", { introduced: "1.0.2zg", fixed: "1.1.0" }],
+    [
+      "a distribution build",
+      { introduced: "1.18.0-0ubuntu1", fixed: "1.19.0" },
+    ],
+    ["build metadata", { introduced: "1.2.3+rc.1", fixed: "1.3.0" }],
+    ["an exclusive start", { introduced: ">12.0.0", fixed: "12.0.1" }],
+    ["pre-releases only", { introduced: "3.0.0-rc.1", fixed: "3.0.0" }],
+    ["an end it cannot read", { introduced: "1.0.2", fixed: "1.0.2zg" }],
+  ])("leaves out %s and never widens it", (_name, range) => {
+    const good = { introduced: "3.0.0", fixed: "3.0.8" };
+    expect(kept([range, good])).toEqual([good]);
+    // Alone, nothing is left to hold a check to.
+    expect(
+      matchAdvisory(readableRanges(advisory({ ranges: [range] })), deps())
+        .state,
+    ).toBe("unprovable");
+  });
+
+  it("leaves the whole advisory unprovable when a source says versions do not decide it", () => {
+    const ranges = [
+      { introduced: "*" },
+      { introduced: "1.0.0", fixed: "2.0.1" },
+    ];
+    expect(kept(ranges)).toBe(ranges);
+    expect(
+      matchAdvisory(readableRanges(advisory({ ranges })), deps()).state,
+    ).toBe("unprovable");
+  });
+});
+
 describe("matchAdvisory", () => {
   it("is draft-ready for a provable, uncovered, high advisory", () => {
     expect(matchAdvisory(advisory(), deps())).toMatchObject({
@@ -79,6 +149,19 @@ describe("matchAdvisory", () => {
     expect(m.note).toMatch(/more than 10 CVEs/);
     expect(
       matchAdvisory(advisory({ cveIds: cveIds.slice(0, 10) }), deps()).state,
+    ).toBe("draft-ready");
+  });
+
+  it("is unprovable when it lists more ranges than a check may hold", () => {
+    const ranges = Array.from({ length: 17 }, (_, i) => ({
+      introduced: `7.0.${i}`,
+      lastAffected: `7.0.${i}`,
+    }));
+    const m = matchAdvisory(advisory({ ranges }), deps());
+    expect(m.state).toBe("unprovable");
+    expect(m.note).toMatch(/17 separate ranges/);
+    expect(
+      matchAdvisory(advisory({ ranges: ranges.slice(1) }), deps()).state,
     ).toBe("draft-ready");
   });
 
