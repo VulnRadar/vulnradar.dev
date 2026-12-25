@@ -219,7 +219,8 @@ export function getDangerScore(findings: Finding[]): number {
       severity === SEVERITY_LEVELS.CRITICAL;
     const serious = high || severity === SEVERITY_LEVELS.MEDIUM;
     if (high && label === "high") sureHigh = true;
-    if (serious && label === "high") sureGaps.add(extractCheckId(f.id));
+    if (serious && label === "high")
+      sureGaps.add(extractCheckId(String(f.id ?? "")));
     if (serious && (tier === "exploitable" || tier === "hardening")) {
       mediumOrWorse = true;
     }

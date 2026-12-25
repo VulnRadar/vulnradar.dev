@@ -48,12 +48,12 @@ export function LeavingNotice({
 
         <div className="min-w-0 rounded-md border border-border/50 bg-muted/30 p-3">
           <p
-            className="break-all font-mono text-lg font-semibold text-foreground"
+            className="wrap-anywhere font-mono text-lg font-semibold text-foreground"
             data-leaving-host
           >
             {url.host}
           </p>
-          <p className="mt-1 max-h-24 overflow-y-auto break-all font-mono text-xs text-muted-foreground">
+          <p className="mt-1 max-h-24 overflow-y-auto wrap-anywhere font-mono text-xs text-muted-foreground">
             {url.href}
           </p>
         </div>
