@@ -146,6 +146,9 @@ describe("POST /api/v3/scan/remediation", () => {
       true,
       true,
       false,
+      // A note sent without saying it is public is stored as private.
+      false,
+      true,
     ]);
   });
 
@@ -201,7 +204,7 @@ describe("POST /api/v3/scan/remediation", () => {
     expect(sql).toMatch(
       /due_at = CASE WHEN \$10::boolean THEN EXCLUDED\.due_at ELSE finding_remediation\.due_at END/,
     );
-    expect(params.slice(7)).toEqual([false, false, false]);
+    expect(params.slice(7)).toEqual([false, false, false, false, false]);
   });
 
   it("clears a field the body sends as null", async () => {
@@ -213,7 +216,7 @@ describe("POST /api/v3/scan/remediation", () => {
 
     const [, params] = mockQuery.mock.calls[0];
     expect(params.slice(4, 7)).toEqual([null, null, null]);
-    expect(params.slice(7)).toEqual([true, true, true]);
+    expect(params.slice(7)).toEqual([true, true, true, false, true]);
   });
 
   it("returns 503 when the remediation table has not been migrated yet", async () => {

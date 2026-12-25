@@ -528,7 +528,7 @@ export function AIChatsManager() {
                                 </StatusPill>
                               )}
                               <span className="text-sm font-medium tabular-nums text-foreground">
-                                {conv.messageCount}
+                                {conv.messageCount.toLocaleString()}
                               </span>
                             </div>
                           </TableCell>

@@ -50,7 +50,7 @@ function tooLongMessage(
   limit: number,
   support: string,
 ): string {
-  return `Your ${noun} is ${pluralize(length, "character")}; the limit is ${limit}. Shorten it or email ${support}.`;
+  return `Your ${noun} is ${pluralize(length, "character")}; the limit is ${limit.toLocaleString("en-US")}. Shorten it or email ${support}.`;
 }
 
 function asTrimmedString(value: unknown): string | null {

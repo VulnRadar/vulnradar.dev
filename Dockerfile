@@ -48,15 +48,11 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # Install dependencies first (better layer caching).
 #
 # infra: --ignore-scripts means NO install script runs during the image
-# build, and nothing whitelists any back in. The comment that used to sit
-# here claimed .npmrc held an allow-list read by "npm's allow-scripts
-# mechanism"; npm has no such mechanism (`allowScripts` is @lavamoat's key,
-# and pnpm's equivalent is pnpm.onlyBuiltDependencies), and .npmrc holds
-# only audit-level, fund and update-notifier. Nothing was being allowed
-# through.
+# build. package.json's `allowScripts` is the same decision for installs
+# outside the image: npm 11 reads it, runs what is true, skips what is false,
+# and warns about a package that is not listed.
 #
-# That turns out not to matter, for a different reason than the old comment
-# gave: nothing in the production tree needs an install script. sharp 0.35
+# Nothing in the production tree needs an install script. sharp 0.35
 # ships its binaries as @img/* optional dependencies rather than building at
 # install time, and the Next SWC binaries are prebuilt the same way. Six
 # lockfile entries have hasInstallScript, and

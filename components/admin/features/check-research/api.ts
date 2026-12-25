@@ -95,6 +95,22 @@ export const fetchAdvisories = async (params: URLSearchParams) =>
     ),
   );
 
+/** Every advisory the filters match, not only the page on screen. */
+export async function fetchAllAdvisories(
+  filters: URLSearchParams,
+): Promise<AdvisoryView[]> {
+  const byId = new Map<string, AdvisoryView>();
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams(filters);
+    params.set("limit", String(CHECKS_PAGE));
+    params.set("page", String(page));
+    const { advisories, total } = await fetchAdvisories(params);
+    for (const a of advisories) byId.set(a.advisoryId, a);
+    if (advisories.length < CHECKS_PAGE || page * CHECKS_PAGE >= total) break;
+  }
+  return [...byId.values()];
+}
+
 export const fetchRuns = async (page: number) =>
   toRunPage(
     await researchRequest<Parameters<typeof toRunPage>[0]>(

@@ -622,7 +622,7 @@ export function StaffList({
               </div>
               <div className="min-w-0">
                 <p className="text-xl font-semibold leading-tight tabular-nums">
-                  {selectedAdmin.total_actions}
+                  {selectedAdmin.total_actions.toLocaleString()}
                 </p>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
                   Total Actions
@@ -1362,7 +1362,7 @@ export function StaffList({
                               <TableCell className="px-4 py-4">
                                 <div className="flex flex-col gap-0.5">
                                   <span className="text-sm font-medium tabular-nums text-foreground">
-                                    {admin.total_actions}{" "}
+                                    {admin.total_actions.toLocaleString()}{" "}
                                     <span className="text-xs text-muted-foreground font-normal">
                                       total
                                     </span>
@@ -1475,7 +1475,7 @@ export function StaffList({
                             </Badge>
                             <span className="text-[11px] text-muted-foreground">
                               <span className="font-medium tabular-nums text-foreground">
-                                {admin.total_actions}
+                                {admin.total_actions.toLocaleString()}
                               </span>{" "}
                               actions
                             </span>

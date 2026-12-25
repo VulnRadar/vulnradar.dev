@@ -1,6 +1,6 @@
 {
   "name": "vulnradar",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "description": "Professional open-source web vulnerability scanner",
   "license": "GPL-3.0",
   "repository": {
@@ -180,6 +180,11 @@
   "allowScripts": {
     "esbuild": true,
     "unrs-resolver": true,
-    "core-js": true
+    "core-js": true,
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "cpu-features": false,
+    "fsevents": false,
+    "ssh2": false
   }
 }

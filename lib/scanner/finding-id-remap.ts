@@ -249,8 +249,8 @@ export async function remapLegacyFindingIds(
         if (!key) continue;
         const res = await pool.query(
           `INSERT INTO finding_remediation
-             (user_id, finding_id, finding_url, status, note, assignee, due_at, created_at, updated_at)
-           SELECT user_id, $2, $3, status, note, assignee, due_at, created_at, updated_at
+             (user_id, finding_id, finding_url, status, note, note_public, assignee, due_at, created_at, updated_at)
+           SELECT user_id, $2, $3, status, note, note_public, assignee, due_at, created_at, updated_at
              FROM finding_remediation
             WHERE id = $1
            ON CONFLICT (user_id, finding_id, finding_url) DO NOTHING`,

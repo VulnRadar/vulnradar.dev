@@ -130,6 +130,45 @@ describe("rendered email previews", () => {
     }
   });
 
+  // Some phone mail apps drop the stylesheet, media rules included. A card with
+  // a fixed width of 600px then ran off the side of the screen in every email.
+  it("fits a phone without help from the stylesheet", async () => {
+    for (const r of await renderAll()) {
+      const shown = r.html
+        .replace(/<style>[\s\S]*?<\/style>/, "")
+        .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, "");
+      const widths = [
+        ...shown.matchAll(/\bwidth="(\d+)"/g),
+        ...shown.matchAll(/[;"\s]width:\s*(\d+)px/g),
+      ].map((m) => Number(m[1]));
+      expect(Math.max(...widths), r.name).toBeLessThan(200);
+      expect(shown, r.name).toMatch(/class="v-card"[^>]*word-break:break-word/);
+    }
+  });
+
+  it("opens every email the same way: a label, one heading, one lead", async () => {
+    for (const r of await renderAll()) {
+      expect(r.html, `${r.name} has no label beside the logo`).toMatch(
+        /<td align="right" class="[^"]+" style="[^"]*font-size:12\.5px[^"]*">[^<]+<\/td>/,
+      );
+      expect(r.html.match(/<h1 /g)?.length, r.name).toBe(1);
+      expect(r.html, r.name).toMatch(/<\/h1>\s*<p class="v-tx"/);
+    }
+  });
+
+  it("has a preview of every email the app can send", () => {
+    const read = (p: string) => fs.readFileSync(p, "utf8");
+    const corpus = read("tests/lib/email/_template-corpus.ts");
+    const missing = [
+      ...read("lib/email/email.ts").matchAll(
+        /^export async function (\w+Email)\(\s*locale: Locale/gm,
+      ),
+    ]
+      .map((m) => m[1])
+      .filter((name) => !corpus.includes(`${name}(`));
+    expect(missing).toEqual([]);
+  });
+
   it("stays under the size email_logs will actually store", async () => {
     const rendered = await renderAll();
     for (const r of rendered) {

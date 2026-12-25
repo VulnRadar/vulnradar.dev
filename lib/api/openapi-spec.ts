@@ -1947,8 +1947,21 @@ function buildV3Document(baseUrl: string): Record<string, unknown> {
                   ],
                 },
                 note: { type: ["string", "null"] },
+                notePublic: { type: "boolean" },
                 assignee: { type: ["string", "null"] },
                 dueAt: { type: ["string", "null"] },
+              },
+            },
+            ownerNote: {
+              type: "object",
+              description:
+                "On a teammate's scan or a share link: the status and note the scan's owner chose to publish. Absent when they published none.",
+              properties: {
+                status: {
+                  type: "string",
+                  enum: ["in_progress", "fixed", "accepted_risk", "wont_fix"],
+                },
+                note: { type: "string" },
               },
             },
           },
@@ -2166,6 +2179,11 @@ function buildV3Document(baseUrl: string): Record<string, unknown> {
             note: {
               type: "string",
               description: "Optional free-text note (max 2000 characters).",
+            },
+            notePublic: {
+              type: "boolean",
+              description:
+                "Show the status and note to teammates and on share links. Off by default, and off again when a new note is sent without it.",
             },
             assignee: {
               type: "string",

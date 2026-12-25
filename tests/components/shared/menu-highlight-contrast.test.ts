@@ -4,8 +4,9 @@
  * Radix moves DOM focus to the active row, and the global focus ring skips
  * every [data-radix-collection-item], so the highlight IS the focus
  * indicator. Its fill alone measured 1.17:1 over --popover in the light theme
- * and 1.59:1 in the dark one. The fix is an inset 2px ring in --ring; this
- * computes what a person actually sees, in both themes, and holds it to 3:1.
+ * and 1.59:1 in the dark one. The fix is an inset 2px ring in --ring for
+ * keyboard use; this computes what that person sees, in both themes, and holds
+ * it to 3:1. A mouse gets the fill alone.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -46,17 +47,23 @@ function fill(theme: Theme): { rgb: Rgb; alpha: number } {
   };
 }
 
+const KEYBOARD_RULE = ruleBody(
+  "[data-radix-collection-item][data-highlighted]:focus-visible:not(:hover)",
+);
+
 describe("menu and select highlight", () => {
+  it.each(THEMES)("%s: draws no box round the row under a mouse", (theme) => {
+    expect(RULES[theme]).not.toContain("box-shadow");
+  });
+
   it.each(THEMES)(
     "%s: what marks the active row stands out 3:1 over --popover",
     (theme) => {
       const popover = rgbToken(theme, "popover");
       const f = fill(theme);
       const fillOverPopover = over(f.rgb, popover, f.alpha);
-      // Light theme declares the ring in the base rule, which the dark rule
-      // inherits through the cascade.
       const hasRing = /box-shadow:\s*inset 0 0 0 2px hsl\(var\(--ring\)\)/.test(
-        RULES.light,
+        KEYBOARD_RULE,
       );
       const ringContrast = hasRing
         ? contrast(rgbToken(theme, "ring"), popover)

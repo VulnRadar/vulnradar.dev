@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileSearch } from "lucide-react";
+import { Download, FileSearch, Loader2 } from "lucide-react";
 import {
   AdminPanelHeader,
   EmptyState,
@@ -25,8 +25,14 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
-import { fetchAdvisories, researchRequest } from "./api";
-import { advisoryStateWords, canDraftNow, rangesInWords } from "./format";
+import { downloadBlob } from "@/lib/ui/download";
+import { fetchAdvisories, fetchAllAdvisories, researchRequest } from "./api";
+import {
+  advisoriesCsv,
+  advisoryStateWords,
+  canDraftNow,
+  rangesInWords,
+} from "./format";
 import { KevChip, SeverityChip } from "./parts";
 import type { AdvisoryPage, AdvisoryView } from "./types";
 
@@ -66,6 +72,8 @@ export function AdvisoriesSection({
   const [products, setProducts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const latest = useRef(0);
 
@@ -77,16 +85,22 @@ export function AdvisoriesSection({
     return () => clearTimeout(timer);
   }, [text]);
 
+  const filters = useCallback(() => {
+    const params = new URLSearchParams();
+    if (state) params.set("state", state);
+    if (kev) params.set("kev", "true");
+    if (product) params.set("product", product);
+    if (query) params.set("q", query);
+    return params;
+  }, [state, kev, product, query]);
+
   const load = useCallback(async () => {
     const request = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ page: String(page) });
-      if (state) params.set("state", state);
-      if (kev) params.set("kev", "true");
-      if (product) params.set("product", product);
-      if (query) params.set("q", query);
+      const params = filters();
+      params.set("page", String(page));
       const next = await fetchAdvisories(params);
       if (request === latest.current) {
         setData(next);
@@ -102,12 +116,28 @@ export function AdvisoriesSection({
     } finally {
       if (request === latest.current) setLoading(false);
     }
-  }, [page, state, kev, product, query]);
+  }, [page, filters]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-change: the request is the point of this effect
     void load();
   }, [load, reloadToken]);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const all = await fetchAllAdvisories(filters());
+      downloadBlob(
+        new Blob([advisoriesCsv(all)], { type: "text/csv;charset=utf-8" }),
+        `vulnradar-advisories-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "The export failed.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const draftNow = (advisory: AdvisoryView) =>
     confirm({
@@ -201,8 +231,29 @@ export function AdvisoriesSection({
           >
             Known exploited only
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-10 gap-2 px-3 max-sm:h-11"
+            disabled={exporting || total === 0}
+            onClick={() => void exportCsv()}
+          >
+            {exporting ? (
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download aria-hidden="true" className="h-4 w-4" />
+            )}
+            {exporting ? "Exporting" : "Export CSV"}
+          </Button>
         </div>
       </AdminPanelHeader>
+
+      {exportError && (
+        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+          <InlineAlert tone="error">{exportError}</InlineAlert>
+        </div>
+      )}
 
       {error ? (
         <div className="p-4 sm:p-5">

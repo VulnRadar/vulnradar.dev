@@ -201,10 +201,17 @@ export const FINDING_FIELDS: readonly FindingField[] = [
   },
   {
     name: "remediation",
-    type: "{ status, note?, assignee?, dueAt? }",
+    type: "{ status, note?, notePublic?, assignee?, dueAt? }",
     when: "On your own scan, when you set one",
     description:
       "Your own tracking for the finding: open, in progress, fixed, accepted risk or won't fix.",
+  },
+  {
+    name: "ownerNote",
+    type: "{ status, note }",
+    when: "On a teammate's scan or a share link, when its owner published one",
+    description:
+      "Why the owner of the scan marked the finding the way they did, in their words.",
   },
 ];
 

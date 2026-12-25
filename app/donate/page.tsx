@@ -1,67 +1,63 @@
-"use client";
-
-import { useEffect } from "react";
-import { Heart } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { getTranslations } from "next-intl/server";
+import { DonateForm } from "@/components/billing/donate-form";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
-import { APP_NAME } from "@/lib/config/client-constants";
+import { Button } from "@/components/ui/button";
+import { takesDonations } from "@/lib/billing/donation";
+import { isStripeEnabled } from "@/lib/billing/stripe";
+import { APP_NAME, APP_URL } from "@/lib/config/constants";
 
-const STRIPE_DONATE_URL = "https://buy.stripe.com/eVq5kEciX75B9y3eIG2Ji04";
+/** Where a self-hosted copy sends a donor: the project's own page. */
+const PROJECT_DONATE_URL = "https://vulnradar.dev/donate";
 
-export default function DonatePage() {
-  const t = useTranslations("marketing.donate");
-  useEffect(() => {
-    // location.replace, not location.href: href left /donate in the history
-    // stack, so pressing Back from Stripe returned here and re-fired the
-    // redirect 100ms later, trapping the user in a loop.
-    const timeout = setTimeout(() => {
-      window.location.replace(STRIPE_DONATE_URL);
-    }, 100);
-
-    return () => clearTimeout(timeout);
-  }, []);
+export default async function DonatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirect_status?: string | string[] }>;
+}) {
+  const t = await getTranslations("marketing.donate");
+  // Stripe adds this when a payment method had to leave the page to confirm.
+  const { redirect_status: returned } = await searchParams;
+  const ownPage = takesDonations(APP_URL);
+  const open =
+    ownPage &&
+    isStripeEnabled() &&
+    !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
   return (
-    <PublicPageShell maxWidth="max-w-sm" padding="py-16 sm:py-24">
-      <div className="text-center">
-        <Heart
-          className="h-9 w-9 text-primary mx-auto mb-6"
-          fill="currentColor"
-          aria-hidden="true"
-        />
+    <PublicPageShell maxWidth="max-w-5xl" padding="py-12 sm:py-16">
+      <div className="grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-14">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
+            {t("title", { app: APP_NAME })}
+          </h1>
+          <p className="text-muted-foreground leading-relaxed">
+            {t("body", { app: APP_NAME })}
+          </p>
+          <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
+            {t("oneTime")}
+          </p>
+        </div>
 
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance text-foreground">
-          {t("title", { app: APP_NAME })}
-        </h1>
-        <p className="text-muted-foreground leading-relaxed mb-8">
-          {t("body", { app: APP_NAME })}
-        </p>
-
-        <p
-          className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-6"
-          role="status"
-        >
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin"
-          />
-          {t("redirecting")}
-        </p>
-
-        {/* Rendered unconditionally. The old version hid this button the moment
-            the redirect fired, which is exactly the moment it is needed: if the
-            automatic redirect is blocked, this is the only way through, and it
-            was replaced by a thank-you for a donation that had not happened. */}
-        <Button asChild size="lg" className="h-11 px-6">
-          <a href={STRIPE_DONATE_URL}>{t("continue")}</a>
-        </Button>
-        {/* Full-strength --muted-foreground: the token is tuned to 5.84:1 in
-            light and 5.90:1 in dark, and a /70 variant took 12px text under
-            AA in both. */}
-        <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
-          {t("fallback")}
-        </p>
+        <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
+          {open ? (
+            <DonateForm
+              returned={typeof returned === "string" ? returned : null}
+            />
+          ) : ownPage ? (
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t("closed")}
+            </p>
+          ) : (
+            <>
+              <p className="mb-5 text-sm text-muted-foreground leading-relaxed">
+                {t("elsewhere")}
+              </p>
+              <Button asChild size="lg" className="h-11 px-6">
+                <a href={PROJECT_DONATE_URL}>{t("elsewhereLink")}</a>
+              </Button>
+            </>
+          )}
+        </section>
       </div>
     </PublicPageShell>
   );

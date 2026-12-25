@@ -28,7 +28,7 @@
     "groupUnread": "Ungelesen",
     "groupEarlier": "Früher",
     "loadMore": "{count} weitere laden",
-    "shown": "{shown} von {total} angezeigt",
+    "shown": "{shown, number} von {total, number} angezeigt",
     "footer": "Mit „Verwerfen“ verschwindet eine Zeile. <link>Lege fest, welche davon dir auch per E-Mail geschickt werden</link>.",
     "loading": "Deine Benachrichtigungen werden geladen"
   },

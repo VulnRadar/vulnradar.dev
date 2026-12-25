@@ -108,7 +108,7 @@ export function AuditExportMenu({
               This view
             </DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => run("filtered", "csv")}>
-              CSV, matching these filters ({count})
+              CSV, matching these filters ({count.toLocaleString()})
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => run("filtered", "json")}>
               JSON, matching these filters

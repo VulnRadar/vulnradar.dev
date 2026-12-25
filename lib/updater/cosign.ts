@@ -12,6 +12,8 @@
  * ever runs on a source install, where cosign is the operator's to install.
  */
 
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { commandAvailable, execFileAsync } from "@/lib/updater/exec";
 import { APP_REPO } from "@/lib/config/constants";
 
@@ -32,8 +34,18 @@ export function cosignCertificateIdentityRegexp(): string {
   return `^https://github[.]com/${repo}/[.]github/workflows/release[.]yml@refs/(heads/main|tags/v[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z.-]+)?)$`;
 }
 
+/**
+ * A hosting panel (Pterodactyl, Pelican) gives no root and keeps only the
+ * app's folder, so cosign can live in data/bin, which an update never touches.
+ * Anywhere else it is whatever PATH finds.
+ */
+function cosignCommand(): string {
+  const local = path.join(process.cwd(), "data", "bin", "cosign");
+  return existsSync(local) ? local : "cosign";
+}
+
 export async function isCosignAvailable(): Promise<boolean> {
-  return commandAvailable("cosign", ["version"]);
+  return commandAvailable(cosignCommand(), ["version"]);
 }
 
 /**
@@ -58,7 +70,7 @@ export async function verifyCosignSignature(params: {
 }): Promise<CosignVerifyResult> {
   try {
     const { stdout, stderr } = await execFileAsync(
-      "cosign",
+      cosignCommand(),
       [
         "verify-blob",
         "--bundle",

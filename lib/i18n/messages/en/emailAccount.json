@@ -92,6 +92,21 @@
     "neverShare": "Never share it.",
     "note": "{app} will not ask you for this code. If you didn't try to sign in, change your password."
   },
+  "confirmCode": {
+    "textCode": "Your code is {code}. It expires in {minutes, plural, one {# minute} other {# minutes}}.",
+    "reauth": {
+      "subject": "Your {app} confirmation code",
+      "heading": "Confirm it is you",
+      "lead": "Enter this code to confirm it is you before changing a security setting.",
+      "note": "{app} will not ask you for this code. If you didn't ask to change a security setting, someone else may be signed in to your account: sign out every session from the Security tab of your profile."
+    },
+    "setup": {
+      "subject": "Turn on {app} email codes",
+      "heading": "Turn on email codes",
+      "lead": "Enter this code to turn on sign-in codes by email. It proves this address gets our mail before your account depends on it.",
+      "note": "{app} will not ask you for this code. If you didn't ask to turn on email codes, someone else may be signed in to your account: sign out every session from the Security tab of your profile."
+    }
+  },
   "emailTwoFactorEnabled": {
     "subject": "Email two-factor authentication is on for your {app} account",
     "preheader": "Each sign-in now sends a verification code to this address.",

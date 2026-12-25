@@ -92,8 +92,8 @@ export default function TriageDocsPage() {
             <p>
               Any finding on a scan you ran has a{" "}
               <strong className="text-foreground">Remediation tracking</strong>{" "}
-              control beside its evidence. A shared or public view does not show
-              it.
+              control beside its evidence. A shared or public view shows none of
+              it unless you publish the note.
             </p>
           </DocsStep>
           <DocsStep title="Pick a status">
@@ -106,6 +106,12 @@ export default function TriageDocsPage() {
             <p>
               Press Add details for a note, an assignee and a due date. All
               three are optional.
+            </p>
+            <p>
+              Switch on Show on shared pages to let your team and anyone with
+              the share link read the status and the note, for example why you
+              accepted a risk. It is off until you do, and the assignee and due
+              date are never shown.
             </p>
           </DocsStep>
           <DocsStep title="Rescan and check it stuck">

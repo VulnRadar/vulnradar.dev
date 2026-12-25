@@ -239,7 +239,7 @@ function CheckoutForm({
 
     const paid = await confirm(
       subscription.clientSecret,
-      "subscription",
+      "/checkout/success?kind=subscription",
       t("subscription.notCompleted"),
     );
     if (paid) await run(subscription.subscriptionId);

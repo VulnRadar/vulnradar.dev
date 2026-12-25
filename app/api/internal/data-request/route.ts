@@ -676,8 +676,8 @@ export async function POST(_request: NextRequest) {
       () =>
         pool.query(
           `
-        SELECT id, finding_id, finding_url, status, note, assignee,
-               due_at, created_at, updated_at
+        SELECT id, finding_id, finding_url, status, note, note_public,
+               assignee, due_at, created_at, updated_at
         FROM finding_remediation WHERE user_id = $1 ORDER BY created_at DESC
       `,
           [session.userId],

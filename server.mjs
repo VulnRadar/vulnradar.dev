@@ -107,8 +107,11 @@ async function main() {
   server.listen(port, hostname, () => {
     // `next start` publishes this for its redirect handling of server actions.
     process.env.__NEXT_PRIVATE_ORIGIN = `http://localhost:${port}`;
-    // `next start` printed its own ready line; nothing else says this now.
-    console.log(`Ready on port ${port}.`);
+    // The line `next start` prints. Hosting panels (Pterodactyl, Pelican) read
+    // "Ready in" to tell that the app is up, so keep those words.
+    console.log(
+      ` ✓ Ready in ${Math.round(performance.now())}ms on port ${port}`,
+    );
   });
 }
 

@@ -124,7 +124,12 @@ async function sendStepUpCode() {
 
   await sendEmail({
     to: session.email,
-    ...signedInCodeEmail("reauth", issued.code, STEP_UP_MAX_AGE_SECONDS / 60),
+    ...(await signedInCodeEmail(
+      await resolveRecipientLocale({ userId: session.userId }),
+      "reauth",
+      issued.code,
+      STEP_UP_MAX_AGE_SECONDS / 60,
+    )),
   });
 
   return ApiResponse.success({

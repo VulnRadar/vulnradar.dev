@@ -1248,13 +1248,6 @@
 [data-radix-collection-item][data-highlighted] {
   background-color: hsl(220 10% 88% / 0.95);
   color: hsl(220 15% 10%);
-  /* a11y (SC 1.4.11): the fill alone is 1.17:1 over --popover in the light
-     theme and 1.59:1 in the dark one, and the global focus ring skips every
-     [data-radix-collection-item], so a keyboard user could not see which row
-     was active. Raising the fill to 3:1 would paint a heavy slab on every
-     menu; an inset 2px ring in --ring is 3:1 or better over --popover in both
-     themes and cannot bleed past the panel edge. */
-  box-shadow: inset 0 0 0 2px hsl(var(--ring));
 }
 .dark [data-radix-menu-content] [role="menuitem"][data-highlighted],
 .dark [data-radix-menu-content] [role="menuitemcheckbox"][data-highlighted],
@@ -1262,6 +1255,17 @@
 .dark [data-radix-collection-item][data-highlighted] {
   background-color: hsl(220 8% 24% / 0.95);
   color: hsl(220 10% 92%);
+}
+
+/* a11y (SC 1.4.11): the fill alone is 1.17:1 over --popover in the light theme
+   and 1.59:1 in the dark one, and the global focus ring skips every
+   [data-radix-collection-item], so someone using the arrow keys could not see
+   which row was active. The ring is for them only: the pointer already says
+   where a mouse is, and the owner does not want a box round the row it is on.
+   :not(:hover) does that, because Radix focuses the hovered row from script
+   and the browser then counts it as :focus-visible, mouse or not. */
+[data-radix-collection-item][data-highlighted]:focus-visible:not(:hover) {
+  box-shadow: inset 0 0 0 2px hsl(var(--ring));
 }
 
 /* a11y: MUST stay outside every @layer. Tailwind emits its own .text-primary

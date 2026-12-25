@@ -223,6 +223,100 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.0.2",
+    date: "December 24, 2026",
+    title: "Clearer Numbers and a More Careful Assistant",
+    highlights: false,
+    summary:
+      "Small fixes from the first days of 4.0: numbers that are easy to read, menus without an outline, an assistant that checks before it compares, and updates that work on a hosting panel.",
+    changes: [
+      {
+        icon: Sparkles,
+        label: "A More Careful Assistant",
+        desc: "Vera now looks up the facts on both sides before it says which release or plan is bigger or better, and checks its source again when you doubt an answer instead of defending it. The 4.0.0 notes also say plainly that it is the largest release so far.",
+        category: "improved",
+      },
+      {
+        icon: Table2,
+        label: "Numbers With Thousands Separators",
+        desc: "Daily scans, history, page counts and the admin tables now write 1,131 instead of 1131, in the form your language uses.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "What Counts as a Daily Scan",
+        desc: "The daily usage card now says that every page scanned counts as one, whether the scan came from the site, the API or a schedule. The counting itself has not changed.",
+        category: "improved",
+      },
+      {
+        icon: Eye,
+        label: "Show Your Reason on a Shared Scan",
+        desc: "A note on a finding can now be shown to your team and to anyone with the share link, so they can see why it is marked as accepted or not being fixed. It is off for every note until you switch it on, and the assignee and due date always stay private. A long note folds behind a More button.",
+        category: "added",
+      },
+      {
+        icon: Heart,
+        label: "Donate Without Leaving the Page",
+        desc: "The donate page sent everyone to a Stripe link that no longer worked. It now has its own card form: pick an amount from $5, no account needed, and Stripe emails the receipt if you leave an address. A self-hosted copy points to the project's own page.",
+        category: "fixed",
+      },
+      {
+        icon: Mail,
+        label: "Emails That Fit and Match",
+        desc: "Every email now shrinks to the screen by itself: in phone mail apps that drop an email's style rules, all of them ran off the side. Long names and addresses wrap, every email carries its label beside the logo, and the two confirmation-code emails for security settings now arrive in your language.",
+        category: "fixed",
+      },
+      {
+        icon: Menu,
+        label: "Menus Without the Outline",
+        desc: "The row under the mouse shows a hover colour and no box. The outline still appears when you move through a menu with the keyboard.",
+        category: "improved",
+      },
+      {
+        icon: Languages,
+        label: "Severity Words That Agree",
+        desc: "In Spanish and other languages the severity after a number now has the right form, and the AI choice dialog's buttons no longer get cut off.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "Docs Search Suggests Pages",
+        desc: "The docs search shows a few pages worth reading before you type, and its button no longer wraps onto a second line.",
+        category: "improved",
+      },
+      {
+        icon: Settings,
+        label: "Lighter Pages That Open in Place",
+        desc: "Opening a link straight to a settings section, such as Billing, no longer shows General as the selected one first. The dashboard no longer jumps down on a phone when it was slow to load. Every page outside your settings is about 100 KB lighter, because it no longer carries the words of the settings and the emails.",
+        category: "fixed",
+      },
+      {
+        icon: Shield,
+        label: "Clearer Note on Framework CSPs",
+        desc: "The note about 'unsafe-inline' on a Next.js, Nuxt or Angular page now says what it means for styles and what it means for scripts, and its example uses a nonce.",
+        category: "fixed",
+      },
+      {
+        icon: FileSpreadsheet,
+        label: "Export Matching Advisories",
+        desc: "Admin > Check research can export every advisory your filters match as a CSV file. A run that only reached its limit says there is more to read instead of finishing with errors, and a CVE that needs a certain platform, such as Windows, is no longer drafted as a check.",
+        category: "selfhost",
+      },
+      {
+        icon: RefreshCw,
+        label: "Updating on a Hosting Panel",
+        desc: "The updater unpacks releases inside the app folder instead of the system's temporary folder, which is often too small on a panel such as Pterodactyl. It also finds cosign at data/bin/cosign, where an update leaves it alone.",
+        category: "selfhost",
+      },
+      {
+        icon: Server,
+        label: "The Ready Line Is Back",
+        desc: "The server prints a Ready in line when it has started, which hosting panels wait for before they show it as running. Installing no longer warns about packages whose install scripts are not needed.",
+        category: "selfhost",
+      },
+    ],
+  },
+  {
     version: "4.0.1",
     date: "December 24, 2026",
     title: "Small Fixes After 4.0.0",
@@ -339,7 +433,7 @@ const CHANGELOG: Release[] = [
     title: "The Things That Were Written Down Twice",
     highlights: true,
     summary:
-      "The largest release since 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
+      "The largest release so far, with over 2,900 commits against about 1,150 for 3.0, and a pass over the whole product rather than one part of it. The theme that kept returning was facts written down in more than one place: a pagination parser copied seven times, a protocol list that silently dropped nine of the fifteen targets its sibling route accepts, API docs describing response shapes the routes do not return, and an example environment file that broke signup for anyone who copied it. Where a second copy earns its place it now has a test holding it to the first; where it did not, it is gone. Alongside that: admins can test a broadcast and save their own templates, the CLI's exit codes finally separate a failed security gate from a failed run, everything draggable works from the keyboard, and a set of performance fixes removed waiting that did not need to happen. Read Breaking Changes before upgrading.",
     changes: [
       {
         icon: Container,

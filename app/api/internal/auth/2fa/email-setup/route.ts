@@ -169,7 +169,12 @@ async function sendConfirmationCode(userId: number, email: string) {
   }
   await sendEmail({
     to: email,
-    ...signedInCodeEmail("setup", issued.code, expiryMinutes),
+    ...(await signedInCodeEmail(
+      await resolveRecipientLocale({ userId }),
+      "setup",
+      issued.code,
+      expiryMinutes,
+    )),
   });
   return ApiResponse.success({
     codeSent: true,

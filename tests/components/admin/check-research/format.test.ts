@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
+import type { AdvisoryView } from "@/components/admin/features/check-research/types";
 import {
+  advisoriesCsv,
+  advisoriesLeft,
   advisoryStateWords,
   canDraftNow,
   changedFields,
@@ -101,5 +104,62 @@ describe("sources and changes", () => {
       before: "Not listed",
       after: "Listed 2026-01-02",
     });
+  });
+});
+
+describe("advisoriesLeft", () => {
+  const run = {
+    id: 1,
+    trigger: "manual",
+    status: "partial",
+    startedAt: "2026-12-24T08:00:00Z",
+    finishedAt: null,
+    sources: { nvd: { status: "ok", count: 694 } },
+    advisoriesSeen: 694,
+    draftsCreated: 10,
+    proposalsCreated: 0,
+    tokensUsed: 0,
+    // The exact text lib/check-research/run.ts writes (run.test.ts holds it).
+    error: "394 advisories over the per-run limit of 300 were not stored",
+  } as const;
+
+  it("counts what a run that only hit its limit left behind", () => {
+    expect(advisoriesLeft(run)).toBe(394);
+  });
+
+  it("stays an error when anything else went wrong", () => {
+    expect(
+      advisoriesLeft({ ...run, error: `${run.error}; draft for X: timeout` }),
+    ).toBeNull();
+    expect(
+      advisoriesLeft({
+        ...run,
+        sources: { nvd: { status: "failed", count: 0 } },
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("advisoriesCsv", () => {
+  it("writes a row per advisory and defuses a title that is a formula", () => {
+    const csv = advisoriesCsv([
+      {
+        id: "CVE-2026-1",
+        advisoryId: "nvd:CVE-2026-1",
+        source: "nvd",
+        cveIds: ["CVE-2026-1"],
+        product: "nginx",
+        ranges: [{ introduced: "0", fixed: "1.2.3" }],
+        severity: "high",
+        kev: true,
+        state: "draft-ready",
+        title: "=HYPERLINK(1)",
+      } as unknown as AdvisoryView,
+    ]);
+    const [, row] = csv.split("\r\n");
+    expect(row).toMatch(
+      /^CVE-2026-1,CVE-2026-1,nginx,every version before 1\.2\.3,high,yes,/,
+    );
+    expect(row).toContain("'=HYPERLINK(1)");
   });
 });

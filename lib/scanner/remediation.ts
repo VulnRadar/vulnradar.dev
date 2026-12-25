@@ -37,9 +37,20 @@ export type RemediationStatus = (typeof REMEDIATION_STATUSES)[number];
 export interface FindingRemediation {
   status: RemediationStatus;
   note?: string | null;
+  /** The owner chose to show the note on shared reports. Off by default. */
+  notePublic?: boolean;
   assignee?: string | null;
   /** Target/SLA date as an ISO or date string, or null. */
   dueAt?: string | null;
+}
+
+/**
+ * The part of a finding's tracking its owner published: what a teammate or
+ * someone with the share link reads. Never the assignee or the due date.
+ */
+export interface OwnerNote {
+  status: Exclude<RemediationStatus, "open">;
+  note: string;
 }
 
 /**

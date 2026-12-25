@@ -346,6 +346,11 @@ describe("starting the app on a Node host", () => {
     expect(read("package.json")).toContain('"start": "node server.mjs"');
   });
 
+  it("prints the words a hosting panel waits for", () => {
+    // Pterodactyl marks the server as running when it sees this in the log.
+    expect(read("server.mjs")).toContain("✓ Ready in ");
+  });
+
   it("gives a real systemd unit", () => {
     expect(node).toContain('filename="/etc/systemd/system/vulnradar.service"');
     for (const line of [

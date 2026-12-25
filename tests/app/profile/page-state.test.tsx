@@ -21,6 +21,7 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import React from "react";
+import { renderToString } from "react-dom/server";
 import {
   act,
   fireEvent,
@@ -61,6 +62,7 @@ vi.mock("next/dynamic", async () => {
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
+  useAuth: () => ({ me: null, isLoading: false }),
 }));
 vi.mock("@/lib/hooks/use-client-config", () => ({
   useClientConfig: () => ({}),
@@ -362,6 +364,19 @@ describe("the section frame (ledger 6k13)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Account settings" }),
     ).toBeTruthy();
+  });
+
+  it("selects the asked-for section in the server's own HTML", () => {
+    at("?tab=billing");
+    // No effects run here, so this is what the browser paints first.
+    const first = document.createElement("div");
+    first.innerHTML = renderToString(
+      <Intl>
+        <ProfilePage />
+      </Intl>,
+    );
+    const selected = [...first.querySelectorAll('[aria-current="true"]')];
+    expect(selected.map((el) => el.textContent)).toEqual(["Billing"]);
   });
 
   it("lands an old ?tab= alias on the section that holds it now", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useTranslations } from "next-intl";
+import { useSeverityWord } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { SeverityName } from "@/lib/config/client-constants";
@@ -12,14 +12,11 @@ interface SeverityPillProps {
 }
 
 export function SeverityPill({ severity, count }: SeverityPillProps) {
-  const locale = useLocale();
   const th = useTranslations("history");
-  const severityLabel = useSeverityLabel();
+  const severityWord = useSeverityWord();
   if (count === 0) return null;
   const tone = severityTone(severity);
-  const name = severityLabel(severity as SeverityName).toLocaleLowerCase(
-    locale,
-  );
+  const name = severityWord(severity as SeverityName, count);
 
   // The severity used to live in the dot's colour alone, so a row with two
   // criticals and five mediums read to a screen reader as "2 5", and to anyone

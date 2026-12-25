@@ -109,6 +109,13 @@ describe("the lockfile's install scripts", () => {
   it("keep the allowScripts block the owner decided to keep", () => {
     expect(pkg.allowScripts).toBeDefined();
   });
+
+  it("are all decided in allowScripts, so npm 11 prints no warning", () => {
+    for (const location of INSTALL_SCRIPTS) {
+      const name = location.slice(location.lastIndexOf("node_modules/") + 13);
+      expect(pkg.allowScripts, name).toHaveProperty([name]);
+    }
+  });
 });
 
 describe("test tooling stays out of a production install", () => {

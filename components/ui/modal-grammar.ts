@@ -140,14 +140,15 @@ export type ModalSize = keyof typeof modalSize;
  * The footer is `gap-2`, not the shadcn `sm:space-x-2`: space-x only applies on
  * a row, so stacked on mobile the cancel and confirm buttons touched. Half the
  * call sites in the app had already hand-patched `flex-col-reverse gap-2` on
- * top of it, which is the tell.
+ * top of it, which is the tell. It wraps from sm up, because a button never
+ * breaks its label and a long translation ran out of the panel.
  */
 export const modalBand = {
   header:
     "flex shrink-0 flex-col space-y-1.5 border-b border-border/50 px-5 py-4 text-left",
   body: "min-h-0 flex-1 overflow-y-auto p-5",
   footer:
-    "flex shrink-0 flex-col-reverse gap-2 border-t border-border/50 px-5 py-4 sm:flex-row sm:justify-end",
+    "flex shrink-0 flex-col-reverse gap-2 border-t border-border/50 px-5 py-4 sm:flex-row sm:flex-wrap sm:justify-end",
 } as const;
 
 /**
@@ -160,7 +161,7 @@ export const modalBand = {
  */
 export const modalCompact = {
   header: "flex flex-col space-y-1.5 text-left",
-  footer: "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+  footer: "flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end",
 } as const;
 
 /**

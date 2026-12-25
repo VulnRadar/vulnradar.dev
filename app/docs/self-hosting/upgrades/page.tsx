@@ -809,7 +809,10 @@ docker compose logs -f app`}
           </p>
           <p>
             Without the <InlineCode>cosign</InlineCode> binary on the host the
-            update stops before downloading anything. Setting{" "}
+            update stops before downloading anything. On a hosting panel, where
+            you have no root and only the app folder is kept, put the binary at{" "}
+            <InlineCode>data/bin/cosign</InlineCode> in that folder and make it
+            executable; updates leave it alone. Setting{" "}
             <InlineCode>VULNRADAR_UPDATER_ALLOW_UNSIGNED=true</InlineCode> in
             the environment lets it continue on the checksum alone; the job is
             then marked unsigned in the panel and its log. It is an environment

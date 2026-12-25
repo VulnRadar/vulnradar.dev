@@ -6,7 +6,7 @@ import {
   type FormatterOptions,
   type Formatters,
 } from "./format";
-import { severityLabeller } from "./severity";
+import { severityCounter, severityLabeller } from "./severity";
 
 /**
  * Formatting and severity words for a component that renders in the reader's
@@ -42,4 +42,17 @@ export function useFormatters(options?: FormatterOptions): Formatters {
 export function useSeverityLabel(): (severity: SeverityName) => string {
   const t = useTranslations("result");
   return useMemo(() => severityLabeller(t), [t]);
+}
+
+/**
+ * The severity word that goes after a count and agrees with it.
+ *
+ *   {count} {severityWord("medium", count)}
+ */
+export function useSeverityWord(): (
+  severity: SeverityName,
+  count: number,
+) => string {
+  const t = useTranslations("result");
+  return useMemo(() => severityCounter(t), [t]);
 }

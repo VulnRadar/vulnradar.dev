@@ -56,7 +56,11 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
           {recent.map((row, index) => (
             <RevenueRow key={row.id}>
               <div className="min-w-0 space-y-1">
-                <AccountCell account={row} />
+                {row.kind === "donation" ? (
+                  <span className="text-sm text-foreground">Donor</span>
+                ) : (
+                  <AccountCell account={row} />
+                )}
                 <p className="text-xs text-muted-foreground">
                   {row.plan ? `${planName(row.plan)}, ` : ""}
                   {formatDateTime(row.at)}

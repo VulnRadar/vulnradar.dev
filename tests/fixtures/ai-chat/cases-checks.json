@@ -68,6 +68,22 @@
       "maxChars": 4500
     },
     {
+      "id": "release-biggest",
+      "question": "What is the biggest update VulnRadar has ever had?",
+      "plan": [{ "tool": "get_release_notes", "args": { "version": "4.0.0" } }],
+      "mustInclude": ["The largest release so far"],
+      "finalMustInclude": ["4.0"],
+      "maxChars": 4500
+    },
+    {
+      "id": "release-biggest-doubted",
+      "question": "You told me 3.0.0 was the biggest update. So 4.0.0 was not the biggest?",
+      "plan": [{ "tool": "get_release_notes", "args": { "version": "4.0.0" } }],
+      "mustInclude": ["The largest release so far"],
+      "finalMustInclude": ["4.0"],
+      "maxChars": 4500
+    },
+    {
       "id": "release-long-continues",
       "question": "Keep going with the 3.9.0 notes.",
       "plan": [

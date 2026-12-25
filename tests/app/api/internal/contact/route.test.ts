@@ -222,7 +222,7 @@ describe("POST /api/v3/contact (Turnstile disabled, the default test env state)"
 
     expect(res.status).toBe(400);
     expect(json.error).toBe(
-      `Your ${field} is ${limit + 1} characters; the limit is ${limit}. Shorten it or email help@example.org.`,
+      `Your ${field} is ${(limit + 1).toLocaleString("en-US")} characters; the limit is ${limit.toLocaleString("en-US")}. Shorten it or email help@example.org.`,
     );
     expect(mockRecordSubmission).not.toHaveBeenCalled();
   });

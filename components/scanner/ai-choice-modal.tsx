@@ -2,7 +2,7 @@
 
 import { AlertTriangle, BotMessageSquare, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
@@ -60,7 +60,7 @@ export function AiChoiceModal({
   onViewNow,
 }: AiChoiceModalProps) {
   const t = useTranslations("result");
-  const severityLabel = useSeverityLabel();
+  const severityWord = useSeverityWord();
   const total = findings.length;
 
   // Verified: AI has run and reported back.
@@ -248,7 +248,7 @@ export function AiChoiceModal({
               />
               <b className="font-semibold tabular-nums">{counts[sev]}</b>
               <span className="text-muted-foreground">
-                {severityLabel(sev).toLocaleLowerCase()}
+                {severityWord(sev, counts[sev])}
               </span>
             </span>
           ))}

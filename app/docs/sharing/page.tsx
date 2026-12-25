@@ -80,7 +80,7 @@ export default function SharingDocsPage() {
             {
               surface: "Share link",
               who: "Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off.",
-              sees: "The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, and who ran it. Never your remediation tracking.",
+              sees: "The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private.",
               control:
                 "Created from the scan's menu, revoked there or on the Shared reports page.",
             },

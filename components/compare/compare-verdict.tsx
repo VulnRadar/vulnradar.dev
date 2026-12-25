@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/hooks";
 import { StatSummary } from "@/components/shared/stat-summary";
 import { cn } from "@/lib/ui/utils";
 import { describeChange } from "./compare-diff-view";
@@ -36,11 +36,11 @@ function CountTile({ count, label }: { count: number; label: string }) {
 export function CompareVerdict({ result }: { result: DiffResult }) {
   const t = useTranslations("compare");
   const locale = useLocale();
-  const severityLabel = useSeverityLabel();
+  const severityWord = useSeverityWord();
   const { headline, detail } = describeChange(result, {
     t,
     locale,
-    severityLabel,
+    severityWord,
   });
   const { added, removed, unchanged, changed } = result.diff.summary;
   const delta = result.scanB.findings_count - result.scanA.findings_count;

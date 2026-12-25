@@ -92,6 +92,21 @@
     "neverShare": "Gib ihn niemals weiter.",
     "note": "{app} wird dich nie nach diesem Code fragen. Wenn du dich nicht anmelden wolltest, ändere dein Passwort."
   },
+  "confirmCode": {
+    "textCode": "Dein Code lautet {code}. Er läuft in {minutes, plural, one {# Minute} other {# Minuten}} ab.",
+    "reauth": {
+      "subject": "Dein {app}-Bestätigungscode",
+      "heading": "Bestätige, dass du es bist",
+      "lead": "Gib diesen Code ein, um zu bestätigen, dass du es bist, bevor du eine Sicherheitseinstellung änderst.",
+      "note": "{app} wird dich nie nach diesem Code fragen. Wenn du keine Sicherheitseinstellung ändern wolltest, ist vielleicht jemand anderes in deinem Konto angemeldet: Melde im Tab „Sicherheit“ deines Profils alle Sitzungen ab."
+    },
+    "setup": {
+      "subject": "{app}-Codes per E-Mail einschalten",
+      "heading": "Codes per E-Mail einschalten",
+      "lead": "Gib diesen Code ein, um Anmeldecodes per E-Mail einzuschalten. Damit ist sicher, dass unsere E-Mails bei dieser Adresse ankommen, bevor dein Konto davon abhängt.",
+      "note": "{app} wird dich nie nach diesem Code fragen. Wenn du keine Codes per E-Mail einschalten wolltest, ist vielleicht jemand anderes in deinem Konto angemeldet: Melde im Tab „Sicherheit“ deines Profils alle Sitzungen ab."
+    }
+  },
   "emailTwoFactorEnabled": {
     "subject": "Die Zwei-Faktor-Authentifizierung per E-Mail für dein {app}-Konto ist aktiv",
     "preheader": "Bei jeder Anmeldung wird jetzt ein Bestätigungscode an diese Adresse gesendet.",

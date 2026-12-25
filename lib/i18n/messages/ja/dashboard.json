@@ -135,7 +135,7 @@
   "subLatestPerHost": "ホストごとの最新スキャン",
   "subDistinctAddresses": "異なるアドレス",
   "subInTheLast": "直近 {days}で {scans}",
-  "subApiShare": "{total} 件のスキャンのうち {api} 件",
+  "subApiShare": "{total, number} 件のスキャンのうち {api, number} 件",
   "unexpectedError": "予期しないエラーが発生しました。",
   "trialEndingTitleDays": "{plan}のトライアルは{days, plural, other {#日}}後に終了します。",
   "trialEndingTitleHours": "{plan}のトライアルは{hours, plural, other {#時間}}後に終了します。",

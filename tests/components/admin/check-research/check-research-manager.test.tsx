@@ -774,7 +774,7 @@ describe("matching advisories and the run log", () => {
     expect(screen.getByText("rate limited")).toBeTruthy();
     expect(
       screen.getByText(
-        /123 advisories read, 2 drafts, 1 proposal, 4000 tokens used/,
+        /123 advisories read, 2 drafts, 1 proposal, 4,000 tokens used/,
       ),
     ).toBeTruthy();
   });

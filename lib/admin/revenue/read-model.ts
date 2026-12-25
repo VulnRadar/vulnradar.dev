@@ -195,7 +195,8 @@ async function readPayments(now: Date): Promise<RevenuePayments> {
     stripe_customer_id: string | null;
     stripe_invoice_id: string | null;
   }>(
-    `SELECT e.id, e.kind, e.occurred_at, e.user_id, u.email, e.plan,
+    `SELECT e.id, e.occurred_at, e.user_id, u.email, e.plan,
+            CASE WHEN e.reason = 'donation' THEN 'donation' ELSE e.kind END AS kind,
             COALESCE(e.amount_cents, 0) AS amount_cents, e.currency,
             e.stripe_customer_id, e.stripe_invoice_id
        FROM billing_events e

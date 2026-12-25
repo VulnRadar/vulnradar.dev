@@ -7,6 +7,7 @@ import { LOCALES, type Locale } from "@/lib/i18n/config";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   SEVERITY_LABEL_KEYS,
+  severityCounter,
   severityLabeller,
   type ResultTranslator,
 } from "@/lib/i18n/severity";
@@ -94,5 +95,30 @@ describe("getSeverityLabeller (a mail away from a request)", () => {
         result(locale)[SEVERITY_LABEL_KEYS[severity]],
       );
     }
+  });
+});
+
+describe("severityCounter", () => {
+  const word = async (locale: Locale) => {
+    const { createTranslator } = await import("next-intl");
+    const t = createTranslator({
+      locale,
+      namespace: "result",
+      messages: { result: CATALOG[locale].result },
+    } as never);
+    return severityCounter(t as never);
+  };
+
+  it("agrees with the number in Spanish", async () => {
+    const es = await word("es");
+    expect([es("medium", 1), es("medium", 3)]).toEqual(["media", "medias"]);
+    expect([es("low", 1), es("low", 2)]).toEqual(["baja", "bajas"]);
+  });
+
+  it.each(LOCALES)("has a word for every severity in %s", async (locale) => {
+    const w = await word(locale);
+    for (const severity of SEVERITY_ORDER)
+      for (const count of [0, 1, 2])
+        expect(w(severity, count)).toMatch(/\p{L}/u);
   });
 });

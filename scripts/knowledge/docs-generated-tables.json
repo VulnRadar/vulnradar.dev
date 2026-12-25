@@ -3452,7 +3452,7 @@
       "id": "get-api-health",
       "description": "Which API versions this server speaks, the retirement date of any that is deprecated, and the current and minimum release of each first-party client, for a client deciding whether to warn its user. It never tells a client to switch API version. This URL keeps working whatever API version is current.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"status\": \"ok\",\n  \"api\": { \"current\": \"v4\", \"supported\": [\"v3\", \"v4\"], \"deprecated\": [] },\n  \"clients\": {\n    \"python-sdk\": {\n      \"minimum\": \"3.0.0b1\",\n      \"latest\": \"3.0.0b1\"\n    },\n    \"cli\": {\n      \"minimum\": \"0.3.0\",\n      \"latest\": \"0.3.0\"\n    },\n    \"extension\": {\n      \"minimum\": \"0.2.5\",\n      \"latest\": \"0.2.5\"\n    }\n  }\n}",
+      "responseExample": "{\n  \"status\": \"ok\",\n  \"api\": { \"current\": \"v4\", \"supported\": [\"v3\", \"v4\"], \"deprecated\": [] },\n  \"clients\": {\n    \"python-sdk\": {\n      \"minimum\": \"3.0.0b1\",\n      \"latest\": \"4.0.0\"\n    },\n    \"cli\": {\n      \"minimum\": \"0.3.0\",\n      \"latest\": \"0.4.0\"\n    },\n    \"extension\": {\n      \"minimum\": \"0.2.5\",\n      \"latest\": \"0.3.0\"\n    }\n  }\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],

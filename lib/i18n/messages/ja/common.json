@@ -158,8 +158,8 @@
   "toastShowFewer": "表示を減らす",
   "toastMore": "ほか{count, number}件",
   "paginationLabel": "ページ送り",
-  "paginationPageOf": "{total}ページ中{page}ページ目",
-  "paginationRange": "{total}件中{from}件目から{to}件目",
+  "paginationPageOf": "{total, number}ページ中{page, number}ページ目",
+  "paginationRange": "{total, number}件中{from, number}件目から{to, number}件目",
   "paginationShow": "表示件数",
   "paginationShowPerPage": "1ページに{size}件表示",
   "paginationFirst": "最初のページ",
@@ -167,5 +167,5 @@
   "paginationNext": "次のページ",
   "paginationLast": "最後のページ",
   "paginationPage": "{page}ページ",
-  "paginationOf": "全{total}ページ"
+  "paginationOf": "全{total, number}ページ"
 }

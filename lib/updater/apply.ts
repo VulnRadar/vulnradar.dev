@@ -20,7 +20,6 @@
  */
 
 import path from "node:path";
-import os from "node:os";
 import { promises as fs } from "node:fs";
 import {
   resolveRelease,
@@ -263,7 +262,13 @@ export async function runUpdateJob(
       );
     }
 
-    workDir = await fs.mkdtemp(path.join(os.tmpdir(), "vulnradar-update-"));
+    // Beside the install, not in os.tmpdir(): Pterodactyl gives /tmp 100 MB
+    // and two unpacked releases need more. What a killed update left goes
+    // first; only one update runs at a time.
+    const workRoot = path.join(process.cwd(), ".cache", "updater");
+    await fs.rm(workRoot, { recursive: true, force: true });
+    await fs.mkdir(workRoot, { recursive: true });
+    workDir = await fs.mkdtemp(path.join(workRoot, "vulnradar-update-"));
     const sourceRoot = await fetchVerifiedRelease(
       release,
       path.join(workDir, "release"),

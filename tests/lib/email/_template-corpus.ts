@@ -52,6 +52,8 @@ export async function buildTemplateCorpus(
   email: typeof EmailModule,
   locale: Locale = "en",
 ): Promise<RenderedTemplate[]> {
+  const { signedInCodeEmail } = await import("@/lib/auth/step-up-email");
+  const { bulkScanCompleteEmail } = await import("@/lib/email/bulk-scan-email");
   const e = email;
   return Promise.all([
     // Account and onboarding
@@ -659,6 +661,73 @@ export async function buildTemplateCorpus(
         subject: "Scheduled scan stopped running on Tuesday",
         status: "resolved",
       })),
+    },
+
+    // Written after this list was, and missing from it until now
+    {
+      name: "webhookModified",
+      ...(await e.webhookModifiedEmail(
+        locale,
+        "Deploy alerts",
+        ["address", "team"],
+        "https://hooks.example.com/services/T000/B000/abcdef",
+        { ...DETAILS, byTeammate: true },
+      )),
+    },
+    {
+      name: "scheduledScanFailed",
+      ...(await e.scheduledScanFailedEmail(
+        locale,
+        "daily",
+        "https://app.example.com/login",
+        "The site did not answer within 30 seconds.",
+      )),
+    },
+    {
+      name: "apiKeyExpiring",
+      ...(await e.apiKeyExpiringEmail(
+        locale,
+        "CI pipeline",
+        WHEN,
+        "https://vulnradar.dev/profile?tab=developer",
+      )),
+    },
+
+    {
+      name: "stepUpCode",
+      ...(await signedInCodeEmail(locale, "reauth", "418305", 10)),
+    },
+    {
+      name: "emailCodesSetupCode",
+      ...(await signedInCodeEmail(locale, "setup", "418305", 10)),
+    },
+    {
+      name: "bulkScanComplete",
+      ...(await bulkScanCompleteEmail(
+        [
+          {
+            scanId: 1,
+            url: "https://app.example.com",
+            status: "completed",
+            summary: {
+              critical: 1,
+              high: 12,
+              medium: 1040,
+              low: 23,
+              info: 1504,
+              total: 2580,
+            },
+          },
+          {
+            scanId: 2,
+            url: "https://shop.example.com",
+            status: "failed",
+            summary: null,
+          },
+        ],
+        "https://vulnradar.dev/history",
+        locale,
+      )),
     },
 
     // Administration

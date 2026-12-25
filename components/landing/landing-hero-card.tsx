@@ -1,5 +1,5 @@
-import { useLocale, useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useTranslations } from "next-intl";
+import { useSeverityWord } from "@/lib/i18n/hooks";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { cn } from "@/lib/ui/utils";
 import { SAMPLE_FINDING } from "./sample-finding";
@@ -15,8 +15,7 @@ import { SAMPLE_FINDING } from "./sample-finding";
  */
 export function LandingHeroCard() {
   const t = useTranslations("landing");
-  const locale = useLocale();
-  const severityLabel = useSeverityLabel();
+  const severityWord = useSeverityWord();
   const f = SAMPLE_FINDING;
   const tone = SEVERITY_TONE[f.severity];
 
@@ -58,7 +57,7 @@ export function LandingHeroCard() {
                 )}
               />
               <span className="tabular-nums text-foreground">{count}</span>
-              {severityLabel(severity).toLocaleLowerCase(locale)}
+              {severityWord(severity, count)}
             </li>
           ))}
         </ul>

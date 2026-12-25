@@ -78,6 +78,35 @@ export interface DocsSearchGroup {
   records: DocsSearchRecord[];
 }
 
+/** What the search shows before anything is typed: the pages most readers want. */
+export const SUGGESTED_HREFS = [
+  "/docs/quickstart",
+  "/docs/results",
+  "/docs/triage",
+  "/docs/alerts",
+  "/docs/api/quickstart",
+  "/docs/self-hosting",
+  "/docs/troubleshooting",
+];
+
+export function suggestedDocs(
+  records: DocsSearchRecord[],
+  currentHref?: string,
+): DocsSearchGroup[] {
+  const found = SUGGESTED_HREFS.filter((href) => href !== currentHref).flatMap(
+    (href) => records.find((record) => record.href === href) ?? [],
+  );
+  if (found.length === 0) return [];
+  return [
+    {
+      page: "Suggested",
+      href: "suggested",
+      audience: "shared",
+      records: found,
+    },
+  ];
+}
+
 function scoreRecord(record: DocsSearchRecord, tokens: string[]): number {
   const title = (record.heading ?? record.page).toLowerCase();
   const page = record.page.toLowerCase();

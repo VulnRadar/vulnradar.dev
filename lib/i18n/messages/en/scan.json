@@ -156,7 +156,7 @@
   "siShowFewer": "Show fewer",
   "siShowMore": "Show {count} more",
   "clPagesTitle": "Pages",
-  "clProgress": "{done} of {total} pages done, the others are still being scanned.",
+  "clProgress": "{done, number} of {total, number} pages done, the others are still being scanned.",
   "clAllRead": "{count, plural, one {The page is done.} other {All # pages are done.}} Finishing the checks for the whole site.",
   "clNote": "DNS, TLS, email, reputation and the site grade are in the full result, which opens here when the crawl ends.",
   "clFindings": "{count, plural, =0 {no findings} one {# finding} other {# findings}}",

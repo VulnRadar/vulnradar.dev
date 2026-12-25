@@ -28,7 +28,7 @@
     "groupUnread": "Unread",
     "groupEarlier": "Earlier",
     "loadMore": "Load {count} more",
-    "shown": "{shown} of {total} shown",
+    "shown": "{shown, number} of {total, number} shown",
     "footer": "Dismissing removes a row. <link>Choose which of these also email you</link>.",
     "loading": "Loading your notifications"
   },

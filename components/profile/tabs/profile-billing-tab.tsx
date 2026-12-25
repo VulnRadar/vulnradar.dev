@@ -1179,9 +1179,9 @@ export function ProfileBillingTab({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {billingInfo.usage.used}{" "}
+                      {count(billingInfo.usage.used)}{" "}
                       <span className="text-muted-foreground text-base font-normal">
-                        / {billingInfo.usage.limit}
+                        / {count(billingInfo.usage.limit)}
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -1190,7 +1190,7 @@ export function ProfileBillingTab({
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold text-foreground">
-                      {billingInfo.usage.remaining}
+                      {count(billingInfo.usage.remaining)}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {t("remaining")}

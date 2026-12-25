@@ -159,6 +159,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentKind, string> = {
   payment_succeeded: "Paid",
   credit_purchase: "Credit pack",
   unmatched_payment: "No account",
+  donation: "Donation",
   refund: "Refunded",
 };
 
@@ -169,6 +170,7 @@ export const PAYMENT_STATUS_TONE: Record<
   payment_succeeded: "ok",
   credit_purchase: "info",
   unmatched_payment: "crit",
+  donation: "ok",
   refund: "warn",
 };
 

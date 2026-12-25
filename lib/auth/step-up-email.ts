@@ -4,8 +4,10 @@ import {
   emailHeading,
   emailLead,
   emailNote,
+  emailStrong,
 } from "@/lib/email/layout";
-import { pluralize } from "@/lib/ui/plural";
+import type { Locale } from "@/lib/i18n/config";
+import { getTranslator } from "@/lib/i18n/translate";
 
 /**
  * The two codes mailed to someone who is already signed in: the step-up a
@@ -20,46 +22,30 @@ import { pluralize } from "@/lib/ui/plural";
  */
 export type SignedInCodePurpose = "reauth" | "setup";
 
-const COPY: Record<
-  SignedInCodePurpose,
-  { subject: string; heading: string; lead: string; ask: string }
-> = {
-  reauth: {
-    subject: `Your ${APP_NAME} confirmation code`,
-    heading: "Confirm it is you",
-    lead: "Enter this code to confirm it is you before changing a security setting.",
-    ask: "you didn't ask to change a security setting",
-  },
-  setup: {
-    subject: `Turn on ${APP_NAME} email codes`,
-    heading: "Turn on email codes",
-    lead: "Enter this code to turn on sign-in codes by email. It proves this address gets our mail before your account depends on it.",
-    ask: "you didn't ask to turn on email codes",
-  },
-};
-
-export function signedInCodeEmail(
+/** `locale` is the recipient's and has no default. */
+export async function signedInCodeEmail(
+  locale: Locale,
   purpose: SignedInCodePurpose,
   code: string,
-  expiryMinutes: number,
+  minutes: number,
 ) {
-  const copy = COPY[purpose];
-  const window = pluralize(expiryMinutes, "minute");
-  const warning = `If ${copy.ask}, someone else may be signed in to your account: sign out every session from the Security tab of your profile.`;
+  const t = await getTranslator(locale);
+  const key = `emailAccount.confirmCode.${purpose}` as const;
+  const lead = t(`${key}.lead`);
+  const neverShare = t("emailAccount.signInCode.neverShare");
+  const note = t(`${key}.note`, { app: APP_NAME });
   return {
     template: purpose === "reauth" ? "stepUpCode" : "emailCodesSetupCode",
-    preheader: `The code expires in ${window}. We will never ask you to share it.`,
+    locale,
+    preheader: t("emailAccount.signInCode.preheader", { minutes }),
     // Never the code itself: a subject shows on the lock screen and in search.
-    subject: copy.subject,
-    text: `${copy.lead}\n\nYour code is ${code}. It expires in ${window}.\n\nDon't share this code with anyone. ${APP_NAME} will never ask you for it. ${warning}`,
+    subject: t(`${key}.subject`, { app: APP_NAME }),
+    text: `${lead}\n\n${t("emailAccount.confirmCode.textCode", { code, minutes })}\n\n${neverShare} ${note}`,
     html: `
-      ${emailHeading(copy.heading)}
-      ${emailLead(copy.lead)}
-      ${emailCodeBlock(code, `Works for ${window}`)}
-      ${emailNote(
-        `Don't share it with anyone; ${APP_NAME} will never ask you for it. ${warning}`,
-        "warn",
-      )}
+      ${emailHeading(t(`${key}.heading`))}
+      ${emailLead(lead)}
+      ${emailCodeBlock(code, t("emailAccount.signInCode.caption", { minutes }))}
+      ${emailNote(`${emailStrong(neverShare)} ${note}`, "warn")}
     `,
   };
 }

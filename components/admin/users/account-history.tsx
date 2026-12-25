@@ -75,7 +75,7 @@ export function AccountHistory({ userId }: { userId: number }) {
           <History className="h-4 w-4 text-primary" aria-hidden="true" />
           <p className="text-sm font-medium">Account history</p>
           <Badge variant="secondary" className="text-[11px] h-5 ml-auto">
-            {total}
+            {total.toLocaleString()}
           </Badge>
         </div>
       </CardHeader>

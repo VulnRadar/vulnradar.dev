@@ -52,20 +52,20 @@ export interface ChangeContext {
   /** A translator scoped to the `compare` messages. */
   t: (key: string, values?: Record<string, string | number>) => string;
   locale: string;
-  /** The word for a severity, from `result.severity*`. */
-  severityLabel: (severity: SeverityName) => string;
+  /** The severity word that agrees with its count, from `result.severityWord`. */
+  severityWord: (severity: SeverityName, count: number) => string;
 }
 
 function countBySeverity(
   list: { severity: string }[],
-  { t, locale, severityLabel }: ChangeContext,
+  { t, locale, severityWord }: ChangeContext,
 ): string {
   const parts = SEVERITY_ROWS.map((s) => {
     const count = list.filter((f) => f.severity.toLowerCase() === s).length;
     return count > 0
       ? t("breakdownItem", {
           count,
-          severity: severityLabel(s).toLocaleLowerCase(locale),
+          severity: severityWord(s, count),
         })
       : null;
   }).filter((p): p is string => p !== null);

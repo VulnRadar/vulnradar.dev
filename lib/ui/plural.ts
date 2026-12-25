@@ -23,7 +23,7 @@ export function plural(
 }
 
 /**
- * `plural` with the number in front: "1 member", "4 members". Use this where
+ * `plural` with the number in front: "1 member", "1,204 members". Use this where
  * the count is plain text; where the digits carry their own styling (a
  * `tabular-nums` span, say) use `plural` for the noun alone.
  */
@@ -33,5 +33,5 @@ export function pluralize(
   pluralForm?: string,
 ): string {
   const n = Number(count);
-  return `${Number.isFinite(n) ? n : 0} ${plural(count, singular, pluralForm)}`;
+  return `${(Number.isFinite(n) ? n : 0).toLocaleString("en-US")} ${plural(count, singular, pluralForm)}`;
 }
