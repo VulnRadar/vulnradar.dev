@@ -115,6 +115,14 @@ export const REFERRAL_CODE_LENGTH = 8;
  *  (Admin > Referrals), which can use the whole alphabet. */
 export const REFERRAL_CODE_PATTERN = /^[0-9A-Z]{4,16}$/;
 
+/** The sign-up form sends ref=none for a visitor who removed the code, so no
+ *  member can have it as theirs. */
+const REFERRAL_CODE_NONE = "NONE";
+
 export function isReferralCode(value: unknown): value is string {
-  return typeof value === "string" && REFERRAL_CODE_PATTERN.test(value);
+  return (
+    typeof value === "string" &&
+    REFERRAL_CODE_PATTERN.test(value) &&
+    value !== REFERRAL_CODE_NONE
+  );
 }

@@ -120,6 +120,8 @@ describe("terms and codes", () => {
     // One staff chose: any letter, 4 to 16 of them.
     expect(isReferralCode("WELCOME20")).toBe(true);
     expect(isReferralCode("ABC")).toBe(false);
+    // ref=none is how the sign-up form says "no code".
+    expect(isReferralCode("NONE")).toBe(false);
     expect(isReferralCode("A".repeat(17))).toBe(false);
     expect(isReferralCode("WEL-COME")).toBe(false);
     expect(isReferralCode(12345678)).toBe(false);
