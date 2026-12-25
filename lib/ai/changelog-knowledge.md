@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.0.3 - December 25, 2026
+**Referrals and Phone Menus**
+
+The referral program could not be joined in 4.0. It can now, and three smaller things that got in the way are fixed with it.
+
+### Changes
+- [Users] **[FIXED]** **Joining the Referral Program**
+  Joining failed with an error for everyone. It works now, on every database, and needs no manual step after the update.
+- [UserCheck] **[ADDED]** **A Referral Partner Badge**
+  Members of the referral program wear a badge while their code works. Everyone who joined before this update gets it too.
+- [Smartphone] **[FIXED]** **Menus That Stay Closed on a Phone**
+  Swiping a menu down made it jump back up for a moment before it closed. Menus and phone dialogs now slide off the screen from where you let go.
+- [Eye] **[FIXED]** **Discord Pictures Stay Up to Date**
+  Changing your picture on Discord left a broken image here. It is now updated each time you sign in with Discord, and a picture that cannot be loaded shows your initial.
+- [Settings] **[SELFHOST]** **Referral Members in the Admin Panel**
+  Admin > Referrals lists everyone who joined, also before their first sign-up, and lets staff with the right to grant credits swap a member's code for one they choose. The old code and its link stop working at once.
+
+---
+
 ## v4.0.2 - December 24, 2026
 **Clearer Numbers and a More Careful Assistant**
 
@@ -2685,7 +2704,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 81
-- **Total changes documented:** 999
-- **Latest:** v4.0.2 (December 24, 2026) - Clearer Numbers and a More Careful Assistant
+- **Total releases:** 82
+- **Total changes documented:** 1004
+- **Latest:** v4.0.3 (December 25, 2026) - Referrals and Phone Menus
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
