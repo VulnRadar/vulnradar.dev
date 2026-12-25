@@ -166,7 +166,7 @@ export default [
           ignoreRestSiblings: true,
         },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "react/no-unescaped-entities": "off",
       "@next/next/no-html-link-for-pages": "off",
       // eslint-config-next 16 pulls in eslint-plugin-react-hooks 7, which

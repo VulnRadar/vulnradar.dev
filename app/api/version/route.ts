@@ -61,9 +61,9 @@ const API_VERSIONS = {
 
 /**
  * The answer for anyone who is not signed-in staff. Every key the shipped
- * clients read is still here for 4.0.x: the Python SDK raises without a string
- * `current` and the extension prints it, so it carries the release line (4)
- * rather than the release. Drop `current` and `engine` in 4.1.
+ * clients read is here: the Python SDK (4.0.0 included) raises without a
+ * string `current` and the extension prints it, so it carries the release line
+ * (4) rather than the release. Neither can go while those versions are in use.
  */
 const PUBLIC_ANSWER = {
   current: String(parseSemver(APP_VERSION).core[0]),
