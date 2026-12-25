@@ -56,6 +56,10 @@
         "assistants": {
           "title": "Dein Coding-Assistent",
           "body": "Ein MCP-Server, damit KI-Coding-Tools mit deinem API-Schlüssel einen Scan starten und die Funde lesen können."
+        },
+        "badges": {
+          "title": "Abzeichen, die du dir verdienst",
+          "body": "Für deinen ersten Scan, eine verifizierte Website, einen behobenen Fund und mehr. Manche gibt es nur für Leute, die während einer bestimmten Version dazukommen."
         }
       }
     },

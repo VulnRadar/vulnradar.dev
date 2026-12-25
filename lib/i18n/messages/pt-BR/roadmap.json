@@ -56,6 +56,10 @@
         "assistants": {
           "title": "Seu assistente de programação",
           "body": "Um servidor MCP, para que ferramentas de programação com IA possam iniciar um escaneamento e ler os achados com a sua chave de API."
+        },
+        "badges": {
+          "title": "Emblemas que você conquista",
+          "body": "Pelo primeiro escaneamento, um site verificado, um achado corrigido e mais. Alguns são só para quem entrar durante uma versão específica."
         }
       }
     },

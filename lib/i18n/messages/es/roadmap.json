@@ -56,6 +56,10 @@
         "assistants": {
           "title": "Tu asistente de programación",
           "body": "Un servidor MCP para que las herramientas de programación con IA puedan iniciar un análisis y leer los hallazgos con tu clave de API."
+        },
+        "badges": {
+          "title": "Insignias que te ganas",
+          "body": "Por tu primer análisis, un sitio verificado, un hallazgo corregido y más. Algunas son solo para quienes se unan durante una versión concreta."
         }
       }
     },

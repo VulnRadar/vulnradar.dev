@@ -56,6 +56,10 @@
         "assistants": {
           "title": "Votre assistant de code",
           "body": "Un serveur MCP, pour que les outils de code basés sur l'IA puissent lancer une analyse et lire les résultats avec votre clé API."
+        },
+        "badges": {
+          "title": "Des badges à gagner",
+          "body": "Pour votre première analyse, un site vérifié, un résultat corrigé et plus encore. Certains sont réservés aux personnes qui s'inscrivent pendant une version précise."
         }
       }
     },

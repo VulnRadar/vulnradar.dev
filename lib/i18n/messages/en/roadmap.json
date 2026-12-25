@@ -56,6 +56,10 @@
         "assistants": {
           "title": "Your coding assistant",
           "body": "An MCP server, so AI coding tools can start a scan and read the findings with your API key."
+        },
+        "badges": {
+          "title": "Badges you earn",
+          "body": "For your first scan, a verified site, a fixed finding and more. Some are only for people who join during a certain release."
         }
       }
     },

@@ -13,7 +13,15 @@ export const ROADMAP_RELEASES = [
     version: "4.2",
     key: "monitoring",
     status: "next",
-    items: ["cve", "changes", "inventory", "verify", "trackers", "assistants"],
+    items: [
+      "cve",
+      "changes",
+      "inventory",
+      "verify",
+      "trackers",
+      "assistants",
+      "badges",
+    ],
   },
   {
     version: "4.3",
