@@ -281,5 +281,8 @@
     "title": "Verificações novas quase toda semana",
     "body": "Cada versão é contada em inglês simples, inclusive os bugs que achamos no nosso próprio scanner. Siga onde você já costuma ler.",
     "changelog": "Ler o changelog"
+  },
+  "roadmap": {
+    "cta": "Ver o roteiro"
   }
 }

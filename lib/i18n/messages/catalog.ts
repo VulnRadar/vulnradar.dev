@@ -47,6 +47,7 @@ import dePublicScans from "./de/publicScans.json";
 import deReferrals from "./de/referrals.json";
 import deRepos from "./de/repos.json";
 import deResult from "./de/result.json";
+import deRoadmap from "./de/roadmap.json";
 import deScan from "./de/scan.json";
 import deScanForm from "./de/scanForm.json";
 import deShares from "./de/shares.json";
@@ -146,6 +147,7 @@ import esPublicScans from "./es/publicScans.json";
 import esReferrals from "./es/referrals.json";
 import esRepos from "./es/repos.json";
 import esResult from "./es/result.json";
+import esRoadmap from "./es/roadmap.json";
 import esScan from "./es/scan.json";
 import esScanForm from "./es/scanForm.json";
 import esShares from "./es/shares.json";
@@ -195,6 +197,7 @@ import frPublicScans from "./fr/publicScans.json";
 import frReferrals from "./fr/referrals.json";
 import frRepos from "./fr/repos.json";
 import frResult from "./fr/result.json";
+import frRoadmap from "./fr/roadmap.json";
 import frScan from "./fr/scan.json";
 import frScanForm from "./fr/scanForm.json";
 import frShares from "./fr/shares.json";
@@ -244,6 +247,7 @@ import jaPublicScans from "./ja/publicScans.json";
 import jaReferrals from "./ja/referrals.json";
 import jaRepos from "./ja/repos.json";
 import jaResult from "./ja/result.json";
+import jaRoadmap from "./ja/roadmap.json";
 import jaScan from "./ja/scan.json";
 import jaScanForm from "./ja/scanForm.json";
 import jaShares from "./ja/shares.json";
@@ -293,6 +297,7 @@ import ptBRPublicScans from "./pt-BR/publicScans.json";
 import ptBRReferrals from "./pt-BR/referrals.json";
 import ptBRRepos from "./pt-BR/repos.json";
 import ptBRResult from "./pt-BR/result.json";
+import ptBRRoadmap from "./pt-BR/roadmap.json";
 import ptBRScan from "./pt-BR/scan.json";
 import ptBRScanForm from "./pt-BR/scanForm.json";
 import ptBRShares from "./pt-BR/shares.json";
@@ -345,6 +350,7 @@ export const CATALOG = {
     referrals: deReferrals,
     repos: deRepos,
     result: deResult,
+    roadmap: deRoadmap,
     scan: deScan,
     scanForm: deScanForm,
     shares: deShares,
@@ -448,6 +454,7 @@ export const CATALOG = {
     referrals: esReferrals,
     repos: esRepos,
     result: esResult,
+    roadmap: esRoadmap,
     scan: esScan,
     scanForm: esScanForm,
     shares: esShares,
@@ -499,6 +506,7 @@ export const CATALOG = {
     referrals: frReferrals,
     repos: frRepos,
     result: frResult,
+    roadmap: frRoadmap,
     scan: frScan,
     scanForm: frScanForm,
     shares: frShares,
@@ -550,6 +558,7 @@ export const CATALOG = {
     referrals: jaReferrals,
     repos: jaRepos,
     result: jaResult,
+    roadmap: jaRoadmap,
     scan: jaScan,
     scanForm: jaScanForm,
     shares: jaShares,
@@ -601,6 +610,7 @@ export const CATALOG = {
     referrals: ptBRReferrals,
     repos: ptBRRepos,
     result: ptBRResult,
+    roadmap: ptBRRoadmap,
     scan: ptBRScan,
     scanForm: ptBRScanForm,
     shares: ptBRShares,

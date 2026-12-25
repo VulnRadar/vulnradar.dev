@@ -281,5 +281,8 @@
     "title": "De nouvelles vérifications presque chaque semaine",
     "body": "Chaque version est racontée en anglais courant, y compris les bugs que nous avons trouvés dans notre propre analyseur. Suivez-nous là où vous lisez déjà.",
     "changelog": "Lire le journal des modifications"
+  },
+  "roadmap": {
+    "cta": "Voir la feuille de route"
   }
 }

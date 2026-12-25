@@ -281,5 +281,8 @@
     "title": "Neue Prüfungen fast jede Woche",
     "body": "Jedes Release wird auf Englisch in klaren Worten beschrieben, auch die Fehler, die wir in unserem eigenen Scanner gefunden haben. Folge uns dort, wo du ohnehin liest.",
     "changelog": "Änderungsprotokoll lesen"
+  },
+  "roadmap": {
+    "cta": "Zur Roadmap"
   }
 }
