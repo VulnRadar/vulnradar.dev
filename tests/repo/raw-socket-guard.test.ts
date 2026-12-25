@@ -40,7 +40,7 @@ const ALLOWED: Record<string, string> = {};
 
 /** The files the detector has to keep seeing, so it cannot go blind quietly. */
 const KNOWN_SOCKET_FILES = [
-  "lib/scanner/async-checks.ts",
+  "lib/scanner/async/dns.ts",
   "lib/scanner/checks/tls.ts",
   "lib/scanner/port-scan.ts",
   "lib/scanner/protocols/banner.ts",

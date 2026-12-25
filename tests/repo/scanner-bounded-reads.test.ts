@@ -35,9 +35,9 @@ const NULL_BODY_FALLBACK =
 
 const ALLOWED: Record<string, Allowance> = {
   // DNS-over-HTTPS lookups against dns.google and cloudflare-dns.com.
-  "lib/scanner/async-checks.ts#checkDNSSEC": { count: 2, why: THIRD_PARTY_API },
-  "lib/scanner/async-checks.ts#dohQuery": { count: 2, why: THIRD_PARTY_API },
-  "lib/scanner/async-checks.ts#dohAnswersWithoutValidation": {
+  "lib/scanner/async/dns.ts#checkDNSSEC": { count: 2, why: THIRD_PARTY_API },
+  "lib/scanner/async/dns.ts#dohQuery": { count: 2, why: THIRD_PARTY_API },
+  "lib/scanner/async/dns.ts#dohAnswersWithoutValidation": {
     count: 2,
     why: THIRD_PARTY_API,
   },
