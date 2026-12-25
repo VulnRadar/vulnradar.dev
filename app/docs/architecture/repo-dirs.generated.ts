@@ -86,6 +86,7 @@ export const REPO_DIRS = {
     "public-scans",
     "referrals",
     "repos",
+    "roadmap",
     "scanner",
     "seo",
     "shared",

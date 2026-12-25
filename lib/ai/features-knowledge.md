@@ -243,6 +243,13 @@ Also known as: github repositories code
 
 Run a security review on your repo source: bots, games, CLIs, libraries, not only web apps. Code-level issues, not URL or HTTP problems.
 
+### Roadmap: What We're Building Next
+Route: /roadmap
+Access: public, no account needed
+Page title: Roadmap: What We're Building Next
+
+What is planned for the next releases of VulnRadar: deeper scanning, alerts when your site changes, and tools for agencies.
+
 ### Scheduled scans
 Route: /schedules
 Access: signed in (or a share token)

@@ -406,6 +406,192 @@
       ]
     },
     {
+      "route": "/docs/architecture",
+      "caption": "Directories under components",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          "components/admin/",
+          "The admin panel.",
+          "/docs/administration"
+        ],
+        [
+          "components/ai-chat/",
+          "The floating support chat.",
+          "/docs/ai"
+        ],
+        [
+          "components/assets/",
+          "The /assets list of discovered hosts.",
+          "/docs/scanning"
+        ],
+        [
+          "components/auth/",
+          "Sign-in, sign-up and password reset forms.",
+          "/docs/account-security"
+        ],
+        [
+          "components/badge/",
+          "The badge builder at /badge.",
+          "/docs/sharing"
+        ],
+        [
+          "components/billing/",
+          "Checkout screens and credit purchases.",
+          "/docs/billing"
+        ],
+        [
+          "components/brand/",
+          "The /brand page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/browser/",
+          "Pieces of the live browser session viewer.",
+          "/docs/scanning"
+        ],
+        [
+          "components/changelog/",
+          "The /changelog page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/compare/",
+          "Comparing two scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/contact/",
+          "The contact form, and the Support Ticket category that opens the new-ticket dialog.",
+          "/docs/troubleshooting"
+        ],
+        [
+          "components/dashboard/",
+          "The dashboard's loading state.",
+          "/docs/scanning"
+        ],
+        [
+          "components/demo/",
+          "The public demo scan.",
+          "/docs/scanning"
+        ],
+        [
+          "components/docs/",
+          "This documentation site: shell, navigation, tables, code blocks.",
+          "/docs/architecture"
+        ],
+        [
+          "components/domains/",
+          "The domain control panel at /domains.",
+          "/docs/scanning"
+        ],
+        [
+          "components/history/",
+          "Scan history lists and detail headers.",
+          "/docs/triage"
+        ],
+        [
+          "components/host/",
+          "The per-host page: danger score trend, takedown line.",
+          "/docs/scanning"
+        ],
+        [
+          "components/landing/",
+          "The marketing landing page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/legal/",
+          "Shared layout for the legal pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/modals/",
+          "Dialogs used across surfaces: profile cards, image crop, terms.",
+          "/docs/architecture"
+        ],
+        [
+          "components/notifications/",
+          "The /notifications page and the bell's shared feed.",
+          "/docs/account-security#notifications"
+        ],
+        [
+          "components/pricing/",
+          "The /pricing page.",
+          "/docs/billing"
+        ],
+        [
+          "components/profile/",
+          "Profile tabs and their dialogs.",
+          "/docs/account-security"
+        ],
+        [
+          "components/providers/",
+          "The auth and theme React providers.",
+          "/docs/architecture#auth"
+        ],
+        [
+          "components/public-scans/",
+          "The public scans directory.",
+          "/docs/sharing"
+        ],
+        [
+          "components/referrals/",
+          "The Referrals section in account settings and its entry lines.",
+          "/docs/billing#referrals"
+        ],
+        [
+          "components/repos/",
+          "GitHub repository scans at /repos.",
+          "/docs/github"
+        ],
+        [
+          "components/roadmap/",
+          "",
+          ""
+        ],
+        [
+          "components/scanner/",
+          "The scan form and the results view.",
+          "/docs/scanning"
+        ],
+        [
+          "components/seo/",
+          "Structured data and the scan call-to-action on SEO pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shared/",
+          "Components more than one surface uses: dialogs, alerts, copy feedback, the tour.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shares/",
+          "The /shares list of shared scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/support/",
+          "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.",
+          "/docs/support"
+        ],
+        [
+          "components/teams/",
+          "Team management screens.",
+          "/docs/teams"
+        ],
+        [
+          "components/ui/",
+          "shadcn/ui primitives.",
+          "/docs/architecture"
+        ]
+      ]
+    },
+    {
       "route": "/docs/billing",
       "caption": "Every per-plan limit the application enforces",
       "headers": [
@@ -3029,7 +3215,7 @@
       "path": "/history/{id}",
       "title": "Delete one scan",
       "id": "delete-history-id",
-      "description": "Remove one past scan. Owner only. It cannot be undone.",
+      "description": "Remove one past scan. A whole-site scan goes with the page results it wrote. Owner only. It cannot be undone.",
       "auth": "An API key with scan:delete, or a signed-in session",
       "responseExample": "{\n  \"success\": true,\n  \"message\": \"Scan deleted.\"\n}",
       "successStatus": 200,
