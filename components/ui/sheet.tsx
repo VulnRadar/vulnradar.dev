@@ -66,19 +66,24 @@ const sheetVariants = cva(
   // 200ms in and 150ms out, both ease-out. It was 500 and 300 on ease-in-out,
   // which spends its first tenth of a second moving a few pixels: on a phone
   // that read as the tap having been missed.
-  "fixed z-50 flex flex-col bg-card shadow-lg ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=open]:duration-200",
+  //
+  // The slides say `-full`: without it the distance is Tailwind 4's 0.25rem,
+  // so a sheet swiped halfway down rose back to its place before it went. It
+  // holds its last frame because a phone can paint once more before the panel
+  // is removed.
+  "fixed z-50 flex flex-col bg-card shadow-lg ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-150 data-[state=open]:duration-200",
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top-full data-[state=open]:slide-in-from-top-full",
         // A bottom sheet is as tall as its content, so it keeps a strip of
         // the page above it and its body scrolls instead of its footer
         // leaving the screen.
         bottom:
-          "inset-x-0 bottom-0 max-h-[92dvh] border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+          "inset-x-0 bottom-0 max-h-[92dvh] border-t data-[state=closed]:slide-out-to-bottom-full data-[state=open]:slide-in-from-bottom-full",
+        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-left-full sm:max-w-sm",
         right:
-          "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+          "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-right-full sm:max-w-sm",
       },
       variant: {
         // A sheet is tall and its content usually scrolls, so `shell` is the
