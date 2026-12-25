@@ -99,6 +99,8 @@
     "scopeBadgeWrite": "Crear, cambiar y desactivar insignias",
     "scopeScheduleRead": "Ver la lista de tus análisis programados",
     "scopeScheduleWrite": "Crear, cambiar y eliminar análisis programados",
+    "scopeShareWrite": "Crear y quitar enlaces para compartir",
+    "scopeTagWrite": "Añadir y quitar etiquetas en tus análisis",
     "legacyBadge": "Todos los permisos de análisis (clave antigua)",
     "legacyHintLabel": "Acerca de las claves antiguas",
     "legacyHint": "Se creó antes de que existieran los permisos. Puede iniciar, leer y eliminar análisis, y nada de lo que se añadió después.",

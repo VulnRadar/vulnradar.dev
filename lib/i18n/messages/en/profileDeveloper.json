@@ -99,6 +99,8 @@
     "scopeBadgeWrite": "Make, change and turn off badges",
     "scopeScheduleRead": "List your scheduled scans",
     "scopeScheduleWrite": "Make, change and delete scheduled scans",
+    "scopeShareWrite": "Make and remove share links",
+    "scopeTagWrite": "Add and remove tags on your scans",
     "legacyBadge": "All scan scopes (legacy key)",
     "legacyHintLabel": "About legacy keys",
     "legacyHint": "Created before scopes existed. It can start, read and delete scans, and nothing that was added later.",

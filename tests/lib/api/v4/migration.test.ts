@@ -41,8 +41,10 @@ describe("the v3 to v4 migration table", () => {
     expect([...row("B2").ops].sort()).toEqual([...OPS_IN_V3].sort());
   });
 
-  it("B1 covers every operation that takes a scan id in its path", () => {
-    for (const op of opsWhere((entry) => entry.pathId)) {
+  it("B1 covers every v3 operation that takes a scan id in its path", () => {
+    for (const op of opsWhere(
+      (entry) => entry.pathId && OPS_IN_V3.includes(entry.op),
+    )) {
       expect(row("B1").ops).toContain(op);
     }
   });

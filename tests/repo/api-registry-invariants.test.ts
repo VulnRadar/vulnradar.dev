@@ -140,7 +140,7 @@ describe("v4 rows", () => {
     expect(new Set(operationIds).size).toBe(operationIds.length);
   });
 
-  it("are exactly the 24 operations the design names, and the eight for badges and schedules", () => {
+  it("are exactly the 24 operations the design names, and the twelve 4.1 added", () => {
     expect([...operationIds].sort()).toEqual(
       [
         "auth.me",
@@ -175,6 +175,10 @@ describe("v4 rows", () => {
         "schedules.create",
         "schedules.update",
         "schedules.delete",
+        "history.share",
+        "history.unshare",
+        "history.addTag",
+        "history.removeTag",
       ].sort(),
     );
     for (const id of operationIds) {

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
-import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { versioned } from "@/lib/api/v4/wrap";
 import {
   BADGE_LIST_MAX,
@@ -39,8 +43,9 @@ export const POST = versioned(
     if (!authenticated.ok) return authenticated.response;
     const { caller } = authenticated;
 
-    const body: unknown = await request.json().catch(() => null);
-    const url = (body as { url?: unknown } | null)?.url;
+    const parsed = await readJsonObject(request);
+    if (!parsed.ok) return parsed.response;
+    const { url } = parsed.data;
     if (typeof url !== "string" || url.trim() === "") {
       return ApiResponse.fail({
         code: "INVALID_REQUEST",

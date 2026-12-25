@@ -2282,7 +2282,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -3141,6 +3141,127 @@ An AI summary of a completed scan you own, saved onto the scan. Once one exists 
   - `502`: The AI provider returned nothing usable.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `POST /history/{id}/share`: Make a share link
+A link that shows one finished scan of yours to anyone who has it, without an account. A scan has one link: asking again returns it, with the fields you sent changed. Send {} for a private link that never expires.
+
+- **Auth:** An API key with share:write, or a signed-in session
+- **Request body:**
+```json
+{}
+```
+
+- **Response (200):**
+```json
+{
+  "url": "https://vulnradar.dev/shared/<token>",
+  "token": "<token>",
+  "expiresAt": "2027-01-24T09:00:00.000Z",
+  "publiclyListed": false
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Body parameters:**
+  - `expiresInDays` (7 | 30 | 90 | null): Null never expires. Left out, an existing link keeps its date.
+  - `publiclyListed` (boolean): List it on the Public Scans page. Off unless you say so.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: The scan has not completed (CONFLICT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history/{id}/share`: Remove a share link
+The link stops working. Sharing the scan again makes a new one.
+
+- **Auth:** An API key with share:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Share link removed."
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /history/{id}/tags`: Add a tag to a scan
+Stored trimmed and in lower case. A tag the scan already has changes nothing. GET /history/{id} lists a scan's tags.
+
+- **Auth:** An API key with tag:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "tag": "production"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Body parameters:**
+  - `tag` (string) required: 
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history/{id}/tags/{tag}`: Remove a tag from a scan
+Yours or one VulnRadar added. A tag the scan does not have changes nothing.
+
+- **Auth:** An API key with tag:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+  - `tag` (string) required: The tag, URL encoded. Upper and lower case are equal.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `GET /badges`: List your badges
 The site badges that are switched on, newest first, with what each one shows and the address of its image.
 
@@ -3730,7 +3851,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - critical , high , medium , low , info , most serious first. A summary counts one of each.

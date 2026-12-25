@@ -68,6 +68,10 @@ const CARD_LAYOUT = [
   { id: "delete-history", operationId: "history.clear" },
   { id: "get-history-id-report", operationId: "history.report" },
   { id: "post-history-summary", operationId: "history.summarize" },
+  { id: "post-history-id-share", operationId: "history.share" },
+  { id: "delete-history-id-share", operationId: "history.unshare" },
+  { id: "post-history-id-tags", operationId: "history.addTag" },
+  { id: "delete-history-id-tags-tag", operationId: "history.removeTag" },
   { id: "get-badges", operationId: "badges.list" },
   { id: "post-badges", operationId: "badges.create" },
   { id: "patch-badges-token", operationId: "badges.update" },
@@ -263,10 +267,12 @@ export default function APIDocsPage() {
                 <InlineCode>badge:write</InlineCode> makes, changes and turns
                 them off, and <InlineCode>schedule:read</InlineCode> and{" "}
                 <InlineCode>schedule:write</InlineCode> do the same for
-                scheduled scans. A new key has only the first two until you tick
-                more, and a key you already have never gains one by itself. Each
-                card names the one it needs. A call without it is a 403 with{" "}
-                <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                scheduled scans. <InlineCode>share:write</InlineCode> makes and
+                removes share links, and <InlineCode>tag:write</InlineCode> adds
+                and removes tags. A new key has only the first two until you
+                tick more, and a key you already have never gains one by itself.
+                Each card names the one it needs. A call without it is a 403
+                with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>

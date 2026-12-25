@@ -134,6 +134,24 @@ export const V4_ROUTES: readonly V4Route[] = [
     operations: { POST: "history.summarize" },
   },
   {
+    template: "/history/:id/share",
+    bearer: "optional",
+    v4Only: true,
+    operations: { POST: "history.share", DELETE: "history.unshare" },
+  },
+  {
+    template: "/history/:id/tags",
+    bearer: "optional",
+    v4Only: true,
+    operations: { POST: "history.addTag" },
+  },
+  {
+    template: "/history/:id/tags/:tag",
+    bearer: "optional",
+    v4Only: true,
+    operations: { DELETE: "history.removeTag" },
+  },
+  {
     template: "/scan",
     bearer: "optional",
     operations: { POST: "scan.create" },

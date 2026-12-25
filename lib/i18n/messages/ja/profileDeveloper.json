@@ -99,6 +99,8 @@
     "scopeBadgeWrite": "バッジの作成、変更、停止",
     "scopeScheduleRead": "定期スキャンの一覧を見る",
     "scopeScheduleWrite": "定期スキャンの作成、変更、削除",
+    "scopeShareWrite": "共有リンクの作成と削除",
+    "scopeTagWrite": "スキャンへのタグの追加と削除",
     "legacyBadge": "スキャンの全スコープ（旧式のキー）",
     "legacyHintLabel": "旧式のキーについて",
     "legacyHint": "スコープができる前に作成されたキーです。スキャンの開始、閲覧、削除ができますが、後から追加された機能は使えません。",

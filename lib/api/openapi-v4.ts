@@ -444,6 +444,85 @@ function paths(): Record<string, Json> {
         },
       }),
     },
+    "/history/{id}/share": {
+      parameters: SCAN_ID_PATH,
+      post: operation("history.share", {
+        tags: ["History"],
+        summary: "Make a share link",
+        description:
+          "A link that shows one finished scan of yours to anyone who has it, without an account. A scan has one link: asking again returns it, with the fields you sent changed. Send `{}` for a private link that never expires.",
+        requestBody: schemaRef("ShareRequest"),
+        success: ok("The link", schemaRef("ShareLink")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+        otherErrors: {
+          "409": errorAnswer("The scan has not completed (CONFLICT)."),
+        },
+      }),
+      delete: operation("history.unshare", {
+        tags: ["History"],
+        summary: "Remove a share link",
+        description:
+          "The link stops working. Sharing the scan again makes a new one.",
+        success: ok("The link is gone", schemaRef("Deleted")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/tags": {
+      parameters: SCAN_ID_PATH,
+      post: operation("history.addTag", {
+        tags: ["History"],
+        summary: "Add a tag to a scan",
+        description:
+          "Stored trimmed and in lower case. A tag the scan already has changes nothing. `GET /history/{id}` lists a scan's tags.",
+        requestBody: schemaRef("TagRequest"),
+        success: ok("The scan's tags", schemaRef("ScanTags")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/tags/{tag}": {
+      parameters: [
+        ...SCAN_ID_PATH,
+        {
+          name: "tag",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The tag, URL encoded. Upper and lower case are equal.",
+        },
+      ],
+      delete: operation("history.removeTag", {
+        tags: ["History"],
+        summary: "Remove a tag from a scan",
+        description:
+          "Yours or one VulnRadar added. A tag the scan does not have changes nothing.",
+        success: ok("The scan's tags", schemaRef("ScanTags")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
     "/history/{id}/summary": {
       parameters: SCAN_ID_PATH,
       post: operation("history.summarize", {
@@ -1341,6 +1420,60 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
     properties: {
       success: { type: "boolean", const: true },
       message: { type: "string" },
+    },
+  },
+  ShareRequest: {
+    type: "object",
+    properties: {
+      expiresInDays: {
+        type: ["integer", "null"],
+        enum: [7, 30, 90, null],
+        description:
+          "Null never expires. Left out, an existing link keeps its date.",
+      },
+      publiclyListed: {
+        type: "boolean",
+        description: "List it on the Public Scans page. Off unless you say so.",
+      },
+    },
+  },
+  ShareLink: {
+    type: "object",
+    additionalProperties: false,
+    required: ["url", "token", "expiresAt", "publiclyListed"],
+    properties: {
+      url: { type: "string" },
+      token: { type: "string" },
+      expiresAt: { type: ["string", "null"], format: "date-time" },
+      publiclyListed: { type: "boolean" },
+    },
+  },
+  TagRequest: {
+    type: "object",
+    required: ["tag"],
+    properties: { tag: { type: "string", example: "production" } },
+  },
+  ScanTags: {
+    type: "object",
+    additionalProperties: false,
+    required: ["tags"],
+    properties: {
+      tags: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["tag", "source"],
+          properties: {
+            tag: { type: "string" },
+            source: {
+              type: "string",
+              enum: ["user", "auto", "ai"],
+              description: "`user` is one you added.",
+            },
+          },
+        },
+      },
     },
   },
   Schedule: {

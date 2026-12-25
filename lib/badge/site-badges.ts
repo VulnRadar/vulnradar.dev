@@ -10,7 +10,8 @@ import {
   planFeatureMessage,
   userHasPlanFeature,
 } from "@/lib/billing/plan-limits";
-import { API, APP_URL } from "@/lib/config/constants";
+import { API } from "@/lib/config/constants";
+import { serverAppUrl } from "@/lib/config/server-app-url";
 import { urlForms } from "@/lib/scanner/previous-scan";
 import {
   BADGE_PRESETS,
@@ -188,7 +189,7 @@ interface SiteBadgeRow {
 
 const COLUMNS = "badge_token, url, scope, options, created_at";
 
-function toSiteBadge(row: SiteBadgeRow): SiteBadge {
+function toSiteBadge(row: SiteBadgeRow, appUrl: string): SiteBadge {
   const options = storedOptions(row.options);
   return {
     token: row.badge_token,
@@ -196,8 +197,8 @@ function toSiteBadge(row: SiteBadgeRow): SiteBadge {
     scope: row.scope,
     options,
     preset: presetName(options),
-    imageUrl: `${APP_URL}${API.BADGE_IMAGE(row.badge_token)}`,
-    reportUrl: `${APP_URL}/shared/${row.badge_token}`,
+    imageUrl: `${appUrl}${API.BADGE_IMAGE(row.badge_token)}`,
+    reportUrl: `${appUrl}/shared/${row.badge_token}`,
     createdAt: new Date(row.created_at).toISOString(),
   };
 }
@@ -214,8 +215,11 @@ export async function listSiteBadges(
      LIMIT $2`,
     [userId, BADGE_LIST_MAX + 1],
   );
+  const appUrl = await serverAppUrl();
   return {
-    badges: rows.slice(0, BADGE_LIST_MAX).map(toSiteBadge),
+    badges: rows
+      .slice(0, BADGE_LIST_MAX)
+      .map((row) => toSiteBadge(row, appUrl)),
     truncated: rows.length > BADGE_LIST_MAX,
   };
 }
@@ -230,7 +234,7 @@ export async function findSiteBadge(
      WHERE user_id = $1 AND badge_token = $2 AND revoked_at IS NULL`,
     [userId, token],
   );
-  return rows[0] ? toSiteBadge(rows[0]) : null;
+  return rows[0] ? toSiteBadge(rows[0], await serverAppUrl()) : null;
 }
 
 /**

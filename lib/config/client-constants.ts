@@ -719,6 +719,8 @@ export const API_KEY_SCOPES = {
   BADGE_WRITE: "badge:write",
   SCHEDULE_READ: "schedule:read",
   SCHEDULE_WRITE: "schedule:write",
+  SHARE_WRITE: "share:write",
+  TAG_WRITE: "tag:write",
 } as const;
 
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[keyof typeof API_KEY_SCOPES];
@@ -752,6 +754,8 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = {
   "badge:write": "Make, change and turn off badges",
   "schedule:read": "List your scheduled scans",
   "schedule:write": "Make, change and delete scheduled scans",
+  "share:write": "Make and remove share links",
+  "tag:write": "Add and remove tags on your scans",
 };
 
 export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
@@ -765,6 +769,9 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
   "schedule:read": "List your scheduled scans and how each one last went.",
   "schedule:write":
     "Make a scheduled scan, change it, pause or resume it, or delete it.",
+  "share:write":
+    "Make a link anyone can open to one of your scans, or take it away.",
+  "tag:write": "Add a tag to one of your scans, or remove one.",
 };
 
 // A key with no scopes column value (NULL) predates scoping entirely --

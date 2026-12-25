@@ -16,7 +16,7 @@ import { verifyAdapter } from "./verify";
  * The success projection of each operation. null means the success body is
  * already the v4 contract (demo scan, finding types, discovery, report
  * files, the summaries, badges,
- * schedules) and only its errors change. Exhaustive over OpName,
+ * schedules, share links, tags) and only its errors change. Exhaustive over OpName,
  * so a new operation does not compile until somebody decides.
  */
 const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
@@ -52,6 +52,10 @@ const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
   "schedules.create": null,
   "schedules.update": null,
   "schedules.delete": null,
+  "history.share": null,
+  "history.unshare": null,
+  "history.addTag": null,
+  "history.removeTag": null,
 };
 
 /**

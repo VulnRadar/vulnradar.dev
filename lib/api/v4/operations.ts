@@ -29,6 +29,8 @@ const {
   BADGE_WRITE,
   SCHEDULE_READ,
   SCHEDULE_WRITE,
+  SHARE_WRITE,
+  TAG_WRITE,
 } = API_KEY_SCOPES;
 
 const FACTS: Record<OpName, OperationFacts> = {
@@ -96,6 +98,10 @@ const FACTS: Record<OpName, OperationFacts> = {
     projects: false,
     creates202: false,
   },
+  "history.share": { scope: SHARE_WRITE, projects: false, creates202: false },
+  "history.unshare": { scope: SHARE_WRITE, projects: false, creates202: false },
+  "history.addTag": { scope: TAG_WRITE, projects: false, creates202: false },
+  "history.removeTag": { scope: TAG_WRITE, projects: false, creates202: false },
 };
 
 export interface Operation extends OperationFacts {

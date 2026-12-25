@@ -99,6 +99,8 @@
     "scopeBadgeWrite": "Créer, modifier et désactiver des badges",
     "scopeScheduleRead": "Lister vos analyses planifiées",
     "scopeScheduleWrite": "Créer, modifier et supprimer des analyses planifiées",
+    "scopeShareWrite": "Créer et supprimer des liens de partage",
+    "scopeTagWrite": "Ajouter et retirer des étiquettes sur vos analyses",
     "legacyBadge": "Toutes les portées d’analyse (ancienne clé)",
     "legacyHintLabel": "À propos des anciennes clés",
     "legacyHint": "Créée avant l’existence des portées. Elle peut lancer, lire et supprimer des analyses, et rien de ce qui a été ajouté depuis.",

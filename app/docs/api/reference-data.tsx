@@ -844,6 +844,34 @@ function buildOverlays(): Record<string, Overlay> {
         ),
       ],
     },
+    "history.share": {
+      response: `{
+  "url": "https://vulnradar.dev/shared/<token>",
+  "token": "<token>",
+  "expiresAt": "2027-01-24T09:00:00.000Z",
+  "publiclyListed": false
+}`,
+    },
+    "history.unshare": {
+      response: `{
+  "success": true,
+  "message": "Share link removed."
+}`,
+    },
+    "history.addTag": {
+      response: `{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}`,
+    },
+    "history.removeTag": {
+      response: `{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}`,
+    },
     "schedules.list": {
       response: `{
   "schedules": [

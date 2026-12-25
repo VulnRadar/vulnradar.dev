@@ -3263,6 +3263,246 @@
     },
     {
       "route": "/docs/api",
+      "method": "POST",
+      "path": "/history/{id}/share",
+      "title": "Make a share link",
+      "id": "post-history-id-share",
+      "description": "A link that shows one finished scan of yours to anyone who has it, without an account. A scan has one link: asking again returns it, with the fields you sent changed. Send {} for a private link that never expires.",
+      "auth": "An API key with share:write, or a signed-in session",
+      "requestBody": "{}",
+      "responseExample": "{\n  \"url\": \"https://vulnradar.dev/shared/<token>\",\n  \"token\": \"<token>\",\n  \"expiresAt\": \"2027-01-24T09:00:00.000Z\",\n  \"publiclyListed\": false\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "expiresInDays",
+          "type": "7 | 30 | 90 | null",
+          "required": false,
+          "description": "Null never expires. Left out, an existing link keeps its date."
+        },
+        {
+          "name": "publiclyListed",
+          "type": "boolean",
+          "required": false,
+          "description": "List it on the Public Scans page. Off unless you say so."
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 409,
+          "description": "The scan has not completed (CONFLICT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/history/{id}/share",
+      "title": "Remove a share link",
+      "id": "delete-history-id-share",
+      "description": "The link stops working. Sharing the scan again makes a new one.",
+      "auth": "An API key with share:write, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"Share link removed.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/history/{id}/tags",
+      "title": "Add a tag to a scan",
+      "id": "post-history-id-tags",
+      "description": "Stored trimmed and in lower case. A tag the scan already has changes nothing. GET /history/{id} lists a scan's tags.",
+      "auth": "An API key with tag:write, or a signed-in session",
+      "requestBody": "{\n  \"tag\": \"production\"\n}",
+      "responseExample": "{\n  \"tags\": [\n    { \"tag\": \"production\", \"source\": \"user\" }\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "tag",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/history/{id}/tags/{tag}",
+      "title": "Remove a tag from a scan",
+      "id": "delete-history-id-tags-tag",
+      "description": "Yours or one VulnRadar added. A tag the scan does not have changes nothing.",
+      "auth": "An API key with tag:write, or a signed-in session",
+      "responseExample": "{\n  \"tags\": [\n    { \"tag\": \"production\", \"source\": \"user\" }\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID."
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": true,
+          "description": "The tag, URL encoded. Upper and lower case are equal."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
       "method": "GET",
       "path": "/badges",
       "title": "List your badges",

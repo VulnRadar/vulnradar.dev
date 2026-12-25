@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
-import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { versioned } from "@/lib/api/v4/wrap";
 import {
   findSiteBadge,
@@ -34,11 +38,9 @@ export const PATCH = versioned(
     if (!authenticated.ok) return authenticated.response;
     const { caller } = authenticated;
 
-    const raw: unknown = await request.json().catch(() => null);
-    const body = (raw && typeof raw === "object" ? raw : {}) as Record<
-      string,
-      unknown
-    >;
+    const parsed = await readJsonObject(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     if ("scope" in body === "options" in body) {
       return invalid(request, "Send either scope or options.");
     }

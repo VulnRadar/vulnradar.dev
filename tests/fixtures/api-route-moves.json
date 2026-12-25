@@ -194,6 +194,9 @@
     "app/api/internal/scan/finding-recheck/route.ts",
     "app/api/v4/badges/[token]/route.ts",
     "app/api/v4/badges/route.ts",
+    "app/api/v4/history/[id]/share/route.ts",
+    "app/api/v4/history/[id]/tags/[tag]/route.ts",
+    "app/api/v4/history/[id]/tags/route.ts",
     "app/api/v4/openapi.json/route.ts",
     "app/api/v4/schedules/[scheduleId]/route.ts",
     "app/api/v4/schedules/route.ts"

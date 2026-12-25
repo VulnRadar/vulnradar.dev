@@ -38,6 +38,10 @@ export const OP_NAMES = [
   "schedules.create",
   "schedules.update",
   "schedules.delete",
+  "history.share",
+  "history.unshare",
+  "history.addTag",
+  "history.removeTag",
 ] as const;
 
 export type OpName = (typeof OP_NAMES)[number];
