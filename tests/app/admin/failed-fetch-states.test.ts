@@ -37,8 +37,9 @@ describe("content manager", () => {
 
   it("shows an error state with a retry, ahead of the empty states", () => {
     expect(source).toContain('tone="error"');
+    expect(source).toContain("loadError ? (");
     expect(source.indexOf("loadError ? (")).toBeLessThan(
-      source.indexOf('title="No hosts cached"'),
+      source.indexOf(': "No hosts cached"}'),
     );
     expect(source).toContain("Try again");
   });
