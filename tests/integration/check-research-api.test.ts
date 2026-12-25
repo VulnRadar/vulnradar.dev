@@ -1,4 +1,4 @@
-import { afterAll, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { randomInt } from "node:crypto";
 import pool from "@/lib/database/db";
 import { createUser, describeIntegration, unique } from "./_db";
@@ -30,6 +30,8 @@ const { insertDraft, saveDefinition, saveGate } =
   await import("@/lib/check-research/store");
 const checkRoute =
   await import("@/app/api/internal/admin/check-research/checks/[id]/route");
+const { startDraftReview, NOTHING_TO_REVIEW } =
+  await import("@/lib/check-research/ai-review");
 const { lastRunStartedAt } = await import("@/lib/check-research/worker");
 const { ALREADY_RUNNING, runResearch, tokensUsedLast24h } =
   await import("@/lib/check-research/run");
@@ -261,5 +263,166 @@ describeIntegration("check research admin API", () => {
     } finally {
       holder.release(true);
     }
+  });
+
+  describe("the AI review of drafts", () => {
+    const endpoint = () => ({
+      baseUrl: "https://ai.example/v1",
+      apiKey: "test",
+      model: "test-model",
+    });
+    /** A model that answers from the check id it finds nothing about: by title. */
+    const model = (answers: Record<string, string>) =>
+      vi.fn(async (_endpoint: unknown, request: { prompt: string }) => {
+        const title = Object.keys(answers).find((t) =>
+          request.prompt.includes(t),
+        );
+        return {
+          ok: true as const,
+          text: answers[title ?? ""] ?? "no idea",
+          tokensUsed: 100,
+        };
+      });
+    const says = (decision: string, reason: string) =>
+      JSON.stringify({ decision, reason });
+
+    async function draft(title: string, opts: { gate?: boolean } = {}) {
+      const id = `instance-${unique("ai").toLowerCase()}`.slice(0, 90);
+      checkIds.push(id);
+      const row = await insertDraft({
+        definition: { ...definition(id), title },
+      });
+      if (opts.gate !== false) {
+        await saveGate(Number(row.id), row.definition_hash, {
+          passed: true,
+          refusals: [],
+        });
+      }
+      return Number(row.id);
+    }
+    const state = async (id: number) =>
+      (
+        await pool.query<{ status: string; ai_review: { reason: string } }>(
+          "SELECT status, ai_review FROM instance_checks WHERE id = $1",
+          [id],
+        )
+      ).rows[0];
+
+    // Other tests leave drafts behind, and a review reads every one of them.
+    const clear = () =>
+      pool.query("DELETE FROM instance_checks WHERE status = 'draft'");
+
+    it("turns on what the model is sure of, in the admin's name, and leaves the rest with a reason", async () => {
+      await clear();
+      const admin = await staff();
+      const sure = await draft("Sure thing");
+      const unsure = await draft("Needs a module");
+      const garbled = await draft("Garbled answer");
+      const ungated = await draft("Never gated", { gate: false });
+      const call = model({
+        "Sure thing": says("turn_on", "Every install is at risk."),
+        "Needs a module": says("leave", "It needs a module that is off."),
+        "Garbled answer": "turn it on!",
+        "Never gated": says("turn_on", "Looks fine."),
+      });
+      const started = await startDraftReview(
+        { actor: { id: admin.id, ip: "203.0.113.7" }, dailyTokenCap: 1e9 },
+        { endpoint, call: call as never },
+      );
+      if (!started.ok) throw new Error(started.reason);
+      expect(started.drafts).toBe(3);
+      expect(await started.finished).toEqual({
+        turnedOn: 1,
+        left: 2,
+        stopped: null,
+      });
+
+      expect(await state(sure)).toMatchObject({ status: "enabled" });
+      expect(await state(unsure)).toMatchObject({
+        status: "draft",
+        ai_review: { reason: "It needs a module that is off." },
+      });
+      expect((await state(garbled)).status).toBe("draft");
+      expect((await state(garbled)).ai_review.reason).toMatch(/not be read/);
+      // The gate, not the model, decides what may be asked about at all.
+      expect(await state(ungated)).toEqual({
+        status: "draft",
+        ai_review: null,
+      });
+      expect(
+        call.mock.calls.some(([, r]) => r.prompt.includes("Never gated")),
+      ).toBe(false);
+
+      const { rows } = await pool.query<{ action: string; details: string }>(
+        `SELECT a.action, a.details FROM admin_audit_log a
+           JOIN instance_checks c ON c.check_id = a.metadata->>'checkId'
+          WHERE c.id = $1 AND a.admin_id = $2 ORDER BY a.id`,
+        [sure, admin.id],
+      );
+      expect(rows.map((r) => r.action)).toEqual([
+        "check_research.approved",
+        "check_research.enabled",
+      ]);
+      for (const r of rows) expect(r.details).toContain("AI review");
+
+      const { rows: runs } = await pool.query(
+        "SELECT status, tokens_used FROM check_research_runs WHERE id = $1",
+        [started.runId],
+      );
+      // Two readable answers, and the garbled one asked twice.
+      expect(runs[0]).toMatchObject({ status: "ok", tokens_used: 400 });
+    });
+
+    it("changes nothing on a draft edited while the model was reading it", async () => {
+      await clear();
+      const admin = await staff();
+      const id = await draft("Edited meanwhile");
+      const { rows } = await pool.query<{ definition: { title: string } }>(
+        "SELECT definition FROM instance_checks WHERE id = $1",
+        [id],
+      );
+      const call = vi.fn(async () => {
+        await saveDefinition(id, "draft", {
+          ...rows[0].definition,
+          title: "Something else now",
+        });
+        return {
+          ok: true as const,
+          text: says("turn_on", "Fine."),
+          tokensUsed: 100,
+        };
+      });
+      const started = await startDraftReview(
+        { actor: { id: admin.id, ip: "203.0.113.7" }, dailyTokenCap: 1e9 },
+        { endpoint, call: call as never },
+      );
+      if (!started.ok) throw new Error(started.reason);
+      expect((await started.finished).turnedOn).toBe(0);
+      expect(await state(id)).toEqual({ status: "draft", ai_review: null });
+    });
+
+    it("stops at the daily cap without a call, lets go of the lock, and has nothing to do without drafts", async () => {
+      await clear();
+      const admin = await staff();
+      const actor = { id: admin.id, ip: "203.0.113.7" };
+      const id = await draft("Over the cap");
+      const call = model({});
+      const capped = await startDraftReview(
+        { actor, dailyTokenCap: 1000 },
+        { endpoint, call: call as never },
+      );
+      if (!capped.ok) throw new Error(capped.reason);
+      expect((await capped.finished).stopped).toMatch(/cap/);
+      expect(call).not.toHaveBeenCalled();
+      expect(await state(id)).toEqual({ status: "draft", ai_review: null });
+
+      await clear();
+      expect(
+        await startDraftReview(
+          { actor, dailyTokenCap: 1e9 },
+          { endpoint, call: call as never },
+        ),
+      ).toEqual({ ok: false, reason: NOTHING_TO_REVIEW });
+    });
   });
 });

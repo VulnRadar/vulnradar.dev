@@ -73,6 +73,12 @@ export interface CheckView {
   model: string | null;
   promptVersion: number | null;
   notice: string | null;
+  /** What the AI review said about the definition as it is now. */
+  aiReview: {
+    decision: "turn_on" | "leave";
+    reason: string;
+    model: string | null;
+  } | null;
   supersededBy: string | null;
   supersededIn: string | null;
   createdAt: string;

@@ -79,6 +79,7 @@ export interface WireCheck {
   model: string | null;
   promptVersion?: number | null;
   notice: string | null;
+  aiReview: CheckView["aiReview"];
   supersededBy: string | null;
   supersededIn: string | null;
   createdAt: string;

@@ -447,6 +447,8 @@ export const API = {
   /** Check research (MANAGE_CHECK_RESEARCH): GET the status, POST to start
    *  a run. */
   ADMIN_CHECK_RESEARCH: int("/admin/check-research"),
+  /** POST: the AI reviews the waiting drafts and turns on the ones it is sure of. */
+  ADMIN_CHECK_RESEARCH_REVIEW: int("/admin/check-research/review"),
   /** The run log, paged (GET). */
   ADMIN_CHECK_RESEARCH_RUNS: int("/admin/check-research/runs"),
   /** Advisories read, filtered and paged (GET); POST { advisoryId } drafts one. */

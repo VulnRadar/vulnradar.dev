@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, FlaskConical, GitPullRequest } from "lucide-react";
+import {
+  ClipboardCheck,
+  FlaskConical,
+  GitPullRequest,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import { AdminPanelHeader, EmptyState } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { CheckActions } from "./check-actions";
@@ -91,6 +98,16 @@ function CheckRow({
                 : ""}
             </p>
           )}
+          {check.aiReview && (
+            <p className="break-words text-xs text-foreground">
+              {check.aiReview.decision === "turn_on"
+                ? "AI review chose to turn this on: "
+                : "AI review left this for you: "}
+              <span className="text-muted-foreground">
+                {check.aiReview.reason}
+              </span>
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Created {formatDateTime(check.createdAt)}
           </p>
@@ -137,8 +154,38 @@ interface SectionProps {
   onChanged: () => void | Promise<void>;
 }
 
-/** Drafts first: they wait on a person. */
-export function DraftsSection({ checks, onChanged }: SectionProps) {
+interface DraftsProps extends SectionProps {
+  /** False without an AI provider: there is nobody to ask. */
+  canAskAi: boolean;
+  /** A research run or a review holds the lock. */
+  busy: boolean;
+  reviewing: boolean;
+  /** Starts the review. Throws the refusal into the dialog that asked. */
+  onReview: () => Promise<void>;
+}
+
+/** Drafts first: they wait on a decision. */
+export function DraftsSection({
+  checks,
+  onChanged,
+  canAskAi,
+  busy,
+  reviewing,
+  onReview,
+}: DraftsProps) {
+  const { confirm, confirmDialog } = useConfirm();
+  // What lib/check-research/ai-review.ts will take: the rest needs a person.
+  const reviewable = checks.filter(
+    (c) => c.proposal === "new" && c.gateCurrent,
+  ).length;
+  const askAi = () =>
+    confirm({
+      title: `Ask AI to review ${pluralize(reviewable, "draft")}?`,
+      description:
+        "The drafts it is sure about are approved and start running in every scan on this server. The rest stay here with its reason. It never edits, rejects or deletes a draft, and you can turn any check off again.",
+      confirmLabel: "Review and turn on",
+      onConfirm: onReview,
+    });
   return (
     <section
       data-skeleton-section="drafts"
@@ -149,14 +196,33 @@ export function DraftsSection({ checks, onChanged }: SectionProps) {
         title="Drafts to review"
         subtitle={
           checks.length > 0
-            ? `${pluralize(checks.length, "draft")} waiting for a person.`
-            : "Nothing is waiting for a person."
+            ? `${pluralize(checks.length, "draft")} waiting for a decision.`
+            : "Nothing is waiting for a decision."
         }
         hint={
           <>
             <SeverityHint />
             <GateHint />
           </>
+        }
+        actions={
+          canAskAi && (reviewable > 0 || reviewing) ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 gap-2 px-3"
+              onClick={askAi}
+              disabled={busy}
+            >
+              {reviewing ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles aria-hidden="true" className="h-4 w-4" />
+              )}
+              {reviewing ? "Reviewing" : "Ask AI to review"}
+            </Button>
+          ) : undefined
         }
       />
       {checks.length === 0 ? (
@@ -168,6 +234,7 @@ export function DraftsSection({ checks, onChanged }: SectionProps) {
       ) : (
         <CheckList checks={checks} onChanged={onChanged} />
       )}
+      {confirmDialog}
     </section>
   );
 }

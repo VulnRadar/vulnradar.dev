@@ -12,13 +12,13 @@ import {
   auditSubject,
   auditValue,
   CHECK_ACTIONS,
-  type CheckAction,
   checkEditSchema,
   checkView,
   editCheck,
   parseRowId,
   type Refusal,
 } from "@/lib/check-research/admin";
+import { auditMove } from "@/lib/check-research/audit";
 import {
   deleteInstanceCheck,
   type InstanceCheckRow,
@@ -58,65 +58,6 @@ function refused(result: Refusal | { status: 400; error: string }) {
     },
     { status },
   );
-}
-
-/** One audit row for a move that landed, each name a literal the audit tests read. */
-async function auditMove(
-  adminId: number,
-  action: CheckAction,
-  row: InstanceCheckRow,
-): Promise<void> {
-  const subject = auditSubject(row);
-  const facts = auditFacts(row);
-  const ip = await getClientIp();
-  switch (action) {
-    case "approve": {
-      // An update or retire proposal changes its target at once, so the row
-      // names the target: the proposal row can be deleted later.
-      const target =
-        (row.proposal === "update" || row.proposal === "retire") &&
-        row.target_check_id
-          ? row.target_check_id
-          : null;
-      return logAction(
-        adminId,
-        null,
-        "check_research.approved",
-        target
-          ? `Approved ${subject}, which ${row.proposal === "retire" ? "turned off" : "replaced"} ${target}`
-          : `Approved ${subject}`,
-        ip,
-        target ? { ...facts, targetCheckId: target } : facts,
-      );
-    }
-    case "enable":
-      return logAction(
-        adminId,
-        null,
-        "check_research.enabled",
-        `Enabled ${subject} for every scan on this server`,
-        ip,
-        facts,
-      );
-    case "disable":
-      return logAction(
-        adminId,
-        null,
-        "check_research.disabled",
-        `Disabled ${subject}`,
-        ip,
-        facts,
-      );
-    case "reject":
-      return logAction(
-        adminId,
-        null,
-        "check_research.rejected",
-        `Rejected ${subject}`,
-        ip,
-        facts,
-      );
-  }
 }
 
 /**
@@ -171,7 +112,7 @@ export const PATCH = withErrorHandling(
       const { action } = body.data;
       const result = await applyCheckAction(row, action, admin.id);
       if (!result.ok) return refused(result);
-      await auditMove(admin.id, action, row);
+      await auditMove(admin.id, action, row, await getClientIp());
       return NextResponse.json({ check: checkView(result.change.after) });
     }
 

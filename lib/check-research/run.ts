@@ -121,7 +121,7 @@ export async function tokensUsedLast24h(): Promise<number> {
   return Number(rows[0]?.used ?? 0);
 }
 
-function meterFor(runId: number, cap: number) {
+export function meterFor(runId: number, cap: number) {
   const meter = {
     total: 0,
     async admit(ceiling: number) {
@@ -140,7 +140,7 @@ function meterFor(runId: number, cap: number) {
 }
 
 /** Holds the run lock on its own connection, or null when another run has it. */
-async function takeLock(): Promise<PoolClient | null> {
+export async function takeLock(): Promise<PoolClient | null> {
   const client = await pool.connect();
   try {
     const { rows } = await client.query<{ locked: boolean }>(
@@ -157,7 +157,7 @@ async function takeLock(): Promise<PoolClient | null> {
 }
 
 /** Destroyed rather than returned to the pool, so the session lock goes with it. */
-const dropLock = (client: PoolClient) => client.release(true);
+export const dropLock = (client: PoolClient) => client.release(true);
 
 interface InstanceRow {
   check_id: string;

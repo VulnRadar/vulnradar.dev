@@ -97,6 +97,16 @@ export function canTransition(
   return TRANSITIONS[from]?.[to] === actor;
 }
 
+/** What the AI review said about one version of a check. */
+export interface AiReview {
+  decision: "turn_on" | "leave";
+  reason: string;
+  /** The model that answered, or null when code left it without asking. */
+  model: string | null;
+  /** The definition it read: an edit makes the review out of date. */
+  definitionHash: string;
+}
+
 /** An instance_checks row as to_jsonb gives it back (timestamps as text). */
 export interface InstanceCheckRow {
   id: number;
@@ -121,6 +131,8 @@ export interface InstanceCheckRow {
   superseded_by: string | null;
   superseded_in: string | null;
   notice: string | null;
+  /** Absent on a database whose boot has not added the column yet. */
+  ai_review?: AiReview | null;
   created_at: string;
   updated_at: string;
 }
@@ -545,6 +557,23 @@ export async function upsertAdvisory(a: AdvisoryInput): Promise<void> {
       a.coveredBy ?? null,
     ],
   );
+}
+
+/**
+ * Keeps what the AI review said, or answers null when the definition it read
+ * is not the row's any more.
+ */
+export async function saveAiReview(
+  id: number,
+  review: AiReview,
+): Promise<InstanceCheckRow | null> {
+  const { rows } = await pool.query<{ row: InstanceCheckRow }>(
+    `UPDATE instance_checks t SET ai_review = $3
+      WHERE t.id = $1 AND t.definition_hash = $2
+     RETURNING ${JSONB_ROW}`,
+    [id, review.definitionHash, JSON.stringify(review)],
+  );
+  return rows[0]?.row ?? null;
 }
 
 /** Opens a research run and returns its id. */

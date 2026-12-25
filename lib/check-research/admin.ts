@@ -72,6 +72,14 @@ export function checkView(row: InstanceCheckRow) {
     model: row.model,
     promptVersion: row.prompt_version,
     notice: row.notice,
+    aiReview:
+      row.ai_review?.definitionHash === row.definition_hash
+        ? {
+            decision: row.ai_review.decision,
+            reason: row.ai_review.reason,
+            model: row.ai_review.model,
+          }
+        : null,
     supersededBy: row.superseded_by,
     supersededIn: row.superseded_in,
     createdAt: row.created_at,

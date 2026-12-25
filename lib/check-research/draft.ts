@@ -19,6 +19,7 @@ import { z } from "zod";
 import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 import { visibleText } from "@/lib/ai/think-parser";
 import { CALL_FRAMING_TOKENS, maxInputTokens } from "@/lib/ai/token-ceiling";
+import type { ReasoningPurpose } from "@/lib/ai/reasoning";
 import { postChatCompletion, type AiEndpoint } from "@/lib/ai/transport";
 import type { CveIndex } from "@/lib/scanner/builtin-cve-index";
 import type { VersionPackCheck } from "@/lib/scanner/packs/types";
@@ -391,7 +392,13 @@ export type ChatCall = typeof postChatCompletion;
  */
 export async function askModel(
   endpoint: AiEndpoint,
-  input: { system: string; prompt: string; maxTokens: number },
+  input: {
+    system: string;
+    prompt: string;
+    maxTokens: number;
+    /** Left out, the call does not think: writing prose needs none. */
+    reasoning?: ReasoningPurpose;
+  },
   meter: TokenMeter,
   call: ChatCall = postChatCompletion,
 ): Promise<ModelReply> {
@@ -406,7 +413,7 @@ export async function askModel(
       system: input.system,
       prompt: input.prompt,
       maxTokens: input.maxTokens,
-      reasoning: false,
+      reasoning: input.reasoning ?? false,
       scope: "AI-CHECK-RESEARCH",
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });

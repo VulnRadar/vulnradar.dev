@@ -665,6 +665,13 @@ export const AUDIT_ACTIONS = {
     verb: "started a check research run",
     icon: "search",
   },
+  "check_research.review_started": {
+    category: "system",
+    tone: "neutral",
+    label: "Draft Review Started",
+    verb: "asked AI to review the check drafts",
+    icon: "search",
+  },
   "check_research.draft_requested": {
     category: "system",
     tone: "neutral",

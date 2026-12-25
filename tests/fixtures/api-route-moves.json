@@ -178,6 +178,7 @@
     "app/api/internal/admin/check-research/checks/[id]/export/route.ts",
     "app/api/internal/admin/check-research/checks/[id]/route.ts",
     "app/api/internal/admin/check-research/checks/route.ts",
+    "app/api/internal/admin/check-research/review/route.ts",
     "app/api/internal/admin/check-research/route.ts",
     "app/api/internal/admin/check-research/runs/route.ts",
     "app/api/internal/admin/referrals/action/route.ts",
