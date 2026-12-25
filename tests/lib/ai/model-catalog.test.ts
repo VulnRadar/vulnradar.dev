@@ -160,14 +160,20 @@ describe("catalog coverage", () => {
     p.models.map((m) => ({ provider: p.id, ...m })),
   );
 
-  it("offers MiniMax M3 on both the OpenAI and the Anthropic route", () => {
-    const m3 = all.filter((m) => m.id === "MiniMax-M3");
-    expect(m3.map((m) => m.provider).sort()).toEqual([
-      "minimax",
-      "minimax-anthropic",
-    ]);
-    // 1M context, against 204,800 on the M2.7 line it supersedes.
-    for (const m of m3) expect(m.contextWindow).toBe(1_000_000);
+  it.each(["MiniMax-M4", "MiniMax-M3.1-Flash"])(
+    "offers %s on both the OpenAI and the Anthropic route",
+    (id) => {
+      const found = all.filter((m) => m.id === id);
+      expect(found.map((m) => m.provider).sort()).toEqual([
+        "minimax",
+        "minimax-anthropic",
+      ]);
+      for (const m of found) expect(m.contextWindow).toBe(1_000_000);
+    },
+  );
+
+  it("no longer offers MiniMax M3, which MiniMax ends on 28 December 2026", () => {
+    expect(all.filter((m) => m.id === "MiniMax-M3")).toEqual([]);
   });
 
   it("has no duplicate provider ids or base URLs", () => {
