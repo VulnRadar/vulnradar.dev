@@ -22,6 +22,7 @@ import type {
   ReferralRow,
   ReferralsResponse,
   ReferralTotalsWindow,
+  ReferralMember,
 } from "@/lib/admin/referrals-shared";
 
 const { ReferralsManager, referralsQuery } =
@@ -97,18 +98,45 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+/** Joined, and nobody has signed up with the code yet. */
+const member: ReferralMember = {
+  userId: 21,
+  email: "partner@example.com",
+  name: null,
+  code: "MEMB2345",
+  status: "active",
+  joinedAt: "2026-12-01T00:00:00.000Z",
+  signups: 0,
+  conversions: 0,
+  earnedCents: 0,
+};
+let memberSave: () => Response;
+
 let fetchMock: ReturnType<typeof vi.fn>;
 function stubFetch(body: ReferralsResponse) {
-  fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
-    init?.method === "POST"
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).includes("/members")) {
+      return init?.method === "POST"
+        ? memberSave()
+        : json({
+            rows: [member],
+            page: 1,
+            limit: 10,
+            total: 1,
+            canAct: body.canAct,
+          });
+    }
+    return init?.method === "POST"
       ? json({ success: true, message: "Referral #9 is reversed." })
-      : json(body),
-  );
+      : json(body);
+  });
   vi.stubGlobal("fetch", fetchMock);
 }
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/admin?tab=referrals");
+  memberSave = () =>
+    json({ success: true, message: "The code is now VIP2026." });
   stubFetch(response());
 });
 afterEach(() => {
@@ -153,6 +181,45 @@ describe("the totals", () => {
         "The first payment used a card the referrer has also used.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("the members", () => {
+  const openDialog = async () => {
+    render(<ReferralsManager />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Change the code of partner@example.com",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    return { dialog, input: within(dialog).getByLabelText("New code") };
+  };
+
+  it("lists who joined and saves a code staff chose", async () => {
+    const { dialog, input } = await openDialog();
+    const save = within(dialog).getByRole("button", { name: "Change code" });
+    fireEvent.change(input, { target: { value: "vip" } });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(input, { target: { value: "vip2026" } });
+    fireEvent.click(save);
+    expect(await screen.findByText("The code is now VIP2026.")).toBeTruthy();
+    const sent = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith("/members") && init?.method === "POST",
+    )!;
+    expect(JSON.parse(sent[1].body)).toEqual({ userId: 21, code: "VIP2026" });
+  });
+
+  it("stays open with the reason when the code is taken", async () => {
+    memberSave = () => json({ error: "That code is taken." }, 409);
+    const { dialog, input } = await openDialog();
+    fireEvent.change(input, { target: { value: "VIP2026" } });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Change code" }),
+    );
+    expect(await within(dialog).findByText(/That code is taken/)).toBeTruthy();
+    expect(input).toHaveProperty("value", "VIP2026");
   });
 });
 

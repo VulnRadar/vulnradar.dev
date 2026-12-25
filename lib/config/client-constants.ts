@@ -585,6 +585,9 @@ export const API = {
   /** Admin > Referrals: reject, hold, release or reverse one referral, or
    *  disable a code (POST). Reverse is the one that moves money. */
   ADMIN_REFERRAL_ACTION: int("/admin/referrals/action"),
+  /** Admin > Referrals: who joined the program (GET), and giving one of them
+   *  a code of your choice (POST). */
+  ADMIN_REFERRAL_MEMBERS: int("/admin/referrals/members"),
   /** Admin > Users > Billing: allow one more free trial, with a reason
    *  (POST). Once per person. */
   ADMIN_TRIAL_EXTRA: int("/admin/trials/extra"),

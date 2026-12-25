@@ -198,6 +198,10 @@ describe("a skeleton against its page", () => {
  * file must hold as many marks as it lists.
  */
 const MARKED: Record<string, string[]> = {
+  "components/admin/features/referrals/referral-members.tsx": [
+    "the member list's bones",
+    "how many members there are",
+  ],
   "components/admin/features/referrals/referral-totals.tsx": [
     "one line per reason a referral was refused",
   ],

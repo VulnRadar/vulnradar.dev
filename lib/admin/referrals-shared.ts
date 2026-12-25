@@ -85,6 +85,29 @@ export interface ReferralsResponse {
   programOn: boolean;
 }
 
+/** One member of the program: everyone who ever joined, not only those
+ *  somebody signed up with. */
+export interface ReferralMember {
+  userId: number;
+  email: string;
+  name: string | null;
+  code: string;
+  /** Only an active member's code works, and only that one can be changed. */
+  status: "active" | "left" | "disabled";
+  joinedAt: string;
+  signups: number;
+  conversions: number;
+  earnedCents: number;
+}
+
+export interface ReferralMembersResponse {
+  rows: ReferralMember[];
+  page: number;
+  limit: number;
+  total: number;
+  canAct: boolean;
+}
+
 export const REFERRAL_STAFF_ACTIONS = [
   "hold",
   "release",

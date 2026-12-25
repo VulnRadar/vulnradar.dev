@@ -450,6 +450,13 @@ export const AUDIT_ACTIONS = {
     verb: "reversed a referral for",
     icon: "undo-2",
   },
+  "referral.set_code": {
+    category: "subscriptions",
+    tone: "high",
+    label: "Referral Code Changed",
+    verb: "changed the referral code of",
+    icon: "link",
+  },
   "referral.disable_code": {
     category: "subscriptions",
     tone: "destructive",

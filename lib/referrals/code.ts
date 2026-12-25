@@ -8,6 +8,9 @@ import {
 
 const MAX_ATTEMPTS = 5;
 
+/** The badge a member wears while their code works (schema/seeds.mjs). */
+export const REFERRAL_BADGE = "referral_partner";
+
 /** 8 characters from 40 random bits. 256 is a multiple of 32, so masking
  *  each byte to 5 bits keeps every character equally likely. */
 export function generateReferralCode(): string {
@@ -61,13 +64,21 @@ export async function joinWithNewCode(
     // $2 is cast because Postgres reads it as varchar for the column and text
     // for the comparisons, and refuses a parameter with two types.
     const inserted = await pool.query<{ code: string }>(
-      `INSERT INTO referral_codes (user_id, code, terms_version)
-       SELECT $1, $2::varchar, $3
-        WHERE NOT EXISTS (SELECT 1 FROM referrals WHERE code = $2)
-          AND NOT EXISTS (SELECT 1 FROM referral_click_days WHERE code = $2)
-       ON CONFLICT DO NOTHING
-       RETURNING code`,
-      [userId, candidate, termsVersion],
+      `WITH joined AS (
+         INSERT INTO referral_codes (user_id, code, terms_version)
+         SELECT $1, $2::varchar, $3
+          WHERE NOT EXISTS (SELECT 1 FROM referrals WHERE code = $2)
+            AND NOT EXISTS (SELECT 1 FROM referral_click_days WHERE code = $2)
+         ON CONFLICT DO NOTHING
+         RETURNING user_id, code
+       ), badge AS (
+         INSERT INTO user_badges (user_id, badge_id)
+         SELECT j.user_id, b.id FROM joined j
+           JOIN badges b ON b.name = $4
+         ON CONFLICT DO NOTHING
+       )
+       SELECT code FROM joined`,
+      [userId, candidate, termsVersion, REFERRAL_BADGE],
     );
     if (inserted.rows[0]) {
       return { joined: true, code: inserted.rows[0].code, created: true };
