@@ -21,6 +21,8 @@ export interface ScheduleScanOptions {
   scanners: string[] | null;
   portScan: boolean;
   captureScreenshot: boolean;
+  /** A finished run deletes this site's earlier scheduled results. */
+  keepLatestOnly: boolean;
 }
 
 /** A schedule nobody chose a visibility for is private: nobody is watching a
@@ -31,6 +33,7 @@ export const DEFAULT_SCAN_OPTIONS: ScheduleScanOptions = {
   scanners: null,
   portScan: false,
   captureScreenshot: false,
+  keepLatestOnly: false,
 };
 
 /** The fields GET /api/v3/schedules returns beyond the shared ScheduleItem. */
@@ -43,6 +46,7 @@ export interface ScheduleRowExtras {
   scanners: string[] | null;
   port_scan: boolean;
   capture_screenshot: boolean;
+  keep_latest_only: boolean;
 }
 
 export type ScheduleRow = ScheduleItem & Partial<ScheduleRowExtras>;
@@ -54,6 +58,7 @@ export function scanOptionsOf(sch: ScheduleRow): ScheduleScanOptions {
     scanners: sch.scanners && sch.scanners.length > 0 ? sch.scanners : null,
     portScan: sch.port_scan === true,
     captureScreenshot: sch.capture_screenshot === true,
+    keepLatestOnly: sch.keep_latest_only === true,
   };
 }
 
@@ -76,6 +81,7 @@ export function scanOptionsFromQuery(
     scanners: scanners.length > 0 ? scanners : null,
     portScan: get("schedulePorts") === "1",
     captureScreenshot: get("scheduleScreenshot") === "1",
+    keepLatestOnly: false,
   };
 }
 
@@ -282,6 +288,8 @@ export function buildSchedulePatch(
     if (after.portScan !== before.portScan) patch.portScan = after.portScan;
     if (after.captureScreenshot !== before.captureScreenshot)
       patch.captureScreenshot = after.captureScreenshot;
+    if (after.keepLatestOnly !== before.keepLatestOnly)
+      patch.keepLatestOnly = after.keepLatestOnly;
   }
   return patch;
 }

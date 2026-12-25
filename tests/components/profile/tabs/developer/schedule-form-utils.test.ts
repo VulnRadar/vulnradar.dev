@@ -120,6 +120,8 @@ describe("what a schedule scans", () => {
       scanners: ["headers", "ssl"],
       portScan: true,
       captureScreenshot: true,
+      // Never from a link: it deletes results.
+      keepLatestOnly: false,
     });
     expect(scanOptionsFromQuery(() => null)).toEqual(DEFAULT_SCAN_OPTIONS);
   });
@@ -172,6 +174,7 @@ describe("buildSchedulePatch", () => {
           scanners: ["dns"],
           portScan: true,
           captureScreenshot: true,
+          keepLatestOnly: true,
         },
       },
       true,
@@ -184,6 +187,7 @@ describe("buildSchedulePatch", () => {
       scanners: ["dns"],
       portScan: true,
       captureScreenshot: true,
+      keepLatestOnly: true,
     });
   });
 

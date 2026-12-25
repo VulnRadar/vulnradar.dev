@@ -98,6 +98,13 @@ export default function ScheduledScansDocsPage() {
               also capture a screenshot, scan common ports (that needs a
               verified domain) and narrow the scanners.
             </p>
+            <p>
+              Keep only the newest result stops a schedule from filling your
+              history. After each run that works, the older scheduled results of
+              that site are deleted for good. Scans you started yourself stay,
+              and so does a scan with a share link. A public result stays while
+              the newer one is private, so a badge always has a scan to show.
+            </p>
           </DocsStep>
           <DocsStep title="Press Add">
             <p>

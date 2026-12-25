@@ -138,6 +138,8 @@ describe("POST { url, watch: true }", () => {
     expect([before.getUTCDay(), new Date().getUTCDay()]).toContain(params[4]);
     // is_public, mode, scanners, port_scan, capture_screenshot.
     expect(params.slice(7, 12)).toEqual([false, "quick", null, false, false]);
+    // A one-click watch never deletes earlier results.
+    expect(params[14]).toBe(false);
     expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
   });
 

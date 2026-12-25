@@ -56,6 +56,7 @@ interface ScanSettingsPatch {
   scanners?: string[] | null;
   portScan?: boolean;
   captureScreenshot?: boolean;
+  keepLatestOnly?: boolean;
 }
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
@@ -84,7 +85,11 @@ function parseScanSettings(
     if (!selection.ok) return { ok: false, response: bad(selection.error) };
     settings.scanners = selection.scanners;
   }
-  for (const key of ["portScan", "captureScreenshot"] as const) {
+  for (const key of [
+    "portScan",
+    "captureScreenshot",
+    "keepLatestOnly",
+  ] as const) {
     if (data[key] === undefined) continue;
     if (typeof data[key] !== "boolean")
       return { ok: false, response: bad(`${key} must be a boolean`) };
@@ -152,6 +157,7 @@ const WATCH_SETTINGS: ScanSettingsPatch = {
   scanners: null,
   portScan: false,
   captureScreenshot: false,
+  keepLatestOnly: false,
 };
 
 /** A deep schedule crawls, and a plan whose crawl page cap is 0 has no crawl
@@ -243,6 +249,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     scanners = null,
     portScan = false,
     captureScreenshot = false,
+    keepLatestOnly = false,
   } = scanSettings.settings;
   const refusal =
     (await intrusiveScanRefusal(session.userId, url, portScan, scanners)) ??
@@ -346,8 +353,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
      ), ins AS (
        INSERT INTO scheduled_scans
          (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
-          is_public, mode, scanners, port_scan, capture_screenshot, watch)
-       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12, $14
+          is_public, mode, scanners, port_scan, capture_screenshot, watch, keep_latest_only)
+       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12, $14, $15
        WHERE NOT EXISTS (SELECT 1 FROM dup)
          AND ($7::int IS NULL
               OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int)
@@ -370,6 +377,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         captureScreenshot,
         siteForms,
         watch === true,
+        keepLatestOnly,
       ],
     );
     await client.query("COMMIT");
@@ -672,6 +680,8 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
   if (settings.portScan !== undefined) set("port_scan", settings.portScan);
   if (settings.captureScreenshot !== undefined)
     set("capture_screenshot", settings.captureScreenshot);
+  if (settings.keepLatestOnly !== undefined)
+    set("keep_latest_only", settings.keepLatestOnly);
   // A different site or cadence makes the last outcome and failure streak a
   // statement about something the schedule no longer is: the status line would
   // keep saying "Hourly needs Elite" after the owner switched to daily.

@@ -49,7 +49,11 @@ vi.mock("@/components/ui/dialog", () => {
   };
 });
 
-type ButtonProps = { "aria-label"?: string; onClick?: () => void };
+type ButtonProps = {
+  "aria-label"?: string;
+  className?: string;
+  onClick?: () => void;
+};
 const buttons: ButtonProps[] = [];
 
 vi.mock("@/components/ui/button", async (importOriginal) => {
@@ -63,6 +67,16 @@ vi.mock("@/components/ui/button", async (importOriginal) => {
     },
   };
 });
+
+type BoxProps = { onCheckedChange?: (on: boolean) => void };
+const boxes: BoxProps[] = [];
+
+vi.mock("@/components/ui/checkbox", () => ({
+  Checkbox: (props: BoxProps) => {
+    boxes.push(props);
+    return null;
+  },
+}));
 
 type CapturedProps = {
   title: ReactNode;
@@ -117,6 +131,19 @@ function last(): CapturedProps {
   return props;
 }
 
+/** What useConfirm is holding open, read from its state slot. */
+function askedFor() {
+  return slots.find(
+    (slot) =>
+      typeof slot === "object" &&
+      slot !== null &&
+      "confirmLabel" in slot &&
+      "onConfirm" in slot,
+  ) as
+    | { title: string; confirmLabel: string; onConfirm: () => Promise<void> }
+    | undefined;
+}
+
 const NOOP = () => {};
 const TEAMS = { all: [], assignable: [], loaded: true };
 
@@ -158,6 +185,7 @@ beforeEach(() => {
   slots.length = 0;
   captured.length = 0;
   buttons.length = 0;
+  boxes.length = 0;
   cursor = 0;
 });
 
@@ -171,6 +199,34 @@ describe("the add form", () => {
     expect(html).toContain("Crawl the site");
     expect(html).toContain("Capture a screenshot");
     expect(html).toContain("Scan common ports");
+  });
+});
+
+describe("keep only the newest result", () => {
+  it("asks before it is turned on, and not before it is turned off", () => {
+    const onAddSchedule = vi.fn();
+    /** What Add would send as the form stands now. */
+    const keeps = () => {
+      boxes.length = 0;
+      buttons.length = 0;
+      render(section([], { onAddSchedule, scheduleUrl: "https://a.example" }));
+      buttons.find((b) => b.className === "shrink-0")?.onClick?.();
+      return onAddSchedule.mock.calls.at(-1)?.[0].keepLatestOnly;
+    };
+    // Screenshot, ports, then this one.
+    const toggle = (on: boolean) => boxes[2].onCheckedChange?.(on);
+
+    expect(keeps()).toBe(false);
+    toggle(true);
+    const request = askedFor();
+    expect(request?.title).toBe("Delete older results of this site?");
+    expect(keeps()).toBe(false);
+
+    void request?.onConfirm();
+    expect(keeps()).toBe(true);
+
+    toggle(false);
+    expect(keeps()).toBe(false);
   });
 });
 
@@ -316,15 +372,9 @@ describe("the edit dialog", () => {
     expect(outcome).toBe(KEEP_OPEN);
     expect(onSave).not.toHaveBeenCalled();
 
-    const request = slots.find(
-      (slot) =>
-        typeof slot === "object" &&
-        slot !== null &&
-        "confirmLabel" in slot &&
-        "onConfirm" in slot,
-    ) as { confirmLabel: string; onConfirm: () => Promise<void> };
-    expect(request.confirmLabel).toBe("Make public");
-    await request.onConfirm();
+    const request = askedFor();
+    expect(request?.confirmLabel).toBe("Make public");
+    await request?.onConfirm();
     expect(onSave).toHaveBeenCalledWith(5, { isPublic: true });
     expect(onClosed).toHaveBeenCalled();
   });

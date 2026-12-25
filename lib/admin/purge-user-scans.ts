@@ -84,6 +84,42 @@ export function purgeScan(
   ]);
 }
 
+/**
+ * The scheduled results of a site that `keptScanId` replaces, for a schedule
+ * that keeps only its newest one.
+ *
+ * Only results a schedule made: a scan somebody started was started on purpose.
+ * One with a share link of its own stays, on itself or on one of its pages,
+ * because a link somebody holds would stop working. A public one stays while
+ * its replacement is private, or the badge and the public report that follow
+ * the newest public scan would have nothing left to show.
+ */
+export function purgeReplacedScheduledScans(
+  userId: number,
+  urls: string[],
+  keptScanId: number,
+): Promise<ScanPurgeResult> {
+  return purgeScansWhere(
+    `user_id = $1 AND COALESCE(crawl_parent_id, id) IN (
+       SELECT old.id
+         FROM scan_history old
+         JOIN scan_history kept
+           ON kept.id = $3 AND kept.user_id = $1 AND kept.status = 'completed'
+        WHERE old.user_id = $1 AND old.url = ANY($2::text[]) AND old.id < $3
+          AND old.source = 'scheduled' AND old.crawl_parent_id IS NULL
+          AND old.status NOT IN ('pending', 'running')
+          AND (kept.is_public IS TRUE OR old.is_public IS NOT TRUE)
+          AND NOT EXISTS (
+            SELECT 1 FROM scan_history shared
+             WHERE COALESCE(shared.crawl_parent_id, shared.id) = old.id
+               AND shared.user_id = $1
+               AND shared.share_token_hash IS NOT NULL
+          )
+     )`,
+    [userId, urls, keptScanId],
+  );
+}
+
 /** Every scan one user owns, repo scans included, and their host reports. */
 export function purgeUserScans(userId: number): Promise<ScanPurgeResult> {
   return purgeScansWhere("user_id = $1", [userId]);

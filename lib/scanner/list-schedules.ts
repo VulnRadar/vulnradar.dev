@@ -8,7 +8,7 @@ export const SCHEDULE_COLUMNS =
   "id, url, frequency, active, last_run_at, next_run_at, created_at, user_id, team_id, " +
   "preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, " +
   "last_outcome, last_outcome_reason, consecutive_failures, is_public, " +
-  "mode, scanners, port_scan, capture_screenshot";
+  "mode, scanners, port_scan, capture_screenshot, keep_latest_only";
 
 /** What GET /schedules lists, also read for the dashboard's first paint. */
 export async function listSchedules(userId: number) {
