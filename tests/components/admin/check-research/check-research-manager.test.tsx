@@ -679,6 +679,23 @@ describe("matching advisories and the run log", () => {
     expect(table.getAllByText("Known exploited").length).toBeGreaterThan(0);
   });
 
+  it("exports the advisories as JSON", async () => {
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:x");
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }),
+    );
+    await mountWith(
+      makeWorld({ advisories: [advisory({ advisoryId: "nvd:CVE-1" })] }),
+    );
+    await screen.findByRole("button", { name: "Draft now" });
+    fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(blob.type).toBe("application/json");
+    expect(JSON.parse(await blob.text())[0].advisoryId).toBe("nvd:CVE-1");
+  });
+
   it("names a source advisory that is no longer in the list instead of hiding it", async () => {
     await mountWith(
       makeWorld({

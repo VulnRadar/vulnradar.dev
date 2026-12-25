@@ -72,7 +72,7 @@ export function AdvisoriesSection({
   const [products, setProducts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const latest = useRef(0);
@@ -123,19 +123,23 @@ export function AdvisoriesSection({
     void load();
   }, [load, reloadToken]);
 
-  const exportCsv = async () => {
-    setExporting(true);
+  const exportAs = async (format: "csv" | "json") => {
+    setExporting(format);
     setExportError(null);
     try {
       const all = await fetchAllAdvisories(filters());
       downloadBlob(
-        new Blob([advisoriesCsv(all)], { type: "text/csv;charset=utf-8" }),
-        `vulnradar-advisories-${new Date().toISOString().slice(0, 10)}.csv`,
+        format === "csv"
+          ? new Blob([advisoriesCsv(all)], { type: "text/csv;charset=utf-8" })
+          : new Blob([JSON.stringify(all, null, 2)], {
+              type: "application/json",
+            }),
+        `vulnradar-advisories-${new Date().toISOString().slice(0, 10)}.${format}`,
       );
     } catch (e) {
       setExportError(e instanceof Error ? e.message : "The export failed.");
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -231,21 +235,26 @@ export function AdvisoriesSection({
           >
             Known exploited only
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-10 gap-2 px-3 max-sm:h-11"
-            disabled={exporting || total === 0}
-            onClick={() => void exportCsv()}
-          >
-            {exporting ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download aria-hidden="true" className="h-4 w-4" />
-            )}
-            {exporting ? "Exporting" : "Export CSV"}
-          </Button>
+          {(["csv", "json"] as const).map((format) => (
+            <Button
+              key={format}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-10 gap-2 px-3 max-sm:h-11"
+              disabled={exporting !== null || total === 0}
+              onClick={() => void exportAs(format)}
+            >
+              {exporting === format ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download aria-hidden="true" className="h-4 w-4" />
+              )}
+              {exporting === format
+                ? "Exporting"
+                : `Export ${format.toUpperCase()}`}
+            </Button>
+          ))}
         </div>
       </AdminPanelHeader>
 
