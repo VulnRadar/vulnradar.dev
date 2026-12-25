@@ -51,6 +51,7 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
 import type { CheckOverrideSnapshot } from "@/lib/scanner/check-overrides";
 import type { Vulnerability } from "@/lib/scanner/types";
@@ -151,7 +152,7 @@ export interface ScanDeliveryEnvelope extends DeliveryEnvelope {
 
 /** Human-readable one-liner naming what did not finish. */
 function incompleteNote(incomplete: string[]): string {
-  return `Incomplete: ${incomplete.join(", ")} did not finish, so findings from those areas are missing rather than absent.`;
+  return `Not fully checked: ${describeIncompleteAreas(incomplete).join("; ")}. Findings there may be missing.`;
 }
 
 const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b);
