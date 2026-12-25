@@ -55,6 +55,11 @@ const discordUtils = vi.hoisted(() => {
     DISCORD_TOKEN_TIMEOUT_MS: 10_000,
     DiscordReauthRequiredError,
     refreshDiscordAccessToken: vi.fn(),
+    refreshDiscordProfile: vi.fn(),
+    discordAvatarUrl: (id: string, hash: string | null) =>
+      hash
+        ? `https://cdn.discordapp.com/avatars/${id}/${hash}.png?size=256`
+        : null,
   };
 });
 vi.mock("@/lib/discord/discord-utils", () => discordUtils);
@@ -166,6 +171,44 @@ describe("GET /api/v3/account/discord", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1); // no UPDATE, nothing changed
   });
 
+  it("stores a newer picture and tells the page to reload the account", async () => {
+    process.env.DISCORD_BOT_TOKEN = "bot-token";
+    process.env.DISCORD_GUILD_ID = "guild-1";
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          discord_id: "123",
+          discord_username: "vulnbot",
+          discord_avatar: "abc",
+          guild_joined: true,
+          updated_at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    });
+    const member = (avatar: string) => ({
+      status: 200,
+      json: async () => ({ user: { username: "vulnbot", avatar } }),
+    });
+
+    mockFetch.mockResolvedValueOnce(member("new"));
+    const json = await (await GET()).json();
+    expect(json).toMatchObject({
+      profileChanged: true,
+      discordAvatar: "new",
+      avatarUrl: "https://cdn.discordapp.com/avatars/123/new.png?size=256",
+    });
+    expect(discordUtils.refreshDiscordProfile).toHaveBeenCalledWith(
+      "123",
+      "vulnbot",
+      "new",
+    );
+
+    discordUtils.refreshDiscordProfile.mockClear();
+    mockFetch.mockResolvedValueOnce(member("abc"));
+    expect((await (await GET()).json()).profileChanged).toBe(false);
+    expect(discordUtils.refreshDiscordProfile).not.toHaveBeenCalled();
+  });
+
   it("self-heals a stale guild_joined=false when the bot confirms real membership", async () => {
     // Regression test: guild_joined was only ever set once, at connect
     // time, so someone who joined the server afterward (or whose original
@@ -186,7 +229,7 @@ describe("GET /api/v3/account/discord", () => {
         },
       ],
     });
-    mockFetch.mockResolvedValueOnce({ status: 200 }); // GET member -> already in guild
+    mockFetch.mockResolvedValueOnce({ status: 200, json: async () => ({}) }); // GET member -> already in guild
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE guild_joined
 
     const res = await GET();
@@ -324,7 +367,7 @@ describe("GET /api/v3/account/discord", () => {
     process.env.DISCORD_BOT_TOKEN = "bot-token";
     process.env.DISCORD_GUILD_ID = "guild-1";
     mockQuery.mockResolvedValueOnce({ rows: [row] });
-    mockFetch.mockResolvedValueOnce({ status: 200 });
+    mockFetch.mockResolvedValueOnce({ status: 200, json: async () => ({}) });
     expect((await (await GET()).json()).canJoin).toBe(true);
   });
 

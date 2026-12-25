@@ -11,6 +11,7 @@ import { callbackPathFor } from "@/lib/api/old-addresses";
 import {
   DISCORD_TOKEN_TIMEOUT_MS,
   sendDiscordEmail2FACode,
+  refreshDiscordProfile,
   updateDiscordTokens,
   getDiscordUserConnection,
   getUserTwoFAConfig,
@@ -326,6 +327,11 @@ export async function GET(request: Request) {
         discordUser.id,
         session.userId,
       ]);
+      await refreshDiscordProfile(
+        discordUser.id,
+        discordUser.username,
+        discordUser.avatar,
+      );
 
       // The flag only opens the sync modal, which reads the profile from the
       // stored row. Nothing about the Discord account goes in this URL: a
@@ -357,6 +363,11 @@ export async function GET(request: Request) {
         tokens.refresh_token,
         tokenExpiresAt,
         guildJoined,
+      );
+      await refreshDiscordProfile(
+        discordUser.id,
+        discordUser.username,
+        discordUser.avatar,
       );
 
       // Check if user has 2FA enabled

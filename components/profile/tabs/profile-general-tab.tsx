@@ -4,7 +4,7 @@ import React, { useState, useRef } from "react";
 import { InfoHint } from "@/components/shared/info-hint";
 import { LanguageSection } from "@/components/profile/language-section";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import { Pencil, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -468,19 +468,18 @@ export function ProfileGeneralTab({
         <SettingsPanel>
           <div className="flex items-start gap-4 px-4 py-4 sm:px-[18px]">
             <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted/40">
-              {user?.avatarUrl ? (
-                <Image
-                  src={user.avatarUrl}
-                  alt={tg("avatarAlt")}
-                  width={56}
-                  height={56}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="text-lg font-semibold text-muted-foreground">
-                  {initial}
-                </span>
-              )}
+              <AvatarPicture
+                src={user?.avatarUrl}
+                alt={tg("avatarAlt")}
+                width={56}
+                height={56}
+                className="h-full w-full object-cover"
+                fallback={
+                  <span className="text-lg font-semibold text-muted-foreground">
+                    {initial}
+                  </span>
+                }
+              />
             </div>
             <div className="min-w-0 flex-1">
               <Label

@@ -290,6 +290,7 @@ describe("fetchOAuthUserInfo: discord", () => {
       // paint a 14px circle.
       avatarUrl:
         "https://cdn.discordapp.com/avatars/999/avatarhash.png?size=128",
+      avatarHash: "avatarhash",
     });
     // Discord has no @handle either: the github-only login field stays absent.
     expect(info?.login).toBeUndefined();

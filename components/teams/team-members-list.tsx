@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { AvatarPicture } from "@/components/shared/avatar-picture";
 import { useTranslations } from "next-intl";
 import {
   Eye,
@@ -307,23 +307,22 @@ export function TeamMembersList({
               );
               return (
                 <li key={m.user_id} className={ROW}>
-                  {m.avatar_url ? (
-                    <Image
-                      src={m.avatar_url}
-                      alt=""
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      className="h-9 w-9 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground"
-                    >
-                      {label[0].toUpperCase()}
-                    </div>
-                  )}
+                  <AvatarPicture
+                    src={m.avatar_url}
+                    alt=""
+                    width={36}
+                    height={36}
+                    loading="lazy"
+                    className="h-9 w-9 shrink-0 rounded-full object-cover"
+                    fallback={
+                      <div
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground"
+                      >
+                        {label[0].toUpperCase()}
+                      </div>
+                    }
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <p

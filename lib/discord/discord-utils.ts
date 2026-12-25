@@ -72,6 +72,58 @@ export async function updateDiscordTokens(
   );
 }
 
+/** The account's Discord picture, or null for one that has none. */
+export function discordAvatarUrl(
+  discordId: string,
+  avatarHash: string | null,
+): string | null {
+  return avatarHash
+    ? `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.png?size=256`
+    : null;
+}
+
+/**
+ * Store the name and picture Discord just gave us, everywhere we keep them.
+ *
+ * Discord deletes the old file when somebody changes their picture, so a
+ * stored address does not go stale, it breaks. Called on every sign-in and
+ * whenever the Connections tab asks Discord about the member. The profile
+ * picture follows only while it IS the Discord one: an upload stays.
+ *
+ * Never throws: this runs inside a sign-in, which a picture must not stop.
+ */
+export async function refreshDiscordProfile(
+  discordId: string,
+  username: string | null,
+  avatarHash: string | null,
+): Promise<void> {
+  try {
+    await pool.query(
+      `WITH connection AS (
+         UPDATE discord_connections
+            SET discord_username = COALESCE($2::varchar, discord_username),
+                discord_avatar = $3::varchar
+          WHERE discord_id = $1::varchar
+       )
+       UPDATE users
+          SET discord_username = COALESCE($2::varchar, discord_username),
+              discord_avatar_url = $4::text,
+              avatar_url = CASE WHEN avatar_url LIKE $5::text
+                                THEN $4::text ELSE avatar_url END
+        WHERE discord_id = $1::varchar`,
+      [
+        discordId,
+        username,
+        avatarHash,
+        discordAvatarUrl(discordId, avatarHash),
+        `https://cdn.discordapp.com/avatars/${discordId}/%`,
+      ],
+    );
+  } catch (error) {
+    console.error("[Discord] Could not store the current profile:", error);
+  }
+}
+
 /**
  * Fetch and decrypt the stored Discord access + refresh tokens for a
  * given user. The column values are AES-256-GCM ciphertexts; the
