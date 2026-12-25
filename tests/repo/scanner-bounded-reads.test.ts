@@ -52,7 +52,7 @@ const ALLOWED: Record<string, Allowance> = {
     count: 1,
     why: THIRD_PARTY_API,
   },
-  "lib/scanner/osv-lookup.ts#queryOsv": { count: 1, why: THIRD_PARTY_API },
+  "lib/scanner/osv-lookup.ts#askOsv": { count: 1, why: THIRD_PARTY_API },
   "lib/scanner/reputation-lookup.ts#queryWebRisk": {
     count: 1,
     why: THIRD_PARTY_API,

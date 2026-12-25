@@ -122,7 +122,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/host-reputation.ts::getExactUrlReputation": 1,
   "lib/scanner/inventory/correlate.ts::correlateViaNvd": 1,
   "lib/scanner/inventory/correlate.ts::correlateDetections": 1,
-  "lib/scanner/osv-lookup.ts::queryOsv": 1,
   "lib/scanner/page-screenshot.ts::capturePageScreenshot": 1,
   "lib/scanner/page-screenshot.ts::storeScanScreenshot": 1,
   "lib/scanner/page-screenshot.ts::readScanScreenshot": 1,

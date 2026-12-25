@@ -9,10 +9,8 @@
  * lib/scanner/checks/page-checks/libraries.ts's small, hand-maintained table
  * of known-vulnerable ranges.
  *
- * Not cached: unlike CISA's KEV catalog (lib/scanner/cve-enrichment.ts),
- * which is one big feed worth caching across scans, this is a lightweight
- * per-package query -- the same "queried live every time, no cache" treatment
- * that module's own EPSS lookups already use.
+ * An answer is kept for a few minutes, so a whole-site scan asks about each
+ * library once instead of once per page. A failed lookup is never kept.
  *
  * Fail-open by construction: every request carries its own timeout and every
  * failure returns an empty array rather than throwing. This must never be
@@ -193,6 +191,19 @@ function parseOsvVuln(raw: unknown, packageName: string): OsvVuln | null {
   };
 }
 
+/** Long enough for one whole-site scan, short enough to stay a live answer. */
+const ANSWER_TTL_MS = 10 * 60 * 1000;
+const MAX_ANSWERS = 500;
+const answers = new Map<
+  string,
+  { at: number; vulns: Promise<OsvVuln[] | null> }
+>();
+
+/** Test-only: forget every answer. */
+export function __resetOsvAnswersForTests(): void {
+  answers.clear();
+}
+
 /**
  * Queries OSV.dev for every known vulnerability affecting this exact
  * package + version: the advisories, [] when OSV.dev has none, or null when
@@ -203,7 +214,30 @@ function parseOsvVuln(raw: unknown, packageName: string): OsvVuln | null {
  * from a clean result: the scan reported the library check as done and found
  * nothing, for libraries it had never looked up.
  */
-export async function queryOsv(
+export function queryOsv(
+  ecosystem: string,
+  packageName: string,
+  version: string,
+): Promise<OsvVuln[] | null> {
+  const key = `${ecosystem}/${packageName}@${version}`;
+  const kept = answers.get(key);
+  if (kept && Date.now() - kept.at < ANSWER_TTL_MS) return kept.vulns;
+
+  const entry = {
+    at: Date.now(),
+    vulns: askOsv(ecosystem, packageName, version),
+  };
+  // Re-added at the end, so the first key is always the oldest.
+  answers.delete(key);
+  answers.set(key, entry);
+  if (answers.size > MAX_ANSWERS) answers.delete(answers.keys().next().value!);
+  void entry.vulns.then((vulns) => {
+    if (vulns === null && answers.get(key) === entry) answers.delete(key);
+  });
+  return entry.vulns;
+}
+
+async function askOsv(
   ecosystem: string,
   packageName: string,
   version: string,
@@ -234,7 +268,7 @@ export async function queryOsv(
   } catch (err) {
     console.error(
       `[${APP_NAME}] osv-lookup: query failed for ${ecosystem}/${packageName}@${version} (non-fatal):`,
-      err instanceof Error ? err.message : err,
+      err,
     );
     return null;
   }

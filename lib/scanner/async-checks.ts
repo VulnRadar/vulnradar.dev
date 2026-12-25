@@ -5078,7 +5078,13 @@ function buildBranches(
   if (wantsPage && (runAll || allowed!.has("supply-chain"))) {
     branches.push({
       label: "osv-libraries",
-      run: () => checkOsvVulnerableLibraries(url, signal),
+      run: async () => {
+        let partial = false;
+        const findings = await checkOsvVulnerableLibraries(url, signal, () => {
+          partial = true;
+        });
+        return partial ? { findings, incomplete: true } : findings;
+      },
     });
   }
 
