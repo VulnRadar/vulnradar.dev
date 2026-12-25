@@ -4036,6 +4036,144 @@
     {
       "route": "/docs/api",
       "method": "GET",
+      "path": "/domains",
+      "title": "List your domains",
+      "id": "get-domains",
+      "description": "Your own domains and the ones your teams share with you, newest first. usableForScanning says whether you may run active probes and port scans on it.",
+      "auth": "An API key with domain:read, or a signed-in session",
+      "responseExample": "{\n  \"domains\": [\n    {\n  \"id\": 7,\n  \"domain\": \"example.com\",\n  \"status\": \"pending\",\n  \"owned\": true,\n  \"usableForScanning\": false,\n  \"verificationRecordName\": \"_vulnradar-verify.example.com\",\n  \"verificationRecordValue\": \"vulnradar-verify=4f1c...\",\n  \"verifiedAt\": null,\n  \"lastCheckedAt\": null,\n  \"lastCheckError\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/domains",
+      "title": "Add a domain",
+      "id": "post-domains",
+      "description": "It starts pending. Publish the TXT record in the answer, then check it. Asking again for a domain you have answers 200 with the one it has. Your plan caps how many domains you hold, and that cap is a 400. Removing a domain, sharing it with a team and blocking scans of it stay on the website.",
+      "auth": "An API key with domain:write, or a signed-in session",
+      "requestBody": "{\n  \"domain\": \"example.com\"\n}",
+      "responseExample": "{\n  \"id\": 7,\n  \"domain\": \"example.com\",\n  \"status\": \"pending\",\n  \"owned\": true,\n  \"usableForScanning\": false,\n  \"verificationRecordName\": \"_vulnradar-verify.example.com\",\n  \"verificationRecordValue\": \"vulnradar-verify=4f1c...\",\n  \"verifiedAt\": null,\n  \"lastCheckedAt\": null,\n  \"lastCheckError\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "domain",
+          "type": "string",
+          "required": true,
+          "description": "A domain or a subdomain. A URL is read as its host. A domain covers its subdomains."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/domains/{domainId}/verify",
+      "title": "Check a domain's DNS record",
+      "id": "post-domains-verify",
+      "description": "Looks the TXT record up now and answers what it found. A record that is missing or wrong is a 200 with verified: false and the reason in error, and a domain that was verified stops being so. When DNS does not answer it is a 503 and nothing changes.",
+      "auth": "An API key with domain:write, or a signed-in session",
+      "responseExample": "{\n  \"verified\": true,\n  \"status\": \"verified\",\n  \"error\": null\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "domainId",
+          "type": "integer",
+          "required": true,
+          "description": "The domain's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such domain, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
       "path": "/auth/me",
       "title": "Identify the API key",
       "id": "get-auth-me",

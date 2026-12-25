@@ -230,6 +230,18 @@ export const V4_ROUTES: readonly V4Route[] = [
     v4Only: true,
     operations: { PATCH: "schedules.update", DELETE: "schedules.delete" },
   },
+  {
+    template: "/domains",
+    bearer: "optional",
+    v4Only: true,
+    operations: { GET: "domains.list", POST: "domains.create" },
+  },
+  {
+    template: "/domains/:domainId/verify",
+    bearer: "optional",
+    v4Only: true,
+    operations: { POST: "domains.verify" },
+  },
 ];
 
 /**

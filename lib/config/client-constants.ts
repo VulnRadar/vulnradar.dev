@@ -723,6 +723,8 @@ export const API_KEY_SCOPES = {
   SCHEDULE_WRITE: "schedule:write",
   SHARE_WRITE: "share:write",
   TAG_WRITE: "tag:write",
+  DOMAIN_READ: "domain:read",
+  DOMAIN_WRITE: "domain:write",
 } as const;
 
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[keyof typeof API_KEY_SCOPES];
@@ -758,6 +760,8 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = {
   "schedule:write": "Make, change and delete scheduled scans",
   "share:write": "Make and remove share links",
   "tag:write": "Add and remove tags on your scans",
+  "domain:read": "List your domains",
+  "domain:write": "Add domains and check their DNS record",
 };
 
 export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
@@ -774,6 +778,9 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
   "share:write":
     "Make a link anyone can open to one of your scans, or take it away.",
   "tag:write": "Add a tag to one of your scans, or remove one.",
+  "domain:read":
+    "List your domains, whether each is verified, and the DNS record to publish.",
+  "domain:write": "Add a domain, and check its DNS record to verify it.",
 };
 
 // A key with no scopes column value (NULL) predates scoping entirely --

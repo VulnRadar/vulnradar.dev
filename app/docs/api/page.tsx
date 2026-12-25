@@ -80,6 +80,9 @@ const CARD_LAYOUT = [
   { id: "post-schedules", operationId: "schedules.create" },
   { id: "patch-schedules", operationId: "schedules.update" },
   { id: "delete-schedules", operationId: "schedules.delete" },
+  { id: "get-domains", operationId: "domains.list" },
+  { id: "post-domains", operationId: "domains.create" },
+  { id: "post-domains-verify", operationId: "domains.verify" },
   { id: "get-auth-me", operationId: "auth.me" },
   { id: "get-finding-types", operationId: "findingTypes.list" },
   { id: "get-billing-plan-limits", operationId: "planLimits.list" },
@@ -269,10 +272,12 @@ export default function APIDocsPage() {
                 <InlineCode>schedule:write</InlineCode> do the same for
                 scheduled scans. <InlineCode>share:write</InlineCode> makes and
                 removes share links, and <InlineCode>tag:write</InlineCode> adds
-                and removes tags. A new key has only the first two until you
-                tick more, and a key you already have never gains one by itself.
-                Each card names the one it needs. A call without it is a 403
-                with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                and removes tags. <InlineCode>domain:read</InlineCode> lists
+                your domains and <InlineCode>domain:write</InlineCode> adds one
+                and checks its DNS record. A new key has only the first two
+                until you tick more, and a key you already have never gains one
+                by itself. Each card names the one it needs. A call without it
+                is a 403 with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>
@@ -442,9 +447,10 @@ export default function APIDocsPage() {
           <InlineCode>{internalPath("")}</InlineCode>. Those routes carry no
           contract: they can change shape or disappear in any release without
           notice, and nothing on this page covers them. Do the same things in
-          the app. If you need one as a public operation, ask on the issue
-          tracker. A link to one of these routes still lands on its line below,
-          and the list goes when the internal aliases do.
+          the app, or with an operation above where one exists: badges,
+          schedules and domains have their own. If you need another, ask on the
+          issue tracker. A link to one of these routes still lands on its line
+          below, and the list goes when the internal aliases do.
         </p>
         <ul className="max-w-[80ch] list-none divide-y divide-border/50 border-y border-border/50 pl-0 text-sm">
           {MOVED_ROWS.map((row) => (

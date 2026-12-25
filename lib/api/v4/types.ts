@@ -42,6 +42,9 @@ export const OP_NAMES = [
   "history.unshare",
   "history.addTag",
   "history.removeTag",
+  "domains.list",
+  "domains.create",
+  "domains.verify",
 ] as const;
 
 export type OpName = (typeof OP_NAMES)[number];

@@ -31,6 +31,8 @@ const {
   SCHEDULE_WRITE,
   SHARE_WRITE,
   TAG_WRITE,
+  DOMAIN_READ,
+  DOMAIN_WRITE,
 } = API_KEY_SCOPES;
 
 const FACTS: Record<OpName, OperationFacts> = {
@@ -102,6 +104,9 @@ const FACTS: Record<OpName, OperationFacts> = {
   "history.unshare": { scope: SHARE_WRITE, projects: false, creates202: false },
   "history.addTag": { scope: TAG_WRITE, projects: false, creates202: false },
   "history.removeTag": { scope: TAG_WRITE, projects: false, creates202: false },
+  "domains.list": { scope: DOMAIN_READ, projects: false, creates202: false },
+  "domains.create": { scope: DOMAIN_WRITE, projects: false, creates202: false },
+  "domains.verify": { scope: DOMAIN_WRITE, projects: false, creates202: false },
 };
 
 export interface Operation extends OperationFacts {

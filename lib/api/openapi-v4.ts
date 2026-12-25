@@ -879,6 +879,53 @@ function paths(): Record<string, Json> {
         },
       }),
     },
+    "/domains": {
+      get: operation("domains.list", {
+        tags: ["Domains"],
+        summary: "List your domains",
+        description:
+          "Your own domains and the ones your teams share with you, newest first. `usableForScanning` says whether you may run active probes and port scans on it.",
+        success: ok("Your domains", schemaRef("DomainPage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("domains.create", {
+        tags: ["Domains"],
+        summary: "Add a domain",
+        description:
+          "It starts pending. Publish the TXT record in the answer, then check it. Asking again for a domain you have answers 200 with the one it has. Your plan caps how many domains you hold, and that cap is a 400. Removing a domain, sharing it with a team and blocking scans of it stay on the website.",
+        requestBody: schemaRef("DomainCreateRequest"),
+        success: {
+          ...ok("You already had this domain", schemaRef("Domain")),
+          "201": {
+            description: "The domain is added",
+            ...json(schemaRef("Domain")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/domains/{domainId}/verify": {
+      parameters: [
+        {
+          name: "domainId",
+          in: "path",
+          required: true,
+          schema: { type: "integer" },
+          description: "The domain's id.",
+        },
+      ],
+      post: operation("domains.verify", {
+        tags: ["Domains"],
+        summary: "Check a domain's DNS record",
+        description:
+          "Looks the TXT record up now and answers what it found. A record that is missing or wrong is a 200 with `verified: false` and the reason in `error`, and a domain that was verified stops being so. When DNS does not answer it is a 503 and nothing changes.",
+        success: ok("What the lookup found", schemaRef("DomainCheck")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such domain, or not one you may see."),
+        },
+      }),
+    },
     [FROZEN.HEALTH]: {
       servers: [
         {
@@ -1208,6 +1255,13 @@ const SCHEDULE_SCAN = {
   },
 };
 
+const DOMAIN_STATUS = {
+  type: "string",
+  enum: ["pending", "verified", "reverify_failed"],
+  description:
+    "`pending` until the first check, `reverify_failed` when the last check did not find the record.",
+};
+
 const SCHEDULE_URL = {
   type: "string",
   description: "An http or https URL.",
@@ -1532,6 +1586,80 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
       url: SCHEDULE_URL,
       ...SCHEDULE_TIMING,
       ...SCHEDULE_SCAN,
+    },
+  },
+  Domain: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "id",
+      "domain",
+      "status",
+      "owned",
+      "usableForScanning",
+      "verificationRecordName",
+      "verificationRecordValue",
+      "verifiedAt",
+      "lastCheckedAt",
+      "lastCheckError",
+      "createdAt",
+    ],
+    properties: {
+      id: { type: "integer" },
+      domain: { type: "string" },
+      status: DOMAIN_STATUS,
+      owned: {
+        type: "boolean",
+        description: "False for one a teammate shares with you.",
+      },
+      usableForScanning: {
+        type: "boolean",
+        description: "Whether you may run active probes and port scans on it.",
+      },
+      verificationRecordName: {
+        type: "string",
+        description: "The name of the TXT record to publish.",
+      },
+      verificationRecordValue: {
+        type: ["string", "null"],
+        description:
+          "The value of that record. Null once the domain is verified, and for a teammate's.",
+      },
+      verifiedAt: { type: ["string", "null"], format: "date-time" },
+      lastCheckedAt: { type: ["string", "null"], format: "date-time" },
+      lastCheckError: { type: ["string", "null"] },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  DomainPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["domains"],
+    properties: { domains: { type: "array", items: schemaRef("Domain") } },
+  },
+  DomainCreateRequest: {
+    type: "object",
+    required: ["domain"],
+    properties: {
+      domain: {
+        type: "string",
+        description:
+          "A domain or a subdomain. A URL is read as its host. A domain covers its subdomains.",
+        example: "example.com",
+      },
+    },
+  },
+  DomainCheck: {
+    type: "object",
+    additionalProperties: false,
+    required: ["verified", "status", "error"],
+    properties: {
+      verified: { type: "boolean" },
+      status: DOMAIN_STATUS,
+      error: {
+        type: ["string", "null"],
+        description: "Why it is not verified, or null when it is.",
+      },
     },
   },
   BadgeOptions: BADGE_OPTIONS,

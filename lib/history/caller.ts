@@ -34,6 +34,8 @@ export interface HistoryCaller {
   email: string;
   /** What the key may do. Null for a session, which needs no scope. */
   scopes: readonly ApiKeyScope[] | null;
+  /** Staff looking at the account as its owner. */
+  impersonated: boolean;
   /** Null for a session caller. */
   apiKeyId: number | null;
   /** What the key's budget looked like after this request was charged. */
@@ -66,6 +68,7 @@ export async function authenticateHistoryCaller(
         userId: auth.auth.userId,
         email: auth.auth.email,
         scopes: auth.auth.scopes,
+        impersonated: false,
         apiKeyId: auth.auth.keyId,
         budget,
       },
@@ -80,6 +83,7 @@ export async function authenticateHistoryCaller(
       userId: session.userId,
       email: session.email,
       scopes: null,
+      impersonated: Boolean(session.impersonatedBy),
       apiKeyId: null,
       budget: null,
     },

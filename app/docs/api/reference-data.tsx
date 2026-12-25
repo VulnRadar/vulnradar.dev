@@ -102,6 +102,20 @@ const QUOTA = `{
   }`;
 
 /** A trimmed finding as a scan returns it: see "The finding object" for all of them. */
+const DOMAIN_EXAMPLE = `{
+  "id": 7,
+  "domain": "example.com",
+  "status": "pending",
+  "owned": true,
+  "usableForScanning": false,
+  "verificationRecordName": "_vulnradar-verify.example.com",
+  "verificationRecordValue": "vulnradar-verify=4f1c...",
+  "verifiedAt": null,
+  "lastCheckedAt": null,
+  "lastCheckError": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}`;
+
 const SCHEDULE_EXAMPLE = `{
   "id": 42,
   "url": "https://example.com",
@@ -885,6 +899,21 @@ function buildOverlays(): Record<string, Overlay> {
       response: `{
   "success": true,
   "message": "Schedule deleted."
+}`,
+    },
+    "domains.list": {
+      response: `{
+  "domains": [
+    ${DOMAIN_EXAMPLE}
+  ]
+}`,
+    },
+    "domains.create": { response: DOMAIN_EXAMPLE },
+    "domains.verify": {
+      response: `{
+  "verified": true,
+  "status": "verified",
+  "error": null
 }`,
     },
     "badges.list": {

@@ -56,6 +56,9 @@ const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
   "history.unshare": null,
   "history.addTag": null,
   "history.removeTag": null,
+  "domains.list": null,
+  "domains.create": null,
+  "domains.verify": null,
 };
 
 /**

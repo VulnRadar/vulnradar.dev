@@ -195,6 +195,8 @@
     "app/api/internal/scan/finding-recheck/route.ts",
     "app/api/v4/badges/[token]/route.ts",
     "app/api/v4/badges/route.ts",
+    "app/api/v4/domains/[domainId]/verify/route.ts",
+    "app/api/v4/domains/route.ts",
     "app/api/v4/history/[id]/share/route.ts",
     "app/api/v4/history/[id]/tags/[tag]/route.ts",
     "app/api/v4/history/[id]/tags/route.ts",
