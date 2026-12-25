@@ -46,6 +46,8 @@ Grades now follow what a scan really found, whole-site scans say what they left 
   Guides that mention default passwords, file paths or version numbers are no longer reported for their own text. Linking to API docs you publish on purpose is now a note, not a finding against you.
 - [Layers] **[FIXED]** **Bulk Scans of 250 Addresses**
   The API stopped a bulk scan at 100 addresses, even on a plan that includes 250.
+- [Bug] **[FIXED]** **Dialogs Stay Clear of the Banner**
+  While an announcement was showing, a tall dialog on a phone had its title and close button hidden behind it.
 - [Sparkles] **[SELFHOST]** **Ask AI to Review Drafted Checks**
   Admin > Check Research can have your server's own AI model read the waiting drafts. It turns on the ones it is sure about and leaves the rest for you with a reason. It never edits, rejects or deletes, and the audit log says when the AI decided.
 - [FileSearch] **[SELFHOST]** **More Advisories Become Checks**
@@ -2748,6 +2750,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 83
-- **Total changes documented:** 1021
+- **Total changes documented:** 1022
 - **Latest:** v4.1.0 (December 25, 2026) - Stricter Grades and API Keys That Do More
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

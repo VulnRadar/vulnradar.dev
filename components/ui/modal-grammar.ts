@@ -46,9 +46,13 @@ export const modalScrim =
  *  enough to reach the viewport's bottom padding (the crawl URL picker, the AI
  *  summary, share) had its footer, "Scan selected" and Cancel included, painted
  *  over by it. The toaster and the floating save bars already offset by the same
- *  variable; the modal layer simply never read it. */
+ *  variable; the modal layer simply never read it.
+ *
+ *  The top padding does the same for the site and impersonation banners, which
+ *  are z-60 too: on a phone the banner covered a tall modal's title and its
+ *  close button. */
 export const modalPositioner =
-  "fixed inset-0 z-50 flex items-center justify-center p-4 pb-[calc(1rem+var(--vr-cookie-h,0px))]";
+  "fixed inset-0 z-50 flex items-center justify-center p-4 pt-[calc(1rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] pb-[calc(1rem+var(--vr-cookie-h,0px))]";
 
 /**
  * The panel surface, shared by every tier.
@@ -74,13 +78,13 @@ export const modalPositioner =
  *
  * The max-height is the reason nine modals stopped clipping their own footers:
  * `100dvh` follows the mobile URL bar, and the `-2rem` is the positioner's p-4
- * on both sides. --vr-cookie-h comes off as well, because the positioner pads
- * its bottom by it (see above) and a panel taller than what is left would
+ * on both sides. --vr-cookie-h and the banner heights come off as well, because
+ * the positioner pads by them (see above) and a panel taller than what is left would
  * overflow into the cookie bar all over again. From sm up the 85vh cap still
  * applies, but never past the room the positioner leaves.
  */
 export const modalPanel =
-  "relative z-50 w-full max-h-[calc(100dvh-2rem-var(--vr-cookie-h,0px))] rounded-lg border bg-card shadow-lg sm:max-h-[min(85vh,calc(100dvh-2rem-var(--vr-cookie-h,0px)))]";
+  "relative z-50 w-full max-h-[calc(100dvh-2rem-var(--vr-cookie-h,0px)-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] rounded-lg border bg-card shadow-lg sm:max-h-[min(85vh,calc(100dvh-2rem-var(--vr-cookie-h,0px)-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px)))]";
 
 /**
  * `phoneSheet` on DialogContent: below 640px the panel is a bottom sheet with
@@ -93,7 +97,7 @@ export const modalPanel =
  * panel it always was.
  */
 export const modalPhoneSheet =
-  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[85dvh] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)] ease-out max-sm:data-[state=open]:duration-200 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=closed]:slide-out-to-bottom-full max-sm:data-[state=closed]:fill-mode-forwards max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:fade-in-100 max-sm:data-[state=closed]:fade-out-100";
+  "max-sm:-mb-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:self-end max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[min(85dvh,calc(100dvh-1rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px)))] max-sm:overscroll-contain max-sm:pb-[env(safe-area-inset-bottom)] ease-out max-sm:data-[state=open]:duration-200 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=closed]:slide-out-to-bottom-full max-sm:data-[state=closed]:fill-mode-forwards max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:fade-in-100 max-sm:data-[state=closed]:fade-out-100";
 
 /** Tier bodies. `shell` is a flex column so the middle band can scroll on its
  *  own; `compact` scrolls as one box. */

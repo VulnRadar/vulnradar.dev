@@ -291,6 +291,12 @@ const CHANGELOG: Release[] = [
         category: "fixed",
       },
       {
+        icon: Bug,
+        label: "Dialogs Stay Clear of the Banner",
+        desc: "While an announcement was showing, a tall dialog on a phone had its title and close button hidden behind it.",
+        category: "fixed",
+      },
+      {
         icon: Sparkles,
         label: "Ask AI to Review Drafted Checks",
         desc: "Admin > Check Research can have your server's own AI model read the waiting drafts. It turns on the ones it is sure about and leaves the rest for you with a reason. It never edits, rejects or deletes, and the audit log says when the AI decided.",
