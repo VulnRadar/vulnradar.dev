@@ -82,7 +82,7 @@ function sentenceProperties(file) {
 }
 /** Not answers to a browser: mail, logs, workers, and the AI's own prompts. */
 const SKIPPED =
-  /(^|\/)(node_modules|messages|docs|changelog|ai|email|updater|checks|checks-data|seo|marketing)\/|\/(deprecation|stale-scan-sweep)\.ts$/;
+  /(^|\/)(node_modules|messages|docs|changelog|ai|email|updater|checks|checks-data|seo|marketing)\/|\/(deprecation|stale-scan-sweep)\.ts/;
 
 function sourceFiles(root, dir) {
   return readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })

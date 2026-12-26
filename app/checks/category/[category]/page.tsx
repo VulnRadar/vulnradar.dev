@@ -110,7 +110,7 @@ export default async function CategoryPage({
       // Not the blurb as well. That describes what a scan limited to this
       // category runs, which for ssl, tls and dns is not the same list as the
       // pages here, so the answer contradicted itself.
-      answer: seo.intro,
+      answer: checkText(words, seo.intro),
     },
     {
       question: t("category.howManyQ", { category: categoryName }),
@@ -146,10 +146,10 @@ export default async function CategoryPage({
             {label} · {t("category.count", { count: checks.length })}
           </span>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
-            {seo.heading}
+            {checkText(words, seo.heading)}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            {seo.intro}
+            {checkText(words, seo.intro)}
           </p>
         </header>
 

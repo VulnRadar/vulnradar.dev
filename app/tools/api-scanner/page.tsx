@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { checkText, loadCheckWords } from "@/lib/i18n/check-text/load";
+import { getSeverityLabel } from "@/lib/i18n/server";
 import { pageMetadata } from "@/lib/seo/metadata";
 import {
   BreadcrumbStructuredData,
@@ -41,7 +43,11 @@ const HIGHLIGHTS = ["cors", "rate", "graphql", "openapi"] as const;
 
 export default async function ApiScannerPage() {
   const nonce = (await headers()).get("x-nonce") ?? "";
-  const t = await getTranslations("marketing.tools");
+  const [t, severityLabel, words] = await Promise.all([
+    getTranslations("marketing.tools"),
+    getSeverityLabel(),
+    getLocale().then(loadCheckWords),
+  ]);
   // Structured data stays English, like the page's head.
   const breadcrumb = [
     { name: "Home", path: "/" },
@@ -133,14 +139,15 @@ export default async function ApiScannerPage() {
                   <SeverityPill
                     severity={c.severity}
                     size="sm"
+                    label={severityLabel(c.severity)}
                     className="shrink-0"
                   />
                   <span className="min-w-0">
                     <span className="block font-medium text-foreground group-hover:text-primary transition-colors">
-                      {c.title}
+                      {checkText(words, c.title)}
                     </span>
                     <span className="block text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                      {c.description}
+                      {checkText(words, c.description)}
                     </span>
                   </span>
                 </Link>

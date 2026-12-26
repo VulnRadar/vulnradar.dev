@@ -38,6 +38,7 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ScoreHint, ScoreHintBody, ScoreHintDocsLink } from "./score-hint";
 import { fixFirstLine, fixFirstTitles } from "./fix-first";
+import { useCheckText } from "./use-check-text";
 import {
   SEVERITY_FILTER_PARAM,
   parseSeverityFilter,
@@ -475,7 +476,11 @@ export function ScanSummary({
         : VERDICT.clean
       : VERDICT[getSafetyRating(result.findings)];
   const aiSummary = result.aiSummary;
-  const fixFirst = fixFirstLine(fixFirstTitles(result.findings), t);
+  const checkText = useCheckText();
+  const fixFirst = fixFirstLine(
+    fixFirstTitles(result.findings).map(checkText),
+    t,
+  );
 
   const counts = {
     critical: result.summary.critical || 0,

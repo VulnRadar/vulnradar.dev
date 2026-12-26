@@ -8,7 +8,11 @@ import {
 import { BRAND } from "@/lib/config/brand";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { groupNumbers } from "@/lib/i18n/format";
-import { formatReportDate, formatReportTime } from "./format-instant";
+import {
+  formatReportDate,
+  formatReportDateTime,
+  formatReportTime,
+} from "./format-instant";
 import { ENGLISH_REPORT, type ReportLanguage } from "./language";
 
 // ---------------------------------------------------------------------------
@@ -601,7 +605,7 @@ export function generatePdfReport(
   );
   addText(t("pdf.authorized"), 8, false, TEXT_MUTED);
   addText(
-    t("pdf.generatedAt", { date: new Date().toISOString() }),
+    t("pdf.generatedAt", { date: formatReportDateTime(new Date(), locale) }),
     8,
     false,
     TEXT_MUTED,

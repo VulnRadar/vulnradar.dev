@@ -85,13 +85,13 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
             <button
               type="button"
               data-primary-action
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3.5 py-2 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="shrink-0 font-semibold text-foreground">
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold text-foreground">
                   {t("onThisPage")}
                 </span>
-                <span className="min-w-0 truncate text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {selected.label}
                 </span>
               </span>

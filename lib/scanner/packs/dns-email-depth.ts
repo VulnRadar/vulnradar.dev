@@ -536,7 +536,7 @@ const spfIpRangeTooWide: DnsPackCheck = {
   shortTitle: "SPF Range Too Wide",
   category: "email",
   severity: "medium",
-  description: `The SPF record lets mail pass from an ip4: block of /${IP4_WIDE_PREFIX} or larger, or an ip6: block of /${IP6_WIDE_PREFIX} or larger, which is more than a million IPv4 addresses.`,
+  description: `The SPF record lets mail pass from an ip4: block of /${IP4_WIDE_PREFIX} or larger, which is over a million addresses, or from an ip6: block of /${IP6_WIDE_PREFIX} or larger.`,
   riskImpact:
     "Anyone who can send from any address in that block, a customer of a hosting or ISP range for example, can send mail as your domain and pass SPF. The record reads as locked down, and the -all at the end is still there, but the allow list in front of it covers machines you do not control.",
   explanation:

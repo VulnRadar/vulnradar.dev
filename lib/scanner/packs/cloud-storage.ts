@@ -363,7 +363,7 @@ function listingMeta(options: {
     title: `Referenced ${options.shortName ?? provider} ${noun} is publicly listable`,
     category: "information-disclosure",
     severity: "high",
-    description: `The page references a ${provider} ${noun}, and a plain GET on it returned a list of the objects inside.`,
+    description: `The page references ${provider.startsWith("S3") ? "an" : "a"} ${provider} ${noun}, and a plain GET on it returned a list of the objects inside.`,
     riskImpact: `Anyone can list every object in the ${noun}, find the ones nobody linked to (backups, exports, uploads, internal documents) and download them. The listing is how a stray file becomes a breach.`,
     explanation: `An object store serves a file to anyone who knows its address, which is fine for a public asset. Listing is a different permission: when it is open, the ${noun} also tells a stranger the address of every other object in it. The scanner sent one GET to the ${noun}'s root, with no credential, and read the object list the provider answered with. It reports the count and a few names and downloads nothing. Severity is high because what an attacker can do with exactly this answer is read the full inventory and fetch any object in it. The ${noun} may belong to a third party the page embeds, so the owner named in the evidence may not be the site's own team.`,
     fixSteps: options.fixSteps,

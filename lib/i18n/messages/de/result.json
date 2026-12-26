@@ -572,7 +572,7 @@
   "apiQualityHintLabel": "Zur Note der API-Qualität",
   "apiQualityHintMeasures": "Wie gut die API gebaut ist: ob sie Zugangsdaten verlangt, die Aufrufhäufigkeit begrenzt, CORS sorgfältig setzt, zu ihrem OpenAPI-Dokument passt, ihre Pfade versioniert, Fehler in einem einheitlichen Format meldet und nur über HTTPS spricht.",
   "apiQualityHintScale": "A ist eine gut gebaute API. F ist eine, der die Grundlagen fehlen.",
-  "apiQualityHintHow": "Jeder Punkt besteht, warnt oder fällt durch, und die gewichtigeren verschieben die Note stärker. Ein Durchfall bei Authentifizierung, CORS mit Zugangsdaten, HTTPS oder ausführlichen Fehlermeldungen begrenzt die Note auf C. Nicht geprüfte oder nicht anwendbare Punkte bleiben außen vor, und bei weniger als {min, number} geprüften Punkten gibt es keine Note.",
+  "apiQualityHintHow": "Jeder Punkt besteht, warnt oder fällt durch, und die gewichtigeren verschieben die Note stärker. Ein Fehlschlag bei Authentifizierung, CORS mit Zugangsdaten, HTTPS oder ausführlichen Fehlermeldungen begrenzt die Note auf C. Nicht geprüfte oder nicht anwendbare Punkte bleiben außen vor, und bei weniger als {min, number} geprüften Punkten gibt es keine Note.",
   "apiQualityHintNever": "Sie ändert nie die Sicherheitsnote, die weiterhin die auf Badges, Freigaben, im Benchmark und im CI-Gate bleibt.",
   "apiQualityDocsLink": "So wird die API-Qualität bewertet",
   "apiQualityPanelNote": "Wie die API gebaut ist, nicht was an ihr falsch ist. Diese Punkte sind keine Funde und zählen weder für die Sicherheitsnote noch für die Summen oder die Filter.",

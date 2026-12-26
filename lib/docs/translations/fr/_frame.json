@@ -537,6 +537,7 @@
   "Wrap": "Retour à la ligne",
   "{name} snippet": "extrait {name}",
   "Code examples": "Exemples de code",
+  "Step {step} of {total}": "Étape {step} sur {total}",
   "{section}: step {step} of {total}": "{section} : étape {step} sur {total}",
   "On this page": "Sur cette page",
   "All docs": "Toutes les pages",

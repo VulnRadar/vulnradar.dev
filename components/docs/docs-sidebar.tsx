@@ -135,7 +135,10 @@ export function DocsSidebar() {
           </Link>
           {section?.path && stepIndex && (
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-              Step {stepIndex} of {section.items.length}
+              {t("Step {step} of {total}", {
+                step: stepIndex,
+                total: section.items.length,
+              })}
             </p>
           )}
         </div>

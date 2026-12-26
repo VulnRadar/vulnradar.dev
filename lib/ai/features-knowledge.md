@@ -328,9 +328,8 @@ Focused, single-purpose views of the VulnRadar scanner. Each one runs the same d
 Route: /tools/api-scanner
 Access: public, no account needed
 Page title: Online API Security Scanner, No Agent
-Heading on the page: API scanner, online
 
-Paste an API URL and VulnRadar checks it the way an attacker would probe it from the outside: CORS, rate limiting, GraphQL introspection, and any OpenAPI document you left reachable. No agent to install, just paste a URL.
+Scan an API online with VulnRadar: CORS policy, rate-limit headers, GraphQL introspection, and exposed OpenAPI docs. No agent, just paste the URL.
 
 ### Link & Redirect Checker: See Where It Goes
 Route: /tools/link-checker

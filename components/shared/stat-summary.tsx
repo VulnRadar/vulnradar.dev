@@ -131,7 +131,8 @@ function LegendEntry({
           {part.count.toLocaleString()}
         </b>
       </span>
-      <span>{part.label}</span>
+      {/* break-keep: a two-character Japanese label broke in the middle. */}
+      <span className="break-keep">{part.label}</span>
     </>
   );
   // The strip is five equal columns on a phone with the number over the
@@ -355,7 +356,7 @@ export function StatSummaryStripSkeleton({
                 <SkeletonText>{count.toLocaleString()}</SkeletonText>
               </b>
             </span>
-            <span>
+            <span className="break-keep">
               <SkeletonText>{label}</SkeletonText>
             </span>
           </li>

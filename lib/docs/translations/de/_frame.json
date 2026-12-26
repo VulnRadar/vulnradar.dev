@@ -537,6 +537,7 @@
   "Wrap": "Umbrechen",
   "{name} snippet": "{name}-Codeblock",
   "Code examples": "Codebeispiele",
+  "Step {step} of {total}": "Schritt {step} von {total}",
   "{section}: step {step} of {total}": "{section}: Schritt {step} von {total}",
   "On this page": "Auf dieser Seite",
   "All docs": "Alle Seiten",

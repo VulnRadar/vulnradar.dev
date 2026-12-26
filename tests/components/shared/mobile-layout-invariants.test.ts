@@ -257,7 +257,7 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   // clipping it to a few words on a phone.
   ["app/checks/page.tsx", "{title}"],
   ["app/checks/[id]/page.tsx", "{checkText(words, c.title)}"],
-  ["components/scanner/dashboard.tsx", "{v.title}"],
+  ["components/scanner/dashboard.tsx", "{checkText(v.title)}"],
   ["components/scanner/crawl-pages-info.tsx", "{checkText(finding.title)}"],
   ["components/compare/compare-findings-list.tsx", "{checkText(title)}"],
   // A check-family name on the progress checklist ("Information disclosure").
