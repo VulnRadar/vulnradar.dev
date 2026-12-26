@@ -44,6 +44,8 @@ export interface CheckDefinition {
 export interface GateCase {
   name: string;
   passed: boolean;
+  /** Whether the case was meant to fire; with `passed` it words the detail. */
+  expected?: boolean;
   detail?: string | null;
 }
 

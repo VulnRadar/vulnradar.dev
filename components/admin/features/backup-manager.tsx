@@ -1,17 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { DatabaseBackup, RefreshCw, Loader2, HardDrive } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import {
-  formatBytes,
-  formatTimestamp,
-  formatRelativeTime,
-} from "@/components/admin/utils";
+import { formatBytes } from "@/components/admin/utils";
+import { useLogTime } from "./use-log-time";
 import {
   AdminPanelHeader,
   StatusPill,
@@ -89,25 +87,20 @@ function gradeBackupAge(
  *  judgement and an operator should not have to reconcile two phrasings of
  *  it across two tabs. */
 function backupScheduleNote(
+  t: ReturnType<typeof useTranslations>,
   ageMs: number | null,
   scheduledEnabled: boolean,
   intervalMs: number,
 ): string {
   if (!scheduledEnabled) {
-    return ageMs === null
-      ? "No backup file exists yet. Scheduled backups are off on this deployment."
-      : "Scheduled backups are off, so this is whenever someone last ran one by hand.";
+    return ageMs === null ? t("note.noneOff") : t("note.off");
   }
-  if (ageMs === null) {
-    return "Scheduled backups are on but nothing has been written to the backup directory.";
-  }
-  if (intervalMs <= 0) {
-    return "Scheduled backups are on, but no run interval is configured.";
-  }
+  if (ageMs === null) return t("note.nothingWritten");
+  if (intervalMs <= 0) return t("note.noInterval");
   const intervals = Math.floor(ageMs / intervalMs);
   return intervals >= BACKUP_STALE_INTERVALS_WARN
-    ? `Older than ${intervals} backup ${intervals === 1 ? "interval" : "intervals"}. The scheduled backup is not running, or it is running and failing.`
-    : "Within the configured backup interval.";
+    ? t("note.older", { count: intervals })
+    : t("note.within");
 }
 
 function ageMsOf(iso: string | null | undefined): number | null {
@@ -127,6 +120,10 @@ function ageMsOf(iso: string | null | undefined): number | null {
  * sequence.
  */
 export function BackupManager() {
+  const t = useTranslations("adminSystem.backup");
+  const c = useTranslations("adminShell.common");
+  const time = useLogTime();
+
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -186,10 +183,10 @@ export function BackupManager() {
       if (res.ok) {
         await fetchStatus();
       } else {
-        setStartError(data.error || "Failed to start backup.");
+        setStartError(data.error || t("startFailed"));
       }
     } catch {
-      setStartError("Failed to start backup.");
+      setStartError(t("startFailed"));
     } finally {
       setStarting(false);
     }
@@ -217,12 +214,12 @@ export function BackupManager() {
         ? "ok"
         : "neutral";
   const runLabel = jobRunning
-    ? "Running"
+    ? t("running")
     : job?.status === "failed"
-      ? "Last run failed"
+      ? t("lastRunFailed")
       : job?.status === "success"
-        ? "Last run OK"
-        : "Idle";
+        ? t("lastRunOk")
+        : t("idle");
 
   const panelTone: AdminStatusTone =
     runTone === "crit" || backupAgeTone === "crit"
@@ -240,16 +237,17 @@ export function BackupManager() {
         <AdminPanelHeader
           icon={DatabaseBackup}
           tone={panelTone}
-          title="Database Backups"
-          subtitle="Dumps the database, gzips it, and writes it to the backup directory on the server."
+          title={t("title")}
+          subtitle={t("subtitle")}
           hint={
-            <InfoHint label="About database backups">
-              Uses pg_dump when it is installed, and a built-in dumper when it
-              is not.
+            <InfoHint label={t("aboutDatabaseLabel")}>
+              {t("aboutDatabase")}
             </InfoHint>
           }
           status={
-            jobRunning ? <StatusPill tone="info">Running</StatusPill> : null
+            jobRunning ? (
+              <StatusPill tone="info">{t("running")}</StatusPill>
+            ) : null
           }
           actions={
             <Button
@@ -258,29 +256,26 @@ export function BackupManager() {
               className="h-9 px-3 gap-2 border-border/40 shrink-0"
               onClick={handleManualRefresh}
               disabled={refreshing}
-              aria-label="Refresh backup status"
+              aria-label={t("refreshLabel")}
             >
               <RefreshCw
                 className={cn("h-4 w-4", refreshing && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{c("refresh")}</span>
             </Button>
           }
         />
 
         <CardContent className="p-4 sm:p-5 space-y-5">
           {!status && loadFailed && (
-            <InlineAlert tone="error">
-              Couldn&apos;t load backup status. The figures below are unknown,
-              not zero. Use Refresh to try again.
-            </InlineAlert>
+            <InlineAlert tone="error">{t("loadFailed")}</InlineAlert>
           )}
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Last backup
+                  {t("lastBackup")}
                 </p>
                 {/* Age first, absolute second. This printed only the absolute
                     timestamp, so a backup from six weeks ago and one from five
@@ -290,24 +285,24 @@ export function BackupManager() {
                     here that is never fine. */}
                 <StatusValue tone={backupAgeTone} className="block mt-0.5">
                   {status?.lastBackupAt
-                    ? formatRelativeTime(status.lastBackupAt)
-                    : "Never"}
+                    ? time.ago(status.lastBackupAt)
+                    : t("never")}
                 </StatusValue>
                 {status?.lastBackupAt && (
                   <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                    {formatTimestamp(status.lastBackupAt)}
+                    {time.at(status.lastBackupAt)}
                   </p>
                 )}
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Local backups
+                  {t("localBackups")}
                 </p>
                 <p className="font-medium mt-0.5 tabular-nums">{backupCount}</p>
               </div>
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Status
+                  {c("status")}
                 </p>
                 <StatusValue tone={runTone} className="block mt-0.5">
                   {runLabel}
@@ -319,6 +314,7 @@ export function BackupManager() {
                 inside a third of the grid pushes the other two facts around. */}
             <p className="text-xs text-muted-foreground">
               {backupScheduleNote(
+                t,
                 lastBackupAgeMs,
                 scheduledEnabled,
                 backupIntervalMs,
@@ -341,7 +337,7 @@ export function BackupManager() {
               ) : (
                 <DatabaseBackup className="h-4 w-4" aria-hidden="true" />
               )}
-              {jobRunning ? "Backup running..." : "Back up now"}
+              {jobRunning ? t("backupRunning") : t("backUpNow")}
             </Button>
             {startError && (
               <span className="text-xs text-destructive">{startError}</span>
@@ -352,8 +348,8 @@ export function BackupManager() {
             <InlineAlert tone={job.status === "success" ? "success" : "error"}>
               <p className="wrap-break-word">
                 {job.status === "success"
-                  ? "Backup completed."
-                  : job.error || "Backup failed."}
+                  ? t("completed")
+                  : job.error || t("failed")}
               </p>
             </InlineAlert>
           )}
@@ -372,19 +368,20 @@ export function BackupManager() {
         <AdminPanelHeader
           icon={HardDrive}
           tone="neutral"
-          title="Recent local backups"
-          subtitle="Backups sitting in the backup directory right now, newest first."
+          title={t("recentTitle")}
+          subtitle={t("recentSubtitle")}
           hint={
-            <InfoHint label="About local backups">
-              An encrypted backup is stored as the dump plus a small key file,
-              and is counted here once.
-            </InfoHint>
+            <InfoHint label={t("aboutLocalLabel")}>{t("aboutLocal")}</InfoHint>
           }
           status={
             backupCount > 0 ? (
               <StatusPill tone="neutral">
-                <span className="tabular-nums">{backupCount}</span>
-                {backupCount === 1 ? "backup" : "backups"}
+                {t.rich("countPill", {
+                  count: backupCount,
+                  num: (chunks) => (
+                    <span className="tabular-nums">{chunks}</span>
+                  ),
+                })}
               </StatusPill>
             ) : null
           }
@@ -392,13 +389,14 @@ export function BackupManager() {
         <CardContent className="p-0">
           {shownBackups.length === 0 ? (
             <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-              No local backups yet. Run one above, or schedule{" "}
-              {/* Was a pair of literal backtick characters in the prose,
-                  which render as backticks, not as code. */}
-              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-background border border-border/60 text-foreground">
-                node scripts/backup-db.mjs
-              </code>{" "}
-              with cron.
+              {t.rich("noLocal", {
+                command: "node scripts/backup-db.mjs",
+                code: (chunks) => (
+                  <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-background border border-border/60 text-foreground">
+                    {chunks}
+                  </code>
+                ),
+              })}
             </div>
           ) : (
             <>
@@ -424,7 +422,7 @@ export function BackupManager() {
                           no mark at all. */}
                       {i === 0 && (
                         <StatusPill tone="ok" className="shrink-0">
-                          Newest
+                          {t("newest")}
                         </StatusPill>
                       )}
                       {/* The key sidecar is no longer listed as its own row,
@@ -434,13 +432,13 @@ export function BackupManager() {
                           only the big file. */}
                       {file.encrypted && (
                         <StatusPill tone="neutral" className="shrink-0">
-                          Encrypted
+                          {t("encrypted")}
                         </StatusPill>
                       )}
                     </div>
                     <div className="flex items-center gap-4 shrink-0 text-xs text-muted-foreground tabular-nums">
                       <span className="whitespace-nowrap">
-                        {formatTimestamp(file.modifiedAt)}
+                        {time.at(file.modifiedAt)}
                       </span>
                       {/* Fixed width and right-aligned so the sizes form a
                           column that can be compared down the page, instead
@@ -456,10 +454,13 @@ export function BackupManager() {
                 // The list was silently capped at ten with nothing saying so,
                 // which reads as "there are ten backups".
                 <p className="px-5 py-3 border-t border-border/40 bg-muted/20 text-xs text-muted-foreground">
-                  Showing the{" "}
-                  <span className="tabular-nums">{shownBackups.length}</span>{" "}
-                  newest of <span className="tabular-nums">{backupCount}</span>{" "}
-                  files in the backup directory.
+                  {t.rich("showing", {
+                    shown: shownBackups.length,
+                    total: backupCount,
+                    n: (chunks) => (
+                      <span className="tabular-nums">{chunks}</span>
+                    ),
+                  })}
                 </p>
               )}
             </>

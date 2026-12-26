@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useAreaLabel } from "@/components/admin/audit/use-audit-words";
 import {
   ArrowRight,
   ChevronLeft,
@@ -27,14 +30,10 @@ import {
 import { AdminLink } from "@/components/admin/shared/admin-link";
 import { ActorCell } from "@/components/admin/audit/audit-actor";
 import { focusRing } from "@/components/admin/audit/audit-row";
-import {
-  AUDIT_SEVERITY_META,
-  AUDIT_SUBSYSTEM_LABELS,
-} from "@/components/admin/config";
+import { AUDIT_SEVERITY_META } from "@/components/admin/config";
 import {
   auditEventLabel,
   auditSeverityOf,
-  formatTimestamp,
   formatUtc,
   getActionSentence,
   getChangeDiff,
@@ -113,14 +112,16 @@ function MetadataBlock({
       ? { ...stored, from: "hidden", to: "hidden" }
       : stored;
   const [raw, setRaw] = useState(false);
+  const t = useTranslations("adminActivity");
+  const tCommon = useTranslations("adminShell.common");
   const { copied, copy } = useCopyFeedback();
   const json = JSON.stringify(metadata, null, 2);
   const entries = Object.entries(metadata);
   return (
-    <section aria-label="Metadata" className="space-y-2">
+    <section aria-label={t("drawer.metadata")} className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Metadata
+          {t("drawer.metadata")}
         </h3>
         <div className="flex items-center gap-1">
           <Button
@@ -131,7 +132,7 @@ function MetadataBlock({
             aria-pressed={raw}
             onClick={() => setRaw((v) => !v)}
           >
-            {raw ? "Show as table" : "Show raw JSON"}
+            {raw ? t("drawer.showTable") : t("drawer.showRaw")}
           </Button>
           <Button
             type="button"
@@ -141,9 +142,9 @@ function MetadataBlock({
             onClick={() => copy(json)}
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("drawer.copied") : tCommon("copy")}
           </Button>
-          <CopiedAnnouncement copied={copied} noun="metadata" />
+          <CopiedAnnouncement copied={copied} noun={t("drawer.metadataNoun")} />
         </div>
       </div>
       {raw ? (
@@ -162,7 +163,9 @@ function MetadataBlock({
               </dt>
               <dd className="min-w-0 break-words font-mono text-xs text-foreground">
                 {metadataValue(value) || (
-                  <span className="text-muted-foreground">empty</span>
+                  <span className="text-muted-foreground">
+                    {t("drawer.emptyValue")}
+                  </span>
                 )}
               </dd>
             </div>
@@ -174,17 +177,19 @@ function MetadataBlock({
 }
 
 function ChangeBlock({ log }: { log: AuditEntry }) {
+  const t = useTranslations("adminActivity");
   const diff = getChangeDiff(log);
   if (!diff) return null;
-  const show = (v: string) => (diff.secret ? "hidden" : v || "(empty)");
+  const show = (v: string) =>
+    diff.secret ? t("drawer.hidden") : v || t("drawer.emptyParen");
   return (
-    <section aria-label="What changed" className="space-y-2">
+    <section aria-label={t("drawer.whatChanged")} className="space-y-2">
       <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        What changed
+        {t("drawer.whatChanged")}
       </h3>
       <div className="rounded-lg border border-border/50 bg-card/50 p-3">
         <p className="mb-2 break-words text-xs text-muted-foreground">
-          {diff.field}
+          {diff.field === "Value" ? t("drawer.valueField") : diff.field}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Badge
@@ -242,6 +247,10 @@ export function AuditDrawerPanel({
   onFilterRequest,
 }: AuditDrawerProps & { log: AuditEntry }) {
   const { copied, copy } = useCopyFeedback();
+  const t = useTranslations("adminActivity");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const areaLabel = useAreaLabel();
   const severity = auditSeverityOf(log);
   const sentence = getActionSentence(log);
   const hasMetadata = !!log.metadata && Object.keys(log.metadata).length > 0;
@@ -266,7 +275,7 @@ export function AuditDrawerPanel({
               AUDIT_SEVERITY_META[severity].cls,
             )}
           >
-            {AUDIT_SEVERITY_META[severity].label}
+            {t(`severity.${severity}`)}
           </Badge>
         </div>
         <SheetDescription className="break-words">{sentence}</SheetDescription>
@@ -283,29 +292,30 @@ export function AuditDrawerPanel({
             }
           >
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            {copied ? "Copied" : "Copy link"}
+            {copied ? t("drawer.copied") : t("drawer.copyLink")}
           </Button>
-          <CopiedAnnouncement copied={copied} noun="link" />
+          <CopiedAnnouncement copied={copied} noun={t("drawer.linkNoun")} />
         </div>
       </SheetHeader>
 
       <SheetBody className="space-y-5">
         <dl className="divide-y divide-border/50">
-          <Fact label="When">
+          <Fact label={t("drawer.when")}>
             <span className="block">
-              {formatTimestamp(log.created_at, true)}
+              {fmt.dateTime(log.created_at, { seconds: true }) ??
+                t("unknownDate")}
             </span>
             <span className="block font-mono text-xs text-muted-foreground">
               {formatUtc(log.created_at)}
             </span>
           </Fact>
-          <Fact label="Actor">
+          <Fact label={t("drawer.actor")}>
             <ActorCell log={log} size="md" showEmail />
             <span className="mt-1 block text-xs text-muted-foreground">
               {log.actor_kind ?? "staff"}
             </span>
           </Fact>
-          <Fact label="Subject">
+          <Fact label={t("drawer.subject")}>
             {log.target_email ? (
               log.target_user_id && canOpenUsers ? (
                 <AdminLink
@@ -325,17 +335,15 @@ export function AuditDrawerPanel({
                 {log.target_type}: {log.target_ref}
               </span>
             ) : (
-              <span className="text-muted-foreground">None</span>
+              <span className="text-muted-foreground">{t("drawer.none")}</span>
             )}
           </Fact>
           {log.subsystem && (
-            <Fact label="Area">
-              {AUDIT_SUBSYSTEM_LABELS[log.subsystem] ?? log.subsystem}
-            </Fact>
+            <Fact label={t("drawer.area")}>{areaLabel(log.subsystem)}</Fact>
           )}
-          <Fact label="Severity">{AUDIT_SEVERITY_META[severity].label}</Fact>
+          <Fact label={t("drawer.severity")}>{t(`severity.${severity}`)}</Fact>
           {log.ip_address && (
-            <Fact label="IP">
+            <Fact label={t("drawer.ip")}>
               <span className="wrap-anywhere font-mono text-xs">
                 {log.ip_address}
               </span>
@@ -345,13 +353,13 @@ export function AuditDrawerPanel({
                   className={cn(linkClass, "ml-3")}
                   onClick={() => onFilterIp(log.ip_address as string)}
                 >
-                  Filter to this IP
+                  {t("drawer.filterIp")}
                 </button>
               )}
             </Fact>
           )}
           {log.request_id && (
-            <Fact label="Request">
+            <Fact label={t("drawer.request")}>
               <span className="block wrap-anywhere font-mono text-xs">
                 {log.request_id}
               </span>
@@ -362,19 +370,19 @@ export function AuditDrawerPanel({
                     className={linkClass}
                     onClick={() => onFilterRequest(log.request_id as string)}
                   >
-                    Rows with this request id
+                    {t("drawer.requestRows")}
                   </button>
                 )}
                 <AdminLink
                   href={`${ROUTES.ADMIN}?tab=error-logs&requestId=${encodeURIComponent(log.request_id)}`}
                   className={linkClass}
                 >
-                  Error logs for this request
+                  {t("drawer.errorLogs")}
                 </AdminLink>
               </span>
             </Fact>
           )}
-          <Fact label="Entry">
+          <Fact label={t("drawer.entry")}>
             <span className="font-mono text-xs">{log.id}</span>
           </Fact>
         </dl>
@@ -382,9 +390,9 @@ export function AuditDrawerPanel({
         <ChangeBlock log={log} />
 
         {details && (
-          <section aria-label="Details" className="space-y-2">
+          <section aria-label={t("drawer.details")} className="space-y-2">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Details
+              {t("drawer.details")}
             </h3>
             <p className="break-words rounded-lg border border-border/50 bg-card/50 p-3 text-sm leading-relaxed">
               {details}
@@ -396,7 +404,7 @@ export function AuditDrawerPanel({
           <MetadataBlock metadata={log.metadata as Record<string, unknown>} />
         ) : (
           <p className="text-xs text-muted-foreground">
-            This entry carries no structured details.
+            {t("drawer.noDetails")}
           </p>
         )}
       </SheetBody>
@@ -411,7 +419,7 @@ export function AuditDrawerPanel({
           onClick={onPrev}
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          Previous
+          {tCommon("previous")}
         </Button>
         <Button
           type="button"
@@ -421,7 +429,7 @@ export function AuditDrawerPanel({
           disabled={!hasNext}
           onClick={onNext}
         >
-          Next
+          {tCommon("next")}
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </SheetFooter>

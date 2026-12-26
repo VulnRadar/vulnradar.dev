@@ -9,10 +9,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { AdminLink, StatusPill } from "@/components/admin/shared";
 import { getPlanById } from "@/lib/billing/catalog";
-import { formatDateTime } from "@/lib/ui/format-date";
 import {
   REFERRAL_STAFF_ACTIONS,
   referralActionAllowed,
@@ -21,7 +22,6 @@ import {
   type ReferralStaffAction,
 } from "@/lib/admin/referrals-shared";
 import {
-  ACTION_LABEL,
   eventSentence,
   formatCents,
   personHref,
@@ -31,8 +31,9 @@ import {
 } from "./referral-format";
 
 function Person({ person }: { person: ReferralPerson }) {
+  const t = useTranslations("adminContent.referrals");
   const href = personHref(person);
-  const label = personLabel(person);
+  const label = personLabel(person, t);
   if (!href) return <span className="text-muted-foreground">{label}</span>;
   return (
     <AdminLink
@@ -58,14 +59,6 @@ function Fact({
     </div>
   );
 }
-
-function intervalWord(interval: string | null): string | null {
-  if (interval === "month") return "monthly";
-  if (interval === "year") return "yearly";
-  return interval;
-}
-
-const when = (iso: string | null) => (iso ? formatDateTime(iso) : null);
 
 /**
  * One referral in full: who, the money, the dates and every event in plain
@@ -110,56 +103,72 @@ function DrawerBody({
   canAct: boolean;
   onAction: (action: ReferralStaffAction) => void;
 }) {
-  const reason = reasonText(row.rejectReason);
-  const holdReason = reasonText(row.holdReason);
+  const t = useTranslations("adminContent.referrals");
+  const fmt = useFormatters();
+  const reason = reasonText(row.rejectReason, t);
+  const holdReason = reasonText(row.holdReason, t);
+  const dateTime = (iso: string) => fmt.dateTime(iso) ?? t("unknownDate");
+  const when = (iso: string | null) => (iso ? dateTime(iso) : null);
+  const planName = row.plan ? (getPlanById(row.plan)?.name ?? row.plan) : null;
+  const interval =
+    row.billingInterval === "month"
+      ? t("drawer.monthly")
+      : row.billingInterval === "year"
+        ? t("drawer.yearly")
+        : row.billingInterval;
   const facts: [string, React.ReactNode][] = [
-    ["Referrer", <Person key="r" person={row.referrer} />],
-    ["Signed up", <Person key="e" person={row.referee} />],
+    [t("drawer.referrer"), <Person key="r" person={row.referrer} />],
+    [t("drawer.signedUp"), <Person key="e" person={row.referee} />],
     [
-      "Code",
+      t("drawer.code"),
       <span key="c" className="font-mono">
-        {row.code}
-        {row.codeDisabled ? " (disabled)" : ""}
+        {row.codeDisabled
+          ? t("drawer.codeDisabled", { code: row.code })
+          : row.code}
       </span>,
     ],
     [
-      "Came from",
-      row.source === "link" ? "The referral link" : "The sign-up form",
+      t("drawer.cameFrom"),
+      row.source === "link" ? t("drawer.sourceLink") : t("drawer.sourceForm"),
     ],
     [
-      "Plan",
-      row.plan
-        ? [
-            getPlanById(row.plan)?.name ?? row.plan,
-            intervalWord(row.billingInterval),
-          ]
-            .filter(Boolean)
-            .join(", ")
-        : null,
+      t("drawer.plan"),
+      planName && interval
+        ? t("drawer.planInterval", { plan: planName, interval })
+        : planName,
     ],
     [
-      "Discount",
+      t("drawer.discount"),
       row.discountCents !== null ? formatCents(row.discountCents) : null,
     ],
     [
-      "First payment",
+      t("drawer.firstPayment"),
       row.firstPaidCents !== null ? formatCents(row.firstPaidCents) : null,
     ],
-    ["Reward", row.rewardCents !== null ? formatCents(row.rewardCents) : null],
     [
-      "Clawed back",
+      t("drawer.reward"),
+      row.rewardCents !== null ? formatCents(row.rewardCents) : null,
+    ],
+    [
+      t("drawer.clawedBack"),
       row.clawbackCents > 0 ? formatCents(row.clawbackCents) : null,
     ],
-    ["Expired", row.expiredCents > 0 ? formatCents(row.expiredCents) : null],
-    ["Created", when(row.createdAt)],
-    ["Converted", when(row.convertedAt)],
     [
-      "Payout due",
+      t("drawer.expired"),
+      row.expiredCents > 0 ? formatCents(row.expiredCents) : null,
+    ],
+    [t("drawer.created"), when(row.createdAt)],
+    [t("drawer.converted"), when(row.convertedAt)],
+    [
+      t("drawer.payoutDue"),
       row.state === "pending_payout" ? when(row.payoutDueAt) : null,
     ],
-    ["Paid", when(row.paidAt)],
-    ["Credit expires", row.state === "paid" ? when(row.creditExpiresAt) : null],
-    ["Reversed", when(row.reversedAt)],
+    [t("drawer.paid"), when(row.paidAt)],
+    [
+      t("drawer.creditExpires"),
+      row.state === "paid" ? when(row.creditExpiresAt) : null,
+    ],
+    [t("drawer.reversed"), when(row.reversedAt)],
   ];
   const actions = REFERRAL_STAFF_ACTIONS.filter((a) =>
     referralActionAllowed(a, row),
@@ -169,7 +178,7 @@ function DrawerBody({
     <>
       <SheetHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <SheetTitle>Referral #{row.id}</SheetTitle>
+          <SheetTitle>{t("drawer.title", { id: String(row.id) })}</SheetTitle>
           <StatusPill
             tone={
               row.state === "rejected" || row.state === "reversed"
@@ -177,16 +186,19 @@ function DrawerBody({
                 : "info"
             }
           >
-            {stateLabel(row.state)}
+            {stateLabel(row.state, t)}
           </StatusPill>
-          {row.onHold && <StatusPill tone="warn">On hold</StatusPill>}
+          {row.onHold && <StatusPill tone="warn">{t("onHold")}</StatusPill>}
         </div>
         <SheetDescription>
           {reason
-            ? `Rejected: ${reason}`
+            ? t("drawer.rejectedBecause", { reason })
             : row.onHold && holdReason
-              ? `Held: ${holdReason}`
-              : `Code ${row.code}, created ${formatDateTime(row.createdAt)}.`}
+              ? t("drawer.heldBecause", { reason: holdReason })
+              : t("drawer.subtitle", {
+                  code: row.code,
+                  date: dateTime(row.createdAt),
+                })}
         </SheetDescription>
       </SheetHeader>
 
@@ -209,19 +221,19 @@ function DrawerBody({
             id="referral-history-heading"
             className="text-sm font-semibold tracking-tight text-foreground"
           >
-            History
+            {t("drawer.history")}
           </h3>
           {row.events.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No events recorded for this referral.
+              {t("drawer.noEvents")}
             </p>
           ) : (
             <ol className="space-y-2.5 border-l border-border/60 pl-4">
               {row.events.map((event) => (
                 <li key={event.id} className="text-sm">
-                  <p className="text-foreground">{eventSentence(event)}</p>
+                  <p className="text-foreground">{eventSentence(event, t)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDateTime(event.at)}
+                    {dateTime(event.at)}
                   </p>
                 </li>
               ))}
@@ -232,9 +244,7 @@ function DrawerBody({
 
       <SheetFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-start">
         {actions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            This referral is final. Nothing more can change it.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("drawer.final")}</p>
         ) : (
           actions.map((action) => (
             <Button
@@ -247,16 +257,16 @@ function DrawerBody({
               variant={action === "reverse" ? "destructive" : "outline"}
               className="h-11 w-full sm:h-9 sm:w-auto"
               disabled={!canAct}
-              title={canAct ? undefined : "Needs the grant credits permission"}
+              title={canAct ? undefined : t("drawer.needsPermissionTitle")}
               onClick={() => onAction(action)}
             >
-              {ACTION_LABEL[action]}
+              {t(`action.${action}`)}
             </Button>
           ))
         )}
         {actions.length > 0 && !canAct && (
           <p className="text-xs text-muted-foreground sm:basis-full">
-            Changing a referral needs the grant credits permission.
+            {t("drawer.needsPermission")}
           </p>
         )}
       </SheetFooter>

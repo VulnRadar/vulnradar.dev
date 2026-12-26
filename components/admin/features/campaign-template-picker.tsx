@@ -15,6 +15,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,6 +82,11 @@ export function CampaignTemplatePicker({
   saved = [],
   onDeleteSaved,
 }: Props) {
+  const t = useTranslations("adminContent.broadcast.picker");
+  // Names, descriptions, field labels and hints are the picker's own words and
+  // are translated by id. Subjects, bodies and placeholders are what gets sent,
+  // so they stay English (lib/email/campaigns.ts).
+  const tTemplate = useTranslations("adminContent.broadcast.templates");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<CampaignTemplate | null>(null);
   const [values, setValues] = useState<CampaignValues>({});
@@ -89,7 +95,7 @@ export function CampaignTemplatePicker({
   // A deployment with billing off has no plans to promote, so offering the
   // offer template there is offering a message that cannot be written.
   const templates = useMemo(
-    () => CAMPAIGN_TEMPLATES.filter((t) => BILLING_ENABLED || !t.billingOnly),
+    () => CAMPAIGN_TEMPLATES.filter((c) => BILLING_ENABLED || !c.billingOnly),
     [],
   );
 
@@ -166,25 +172,25 @@ export function CampaignTemplatePicker({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-1.5">
           <Sparkles aria-hidden />
-          Start from a template
+          {t("start")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {selected ? selected.name : "Start from a template"}
+            {selected ? tTemplate(`${selected.id}.name`) : t("start")}
           </DialogTitle>
         </DialogHeader>
         <DialogBody className="space-y-4">
           {!selected && saved.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground/70">
-                Saved here
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {t("savedHere")}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {saved.map((t) => (
+                {saved.map((item) => (
                   <div
-                    key={t.id}
+                    key={item.id}
                     className={cn(
                       "group relative rounded-lg border border-border/50 bg-background/50",
                       "transition-colors hover:border-primary/40 hover:bg-muted/40",
@@ -192,21 +198,21 @@ export function CampaignTemplatePicker({
                   >
                     <button
                       type="button"
-                      onClick={() => applySaved(t)}
+                      onClick={() => applySaved(item)}
                       className={cn(
                         "w-full p-4 pr-11 text-left",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
                       )}
                     >
                       <p className="text-sm font-semibold text-foreground">
-                        {t.name}
+                        {item.name}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {t.description || t.subject}
+                        {item.description || item.subject}
                       </p>
-                      {t.created_by_name && (
-                        <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
-                          Saved by {t.created_by_name}
+                      {item.created_by_name && (
+                        <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                          {t("savedBy", { name: item.created_by_name })}
                         </p>
                       )}
                     </button>
@@ -215,8 +221,8 @@ export function CampaignTemplatePicker({
                         variant="ghost"
                         size="icon"
                         className="absolute right-1.5 top-1.5 h-8 w-8 text-muted-foreground hover:text-[hsl(var(--destructive))]"
-                        onClick={() => onDeleteSaved(t)}
-                        aria-label={`Delete the template ${t.name}`}
+                        onClick={() => onDeleteSaved(item)}
+                        aria-label={t("deleteLabel", { name: item.name })}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
@@ -224,19 +230,19 @@ export function CampaignTemplatePicker({
                   </div>
                 ))}
               </div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground/70 pt-2">
-                Written for you
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground pt-2">
+                {t("written")}
               </p>
             </div>
           )}
 
           {!selected && (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {templates.map((t) => (
+              {templates.map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => choose(t)}
+                  onClick={() => choose(item)}
                   className={cn(
                     "rounded-lg border border-border/50 bg-background/50 p-4 text-left",
                     "transition-colors hover:border-primary/40 hover:bg-muted/40",
@@ -244,15 +250,15 @@ export function CampaignTemplatePicker({
                   )}
                 >
                   <p className="text-sm font-semibold text-foreground">
-                    {t.name}
+                    {tTemplate(`${item.id}.name`)}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {t.description}
+                    {tTemplate(`${item.id}.description`)}
                   </p>
-                  <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
-                    {t.audience === "email_product_updates"
-                      ? "Product updates"
-                      : "Tips & guides"}
+                  <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {item.audience === "email_product_updates"
+                      ? t("productUpdates")
+                      : t("tips")}
                   </p>
                 </button>
               ))}
@@ -274,7 +280,7 @@ export function CampaignTemplatePicker({
                   ) : (
                     <Wand2 aria-hidden />
                   )}
-                  Fill from the newest changelog entry
+                  {t("fill")}
                 </Button>
               )}
 
@@ -284,10 +290,10 @@ export function CampaignTemplatePicker({
                     htmlFor={`campaign-${field.key}`}
                     className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    {field.label}
+                    {tTemplate(`${selected.id}.fields.${field.key}.label`)}
                     {field.optional && (
-                      <span className="ml-1.5 normal-case tracking-normal text-muted-foreground/60">
-                        optional
+                      <span className="ml-1.5 normal-case tracking-normal text-muted-foreground">
+                        {t("optional")}
                       </span>
                     )}
                   </label>
@@ -320,7 +326,7 @@ export function CampaignTemplatePicker({
                   )}
                   {field.hint && (
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                      {field.hint}
+                      {tTemplate(`${selected.id}.fields.${field.key}.hint`)}
                     </p>
                   )}
                 </div>
@@ -328,7 +334,7 @@ export function CampaignTemplatePicker({
 
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button size="sm" className="h-8" onClick={apply}>
-                  Use this
+                  {t("use")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -336,17 +342,13 @@ export function CampaignTemplatePicker({
                   className="h-8"
                   onClick={() => setSelected(null)}
                 >
-                  Back to templates
+                  {t("back")}
                 </Button>
               </div>
               {/* The composer's own preview is the one that matters, and it
                   renders the real shell. Saying so is cheaper than building a
                   second preview here that could drift from it. */}
-              <p className="text-xs text-muted-foreground">
-                This fills the subject, the content and the preference filter.
-                Edit them in the composer, then use Preview to see the message
-                exactly as it will arrive.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("note")}</p>
             </>
           )}
         </DialogBody>

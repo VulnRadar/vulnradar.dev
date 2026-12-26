@@ -49,12 +49,8 @@ import {
 } from "@/components/admin/shared";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
-import {
-  formatDate,
-  formatDateTime,
-  formatMonthDay,
-} from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -66,14 +62,13 @@ import { InfoHint } from "@/components/shared/info-hint";
  * in lib/scanner/access-rules.ts), but the form never sent it, so every rule an
  * admin created was permanent and had to be remembered and deleted by hand.
  */
-const EXPIRY_OPTIONS: { value: string; label: string; hours: number | null }[] =
-  [
-    { value: "never", label: "Never (permanent)", hours: null },
-    { value: "1h", label: "In 1 hour", hours: 1 },
-    { value: "24h", label: "In 24 hours", hours: 24 },
-    { value: "7d", label: "In 7 days", hours: 24 * 7 },
-    { value: "30d", label: "In 30 days", hours: 24 * 30 },
-  ];
+const EXPIRY_OPTIONS: { value: string; hours: number | null }[] = [
+  { value: "never", hours: null },
+  { value: "1h", hours: 1 },
+  { value: "24h", hours: 24 },
+  { value: "7d", hours: 24 * 7 },
+  { value: "30d", hours: 24 * 30 },
+];
 
 function expiryToIso(preset: string): string | null {
   const opt = EXPIRY_OPTIONS.find((o) => o.value === preset);
@@ -91,21 +86,19 @@ const EXPIRING_SOON_MS = 24 * 60 * 60 * 1000;
 
 function ruleExpiry(expiresAt?: string): {
   state: "none" | "expired" | "soon" | "ok";
-  label: string;
+  /** Whole hours left, for "soon" only. */
+  hours?: number;
 } {
-  if (!expiresAt) {
-    return { state: "none", label: "Never" };
-  }
+  if (!expiresAt) return { state: "none" };
   const ms = new Date(expiresAt).getTime();
-  if (Number.isNaN(ms)) return { state: "none", label: "Never" };
+  if (Number.isNaN(ms)) return { state: "none" };
   const remaining = ms - Date.now();
-  const date = formatDate(new Date(ms));
-  if (remaining <= 0) return { state: "expired", label: "Expired" };
+  if (remaining <= 0) return { state: "expired" };
   if (remaining <= EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
-    return { state: "soon", label: `In ${hours}h` };
+    return { state: "soon", hours };
   }
-  return { state: "ok", label: date };
+  return { state: "ok" };
 }
 
 interface AccessRule {
@@ -126,6 +119,16 @@ interface AccessRule {
 }
 
 export function IPRulesManager() {
+  const t = useTranslations("adminContent.ipRules");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const expiryLabel = (rule: AccessRule) => {
+    const { state, hours } = ruleExpiry(rule.expires_at);
+    if (state === "none") return t("never");
+    if (state === "expired") return t("expired");
+    if (state === "soon") return t("inHours", { hours: String(hours) });
+    return fmt.date(rule.expires_at) ?? t("unknownDate");
+  };
   const { confirm, confirmDialog } = useConfirm();
   const [rules, setRules] = useState<AccessRule[]>([]);
   const [loading, setLoading] = useState(false);
@@ -180,14 +183,14 @@ export function IPRulesManager() {
         // A failed fetch must never render as "no rules configured" -- in
         // a security-relevant panel specifically, that reads as a false
         // all-clear rather than the load failure it actually is.
-        setFetchError("Could not load access rules.");
+        setFetchError(t("loadFailed"));
         return;
       }
       const data = await res.json();
       setRules(data.rules || []);
     } catch (error) {
       console.error("Error fetching access rules:", error);
-      setFetchError("Could not load access rules.");
+      setFetchError(t("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -196,6 +199,7 @@ export function IPRulesManager() {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: fetchRules' setState calls only fire after its async request resolves, not synchronously in this effect
     fetchRules();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on mount: it is a new function each render because it reads the words for its error
   }, []);
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -242,7 +246,7 @@ export function IPRulesManager() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to add rule.");
+        throw new Error(data.error || t("addFailed"));
       }
       setNewValue("");
       setDescription("");
@@ -254,9 +258,7 @@ export function IPRulesManager() {
       // Add Rule modal) sees the rejection and keeps the dialog open instead
       // of playing its success animation for a rule that was never created.
       console.error("Error adding rule:", error);
-      setActionError(
-        error instanceof Error ? error.message : "Failed to add rule.",
-      );
+      setActionError(error instanceof Error ? error.message : t("addFailed"));
       throw error;
     } finally {
       setAdding(false);
@@ -280,7 +282,7 @@ export function IPRulesManager() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to delete rule.");
+        throw new Error(data.error || t("deleteFailed"));
       }
       setPendingDelete(null);
       await fetchRules();
@@ -289,7 +291,7 @@ export function IPRulesManager() {
       // on failure instead of quietly closing it as if the delete worked.
       console.error("Error deleting rule:", error);
       setActionError(
-        error instanceof Error ? error.message : "Failed to delete rule.",
+        error instanceof Error ? error.message : t("deleteFailed"),
       );
       throw error;
     } finally {
@@ -318,14 +320,14 @@ export function IPRulesManager() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to update rule.");
+        throw new Error(data.error || t("updateFailed"));
       }
       setSelectedRule({ ...rule, is_active: !rule.is_active });
       await fetchRules();
     } catch (error) {
       console.error("Error updating rule:", error);
       setActionError(
-        error instanceof Error ? error.message : "Failed to update rule.",
+        error instanceof Error ? error.message : t("updateFailed"),
       );
     } finally {
       setTogglingActive(false);
@@ -336,21 +338,21 @@ export function IPRulesManager() {
     ? [
         {
           field: "value",
-          label: valueType === "ip" ? "IP Address" : "URL/Domain",
+          label: valueType === "ip" ? t("ipAddress") : t("urlDomain"),
           oldValue: "",
           newValue,
         },
         {
           field: "rule_type",
-          label: "Action",
+          label: t("action"),
           oldValue: "",
-          newValue: ruleType === "whitelist" ? "Allow list" : "Block list",
+          newValue: ruleType === "whitelist" ? t("allowList") : t("blockList"),
         },
         ...(description
           ? [
               {
                 field: "description",
-                label: "Description",
+                label: t("description"),
                 oldValue: "",
                 newValue: description,
               },
@@ -358,11 +360,9 @@ export function IPRulesManager() {
           : []),
         {
           field: "expires_at",
-          label: "Expires",
+          label: t("expires"),
           oldValue: "",
-          newValue:
-            EXPIRY_OPTIONS.find((o) => o.value === expiry)?.label ??
-            "Never (permanent)",
+          newValue: t(`expiry.${expiry}`),
         },
       ]
     : [];
@@ -404,8 +404,11 @@ export function IPRulesManager() {
           open
           onClose={() => setSelectedRule(null)}
           size="md"
-          title="Rule Details"
-          description={`${selectedRule.rule_type === "whitelist" ? "Allow list" : "Block list"} ${selectedRule.value_type === "ip" ? "IP" : "URL"}`}
+          title={t("detailTitle")}
+          description={t("detailDescription", {
+            rule: selectedRule.rule_type,
+            value: selectedRule.value_type,
+          })}
           icon={
             selectedRule.value_type === "url" ? (
               <Globe
@@ -434,7 +437,9 @@ export function IPRulesManager() {
           {/* Rule value */}
           <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-              {selectedRule.value_type === "ip" ? "IP Address" : "URL / Domain"}
+              {selectedRule.value_type === "ip"
+                ? t("ipAddress")
+                : t("urlDomainSpaced")}
             </p>
             <p className="text-sm font-mono text-foreground wrap-anywhere">
               {selectedRule.ip_address}
@@ -445,7 +450,7 @@ export function IPRulesManager() {
           <div className="space-y-3">
             <div>
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                Rule Type
+                {t("ruleType")}
               </p>
               <Badge
                 className={cn(
@@ -456,15 +461,15 @@ export function IPRulesManager() {
                 )}
               >
                 {selectedRule.rule_type === "whitelist"
-                  ? "Allow list"
-                  : "Block list"}
+                  ? t("allowList")
+                  : t("blockList")}
               </Badge>
             </div>
 
             {selectedRule.description && (
               <div>
                 <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Description
+                  {t("description")}
                 </p>
                 <p className="text-sm text-foreground">
                   {selectedRule.description}
@@ -475,7 +480,7 @@ export function IPRulesManager() {
             {selectedRule.reason && (
               <div>
                 <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Reason
+                  {t("reason")}
                 </p>
                 <p className="text-sm text-foreground">{selectedRule.reason}</p>
               </div>
@@ -483,22 +488,24 @@ export function IPRulesManager() {
 
             <div>
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                Activity
+                {t("activity")}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/50">
                   <p className="text-2xl font-semibold tabular-nums text-foreground">
-                    {selectedRule.hit_count.toLocaleString()}
+                    {fmt.number(selectedRule.hit_count)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Total Hits
+                    {t("totalHits")}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/50">
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {formatDate(selectedRule.created_at)}
+                    {fmt.date(selectedRule.created_at) ?? t("unknownDate")}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Created</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("created")}
+                  </p>
                 </div>
               </div>
             </div>
@@ -506,12 +513,12 @@ export function IPRulesManager() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Status
+                  {t("status")}
                 </p>
                 {/* A paused rule is a security rule that is NOT being
                       enforced. It used to be the quietest thing on screen. */}
                 <StatusPill tone={selectedRule.is_active ? "ok" : "warn"}>
-                  {selectedRule.is_active ? "Active" : "Paused"}
+                  {selectedRule.is_active ? t("active") : t("paused")}
                 </StatusPill>
               </div>
               {/* Reversible in one click, and still confirmed: pausing a
@@ -525,14 +532,18 @@ export function IPRulesManager() {
                 onClick={() =>
                   confirm({
                     title: selectedRule.is_active
-                      ? "Pause this rule?"
-                      : "Resume this rule?",
+                      ? t("pauseTitle")
+                      : t("resumeTitle"),
                     description: selectedRule.is_active
-                      ? `${selectedRule.ip_address} stops being enforced straight away, for everyone, until somebody turns it back on.`
-                      : `${selectedRule.ip_address} starts being enforced again straight away.`,
+                      ? t("pauseDescription", {
+                          value: selectedRule.ip_address,
+                        })
+                      : t("resumeDescription", {
+                          value: selectedRule.ip_address,
+                        }),
                     confirmLabel: selectedRule.is_active
-                      ? "Pause rule"
-                      : "Resume rule",
+                      ? t("pauseRule")
+                      : t("resumeRule"),
                     danger: selectedRule.is_active,
                     onConfirm: () => handleToggleActive(selectedRule),
                   })
@@ -542,12 +553,12 @@ export function IPRulesManager() {
                 {selectedRule.is_active ? (
                   <>
                     <PauseCircle aria-hidden="true" className="h-3.5 w-3.5" />
-                    Pause rule
+                    {t("pauseRule")}
                   </>
                 ) : (
                   <>
                     <PlayCircle aria-hidden="true" className="h-3.5 w-3.5" />
-                    Resume rule
+                    {t("resumeRule")}
                   </>
                 )}
               </Button>
@@ -555,7 +566,7 @@ export function IPRulesManager() {
 
             <div>
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                Expires
+                {t("expires")}
               </p>
               {/* An already-lapsed rule used to render as an ordinary date,
                     so a block that stopped being enforced last week looked
@@ -565,11 +576,12 @@ export function IPRulesManager() {
                 if (expiresIn.state === "none") {
                   return (
                     <p className="text-sm text-foreground">
-                      Never. This rule stays until it is paused or deleted.
+                      {t("neverExpires")}
                     </p>
                   );
                 }
-                const stamp = formatDateTime(selectedRule.expires_at as string);
+                const stamp =
+                  fmt.dateTime(selectedRule.expires_at) ?? t("unknownDate");
                 if (expiresIn.state === "ok") {
                   return (
                     <p className="text-sm text-foreground tabular-nums">
@@ -583,8 +595,8 @@ export function IPRulesManager() {
                       tone={expiresIn.state === "expired" ? "crit" : "warn"}
                     >
                       {expiresIn.state === "expired"
-                        ? "Expired, no longer enforced"
-                        : expiresIn.label}
+                        ? t("expiredNotEnforced")
+                        : expiryLabel(selectedRule)}
                     </StatusPill>
                     <span className="text-sm text-muted-foreground tabular-nums">
                       {stamp}
@@ -616,7 +628,7 @@ export function IPRulesManager() {
             <StatStrip
               items={[
                 {
-                  label: "All Rules",
+                  label: t("statAll"),
                   icon: ListChecks,
                   tone: "primary",
                   value: rules.length,
@@ -624,7 +636,7 @@ export function IPRulesManager() {
                   active: typeFilter === "all",
                 },
                 {
-                  label: "Block list",
+                  label: t("blockList"),
                   icon: Ban,
                   tone: "destructive",
                   value: blacklistCount,
@@ -632,7 +644,7 @@ export function IPRulesManager() {
                   active: typeFilter === "blacklist",
                 },
                 {
-                  label: "Allow list",
+                  label: t("allowList"),
                   icon: CheckCircle2,
                   tone: "success",
                   value: whitelistCount,
@@ -640,7 +652,7 @@ export function IPRulesManager() {
                   active: typeFilter === "whitelist",
                 },
                 {
-                  label: "Total Hits",
+                  label: t("totalHits"),
                   icon: Activity,
                   tone: "purple",
                   value: totalHits,
@@ -654,8 +666,8 @@ export function IPRulesManager() {
         <Card data-skeleton-section="add">
           <AdminPanelHeader
             icon={Plus}
-            title="Add Access Rule"
-            subtitle="Give a rule an expiry date, or pause it later"
+            title={t("addTitle")}
+            subtitle={t("addSubtitle")}
           />
           <CardContent className="pt-6">
             <form onSubmit={handleFormSubmit} className="space-y-4">
@@ -665,7 +677,7 @@ export function IPRulesManager() {
                   id={ruleTargetId}
                   className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                 >
-                  Rule Target
+                  {t("ruleTarget")}
                 </p>
                 <Tabs
                   value={valueType}
@@ -681,8 +693,8 @@ export function IPRulesManager() {
                       className="gap-2"
                     >
                       <Network aria-hidden="true" className="h-4 w-4" />
-                      <span className="hidden sm:inline">IP Address</span>
-                      <span className="sm:hidden">IP</span>
+                      <span className="hidden sm:inline">{t("ipAddress")}</span>
+                      <span className="sm:hidden">{t("ip")}</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="url"
@@ -690,8 +702,10 @@ export function IPRulesManager() {
                       className="gap-2"
                     >
                       <Globe aria-hidden="true" className="h-4 w-4" />
-                      <span className="hidden sm:inline">URL / Domain</span>
-                      <span className="sm:hidden">URL</span>
+                      <span className="hidden sm:inline">
+                        {t("urlDomainSpaced")}
+                      </span>
+                      <span className="sm:hidden">{t("url")}</span>
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -703,14 +717,14 @@ export function IPRulesManager() {
                     htmlFor={valueFieldId}
                     className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                   >
-                    {valueType === "ip" ? "IP Address / CIDR" : "Domain"}
+                    {valueType === "ip" ? t("ipOrCidr") : t("domain")}
                   </label>
                   <Input
                     id={valueFieldId}
                     placeholder={
                       valueType === "ip"
-                        ? "192.168.1.0/24 or 10.0.0.1"
-                        : "example.com (blocks all subdomains & paths)"
+                        ? t("ipPlaceholder")
+                        : t("urlPlaceholder")
                     }
                     value={newValue}
                     onChange={(e) => setNewValue(e.target.value)}
@@ -718,9 +732,7 @@ export function IPRulesManager() {
                   />
                   {valueType === "url" && (
                     <p className="text-[11px] text-muted-foreground mt-1.5">
-                      Enter domain only (no http:// or https://). Blocking
-                      example.com also blocks sub.example.com and
-                      example.com/any/path
+                      {t("urlHelp")}
                     </p>
                   )}
                 </div>
@@ -729,7 +741,7 @@ export function IPRulesManager() {
                     htmlFor={ruleTypeId}
                     className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                   >
-                    Rule Type
+                    {t("ruleType")}
                   </label>
                   <select
                     id={ruleTypeId}
@@ -739,8 +751,8 @@ export function IPRulesManager() {
                     }
                     className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
                   >
-                    <option value="whitelist">Allow list</option>
-                    <option value="blacklist">Block list</option>
+                    <option value="whitelist">{t("allowList")}</option>
+                    <option value="blacklist">{t("blockList")}</option>
                   </select>
                 </div>
               </div>
@@ -750,14 +762,14 @@ export function IPRulesManager() {
                   htmlFor={descriptionId}
                   className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                 >
-                  Description (optional)
+                  {t("descriptionOptional")}
                 </label>
                 <Input
                   id={descriptionId}
                   placeholder={
                     valueType === "ip"
-                      ? "e.g., Office network"
-                      : "e.g., Blocked competitor site"
+                      ? t("descriptionIpPlaceholder")
+                      : t("descriptionUrlPlaceholder")
                   }
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -770,11 +782,11 @@ export function IPRulesManager() {
                   htmlFor={reasonId}
                   className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                 >
-                  Reason (optional)
+                  {t("reasonOptional")}
                 </label>
                 <Input
                   id={reasonId}
-                  placeholder="e.g., Security policy"
+                  placeholder={t("reasonPlaceholder")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="bg-background/50 border-border/40"
@@ -787,12 +799,10 @@ export function IPRulesManager() {
                     htmlFor={expiryId}
                     className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block"
                   >
-                    Expires
+                    {t("expires")}
                   </label>
-                  <InfoHint label="About rule expiry">
-                    An expired rule stops being enforced on its own. Most blocks
-                    are temporary, so pick a window rather than deleting the
-                    rule by hand later.
+                  <InfoHint label={t("aboutExpiryLabel")}>
+                    {t("aboutExpiryBody")}
                   </InfoHint>
                 </div>
                 <select
@@ -803,7 +813,7 @@ export function IPRulesManager() {
                 >
                   {EXPIRY_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.label}
+                      {t(`expiry.${o.value}`)}
                     </option>
                   ))}
                 </select>
@@ -811,7 +821,7 @@ export function IPRulesManager() {
 
               <Button type="submit" className="w-full" disabled={!newValue}>
                 <Plus aria-hidden="true" className="h-4 w-4 mr-2" />
-                Add Rule
+                {t("addRule")}
               </Button>
             </form>
           </CardContent>
@@ -821,15 +831,17 @@ export function IPRulesManager() {
         <Card data-skeleton-section="list" className="overflow-hidden">
           <AdminPanelHeader
             icon={Globe}
-            title="Access Rules"
-            subtitle="Hit counts show which rules are doing any work"
+            title={t("listTitle")}
+            subtitle={t("listSubtitle")}
             status={
               // Hidden on a failed load: "0 active" next to the title would
               // be the same false all-clear the empty state below is careful
               // not to render.
               fetchError ? null : (
                 <StatusPill tone="neutral">
-                  {rules.filter((r) => r.is_active).length} active
+                  {t("activeCount", {
+                    count: String(rules.filter((r) => r.is_active).length),
+                  })}
                 </StatusPill>
               )
             }
@@ -840,13 +852,13 @@ export function IPRulesManager() {
                 className="h-9 px-3 gap-2 border-border/40 shrink-0"
                 onClick={() => fetchRules()}
                 disabled={loading}
-                aria-label="Refresh rules"
+                aria-label={t("refreshAria")}
               >
                 <RefreshCw
                   aria-hidden="true"
                   className={cn("h-4 w-4", loading && "animate-spin")}
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             }
           >
@@ -863,7 +875,9 @@ export function IPRulesManager() {
                   aria-pressed={showPaused}
                 >
                   <PauseCircle aria-hidden="true" className="h-4 w-4" />
-                  {showPaused ? "Hide paused" : `Show ${pausedCount} paused`}
+                  {showPaused
+                    ? t("hidePaused")
+                    : t("showPaused", { count: String(pausedCount) })}
                 </Button>
               </div>
             )}
@@ -871,33 +885,29 @@ export function IPRulesManager() {
 
           <CardContent className="p-0">
             {loading && rules.length === 0 ? (
-              <SkeletonRegion label="Loading access rules">
+              <SkeletonRegion label={t("loading")}>
                 <DataTableSkeleton rows={6} />
               </SkeletonRegion>
             ) : fetchError ? (
               <EmptyState
                 icon={AlertTriangle}
-                title="Couldn't load rules"
+                title={t("loadFailedTitle")}
                 description={fetchError}
               />
             ) : rules.length === 0 ? (
               <EmptyState
                 icon={Network}
-                title="No rules configured"
-                description="Add your first IP or URL rule above."
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
               />
             ) : sortedRules.length === 0 ? (
               <EmptyState
                 icon={Network}
-                title={
-                  typeFilter === "all"
-                    ? "No active rules"
-                    : `No ${typeFilter} rules`
-                }
+                title={t("noneOfType", { type: typeFilter })}
                 description={
                   pausedCount > 0 && !showPaused
-                    ? `Every matching rule is paused. Use "Show ${pausedCount} paused" above.`
-                    : "Try a different filter above."
+                    ? t("allPaused", { count: String(pausedCount) })
+                    : t("tryFilter")
                 }
               />
             ) : (
@@ -909,31 +919,31 @@ export function IPRulesManager() {
                       <TableHeader className="sticky top-0 z-20 bg-muted">
                         <TableRow className="border-y border-border/50 hover:bg-transparent">
                           <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Rule
+                            {t("colRule")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Type
+                            {t("colType")}
                           </TableHead>
                           <TableHead className="px-4 h-10">
                             <SortableHeader
-                              label="Hits"
+                              label={t("hits")}
                               active={sortColumn === "hits"}
                               direction={sortDirection}
                               onClick={handleSortHits}
                             />
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Created
+                            {t("created")}
                           </TableHead>
                           {/* expires_at has always been on the row and was
                               only visible inside the detail modal, so "which
                               of my blocks lapse this week" could not be
                               answered from the list at all. */}
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Expires
+                            {t("expires")}
                           </TableHead>
                           <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right">
-                            Actions
+                            {tCommon("actions")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
@@ -991,7 +1001,9 @@ export function IPRulesManager() {
                                           with no idea who blocked it. */}
                                       {rule.created_by_name && (
                                         <span
-                                          title={`Added by ${rule.created_by_name}`}
+                                          title={t("addedBy", {
+                                            name: rule.created_by_name,
+                                          })}
                                           className="shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
                                         >
                                           {rule.created_by_name}
@@ -1016,8 +1028,8 @@ export function IPRulesManager() {
                                   )}
                                 >
                                   {rule.rule_type === "whitelist"
-                                    ? "Allow"
-                                    : "Block"}
+                                    ? t("allow")
+                                    : t("block")}
                                 </Badge>
                                 {!rule.is_active && (
                                   <StatusPill
@@ -1025,17 +1037,17 @@ export function IPRulesManager() {
                                     icon={PauseCircle}
                                     className="ml-1.5"
                                   >
-                                    Paused
+                                    {t("paused")}
                                   </StatusPill>
                                 )}
                               </TableCell>
                               <TableCell className="px-4 py-2.5">
                                 <span className="text-sm font-medium text-foreground tabular-nums">
-                                  {rule.hit_count.toLocaleString()}
+                                  {fmt.number(rule.hit_count)}
                                 </span>
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {formatDate(rule.created_at)}
+                                {fmt.date(rule.created_at) ?? t("unknownDate")}
                               </TableCell>
                               <TableCell className="px-4 py-2.5 whitespace-nowrap">
                                 {expiresIn.state === "expired" ||
@@ -1047,7 +1059,7 @@ export function IPRulesManager() {
                                         : "warn"
                                     }
                                   >
-                                    {expiresIn.label}
+                                    {expiryLabel(rule)}
                                   </StatusPill>
                                 ) : (
                                   <span
@@ -1058,7 +1070,7 @@ export function IPRulesManager() {
                                         : "text-muted-foreground",
                                     )}
                                   >
-                                    {expiresIn.label}
+                                    {expiryLabel(rule)}
                                   </span>
                                 )}
                               </TableCell>
@@ -1077,7 +1089,7 @@ export function IPRulesManager() {
                                       aria-hidden="true"
                                       className="h-3.5 w-3.5"
                                     />
-                                    <span className="text-xs">View</span>
+                                    <span className="text-xs">{t("view")}</span>
                                   </Button>
                                   {/* Delete is the one irreversible action in
                                     the row, so it does not hide behind the
@@ -1090,7 +1102,9 @@ export function IPRulesManager() {
                                       e.stopPropagation();
                                       setPendingDelete(rule);
                                     }}
-                                    aria-label={`Delete rule ${rule.ip_address}`}
+                                    aria-label={t("deleteAria", {
+                                      value: rule.ip_address,
+                                    })}
                                   >
                                     <Trash2
                                       aria-hidden="true"
@@ -1169,8 +1183,8 @@ export function IPRulesManager() {
                               )}
                             >
                               {rule.rule_type === "whitelist"
-                                ? "Allow"
-                                : "Block"}
+                                ? t("allow")
+                                : t("block")}
                             </Badge>
                             {!rule.is_active && (
                               <StatusPill
@@ -1178,7 +1192,7 @@ export function IPRulesManager() {
                                 icon={PauseCircle}
                                 className="shrink-0"
                               >
-                                Paused
+                                {t("paused")}
                               </StatusPill>
                             )}
                           </div>
@@ -1189,10 +1203,11 @@ export function IPRulesManager() {
                           )}
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                             <span className="tabular-nums">
-                              {pluralize(rule.hit_count, "hit")}
+                              {t("hitCount", { count: rule.hit_count })}
                             </span>
                             <span className="tabular-nums">
-                              {formatMonthDay(rule.created_at)}
+                              {fmt.monthDay(rule.created_at) ??
+                                t("unknownDate")}
                             </span>
                             {(expiresIn.state === "expired" ||
                               expiresIn.state === "soon") && (
@@ -1203,7 +1218,7 @@ export function IPRulesManager() {
                                     : "warn"
                                 }
                               >
-                                {expiresIn.label}
+                                {expiryLabel(rule)}
                               </StatusPill>
                             )}
                           </div>
@@ -1216,7 +1231,9 @@ export function IPRulesManager() {
                             e.stopPropagation();
                             setPendingDelete(rule);
                           }}
-                          aria-label={`Delete rule ${rule.ip_address}`}
+                          aria-label={t("deleteAria", {
+                            value: rule.ip_address,
+                          })}
                         >
                           <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </Button>
@@ -1237,11 +1254,14 @@ export function IPRulesManager() {
             await handleAddRule();
             setShowAddModal(false);
           }}
-          title="Add Access Rule"
-          description={`Create a new ${ruleType} rule for ${valueType === "ip" ? "IP address" : "URL/domain"}.`}
+          title={t("addTitle")}
+          description={t("addDescription", {
+            rule: ruleType,
+            value: valueType,
+          })}
           changes={addChangeItems}
           loading={adding}
-          confirmText="Add Rule"
+          confirmText={t("addRule")}
         />
 
         {/* Delete Confirmation Modal */}
@@ -1249,8 +1269,8 @@ export function IPRulesManager() {
           isOpen={!!pendingDelete}
           onClose={() => setPendingDelete(null)}
           onConfirm={handleDeleteRule}
-          title="Delete Access Rule"
-          description="This action cannot be undone."
+          title={t("deleteTitle")}
+          description={t("deleteDescription")}
           changes={
             pendingDelete
               ? [
@@ -1258,22 +1278,22 @@ export function IPRulesManager() {
                     field: "value",
                     label:
                       pendingDelete.value_type === "url"
-                        ? "URL/Domain"
-                        : "IP Address",
+                        ? t("urlDomain")
+                        : t("ipAddress"),
                     oldValue: pendingDelete.ip_address,
-                    newValue: "Removed",
+                    newValue: t("removed"),
                   },
                   {
                     field: "rule_type",
-                    label: "Rule Type",
+                    label: t("ruleType"),
                     oldValue: pendingDelete.rule_type,
-                    newValue: "Deleted",
+                    newValue: t("deleted"),
                   },
                 ]
               : []
           }
           loading={deleting}
-          confirmText="Delete Rule"
+          confirmText={t("deleteConfirm")}
           variant="destructive"
         />
         {confirmDialog}

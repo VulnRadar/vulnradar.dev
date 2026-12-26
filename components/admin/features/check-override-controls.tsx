@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { EyeOff, Info, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +15,6 @@ import {
   CHECK_OVERRIDE_REASON_MAX,
   type CheckOverrideAction,
 } from "@/lib/scanner/check-override-limits";
-import { formatDate } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
 import {
   clearCheckOverride,
   describeOverride,
@@ -31,13 +31,15 @@ export function CheckOverrideBadge({
 }: {
   override: CheckOverride | null;
 }) {
+  const t = useTranslations("adminContent.feedback");
+  const fmt = useFormatters();
   if (!override) return null;
   return (
     <StatusPill
       tone={override.action === "suppress" ? "warn" : "info"}
       icon={override.action === "suppress" ? EyeOff : Info}
     >
-      {describeOverride(override)}
+      {describeOverride(override, t, fmt)}
     </StatusPill>
   );
 }
@@ -60,6 +62,8 @@ function parseDays(days: string): number | null {
  * opens and the confirm handler needs the latest values.
  */
 function OverrideForm({ onChange }: { onChange: (draft: Draft) => void }) {
+  const t = useTranslations("adminContent.feedback");
+  const fmt = useFormatters();
   const [reason, setReason] = useState("");
   const [days, setDays] = useState(String(DEFAULT_DAYS));
   const parsed = parseDays(days);
@@ -75,19 +79,19 @@ function OverrideForm({ onChange }: { onChange: (draft: Draft) => void }) {
   return (
     <div className="space-y-3 text-left">
       <div className="space-y-1.5">
-        <Label htmlFor="check-override-reason">Reason</Label>
+        <Label htmlFor="check-override-reason">{t("override.reason")}</Label>
         <Textarea
           id="check-override-reason"
           value={reason}
           maxLength={CHECK_OVERRIDE_REASON_MAX}
           onChange={(e) => update({ reason: e.target.value, days })}
-          placeholder="Why this check is being overridden. It goes in the audit log."
+          placeholder={t("override.reasonPlaceholder")}
           autoFocus
         />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="check-override-days">
-          Days (1 to {CHECK_OVERRIDE_MAX_DAYS})
+          {t("override.days", { max: CHECK_OVERRIDE_MAX_DAYS })}
         </Label>
         <Input
           id="check-override-days"
@@ -101,8 +105,12 @@ function OverrideForm({ onChange }: { onChange: (draft: Draft) => void }) {
         />
         <p className="text-xs text-muted-foreground">
           {parsed
-            ? `Ends on ${formatDate(new Date(openedAt + parsed * DAY_MS))}.`
-            : `Enter a whole number from 1 to ${CHECK_OVERRIDE_MAX_DAYS}. An override never lasts longer.`}
+            ? t("override.endsOn", {
+                date:
+                  fmt.date(new Date(openedAt + parsed * DAY_MS)) ??
+                  t("unknownDate"),
+              })
+            : t("override.daysHelp", { max: CHECK_OVERRIDE_MAX_DAYS })}
         </p>
       </div>
     </div>
@@ -130,6 +138,8 @@ export function CheckOverrideControls({
   /** Called once the server has taken the change; the parent re-reads. */
   onChanged: (message: string) => void;
 }) {
+  const t = useTranslations("adminContent.feedback");
+  const fmt = useFormatters();
   const { confirm, confirmDialog } = useConfirm();
   const draft = useRef<Draft>({ reason: "", days: String(DEFAULT_DAYS) });
 
@@ -138,12 +148,12 @@ export function CheckOverrideControls({
     const hide = action === "suppress";
     confirm({
       title: hide
-        ? `Hide "${title}" for everyone?`
-        : `Show "${title}" as info?`,
+        ? t("override.hideTitle", { title })
+        : t("override.infoTitle", { title }),
       description: hide
-        ? "Its findings are hidden from scan results for every user of this instance until the date below, then come back. Nothing is deleted, and scans already stored keep what they found. A scan compared with one made under a different override does not call that check's findings new, escalated or fixed, so nothing is emailed when the override starts or ends."
-        : "Its findings stay in scan results but are shown as info for every user of this instance until the date below, then go back to their usual severity. Scans already stored keep what they found. A scan compared with one made under a different override does not call that check's findings new, escalated or fixed, so nothing is emailed when the override starts or ends.",
-      confirmLabel: hide ? "Hide check" : "Show as info",
+        ? t("override.hideDescription")
+        : t("override.infoDescription"),
+      confirmLabel: hide ? t("override.hideCheck") : t("override.showAsInfo"),
       danger: hide,
       children: (
         <OverrideForm
@@ -155,23 +165,21 @@ export function CheckOverrideControls({
       onConfirm: async () => {
         const reason = draft.current.reason.trim();
         const days = parseDays(draft.current.days);
-        if (!reason)
-          throw new Error("Give a reason. It goes in the audit log.");
+        if (!reason) throw new Error(t("override.reasonRequired"));
         if (!days) {
           throw new Error(
-            `Days must be a whole number from 1 to ${CHECK_OVERRIDE_MAX_DAYS}.`,
+            t("override.daysInvalid", { max: CHECK_OVERRIDE_MAX_DAYS }),
           );
         }
-        await setCheckOverride({
-          checkId,
-          action,
-          reason,
-          expiresInDays: days,
-        });
+        await setCheckOverride(
+          { checkId, action, reason, expiresInDays: days },
+          t("override.setFailed"),
+        );
         onChanged(
-          hide
-            ? `"${title}" is hidden for everyone for ${pluralize(days, "day")}.`
-            : `"${title}" is shown as info for everyone for ${pluralize(days, "day")}.`,
+          t(hide ? "override.hiddenToast" : "override.infoToast", {
+            title,
+            days,
+          }),
         );
       },
     });
@@ -179,38 +187,37 @@ export function CheckOverrideControls({
 
   const askToClear = () =>
     confirm({
-      title: `Clear the override on "${title}"?`,
-      description:
-        "Its findings go back to being reported as the engine grades them, for every user of this instance, from the next scan. That scan does not report them as new, so no regression email or webhook is sent for them.",
-      confirmLabel: "Clear override",
+      title: t("override.clearTitle", { title }),
+      description: t("override.clearDescription"),
+      confirmLabel: t("override.clear"),
       onConfirm: async () => {
-        await clearCheckOverride(checkId);
-        onChanged("Override cleared.");
+        await clearCheckOverride(checkId, t("override.clearFailed"));
+        onChanged(t("override.cleared"));
       },
     });
 
   return (
     <div className="rounded-lg border border-border/50 bg-card/50 p-4">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Admin override
+        {t("override.heading")}
       </p>
       {override ? (
         <div className="mt-2 space-y-1 text-sm">
           <p className="font-medium text-foreground">
-            {describeOverride(override)}
+            {describeOverride(override, t, fmt)}
           </p>
           <p className="text-muted-foreground wrap-break-word">
             {override.reason}
           </p>
           <p className="text-xs text-muted-foreground">
-            Set by {override.setBy ?? "an account that was deleted"}
+            {override.setBy === null
+              ? t("override.setByDeleted")
+              : t("override.setBy", { name: override.setBy })}
           </p>
         </div>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
-          None. This check's findings show as the engine grades them. An
-          override applies to everyone on this instance, always ends on a date,
-          and nothing sets one automatically.
+          {t("override.none")}
         </p>
       )}
       {canEdit && (
@@ -222,7 +229,7 @@ export function CheckOverrideControls({
             onClick={() => askToSet("suppress")}
           >
             <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-            {override ? "Replace with hide" : "Hide check"}
+            {override ? t("override.replaceWithHide") : t("override.hideCheck")}
           </Button>
           <Button
             size="sm"
@@ -231,7 +238,9 @@ export function CheckOverrideControls({
             onClick={() => askToSet("info")}
           >
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
-            {override ? "Replace with info" : "Show as info"}
+            {override
+              ? t("override.replaceWithInfo")
+              : t("override.showAsInfo")}
           </Button>
           {override && (
             <Button
@@ -241,7 +250,7 @@ export function CheckOverrideControls({
               onClick={askToClear}
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Clear override
+              {t("override.clear")}
             </Button>
           )}
         </div>

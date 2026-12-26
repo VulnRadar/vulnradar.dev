@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AdminLink, TableScrollArea } from "@/components/admin/shared";
-import { formatTimestamp } from "@/components/admin/utils";
+import { createFormatters } from "@/lib/i18n/format";
 import { cn } from "@/lib/ui/utils";
 import { ROUTES } from "@/lib/config/client-constants";
 import type { AiUsageReport } from "@/lib/admin/ai-usage-report";
@@ -30,20 +31,14 @@ const TD = "px-4 py-3";
  * says so here and leaves the revenue standing.
  */
 export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
+  const t = useTranslations("adminContent.revenue");
   const [open, setOpen] = useState(false);
 
   return (
     <RevenuePanel
       section="ai-usage"
-      title="AI token usage"
-      hint={
-        <>
-          The cost side of the product, not revenue. Tokens recorded per window
-          across every account, newest first, and the heaviest accounts in the
-          current window. Chat, finding verification and scan summaries all
-          count.
-        </>
-      }
+      title={t("ai.title")}
+      hint={t("ai.hint")}
       aside={
         <Button
           type="button"
@@ -51,10 +46,10 @@ export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
           size="sm"
           className="h-8 px-3"
           aria-expanded={open}
-          aria-label={open ? "Hide AI token usage" : "Show AI token usage"}
+          aria-label={open ? t("ai.hideLabel") : t("ai.showLabel")}
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? "Hide" : "Show"}
+          {open ? t("ai.hide") : t("ai.show")}
         </Button>
       }
     >
@@ -64,16 +59,16 @@ export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
           size="sm"
           tone="warning"
           icon={AlertTriangle}
-          title="Couldn't read AI usage"
-          description="The revenue numbers above are unaffected. Use Refresh to try again, and check Error Logs if it keeps failing."
+          title={t("ai.readFailed")}
+          description={t("ai.readFailedBody")}
         />
       ) : !open ? null : report.windows.length === 0 ? (
         <EmptyState
           variant="inline"
           size="sm"
           icon={Sparkles}
-          title="No AI usage recorded yet"
-          description="Nothing has been spent in the last 30 windows."
+          title={t("ai.none")}
+          description={t("ai.noneBody")}
         />
       ) : (
         <AiUsageBody report={report} />
@@ -84,6 +79,9 @@ export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
 
 /** The per-window table and the leaderboard, side by side from lg up. */
 function AiUsageBody({ report }: { report: AiUsageReport }) {
+  const t = useTranslations("adminContent.revenue");
+  const locale = useLocale();
+  const fmt = createFormatters(locale);
   const peak = Math.max(1, ...report.windows.map((w) => w.tokensUsed));
   return (
     <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:divide-x divide-border/40">
@@ -91,9 +89,9 @@ function AiUsageBody({ report }: { report: AiUsageReport }) {
         <Table className="min-w-[440px]">
           <TableHeader className="bg-muted/40">
             <TableRow className="border-y border-border/50 hover:bg-transparent">
-              <TableHead className={TH}>Window start</TableHead>
-              <TableHead className={TH_RIGHT}>Tokens</TableHead>
-              <TableHead className={TH_RIGHT}>Accounts</TableHead>
+              <TableHead className={TH}>{t("ai.windowStart")}</TableHead>
+              <TableHead className={TH_RIGHT}>{t("ai.tokens")}</TableHead>
+              <TableHead className={TH_RIGHT}>{t("ai.accounts")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,17 +99,17 @@ function AiUsageBody({ report }: { report: AiUsageReport }) {
               <TableRow key={window.windowStart} className="border-border/40">
                 <TableCell className={cn(TD, "text-foreground")}>
                   <span className="tabular-nums">
-                    {formatTimestamp(window.windowStart)}
+                    {fmt.dateTime(window.windowStart) ?? t("unknownDate")}
                   </span>
                   {window.windowStart === report.currentWindowStart && (
                     <span className="ml-2 text-xs text-muted-foreground">
-                      now
+                      {t("ai.now")}
                     </span>
                   )}
                 </TableCell>
                 <TableCell className={cn(TD, "text-right")}>
                   <span className="tabular-nums font-medium">
-                    {window.tokensUsed.toLocaleString("en-US")}
+                    {fmt.number(window.tokensUsed)}
                   </span>
                   <div
                     aria-hidden="true"
@@ -128,7 +126,7 @@ function AiUsageBody({ report }: { report: AiUsageReport }) {
                     "text-right tabular-nums text-muted-foreground",
                   )}
                 >
-                  {window.users.toLocaleString("en-US")}
+                  {fmt.number(window.users)}
                 </TableCell>
               </TableRow>
             ))}
@@ -137,12 +135,10 @@ function AiUsageBody({ report }: { report: AiUsageReport }) {
       </TableScrollArea>
       <div className="p-4 sm:p-5">
         <p className="text-xs font-medium text-muted-foreground mb-2">
-          Heaviest this window
+          {t("ai.heaviest")}
         </p>
         {report.topUsers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nobody has spent anything in the current window yet.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("ai.nobody")}</p>
         ) : (
           <ol className="divide-y divide-border/40">
             {report.topUsers.map((user, index) => (
@@ -157,7 +153,7 @@ function AiUsageBody({ report }: { report: AiUsageReport }) {
                   {user.name || user.email}
                 </AdminLink>
                 <span className="shrink-0 text-sm font-medium tabular-nums">
-                  {user.tokensUsed.toLocaleString("en-US")}
+                  {fmt.number(user.tokensUsed)}
                 </span>
               </li>
             ))}

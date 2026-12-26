@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Label } from "@/components/ui/label";
 import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
@@ -42,6 +43,7 @@ export function TransferTeamDialog({
   /** After the server has moved ownership: refresh the list and close. */
   onTransferred: () => void;
 }) {
+  const t = useTranslations("adminPeople.teams");
   const [state, setState] = useState<MembersState>({ status: "loading" });
   const [picked, setPicked] = useState("");
   const { confirm, confirmDialog } = useConfirm();
@@ -78,18 +80,18 @@ export function TransferTeamDialog({
         onOpenChange={(open) => {
           if (!open) onClose();
         }}
-        title="Transfer ownership"
-        description={`Choose who owns ${team.name}. The current owner stays on as an admin.`}
+        title={t("transfer")}
+        description={t("transferDescription", { name: team.name })}
         size="sm"
-        saveLabel="Transfer ownership"
+        saveLabel={t("transfer")}
         dirty={picked !== ""}
         canSave={chosen !== undefined}
         onSave={() => {
           if (!chosen) return undefined;
           confirm({
-            title: `Make ${memberLabel(chosen)} the owner?`,
-            description: `They will be able to delete ${team.name} and change what everyone in it can do. Neither owner is emailed.`,
-            confirmLabel: "Transfer ownership",
+            title: t("makeOwner", { name: memberLabel(chosen) }),
+            description: t("makeOwnerBody", { team: team.name }),
+            confirmLabel: t("transfer"),
             onConfirm: async () => {
               const res = await fetch(API.ADMIN_TEAM_TRANSFER(team.id), {
                 method: "POST",
@@ -100,9 +102,7 @@ export function TransferTeamDialog({
                 error?: string;
               };
               if (!res.ok) {
-                throw new Error(
-                  data.error || "Ownership was not transferred. Try again.",
-                );
+                throw new Error(data.error || t("notTransferred"));
               }
               onTransferred();
             },
@@ -111,18 +111,14 @@ export function TransferTeamDialog({
         }}
       >
         {state.status === "loading" ? (
-          <p className="text-sm text-muted-foreground">Loading members...</p>
+          <p className="text-sm text-muted-foreground">{t("loadingMembers")}</p>
         ) : state.status === "failed" ? (
-          <InlineAlert tone="error">
-            Could not load the members of this team. Close this and try again.
-          </InlineAlert>
+          <InlineAlert tone="error">{t("membersFailed")}</InlineAlert>
         ) : members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nobody else is in this team, so there is no one to hand it to.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("nobodyElse")}</p>
         ) : (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={fieldId}>New owner</Label>
+            <Label htmlFor={fieldId}>{t("newOwner")}</Label>
             <select
               id={fieldId}
               className={cn(NATIVE_SELECT_CLASS, "w-full text-base md:text-sm")}
@@ -130,7 +126,7 @@ export function TransferTeamDialog({
               onChange={(e) => setPicked(e.target.value)}
               autoFocus
             >
-              <option value="">Choose a member</option>
+              <option value="">{t("chooseMember")}</option>
               {members.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
                   {memberLabel(m)}

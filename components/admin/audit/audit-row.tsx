@@ -1,21 +1,19 @@
 import { ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
+import {
+  useActorName,
+  useAreaLabel,
+  useRelativeTime,
+} from "@/components/admin/audit/use-audit-words";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
 import { ActionBadge } from "@/components/admin/shared/action-badge";
 import { AdminLink } from "@/components/admin/shared/admin-link";
 import { UserAvatar } from "@/components/admin/shared/user-avatar";
 import { ActorCell } from "@/components/admin/audit/audit-actor";
-import {
-  AUDIT_SEVERITY_META,
-  AUDIT_SUBSYSTEM_LABELS,
-} from "@/components/admin/config";
-import {
-  auditActorName,
-  auditSeverityOf,
-  formatRelativeTime,
-  formatTimestamp,
-  getActionSentence,
-} from "@/components/admin/utils";
+import { AUDIT_SEVERITY_META } from "@/components/admin/config";
+import { auditSeverityOf, getActionSentence } from "@/components/admin/utils";
 import type { AuditEntry } from "@/components/admin/types";
 import { ROUTES } from "@/lib/config/client-constants";
 
@@ -54,15 +52,17 @@ export function rowRail(log: AuditEntry): string {
 }
 
 function SubsystemTag({ log }: { log: AuditEntry }) {
+  const areaLabel = useAreaLabel();
   if (!isAutomated(log) || !log.subsystem) return null;
   return (
     <span className="inline-flex shrink-0 items-center rounded-md border border-border/60 px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
-      {AUDIT_SUBSYSTEM_LABELS[log.subsystem] ?? log.subsystem}
+      {areaLabel(log.subsystem)}
     </span>
   );
 }
 
 function SeverityDot({ log }: { log: AuditEntry }) {
+  const t = useTranslations();
   const severity = auditSeverityOf(log);
   return (
     <>
@@ -75,7 +75,7 @@ function SeverityDot({ log }: { log: AuditEntry }) {
       />
       {severity !== "info" && (
         <span className="sr-only">
-          {AUDIT_SEVERITY_META[severity].label} severity
+          {t(`adminActivity.severitySr.${severity}`)}
         </span>
       )}
     </>
@@ -108,6 +108,7 @@ export function AuditSubject({
   canOpenUsers: boolean;
   onFilterTarget?: (log: AuditEntry) => void;
 }) {
+  const t = useTranslations("adminActivity.row");
   if (log.target_email) {
     const name = log.target_name || log.target_email.split("@")[0];
     return (
@@ -119,7 +120,7 @@ export function AuditSubject({
               e.stopPropagation();
               onFilterTarget(log);
             }}
-            title={`Filter to actions on ${log.target_email}`}
+            title={t("filterOn", { email: log.target_email })}
             className={cn("flex items-center rounded-sm", focusRing)}
           >
             <UserAvatar
@@ -141,7 +142,7 @@ export function AuditSubject({
           <AdminLink
             href={`${ROUTES.ADMIN}?tab=users&user=${log.target_user_id}`}
             onClick={(e) => e.stopPropagation()}
-            title={`Open ${log.target_email}`}
+            title={t("open", { email: log.target_email })}
             className={cn(
               "max-w-[120px] truncate rounded-sm text-sm text-muted-foreground hover:text-foreground hover:underline",
               focusRing,
@@ -174,6 +175,8 @@ function ActorButton({
   log: AuditEntry;
   onFilterAdmin?: (log: AuditEntry) => void;
 }) {
+  const t = useTranslations("adminActivity.row");
+  const actorName = useActorName();
   if (!onFilterAdmin || log.admin_id === null) {
     return <ActorCell log={log} className="max-w-[160px]" />;
   }
@@ -184,7 +187,7 @@ function ActorButton({
         e.stopPropagation();
         onFilterAdmin(log);
       }}
-      title={`Filter to actions by ${auditActorName(log)}`}
+      title={t("filterBy", { name: actorName(log) })}
       className={cn(
         "flex max-w-[160px] items-center rounded-sm hover:underline",
         focusRing,
@@ -196,15 +199,20 @@ function ActorButton({
 }
 
 function RelativeTime({ log }: { log: AuditEntry }) {
+  const t = useTranslations("adminActivity");
+  const fmt = useFormatters();
+  const relative = useRelativeTime();
   return (
     <time
       // The loading picture draws it on the server too, some seconds earlier.
       suppressHydrationWarning
       dateTime={log.created_at}
-      title={formatTimestamp(log.created_at, true)}
+      title={
+        fmt.dateTime(log.created_at, { seconds: true }) ?? t("unknownDate")
+      }
       className="whitespace-nowrap text-xs text-muted-foreground"
     >
-      {formatRelativeTime(new Date(log.created_at))}
+      {relative(log.created_at)}
     </time>
   );
 }

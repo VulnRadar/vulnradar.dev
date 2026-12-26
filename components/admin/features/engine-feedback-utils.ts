@@ -1,7 +1,6 @@
-import { API, SEVERITY_LABELS } from "@/lib/config/client-constants";
-import { plural } from "@/lib/ui/plural";
-import { formatDate } from "@/lib/ui/format-date";
+import { API, type SeverityName } from "@/lib/config/client-constants";
 import type { CheckOverrideAction } from "@/lib/scanner/check-override-limits";
+import type { Formatters } from "@/lib/i18n/format";
 
 /**
  * Pure helpers behind the Promoted rules panel (promoted-rules-panel.tsx).
@@ -9,6 +8,12 @@ import type { CheckOverrideAction } from "@/lib/scanner/check-override-limits";
  * and the two things worth testing there (how a rule reads, and what removing
  * one sends) do not need a DOM.
  */
+
+/** A translator scoped to `adminContent.feedback`. */
+export type FeedbackTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 /** One row of GET API.ADMIN_PROMOTED_TAGS (lib/tags/promoted-rules.ts). */
 export interface PromotedRuleEntry {
@@ -34,30 +39,38 @@ export interface PromotedRuleEntry {
  */
 export function describeRuleMatch(
   rule: Pick<PromotedRuleEntry, "cwes" | "categories" | "requireBoth">,
+  t: FeedbackTranslator,
 ): string {
   const parts: string[] = [];
   if (rule.cwes.length > 0) parts.push(rule.cwes.join(", "));
   if (rule.categories.length > 0) {
-    const noun = plural(rule.categories.length, "category", "categories");
-    parts.push(`${noun} ${rule.categories.join(", ")}`);
+    parts.push(
+      t("rules.categories", {
+        count: rule.categories.length,
+        list: rule.categories.join(", "),
+      }),
+    );
   }
-  if (parts.length === 0) return "Nothing (the rule is empty)";
-  const text = parts.join(rule.requireBoth ? " and " : " or ");
-  if (rule.requireBoth && parts.length < 2) {
-    return `${text} (needs both a CWE and a category, so it never matches)`;
-  }
-  return text;
+  if (parts.length === 0) return t("rules.nothing");
+  const [first, second] = parts;
+  const match = second
+    ? t(rule.requireBoth ? "rules.both" : "rules.either", { first, second })
+    : first;
+  return rule.requireBoth && !second
+    ? t("rules.neverMatches", { match })
+    : match;
 }
 
 /** The severity floor and how many matching findings it takes. */
 export function describeRuleThreshold(
   rule: Pick<PromotedRuleEntry, "minSeverity" | "minCount">,
+  t: FeedbackTranslator,
+  severityLabel: (severity: SeverityName) => string,
 ): string {
-  const severity =
-    SEVERITY_LABELS[rule.minSeverity as keyof typeof SEVERITY_LABELS] ??
-    rule.minSeverity;
-  const findings = plural(rule.minCount, "matching finding");
-  return `${severity} or above, at least ${rule.minCount} ${findings}`;
+  return t("rules.thresholdValue", {
+    severity: severityLabel(rule.minSeverity as SeverityName),
+    count: rule.minCount,
+  });
 }
 
 /**
@@ -66,16 +79,17 @@ export function describeRuleThreshold(
  * whatever a rejected onConfirm throws, so a failed removal can never look
  * like a finished one.
  */
-export async function removePromotedRule(id: number): Promise<void> {
+export async function removePromotedRule(
+  id: number,
+  fallback = "Failed to remove the rule.",
+): Promise<void> {
   const res = await fetch(`${API.ADMIN_PROMOTED_TAGS}?id=${id}`, {
     method: "DELETE",
   });
   if (res.ok) return;
   const data = (await res.json().catch(() => ({}))) as { error?: unknown };
   throw new Error(
-    typeof data.error === "string" && data.error
-      ? data.error
-      : "Failed to remove the rule.",
+    typeof data.error === "string" && data.error ? data.error : fallback,
   );
 }
 
@@ -101,11 +115,16 @@ async function failure(res: Response, fallback: string): Promise<Error> {
 /** "Hidden until Jan 7, 2027" or "Shown as info until Jan 7, 2027". */
 export function describeOverride(
   override: Pick<CheckOverride, "action" | "expiresAt">,
+  t: FeedbackTranslator,
+  fmt: Pick<Formatters, "date">,
 ): string {
-  const until = formatDate(override.expiresAt);
-  return override.action === "suppress"
-    ? `Hidden until ${until}`
-    : `Shown as info until ${until}`;
+  const date = fmt.date(override.expiresAt) ?? t("unknownDate");
+  return t(
+    override.action === "suppress"
+      ? "override.hiddenUntil"
+      : "override.infoUntil",
+    { date },
+  );
 }
 
 /**
@@ -113,26 +132,32 @@ export function describeOverride(
  * as a confirm dialog's onConfirm, which stays open and shows what a rejected
  * onConfirm throws.
  */
-export async function setCheckOverride(input: {
-  checkId: string;
-  action: CheckOverrideAction;
-  reason: string;
-  expiresInDays: number;
-}): Promise<void> {
+export async function setCheckOverride(
+  input: {
+    checkId: string;
+    action: CheckOverrideAction;
+    reason: string;
+    expiresInDays: number;
+  },
+  fallback = "Failed to set the override.",
+): Promise<void> {
   const res = await fetch(CHECKS_URL, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw await failure(res, "Failed to set the override.");
+  if (!res.ok) throw await failure(res, fallback);
 }
 
 /** DELETE an override. Throws like setCheckOverride. */
-export async function clearCheckOverride(checkId: string): Promise<void> {
+export async function clearCheckOverride(
+  checkId: string,
+  fallback = "Failed to clear the override.",
+): Promise<void> {
   const res = await fetch(CHECKS_URL, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ checkId }),
   });
-  if (!res.ok) throw await failure(res, "Failed to clear the override.");
+  if (!res.ok) throw await failure(res, fallback);
 }

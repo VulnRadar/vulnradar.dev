@@ -1,5 +1,6 @@
+import type { useTranslations } from "next-intl";
 import { getPlanById } from "@/lib/billing/catalog";
-import { formatDate } from "@/lib/ui/format-date";
+import { createFormatters } from "@/lib/i18n/format";
 import { formatRelativeTime } from "@/lib/ui/relative-time";
 import type {
   DunningAccount,
@@ -9,37 +10,27 @@ import type {
   StripeMode,
 } from "./types";
 
-/**
- * A calendar day from the snapshot table (`2026-10-01`), which means that day
- * in UTC. formatDate would read it in the viewer's zone and print the day
- * before for anyone west of Greenwich.
- */
-export function formatUtcDay(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return UTC_DAY.format(date);
+/** The `adminContent.revenue` translator. */
+export type RevenueT = ReturnType<typeof useTranslations>;
+
+/** A date in the viewer's zone, or the words for one that cannot be read. */
+export function day(t: RevenueT, locale: string, value: string): string {
+  return createFormatters(locale).date(value) ?? t("unknownDate");
 }
 
-// lib/ui/format-date.ts has no UTC variant, and these keys are UTC calendar
-// days and months, so they are formatted with a fixed zone here.
-const UTC_DAY = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const UTC_MONTH_DAY = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-const UTC_MONTH = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  timeZone: "UTC",
-});
-
-/** The word every list uses for a ledger row whose account is gone. */
-export const DELETED_ACCOUNT = "Deleted account";
+/**
+ * A calendar day from the snapshot table (`2026-10-01`), which means that day
+ * in UTC. The viewer's zone would print the day before for anyone west of
+ * Greenwich.
+ */
+export function formatUtcDay(
+  t: RevenueT,
+  locale: string,
+  value: string,
+): string {
+  const utc = createFormatters(locale, { timeZone: "UTC" });
+  return utc.date(value) ?? t("unknownDate");
+}
 
 /**
  * Money from the row's own currency, en-US like the dates. A whole-dollar
@@ -74,8 +65,8 @@ export function formatCount(n: number): string {
 }
 
 /** The plan's catalog name, or the stored id when the catalog does not know it. */
-export function planName(plan: string | null): string {
-  if (!plan) return "No plan";
+export function planName(t: RevenueT, plan: string | null): string {
+  if (!plan) return t("account.noPlan");
   return getPlanById(plan)?.name ?? plan;
 }
 
@@ -84,9 +75,12 @@ export function planName(plan: string | null): string {
  * account that exists but has no name or email on the row still gets a
  * stable label rather than an empty link.
  */
-export function accountLabel(account: Partial<RevenueAccount>): string {
-  if (account.userId === null) return DELETED_ACCOUNT;
-  return account.name || account.email || "Unknown account";
+export function accountLabel(
+  t: RevenueT,
+  account: Partial<RevenueAccount>,
+): string {
+  if (account.userId === null) return t("account.deleted");
+  return account.name || account.email || t("account.unknown");
 }
 
 export function accountHref(account: Partial<RevenueAccount>): string | null {
@@ -113,55 +107,51 @@ export function stripeDashboardUrl(
 }
 
 /**
- * "+$300 vs 30 days ago", from the signed gap between the two snapshots. Null
- * without a movement block: the chart says tracking starts today instead.
+ * "MRR +$300 vs 30 days ago", from the signed gap between the two snapshots.
+ * Null without a movement block: the chart says tracking starts today instead.
  */
 export function movementLabel(
+  t: RevenueT,
   movement: MrrMovement | null,
   currency: string,
 ): string | null {
   if (!movement) return null;
   const delta = movement.endCents - movement.startCents;
-  return `${formatSignedMoney(delta, currency)} vs 30 days ago`;
+  return t("headline.movement", { delta: formatSignedMoney(delta, currency) });
 }
 
 /** "Attempt 1 of 2 failed 3d ago". An account Stripe marked past due with
  *  no failed renewal in the ledger says so rather than inventing an attempt. */
 export function dunningHeadline(
+  t: RevenueT,
+  locale: string,
   account: Pick<DunningAccount, "attemptCount" | "lastFailedAt">,
   policyAttempts: number,
 ): string {
-  if (account.attemptCount === null)
-    return "Past due, no failed renewal recorded";
-  const ago = account.lastFailedAt
-    ? formatRelativeTime(account.lastFailedAt)
-    : "";
-  const base = `Attempt ${account.attemptCount} of ${policyAttempts} failed`;
-  return ago ? `${base} ${ago}` : base;
+  if (account.attemptCount === null) return t("attention.pastDueNoRecord");
+  const values = { attempt: account.attemptCount, max: policyAttempts };
+  const at = account.lastFailedAt;
+  // English keeps the product's compact "3d ago".
+  const ago = !at
+    ? ""
+    : locale.startsWith("en")
+      ? formatRelativeTime(at)
+      : createFormatters(locale).relativeTime(at);
+  return ago
+    ? t("attention.attemptFailedAgo", { ...values, ago })
+    : t("attention.attemptFailed", values);
 }
 
 /** When Stripe retries next, or the plain fact that it has no retry booked. */
-export function nextRetryLabel(nextAttemptAt: string | null): string {
+export function nextRetryLabel(
+  t: RevenueT,
+  locale: string,
+  nextAttemptAt: string | null,
+): string {
   return nextAttemptAt
-    ? `Stripe retries ${formatDate(nextAttemptAt)}`
-    : "No retry scheduled";
+    ? t("attention.retries", { date: day(t, locale, nextAttemptAt) })
+    : t("attention.noRetry");
 }
-
-const ORDINAL_WORDS = ["", "first", "second", "third", "fourth", "fifth"];
-
-/** "second" for the retry limit, so the warning reads the policy the code
- *  enforces rather than a number typed into the copy. */
-export function ordinalWord(n: number): string {
-  return ORDINAL_WORDS[n] || `${n}th`;
-}
-
-export const PAYMENT_STATUS_LABEL: Record<PaymentKind, string> = {
-  payment_succeeded: "Paid",
-  credit_purchase: "Credit pack",
-  unmatched_payment: "No account",
-  donation: "Donation",
-  refund: "Refunded",
-};
 
 export const PAYMENT_STATUS_TONE: Record<
   PaymentKind,
@@ -175,15 +165,32 @@ export const PAYMENT_STATUS_TONE: Record<
 };
 
 /** "Renews Dec 9, 2026" or "Ends Dec 9, 2026". */
-export function renewalLabel(at: string, ends: boolean): string {
-  return `${ends ? "Ends" : "Renews"} ${formatDate(at)}`;
+export function renewalLabel(
+  t: RevenueT,
+  locale: string,
+  at: string,
+  ends: boolean,
+): string {
+  return t(ends ? "renewals.ends" : "renewals.renews", {
+    date: day(t, locale, at),
+  });
 }
 
 /** "Dec 6" from an ISO date or a month key, for the chart axis. */
-export function axisLabel(value: string, granularity: "day" | "month"): string {
+export function axisLabel(
+  value: string,
+  granularity: "day" | "month",
+  locale = "en-US",
+): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return (granularity === "month" ? UTC_MONTH : UTC_MONTH_DAY).format(d);
+  if (granularity === "day") {
+    return createFormatters(locale, { timeZone: "UTC" }).monthDay(d) ?? value;
+  }
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    timeZone: "UTC",
+  }).format(d);
 }
 
 export interface ChartPoint {
@@ -196,18 +203,20 @@ export interface ChartPoint {
 
 export function mrrChartData(
   trend: Array<{ date: string; mrrCents: number }>,
+  locale?: string,
 ): ChartPoint[] {
   return trend.map((p) => ({
-    label: axisLabel(p.date, "day"),
+    label: axisLabel(p.date, "day", locale),
     mrr: p.mrrCents / 100,
   }));
 }
 
 export function cashChartData(
   months: Array<{ month: string; paidCents: number; refundedCents: number }>,
+  locale?: string,
 ): ChartPoint[] {
   return months.map((m) => ({
-    label: axisLabel(m.month, "month"),
+    label: axisLabel(m.month, "month", locale),
     paid: m.paidCents / 100,
     refunded: m.refundedCents / 100,
   }));
@@ -218,23 +227,35 @@ export const MIN_TREND_POINTS = 2;
 
 /** One sentence for the chart's accessible name. */
 export function mrrTrendSummary(
+  t: RevenueT,
+  locale: string,
   trend: Array<{ date: string; mrrCents: number }>,
   currency: string,
 ): string {
-  if (trend.length < MIN_TREND_POINTS) return "MRR chart has no trend yet.";
+  if (trend.length < MIN_TREND_POINTS) return t("trend.noMrrTrend");
   const first = trend[0];
   const last = trend[trend.length - 1];
-  return `MRR from ${formatMoney(first.mrrCents, currency)} on ${formatUtcDay(first.date)} to ${formatMoney(last.mrrCents, currency)} on ${formatUtcDay(last.date)}.`;
+  return t("trend.mrrSummary", {
+    from: formatMoney(first.mrrCents, currency),
+    fromDate: formatUtcDay(t, locale, first.date),
+    to: formatMoney(last.mrrCents, currency),
+    toDate: formatUtcDay(t, locale, last.date),
+  });
 }
 
 export function cashTrendSummary(
+  t: RevenueT,
   months: Array<{ month: string; paidCents: number; refundedCents: number }>,
   currency: string,
 ): string {
-  if (months.length === 0) return "Cash chart has no payments yet.";
+  if (months.length === 0) return t("trend.noCash");
   const paid = months.reduce((sum, m) => sum + m.paidCents, 0);
   const refunded = months.reduce((sum, m) => sum + m.refundedCents, 0);
-  return `Cash received over ${months.length} months: ${formatMoney(paid, currency)} paid, ${formatMoney(refunded, currency)} refunded.`;
+  return t("trend.cashSummary", {
+    months: months.length,
+    paid: formatMoney(paid, currency),
+    refunded: formatMoney(refunded, currency),
+  });
 }
 
 /** Share of the widest MRR cell, for the plan mix bars. At least 2 so a

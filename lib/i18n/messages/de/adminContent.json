@@ -476,6 +476,12 @@
       "copyText": "Text kopieren",
       "copied": "Kopiert",
       "textNoun": "Text"
+    },
+    "ago": {
+      "now": "gerade eben",
+      "minutes": "vor {count} Min.",
+      "hours": "vor {count} Std.",
+      "days": "vor {count} T."
     }
   },
   "support": {
@@ -639,7 +645,7 @@
     "nobody": "Niemand in dieser Zielgruppe ({audience}) kann „{title}“ gerade erhalten: Kein bestätigtes, aktives Konto passt dazu und hat eingewilligt.",
     "nothingToResend": "Nichts erneut zu senden: Jede Zustellung von „{title}“ war erfolgreich und seither ist niemand zur Zielgruppe dazugekommen.",
     "sendDesc": "Damit geht „{title}“ sofort per E-Mail an {count, plural, one {# Person} other {# Personen}} ({audience}). Sobald der Versand läuft, lässt er sich nicht rückgängig machen.",
-    "resendDesc": "Damit {failed, plural, one {wird # fehlgeschlagene Zustellung} other {werden # fehlgeschlagene Zustellungen}} erneut versucht und {newcomers, plural, one {# Person angeschrieben, die} other {# Personen angeschrieben, die}} seither zur Zielgruppe dazugekommen {newcomers, plural, one {ist} other {sind}} ({audience}). {already, plural, one {# Empfänger, der sie schon hat, bekommt} other {# Empfänger, die sie schon haben, bekommen}} keine weitere E-Mail.",
+    "resendDesc": "Damit {failed, plural, one {wird # fehlgeschlagene Zustellung} other {werden # fehlgeschlagene Zustellungen}} erneut versucht und {newcomers, plural, one {# Person angeschrieben, die seither zur Zielgruppe dazugekommen ist} other {# Personen angeschrieben, die seither zur Zielgruppe dazugekommen sind}} ({audience}). {already, plural, one {# Empfänger, der sie schon hat, bekommt} other {# Empfänger, die sie schon haben, bekommen}} keine weitere E-Mail.",
     "recipientsLabel": "Empfänger",
     "noneYet": "Noch keine",
     "recipientCount": "{count, plural, one {# Empfänger} other {# Empfänger}}",

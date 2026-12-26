@@ -18,6 +18,8 @@ import {
   Users,
 } from "lucide-react";
 import { useState, useEffect, useId, useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,7 +46,6 @@ import {
   type ChangeItem,
 } from "@/components/shared/save-confirmation-modal";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { pluralize } from "@/lib/ui/plural";
 import {
   SkeletonRegion,
   AdminPanelHeader,
@@ -55,10 +56,8 @@ import {
   Toast,
   generateEmailPreviewHtml,
 } from "@/components/admin/shared";
-import { formatTimestamp } from "@/components/admin/utils";
 import type { ToastState } from "@/components/admin/types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
-import { PREFERENCE_COPY } from "@/lib/notifications/columns";
 import { supportEmail } from "@/lib/config/support-email";
 import {
   CampaignTemplatePicker,
@@ -93,44 +92,57 @@ export interface AudienceCounts {
   toReach: number;
 }
 
-const SEGMENT_LABELS: Record<string, string> = {
-  all: "All Users",
-  premium: "All Premium Users",
-  free: "Free Users",
-  ...Object.fromEntries(getPaidPlans().map((p) => [p.id, p.name])),
-  specific: "Specific Email",
-};
+type BroadcastT = ReturnType<typeof useTranslations<"adminContent.broadcast">>;
+
+const PLAN_NAMES: Record<string, string> = Object.fromEntries(
+  getPaidPlans().map((p) => [p.id, p.name]),
+);
+
+const SEGMENTS = [
+  "all",
+  "premium",
+  "free",
+  ...Object.keys(PLAN_NAMES),
+  "specific",
+];
+
+/** A segment's label, or undefined for one this build does not know. A plan is
+ *  named after itself, in every language. */
+function segmentLabel(t: BroadcastT, segment: string): string | undefined {
+  if (segment in PLAN_NAMES) return PLAN_NAMES[segment];
+  return SEGMENTS.includes(segment) ? t(`segments.${segment}`) : undefined;
+}
 
 /** The DB enum was rendered straight into the row with `capitalize`, so the
  *  column showed the column value rather than a label anyone chose. */
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  sent: "Sent",
-};
+function statusLabel(t: BroadcastT, status: string): string {
+  return status === "draft" || status === "sent"
+    ? t(`statuses.${status}`)
+    : status;
+}
 
 // "none" still sends no preference_col, but it is not "no filter": the server
 // gates every audience except a single named address on Product Updates, the
 // column a broadcast's Unsubscribe link turns off. The label used to read
 // "everyone in segment", which is the bug it described.
-const CATEGORY_OPTIONS: { value: string; label: string }[] = [
-  { value: "none", label: "General announcement (Product Updates opt-ins)" },
-  { value: "email_product_updates", label: "Product Updates" },
-  { value: "email_tips_guides", label: "Tips & Guides" },
-  { value: "email_scan_complete", label: "Scan Completed" },
-  {
-    value: "email_critical_findings",
-    label: PREFERENCE_COPY.email_critical_findings.label,
-  },
-  {
-    value: "email_regression_alert",
-    label: PREFERENCE_COPY.email_regression_alert.label,
-  },
-  { value: "email_schedules", label: "Scheduled Scans" },
-  { value: "email_security", label: "Security Alerts" },
-  { value: "email_new_login", label: "Login Alerts" },
-  { value: "email_team_invite", label: "Team Invites" },
-  { value: "email_team_changes", label: "Team Changes" },
+export const CATEGORY_VALUES = [
+  "none",
+  "email_product_updates",
+  "email_tips_guides",
+  "email_scan_complete",
+  "email_critical_findings",
+  "email_regression_alert",
+  "email_schedules",
+  "email_security",
+  "email_new_login",
+  "email_team_invite",
+  "email_team_changes",
 ];
+
+/** A preference column's name, or the column itself for one not listed. */
+function categoryName(t: BroadcastT, value: string): string {
+  return CATEGORY_VALUES.includes(value) ? t(`categories.${value}`) : value;
+}
 
 /** Draft, sending or sent, with older servers' rows read by their status. */
 export function broadcastPhase(msg: Broadcast): "draft" | "sending" | "sent" {
@@ -139,31 +151,32 @@ export function broadcastPhase(msg: Broadcast): "draft" | "sending" | "sent" {
 }
 
 /** Who a saved broadcast was written for, as the composer labelled it. */
-export function audienceLabel(filter: Broadcast["segment_filter"]): string {
+export function audienceLabel(
+  t: BroadcastT,
+  filter: Broadcast["segment_filter"],
+): string {
   const segment = filter?.segment || "all";
   const who = segment.startsWith("email:")
     ? segment.slice("email:".length)
-    : (SEGMENT_LABELS[segment] ?? SEGMENT_LABELS.all);
+    : (segmentLabel(t, segment) ?? t("segments.all"));
   const category = filter?.preference_col;
   if (!category) return who;
-  const label = CATEGORY_OPTIONS.find((c) => c.value === category)?.label;
-  return `${who}, ${label ?? category} opt-ins`;
+  return t("audienceOptIns", {
+    audience: who,
+    category: categoryName(t, category),
+  });
 }
 
 /** What happened to a broadcast's mail, for its row in the list. */
-export function deliverySummary(msg: Broadcast): string | null {
+export function deliverySummary(t: BroadcastT, msg: Broadcast): string | null {
   const phase = broadcastPhase(msg);
   if (phase === "draft") return null;
   const sent = Number(msg.sent_count ?? 0);
   const failed = Number(msg.failed_count ?? 0);
   if (phase === "sending") {
-    return `Sending: ${sent} delivered so far`;
+    return t("deliverySending", { sent: String(sent) });
   }
-  const delivered =
-    sent === 0
-      ? "Delivered to nobody"
-      : `Delivered to ${pluralize(sent, "recipient")}`;
-  return failed > 0 ? `${delivered}, ${failed} failed` : delivered;
+  return t("delivery", { sent, failed });
 }
 
 /**
@@ -176,23 +189,24 @@ export function deliverySummary(msg: Broadcast): string | null {
  * the confirm button stays disabled.
  */
 export function sendConfirmCopy(
+  t: BroadcastT,
   msg: Broadcast,
   counts: AudienceCounts | null | "error",
 ): { description: string; changes: ChangeItem[] } {
   const isDraft = broadcastPhase(msg) === "draft";
-  const audience = audienceLabel(msg.segment_filter);
+  const audience = audienceLabel(t, msg.segment_filter);
   if (counts === null) {
-    return { description: "Counting the recipients...", changes: [] };
+    return { description: t("counting"), changes: [] };
   }
   if (counts === "error") {
     return {
-      description: `Could not count the recipients of "${msg.title}". The server counts again before anything is sent, and refuses a send that would reach nobody.`,
+      description: t("countFailed", { title: msg.title }),
       changes: [
         {
           field: "status",
-          label: "Status",
-          oldValue: isDraft ? "Draft" : "Sent",
-          newValue: isDraft ? "Sending" : "Resending",
+          label: t("statusLabel"),
+          oldValue: isDraft ? t("statuses.draft") : t("statuses.sent"),
+          newValue: isDraft ? t("statuses.sending") : t("statuses.resending"),
         },
       ],
     };
@@ -201,73 +215,87 @@ export function sendConfirmCopy(
   // anyway, and saying why here beats an error after the click.
   if (counts.audience === 0) {
     return {
-      description: `Nobody in this audience (${audience}) can receive "${msg.title}" right now: no verified, active account matches it and is opted in.`,
+      description: t("nobody", { audience, title: msg.title }),
       changes: [],
     };
   }
   if (!isDraft && counts.toReach === 0) {
     return {
-      description: `Nothing to resend: every delivery of "${msg.title}" succeeded and nobody has joined the audience since.`,
+      description: t("nothingToResend", { title: msg.title }),
       changes: [],
     };
   }
   if (isDraft) {
     return {
-      description: `This immediately emails ${pluralize(counts.toReach, "person", "people")} for "${msg.title}" (${audience}). It cannot be undone once sending starts.`,
+      description: t("sendDesc", {
+        count: counts.toReach,
+        title: msg.title,
+        audience,
+      }),
       changes: [
         {
           field: "status",
-          label: "Status",
-          oldValue: "Draft",
-          newValue: "Sending",
+          label: t("statusLabel"),
+          oldValue: t("statuses.draft"),
+          newValue: t("statuses.sending"),
         },
         {
           field: "recipients",
-          label: "Recipients",
-          oldValue: "None yet",
-          newValue: pluralize(counts.toReach, "recipient"),
+          label: t("recipientsLabel"),
+          oldValue: t("noneYet"),
+          newValue: t("recipientCount", { count: counts.toReach }),
         },
       ],
     };
   }
   return {
-    description: `This retries ${pluralize(counts.failed, "failed delivery", "failed deliveries")} and mails ${pluralize(counts.newRecipients, "person", "people")} who joined the audience since (${audience}). The ${pluralize(counts.alreadySent, "recipient")} who already have it are not mailed again.`,
+    description: t("resendDesc", {
+      failed: counts.failed,
+      newcomers: counts.newRecipients,
+      already: counts.alreadySent,
+      audience,
+    }),
     changes: [
       {
         field: "failed",
-        label: "Failed deliveries",
+        label: t("failedDeliveries"),
         oldValue: counts.failed,
-        newValue: counts.failed > 0 ? "Retrying" : "None to retry",
+        newValue: counts.failed > 0 ? t("retrying") : t("noneToRetry"),
       },
       {
         field: "new",
-        label: "Joined since",
+        label: t("joinedSince"),
         oldValue: counts.newRecipients,
-        newValue: counts.newRecipients > 0 ? "Mailing" : "Nobody new",
+        newValue: counts.newRecipients > 0 ? t("mailing") : t("nobodyNew"),
       },
       {
         field: "already",
-        label: "Already received",
+        label: t("alreadyReceived"),
         oldValue: counts.alreadySent,
-        newValue: "Skipped",
+        newValue: t("skipped"),
       },
     ],
   };
 }
 
 /** The line under "Sends to:" saying which preference decides who gets it. */
-export function audienceFilterNote(segment: string, category: string): string {
+export function audienceFilterNote(
+  t: BroadcastT,
+  segment: string,
+  category: string,
+): string {
   if (category !== "none") {
-    const label = CATEGORY_OPTIONS.find((c) => c.value === category)?.label;
-    return `Only users opted into ${label ?? category}.`;
+    return t("noteOptedIn", { category: categoryName(t, category) });
   }
-  if (segment === "specific") {
-    return "Sent whatever this address's email preferences are. A disabled account is still skipped.";
-  }
-  return "Only users who have not turned off Product Updates.";
+  if (segment === "specific") return t("noteSpecific");
+  return t("noteDefault");
 }
 
 export function MassEmailManager() {
+  const t = useTranslations("adminContent.broadcast");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const formatTimestamp = (iso: string) => fmt.dateTime(iso) ?? "";
   const [messages, setMessages] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState<string | null>(null);
@@ -327,7 +355,7 @@ export function MassEmailManager() {
       // A failed list used to render as "No broadcasts yet", which on this
       // panel reads as "nothing was ever sent".
       if (!res.ok) {
-        setListError("Could not load broadcasts.");
+        setListError(t("loadFailed"));
         return;
       }
       const data = await res.json();
@@ -350,11 +378,11 @@ export function MassEmailManager() {
       });
     } catch (err) {
       console.error("Error fetching messages:", err);
-      setListError("Could not load broadcasts.");
+      setListError(t("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   async function fetchMessages() {
     setLoading(true);
@@ -390,20 +418,20 @@ export function MassEmailManager() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setToast({
-          message: data.error || "The test could not be sent.",
+          message: data.error || t("testFailed"),
           type: "error",
         });
         return;
       }
       setToast({
         message: data.sentTo
-          ? `Test sent to ${data.sentTo}. The subject is prefixed [TEST]; everything else is exactly what recipients get.`
-          : "Test sent.",
+          ? t("testSentTo", { email: data.sentTo })
+          : t("testSent"),
         type: "success",
       });
     } catch (err) {
       console.error("Error sending test:", err);
-      setToast({ message: "The test could not be sent.", type: "error" });
+      setToast({ message: t("testFailed"), type: "error" });
     } finally {
       setTesting(false);
     }
@@ -502,7 +530,7 @@ export function MassEmailManager() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setToast({
-          message: data.error || "The template could not be saved.",
+          message: data.error || t("templateSaveFailed"),
           type: "error",
         });
         return;
@@ -512,14 +540,16 @@ export function MassEmailManager() {
       setTemplateDescription("");
       setToast({
         message: data.template?.created
-          ? `Saved "${data.template.name}". It is in the template picker now.`
-          : `Updated "${data.template?.name ?? templateName}".`,
+          ? t("templateSaved", { name: data.template.name })
+          : t("templateUpdated", {
+              name: data.template?.name ?? templateName,
+            }),
         type: "success",
       });
       fetchTemplates();
     } catch (err) {
       console.error("Error saving template:", err);
-      setToast({ message: "The template could not be saved.", type: "error" });
+      setToast({ message: t("templateSaveFailed"), type: "error" });
     } finally {
       setSavingTemplate(false);
     }
@@ -539,17 +569,20 @@ export function MassEmailManager() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setToast({
-          message: data.error || "The template could not be deleted.",
+          message: data.error || t("templateDeleteFailed"),
           type: "error",
         });
         return;
       }
-      setToast({ message: `Deleted "${template.name}".`, type: "success" });
+      setToast({
+        message: t("templateDeleted", { name: template.name }),
+        type: "success",
+      });
       fetchTemplates();
     } catch (err) {
       console.error("Error deleting template:", err);
       setToast({
-        message: "The template could not be deleted.",
+        message: t("templateDeleteFailed"),
         type: "error",
       });
     } finally {
@@ -588,7 +621,7 @@ export function MassEmailManager() {
         // to lose it with no warning at all.
         const data = await res.json().catch(() => ({}));
         setToast({
-          message: data.error || "Failed to save draft. Your text is intact.",
+          message: data.error || t("draftFailed"),
           type: "error",
         });
         return;
@@ -598,12 +631,12 @@ export function MassEmailManager() {
       setSegment("all");
       setSpecificEmail("");
       setCategory("none");
-      setToast({ message: "Draft saved.", type: "success" });
+      setToast({ message: t("draftSaved"), type: "success" });
       fetchMessages();
     } catch (err) {
       console.error("Error creating message:", err);
       setToast({
-        message: "Failed to save draft. Your text is intact.",
+        message: t("draftFailed"),
         type: "error",
       });
     } finally {
@@ -621,12 +654,12 @@ export function MassEmailManager() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return { ok: false, error: data.error || "Failed to send broadcast" };
+        return { ok: false, error: data.error || t("sendFailed") };
       }
       setQueued((prev) => ({ ...prev, [id]: Date.now() }));
       if (typeof data.recipients === "number") {
         setToast({
-          message: `Sending to ${pluralize(data.recipients, "recipient")}.`,
+          message: t("sendingTo", { count: data.recipients }),
           type: "success",
         });
       }
@@ -634,7 +667,7 @@ export function MassEmailManager() {
       return { ok: true };
     } catch (err) {
       console.error("Error sending:", err);
-      return { ok: false, error: "Failed to send broadcast" };
+      return { ok: false, error: t("sendFailed") };
     } finally {
       setSending(null);
     }
@@ -652,7 +685,7 @@ export function MassEmailManager() {
       if (!res.ok) {
         return {
           ok: false,
-          error: data.error || "Failed to resend broadcast",
+          error: data.error || t("resendFailed"),
         };
       }
       setQueued((prev) => ({ ...prev, [id]: Date.now() }));
@@ -661,7 +694,10 @@ export function MassEmailManager() {
         typeof data.newRecipients === "number"
       ) {
         setToast({
-          message: `Retrying ${pluralize(data.retried, "failed delivery", "failed deliveries")} and mailing ${pluralize(data.newRecipients, "new recipient")}.`,
+          message: t("retryingMailing", {
+            failed: data.retried,
+            newcomers: data.newRecipients,
+          }),
           type: "success",
         });
       }
@@ -669,7 +705,7 @@ export function MassEmailManager() {
       return { ok: true };
     } catch (err) {
       console.error("Error resending:", err);
-      return { ok: false, error: "Failed to resend broadcast" };
+      return { ok: false, error: t("resendFailed") };
     } finally {
       setSending(null);
     }
@@ -692,7 +728,7 @@ export function MassEmailManager() {
       if (!res.ok) {
         return {
           ok: false,
-          error: data.error || "Failed to delete broadcast",
+          error: data.error || t("deleteFailed"),
         };
       }
       fetchMessages();
@@ -700,7 +736,7 @@ export function MassEmailManager() {
       return { ok: true };
     } catch (err) {
       console.error("Error deleting:", err);
-      return { ok: false, error: "Failed to delete broadcast" };
+      return { ok: false, error: t("deleteFailed") };
     } finally {
       setDeleting(null);
     }
@@ -718,7 +754,7 @@ export function MassEmailManager() {
         ? drafts
         : sent;
   const sendConfirm = pendingSend
-    ? sendConfirmCopy(pendingSend, confirmCounts)
+    ? sendConfirmCopy(t, pendingSend, confirmCounts)
     : null;
 
   return (
@@ -728,7 +764,7 @@ export function MassEmailManager() {
         <StatStrip
           items={[
             {
-              label: "Total Broadcasts",
+              label: t("totalBroadcasts"),
               icon: Mail,
               tone: "primary",
               value: messages.length,
@@ -736,7 +772,7 @@ export function MassEmailManager() {
               active: historyFilter === "all",
             },
             {
-              label: "Drafts",
+              label: t("drafts"),
               icon: FileText,
               tone: "orange",
               value: drafts.length,
@@ -744,7 +780,7 @@ export function MassEmailManager() {
               active: historyFilter === "draft",
             },
             {
-              label: "Sent",
+              label: t("statuses.sent"),
               icon: Send,
               tone: "success",
               value: sent.length,
@@ -766,8 +802,8 @@ export function MassEmailManager() {
       >
         <AdminPanelHeader
           icon={Mail}
-          title="Compose Broadcast"
-          subtitle="Saving only stores a draft. Nothing reaches an inbox until you send it from the list below."
+          title={t("composeTitle")}
+          subtitle={t("composeSubtitle")}
         />
         <div className="p-4 sm:p-5 space-y-4">
           {/* The three fields under this are a subject, a blank textarea and a
@@ -792,11 +828,11 @@ export function MassEmailManager() {
               htmlFor={subjectId}
               className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
             >
-              Subject
+              {t("subject")}
             </label>
             <Input
               id={subjectId}
-              placeholder={`e.g., Important update from ${APP_NAME}`}
+              placeholder={t("subjectPlaceholder", { app: APP_NAME })}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="h-10 bg-background/50 border-border/40 focus:border-foreground/35"
@@ -808,11 +844,11 @@ export function MassEmailManager() {
               htmlFor={contentId}
               className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
             >
-              Content (HTML supported)
+              {t("content")}
             </label>
             <Textarea
               id={contentId}
-              placeholder="Write your email content here... HTML tags are supported."
+              placeholder={t("contentPlaceholder")}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="min-h-36 bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
@@ -825,7 +861,7 @@ export function MassEmailManager() {
                 htmlFor={segmentId}
                 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
               >
-                Recipients
+                {t("recipientsLabel")}
               </label>
               <select
                 id={segmentId}
@@ -835,9 +871,9 @@ export function MassEmailManager() {
                 // the admin panel is drawn on that rung of the radius ladder.
                 className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
-                {Object.entries(SEGMENT_LABELS).map(([value, label]) => (
+                {SEGMENTS.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {segmentLabel(t, value)}
                   </option>
                 ))}
               </select>
@@ -847,7 +883,7 @@ export function MassEmailManager() {
                 htmlFor={categoryId}
                 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
               >
-                Category (opt-in filter)
+                {t("categoryLabel")}
               </label>
               <select
                 id={categoryId}
@@ -857,9 +893,9 @@ export function MassEmailManager() {
                 // the admin panel is drawn on that rung of the radius ladder.
                 className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
-                {CATEGORY_OPTIONS.map(({ value, label }) => (
+                {CATEGORY_VALUES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {categoryName(t, value)}
                   </option>
                 ))}
               </select>
@@ -873,7 +909,7 @@ export function MassEmailManager() {
                   htmlFor={specificEmailId}
                   className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                 >
-                  Email Address
+                  {t("emailAddress")}
                 </label>
                 <Input
                   id={specificEmailId}
@@ -910,18 +946,20 @@ export function MassEmailManager() {
             )}
             <div className="min-w-0">
               <p className="text-xs font-semibold text-foreground">
-                Sends to:{" "}
-                {segment === "specific"
-                  ? specificEmail || "no address entered yet"
-                  : SEGMENT_LABELS[segment]}
+                {t("sendsTo", {
+                  target:
+                    segment === "specific"
+                      ? specificEmail || t("noAddress")
+                      : (segmentLabel(t, segment) ?? segment),
+                })}
               </p>
               {segment === "all" && (
                 <p className="text-xs text-[hsl(var(--warning))] mt-0.5">
-                  Every verified, active account, free and paid.
+                  {t("everyAccount")}
                 </p>
               )}
               <p className="text-xs text-muted-foreground mt-0.5">
-                {audienceFilterNote(segment, category)}
+                {audienceFilterNote(t, segment, category)}
               </p>
             </div>
           </div>
@@ -935,7 +973,7 @@ export function MassEmailManager() {
                   disabled={!title && !content}
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  Preview
+                  {t("preview")}
                 </Button>
               </DialogTrigger>
               {/* An email body is rendered at its real width and no size rung
@@ -945,14 +983,13 @@ export function MassEmailManager() {
                   responsive rung could not be overridden by a plain width. */}
               <DialogContent variant="shell" className="max-w-5xl">
                 <DialogHeader>
-                  <DialogTitle>Email Preview</DialogTitle>
+                  <DialogTitle>{t("previewTitle")}</DialogTitle>
                 </DialogHeader>
                 <DialogBody>
                   <iframe
                     srcDoc={generateEmailPreviewHtml({
                       title,
-                      bodyHtml:
-                        content || "<p>Email content will appear here...</p>",
+                      bodyHtml: content || `<p>${t("previewEmpty")}</p>`,
                       appName: APP_NAME,
                       appUrl: APP_URL,
                       logoSrc: logoUrl,
@@ -969,7 +1006,7 @@ export function MassEmailManager() {
                     // rounded-lg, the dialog's own rung: a child never gets a
                     // larger radius than the container it sits in.
                     className="w-full h-[700px] border border-border/50 rounded-lg"
-                    title="Email Preview"
+                    title={t("previewTitle")}
                   />
                 </DialogBody>
               </DialogContent>
@@ -986,7 +1023,7 @@ export function MassEmailManager() {
               ) : (
                 <MailCheck className="h-4 w-4" aria-hidden="true" />
               )}
-              Send test to me
+              {t("sendTest")}
             </Button>
 
             <Dialog
@@ -1006,31 +1043,29 @@ export function MassEmailManager() {
                   disabled={!title || !content}
                 >
                   <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-                  Save as template
+                  {t("saveAsTemplate")}
                 </Button>
               </DialogTrigger>
               <DialogContent variant="shell" size="sm">
                 <DialogHeader>
-                  <DialogTitle>Save as template</DialogTitle>
+                  <DialogTitle>{t("saveAsTemplate")}</DialogTitle>
                 </DialogHeader>
                 <DialogBody className="space-y-4">
                   <p className="text-sm text-muted-foreground">
-                    Keeps this subject and body as a starting point in the
-                    template picker, for you and every other admin. Saving over
-                    a name that already exists replaces it.
+                    {t("saveTemplateHelp")}
                   </p>
                   <div>
                     <label
                       htmlFor={templateNameId}
                       className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                     >
-                      Name
+                      {t("name")}
                     </label>
                     <Input
                       id={templateNameId}
                       value={templateName}
                       onChange={(e) => setTemplateName(e.target.value)}
-                      placeholder="Monthly product update"
+                      placeholder={t("templateNamePlaceholder")}
                       maxLength={120}
                     />
                   </div>
@@ -1039,13 +1074,13 @@ export function MassEmailManager() {
                       htmlFor={templateDescriptionId}
                       className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
                     >
-                      What it is for (optional)
+                      {t("purpose")}
                     </label>
                     <Input
                       id={templateDescriptionId}
                       value={templateDescription}
                       onChange={(e) => setTemplateDescription(e.target.value)}
-                      placeholder="Shown under the name in the picker"
+                      placeholder={t("purposePlaceholder")}
                       maxLength={300}
                     />
                   </div>
@@ -1056,7 +1091,7 @@ export function MassEmailManager() {
                     onClick={() => setSaveTemplateOpen(false)}
                     disabled={savingTemplate}
                   >
-                    Cancel
+                    {tCommon("cancel")}
                   </Button>
                   <Button
                     onClick={handleSaveTemplate}
@@ -1069,7 +1104,7 @@ export function MassEmailManager() {
                         aria-hidden="true"
                       />
                     )}
-                    Save template
+                    {t("saveTemplate")}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -1085,7 +1120,7 @@ export function MassEmailManager() {
               ) : (
                 <FileEdit className="h-4 w-4" aria-hidden="true" />
               )}
-              Save as Draft
+              {t("saveDraft")}
             </Button>
           </div>
         </div>
@@ -1098,11 +1133,11 @@ export function MassEmailManager() {
       >
         <AdminPanelHeader
           icon={Send}
-          title="Broadcasts"
+          title={t("listTitle")}
           // The subtitle used to reprint the strip 200px above it ("N total,
           // N drafts, N sent"), so the same three numbers appeared twice on
           // one screen. It says what the list does instead.
-          subtitle="Sending is immediate and cannot be undone. A resend retries the deliveries that failed and reaches anyone who joined the audience since. Nobody gets it twice."
+          subtitle={t("listSubtitle")}
           actions={
             <Button
               variant="outline"
@@ -1110,13 +1145,13 @@ export function MassEmailManager() {
               className="h-9 px-3 gap-2 border-border/40 shrink-0"
               onClick={fetchMessages}
               disabled={loading}
-              aria-label="Refresh broadcasts"
+              aria-label={t("refreshLabel")}
             >
               <RefreshCw
                 className={cn("h-4 w-4", loading && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tCommon("refresh")}</span>
             </Button>
           }
         />
@@ -1133,7 +1168,7 @@ export function MassEmailManager() {
                   onClick={fetchMessages}
                   disabled={loading}
                 >
-                  Retry
+                  {tCommon("retry")}
                 </Button>
               </div>
             </InlineAlert>
@@ -1144,20 +1179,20 @@ export function MassEmailManager() {
           // A divided list of broadcast rows, each an icon tile beside a few
           // lines of text. DataTableSkeleton's table header bar and round
           // avatar belong to a shape this panel never renders.
-          <SkeletonRegion label="Loading broadcasts">
+          <SkeletonRegion label={t("loadingList")}>
             <RowListSkeleton rows={5} />
           </SkeletonRegion>
         ) : messages.length === 0 ? (
           <EmptyState
             icon={MailOpen}
-            title="No broadcasts yet"
-            description="Compose your first broadcast email above"
+            title={t("emptyTitle")}
+            description={t("emptyBody")}
           />
         ) : visibleMessages.length === 0 ? (
           <EmptyState
             icon={MailOpen}
-            title={`No ${historyFilter} broadcasts`}
-            description="Try a different filter above."
+            title={t("emptyFiltered", { filter: historyFilter })}
+            description={t("tryFilter")}
           />
         ) : (
           <div className="divide-y divide-border/40">
@@ -1166,7 +1201,7 @@ export function MassEmailManager() {
               const isDraft = phase === "draft";
               const isSending = sending === msg.id || phase === "sending";
               const isDeleting = deleting === msg.id;
-              const delivery = deliverySummary(msg);
+              const delivery = deliverySummary(t, msg);
               return (
                 <div
                   key={msg.id}
@@ -1206,8 +1241,8 @@ export function MassEmailManager() {
                         }
                       >
                         {phase === "sending"
-                          ? "Sending"
-                          : (STATUS_LABELS[msg.status] ?? msg.status)}
+                          ? t("statuses.sending")
+                          : statusLabel(t, msg.status)}
                       </StatusPill>
                     </div>
                     {/* One timestamp format, from formatTimestamp. This row
@@ -1222,10 +1257,13 @@ export function MassEmailManager() {
                       </span>
                       {msg.created_by_name && (
                         <span className="text-xs text-muted-foreground">
-                          by{" "}
-                          <span className="text-foreground font-medium">
-                            {msg.created_by_name}
-                          </span>
+                          {t.rich("by", {
+                            name: () => (
+                              <span className="text-foreground font-medium">
+                                {msg.created_by_name}
+                              </span>
+                            ),
+                          })}
                         </span>
                       )}
                       <span className="text-xs text-muted-foreground flex items-center gap-1 min-w-0">
@@ -1234,19 +1272,24 @@ export function MassEmailManager() {
                           aria-hidden="true"
                         />
                         <span className="truncate">
-                          {audienceLabel(msg.segment_filter)}
+                          {audienceLabel(t, msg.segment_filter)}
                         </span>
                       </span>
                       {phase === "sent" && msg.sent_at && (
                         <span className="text-xs text-muted-foreground flex items-center gap-1 tabular-nums">
                           <Send className="h-3 w-3" aria-hidden="true" />
-                          Sent {formatTimestamp(msg.sent_at)}
+                          {t("sentAt", {
+                            date: formatTimestamp(msg.sent_at),
+                          })}
                           {msg.sent_by_name && (
                             <span>
-                              by{" "}
-                              <span className="text-foreground font-medium">
-                                {msg.sent_by_name}
-                              </span>
+                              {t.rich("sentBy", {
+                                name: () => (
+                                  <span className="text-foreground font-medium">
+                                    {msg.sent_by_name}
+                                  </span>
+                                ),
+                              })}
                             </span>
                           )}
                         </span>
@@ -1292,7 +1335,7 @@ export function MassEmailManager() {
                           ) : (
                             <Send className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
-                          Send now
+                          {t("sendNow")}
                         </Button>
                         {/* Deleting a draft is reversible in the sense that
                             nothing left the building; sending is not. This
@@ -1308,8 +1351,10 @@ export function MassEmailManager() {
                           )}
                           onClick={() => setPendingDelete(msg)}
                           disabled={isSending || isDeleting}
-                          title="Delete draft"
-                          aria-label={`Delete draft: ${msg.title}`}
+                          title={t("deleteDraft")}
+                          aria-label={t("deleteDraftLabel", {
+                            title: msg.title,
+                          })}
                         >
                           {isDeleting ? (
                             <Loader2
@@ -1344,7 +1389,7 @@ export function MassEmailManager() {
                         ) : (
                           <Send className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
-                        Send again
+                        {t("sendAgain")}
                       </Button>
                     )}
                   </div>
@@ -1365,27 +1410,27 @@ export function MassEmailManager() {
           }
           return { ok: true };
         }}
-        title="Delete template"
-        description="This removes the template from the picker for every admin. Broadcasts already written from it are untouched."
+        title={t("deleteTemplateTitle")}
+        description={t("deleteTemplateBody")}
         changes={
           pendingTemplateDelete
             ? [
                 {
                   field: "name",
-                  label: "Template",
+                  label: t("template"),
                   oldValue: pendingTemplateDelete.name,
-                  newValue: "Deleted",
+                  newValue: t("deleted"),
                 },
                 {
                   field: "subject",
-                  label: "Subject",
+                  label: t("subject"),
                   oldValue: pendingTemplateDelete.subject,
-                  newValue: "Removed",
+                  newValue: t("removed"),
                 },
               ]
             : []
         }
-        confirmText="Delete"
+        confirmText={tCommon("delete")}
         variant="destructive"
       />
 
@@ -1394,37 +1439,36 @@ export function MassEmailManager() {
         isOpen={!!pendingDelete}
         onClose={() => setPendingDelete(null)}
         onConfirm={handleDelete}
-        title="Delete Broadcast"
-        description="This will permanently delete this broadcast draft. This action cannot be undone."
+        title={t("deleteTitle")}
+        description={t("deleteBody")}
         changes={
           pendingDelete
             ? [
                 {
                   field: "title",
-                  label: "Subject",
+                  label: t("subject"),
                   oldValue: pendingDelete.title,
-                  newValue: "Deleted",
+                  newValue: t("deleted"),
                 },
                 {
                   field: "status",
-                  label: "Status",
-                  oldValue:
-                    STATUS_LABELS[pendingDelete.status] ?? pendingDelete.status,
-                  newValue: "Deleted",
+                  label: tCommon("status"),
+                  oldValue: statusLabel(t, pendingDelete.status),
+                  newValue: t("deleted"),
                 },
                 {
                   field: "created_at",
-                  label: "Created",
+                  label: t("created"),
                   // Was toLocaleDateString() with no locale, so this one date
                   // followed the browser while the row above it is pinned.
                   oldValue: formatTimestamp(pendingDelete.created_at),
-                  newValue: "Removed",
+                  newValue: t("removed"),
                 },
               ]
             : []
         }
         loading={deleting === pendingDelete?.id}
-        confirmText="Delete"
+        confirmText={tCommon("delete")}
         variant="destructive"
       />
 
@@ -1442,15 +1486,15 @@ export function MassEmailManager() {
           return result;
         }}
         title={
-          pendingSend?.status === "draft"
-            ? "Send Broadcast"
-            : "Resend Broadcast"
+          pendingSend?.status === "draft" ? t("sendTitle") : t("resendTitle")
         }
         description={sendConfirm?.description}
         changes={sendConfirm?.changes ?? []}
         loading={sending === pendingSend?.id}
         confirmText={
-          pendingSend?.status === "draft" ? "Send Now" : "Resend Now"
+          pendingSend?.status === "draft"
+            ? t("sendConfirm")
+            : t("resendConfirm")
         }
         variant="destructive"
       />

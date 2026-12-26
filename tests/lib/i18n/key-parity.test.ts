@@ -56,7 +56,12 @@ describe("every language has exactly the English keys", () => {
  * English one is almost always copy nobody translated (the file was cloned
  * from English and the values left), so the exceptions are named here.
  */
-const SAME_ON_PURPOSE: Readonly<Record<string, string>> = {};
+const SAME_ON_PURPOSE: Readonly<Record<string, string>> = {
+  "adminContent.support.rowMeta":
+    "French writes message and messages as English does",
+  "adminActivity.chats.messageCount":
+    "French writes message and messages as English does",
+};
 
 /** The words a reader would have to translate: placeholders do not count. */
 function translatableWords(value: string): string[] {

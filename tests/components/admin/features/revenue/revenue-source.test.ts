@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import en from "@/lib/i18n/messages/en/adminContent.json";
+
+const MESSAGES = en.revenue;
 
 const ROOT = process.cwd();
 const REVENUE_DIR = "components/admin/features/revenue";
@@ -131,23 +134,29 @@ describe("Revenue states", () => {
   it("renders a failed load as an error state with Retry", () => {
     const src = code(MANAGER);
     expect(src).toContain('tone="error"');
-    expect(src).toContain("Retry");
+    expect(src).toContain('tc("retry")');
   });
 
   it("swaps the whole page for a Billing is off panel", () => {
-    expect(code(PANELS)).toContain("Billing is off on this deployment");
+    expect(code(PANELS)).toContain('t("off.title")');
+    expect(MESSAGES.off.title).toBe("Billing is off on this deployment");
   });
 
   it("shows the test mode pill and the no-webhook-history banner", () => {
     const src = code(MANAGER);
-    expect(src).toContain("Stripe test mode");
-    expect(code(PANELS)).toContain(
+    expect(src).toContain('t("testMode")');
+    expect(MESSAGES.testMode).toBe("Stripe test mode");
+    expect(code(PANELS)).toContain('t("noWebhooks")');
+    expect(MESSAGES.noWebhooks).toContain(
       "No Stripe webhook events have been received",
     );
   });
 
   it("says the chart includes payments from deleted accounts", () => {
     expect(code(`${REVENUE_DIR}/trend-panel.tsx`)).toContain(
+      "t(`trend.caption.${mode}`)",
+    );
+    expect(MESSAGES.trend.caption.cash).toContain(
       "Includes payments from deleted accounts",
     );
   });
@@ -158,38 +167,44 @@ describe("Revenue hints", () => {
 
   it("gives the headline its four hints, at most three sentences each", () => {
     const src = code(`${REVENUE_DIR}/revenue-headline.tsx`);
-    for (const label of [
-      "About MRR",
-      "About at risk",
-      "About leaving",
-      "About catalog pricing",
+    for (const key of [
+      "aboutMrr",
+      "aboutAtRisk",
+      "aboutLeaving",
+      "aboutCatalog",
     ]) {
-      expect(src).toContain(label);
+      expect(src).toContain(`t("headline.${key}")`);
     }
-    const hints = [...src.matchAll(/<InfoHint[^>]*>([\s\S]*?)<\/InfoHint>/g)];
-    expect(hints).toHaveLength(4);
-    for (const [, body] of hints) {
-      const text = body
-        .replace("{cancelRule}", "The cancel rule.")
-        .replace(/\{[^}]*\}/g, "N")
-        .replace(/\s+/g, " ")
-        .trim();
+    expect([...src.matchAll(/<InfoHint\b/g)]).toHaveLength(4);
+    const { mrrHint, atRiskHint, atRiskHintNoPolicy, leavingHint } =
+      MESSAGES.headline;
+    // The catalog hint is one plural message; each branch is read on its own.
+    const catalog = [
+      ...MESSAGES.headline.catalogHint.matchAll(/(?:one|other) \{([^{}]+)\}/g),
+    ].map((m) => m[1]);
+    expect(catalog).toHaveLength(2);
+    for (const text of [
+      mrrHint,
+      atRiskHint.replace(/\{attempts,.*?\}\}/, "second"),
+      atRiskHintNoPolicy,
+      leavingHint,
+      ...catalog,
+    ]) {
       expect((text.match(SENTENCE) ?? []).length).toBeLessThanOrEqual(3);
     }
   });
 
   it("keeps every panel hint to three sentences", () => {
-    for (const rel of REVENUE_FILES.filter((f) => f.endsWith("-panel.tsx"))) {
-      const src = code(rel);
-      const hints = [...src.matchAll(/hint=\{\s*<>([\s\S]*?)<\/>\s*\}/g)];
-      for (const [, body] of hints) {
-        const text = body
-          .replace(/\{[^}]*\}/g, "N")
-          .replace(/&quot;/g, "")
-          .replace(/\s+/g, " ")
-          .trim();
-        expect((text.match(SENTENCE) ?? []).length).toBeLessThanOrEqual(3);
-      }
+    const hints = [
+      MESSAGES.attention.hint.replace(/\{attempts,.*?\}\}/, "second"),
+      MESSAGES.payments.hint,
+      MESSAGES.renewals.hint,
+      MESSAGES.planMix.hint,
+      MESSAGES.trend.hint,
+      MESSAGES.ai.hint,
+    ];
+    for (const text of hints) {
+      expect((text.match(SENTENCE) ?? []).length).toBeLessThanOrEqual(3);
     }
   });
 });
@@ -198,13 +213,17 @@ describe("Revenue skeleton matches the loaded page", () => {
   const skeleton = read("components/admin/panel-skeletons.tsx");
 
   it("reserves the five-cell headline strip", () => {
-    const labels = [
+    const keys = [
       ...code(`${REVENUE_DIR}/revenue-headline.tsx`).matchAll(
-        /\blabel: "([^"]+)"/g,
+        /\blabel: t\("headline\.(\w+)"\)/g,
       ),
     ].map((m) => m[1]);
-    expect(labels).toHaveLength(5);
-    for (const label of labels) expect(skeleton).toContain(`"${label}"`);
+    expect(keys).toHaveLength(5);
+    // The skeleton reads the same five messages, by the same keys.
+    expect(skeleton).toContain(
+      'useTranslations("adminContent.revenue.headline")',
+    );
+    for (const key of keys) expect(skeleton).toContain(`"${key}"`);
   });
 
   it("reserves the panels in the order the page draws them", () => {

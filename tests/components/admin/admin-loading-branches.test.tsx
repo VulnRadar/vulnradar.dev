@@ -4,7 +4,7 @@
  * and name their sections the way the loaded markup does, so the structure
  * test of wave 8f7 can compare the two.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,6 +15,10 @@ import {
   RevenuePanelSkeleton,
   UpdaterSkeleton,
 } from "@/components/admin/panel-skeletons";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const ROOT = join(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,17 +26,18 @@ function Block({
   id,
   title,
   text,
-  noun,
+  copyLabel,
   copied,
   onCopy,
 }: {
   id: string;
   title: string;
   text: string;
-  noun: string;
+  copyLabel: string;
   copied: string | null;
   onCopy: (text: string, key: string) => void;
 }) {
+  const t = useTranslations("adminContent.research");
   const done = copied === id;
   return (
     <section className="space-y-2">
@@ -55,7 +57,7 @@ function Block({
           ) : (
             <Copy aria-hidden="true" className="h-4 w-4" />
           )}
-          {done ? "Copied" : `Copy ${noun}`}
+          {done ? t("export.copied") : copyLabel}
         </Button>
       </div>
       <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg border border-border/50 bg-muted/30 p-3 font-mono text-xs leading-relaxed">
@@ -76,6 +78,8 @@ export function ExportDialog({
   check: CheckView;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminContent.research");
+  const tCommon = useTranslations("adminShell.common");
   const [data, setData] = useState<ExportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { copied, copy } = useCopyFeedback();
@@ -84,34 +88,29 @@ export function ExportDialog({
     let live = true;
     void (async () => {
       try {
-        const next = await fetchExport(check.id);
+        const next = await fetchExport(check.id, t);
         if (live) setData(next);
       } catch (err) {
         if (live) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "The export could not be built.",
-          );
+          setError(err instanceof Error ? err.message : t("export.failed"));
         }
       }
     })();
     return () => {
       live = false;
     };
-  }, [check.id]);
+  }, [check.id, t]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent variant="shell" size="lg">
         <DialogHeader>
-          <DialogTitle>Propose upstream</DialogTitle>
+          <DialogTitle>{t("actions.upstream")}</DialogTitle>
           <DialogDescription>{check.definition.title}</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-6">
           <InlineAlert tone="info" live="off">
-            VulnRadar does not open the pull request for you. Copy these three
-            blocks and open it yourself.
+            {t("export.intro")}
           </InlineAlert>
           {error && <InlineAlert tone="error">{error}</InlineAlert>}
           {!data && !error && (
@@ -120,15 +119,15 @@ export function ExportDialog({
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-              Building the export
+              {t("export.building")}
             </p>
           )}
           {data && (
             <>
               <Block
                 id="entry"
-                title="The pack entry"
-                noun="entry"
+                title={t("export.packEntry")}
+                copyLabel={t("export.copyEntry")}
                 text={data.packEntry}
                 copied={copied}
                 onCopy={copy}
@@ -137,8 +136,8 @@ export function ExportDialog({
                 <Block
                   key={file.path}
                   id={`corpus:${file.path}`}
-                  title={`Corpus file: ${file.path}`}
-                  noun="file"
+                  title={t("export.corpusFile", { path: file.path })}
+                  copyLabel={t("export.copyFile")}
                   text={file.content}
                   copied={copied}
                   onCopy={copy}
@@ -146,13 +145,13 @@ export function ExportDialog({
               ))}
               <Block
                 id="pr"
-                title="The pull request text"
-                noun="text"
+                title={t("export.prText")}
+                copyLabel={t("export.copyText")}
                 text={`${data.pullRequest.title}\n\n${data.pullRequest.body}`}
                 copied={copied}
                 onCopy={copy}
               />
-              <CopiedAnnouncement copied={copied} noun="text" />
+              <CopiedAnnouncement copied={copied} noun={t("export.textNoun")} />
             </>
           )}
         </DialogBody>
@@ -163,7 +162,7 @@ export function ExportDialog({
             onClick={onClose}
             className={DIALOG_FOOTER_BUTTON}
           >
-            Close
+            {tCommon("close")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -25,8 +25,12 @@ import {
 } from "@/components/admin/features/referrals/referral-members";
 import type { ReferralTotalsWindow } from "@/lib/admin/referrals-shared";
 import { CardBones } from "./skeleton-parts";
-import { UsersDirectoryBones } from "@/components/admin/users/users-tab";
+import {
+  UsersDirectoryBones,
+  STAT_KEYS,
+} from "@/components/admin/users/users-tab";
 import { SystemSettingsManager } from "@/components/admin/features/system-settings-manager";
+import { useTranslations } from "next-intl";
 
 const NO_TOTALS: ReferralTotalsWindow = {
   signups: 0,
@@ -90,9 +94,11 @@ function MembersBones() {
 /** The list's real filter chips and search box over rows shaped like
  *  ReferralListRow. */
 function ReferralListBones() {
-  const chips = (labels: string[]) => (
+  const t = useTranslations("adminContent.referrals");
+  const tCommon = useTranslations("adminShell.common");
+  const chips = (group: string, labels: string[]) => (
     <FilterChips
-      label="Filter referrals"
+      label={group}
       options={labels.map((label) => ({ id: label, label }))}
       value={labels[0]}
       onChange={() => {}}
@@ -101,22 +107,22 @@ function ReferralListBones() {
   return (
     <CardBones section="list">
       <div className="space-y-3 border-b border-border/50 p-4 sm:p-5">
-        {chips([
-          "All",
-          "Signed up",
-          "Converted",
-          "Pending payout",
-          "Paid",
-          "Reversed",
-          "Rejected",
+        {chips(t("manager.filterState"), [
+          tCommon("all"),
+          t("state.signed_up"),
+          t("state.converted"),
+          t("state.pending_payout"),
+          t("state.paid"),
+          t("state.reversed"),
+          t("state.rejected"),
         ])}
         <div className="flex flex-wrap items-center gap-3">
-          {chips(["Any", "On hold"])}
+          {chips(t("manager.filterHold"), [t("manager.any"), t("onHold")])}
           <ListSearchInput
             value=""
             onChange={() => {}}
-            placeholder="Code, for example ABCD2345"
-            label="Filter by referral code"
+            placeholder={t("manager.codePlaceholder")}
+            label={t("manager.codeLabel")}
             className="max-w-xs"
           />
         </div>
@@ -625,14 +631,22 @@ export function AdminPanelSkeleton({
   tab: AdminTabKey;
   bodyOnly?: boolean;
 }) {
+  const t = useTranslations("adminShell");
+  const tAll = useTranslations();
   const Own = (
     OWN_PANEL_SKELETONS as Partial<Record<AdminTabKey, ComponentType>>
   )[tab];
   if (Own) return <Own />;
-  const label = ALL_ADMIN_NAV_ITEMS.find((item) => item.key === tab)?.label;
+  const known = ALL_ADMIN_NAV_ITEMS.some((item) => item.key === tab);
   const shape = ADMIN_PANEL_SHAPES[tab as ShapedAdminTab];
   return (
-    <SkeletonRegion label={label ? `Loading ${label}` : "Loading section"}>
+    <SkeletonRegion
+      label={
+        known
+          ? t("loadingSection", { section: tAll(`adminShell.nav.${tab}`) })
+          : t("loadingSectionUnknown")
+      }
+    >
       <PanelSkeleton
         {...shape}
         heading={bodyOnly ? undefined : shape.heading}
@@ -652,6 +666,34 @@ export function AdminPanelSkeleton({
  * point, and a second nested status region means the same load is announced
  * twice.
  */
+/**
+ * The shape table names its static words in English; each is looked up in the
+ * namespace of the panel that prints it, so both wrap the same way.
+ */
+function useShapeWords(): (word: string) => string {
+  const tUsers = useTranslations("adminPeople.users.stats");
+  const tAudit = useTranslations("adminActivity");
+  const tReferrals = useTranslations("adminContent.referrals.manager");
+  return (word) => {
+    switch (word) {
+      case "Last 24 hours":
+        return tAudit("range.24h");
+      case "Last 7 days":
+        return tAudit("range.7d");
+      case "Staff active (7d)":
+        return tAudit("stats.staffActive");
+      case "On accounts (7d)":
+        return tAudit("stats.onAccounts");
+      case "Referrals":
+        return tReferrals("title");
+      case "Sign-ups, conversions and credit, who is in the program, and every referral with its history.":
+        return tReferrals("intro");
+      default:
+        return Object.hasOwn(STAT_KEYS, word) ? tUsers(STAT_KEYS[word]) : word;
+    }
+  };
+}
+
 /** The strips' tiles from a shape's labels. */
 export function statItems(labels?: string[][], trailing?: string[]) {
   return labels?.map((strip) =>
@@ -671,11 +713,19 @@ export function PanelSkeleton({
   panes,
   cards = DEFAULT_CARDS,
 }: PanelShape) {
+  const words = useShapeWords();
   if (health) return <HealthCardSkeleton />;
 
   return (
     <div className="space-y-4">
-      {heading && <HeadingBones kind={heading} words={headingWords} />}
+      {heading && (
+        <HeadingBones
+          kind={heading}
+          words={
+            headingWords && [words(headingWords[0]), words(headingWords[1])]
+          }
+        />
+      )}
 
       {/* The strip sits above the cards, which is where every panel that has
           one puts it (see components/admin/users/users-tab.tsx). Scanner Queue
@@ -685,8 +735,11 @@ export function PanelSkeleton({
         <StatBarSkeleton
           groups={Array.isArray(stats) ? stats : [stats]}
           headings={statHeadings}
-          items={statItems(statLabels, statTrailing)}
-          headingText={statHeadingText}
+          items={statItems(
+            statLabels?.map((strip) => strip.map(words)),
+            statTrailing?.map(words),
+          )}
+          headingText={statHeadingText?.map(words)}
         />
       )}
 

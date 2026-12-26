@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, KeyRound, Loader2 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
+import { useTranslations } from "next-intl";
 
 export interface AdminPasswordConfirmResult {
   ok: boolean;
@@ -42,11 +43,12 @@ export function AdminPasswordConfirmDialog({
   open,
   onOpenChange,
   title,
-  description = "Re-enter your password to confirm this action.",
-  confirmLabel = "Confirm",
+  description,
+  confirmLabel,
   variant = "default",
   onConfirm,
 }: AdminPasswordConfirmDialogProps) {
+  const t = useTranslations("adminShell");
   const inputId = React.useId();
   const [password, setPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -76,7 +78,7 @@ export function AdminPasswordConfirmDialog({
       if (result.ok) {
         setPassword("");
       } else {
-        setError(result.error || "Something went wrong. Try again.");
+        setError(result.error || t("confirm.failed"));
       }
     } finally {
       setSubmitting(false);
@@ -111,13 +113,15 @@ export function AdminPasswordConfirmDialog({
             </div>
             <div>
               <AlertDialogTitle>{title}</AlertDialogTitle>
-              <AlertDialogDescription>{description}</AlertDialogDescription>
+              <AlertDialogDescription>
+                {description ?? t("confirm.reenter")}
+              </AlertDialogDescription>
             </div>
           </div>
         </AlertDialogHeader>
 
         <AlertDialogBody className="space-y-2">
-          <Label htmlFor={inputId}>Your password</Label>
+          <Label htmlFor={inputId}>{t("confirm.password")}</Label>
           <Input
             id={inputId}
             type="password"
@@ -155,7 +159,7 @@ export function AdminPasswordConfirmDialog({
             disabled={submitting}
             onClick={handleCancel}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant={variant === "destructive" ? "destructive" : "default"}
@@ -168,7 +172,7 @@ export function AdminPasswordConfirmDialog({
                 aria-hidden="true"
               />
             )}
-            {confirmLabel}
+            {confirmLabel ?? t("confirm.confirm")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

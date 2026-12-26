@@ -355,7 +355,7 @@
       "noSeverity": "No severity",
       "noProvider": "No AI provider is configured",
       "total": "{count, plural, one {# advisory.} other {# advisories.}}",
-      "totalFiltered": "{count, plural, one {# advisory match these filters.} other {# advisories match these filters.}}"
+      "totalFiltered": "{count, plural, one {# advisory matches these filters.} other {# advisories match these filters.}}"
     },
     "actions": {
       "approveTitle": "Approve this draft?",
@@ -476,6 +476,12 @@
       "copyText": "Copy text",
       "copied": "Copied",
       "textNoun": "text"
+    },
+    "ago": {
+      "now": "just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago"
     }
   },
   "support": {

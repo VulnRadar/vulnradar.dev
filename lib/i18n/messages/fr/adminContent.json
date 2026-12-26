@@ -476,6 +476,12 @@
       "copyText": "Copier le texte",
       "copied": "Copié",
       "textNoun": "texte"
+    },
+    "ago": {
+      "now": "à l’instant",
+      "minutes": "il y a {count} min",
+      "hours": "il y a {count} h",
+      "days": "il y a {count} j"
     }
   },
   "support": {
@@ -1397,8 +1403,8 @@
     },
     "checkAccuracy": "Précision des vérifications",
     "checkAccuracySubtitle": "Taux de faux positifs par vérification, d'après les retours soumis sur les résultats.",
-    "flaggedCount": "{count, plural, one {# signalée} other {# signalées}}",
-    "neverConfirmedCount": "{count, plural, one {# jamais confirmée} other {# jamais confirmées}}",
+    "flaggedCount": "Signalées : {count}",
+    "neverConfirmedCount": "Jamais confirmées : {count}",
     "searchPlaceholder": "Rechercher par nom, id ou catégorie",
     "searchChecks": "Rechercher des vérifications",
     "attentionOnlyLabel": "Afficher uniquement les vérifications à examiner",

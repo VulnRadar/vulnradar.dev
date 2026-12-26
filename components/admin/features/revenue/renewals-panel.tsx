@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { StatusPill } from "@/components/admin/shared";
 import { formatMoney, planName, renewalLabel } from "./revenue-format";
 import {
@@ -12,12 +13,14 @@ import {
 import type { RevenueOverview } from "./types";
 
 export function RenewalsPanel({ data }: { data: RevenueOverview }) {
+  const t = useTranslations("adminContent.revenue");
+  const locale = useLocale();
   const { renewals, currency } = data;
 
   if (renewals === null) {
     return (
-      <RevenuePanel section="renewals" title="Upcoming renewals">
-        <SectionError section="upcoming renewals" />
+      <RevenuePanel section="renewals" title={t("renewals.title")}>
+        <SectionError section="renewals" />
       </RevenuePanel>
     );
   }
@@ -25,18 +28,12 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
   return (
     <RevenuePanel
       section="renewals"
-      title="Upcoming renewals"
-      hint={
-        <>
-          Subscriptions that renew in the next 14 days, soonest first. A
-          subscription set to cancel at the period end shows as ending instead
-          of renewing.
-        </>
-      }
+      title={t("renewals.title")}
+      hint={t("renewals.hint")}
     >
       {renewals.length === 0 ? (
         <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">
-          No renewals in the next 14 days.
+          {t("renewals.none")}
         </p>
       ) : (
         <RevenueList>
@@ -45,7 +42,7 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
               <div className="min-w-0 space-y-1">
                 <AccountCell account={row} />
                 <p className="text-xs text-muted-foreground">
-                  {planName(row.plan)}
+                  {planName(t, row.plan)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
@@ -53,7 +50,7 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
                   {formatMoney(row.amountCents, currency)}
                 </span>
                 <StatusPill tone={row.ends ? "warn" : "neutral"}>
-                  {renewalLabel(row.at, row.ends)}
+                  {renewalLabel(t, locale, row.at, row.ends)}
                 </StatusPill>
               </div>
             </RevenueRow>

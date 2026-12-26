@@ -67,10 +67,8 @@ describe.each([
   it("returns focus to the composer after a reply, and says it was sent", () => {
     expect(src).toContain('focusOn("reply")');
     expect(src).toContain('data-focus-id="reply"');
-    // The staff inbox stays English; the customer's page reads it from the catalog.
-    expect(src).toMatch(
-      /setAnnouncement\((?:"Reply sent\."|t\("announce\.replySent"\))\)/,
-    );
+    // Both read it from the catalog, each under its own namespace.
+    expect(src).toMatch(/setAnnouncement\(t\("(?:announce\.)?replySent"\)\)/);
   });
 
   it("announces through a status region that is mounted from the first render", () => {

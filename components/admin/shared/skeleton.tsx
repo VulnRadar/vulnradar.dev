@@ -8,7 +8,10 @@ import {
   SkeletonRegion,
 } from "@/components/shared/skeleton";
 import { useAdminSeed } from "@/components/admin/admin-seed";
-import { HealthRows } from "@/components/admin/features/health-rows";
+import {
+  HealthRows,
+  useHealthWords,
+} from "@/components/admin/features/health-rows";
 import {
   HEALTH_ROW_COUNT,
   buildHealthNotices,
@@ -81,12 +84,13 @@ export function HealthListSkeleton({
   rows?: number;
 }) {
   const { health } = useAdminSeed();
+  const words = useHealthWords();
   if (health) {
     return (
       <div className={SKELETON_BLANK}>
         <HealthRows
-          rows={buildHealthRows(health)}
-          notices={buildHealthNotices(health)}
+          rows={buildHealthRows(health, { words })}
+          notices={buildHealthNotices(health, words)}
           onNavigate={() => {}}
         />
       </div>

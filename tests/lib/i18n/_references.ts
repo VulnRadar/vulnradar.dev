@@ -22,6 +22,8 @@ interface Source {
   literals: Set<string>;
   /** The static start of a template literal such as `severity${level}`. */
   prefixes: Set<string>;
+  /** The static end of one that starts with a value: `${id}.label`. */
+  suffixes: Set<string>;
   /** Namespaces this file opens with useTranslations("nav") and the like. */
   namespaces: Set<string>;
   /** Matches data by its English (lib/i18n/from-english.ts). */
@@ -41,6 +43,7 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 
 const LITERAL = /["'`]([A-Za-z][\w.]*)["'`]/g;
 const TEMPLATE_PREFIX = /`([A-Za-z][\w.]*)\$\{/g;
+const TEMPLATE_SUFFIX = /`\$\{[^`]*\}(\.[A-Za-z][\w.]*)`/g;
 const NAMESPACE_CALL =
   /(?:useTranslations|getTranslations|getTranslator|createTranslator)\(\s*(?:\{[^)]*?namespace:\s*)?["'`]([A-Za-z][\w.]*)["'`]|namespace:\s*["'`]([A-Za-z][\w.]*)["'`]/g;
 
@@ -51,6 +54,7 @@ function readSource(file: string): Source {
     isModule: file.endsWith(".ts") || file.endsWith(".mjs"),
     literals: new Set([...text.matchAll(LITERAL)].map((m) => m[1])),
     prefixes: new Set([...text.matchAll(TEMPLATE_PREFIX)].map((m) => m[1])),
+    suffixes: new Set([...text.matchAll(TEMPLATE_SUFFIX)].map((m) => m[1])),
     namespaces: new Set(
       [...text.matchAll(NAMESPACE_CALL)].map((m) => m[1] ?? m[2]),
     ),
@@ -100,12 +104,19 @@ function makeIsReferenced(sources: Source[]) {
         return true;
       }
       // A nested namespace (useTranslations("scan.refusal")) reads the rest
-      // of the key ("staffBlocklist") on its own.
-      for (const opened of source.namespaces) {
+      // of the key ("staffBlocklist") on its own, and so does a plain module
+      // beside the file that opens it. Only the file itself may name a key by
+      // its end alone (`${id}.label`): that says little about which key.
+      for (const [opened, at] of openedIn) {
+        if (!opened.includes(".") || !full.startsWith(`${opened}.`)) continue;
+        const rest = full.slice(opened.length + 1);
+        const own = source.namespaces.has(opened);
         if (
-          opened.includes(".") &&
-          full.startsWith(`${opened}.`) &&
-          (source.byEnglish || readsRest(source, full.slice(opened.length + 1)))
+          (own &&
+            (source.byEnglish ||
+              [...source.suffixes].some((end) => rest.endsWith(end)))) ||
+          ((own || (source.isModule && at.has(source.dir))) &&
+            readsRest(source, rest))
         ) {
           return true;
         }

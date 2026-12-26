@@ -10,6 +10,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ListChecks, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import {
   AdminPanelHeader,
   DataTableSkeleton,
@@ -17,7 +19,6 @@ import {
   SkeletonRegion,
   TableScrollArea,
 } from "@/components/admin/shared";
-import { formatDay } from "@/components/admin/utils";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InfoHint } from "@/components/shared/info-hint";
 import {
@@ -48,6 +49,10 @@ export function PromotedRulesPanel({
   /** Called once the server has removed the rule; the parent toasts and re-reads. */
   onRemoved: (rule: PromotedRuleEntry) => void;
 }) {
+  const t = useTranslations("adminContent.feedback");
+  const fmt = useFormatters();
+  const severityLabel = useSeverityLabel();
+  const day = (iso: string) => fmt.date(iso) ?? t("unknownDate");
   const { confirm, confirmDialog } = useConfirm();
 
   /**
@@ -57,21 +62,15 @@ export function PromotedRulesPanel({
    * closes when the rule is gone and not when the page's lists have reloaded.
    */
   const removeRule = async (rule: PromotedRuleEntry) => {
-    await removePromotedRule(rule.id);
+    await removePromotedRule(rule.id, t("rules.removeFailed"));
     onRemoved(rule);
   };
 
   const askToRemoveRule = (rule: PromotedRuleEntry) =>
     confirm({
-      title: `Remove the "${rule.tag}" rule?`,
-      description: (
-        <>
-          New scans stop getting this tag. Scans that already have it keep it.
-          If enough AI-tagged scans still back it, the tag goes back to AI Tag
-          Candidates, where it can be promoted again with different fields.
-        </>
-      ),
-      confirmLabel: "Remove rule",
+      title: t("rules.removeTitle", { tag: rule.tag }),
+      description: t("rules.removeDescription"),
+      confirmLabel: t("rules.removeConfirm"),
       danger: true,
       onConfirm: () => removeRule(rule),
     });
@@ -85,26 +84,24 @@ export function PromotedRulesPanel({
       >
         <AdminPanelHeader
           icon={ListChecks}
-          title="Promoted rules"
-          subtitle="Rules saved from an AI tag."
+          title={t("rules.title")}
+          subtitle={t("rules.subtitle")}
           hint={
-            <InfoHint label="About promoted rules">
-              Each one tags every new scan whose findings match, for every user.
-              Removing a rule stops that; scans that already have the tag keep
-              it.
+            <InfoHint label={t("rules.aboutLabel")}>
+              {t("rules.about")}
             </InfoHint>
           }
         />
         <div>
           {loading ? (
-            <SkeletonRegion label="Loading promoted rules">
+            <SkeletonRegion label={t("rules.loading")}>
               <DataTableSkeleton rows={2} />
             </SkeletonRegion>
           ) : rules.length === 0 ? (
             <EmptyState
               icon={ListChecks}
-              title="No promoted rules"
-              description="Nothing has been promoted from an AI tag yet, so only the built-in rules tag scans."
+              title={t("rules.empty")}
+              description={t("rules.emptyDescription")}
             />
           ) : (
             <>
@@ -114,19 +111,19 @@ export function PromotedRulesPanel({
                     <TableHeader className="sticky top-0 z-20 bg-muted">
                       <TableRow className="border-y border-border/50 hover:bg-transparent">
                         <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Tag
+                          {t("tag")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Matches
+                          {t("rules.matches")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Threshold
+                          {t("rules.threshold")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Promoted
+                          {t("rules.promotedColumn")}
                         </TableHead>
                         <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Action
+                          {t("action")}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -137,30 +134,32 @@ export function PromotedRulesPanel({
                             {rule.tag}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-xs text-muted-foreground wrap-break-word">
-                            {describeRuleMatch(rule)}
+                            {describeRuleMatch(rule, t)}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                            {describeRuleThreshold(rule)}
+                            {describeRuleThreshold(rule, t, severityLabel)}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                             <span className="block text-foreground">
-                              {rule.createdBy ?? "Account deleted"}
+                              {rule.createdBy ?? t("rules.accountDeleted")}
                             </span>
-                            {formatDay(rule.createdAt)}
+                            {day(rule.createdAt)}
                           </TableCell>
                           <TableCell className="px-5 py-3 text-right">
                             <Button
                               size="sm"
                               variant="outline"
                               className="h-8 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              aria-label={`Remove the ${rule.tag} rule`}
+                              aria-label={t("rules.removeLabel", {
+                                tag: rule.tag,
+                              })}
                               onClick={() => askToRemoveRule(rule)}
                             >
                               <Trash2
                                 className="h-3.5 w-3.5"
                                 aria-hidden="true"
                               />
-                              Remove
+                              {t("rules.remove")}
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -178,25 +177,25 @@ export function PromotedRulesPanel({
                       {rule.tag}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground wrap-break-word">
-                      {describeRuleMatch(rule)}
+                      {describeRuleMatch(rule, t)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {describeRuleThreshold(rule)}
+                      {describeRuleThreshold(rule, t, severityLabel)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {rule.createdBy ?? "Account deleted"},{" "}
-                      {formatDay(rule.createdAt)}
+                      {rule.createdBy ?? t("rules.accountDeleted")},{" "}
+                      {day(rule.createdAt)}
                     </p>
                     <div className="mt-3 flex justify-end">
                       <Button
                         size="sm"
                         variant="outline"
                         className="h-8 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={`Remove the ${rule.tag} rule`}
+                        aria-label={t("rules.removeLabel", { tag: rule.tag })}
                         onClick={() => askToRemoveRule(rule)}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Remove
+                        {t("rules.remove")}
                       </Button>
                     </div>
                   </div>

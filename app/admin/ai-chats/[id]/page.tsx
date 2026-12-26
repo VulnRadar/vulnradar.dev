@@ -1,6 +1,8 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   AlertTriangle,
   MessageCircle,
@@ -19,7 +21,6 @@ import {
   UserAvatar,
   type AdminStatusTone,
 } from "@/components/admin/shared";
-import { formatTimestamp } from "@/components/admin/utils";
 import { MessageContent } from "@/components/ai-chat/message-content";
 import {
   ConversationHeader,
@@ -70,14 +71,13 @@ type ConversationDetail = {
 };
 
 /** Each outcome in words as well as colour, so the chip reads without it. */
-const OUTCOME: Record<ToolOutcome, { tone: AdminStatusTone; label?: string }> =
-  {
-    ok: { tone: "ok" },
-    not_found: { tone: "neutral", label: "not found" },
-    denied_budget: { tone: "warn", label: "over budget" },
-    invalid_input: { tone: "warn", label: "bad input" },
-    error: { tone: "crit", label: "failed" },
-  };
+const OUTCOME: Record<ToolOutcome, AdminStatusTone> = {
+  ok: "ok",
+  not_found: "neutral",
+  denied_budget: "warn",
+  invalid_input: "warn",
+  error: "crit",
+};
 
 /**
  * What the transcript cannot say on its own: which model wrote a reply, what
@@ -91,6 +91,8 @@ function ReplyMeta({
   event?: ReplyEvent;
   feedback?: ReplyFeedback;
 }) {
+  const t = useTranslations("adminActivity.chats");
+  const fmt = useFormatters();
   if (!event && !feedback) return null;
   const tokens = event?.usage?.totalTokens;
   return (
@@ -100,7 +102,7 @@ function ReplyMeta({
           tone={feedback.rating > 0 ? "ok" : "warn"}
           icon={feedback.rating > 0 ? ThumbsUp : ThumbsDown}
         >
-          {feedback.rating > 0 ? "Helpful" : "Not helpful"}
+          {feedback.rating > 0 ? t("helpful") : t("notHelpful")}
         </StatusPill>
       )}
       {event?.error && (
@@ -111,13 +113,13 @@ function ReplyMeta({
       {event?.model && <span className="font-mono">{event.model}</span>}
       {event?.usage?.toolAudit?.length ? (
         <>
-          <span>Looked up:</span>
+          <span>{t("lookedUp")}</span>
           {event.usage.toolAudit.map((call, i) => {
-            const outcome = OUTCOME[call.outcome] ?? OUTCOME.error;
+            const outcome = OUTCOME[call.outcome] ? call.outcome : "error";
             return (
-              <StatusPill key={i} tone={outcome.tone}>
+              <StatusPill key={i} tone={OUTCOME[outcome]}>
                 <span className="font-mono">{call.name}</span>
-                {outcome.label && `: ${outcome.label}`}
+                {outcome !== "ok" && `: ${t(`outcome.${outcome}`)}`}
               </StatusPill>
             );
           })}
@@ -126,17 +128,20 @@ function ReplyMeta({
         // Replies recorded before the audit existed carry names only.
         event &&
         event.toolCalls.length > 0 && (
-          <span>Looked up: {event.toolCalls.join(", ")}</span>
+          <span>
+            {t("lookedUpTools", { tools: event.toolCalls.join(", ") })}
+          </span>
         )
       )}
       {typeof tokens === "number" && (
         <span className="tabular-nums">
-          {tokens.toLocaleString("en-US")} tokens
-          {event?.usage?.estimated ? " (estimated)" : ""}
+          {t(event?.usage?.estimated ? "tokensEstimated" : "tokens", {
+            count: fmt.number(tokens) ?? "",
+          })}
         </span>
       )}
       {event?.finishReason && event.finishReason !== "stop" && !event.error && (
-        <span>Ended: {event.finishReason}</span>
+        <span>{t("ended", { reason: event.finishReason })}</span>
       )}
       {feedback?.comment && (
         <span className="basis-full text-foreground">
@@ -173,6 +178,9 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
 
 export default function AdminConversationPage({ params }: PageProps) {
   const { id } = use(params);
+  const t = useTranslations("adminActivity");
+  const fmt = useFormatters();
+  const stamp = (iso: string) => fmt.dateTime(iso) ?? t("unknownDate");
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -234,8 +242,8 @@ export default function AdminConversationPage({ params }: PageProps) {
         <EmptyState
           icon={ShieldOff}
           tone="error"
-          title="Access denied"
-          description="You do not have staff privileges to view AI conversations."
+          title={t("chats.deniedTitle")}
+          description={t("chats.deniedHelp")}
           className="py-24"
         />
       )}
@@ -243,8 +251,8 @@ export default function AdminConversationPage({ params }: PageProps) {
       {!loading && notFound && (
         <EmptyState
           icon={MessageCircle}
-          title="Conversation not found"
-          description="It may have expired and been cleaned up, or the id is wrong."
+          title={t("chats.missingTitle")}
+          description={t("chats.missingHelp")}
           className="py-24"
         />
       )}
@@ -253,8 +261,8 @@ export default function AdminConversationPage({ params }: PageProps) {
         <EmptyState
           icon={AlertTriangle}
           tone="error"
-          title="Couldn't load this conversation"
-          description="The request failed, so this is not a sign it was deleted."
+          title={t("chats.failedTitle")}
+          description={t("chats.failedHelp")}
           className="py-24"
           action={
             <Button
@@ -264,7 +272,7 @@ export default function AdminConversationPage({ params }: PageProps) {
               onClick={() => setAttempt((n) => n + 1)}
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Try again
+              {t("chats.tryAgain")}
             </Button>
           }
         />
@@ -299,7 +307,7 @@ export default function AdminConversationPage({ params }: PageProps) {
                   {detail.userName || detail.userEmail || (
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <User className="h-3 w-3" aria-hidden="true" />
-                      Guest
+                      {t("chats.guest")}
                     </span>
                   )}
                 </p>
@@ -322,19 +330,27 @@ export default function AdminConversationPage({ params }: PageProps) {
                   column pushed the card wider than the page. */}
             <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground sm:text-right sm:shrink-0">
               <span>
-                Started{" "}
-                <span className="text-foreground tabular-nums">
-                  {formatTimestamp(detail.createdAt)}
-                </span>
+                {t.rich("chats.started", {
+                  date: stamp(detail.createdAt),
+                  v: (chunks) => (
+                    <span className="text-foreground tabular-nums">
+                      {chunks}
+                    </span>
+                  ),
+                })}
               </span>
               <span>
-                Last message{" "}
-                <span className="text-foreground tabular-nums">
-                  {formatTimestamp(detail.lastMessageAt)}
-                </span>
+                {t.rich("chats.lastMessage", {
+                  date: stamp(detail.lastMessageAt),
+                  v: (chunks) => (
+                    <span className="text-foreground tabular-nums">
+                      {chunks}
+                    </span>
+                  ),
+                })}
               </span>
               <span className="font-mono text-xs wrap-anywhere">
-                Session {detail.sessionId}
+                {t("chats.session", { id: detail.sessionId })}
               </span>
             </div>
           </div>
@@ -342,7 +358,7 @@ export default function AdminConversationPage({ params }: PageProps) {
           <div data-skeleton-section="messages" className="flex flex-col gap-3">
             {detail.messages.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-12">
-                This conversation has no stored messages.
+                {t("chats.noMessages")}
               </p>
             ) : (
               detail.messages.map((message, i) => (

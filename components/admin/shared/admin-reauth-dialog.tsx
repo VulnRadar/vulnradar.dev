@@ -21,6 +21,7 @@ import {
 } from "./admin-password-confirm-dialog";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import type { MeResponse } from "@/components/providers/auth-provider";
+import { useTranslations } from "next-intl";
 
 /**
  * Whether the signed-in account has a password, from /auth/me. Anything but
@@ -78,11 +79,12 @@ export function AdminReauthDialog({
   onConfirm,
   ...rest
 }: AdminReauthDialogProps) {
+  const t = useTranslations("adminShell");
   if (hasPassword) {
     return (
       <AdminPasswordConfirmDialog
         {...rest}
-        description={`${description} Re-enter your password to confirm.`}
+        description={t("confirm.withPassword", { description })}
         onConfirm={(password) => onConfirm(password)}
       />
     );
@@ -101,12 +103,13 @@ function StepUpConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   variant = "default",
   onConfirm,
 }: Omit<AdminReauthDialogProps, "hasPassword" | "onConfirm"> & {
   onConfirm: () => Promise<AdminReauthResult>;
 }) {
+  const t = useTranslations("adminShell");
   const idPrefix = React.useId();
   // Without it a server that cannot send mail first offered "Email me a code"
   // and only switched to signing in again once the send was refused.
@@ -144,7 +147,7 @@ function StepUpConfirmDialog({
           setReady(false);
           setStepUpRound((round) => round + 1);
         }
-        setError(result.error || "Something went wrong. Try again.");
+        setError(result.error || t("confirm.failed"));
       }
     } finally {
       setSubmitting(false);
@@ -196,7 +199,7 @@ function StepUpConfirmDialog({
             disabled={submitting}
             onClick={handleCancel}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant={variant === "destructive" ? "destructive" : "default"}
@@ -209,7 +212,7 @@ function StepUpConfirmDialog({
                 aria-hidden="true"
               />
             )}
-            {confirmLabel}
+            {confirmLabel ?? t("confirm.confirm")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

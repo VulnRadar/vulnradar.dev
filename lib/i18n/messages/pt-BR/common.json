@@ -177,5 +177,8 @@
   "leavingCopy": "Copiar link",
   "leavingCopied": "Copiado",
   "leavingLinkNoun": "link",
-  "leavingGo": "Ir para o site"
+  "leavingGo": "Ir para o site",
+  "impersonationViewingAs": "Visualizando como <email></email>",
+  "impersonationStop": "Parar de personificar",
+  "impersonationStopFailed": "Não foi possível parar, tente novamente"
 }

@@ -11,6 +11,7 @@ import {
   type AdminTabKey,
 } from "@/components/admin/nav";
 import { resolveAdminTab } from "@/components/admin/tab-aliases";
+import { useTranslations } from "next-intl";
 
 /**
  * Two exports over one shape, because a skeleton has two callers that want
@@ -97,6 +98,7 @@ export function useAdminTabFromUrl(): AdminTabKey {
 
 export function AdminSkeleton() {
   const tab = useAdminTabFromUrl();
+  const t = useTranslations("adminShell");
   return (
     <AppPageShell padding="py-8">
       {/* Real text, not bars: this heading and subtitle are constants in
@@ -104,10 +106,10 @@ export function AdminSkeleton() {
           in for. */}
       <div className="mb-6">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Admin Panel
+          {t("page.title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Every section here is filtered to what your role can act on.
+          {t("page.subtitle")}
         </p>
       </div>
 

@@ -17,6 +17,7 @@ const INBOX = read("components/admin/features/support-inbox.tsx");
 const CONTACT = read("components/admin/features/contact-submissions-view.tsx");
 const ADMIN_PAGE = read("app/admin/page.tsx");
 const ADMIN_NAV = read("components/admin/nav.ts");
+const EN = JSON.parse(read("lib/i18n/messages/en/adminContent.json"));
 
 describe("the support inbox views", () => {
   it("reads ?view= and shows the contact form's messages for view=contact", () => {
@@ -39,7 +40,7 @@ describe("the support inbox views", () => {
   it("keeps the default view out of the URL", () => {
     // /admin?tab=support-tickets stays the ticket queue, with no ?view=tickets
     // for a bookmark to carry.
-    expect(INBOX).toContain('setView(v.key === "tickets" ? null : v.key)');
+    expect(INBOX).toContain('setView(key === "tickets" ? null : key)');
   });
 
   it("does not treat an unknown ?view= as a third view", () => {
@@ -90,7 +91,8 @@ describe("the contact form view", () => {
   });
 
   it("offers an Email failed filter, the reason the view exists", () => {
-    expect(CONTACT).toContain('{ key: "failed", label: "Email failed" }');
+    expect(CONTACT).toContain('["all", "failed", "pending", "sent"]');
+    expect(EN.contact.filters.failed).toBe("Email failed");
   });
 
   it("replies through EmailLink, so no address is in the served HTML", () => {
@@ -115,7 +117,8 @@ describe("the contact form view", () => {
   });
 
   it("reports the failed send through the shared alert, not a hand-rolled box", () => {
-    expect(CONTACT).toContain('title="Why the staff email failed"');
+    expect(CONTACT).toContain('title={t("whyFailed")}');
+    expect(EN.contact.whyFailed).toBe("Why the staff email failed");
     expect(CONTACT).toContain("import { InlineAlert }");
     expect(CONTACT).not.toMatch(/rounded-md border border-destructive/);
   });
@@ -159,9 +162,8 @@ describe("a link from the staff alert", () => {
     expect(INBOX).toContain('deepLinkOutcome(res) === "queue"');
     // The quiet branch returns before the line that raises the error.
     const quiet = INBOX.indexOf('deepLinkOutcome(res) === "queue"');
-    const raise = INBOX.indexOf(
-      'throw new Error("Could not open this ticket.")',
-    );
+    const raise = INBOX.indexOf('throw new Error(t("openFailed"))');
+    expect(EN.support.openFailed).toBe("Could not open this ticket.");
     expect(quiet).toBeGreaterThan(-1);
     expect(quiet).toBeLessThan(raise);
     expect(INBOX).toContain("if (opts.quiet) setOpenId(null);");

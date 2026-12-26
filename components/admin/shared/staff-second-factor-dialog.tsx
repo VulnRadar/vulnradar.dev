@@ -26,6 +26,7 @@ import {
   type SecondFactorKind,
 } from "@/lib/auth/staff-second-factor-kind";
 import { meHasPassword } from "./admin-reauth-dialog";
+import { useTranslations } from "next-intl";
 
 /**
  * The confirmation in front of applying an update and starting an
@@ -117,11 +118,12 @@ export function StaffSecondFactorDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
+  confirmLabel,
   variant = "default",
   hasPassword: hasPasswordProp,
   onConfirm,
 }: StaffSecondFactorDialogProps) {
+  const t = useTranslations("adminShell");
   const idPrefix = React.useId();
   const { me } = useAuth();
   const { emailConfigured } = useClientConfig();
@@ -199,7 +201,7 @@ export function StaffSecondFactorDialog({
       setError(
         next && blockedMessage(next, emailConfigured)
           ? null
-          : result.error || "Something went wrong. Try again.",
+          : result.error || t("confirm.failed"),
       );
     } finally {
       setSubmitting(false);
@@ -246,19 +248,25 @@ export function StaffSecondFactorDialog({
         <AlertDialogBody className="space-y-4">
           {blocked ? (
             <InlineAlert tone="warning" live="off">
-              <p>{blocked}</p>
+              <p>
+                {t(
+                  `secondFactor.${factor === "email" ? "noMail" : (factor as "none" | "authenticator")}`,
+                )}
+              </p>
               <a
                 href={`${ROUTES.PROFILE}?tab=security`}
                 className="-my-1.5 inline-block rounded-sm py-1.5 font-medium underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Open Profile &gt; Security
+                {t("secondFactor.openSecurity")}
               </a>
             </InlineAlert>
           ) : (
             <>
               {hasPassword ? (
                 <div className="space-y-2">
-                  <Label htmlFor={`${idPrefix}-password`}>Your password</Label>
+                  <Label htmlFor={`${idPrefix}-password`}>
+                    {t("confirm.password")}
+                  </Label>
                   <Input
                     id={`${idPrefix}-password`}
                     type="password"
@@ -281,7 +289,7 @@ export function StaffSecondFactorDialog({
               {factor === "totp" ? (
                 <div className="space-y-2">
                   <Label htmlFor={`${idPrefix}-totp`}>
-                    Code from your authenticator app
+                    {t("secondFactor.codeLabel")}
                   </Label>
                   <Input
                     id={`${idPrefix}-totp`}
@@ -301,7 +309,7 @@ export function StaffSecondFactorDialog({
                     className="h-10 w-[180px] text-center text-lg tracking-[0.3em] font-mono"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Backup codes are not accepted here.
+                    {t("secondFactor.noBackupCodes")}
                   </p>
                 </div>
               ) : (
@@ -328,7 +336,7 @@ export function StaffSecondFactorDialog({
             disabled={submitting}
             onClick={handleCancel}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           {!blocked && (
             <Button
@@ -342,7 +350,7 @@ export function StaffSecondFactorDialog({
                   aria-hidden="true"
                 />
               )}
-              {confirmLabel}
+              {confirmLabel ?? t("confirm.confirm")}
             </Button>
           )}
         </AlertDialogFooter>

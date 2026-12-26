@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileSearch, Loader2 } from "lucide-react";
 import {
@@ -23,8 +24,7 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { downloadBlob } from "@/lib/ui/download";
 import { fetchAdvisories, fetchAllAdvisories, researchRequest } from "./api";
 import {
@@ -36,16 +36,16 @@ import {
 import { KevChip, SeverityChip } from "./parts";
 import type { AdvisoryPage, AdvisoryView } from "./types";
 
-const STATE_FILTERS: { id: string; label: string }[] = [
-  { id: "", label: "Any state" },
-  { id: "draft-ready", label: "Draft-ready" },
-  { id: "drafted", label: "Drafted" },
-  { id: "covered", label: "Covered by a built-in check" },
-  { id: "unprovable", label: "Range not provable" },
-  { id: "below-threshold", label: "Below high" },
-  { id: "skipped", label: "Skipped" },
-  { id: "failed", label: "Failed" },
-];
+/** The filter's value and the `advisoryState` message that names it. */
+const STATE_FILTERS = [
+  ["draft-ready", "draftReady"],
+  ["drafted", "drafted"],
+  ["covered", "covered"],
+  ["unprovable", "unprovable"],
+  ["below-threshold", "belowThreshold"],
+  ["skipped", "skipped"],
+  ["failed", "failed"],
+] as const;
 
 const SELECT =
   "h-10 min-w-0 rounded-md border border-border bg-background px-2 text-base md:text-sm max-sm:h-11 sm:w-auto";
@@ -61,6 +61,9 @@ export function AdvisoriesSection({
   reloadToken: number;
   onDrafted: () => void | Promise<void>;
 }) {
+  const t = useTranslations("adminContent.research");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
   const [state, setState] = useState("");
   const [kev, setKev] = useState(false);
   const [product, setProduct] = useState("");
@@ -101,7 +104,7 @@ export function AdvisoriesSection({
     try {
       const params = filters();
       params.set("page", String(page));
-      const next = await fetchAdvisories(params);
+      const next = await fetchAdvisories(params, t);
       if (request === latest.current) {
         setData(next);
         const seen = next.advisories.flatMap((a) =>
@@ -111,12 +114,12 @@ export function AdvisoriesSection({
       }
     } catch (e) {
       if (request === latest.current) {
-        setError(e instanceof Error ? e.message : "Couldn't load advisories");
+        setError(e instanceof Error ? e.message : t("api.loadAdvisories"));
       }
     } finally {
       if (request === latest.current) setLoading(false);
     }
-  }, [page, filters]);
+  }, [page, filters, t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-change: the request is the point of this effect
@@ -127,7 +130,7 @@ export function AdvisoriesSection({
     setExporting(format);
     setExportError(null);
     try {
-      const all = await fetchAllAdvisories(filters());
+      const all = await fetchAllAdvisories(filters(), t);
       downloadBlob(
         format === "csv"
           ? new Blob([advisoriesCsv(all)], { type: "text/csv;charset=utf-8" })
@@ -137,7 +140,9 @@ export function AdvisoriesSection({
         `vulnradar-advisories-${new Date().toISOString().slice(0, 10)}.${format}`,
       );
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "The export failed.");
+      setExportError(
+        e instanceof Error ? e.message : t("advisories.exportFailed"),
+      );
     } finally {
       setExporting(null);
     }
@@ -145,14 +150,15 @@ export function AdvisoriesSection({
 
   const draftNow = (advisory: AdvisoryView) =>
     confirm({
-      title: "Draft this advisory now?",
-      description: `The AI provider writes a draft check for ${advisory.id}. It counts toward today's token cap, and the draft still waits for a person to approve it.`,
-      confirmLabel: "Draft now",
+      title: t("advisories.draftTitle"),
+      description: t("advisories.draftBody", { id: advisory.id }),
+      confirmLabel: t("advisories.draftNow"),
       onConfirm: async () => {
         await researchRequest(
           API.ADMIN_CHECK_RESEARCH_ADVISORIES,
           { method: "POST", body: { advisoryId: advisory.advisoryId } },
-          "The draft was not started.",
+          t("advisories.draftNotStarted"),
+          t,
         );
         await Promise.all([load(), onDrafted()]);
       },
@@ -170,15 +176,11 @@ export function AdvisoriesSection({
     >
       <AdminPanelHeader
         icon={FileSearch}
-        title="Matching advisories"
-        subtitle="Advisories for the products version checks can prove, and what became of each."
+        title={t("advisories.title")}
+        subtitle={t("advisories.subtitle")}
         hint={
-          <InfoHint label="About matching advisories" size="lg">
-            An advisory is listed when it names a product a scan can read a
-            version for. A built-in check that already covers it says so. One
-            whose range cannot be proven from a version alone is listed and
-            never drafted. Below high is listed, and drafted only when you press
-            Draft now.
+          <InfoHint label={t("advisories.hintLabel")} size="lg">
+            {t("advisories.hint")}
           </InfoHint>
         }
       >
@@ -186,11 +188,11 @@ export function AdvisoriesSection({
           <ListSearchInput
             value={text}
             onChange={setText}
-            placeholder="Search id, CVE or title"
-            label="Search advisories"
+            placeholder={t("advisories.searchPlaceholder")}
+            label={t("advisories.searchLabel")}
           />
           <select
-            aria-label="Filter by state"
+            aria-label={t("advisories.filterState")}
             value={state}
             onChange={(e) => {
               setState(e.target.value);
@@ -198,14 +200,15 @@ export function AdvisoriesSection({
             }}
             className={SELECT}
           >
-            {STATE_FILTERS.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
+            <option value="">{t("advisories.anyState")}</option>
+            {STATE_FILTERS.map(([id, key]) => (
+              <option key={id} value={id}>
+                {t(`advisoryState.${key}`)}
               </option>
             ))}
           </select>
           <select
-            aria-label="Filter by product"
+            aria-label={t("advisories.filterProduct")}
             value={product}
             onChange={(e) => {
               setProduct(e.target.value);
@@ -213,7 +216,7 @@ export function AdvisoriesSection({
             }}
             className={SELECT}
           >
-            <option value="">Any product</option>
+            <option value="">{t("advisories.anyProduct")}</option>
             {[...new Set([...products, ...(product ? [product] : [])])]
               .sort()
               .map((p) => (
@@ -233,7 +236,7 @@ export function AdvisoriesSection({
               setPage(1);
             }}
           >
-            Known exploited only
+            {t("advisories.kevOnly")}
           </Button>
           {(["csv", "json"] as const).map((format) => (
             <Button
@@ -251,8 +254,8 @@ export function AdvisoriesSection({
                 <Download aria-hidden="true" className="h-4 w-4" />
               )}
               {exporting === format
-                ? "Exporting"
-                : `Export ${format.toUpperCase()}`}
+                ? t("advisories.exporting")
+                : t("advisories.export", { format: format.toUpperCase() })}
             </Button>
           ))}
         </div>
@@ -275,7 +278,7 @@ export function AdvisoriesSection({
                 variant="outline"
                 onClick={() => void load()}
               >
-                Try again
+                {t("tryAgain")}
               </Button>
             }
           >
@@ -287,18 +290,16 @@ export function AdvisoriesSection({
           role="status"
           className="px-5 py-10 text-center text-sm text-muted-foreground"
         >
-          Loading advisories
+          {t("advisories.loading")}
         </p>
       ) : rows.length === 0 ? (
         <EmptyState
           icon={FileSearch}
           title={
-            filtered ? "No advisory matches these filters" : "No advisories yet"
+            filtered ? t("advisories.noMatchTitle") : t("advisories.emptyTitle")
           }
           description={
-            filtered
-              ? "Clear a filter to see more."
-              : "Run research and the advisories it reads are listed here."
+            filtered ? t("advisories.noMatchBody") : t("advisories.emptyBody")
           }
         />
       ) : (
@@ -307,18 +308,18 @@ export function AdvisoriesSection({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Advisory</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Severity</TableHead>
-                  <TableHead>State</TableHead>
+                  <TableHead>{t("advisories.colAdvisory")}</TableHead>
+                  <TableHead>{t("advisories.colProduct")}</TableHead>
+                  <TableHead>{t("advisories.colSeverity")}</TableHead>
+                  <TableHead>{t("advisories.colState")}</TableHead>
                   <TableHead className="text-right">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{tCommon("actions")}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((a) => {
-                  const words = advisoryStateWords(a);
+                  const words = advisoryStateWords(a, t);
                   return (
                     <TableRow key={a.advisoryId}>
                       <TableCell className="min-w-[16rem] max-w-md align-top">
@@ -334,14 +335,18 @@ export function AdvisoriesSection({
                           </p>
                         )}
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {a.source.toUpperCase()}, fetched{" "}
-                          {formatDateTime(a.fetchedAt)}
+                          {t("advisories.fetched", {
+                            source: a.source.toUpperCase(),
+                            date: fmt.dateTime(a.fetchedAt) ?? "",
+                          })}
                         </p>
                       </TableCell>
                       <TableCell className="align-top text-sm">
-                        <p className="break-words">{a.product ?? "Unknown"}</p>
+                        <p className="break-words">
+                          {a.product ?? t("advisories.unknownProduct")}
+                        </p>
                         <p className="break-words text-xs text-muted-foreground">
-                          {rangesInWords(a.ranges)}
+                          {rangesInWords(a.ranges, t)}
                         </p>
                       </TableCell>
                       <TableCell className="align-top">
@@ -349,7 +354,9 @@ export function AdvisoriesSection({
                           {a.severity ? (
                             <SeverityChip severity={a.severity} />
                           ) : (
-                            <StatusPill tone="neutral">No severity</StatusPill>
+                            <StatusPill tone="neutral">
+                              {t("advisories.noSeverity")}
+                            </StatusPill>
                           )}
                           {a.kev && <KevChip />}
                         </div>
@@ -373,11 +380,11 @@ export function AdvisoriesSection({
                             title={
                               providerConfigured
                                 ? undefined
-                                : "No AI provider is configured"
+                                : t("advisories.noProvider")
                             }
                             onClick={() => draftNow(a)}
                           >
-                            Draft now
+                            {t("advisories.draftNow")}
                           </Button>
                         )}
                       </TableCell>
@@ -389,8 +396,9 @@ export function AdvisoriesSection({
           </TableScrollArea>
           <div className="space-y-2 border-t border-border/50 px-4 py-3 sm:px-5">
             <p className="text-xs text-muted-foreground">
-              {pluralize(total, "advisory", "advisories")}
-              {filtered ? " match these filters." : "."}
+              {t(filtered ? "advisories.totalFiltered" : "advisories.total", {
+                count: total,
+              })}
             </p>
             <PaginationControl
               currentPage={page}

@@ -9,6 +9,8 @@ import {
   Users,
 } from "lucide-react";
 import React, { useReducer, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useActorName } from "@/components/admin/audit/use-audit-words";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,7 +50,6 @@ import {
   listViewState,
   type AdminTocItem,
 } from "@/components/admin/shared";
-import { auditActorName } from "@/components/admin/utils";
 import type { AuditEntry, AuditStats } from "@/components/admin/types";
 import {
   EMPTY_AUDIT_FILTERS,
@@ -102,7 +103,11 @@ interface AuditLogProps {
  * Day separator label. The log is one undifferentiated reverse-chronological
  * stream, so "3d ago" on row 40 told you nothing about where yesterday ended.
  */
-function formatDayLabel(date: Date): string {
+function formatDayLabel(
+  date: Date,
+  locale: string,
+  t: (key: "today" | "yesterday") => string,
+): string {
   const startOfDay = new Date(date);
   startOfDay.setHours(0, 0, 0, 0);
   const today = new Date();
@@ -110,9 +115,9 @@ function formatDayLabel(date: Date): string {
   const daysAgo = Math.round(
     (today.getTime() - startOfDay.getTime()) / 86_400_000,
   );
-  if (daysAgo === 0) return "Today";
-  if (daysAgo === 1) return "Yesterday";
-  return date.toLocaleDateString("en-US", {
+  if (daysAgo === 0) return t("today");
+  if (daysAgo === 1) return t("yesterday");
+  return date.toLocaleDateString(locale === "en" ? "en-US" : locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -142,6 +147,8 @@ export function AuditEntries({
   busy: boolean;
   actions: AuditRowActions;
 }) {
+  const t = useTranslations("adminActivity.log");
+  const locale = useLocale();
   return (
     <>
       {/* Desktop table */}
@@ -157,16 +164,16 @@ export function AuditEntries({
               <TableHeader className="sticky top-0 z-20 bg-muted">
                 <TableRow className="border-y border-border/50 hover:bg-transparent">
                   <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Event
+                    {t("event")}
                   </TableHead>
                   <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Actor
+                    {t("actor")}
                   </TableHead>
                   <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Subject
+                    {t("subject")}
                   </TableHead>
                   <TableHead className="px-3 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Time
+                    {t("time")}
                   </TableHead>
                   <TableHead className="w-10 px-3 h-10" />
                 </TableRow>
@@ -184,7 +191,11 @@ export function AuditEntries({
                             suppressHydrationWarning
                             className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
                           >
-                            {formatDayLabel(new Date(log.created_at))}
+                            {formatDayLabel(
+                              new Date(log.created_at),
+                              locale,
+                              t,
+                            )}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -218,7 +229,7 @@ export function AuditEntries({
                     suppressHydrationWarning
                     className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
                   >
-                    {formatDayLabel(new Date(log.created_at))}
+                    {formatDayLabel(new Date(log.created_at), locale, t)}
                   </span>
                 </div>
               )}
@@ -287,6 +298,9 @@ export function AuditLog({
   onFilterIp,
   onFilterRequest,
 }: AuditLogProps) {
+  const t = useTranslations("adminActivity");
+  const tCommon = useTranslations("adminShell.common");
+  const actorName = useActorName();
   const [drawer, dispatchDrawer] = useReducer(auditDrawerReducer, {
     id: initialEntryId,
   });
@@ -306,8 +320,8 @@ export function AuditLog({
   const filtersActive = hasActiveAuditFilters(filters);
 
   const tocItems: AdminTocItem[] = [
-    { id: "audit-filters", label: "Filters" },
-    { id: "audit-log-entries", label: "Log Entries" },
+    { id: "audit-filters", label: t("log.tocFilters") },
+    { id: "audit-log-entries", label: t("log.tocEntries") },
   ];
 
   const auditTotalLabel = auditTotalCapped
@@ -318,7 +332,7 @@ export function AuditLog({
     onOpen: (id) => moveDrawer({ type: "open", id }),
     onFilterAdmin: (log) =>
       applyFilters({
-        admin: { id: log.admin_id as number, label: auditActorName(log) },
+        admin: { id: log.admin_id as number, label: actorName(log) },
       }),
     onFilterTarget: (log) =>
       applyFilters({
@@ -350,7 +364,7 @@ export function AuditLog({
           <StatStrip
             items={[
               {
-                label: "Last 24 hours",
+                label: t("range.24h"),
                 icon: Clock,
                 tone: "primary",
                 value: auditStats.last24h,
@@ -361,7 +375,7 @@ export function AuditLog({
                 active: filters.range === "24h",
               },
               {
-                label: "Last 7 days",
+                label: t("range.7d"),
                 icon: Calendar,
                 tone: "primary",
                 value: auditStats.last7d,
@@ -372,13 +386,13 @@ export function AuditLog({
                 active: filters.range === "7d",
               },
               {
-                label: "Staff active (7d)",
+                label: t("stats.staffActive"),
                 icon: UserCog,
                 tone: "purple",
                 value: auditStats.activeAdmins7d,
               },
               {
-                label: "On accounts (7d)",
+                label: t("stats.onAccounts"),
                 icon: Users,
                 tone: "primary",
                 value: auditStats.userActions7d,
@@ -390,10 +404,10 @@ export function AuditLog({
         <StatBarSkeleton
           items={[
             [
-              "Last 24 hours",
-              "Last 7 days",
-              "Staff active (7d)",
-              "On accounts (7d)",
+              t("range.24h"),
+              t("range.7d"),
+              t("stats.staffActive"),
+              t("stats.onAccounts"),
             ].map((label) => ({ label })),
           ]}
         />
@@ -405,13 +419,13 @@ export function AuditLog({
             would draw a stray line just above the card border. */}
         <AdminPanelHeader
           icon={History}
-          title="Audit Log"
-          subtitle="Staff actions, account security and system events"
+          title={t("log.title")}
+          subtitle={t("log.subtitle")}
           status={
             <Badge
               variant="secondary"
               className="text-[11px] font-medium h-5 px-2 tabular-nums"
-              aria-label={`${auditTotalLabel} matching entries`}
+              aria-label={t("log.matching", { total: auditTotalLabel })}
             >
               {auditTotalLabel}
             </Badge>
@@ -425,13 +439,13 @@ export function AuditLog({
                 size="sm"
                 className="h-9 px-3 gap-2 border-border/40"
                 onClick={() => fetchAudit(1)}
-                aria-label="Refresh audit log"
+                aria-label={t("log.refreshLabel")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", auditPaging && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             </>
           }
@@ -449,14 +463,14 @@ export function AuditLog({
         {view === "loading" ? (
           // auditPageSize, not a literal six: this panel's page size is a
           // control, so a fixed six was wrong for every setting but one.
-          <SkeletonRegion label="Loading audit log">
+          <SkeletonRegion label={t("log.loading")}>
             <AuditEntriesBones rows={auditPageSize} />
           </SkeletonRegion>
         ) : view === "error" ? (
           // A log that could not be read is not a log with nothing in it, and
           // this is the one list where that difference matters most.
           <div className="p-4 sm:p-5">
-            <InlineAlert tone="error" title="Could not load the audit log">
+            <InlineAlert tone="error" title={t("log.loadFailed")}>
               <p>{loadError}</p>
               <Button
                 variant="outline"
@@ -465,20 +479,16 @@ export function AuditLog({
                 onClick={() => fetchAudit(auditPage, auditPageSize)}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Try again
+                {t("log.tryAgain")}
               </Button>
             </InlineAlert>
           </div>
         ) : view === "empty" ? (
           <EmptyState
             icon={History}
-            title={
-              filtersActive ? "No matching logs found" : "No audit logs yet"
-            }
+            title={filtersActive ? t("log.noMatches") : t("log.empty")}
             description={
-              filtersActive
-                ? "Nothing in the whole log matches these filters."
-                : "Staff actions and system events will appear here."
+              filtersActive ? t("log.noMatchesHelp") : t("log.emptyHelp")
             }
             action={
               filtersActive ? (
@@ -488,7 +498,7 @@ export function AuditLog({
                   className="h-8"
                   onClick={() => onFiltersChange(EMPTY_AUDIT_FILTERS)}
                 >
-                  Clear filters
+                  {t("filter.clear")}
                 </Button>
               ) : undefined
             }
@@ -518,7 +528,7 @@ export function AuditLog({
             )}
             {auditTotalCapped && auditPage >= auditTotalPages && (
               <p className="border-t border-border/40 px-4 py-3 text-xs text-muted-foreground sm:px-5">
-                Narrow the filters to read further back.
+                {t("log.narrow")}
               </p>
             )}
           </>
@@ -558,7 +568,7 @@ export function AuditLog({
         onToggle={() => setTocOpen((o) => !o)}
       />
       <AdminMobileToc
-        title="Audit Log"
+        title={t("log.title")}
         items={tocItems}
         isOpen={tocOpen}
         onClose={() => setTocOpen(false)}

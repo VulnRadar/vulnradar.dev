@@ -415,7 +415,7 @@
       "notCounted": "No contados: {list}.",
       "noScans": "Ningún análisis terminó ni falló en el último día.",
       "allFinished": "{count, plural, one {El # análisis que ejecutó el motor en el último día terminó} other {Los # análisis que ejecutó el motor en el último día terminaron}}.",
-      "engineFailed": "{failed} de {total} análisis del último día fallaron dentro del motor ({percent} %).",
+      "engineFailed": "{failed} de {total, plural, other {{total}}} análisis del último día fallaron dentro del motor ({percent} %).",
       "serverlessWorkers": "Este host es serverless, así que sus procesos no viven lo suficiente para que un proceso en segundo plano se ejecute. Los análisis programados, los resúmenes y las copias de seguridad automáticas necesitan un host de ejecución continua.",
       "workerFailed": "{label} ha fallado {count} veces seguidas.",
       "workerFailedWith": "{label} ha fallado {count} veces seguidas: {error}",

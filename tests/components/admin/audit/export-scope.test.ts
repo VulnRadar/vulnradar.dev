@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import en from "@/lib/i18n/messages/en/adminActivity.json";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -44,8 +45,10 @@ describe("audit log export menu", () => {
       path.join(process.cwd(), "components/admin/audit/audit-export-menu.tsx"),
       "utf8",
     );
-    expect(src).toContain("Everything");
-    expect(src).toContain("This view");
+    expect(src).toContain('t("export.everything")');
+    expect(src).toContain('t("export.thisView")');
+    expect(en.export.everything).toBe("Everything");
+    expect(en.export.thisView).toBe("This view");
     expect(src).toContain("auditExportParams(filters, format)");
   });
 });

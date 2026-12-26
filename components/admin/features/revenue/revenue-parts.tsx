@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { ExternalLink } from "lucide-react";
 import { AdminLink } from "@/components/admin/shared";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { cn } from "@/lib/ui/utils";
-import { DELETED_ACCOUNT, accountHref, accountLabel } from "./revenue-format";
+import { accountHref, accountLabel } from "./revenue-format";
 import type { RevenueAccount } from "./types";
 
 /**
@@ -32,6 +33,7 @@ export function RevenuePanel({
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations("adminContent.revenue");
   const headingId = useId();
   return (
     <section
@@ -44,7 +46,7 @@ export function RevenuePanel({
           {title}
         </h3>
         {hint && (
-          <InfoHint label={`About ${title}`} size="lg" align="start">
+          <InfoHint label={t("about", { title })} size="lg" align="start">
             {hint}
           </InfoHint>
         )}
@@ -91,7 +93,8 @@ export function RevenueList({ children }: { children: ReactNode }) {
  * drops who paid it.
  */
 export function AccountCell({ account }: { account: Partial<RevenueAccount> }) {
-  const label = accountLabel(account);
+  const t = useTranslations("adminContent.revenue");
+  const label = accountLabel(t, account);
   const href = accountHref(account);
   const sub =
     account.name && account.email && account.userId !== null
@@ -110,7 +113,7 @@ export function AccountCell({ account }: { account: Partial<RevenueAccount> }) {
         <span
           className={cn(
             "text-sm",
-            label === DELETED_ACCOUNT
+            account.userId === null
               ? "text-muted-foreground"
               : "text-foreground",
           )}
@@ -132,12 +135,21 @@ export function AccountCell({ account }: { account: Partial<RevenueAccount> }) {
  * of the page is fine: an empty list over a failed query would read as good
  * news.
  */
-export function SectionError({ section }: { section: string }) {
+export function SectionError({
+  section,
+}: {
+  section:
+    "attention" | "payments" | "renewals" | "planMix" | "mrrTrend" | "cash";
+}) {
+  const t = useTranslations("adminContent.revenue");
   return (
     <div className="p-4 sm:p-5">
-      <InlineAlert tone="warning" live="off" title={`Couldn't read ${section}`}>
-        The rest of this page is unaffected. Use Refresh to try again, and check
-        Error Logs if it keeps failing.
+      <InlineAlert
+        tone="warning"
+        live="off"
+        title={t(`sectionError.title.${section}`)}
+      >
+        {t("sectionError.body")}
       </InlineAlert>
     </div>
   );
@@ -152,6 +164,7 @@ export function StripeLink({
   href: string | null;
   children: ReactNode;
 }) {
+  const t = useTranslations("adminContent.revenue");
   if (!href) return null;
   return (
     <a
@@ -162,7 +175,7 @@ export function StripeLink({
     >
       {children}
       <ExternalLink className="h-3 w-3" aria-hidden="true" />
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{t("opensInNewTab")}</span>
     </a>
   );
 }

@@ -22,6 +22,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -47,10 +49,12 @@ import {
 import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
 
 import { cn } from "@/lib/ui/utils";
-import { formatTimestamp } from "@/components/admin/utils";
 import { toLocalDatetimeInputValue } from "@/lib/notifications/local-datetime";
 import { API } from "@/lib/config/client-constants";
-import { firstActionUrlProblem } from "@/lib/notifications/admin-input";
+import {
+  ACTION_URL_FIELDS,
+  actionUrlProblem,
+} from "@/lib/notifications/admin-input";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InfoHint } from "@/components/shared/info-hint";
 
@@ -95,7 +99,6 @@ const VARIANT_CONFIG = {
     rail: "bg-primary",
     badgeBg: "bg-primary/10 text-primary border-primary/20",
     icon: Info,
-    label: "Info",
   },
   success: {
     bg: "bg-[hsl(var(--success))]/10",
@@ -105,7 +108,6 @@ const VARIANT_CONFIG = {
     badgeBg:
       "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/20",
     icon: CheckCircle,
-    label: "Success",
   },
   warning: {
     bg: "bg-[hsl(var(--warning))]/10",
@@ -115,7 +117,6 @@ const VARIANT_CONFIG = {
     badgeBg:
       "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/20",
     icon: AlertTriangle,
-    label: "Warning",
   },
   error: {
     bg: "bg-destructive/10",
@@ -124,7 +125,6 @@ const VARIANT_CONFIG = {
     rail: "bg-destructive",
     badgeBg: "bg-destructive/10 text-destructive border-destructive/20",
     icon: XCircle,
-    label: "Error",
   },
 };
 
@@ -144,19 +144,11 @@ const CHIP_FACT = "border-border bg-muted/50 text-foreground";
 const CHIP_WARN =
   "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]";
 
-const TYPE_CONFIG = {
-  banner: { icon: Megaphone, label: "Banner" },
-  modal: { icon: Layers, label: "Modal" },
-  toast: { icon: Bell, label: "Toast" },
-  bell: { icon: Bell, label: "Bell" },
-};
-
-const AUDIENCE_LABELS: Record<AdminNotification["audience"], string> = {
-  all: "Everyone",
-  authenticated: "Logged In",
-  unauthenticated: "Guests Only",
-  admin: "Admins Only",
-  staff: "Staff Only",
+const TYPE_ICONS = {
+  banner: Megaphone,
+  modal: Layers,
+  toast: Bell,
+  bell: Bell,
 };
 
 const focusRing =
@@ -192,6 +184,7 @@ function FieldRow({
   hint?: string;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("adminActivity.notif");
   return (
     <div className="px-4 sm:px-5 py-3.5 hover:bg-muted/20 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -203,7 +196,7 @@ function FieldRow({
             >
               {label}
             </Label>
-            {hint && <InfoHint label={`About ${label}`}>{hint}</InfoHint>}
+            {hint && <InfoHint label={t("about", { label })}>{hint}</InfoHint>}
           </div>
           {help && (
             <p className="text-xs text-muted-foreground mt-1 max-w-[48ch]">
@@ -220,6 +213,10 @@ function FieldRow({
 }
 
 export function NotificationsManager() {
+  const t = useTranslations("adminActivity.notif");
+  const tCommon = useTranslations("adminShell.common");
+  const tRoot = useTranslations("adminActivity");
+  const fmt = useFormatters();
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -270,13 +267,11 @@ export function NotificationsManager() {
     setError(null);
     try {
       const res = await fetch(`${API.ADMIN}/notifications`);
-      if (!res.ok) throw new Error("Failed to fetch notifications");
+      if (!res.ok) throw new Error(t("fetchFailed"));
       const data = await res.json();
       setNotifications(data.notifications || []);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load notifications",
-      );
+      setError(err instanceof Error ? err.message : t("loadFailed"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -286,6 +281,7 @@ export function NotificationsManager() {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchNotifications();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
   const openCreateDialog = () => {
@@ -357,11 +353,11 @@ export function NotificationsManager() {
    */
   const handleSave = async () => {
     setFormError(null);
-    const urlProblem = firstActionUrlProblem({
-      action_url: formData.action_url,
-      action_url_2: formData.action_url_2,
-    });
-    if (urlProblem) {
+    const badUrl = ACTION_URL_FIELDS.find((field) =>
+      actionUrlProblem(field, formData[field]),
+    );
+    if (badUrl) {
+      const urlProblem = t(`urlProblem.${badUrl}`);
       setFormError(urlProblem);
       throw new Error(urlProblem);
     }
@@ -404,9 +400,7 @@ export function NotificationsManager() {
           body: JSON.stringify(payload),
         });
       } catch {
-        throw new Error(
-          "We could not reach the server, so nothing was saved. Check your connection and try again.",
-        );
+        throw new Error(t("unreachable"));
       }
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as {
@@ -415,16 +409,14 @@ export function NotificationsManager() {
         throw new Error(
           typeof data?.error === "string" && data.error
             ? data.error
-            : `The notification was not saved (HTTP ${res.status}). Try again.`,
+            : t("notSavedStatus", { status: String(res.status) }),
         );
       }
       closeDialog();
       await fetchNotifications();
     } catch (err) {
       const message =
-        err instanceof Error && err.message
-          ? err.message
-          : "The notification was not saved. Try again.";
+        err instanceof Error && err.message ? err.message : t("notSaved");
       setFormError(message);
       throw err instanceof Error ? err : new Error(message);
     } finally {
@@ -439,12 +431,12 @@ export function NotificationsManager() {
       const res = await fetch(API.ADMIN_NOTIFICATION(pendingDelete.id), {
         method: "DELETE",
       });
-      if (!res.ok) throw new Error("Failed to delete");
+      if (!res.ok) throw new Error(t("deleteFailed"));
       await fetchNotifications();
       setPendingDelete(null);
       return { ok: true };
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete";
+      const message = err instanceof Error ? err.message : t("deleteFailed");
       setError(message);
       return { ok: false, error: message };
     } finally {
@@ -459,10 +451,10 @@ export function NotificationsManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...notif, is_active: !notif.is_active }),
       });
-      if (!res.ok) throw new Error("Failed to update");
+      if (!res.ok) throw new Error(t("updateFailed"));
       await fetchNotifications();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update");
+      setError(err instanceof Error ? err.message : t("updateFailed"));
     }
   };
 
@@ -499,13 +491,13 @@ export function NotificationsManager() {
         <StatStrip
           items={[
             {
-              label: "Total",
+              label: t("total"),
               icon: Bell,
               tone: "primary",
               value: stats.total,
             },
             {
-              label: "Active",
+              label: t("active"),
               icon: CheckCircle2,
               tone: "success",
               value: stats.active,
@@ -514,7 +506,7 @@ export function NotificationsManager() {
               active: statusFilter === "active",
             },
             {
-              label: "Inactive",
+              label: t("inactive"),
               icon: PauseCircle,
               tone: "muted",
               value: stats.inactive,
@@ -525,7 +517,7 @@ export function NotificationsManager() {
               active: statusFilter === "inactive",
             },
             {
-              label: "Expiring Soon",
+              label: t("expiringSoon"),
               icon: Clock,
               tone: "orange",
               value: stats.expiring,
@@ -549,11 +541,11 @@ export function NotificationsManager() {
         <AdminPanelHeader
           icon={Bell}
           tone={stats.expiring > 0 ? "warn" : "info"}
-          title="Site Notifications"
+          title={t("listTitle")}
           subtitle={
             stats.expiring > 0
-              ? `${stats.expiring} ${stats.expiring === 1 ? "notification is" : "notifications are"} inside their last 7 days; the amber end date on a row is the one that is about to lapse.`
-              : "Banners, modals, toasts and bell notifications. Nothing is due to expire in the next 7 days."
+              ? t("expiringSubtitle", { count: stats.expiring })
+              : t("quietSubtitle")
           }
           actions={
             <>
@@ -562,13 +554,13 @@ export function NotificationsManager() {
                 size="sm"
                 className="h-9 shrink-0 gap-2 px-3 border-border/40"
                 onClick={fetchNotifications}
-                aria-label="Refresh notifications"
+                aria-label={t("refreshLabel")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", refreshing && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
               <Button
                 size="sm"
@@ -576,7 +568,7 @@ export function NotificationsManager() {
                 className="h-9 shrink-0 gap-1.5 px-3"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Create
+                {t("create")}
               </Button>
             </>
           }
@@ -588,14 +580,10 @@ export function NotificationsManager() {
               size="sm"
               icon={Bell}
               title={
-                notifications.length === 0
-                  ? "No notifications yet"
-                  : "No notifications match this filter"
+                notifications.length === 0 ? t("emptyTitle") : t("noMatchTitle")
               }
               description={
-                notifications.length === 0
-                  ? 'Click "Create" to add a site-wide notification.'
-                  : "Try a different status filter above."
+                notifications.length === 0 ? t("emptyHelp") : t("noMatchHelp")
               }
             />
           ) : (
@@ -603,7 +591,7 @@ export function NotificationsManager() {
               {filteredNotifications.map((notif) => {
                 const v = VARIANT_CONFIG[notif.variant];
                 const Icon = v.icon;
-                const TypeIcon = TYPE_CONFIG[notif.type].icon;
+                const TypeIcon = TYPE_ICONS[notif.type];
                 const expiringSoon = isExpiringSoon(notif);
                 return (
                   <div
@@ -653,7 +641,7 @@ export function NotificationsManager() {
                         </span>
                         {!notif.is_active && (
                           <StatusPill tone="neutral" className="shrink-0">
-                            Inactive
+                            {t("inactivePill")}
                           </StatusPill>
                         )}
                       </div>
@@ -662,11 +650,11 @@ export function NotificationsManager() {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className={cn(CHIP, CHIP_QUIET)}>
                           <TypeIcon className="h-3 w-3" aria-hidden="true" />
-                          {TYPE_CONFIG[notif.type].label}
+                          {t(`type.${notif.type}`)}
                         </span>
                         <span className={cn(CHIP, CHIP_FACT)}>
                           <Users className="h-3 w-3" aria-hidden="true" />
-                          {AUDIENCE_LABELS[notif.audience]}
+                          {t(`audience.${notif.audience}`)}
                         </span>
                         {notif.ends_at && (
                           <span
@@ -680,7 +668,11 @@ export function NotificationsManager() {
                                 this one date rendered in the browser locale
                                 while every other admin timestamp is pinned to
                                 en-US by formatTimestamp. */}
-                            Expires {formatTimestamp(notif.ends_at)}
+                            {t("expires", {
+                              date:
+                                fmt.dateTime(notif.ends_at) ??
+                                tRoot("unknownDate"),
+                            })}
                           </span>
                         )}
                       </div>
@@ -696,7 +688,7 @@ export function NotificationsManager() {
                             on an already-muted token, which lands under AA.
                             wrap-anywhere because a cookie id is one token. */}
                         <span className="text-[11px] text-muted-foreground font-mono wrap-anywhere">
-                          ID: {notif.cookie_id}
+                          {t("id", { id: notif.cookie_id })}
                         </span>
                         {notif.action_url && (
                           <div className="flex items-center gap-1 text-xs text-primary font-medium">
@@ -704,7 +696,7 @@ export function NotificationsManager() {
                               className="h-3 w-3"
                               aria-hidden="true"
                             />
-                            {notif.action_label || "Action"}
+                            {notif.action_label || t("action")}
                           </div>
                         )}
                         {notif.action_url_2 && (
@@ -713,7 +705,7 @@ export function NotificationsManager() {
                               className="h-3 w-3"
                               aria-hidden="true"
                             />
-                            {notif.action_label_2 || "Action"}
+                            {notif.action_label_2 || t("action")}
                           </div>
                         )}
                       </div>
@@ -730,11 +722,13 @@ export function NotificationsManager() {
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         onClick={() => handleToggleActive(notif)}
-                        title={notif.is_active ? "Deactivate" : "Activate"}
+                        title={
+                          notif.is_active ? t("deactivate") : t("activate")
+                        }
                         aria-label={
                           notif.is_active
-                            ? "Deactivate notification"
-                            : "Activate notification"
+                            ? t("deactivateLabel")
+                            : t("activateLabel")
                         }
                         className={cn(
                           "flex items-center justify-center h-11 w-11 sm:h-8 sm:w-8 rounded-md transition-colors",
@@ -752,8 +746,8 @@ export function NotificationsManager() {
                       </button>
                       <button
                         onClick={() => openEditDialog(notif)}
-                        title={`Edit ${notif.title}`}
-                        aria-label={`Edit ${notif.title}`}
+                        title={t("editNamed", { title: notif.title })}
+                        aria-label={t("editNamed", { title: notif.title })}
                         className={cn(
                           "flex items-center justify-center h-11 w-11 sm:h-8 sm:w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors",
                           focusRing,
@@ -768,8 +762,8 @@ export function NotificationsManager() {
                           two reversible ones until you read the tooltip. */}
                       <button
                         onClick={() => setPendingDelete(notif)}
-                        title={`Delete ${notif.title}`}
-                        aria-label={`Delete ${notif.title}`}
+                        title={t("deleteNamed", { title: notif.title })}
+                        aria-label={t("deleteNamed", { title: notif.title })}
                         className={cn(
                           // `transition`, not `transition-colors transition-opacity`:
                           // both set transition-property, so tailwind-merge
@@ -814,14 +808,10 @@ export function NotificationsManager() {
               >
                 <activeVariant.icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              {editingNotification
-                ? "Edit Notification"
-                : "Create Notification"}
+              {editingNotification ? t("editTitle") : t("createTitle")}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              {editingNotification
-                ? "Edit an existing notification"
-                : "Create a new site-wide notification"}
+              {editingNotification ? t("editSr") : t("createSr")}
             </DialogDescription>
           </DialogHeader>
 
@@ -838,20 +828,20 @@ export function NotificationsManager() {
             <div className="rounded-lg border border-border/40 overflow-hidden divide-y divide-border/40">
               {/* Content */}
               <div>
-                <SectionLabel>Content</SectionLabel>
+                <SectionLabel>{t("content")}</SectionLabel>
                 <div className="divide-y divide-border/40">
                   <div className="px-4 sm:px-5 py-3.5 space-y-1.5">
                     <Label
                       htmlFor="title"
                       className="text-sm font-medium text-foreground"
                     >
-                      Title
+                      {t("titleField")}
                     </Label>
                     <Input
                       id="title"
                       value={formData.title}
                       onChange={(e) => set({ title: e.target.value })}
-                      placeholder="Notification title"
+                      placeholder={t("titlePlaceholder")}
                       className="bg-background/50 border-border/40 focus:border-foreground/35 h-9"
                     />
                   </div>
@@ -860,13 +850,13 @@ export function NotificationsManager() {
                       htmlFor="message"
                       className="text-sm font-medium text-foreground"
                     >
-                      Message
+                      {t("messageField")}
                     </Label>
                     <Textarea
                       id="message"
                       value={formData.message}
                       onChange={(e) => set({ message: e.target.value })}
-                      placeholder="Notification message…"
+                      placeholder={t("messagePlaceholder")}
                       rows={3}
                       className="bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
                     />
@@ -876,12 +866,12 @@ export function NotificationsManager() {
 
               {/* Display */}
               <div>
-                <SectionLabel>Display</SectionLabel>
+                <SectionLabel>{t("display")}</SectionLabel>
                 <div className="divide-y divide-border/40">
                   <FieldRow
                     htmlFor="notif-type"
-                    label="Type"
-                    hint="Where this shows up: the bell dropdown, a top-of-page banner, a popup modal, or a corner toast."
+                    label={t("typeField")}
+                    hint={t("typeHint")}
                   >
                     <select
                       id="notif-type"
@@ -893,16 +883,16 @@ export function NotificationsManager() {
                       }
                       className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
-                      <option value="bell">Bell Notification</option>
-                      <option value="banner">Banner</option>
-                      <option value="modal">Modal</option>
-                      <option value="toast">Toast</option>
+                      <option value="bell">{t("typeBellOption")}</option>
+                      <option value="banner">{t("type.banner")}</option>
+                      <option value="modal">{t("type.modal")}</option>
+                      <option value="toast">{t("type.toast")}</option>
                     </select>
                   </FieldRow>
                   <FieldRow
                     htmlFor="notif-variant"
-                    label="Variant"
-                    help="Color and icon used for this notification."
+                    label={t("variantField")}
+                    help={t("variantHelp")}
                   >
                     <select
                       id="notif-variant"
@@ -925,9 +915,9 @@ export function NotificationsManager() {
                           AdminNotification["variant"],
                           typeof VARIANT_CONFIG.info,
                         ][]
-                      ).map(([key, cfg]) => (
+                      ).map(([key]) => (
                         <option key={key} value={key}>
-                          {cfg.label}
+                          {t(`variant.${key}`)}
                         </option>
                       ))}
                     </select>
@@ -937,12 +927,12 @@ export function NotificationsManager() {
 
               {/* Targeting */}
               <div>
-                <SectionLabel>Targeting</SectionLabel>
+                <SectionLabel>{t("targeting")}</SectionLabel>
                 <div className="divide-y divide-border/40">
                   <FieldRow
                     htmlFor="notif-audience"
-                    label="Audience"
-                    help="Who sees this notification."
+                    label={t("audienceField")}
+                    help={t("audienceHelp")}
                   >
                     <select
                       id="notif-audience"
@@ -955,17 +945,21 @@ export function NotificationsManager() {
                       }
                       className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
-                      <option value="all">Everyone</option>
-                      <option value="authenticated">Logged In Users</option>
-                      <option value="unauthenticated">Guests Only</option>
-                      <option value="admin">Admins Only</option>
-                      <option value="staff">Staff Only</option>
+                      <option value="all">{t("audience.all")}</option>
+                      <option value="authenticated">
+                        {t("audienceLoggedInOption")}
+                      </option>
+                      <option value="unauthenticated">
+                        {t("audience.unauthenticated")}
+                      </option>
+                      <option value="admin">{t("audience.admin")}</option>
+                      <option value="staff">{t("audience.staff")}</option>
                     </select>
                   </FieldRow>
                   <FieldRow
                     htmlFor="priority"
-                    label="Priority"
-                    hint="Higher numbers are shown first when more than one notification is active."
+                    label={t("priorityField")}
+                    hint={t("priorityHint")}
                   >
                     <Input
                       id="priority"
@@ -978,8 +972,8 @@ export function NotificationsManager() {
                   </FieldRow>
                   <FieldRow
                     htmlFor="path_pattern"
-                    label="Page filter"
-                    hint="Only shows on matching pages. * is a wildcard, e.g. /dashboard*. Leave empty to show on every page."
+                    label={t("pageFilterField")}
+                    hint={t("pageFilterHint")}
                   >
                     <Input
                       id="path_pattern"
@@ -994,12 +988,12 @@ export function NotificationsManager() {
 
               {/* Scheduling & Behavior */}
               <div>
-                <SectionLabel>Scheduling &amp; Behavior</SectionLabel>
+                <SectionLabel>{t("scheduling")}</SectionLabel>
                 <div className="divide-y divide-border/40">
                   <FieldRow
                     htmlFor="starts_at"
-                    label="Starts at"
-                    help="Won't appear before this time."
+                    label={t("startsAt")}
+                    help={t("startsHelp")}
                   >
                     <Input
                       id="starts_at"
@@ -1011,8 +1005,8 @@ export function NotificationsManager() {
                   </FieldRow>
                   <FieldRow
                     htmlFor="ends_at"
-                    label="Ends at"
-                    help="Optional. Stops appearing after this time."
+                    label={t("endsAt")}
+                    help={t("endsHelp")}
                   >
                     <Input
                       id="ends_at"
@@ -1024,8 +1018,8 @@ export function NotificationsManager() {
                   </FieldRow>
                   <FieldRow
                     htmlFor="is_active"
-                    label="Active"
-                    help="Turn off to hide it without deleting it."
+                    label={t("activeField")}
+                    help={t("activeHelp")}
                   >
                     <Switch
                       id="is_active"
@@ -1035,8 +1029,8 @@ export function NotificationsManager() {
                   </FieldRow>
                   <FieldRow
                     htmlFor="is_dismissible"
-                    label="Dismissible"
-                    help="Whether users can close it themselves."
+                    label={t("dismissible")}
+                    help={t("dismissibleHelp")}
                   >
                     <Switch
                       id="is_dismissible"
@@ -1047,8 +1041,8 @@ export function NotificationsManager() {
                   {formData.is_dismissible && (
                     <FieldRow
                       htmlFor="dismiss_duration_hours"
-                      label="Re-show after dismiss"
-                      hint="Hours until a dismissed notification reappears. Leave empty to dismiss it permanently."
+                      label={t("reshow")}
+                      hint={t("reshowHint")}
                     >
                       <Input
                         id="dismiss_duration_hours"
@@ -1057,7 +1051,7 @@ export function NotificationsManager() {
                         onChange={(e) =>
                           set({ dismiss_duration_hours: e.target.value })
                         }
-                        placeholder="Permanent"
+                        placeholder={t("permanent")}
                         className="w-32 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                       />
                     </FieldRow>
@@ -1067,28 +1061,28 @@ export function NotificationsManager() {
 
               {/* Action button */}
               <div>
-                <SectionLabel>First action button (optional)</SectionLabel>
+                <SectionLabel>{t("firstAction")}</SectionLabel>
                 <div className="divide-y divide-border/40">
-                  <FieldRow htmlFor="action_label" label="Button label">
+                  <FieldRow htmlFor="action_label" label={t("buttonLabel")}>
                     <Input
                       id="action_label"
                       value={formData.action_label}
                       onChange={(e) => set({ action_label: e.target.value })}
-                      placeholder="Learn more"
+                      placeholder={t("learnMore")}
                       className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
-                  <FieldRow htmlFor="action_url" label="URL / path">
+                  <FieldRow htmlFor="action_url" label={t("urlPath")}>
                     <Input
                       id="action_url"
                       value={formData.action_url}
                       onChange={(e) => set({ action_url: e.target.value })}
-                      placeholder="https:// or /path"
+                      placeholder={t("urlPlaceholder")}
                       className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url && (
-                    <FieldRow htmlFor="action_external" label="Open in new tab">
+                    <FieldRow htmlFor="action_external" label={t("newTab")}>
                       <Switch
                         id="action_external"
                         checked={formData.action_external}
@@ -1101,35 +1095,32 @@ export function NotificationsManager() {
 
               {/* Second action button */}
               <div>
-                <SectionLabel>Second action button (optional)</SectionLabel>
+                <SectionLabel>{t("secondAction")}</SectionLabel>
                 <div className="divide-y divide-border/40">
                   <FieldRow
                     htmlFor="action_label_2"
-                    label="Button label"
-                    hint="E.g. two install links: Add to Chrome and Add to Firefox."
+                    label={t("buttonLabel")}
+                    hint={t("secondHint")}
                   >
                     <Input
                       id="action_label_2"
                       value={formData.action_label_2}
                       onChange={(e) => set({ action_label_2: e.target.value })}
-                      placeholder="Add to Firefox"
+                      placeholder={t("addFirefox")}
                       className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
-                  <FieldRow htmlFor="action_url_2" label="URL / path">
+                  <FieldRow htmlFor="action_url_2" label={t("urlPath")}>
                     <Input
                       id="action_url_2"
                       value={formData.action_url_2}
                       onChange={(e) => set({ action_url_2: e.target.value })}
-                      placeholder="https:// or /path"
+                      placeholder={t("urlPlaceholder")}
                       className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url_2 && (
-                    <FieldRow
-                      htmlFor="action_external_2"
-                      label="Open in new tab"
-                    >
+                    <FieldRow htmlFor="action_external_2" label={t("newTab")}>
                       <Switch
                         id="action_external_2"
                         checked={formData.action_external_2}
@@ -1148,7 +1139,7 @@ export function NotificationsManager() {
               full width there. */}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog}>
-              Cancel
+              {tCommon("cancel")}
             </Button>
             {/* A plain primary submit. This button used to wear the selected
                 variant's tokens, so drafting an error-variant notice handed
@@ -1162,10 +1153,9 @@ export function NotificationsManager() {
               onClick={() =>
                 editingNotification
                   ? confirm({
-                      title: "Replace this notification?",
-                      description:
-                        "Everyone who can see it gets the new wording, audience and schedule straight away. The version it replaces is not kept.",
-                      confirmLabel: "Replace it",
+                      title: t("replaceTitle"),
+                      description: t("replaceDescription"),
+                      confirmLabel: t("replaceConfirm"),
                       onConfirm: handleSave,
                     })
                   : // The reason is already in the dialog; the rejection
@@ -1180,7 +1170,7 @@ export function NotificationsManager() {
                   aria-hidden="true"
                 />
               )}
-              {editingNotification ? "Save Changes" : "Create Notification"}
+              {editingNotification ? t("saveChanges") : t("createTitle")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1191,36 +1181,34 @@ export function NotificationsManager() {
         isOpen={!!pendingDelete}
         onClose={() => setPendingDelete(null)}
         onConfirm={handleDelete}
-        title="Delete Notification"
-        description="This will permanently delete this notification. This action cannot be undone."
+        title={t("deleteTitle")}
+        description={t("deleteDescription")}
         changes={
           pendingDelete
             ? [
                 {
                   field: "title",
-                  label: "Title",
+                  label: t("titleField"),
                   oldValue: pendingDelete.title,
-                  newValue: "Deleted",
+                  newValue: t("deleted"),
                 },
                 {
                   field: "type",
-                  label: "Type",
-                  oldValue:
-                    TYPE_CONFIG[pendingDelete.type]?.label ??
-                    pendingDelete.type,
+                  label: t("typeField"),
+                  oldValue: t(`type.${pendingDelete.type}`),
                   newValue: null,
                 },
                 {
                   field: "audience",
-                  label: "Audience",
-                  oldValue: AUDIENCE_LABELS[pendingDelete.audience],
+                  label: t("audienceField"),
+                  oldValue: t(`audience.${pendingDelete.audience}`),
                   newValue: null,
                 },
               ]
             : []
         }
         loading={deleting}
-        confirmText="Delete"
+        confirmText={tCommon("delete")}
         variant="destructive"
       />
       {confirmDialog}

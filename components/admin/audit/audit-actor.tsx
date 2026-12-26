@@ -1,6 +1,6 @@
 import { Cpu, Plug, UserX } from "lucide-react";
 import { UserAvatar } from "@/components/admin/shared/user-avatar";
-import { auditActorName } from "@/components/admin/utils";
+import { useActorName } from "@/components/admin/audit/use-audit-words";
 import type { AuditEntry } from "@/components/admin/types";
 import { cn } from "@/lib/ui/utils";
 
@@ -58,7 +58,7 @@ export function ActorCell({
   showEmail?: boolean;
   className?: string;
 }) {
-  const name = auditActorName(log);
+  const name = useActorName()(log);
   const kind = log.actor_kind ?? "staff";
   const email = log.admin_email;
 

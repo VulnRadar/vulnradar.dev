@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
+import en from "@/lib/i18n/messages/en/adminSystem.json";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import {
   FIELDS_BY_GROUP,
@@ -148,14 +149,23 @@ describe("the row components", () => {
   });
 
   it("names the subject in each hint's label", () => {
-    expect(read("settings-field.tsx")).toContain("About ${def.label}");
-    expect(read("settings-blocks.tsx")).toContain("About ${title}");
-    expect(read("settings-blocks.tsx")).toContain("About ${metric.label}");
+    expect(en.settings.about).toBe("About {name}");
+    expect(read("settings-field.tsx")).toContain(
+      't("about", { name: def.label })',
+    );
+    expect(read("settings-blocks.tsx")).toContain(
+      't("about", { name: title })',
+    );
+    expect(read("settings-blocks.tsx")).toContain(
+      't("about", { name: metric.label })',
+    );
   });
 
   it("moves the Database Cleanup paragraph into the panel header hint", () => {
     const manager = read("system-settings-manager.tsx");
-    expect(manager).toContain('label="About database cleanup"');
-    expect(manager.match(/Cleans up expired reset tokens/g)).toHaveLength(1);
+    expect(manager).toContain('label={t("cleanupAbout")}');
+    expect(manager.match(/t\("cleanupHint"\)/g)).toHaveLength(1);
+    expect(en.settings.cleanupAbout).toBe("About database cleanup");
+    expect(en.settings.cleanupHint).toMatch(/^Cleans up expired reset tokens/);
   });
 });

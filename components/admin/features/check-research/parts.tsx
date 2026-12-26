@@ -1,15 +1,10 @@
 import { Check, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { StatusPill } from "@/components/admin/shared";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InfoHint } from "@/components/shared/info-hint";
 import { safeHref } from "@/lib/ui/utils";
-import {
-  SEVERITY_TONE,
-  SEVERITY_WORD,
-  STATUS_TONE,
-  STATUS_WORD,
-  gateSummary,
-} from "./format";
+import { SEVERITY_TONE, STATUS_TONE, gateSummary } from "./format";
 import type {
   CheckView,
   GateResult,
@@ -18,64 +13,65 @@ import type {
 } from "./types";
 
 export function SeverityChip({ severity }: { severity: Severity }) {
+  const t = useTranslations("adminContent.research");
   return (
     <StatusPill tone={SEVERITY_TONE[severity]}>
-      {SEVERITY_WORD[severity]}
+      {t(`severity.${severity}`)}
     </StatusPill>
   );
 }
 
 export function KevChip({ dateAdded }: { dateAdded?: string }) {
+  const t = useTranslations("adminContent.research");
   return (
     <StatusPill tone="crit">
-      {dateAdded ? `Known exploited since ${dateAdded}` : "Known exploited"}
+      {dateAdded ? t("kevSince", { date: dateAdded }) : t("field.kev")}
     </StatusPill>
   );
 }
 
 export function StatusChip({ status }: { status: InstanceCheckStatus }) {
+  const t = useTranslations("adminContent.research");
   return (
-    <StatusPill tone={STATUS_TONE[status]}>{STATUS_WORD[status]}</StatusPill>
+    <StatusPill tone={STATUS_TONE[status]}>
+      {t(`checkStatus.${status}`)}
+    </StatusPill>
   );
 }
 
 export function GateChip({ check }: { check: CheckView }) {
-  const summary = gateSummary(check.gate, check.gateCurrent);
+  const t = useTranslations("adminContent.research");
+  const summary = gateSummary(check.gate, check.gateCurrent, t);
   return <StatusPill tone={summary.tone}>{summary.label}</StatusPill>;
 }
 
 /** Why a word like "Known exploited" or "Gate passed" is on a row. */
 export function SeverityHint() {
+  const t = useTranslations("adminContent.research");
   return (
-    <InfoHint label="About severity and known exploited" size="lg">
-      Severity is worked out in code from the advisory&apos;s CVSS score, or the
-      database&apos;s own rating when it has no score. A listing in CISA&apos;s
-      Known Exploited Vulnerabilities catalog raises it to at least high. The AI
-      never sets either.
+    <InfoHint label={t("severityHintLabel")} size="lg">
+      {t("severityHint")}
     </InfoHint>
   );
 }
 
 export function GateHint() {
+  const t = useTranslations("adminContent.research");
   return (
-    <InfoHint label="About the gate" size="lg">
-      Before a draft can run, it is held against made-up inventories: versions
-      inside the range must fire, versions outside it and look-alike products
-      must stay quiet. A check that fires on a look-alike is refused here, not
-      after it has reported something false on a real scan.
+    <InfoHint label={t("gateHintLabel")} size="lg">
+      {t("gateHint")}
     </InfoHint>
   );
 }
 
 /** Pass or fail per gate case, in words as well as an icon. */
 export function GateCases({ gate }: { gate: GateResult | null }) {
+  const t = useTranslations("adminContent.research");
   const cases = gate?.cases ?? [];
   if (cases.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {gate
-          ? "The gate recorded no individual cases."
-          : "The gate has not run for this draft."}
+        {gate ? t("cases.none") : t("cases.notRun")}
       </p>
     );
   }
@@ -92,11 +88,15 @@ export function GateCases({ gate }: { gate: GateResult | null }) {
           <span className="min-w-0 flex-1">
             <span className="break-words">{c.name}</span>
             <span className="sr-only">
-              {c.passed ? ": passed" : ": failed"}
+              {c.passed ? t("cases.passed") : t("cases.failed")}
             </span>
             {c.detail && (
               <span className="block text-xs text-muted-foreground break-words">
-                {c.detail}
+                {c.expected === undefined
+                  ? c.detail
+                  : t(
+                      `gate.case.${c.expected ? "fire" : "quiet"}${c.passed === c.expected ? "Fired" : "Quiet"}`,
+                    )}
               </span>
             )}
           </span>
@@ -111,8 +111,9 @@ export function GateCases({ gate }: { gate: GateResult | null }) {
  * https. Anything else prints as text: it is somebody else's writing.
  */
 export function ReferenceList({ urls }: { urls: readonly string[] }) {
+  const t = useTranslations("adminContent.research");
   if (urls.length === 0) {
-    return <p className="text-sm text-muted-foreground">No references.</p>;
+    return <p className="text-sm text-muted-foreground">{t("noReferences")}</p>;
   }
   return (
     <ul className="space-y-1">

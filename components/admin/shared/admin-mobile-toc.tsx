@@ -7,6 +7,7 @@ import { cn } from "@/lib/ui/utils";
 import { modalCloseChip } from "@/components/ui/modal-grammar";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
+import { useTranslations } from "next-intl";
 
 export interface AdminTocItem {
   /** Unique per list: it is this item's React key. Several items can point
@@ -73,6 +74,7 @@ export function AdminMobileTocTrigger({
    *  switch tabs until they saved or discarded. */
   raised?: boolean;
 }) {
+  const t = useTranslations("adminShell");
   return (
     <div
       className={cn(
@@ -98,7 +100,7 @@ export function AdminMobileTocTrigger({
         )}
       >
         <List className="h-4 w-4" aria-hidden="true" />
-        <span>Contents</span>
+        <span>{t("toc.contents")}</span>
       </button>
     </div>
   );
@@ -137,6 +139,7 @@ export function AdminMobileSectionTrigger({
   /** Read out in place of the dot, which cannot carry meaning on its own. */
   statusLabel?: string;
 }) {
+  const t = useTranslations("adminShell");
   return (
     <button
       type="button"
@@ -172,7 +175,9 @@ export function AdminMobileSectionTrigger({
         {status && (
           <>
             <StatusDot status={status} />
-            <span className="sr-only">{statusLabel ?? "Needs attention"}</span>
+            <span className="sr-only">
+              {statusLabel ?? t("toc.needsAttention")}
+            </span>
           </>
         )}
         <ChevronDown
@@ -207,12 +212,13 @@ interface AdminMobileTocProps {
  */
 export function AdminMobileToc({
   title,
-  eyebrow = "On this page",
+  eyebrow,
   items,
   isOpen,
   onClose,
   id = "admin-mobile-toc",
 }: AdminMobileTocProps) {
+  const t = useTranslations("adminShell");
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -302,7 +308,7 @@ export function AdminMobileToc({
       id={id}
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} navigation`}
+      aria-label={t("toc.navigation", { title })}
       className="lg:hidden fixed inset-0 z-40 overflow-y-auto bg-background/95 backdrop-blur-xs"
     >
       <div className="px-4 pb-24 pt-16 sm:px-6">
@@ -310,17 +316,17 @@ export function AdminMobileToc({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          aria-label="Close navigation"
+          aria-label={t("toc.closeNavigation")}
           className={cn(modalCloseChip, "right-3 top-3")}
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
         <h2 className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          {eyebrow}
+          {eyebrow ?? t("toc.onThisPage")}
         </h2>
         <p className="mb-4 text-sm font-medium text-foreground">{title}</p>
-        <nav aria-label={`${title} navigation`} className="space-y-5">
+        <nav aria-label={t("toc.navigation", { title })} className="space-y-5">
           {groups.map((g, i) => (
             <div key={g.group || `group-${i}`}>
               {g.group && (
@@ -351,8 +357,8 @@ export function AdminMobileToc({
                         <StatusDot status={item.status} />
                         <span className="sr-only">
                           {item.status === "crit"
-                            ? "Critical"
-                            : "Needs attention"}
+                            ? t("toc.critical")
+                            : t("toc.needsAttention")}
                         </span>
                       </>
                     )}

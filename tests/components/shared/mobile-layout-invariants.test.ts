@@ -235,7 +235,7 @@ describe("no h-screen where mobile browser chrome would cut content", () => {
 const FIXED_LABELS: [rel: string, label: string][] = [
   // One header for every admin panel, so this one is worth ~20 tabs.
   ["components/admin/shared/panel-header.tsx", "{title}"],
-  ["components/admin/features/health-overview.tsx", "System Health"],
+  ["components/admin/features/health-overview.tsx", '{t("title")}'],
   ["components/admin/shared/admin-mobile-toc.tsx", "{item.label}"],
   ["components/scanner/panel-refresh.tsx", "{title}"],
   ["components/scanner/screenshot-panel.tsx", '{t("shotTitle")}'],

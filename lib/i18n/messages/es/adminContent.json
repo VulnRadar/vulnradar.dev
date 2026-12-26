@@ -476,6 +476,12 @@
       "copyText": "Copiar texto",
       "copied": "Copiado",
       "textNoun": "texto"
+    },
+    "ago": {
+      "now": "ahora mismo",
+      "minutes": "hace {count} min",
+      "hours": "hace {count} h",
+      "days": "hace {count} d"
     }
   },
   "support": {

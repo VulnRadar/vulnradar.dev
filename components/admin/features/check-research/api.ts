@@ -1,11 +1,6 @@
 import { API } from "@/lib/config/client-constants";
-import { STATUS_WORD } from "./format";
-import type {
-  AdvisoryView,
-  CheckView,
-  ExportView,
-  InstanceCheckStatus,
-} from "./types";
+import { english } from "./format";
+import type { AdvisoryView, CheckView, ExportView } from "./types";
 import {
   toAdvisoryPage,
   toCheck,
@@ -26,7 +21,8 @@ import {
 export async function researchRequest<T>(
   url: string,
   init?: { method?: string; body?: unknown },
-  fallback = "The request did not go through.",
+  fallback?: string,
+  t = english,
 ): Promise<T> {
   const res = await fetch(url, {
     method: init?.method ?? "GET",
@@ -43,13 +39,18 @@ export async function researchRequest<T>(
     refusals?: string[];
   };
   if (res.ok) return body as T;
-  const parts = [typeof body.error === "string" ? body.error : fallback];
+  const parts = [
+    typeof body.error === "string"
+      ? body.error
+      : (fallback ?? t("api.requestFailed")),
+  ];
   if (res.status === 409 && body.status) {
-    const word = STATUS_WORD[body.status as InstanceCheckStatus] ?? body.status;
-    parts.push(`It is ${word.toLowerCase()} now.`);
+    parts.push(t("api.statusNow", { status: body.status }));
   }
   if (res.status === 422 && Array.isArray(body.refusals)) {
-    parts.push(...body.refusals.map((r) => `Gate: ${r}`));
+    parts.push(
+      ...body.refusals.map((reason) => t("api.gateRefusal", { reason })),
+    );
   }
   throw new Error(parts.join(" "));
 }
@@ -58,12 +59,13 @@ const CHECKS_PAGE = 100;
 /** A server with more than this many checks and proposals has bigger problems than this panel. */
 const CHECKS_MAX_PAGES = 20;
 
-export const fetchStatus = async () =>
+export const fetchStatus = async (t = english) =>
   toStatus(
     await researchRequest<WireStatus>(
       API.ADMIN_CHECK_RESEARCH,
       undefined,
-      "Couldn't load check research",
+      t("loadFailed"),
+      t,
     ),
   );
 
@@ -72,13 +74,14 @@ export const fetchStatus = async () =>
  * list also holds rejected rows, so one page would push a draft that has
  * waited a while out of sight: all pages are read.
  */
-export async function fetchChecks(): Promise<CheckView[]> {
+export async function fetchChecks(t = english): Promise<CheckView[]> {
   const byId = new Map<number, CheckView>();
   for (let page = 1; page <= CHECKS_MAX_PAGES; page++) {
     const body = await researchRequest<{ checks: WireCheck[]; total: number }>(
       `${API.ADMIN_CHECK_RESEARCH_CHECKS}?limit=${CHECKS_PAGE}&page=${page}`,
       undefined,
-      "Couldn't load the checks",
+      t("api.loadChecks"),
+      t,
     );
     for (const raw of body.checks) byId.set(raw.id, toCheck(raw));
     if (body.checks.length < CHECKS_PAGE || byId.size >= body.total) break;
@@ -86,46 +89,50 @@ export async function fetchChecks(): Promise<CheckView[]> {
   return withBefore([...byId.values()]);
 }
 
-export const fetchAdvisories = async (params: URLSearchParams) =>
+export const fetchAdvisories = async (params: URLSearchParams, t = english) =>
   toAdvisoryPage(
     await researchRequest<Parameters<typeof toAdvisoryPage>[0]>(
       `${API.ADMIN_CHECK_RESEARCH_ADVISORIES}?${params}`,
       undefined,
-      "Couldn't load advisories",
+      t("api.loadAdvisories"),
+      t,
     ),
   );
 
 /** Every advisory the filters match, not only the page on screen. */
 export async function fetchAllAdvisories(
   filters: URLSearchParams,
+  t = english,
 ): Promise<AdvisoryView[]> {
   const byId = new Map<string, AdvisoryView>();
   for (let page = 1; ; page++) {
     const params = new URLSearchParams(filters);
     params.set("limit", String(CHECKS_PAGE));
     params.set("page", String(page));
-    const { advisories, total } = await fetchAdvisories(params);
+    const { advisories, total } = await fetchAdvisories(params, t);
     for (const a of advisories) byId.set(a.advisoryId, a);
     if (advisories.length < CHECKS_PAGE || page * CHECKS_PAGE >= total) break;
   }
   return [...byId.values()];
 }
 
-export const fetchRuns = async (page: number) =>
+export const fetchRuns = async (page: number, t = english) =>
   toRunPage(
     await researchRequest<Parameters<typeof toRunPage>[0]>(
       `${API.ADMIN_CHECK_RESEARCH_RUNS}?page=${page}`,
       undefined,
-      "Couldn't load the run log",
+      t("api.loadRuns"),
+      t,
     ),
   );
 
-export const fetchExport = async (id: number) =>
+export const fetchExport = async (id: number, t = english) =>
   toExport(
     await researchRequest<{ export: ExportView }>(
       API.ADMIN_CHECK_RESEARCH_CHECK_EXPORT(id),
       undefined,
-      "The export could not be built.",
+      t("api.exportFailed"),
+      t,
     ),
   );
 
@@ -136,11 +143,12 @@ export const fetchExport = async (id: number) =>
  */
 export async function fetchSourceAdvisories(
   keys: readonly string[],
+  t = english,
 ): Promise<AdvisoryView[]> {
   const found = await Promise.all(
     keys.map(async (key) => {
       const id = key.slice(key.indexOf(":") + 1);
-      const page = await fetchAdvisories(new URLSearchParams({ q: id }));
+      const page = await fetchAdvisories(new URLSearchParams({ q: id }), t);
       return page.advisories.find((a) => a.advisoryId === key) ?? null;
     }),
   );

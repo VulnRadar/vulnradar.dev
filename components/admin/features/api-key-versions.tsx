@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, KeyRound, RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -20,18 +21,13 @@ import {
   formatSunsetDate,
   type V3SunsetStage,
 } from "@/lib/email/campaigns";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { relativeWords } from "./queue-status-utils";
 import { cn } from "@/lib/ui/utils";
 
 type Filter = "all" | "v3" | "no-client";
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All keys" },
-  { id: "v3", label: "Last call on v3" },
-  { id: "no-client", label: "No client name" },
-];
+const FILTERS: Filter[] = ["all", "v3", "no-client"];
 
 interface KeyRow {
   keyId: number;
@@ -58,24 +54,12 @@ interface Overview {
 }
 
 const ENDPOINT = `${API.ADMIN}/api-key-versions`;
-const LOAD_FAILED = "Couldn't load API key versions";
 
-const VERSION_PILL: Record<
-  "v3" | "v4" | "none",
-  { tone: AdminStatusTone; label: string }
-> = {
-  v3: { tone: "warn", label: "v3" },
-  v4: { tone: "ok", label: "v4" },
-  none: { tone: "neutral", label: "Not recorded" },
+const VERSION_TONES: Record<"v3" | "v4" | "none", AdminStatusTone> = {
+  v3: "warn",
+  v4: "ok",
+  none: "neutral",
 };
-
-function audienceLine(stage: StageRow): string {
-  const who =
-    stage.audience === "recent"
-      ? `used in the last ${V3_SUNSET_RECENT_DAYS} days`
-      : "whose last call went to v3";
-  return `${pluralize(stage.owners, "owner")} of keys ${who}`;
-}
 
 /**
  * Admin > API Versions. Which API version and client each live key last
@@ -84,6 +68,10 @@ function audienceLine(stage: StageRow): string {
  * time when an admin chooses to.
  */
 export function ApiKeyVersionsManager() {
+  const t = useTranslations("adminSystem.apiKeys");
+  const tCommon = useTranslations("adminShell.common");
+  const locale = useLocale();
+  const fmt = useFormatters();
   const [filter, setFilter] = useState<Filter>("all");
   const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,34 +83,37 @@ export function ApiKeyVersionsManager() {
   // A slower answer for the previous filter must not land under the new one.
   const latest = useRef(0);
 
-  const load = useCallback(async (which: Filter, page = 1) => {
-    const request = ++latest.current;
-    if (page === 1) setLoading(true);
-    else setLoadingMore(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ page: String(page) });
-      if (which !== "all") params.set("only", which);
-      const res = await fetch(`${ENDPOINT}?${params}`);
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || LOAD_FAILED);
-      if (request !== latest.current) return;
-      const next = body as Overview;
-      setData((prev) =>
-        page > 1 && prev
-          ? { ...next, keys: [...prev.keys, ...next.keys] }
-          : next,
-      );
-    } catch (e) {
-      if (request !== latest.current) return;
-      setError(e instanceof Error ? e.message : LOAD_FAILED);
-    } finally {
-      if (request === latest.current) {
-        setLoading(false);
-        setLoadingMore(false);
+  const load = useCallback(
+    async (which: Filter, page = 1) => {
+      const request = ++latest.current;
+      if (page === 1) setLoading(true);
+      else setLoadingMore(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ page: String(page) });
+        if (which !== "all") params.set("only", which);
+        const res = await fetch(`${ENDPOINT}?${params}`);
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || t("loadFailed"));
+        if (request !== latest.current) return;
+        const next = body as Overview;
+        setData((prev) =>
+          page > 1 && prev
+            ? { ...next, keys: [...prev.keys, ...next.keys] }
+            : next,
+        );
+      } catch (e) {
+        if (request !== latest.current) return;
+        setError(e instanceof Error ? e.message : t("loadFailed"));
+      } finally {
+        if (request === latest.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
-    }
-  }, []);
+    },
+    [t],
+  );
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: the request is the point of this effect
@@ -136,21 +127,33 @@ export function ApiKeyVersionsManager() {
       body: JSON.stringify({ stage: stage.id }),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || "The notice did not go out.");
+    if (!res.ok) throw new Error(body.error || t("sendFailed"));
     setNotice(
-      `${stage.label} is going out to ${pluralize(body.queued, "key owner")}.`,
+      t("sent", {
+        stage: t(`stage.${stage.id}.label`),
+        count: Number(body.queued),
+      }),
     );
     await load(filter);
   }
 
   function askToSend(stage: StageRow) {
     confirm({
-      title: `Send the ${stage.label.toLowerCase()}?`,
-      description: `This emails ${audienceLine(stage)}, one message each naming their keys. Owners who switched off API key emails, or whose address is not verified, are skipped. An email cannot be taken back.`,
-      confirmLabel: "Send notice",
+      title: t(`stage.${stage.id}.confirmTitle`),
+      description: t(
+        stage.audience === "recent" ? "confirmRecent" : "confirmV3",
+        { count: Number(stage.owners), days: V3_SUNSET_RECENT_DAYS },
+      ),
+      confirmLabel: t("sendNotice"),
       onConfirm: () => send(stage),
     });
   }
+
+  // The setting's calendar day, read by campaigns.ts, then worded here.
+  const sunsetDate = (sunset: string) => {
+    const english = formatSunsetDate(sunset);
+    return fmt.date(new Date(english)) ?? english;
+  };
 
   if (loading && !data) {
     return <AdminPanelSkeleton tab="api-key-versions" />;
@@ -163,13 +166,13 @@ export function ApiKeyVersionsManager() {
       className="h-9 px-3 gap-2 shrink-0"
       onClick={() => load(filter)}
       disabled={loading}
-      aria-label="Refresh API key versions"
+      aria-label={t("refreshLabel")}
     >
       <RefreshCw
         className={cn("h-4 w-4", loading && "animate-spin")}
         aria-hidden="true"
       />
-      <span className="hidden sm:inline">Refresh</span>
+      <span className="hidden sm:inline">{tCommon("refresh")}</span>
     </Button>
   );
 
@@ -183,24 +186,18 @@ export function ApiKeyVersionsManager() {
       >
         <AdminPanelHeader
           icon={KeyRound}
-          title="API keys by version"
-          subtitle="Live keys, the ones still calling v3 first."
+          title={t("title")}
+          subtitle={t("subtitle")}
           hint={
-            <InfoHint label="About API versions and clients" size="lg">
-              Recorded on each authenticated API call. The version is the API
-              the key last called. The client is what the caller named itself in
-              the X-VulnRadar-Client header, which the current CLI, GitHub
-              Action and browser extension send. No client name means an older
-              build of one of those, or a script calling the API directly, which
-              an update cannot reach. Not recorded means the key has not been
-              used since this was added.
+            <InfoHint label={t("hintLabel")} size="lg">
+              {t("hint")}
             </InfoHint>
           }
           actions={refreshButton}
         >
           <FilterChips
-            label="Filter keys"
-            options={FILTERS}
+            label={t("filterLabel")}
+            options={FILTERS.map((id) => ({ id, label: t(`filter.${id}`) }))}
             value={filter}
             onChange={setFilter}
           />
@@ -210,7 +207,7 @@ export function ApiKeyVersionsManager() {
           <EmptyState
             tone="error"
             icon={AlertTriangle}
-            title={LOAD_FAILED}
+            title={t("loadFailed")}
             description={error}
             action={
               <Button
@@ -219,32 +216,30 @@ export function ApiKeyVersionsManager() {
                 className="h-9"
                 onClick={() => load(filter)}
               >
-                Try again
+                {t("tryAgain")}
               </Button>
             }
           />
         ) : !data || data.keys.length === 0 ? (
           <EmptyState
             icon={KeyRound}
-            title={filter === "all" ? "No live API keys" : "No keys match"}
+            title={filter === "all" ? t("emptyTitle") : t("emptyFilteredTitle")}
             description={
-              filter === "all"
-                ? "Nobody on this deployment holds an unrevoked API key."
-                : "No live key fits this filter."
+              filter === "all" ? t("emptyText") : t("emptyFilteredText")
             }
           />
         ) : (
           <>
             {error && (
               <div className="px-4 pt-4 sm:px-5">
-                <InlineAlert tone="error" title="Couldn't refresh">
+                <InlineAlert tone="error" title={t("refreshFailed")}>
                   {error}
                 </InlineAlert>
               </div>
             )}
             <ul className="divide-y divide-border/50">
               {data.keys.map((key) => {
-                const pill = VERSION_PILL[key.lastUsedApiVersion ?? "none"];
+                const version = key.lastUsedApiVersion;
                 return (
                   <li
                     key={key.keyId}
@@ -262,7 +257,9 @@ export function ApiKeyVersionsManager() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:justify-end">
-                      <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
+                      <StatusPill tone={VERSION_TONES[version ?? "none"]}>
+                        {version ?? t("notRecorded")}
+                      </StatusPill>
                       <span
                         className={cn(
                           "max-w-[16rem] truncate",
@@ -270,12 +267,17 @@ export function ApiKeyVersionsManager() {
                         )}
                         title={key.lastUsedClient ?? undefined}
                       >
-                        {key.lastUsedClient ?? "No client name"}
+                        {key.lastUsedClient ?? t("noClient")}
                       </span>
                       <span className="whitespace-nowrap">
                         {key.lastUsedAt
-                          ? `Used ${formatRelativeTime(key.lastUsedAt)}`
-                          : "Never used"}
+                          ? t("used", {
+                              when: relativeWords(
+                                new Date(key.lastUsedAt),
+                                locale,
+                              ),
+                            })
+                          : t("neverUsed")}
                       </span>
                     </div>
                   </li>
@@ -291,7 +293,7 @@ export function ApiKeyVersionsManager() {
                   onClick={() => load(filter, data.page + 1)}
                   disabled={loadingMore}
                 >
-                  {loadingMore ? "Loading" : "Load more"}
+                  {loadingMore ? tCommon("loading") : t("loadMore")}
                 </Button>
               </div>
             )}
@@ -307,11 +309,11 @@ export function ApiKeyVersionsManager() {
           <AdminPanelHeader
             icon={Send}
             tone={data.sunset ? "info" : "neutral"}
-            title="v3 sunset notice"
+            title={t("sunsetTitle")}
             subtitle={
               data.sunset
-                ? `API v3 stops on ${formatSunsetDate(data.sunset)}. Each stage goes out only when you send it.`
-                : "No sunset date yet. The release sets it, and every notice names it."
+                ? t("sunsetOn", { date: sunsetDate(data.sunset) })
+                : t("sunsetUnset")
             }
           />
           {notice && (
@@ -324,8 +326,7 @@ export function ApiKeyVersionsManager() {
           {data.sunset && !data.emailConfigured && (
             <div className="px-4 pt-4 sm:px-5">
               <InlineAlert tone="warning" live="off">
-                This deployment has no mail server configured, so no notice can
-                be sent.
+                {t("noMail")}
               </InlineAlert>
             </div>
           )}
@@ -337,16 +338,21 @@ export function ApiKeyVersionsManager() {
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium text-foreground">
-                    {stage.label}{" "}
+                    {t(`stage.${stage.id}.label`)}{" "}
                     <span className="font-normal text-muted-foreground">
-                      {stage.when}
+                      {t(`stage.${stage.id}.when`)}
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {audienceLine(stage)}.{" "}
+                    {t(stage.audience === "recent" ? "lineRecent" : "lineV3", {
+                      count: Number(stage.owners),
+                      days: V3_SUNSET_RECENT_DAYS,
+                    })}{" "}
                     {stage.lastSentAt
-                      ? `Last sent ${formatDateTime(stage.lastSentAt)}.`
-                      : "Not sent yet."}
+                      ? t("lastSent", {
+                          date: fmt.dateTime(stage.lastSentAt) ?? "",
+                        })
+                      : t("notSent")}
                   </p>
                 </div>
                 <Button
@@ -359,7 +365,7 @@ export function ApiKeyVersionsManager() {
                   }
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  Send
+                  {t("send")}
                 </Button>
               </li>
             ))}

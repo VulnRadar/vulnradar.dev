@@ -23,6 +23,8 @@ import {
   Zap,
 } from "lucide-react";
 import React, { useState, useEffect, useCallback } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,7 +40,6 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
-import { formatDate, formatDateTime } from "@/lib/ui/format-date";
 import {
   PaginationControl,
   usePagination,
@@ -75,12 +76,10 @@ import {
   ROUTES,
   STAFF_ROLES,
   STAFF_ROLE_HIERARCHY,
-  STAFF_ROLE_LABELS,
   ROLE_BADGE_STYLES,
   type StaffRole,
 } from "@/lib/config/client-constants";
 import { getRoleLevel } from "@/lib/auth/permissions-client";
-import { pluralize } from "@/lib/ui/plural";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ActiveAdmin } from "@/components/admin/types";
 
@@ -189,26 +188,28 @@ export function StaffTwoFactorBanner({
   admins: ActiveAdmin[];
   enforced: boolean | null;
 }) {
+  const t = useTranslations("adminPeople.staff");
   if (enforced !== false) return null;
   const missing = staffWithoutTwoFactor(admins);
   if (missing.length === 0) return null;
-  const verb = missing.length === 1 ? "signs" : "sign";
   return (
     <InlineAlert
       tone="warning"
       live="off"
-      title={`${pluralize(missing.length, "staff account")} ${verb} in with a password alone.`}
+      title={t("bannerTitle", { count: missing.length })}
     >
       <p>{missing.map((admin) => admin.name || admin.email).join(", ")}</p>
       <p>
-        Turn on{" "}
-        <a
-          href={`${ROUTES.ADMIN}?tab=settings`}
-          className="rounded-sm font-medium underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Require 2FA for staff
-        </a>{" "}
-        once they have set it up.
+        {t.rich("bannerBody", {
+          link: (chunks) => (
+            <a
+              href={`${ROUTES.ADMIN}?tab=settings`}
+              className="rounded-sm font-medium underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {chunks}
+            </a>
+          ),
+        })}
       </p>
     </InlineAlert>
   );
@@ -224,22 +225,21 @@ const INVITE_EXPIRING_SOON_MS = 48 * 60 * 60 * 1000;
 function inviteExpiry(
   expiresAt: string,
   expired?: boolean,
-): {
-  state: "expired" | "soon" | "ok";
-  label: string;
-} {
+):
+  | { state: "expired" }
+  | { state: "ok"; at: number | null }
+  | { state: "soon"; hours: number } {
   // The server's verdict wins over this tab's clock, which can be off.
-  if (expired === true) return { state: "expired", label: "Expired" };
+  if (expired === true) return { state: "expired" };
   const ms = new Date(expiresAt).getTime();
-  if (Number.isNaN(ms)) return { state: "ok", label: "No expiry on record" };
+  if (Number.isNaN(ms)) return { state: "ok", at: null };
   const remaining = ms - Date.now();
-  if (remaining <= 0) return { state: "expired", label: "Expired" };
-  const date = formatDate(new Date(ms));
+  if (remaining <= 0) return { state: "expired" };
   if (remaining <= INVITE_EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
-    return { state: "soon", label: `Expires in ${hours}h` };
+    return { state: "soon", hours };
   }
-  return { state: "ok", label: `Expires ${date}` };
+  return { state: "ok", at: ms };
 }
 
 /**
@@ -263,12 +263,39 @@ const PRESENCE_DOT: Record<Presence, string> = {
   offline: "bg-muted-foreground/40",
 };
 
+/** The number inside a translated count. */
+const strong = (chunks: React.ReactNode) => (
+  <span className="font-medium tabular-nums text-foreground">{chunks}</span>
+);
+
 export function StaffList({
   activeAdmins,
   adminsLoading,
   adminsError = null,
   fetchActiveAdmins,
 }: StaffListProps) {
+  const t = useTranslations("adminPeople.staff");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  // English keeps its compact "5m ago"; the other languages get Intl's.
+  const locale = useLocale();
+  const relative = (v: string) =>
+    locale === "en"
+      ? formatRelativeTime(v)
+      : (fmt.relativeTime(v) ?? t("unknownDate"));
+  const date = (v: string) => fmt.date(v) ?? t("unknownDate");
+  const dateTime = (v: string) => fmt.dateTime(v) ?? t("unknownDate");
+  const count = (n: number) => fmt.number(n) ?? "0";
+  const roleLabel = (role: string) =>
+    t.has(`roles.${role}`) ? t(`roles.${role}`) : role;
+  const expiryLabel = (expiry: ReturnType<typeof inviteExpiry>) =>
+    expiry.state === "expired"
+      ? t("expired")
+      : expiry.state === "soon"
+        ? t("expiresInHours", { hours: String(expiry.hours) })
+        : expiry.at === null
+          ? t("noExpiry")
+          : t("expiresOn", { date: date(new Date(expiry.at).toISOString()) });
   const [staffPage, setStaffPage] = useState(1);
   const [staffPageSize, setStaffPageSize] = useState(10);
   const [selectedAdmin, setSelectedAdmin] = useState<ActiveAdmin | null>(null);
@@ -362,7 +389,7 @@ export function StaffList({
     setInviteError("");
     setInviteSuccess("");
     if (!inviteEmail.trim()) {
-      setInviteError("Enter an email address.");
+      setInviteError(t("errEnterEmail"));
       return;
     }
     setInvitePasswordOpen(true);
@@ -386,18 +413,18 @@ export function StaffList({
       if (!res.ok) {
         return {
           ok: false,
-          error: data.error || "Failed to send invite.",
+          error: data.error || t("errSend"),
           ...(data.stepUp === true ? { stepUp: true } : {}),
         };
       }
-      setInviteSuccess(`Invite sent to ${inviteEmail.trim()}.`);
+      setInviteSuccess(t("sentTo", { email: inviteEmail.trim() }));
       setInviteEmail("");
       setInvitePasswordOpen(false);
       // Reflect the just-created invite in the pending list right away.
       fetchPendingInvites();
       return { ok: true };
     } catch {
-      return { ok: false, error: "Something went wrong. Please try again." };
+      return { ok: false, error: t("errGeneric") };
     } finally {
       setInviting(false);
     }
@@ -422,12 +449,12 @@ export function StaffList({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}) as { error?: string });
-        setInviteError(data.error || "Failed to revoke invite.");
+        setInviteError(data.error || t("errRevoke"));
         return;
       }
       setPendingInvites((prev) => prev.filter((invite) => invite.id !== id));
     } catch {
-      setInviteError("Something went wrong revoking that invite.");
+      setInviteError(t("errRevokeNetwork"));
     } finally {
       setRevokingId(null);
     }
@@ -445,10 +472,10 @@ export function StaffList({
         ? "recent"
         : "offline";
     const statusDisplay = isActive
-      ? "Active Now"
+      ? t("activeNow")
       : isRecentlyActive
-        ? "Recently Active"
-        : "Offline";
+        ? t("recentlyActive")
+        : t("offline");
     return { isActive, isRecentlyActive, presence, statusDisplay };
   };
 
@@ -486,10 +513,10 @@ export function StaffList({
     roleCounts.set(admin.role, (roleCounts.get(admin.role) ?? 0) + 1);
   }
   const roleChips: FilterChipOption[] = [
-    { id: "all", label: "All roles", count: activeAdmins.length },
+    { id: "all", label: t("allRoles"), count: activeAdmins.length },
     ...[...roleCounts].map(([role, count]) => ({
       id: role,
-      label: STAFF_ROLE_LABELS[role] || role,
+      label: roleLabel(role),
       count,
     })),
   ];
@@ -572,7 +599,7 @@ export function StaffList({
                 ROLE_BADGE_STYLES[selectedAdmin.role] || ROLE_BADGE_STYLES.user,
               )}
             >
-              {STAFF_ROLE_LABELS[selectedAdmin.role] || selectedAdmin.role}
+              {roleLabel(selectedAdmin.role)}
             </Badge>
             {(() => {
               const { presence, statusDisplay } = getStatusInfo(selectedAdmin);
@@ -590,7 +617,7 @@ export function StaffList({
             })()}
             {selectedAdmin.totp_enabled && (
               <Badge className="bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/20 text-[11px] px-2 py-0.5 font-medium">
-                2FA
+                {t("twoFactor")}
               </Badge>
             )}
           </div>
@@ -606,7 +633,7 @@ export function StaffList({
                   {selectedAdmin.active_sessions}
                 </p>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-                  Sessions
+                  {t("sessions")}
                 </span>
               </div>
             </div>
@@ -622,10 +649,10 @@ export function StaffList({
               </div>
               <div className="min-w-0">
                 <p className="text-xl font-semibold leading-tight tabular-nums">
-                  {selectedAdmin.total_actions.toLocaleString()}
+                  {count(selectedAdmin.total_actions)}
                 </p>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-                  Total Actions
+                  {t("totalActions")}
                 </span>
               </div>
             </div>
@@ -640,7 +667,7 @@ export function StaffList({
                   {selectedAdmin.actions_24h}
                 </p>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-                  Today
+                  {t("today")}
                 </span>
               </div>
             </div>
@@ -656,7 +683,7 @@ export function StaffList({
                   {selectedAdmin.recent_actions || 0}
                 </p>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
-                  Last 5 min
+                  {t("last5Min")}
                 </span>
               </div>
             </div>
@@ -671,7 +698,9 @@ export function StaffList({
                   aria-hidden="true"
                 />
                 <span className="text-sm font-medium text-accent-foreground">
-                  Currently viewing: {selectedAdmin.current_section}
+                  {t("currentlyViewing", {
+                    section: selectedAdmin.current_section,
+                  })}
                 </span>
               </div>
             </div>
@@ -681,7 +710,7 @@ export function StaffList({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Account Details
+                {t("accountDetails")}
               </h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border/40">
@@ -691,7 +720,7 @@ export function StaffList({
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      User ID
+                      {t("userId")}
                     </p>
                     {/* wrap-anywhere: an id is one unbreakable token. */}
                     <p className="text-sm font-mono wrap-anywhere">
@@ -706,11 +735,9 @@ export function StaffList({
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      Account created
+                      {t("accountCreated")}
                     </p>
-                    <p className="text-sm">
-                      {formatDate(selectedAdmin.created_at)}
-                    </p>
+                    <p className="text-sm">{date(selectedAdmin.created_at)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border/40">
@@ -720,7 +747,7 @@ export function StaffList({
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                      2FA Status
+                      {t("twoFactorStatus")}
                     </p>
                     {/* The same bit is a coloured badge in this modal's
                             own header. It was plain prose here, so whether an
@@ -732,7 +759,9 @@ export function StaffList({
                       <StatusPill
                         tone={selectedAdmin.totp_enabled ? "ok" : "warn"}
                       >
-                        {selectedAdmin.totp_enabled ? "Enabled" : "Not enabled"}
+                        {selectedAdmin.totp_enabled
+                          ? t("enabled")
+                          : t("notEnabled")}
                       </StatusPill>
                     </div>
                   </div>
@@ -742,7 +771,7 @@ export function StaffList({
 
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Session & Activity
+                {t("sessionActivity")}
               </h3>
               <div className="space-y-2">
                 {selectedAdmin.last_ip && (
@@ -753,7 +782,7 @@ export function StaffList({
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                        Last IP
+                        {t("lastIp")}
                       </p>
                       {/* wrap-anywhere: a full IPv6 is 39 mono characters, wider
                           than this grid cell on a phone. */}
@@ -771,10 +800,10 @@ export function StaffList({
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                        Last Session Created
+                        {t("lastSessionCreated")}
                       </p>
                       <p className="text-sm">
-                        {formatDateTime(selectedAdmin.last_session_created)}
+                        {dateTime(selectedAdmin.last_session_created)}
                       </p>
                     </div>
                   </div>
@@ -788,14 +817,14 @@ export function StaffList({
                       />
                       <div className="flex-1 min-w-0">
                         <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                          Last Seen
+                          {t("lastSeen")}
                         </p>
                         {/* formatRelativeTime, not a raw minute count:
                                 the old form printed "400 minutes ago" and "2
                                 minutes ago" at the same weight and shape, so
                                 a stale session read like a live one. */}
                         <p className="text-sm">
-                          {formatRelativeTime(selectedAdmin.last_heartbeat)}
+                          {relative(selectedAdmin.last_heartbeat)}
                         </p>
                       </div>
                     </div>
@@ -808,13 +837,13 @@ export function StaffList({
           {selectedAdmin.last_admin_action && (
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Last Admin Action
+                {t("lastAdminAction")}
               </h3>
               <div className="p-4 rounded-lg bg-muted/20 border border-border/40">
                 <div className="flex items-center gap-3">
                   <ActionBadge action={selectedAdmin.last_action_type || ""} />
                   <span className="text-sm text-muted-foreground">
-                    {formatDateTime(selectedAdmin.last_admin_action)}
+                    {dateTime(selectedAdmin.last_admin_action)}
                   </span>
                 </div>
               </div>
@@ -829,13 +858,13 @@ export function StaffList({
           open
           onClose={closeInviteModal}
           size="md"
-          title="Invite staff"
-          description="We email them a link to accept. No prior account needed."
+          title={t("inviteStaff")}
+          description={t("inviteDescription")}
           bodyClassName="space-y-4"
           footer={
             <>
               <Button variant="outline" onClick={closeInviteModal}>
-                Close
+                {tCommon("close")}
               </Button>
               <Button
                 onClick={requestSendInvite}
@@ -848,7 +877,7 @@ export function StaffList({
                     aria-hidden="true"
                   />
                 )}
-                {inviting ? "Sending..." : "Send invite"}
+                {inviting ? t("sending") : t("sendInvite")}
               </Button>
             </>
           }
@@ -872,7 +901,7 @@ export function StaffList({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="staff-invite-email">Email address</Label>
+            <Label htmlFor="staff-invite-email">{t("emailLabel")}</Label>
             <Input
               id="staff-invite-email"
               type="email"
@@ -885,7 +914,7 @@ export function StaffList({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="staff-invite-role">Role</Label>
+            <Label htmlFor="staff-invite-role">{t("roleLabel")}</Label>
             <select
               id="staff-invite-role"
               value={inviteRole}
@@ -894,7 +923,7 @@ export function StaffList({
             >
               {INVITABLE_STAFF_ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {STAFF_ROLE_LABELS[role] || role}
+                  {roleLabel(role)}
                 </option>
               ))}
             </select>
@@ -907,7 +936,7 @@ export function StaffList({
           <div className="pt-4 border-t border-border/50">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h3 className="text-sm font-semibold text-foreground">
-                Unaccepted invites
+                {t("unaccepted")}
               </h3>
               {pendingInvites.length > 0 && (
                 <Badge
@@ -923,7 +952,7 @@ export function StaffList({
               // The invite rows' own shape. A centred spinner over one line of
               // text says nothing about what is coming and collapses to a
               // third of the height the list arrives at.
-              <SkeletonRegion label="Loading invites">
+              <SkeletonRegion label={t("loadingInvites")}>
                 <div className="flex flex-col gap-2">
                   {[0, 1].map((i) => (
                     <div
@@ -941,7 +970,7 @@ export function StaffList({
               </SkeletonRegion>
             ) : pendingInvites.length === 0 ? (
               <p className="py-3 text-sm text-muted-foreground">
-                No invites are waiting to be accepted.
+                {t("noInvites")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -979,7 +1008,7 @@ export function StaffList({
                                 ROLE_BADGE_STYLES.user,
                             )}
                           >
-                            {STAFF_ROLE_LABELS[invite.role] || invite.role}
+                            {roleLabel(invite.role)}
                           </Badge>
                           {expiry.state === "ok" ? (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -987,7 +1016,7 @@ export function StaffList({
                                 className="h-3 w-3 shrink-0"
                                 aria-hidden="true"
                               />
-                              {expiry.label}
+                              {expiryLabel(expiry)}
                             </span>
                           ) : (
                             <StatusPill
@@ -995,7 +1024,7 @@ export function StaffList({
                                 expiry.state === "expired" ? "crit" : "warn"
                               }
                             >
-                              {expiry.label}
+                              {expiryLabel(expiry)}
                             </StatusPill>
                           )}
                         </div>
@@ -1011,7 +1040,7 @@ export function StaffList({
                           })
                         }
                         disabled={revokingId === invite.id}
-                        aria-label={`Revoke invite for ${invite.email}`}
+                        aria-label={t("revokeFor", { email: invite.email })}
                       >
                         {revokingId === invite.id ? (
                           <Loader2
@@ -1021,7 +1050,7 @@ export function StaffList({
                         ) : (
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         )}
-                        <span className="hidden sm:inline">Revoke</span>
+                        <span className="hidden sm:inline">{t("revoke")}</span>
                       </Button>
                     </li>
                   );
@@ -1043,14 +1072,14 @@ export function StaffList({
         {/* Stats row */}
         <div data-skeleton-section="stats">
           {adminsLoading ? (
-            <SkeletonRegion label="Loading staff counts">
+            <SkeletonRegion label={t("loadingCounts")}>
               <StatStripSkeleton cells={5} />
             </SkeletonRegion>
           ) : (
             <StatStrip
               items={[
                 {
-                  label: "Total Staff",
+                  label: t("totalStaff"),
                   icon: Shield,
                   tone: "primary",
                   value: activeAdmins.length,
@@ -1058,7 +1087,7 @@ export function StaffList({
                   active: statusFilter === "all",
                 },
                 {
-                  label: "Active Now",
+                  label: t("activeNow"),
                   icon: Activity,
                   tone: "success",
                   value: activeNow,
@@ -1066,7 +1095,7 @@ export function StaffList({
                   active: statusFilter === "active",
                 },
                 {
-                  label: "Recently Active",
+                  label: t("recentlyActive"),
                   icon: Clock,
                   tone: "primary",
                   value: recentlyActive,
@@ -1074,7 +1103,7 @@ export function StaffList({
                   active: statusFilter === "recent",
                 },
                 {
-                  label: "Offline",
+                  label: t("offline"),
                   icon: UserX,
                   tone: "muted",
                   value: offline,
@@ -1082,7 +1111,7 @@ export function StaffList({
                   active: statusFilter === "offline",
                 },
                 {
-                  label: "2FA Enabled",
+                  label: t("twoFactorEnabled"),
                   icon: Lock,
                   tone: "success",
                   value: with2FA,
@@ -1096,8 +1125,8 @@ export function StaffList({
         <Card data-skeleton-section="directory" className="overflow-hidden">
           <AdminPanelHeader
             icon={Shield}
-            title="Staff Directory"
-            subtitle="Who is online, how much each has done, and when they joined"
+            title={t("directoryTitle")}
+            subtitle={t("directorySubtitle")}
             status={
               <>
                 <Badge
@@ -1116,8 +1145,8 @@ export function StaffList({
                     onClick={() => setInviteOpen(true)}
                     aria-label={
                       expiredInvites > 0
-                        ? `${pluralize(expiredInvites, "staff invite")} expired unaccepted, open invites`
-                        : `${pluralize(liveInvites, "staff invite")} pending, open invites`
+                        ? t("openExpired", { count: expiredInvites })
+                        : t("openPending", { count: liveInvites })
                     }
                     className="rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
@@ -1126,8 +1155,8 @@ export function StaffList({
                       icon={Mail}
                     >
                       {expiredInvites > 0
-                        ? `${expiredInvites} expired`
-                        : `${liveInvites} pending`}
+                        ? t("expiredCount", { count: expiredInvites })
+                        : t("pendingCount", { count: liveInvites })}
                     </StatusPill>
                   </button>
                 )}
@@ -1140,10 +1169,10 @@ export function StaffList({
                     size="sm"
                     className="h-9 px-3 gap-2"
                     onClick={() => setInviteOpen(true)}
-                    aria-label="Invite staff"
+                    aria-label={t("inviteStaff")}
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">Invite staff</span>
+                    <span className="hidden sm:inline">{t("inviteStaff")}</span>
                   </Button>
                 )}
                 <Button
@@ -1151,13 +1180,13 @@ export function StaffList({
                   size="sm"
                   className="h-9 px-3 gap-2 border-border/40"
                   onClick={fetchActiveAdmins}
-                  aria-label="Refresh staff list"
+                  aria-label={t("refreshList")}
                 >
                   <RefreshCw
                     className={cn("h-4 w-4", adminsLoading && "animate-spin")}
                     aria-hidden="true"
                   />
-                  <span className="hidden sm:inline">Refresh</span>
+                  <span className="hidden sm:inline">{tCommon("refresh")}</span>
                 </Button>
               </>
             }
@@ -1168,13 +1197,13 @@ export function StaffList({
                 options={roleChips}
                 value={activeRoleFilter}
                 onChange={handleRoleFilter}
-                label="Filter staff by role"
+                label={t("filterByRole")}
               />
             )}
           </AdminPanelHeader>
           <CardContent className="p-0">
             {adminsLoading ? (
-              <SkeletonRegion label="Loading staff directory">
+              <SkeletonRegion label={t("loadingDirectory")}>
                 <TableBones
                   rows={6}
                   from="md"
@@ -1186,7 +1215,7 @@ export function StaffList({
               <EmptyState
                 icon={Shield}
                 tone="error"
-                title="Couldn't load staff"
+                title={t("loadFailed")}
                 description={adminsError}
                 action={
                   <Button
@@ -1195,21 +1224,21 @@ export function StaffList({
                     className="h-8"
                     onClick={fetchActiveAdmins}
                   >
-                    Try again
+                    {t("tryAgain")}
                   </Button>
                 }
               />
             ) : activeAdmins.length === 0 ? (
               <EmptyState
                 icon={Shield}
-                title="No staff members found"
-                description="Staff will appear here once assigned."
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
               />
             ) : filteredAdmins.length === 0 ? (
               <EmptyState
                 icon={Shield}
-                title="No staff match this filter"
-                description="Try a different status or role filter."
+                title={t("noMatchTitle")}
+                description={t("noMatchDescription")}
                 action={
                   <Button
                     variant="outline"
@@ -1220,7 +1249,7 @@ export function StaffList({
                       handleRoleFilter("all");
                     }}
                   >
-                    Clear filter
+                    {t("clearFilter")}
                   </Button>
                 }
               />
@@ -1233,14 +1262,14 @@ export function StaffList({
                       <TableHeader className="sticky top-0 z-20 bg-muted">
                         <TableRow className="border-y border-border/50 hover:bg-transparent">
                           <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Staff Member
+                            {t("colMember")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Status
+                            {tCommon("status")}
                           </TableHead>
                           <TableHead className="px-4 h-10">
                             <SortableHeader
-                              label="Activity"
+                              label={t("colActivity")}
                               active={sortColumn === "total_actions"}
                               direction={
                                 sortColumn === "total_actions"
@@ -1252,7 +1281,7 @@ export function StaffList({
                           </TableHead>
                           <TableHead className="px-4 h-10">
                             <SortableHeader
-                              label="Account created"
+                              label={t("accountCreated")}
                               active={sortColumn === "created_at"}
                               direction={
                                 sortColumn === "created_at"
@@ -1263,7 +1292,7 @@ export function StaffList({
                             />
                           </TableHead>
                           <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Actions
+                            {tCommon("actions")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
@@ -1319,8 +1348,7 @@ export function StaffList({
                                             ROLE_BADGE_STYLES.user,
                                         )}
                                       >
-                                        {STAFF_ROLE_LABELS[admin.role] ||
-                                          admin.role}
+                                        {roleLabel(admin.role)}
                                       </Badge>
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate font-mono">
@@ -1362,31 +1390,35 @@ export function StaffList({
                               <TableCell className="px-4 py-4">
                                 <div className="flex flex-col gap-0.5">
                                   <span className="text-sm font-medium tabular-nums text-foreground">
-                                    {admin.total_actions.toLocaleString()}{" "}
-                                    <span className="text-xs text-muted-foreground font-normal">
-                                      total
-                                    </span>
+                                    {t.rich("countTotal", {
+                                      count: count(admin.total_actions),
+                                      label: (chunks) => (
+                                        <span className="text-xs text-muted-foreground font-normal">
+                                          {chunks}
+                                        </span>
+                                      ),
+                                    })}
                                   </span>
                                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <span>
-                                      <span className="font-medium tabular-nums text-foreground">
-                                        {admin.actions_24h}
-                                      </span>{" "}
-                                      today
+                                      {t.rich("countToday", {
+                                        count: String(admin.actions_24h),
+                                        num: strong,
+                                      })}
                                     </span>
                                     {admin.recent_actions ? (
                                       <span>
-                                        <span className="font-medium tabular-nums text-foreground">
-                                          {admin.recent_actions}
-                                        </span>{" "}
-                                        recent
+                                        {t.rich("countRecent", {
+                                          count: Number(admin.recent_actions),
+                                          num: strong,
+                                        })}
                                       </span>
                                     ) : null}
                                   </span>
                                 </div>
                               </TableCell>
                               <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {formatDate(admin.created_at)}
+                                {date(admin.created_at)}
                               </TableCell>
                               <TableCell className="px-5 py-4">
                                 <div className="flex items-center justify-end">
@@ -1398,13 +1430,15 @@ export function StaffList({
                                       e.stopPropagation();
                                       setSelectedAdmin(admin);
                                     }}
-                                    aria-label={`View details for ${displayName}`}
+                                    aria-label={t("viewDetails", {
+                                      name: displayName,
+                                    })}
                                   >
                                     <Eye
                                       className="h-3.5 w-3.5"
                                       aria-hidden="true"
                                     />
-                                    <span className="text-xs">View</span>
+                                    <span className="text-xs">{t("view")}</span>
                                   </Button>
                                 </div>
                               </TableCell>
@@ -1454,7 +1488,7 @@ export function StaffList({
                                 "whitespace-nowrap text-[11px] px-1.5 shrink-0",
                               )}
                             >
-                              {STAFF_ROLE_LABELS[admin.role] || admin.role}
+                              {roleLabel(admin.role)}
                             </Badge>
                           </div>
                           <p className="text-xs text-muted-foreground truncate font-mono">
@@ -1474,10 +1508,10 @@ export function StaffList({
                               {statusDisplay}
                             </Badge>
                             <span className="text-[11px] text-muted-foreground">
-                              <span className="font-medium tabular-nums text-foreground">
-                                {admin.total_actions.toLocaleString()}
-                              </span>{" "}
-                              actions
+                              {t.rich("countActions", {
+                                count: Number(admin.total_actions),
+                                num: strong,
+                              })}
                             </span>
                           </div>
                         </div>
@@ -1514,13 +1548,11 @@ export function StaffList({
 
       <ConfirmDialog
         open={revokeTarget !== null}
-        title="Revoke this invite?"
+        title={t("revokeTitle")}
         description={
-          revokeTarget
-            ? `The invite link sent to ${revokeTarget.email} stops working. They are not emailed. To give them access later, send a new invite.`
-            : ""
+          revokeTarget ? t("revokeBody", { email: revokeTarget.email }) : ""
         }
-        confirmLabel="Revoke invite"
+        confirmLabel={t("revokeConfirm")}
         danger
         onConfirm={() => {
           if (revokeTarget) void handleRevokeInvite(revokeTarget.id);
@@ -1532,11 +1564,12 @@ export function StaffList({
       <AdminReauthDialog
         open={invitePasswordOpen}
         onOpenChange={setInvitePasswordOpen}
-        title="Send staff invite"
-        description={`This emails ${inviteEmail.trim() || "this address"} a link that grants the ${
-          STAFF_ROLE_LABELS[inviteRole] || inviteRole
-        } role.`}
-        confirmLabel="Send invite"
+        title={t("sendTitle")}
+        description={t(inviteEmail.trim() ? "sendBody" : "sendBodyNoEmail", {
+          email: inviteEmail.trim(),
+          role: roleLabel(inviteRole),
+        })}
+        confirmLabel={t("sendInvite")}
         hasPassword={meHasPassword(me)}
         onConfirm={handleSendInvite}
       />

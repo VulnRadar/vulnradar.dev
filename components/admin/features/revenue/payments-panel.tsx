@@ -1,11 +1,10 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { StatusPill } from "@/components/admin/shared";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { createFormatters } from "@/lib/i18n/format";
 import {
   formatMoney,
-  PAYMENT_STATUS_LABEL,
   PAYMENT_STATUS_TONE,
   planName,
   stripeDashboardUrl,
@@ -21,12 +20,14 @@ import {
 import type { RevenueOverview } from "./types";
 
 export function PaymentsPanel({ data }: { data: RevenueOverview }) {
+  const t = useTranslations("adminContent.revenue");
+  const fmt = createFormatters(useLocale());
   const { payments, currency, stripeMode } = data;
 
   if (payments === null) {
     return (
-      <RevenuePanel section="payments" title="Recent payments">
-        <SectionError section="recent payments" />
+      <RevenuePanel section="payments" title={t("payments.title")}>
+        <SectionError section="payments" />
       </RevenuePanel>
     );
   }
@@ -36,20 +37,13 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
   return (
     <RevenuePanel
       section="payments"
-      title="Recent payments"
-      hint={
-        <>
-          Payments Stripe reported to this app, newest first, including credit
-          pack purchases. A refund or dispute changes the status of its row. A
-          payment from a deleted account stays here as &quot;Deleted
-          account&quot;.
-        </>
-      }
-      aside={`${pluralize(last30d.count, "payment")} in 30 days`}
+      title={t("payments.title")}
+      hint={t("payments.hint")}
+      aside={t("payments.in30Days", { count: last30d.count })}
     >
       {recent.length === 0 ? (
         <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">
-          No payments yet.
+          {t("payments.none")}
         </p>
       ) : (
         <RevenueList>
@@ -57,13 +51,19 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
             <RevenueRow key={row.id}>
               <div className="min-w-0 space-y-1">
                 {row.kind === "donation" ? (
-                  <span className="text-sm text-foreground">Donor</span>
+                  <span className="text-sm text-foreground">
+                    {t("payments.donor")}
+                  </span>
                 ) : (
                   <AccountCell account={row} />
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {row.plan ? `${planName(row.plan)}, ` : ""}
-                  {formatDateTime(row.at)}
+                  {row.plan
+                    ? t("payments.planAndDate", {
+                        plan: planName(t, row.plan),
+                        date: fmt.dateTime(row.at) ?? t("unknownDate"),
+                      })
+                    : (fmt.dateTime(row.at) ?? t("unknownDate"))}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
@@ -71,7 +71,7 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
                   {formatMoney(row.amountCents, row.currency ?? currency)}
                 </span>
                 <StatusPill tone={PAYMENT_STATUS_TONE[row.kind]}>
-                  {PAYMENT_STATUS_LABEL[row.kind]}
+                  {t(`payments.status.${row.kind}`)}
                 </StatusPill>
                 <StripeLink
                   href={stripeDashboardUrl(
@@ -80,7 +80,7 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
                     row.stripeInvoiceId,
                   )}
                 >
-                  Invoice
+                  {t("invoice")}
                 </StripeLink>
               </div>
             </RevenueRow>

@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useId, useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 import { FaGithub, FaDiscord } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
@@ -62,10 +63,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
-import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useDates, useRefusalText, useRoleLabel } from "./panel-text";
 import {
-  STAFF_ROLE_LABELS,
   ROLE_BADGE_STYLES,
   STAFF_ROLE_HIERARCHY,
   ROUTES,
@@ -86,13 +86,13 @@ import {
 } from "@/components/shared/save-confirmation-modal";
 import type { UserDetail, BadgeDef } from "@/components/admin/types";
 import { focus } from "@/lib/ui/animations";
-import { formatRelativeTime } from "@/components/admin/utils";
+
 import { scanStatusPill } from "@/components/admin/scans/scan-status";
 import {
   DANGER_ZONE_ACTIONS,
   SUPPORT_CARD_ACTIONS,
 } from "@/components/admin/config";
-import { actionSendsEmail, withActionNotice } from "@/lib/admin/action-notice";
+import { actionSendsEmail, BELL_ONLY_ACTIONS } from "@/lib/admin/action-notice";
 import { isPasswordGatedAction } from "@/lib/admin/password-gate";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
@@ -208,6 +208,8 @@ export function GatedActionCard({
   callerRole: string;
   acting: ActingContext;
 }) {
+  const t = useTranslations("adminPeople");
+  const refusalText = useRefusalText();
   const allowed = canPerformAction(callerRole, action);
   const refusal = allowed
     ? targetRefusal(
@@ -221,8 +223,8 @@ export function GatedActionCard({
       {...rest}
       description={
         !allowed
-          ? "Your role cannot perform this action."
-          : (refusal ?? description)
+          ? t("users.refusal.role")
+          : (refusalText(refusal) ?? description)
       }
       disabled={rest.disabled || !allowed || refusal !== null}
     />
@@ -242,7 +244,14 @@ export function UserDetailPanel({
   allBadges,
   onBadgesChanged,
 }: UserDetailPanelProps) {
+  const t = useTranslations("adminPeople");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const dates = useDates();
+  const roleLabel = useRoleLabel();
+  const refusalText = useRefusalText();
   const u = detail.user;
+  const who = u.name || u.email;
   // The owned teams with other members that the delete route would refuse
   // over. Null for a role that cannot read other tenants' teams.
   const blockingTeams = detail.blockingTeams ?? [];
@@ -321,12 +330,11 @@ export function UserDetailPanel({
   // through the same queue as the other gated actions; executeSupportAction
   // clears the form.
   function changeCredits() {
-    const unit =
-      creditGrantType === "browser"
-        ? "browser minutes"
-        : creditGrantType === "github"
-          ? "GitHub review tokens"
-          : "AI tokens";
+    const values = {
+      type: creditGrantType,
+      amount: creditGrantAmount.trim(),
+      name: who,
+    };
     const payload = {
       creditType: creditGrantType,
       amount: Number(creditGrantAmount),
@@ -335,8 +343,8 @@ export function UserDetailPanel({
     if (creditMode === "remove") {
       queueSupportAction(
         "adjust_credits",
-        "Remove Credits",
-        `Take ${creditGrantAmount.trim()} ${unit} off ${u.name || u.email}'s balance. A balance never goes below 0, and your reason is recorded in the audit log.`,
+        t("users.action.removeCredits"),
+        t("users.action.removeCreditsConfirm", values),
         "destructive",
         payload,
       );
@@ -344,8 +352,8 @@ export function UserDetailPanel({
     }
     queueSupportAction(
       "grant_credits",
-      "Grant Credits",
-      `Add ${creditGrantAmount.trim()} ${unit} to ${u.name || u.email}'s balance.`,
+      t("users.action.grantCredits"),
+      t("users.action.grantCreditsConfirm", values),
       "default",
       payload,
     );
@@ -467,7 +475,16 @@ export function UserDetailPanel({
     setPendingSupportAction({
       action,
       label,
-      description: withActionNotice(description, action),
+      // The same three cases as withActionNotice (lib/admin/action-notice.ts),
+      // whose sentences are English.
+      description: t(
+        actionSendsEmail(action)
+          ? "users.confirm.noticeEmail"
+          : BELL_ONLY_ACTIONS.has(action)
+            ? "users.confirm.noticeBell"
+            : "users.confirm.noticeSilent",
+        { description: description.replace(/[.。]$/, "") },
+      ),
       variant,
       extraPayload,
     });
@@ -615,10 +632,14 @@ export function UserDetailPanel({
     revokes: number[],
     notifyUser: boolean,
   ): Promise<SaveResult> => {
-    const parts: string[] = [];
-    if (awards.length > 0) parts.push(`${awards.length} awarded`);
-    if (revokes.length > 0) parts.push(`${revokes.length} removed`);
-    const badgeSummary = `Badges updated: ${parts.join(", ")}.`;
+    const badgeSummary = t(
+      awards.length > 0 && revokes.length > 0
+        ? "users.confirm.badgesBoth"
+        : awards.length > 0
+          ? "users.confirm.badgesAwarded"
+          : "users.confirm.badgesRemoved",
+      { awards: awards.length, revokes: revokes.length },
+    );
     let isFirstBadgeCall = true;
     const badgeToast = (): { toast: string | false } => {
       if (isFirstBadgeCall) {
@@ -667,21 +688,28 @@ export function UserDetailPanel({
   // renders for this caller's permissions, so a support-role viewer never
   // sees a link to a card they can't see below.
   const tocItems: AdminTocItem[] = [
-    { id: "profile-overview", label: "Overview" },
+    { id: "profile-overview", label: t("users.detail.overview") },
     ...(perms.canBanUsers
-      ? [{ id: "account-management", label: "Account Management" }]
+      ? [
+          {
+            id: "account-management",
+            label: t("users.detail.accountManagement"),
+          },
+        ]
       : []),
-    ...(detail.billing ? [{ id: "billing", label: "Billing" }] : []),
+    ...(detail.billing
+      ? [{ id: "billing", label: t("users.detail.billing") }]
+      : []),
     ...(perms.canManageStaff || perms.canManageBadges
-      ? [{ id: "roles-badges", label: "Staff Role & Badges" }]
+      ? [{ id: "roles-badges", label: t("users.detail.rolesBadges") }]
       : []),
-    { id: "admin-notes", label: "Admin Notes" },
-    { id: "support-actions", label: "Support Actions" },
+    { id: "admin-notes", label: t("users.detail.adminNotes") },
+    { id: "support-actions", label: t("users.detail.supportActions") },
     // The jump list stopped at Support Actions, so the one section a phone
     // could not reach without scrolling the whole panel was the destructive
     // one. It renders under the same condition the card does.
     ...(canRunDangerZoneActions
-      ? [{ id: "danger-zone", label: "Danger Zone" }]
+      ? [{ id: "danger-zone", label: t("users.detail.dangerZone") }]
       : []),
   ];
 
@@ -704,7 +732,7 @@ export function UserDetailPanel({
                 // list on a touch screen and it was drawn at 32.
                 className="-ml-1 -mt-0.5 h-11 w-11 shrink-0 border-border/60 bg-muted/40 sm:h-8 sm:w-8"
                 onClick={onClose}
-                aria-label="Back to user list"
+                aria-label={t("users.detail.back")}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
@@ -716,7 +744,7 @@ export function UserDetailPanel({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    {u.name || "Unnamed User"}
+                    {u.name || t("users.detail.unnamedUser")}
                   </h2>
                   {u.role && u.role !== "user" && ROLE_BADGE_STYLES[u.role] && (
                     <Badge
@@ -725,17 +753,17 @@ export function UserDetailPanel({
                         "text-[11px] font-medium",
                       )}
                     >
-                      {STAFF_ROLE_LABELS[u.role] || u.role}
+                      {roleLabel(u.role)}
                     </Badge>
                   )}
                   {u.disabled_at && (
                     <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] font-medium">
-                      Disabled
+                      {t("users.detail.disabled")}
                     </Badge>
                   )}
                   {u.ai_chat_banned && (
                     <Badge className="bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/20 text-[11px] font-medium">
-                      AI banned
+                      {t("users.detail.aiBanned")}
                     </Badge>
                   )}
                 </div>
@@ -769,14 +797,21 @@ export function UserDetailPanel({
                       : "border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive",
                   )}
                   disabled={disableRefusal !== null}
-                  title={disableRefusal ?? undefined}
+                  title={refusalText(disableRefusal) ?? undefined}
                   onClick={() =>
                     queueSupportAction(
                       u.disabled_at ? "enable" : "disable",
-                      u.disabled_at ? "Re-enable Account" : "Disable Account",
-                      u.disabled_at
-                        ? `Allow ${u.name || u.email} to log in again`
-                        : `Suspend ${u.name || u.email} and force logout all sessions`,
+                      t(
+                        u.disabled_at
+                          ? "users.action.enableTitle"
+                          : "users.action.disableTitle",
+                      ),
+                      t(
+                        u.disabled_at
+                          ? "users.action.enableConfirm"
+                          : "users.action.disableConfirm",
+                        { name: who },
+                      ),
                       u.disabled_at ? "default" : "destructive",
                     )
                   }
@@ -787,21 +822,25 @@ export function UserDetailPanel({
                     <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span className="text-xs">
-                    {u.disabled_at ? "Re-enable account" : "Disable account"}
+                    {t(
+                      u.disabled_at
+                        ? "users.card.enableAccount"
+                        : "users.card.disableAccount",
+                    )}
                   </span>
                 </Button>
                 <a
                   href="#danger-zone"
                   className="rounded-sm text-[11px] text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Danger zone
+                  {t("users.card.dangerZone")}
                 </a>
               </div>
             )}
           </div>
 
           {detailLoading ? (
-            <SkeletonRegion label="Loading user details">
+            <SkeletonRegion label={t("users.detail.loading")}>
               <AccountStatsBones />
             </SkeletonRegion>
           ) : (
@@ -818,28 +857,28 @@ export function UserDetailPanel({
                 <StatStrip
                   items={[
                     {
-                      label: "Scans",
+                      label: t("users.card.scans"),
                       icon: Activity,
                       tone: "purple",
                       value: Number(u.scan_count),
                     },
                     {
-                      label: "API Keys",
+                      label: t("users.card.apiKeys"),
                       icon: KeyRound,
                       tone: "purple",
                       value: Number(u.api_key_count),
                     },
                     {
-                      label: "Sessions",
+                      label: t("users.card.sessions"),
                       icon: Monitor,
                       tone: "primary",
                       value: Number(u.session_count),
                     },
                     {
-                      label: "Joined",
+                      label: t("users.card.joined"),
                       icon: Calendar,
                       tone: "primary",
-                      value: formatDate(u.created_at),
+                      value: dates.date(u.created_at),
                     },
                   ]}
                 />
@@ -851,7 +890,7 @@ export function UserDetailPanel({
                 className="mt-4 pt-4 border-t border-border/50"
               >
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Security
+                  {t("users.card.security")}
                 </p>
                 {/* One tone vocabulary: green is satisfied, amber wants a
                     look, red is a real gap, grey is "true but not a verdict".
@@ -874,7 +913,11 @@ export function UserDetailPanel({
                     icon={u.totp_enabled ? ShieldCheck : ShieldOff}
                     className="px-3 py-1.5 text-xs"
                   >
-                    {u.totp_enabled ? "2FA enabled" : "No 2FA"}
+                    {t(
+                      u.totp_enabled
+                        ? "users.card.twoFactorEnabled"
+                        : "users.card.no2fa",
+                    )}
                   </StatusPill>
                   {u.totp_enabled && (
                     <StatusPill
@@ -882,9 +925,11 @@ export function UserDetailPanel({
                       icon={KeyRound}
                       className="px-3 py-1.5 text-xs"
                     >
-                      {u.has_backup_codes
-                        ? "Has backup codes"
-                        : "No backup codes"}
+                      {t(
+                        u.has_backup_codes
+                          ? "users.card.hasBackupCodes"
+                          : "users.card.noBackupCodes",
+                      )}
                     </StatusPill>
                   )}
                   {/* Green when verified, amber when not. It was grey and
@@ -897,16 +942,22 @@ export function UserDetailPanel({
                     icon={u.email_verified_at ? MailCheck : MailX}
                     className="px-3 py-1.5 text-xs"
                   >
-                    {u.email_verified_at
-                      ? "Email verified"
-                      : "Email unverified"}
+                    {t(
+                      u.email_verified_at
+                        ? "users.card.emailVerified"
+                        : "users.card.emailUnverified",
+                    )}
                   </StatusPill>
                   <StatusPill
                     tone={u.tos_accepted_at ? "ok" : "warn"}
                     icon={FileText}
                     className="px-3 py-1.5 text-xs"
                   >
-                    {u.tos_accepted_at ? "TOS accepted" : "TOS not accepted"}
+                    {t(
+                      u.tos_accepted_at
+                        ? "users.card.tosAccepted"
+                        : "users.card.tosNotAccepted",
+                    )}
                   </StatusPill>
                 </div>
               </div>
@@ -914,12 +965,12 @@ export function UserDetailPanel({
               {/* Connected accounts */}
               <div className="mt-4 pt-4 border-t border-border/50">
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Connected Accounts
+                  {t("users.detail.connected")}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {u.google_removed_pending && (
                     <div className="flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
-                      Signed in with Google before 4.0; no password set yet
+                      {t("users.detail.googleRemoved")}
                     </div>
                   )}
                   {u.github_id ? (
@@ -946,26 +997,34 @@ export function UserDetailPanel({
                       // link, which 404s for most display names.
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                         <FaGithub className="h-3 w-3" aria-hidden="true" />
-                        {u.github_name ?? u.github_email ?? "GitHub sign-in"}
-                        <span className="opacity-70">id {u.github_id}</span>
+                        {u.github_name ??
+                          u.github_email ??
+                          t("users.detail.githubSignIn")}
+                        <span className="opacity-70">
+                          {t("users.detail.githubId", {
+                            id: String(u.github_id),
+                          })}
+                        </span>
                       </div>
                     )
                   ) : (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
                       <FaGithub className="h-3 w-3" aria-hidden="true" />
-                      No GitHub sign-in
+                      {t("users.detail.noGithub")}
                     </div>
                   )}
                   {detail.githubRepoConnection ? (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                       <FaGithub className="h-3 w-3" aria-hidden="true" />
                       {detail.githubRepoConnection.github_username}
-                      <span className="opacity-70">repo access</span>
+                      <span className="opacity-70">
+                        {t("users.detail.repoAccess")}
+                      </span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
                       <FaGithub className="h-3 w-3" aria-hidden="true" />
-                      No repo connected
+                      {t("users.detail.noRepo")}
                     </div>
                   )}
                   {detail.discordConnection ? (
@@ -973,7 +1032,9 @@ export function UserDetailPanel({
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
                       {detail.discordConnection.discord_username}
                       {detail.discordConnection.guild_joined && (
-                        <span className="opacity-70">in server</span>
+                        <span className="opacity-70">
+                          {t("users.detail.inServer")}
+                        </span>
                       )}
                     </div>
                   ) : u.discord_id ? (
@@ -986,12 +1047,12 @@ export function UserDetailPanel({
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
                       {u.discord_username ??
                         u.discord_email ??
-                        "Discord sign-in"}
+                        t("users.detail.discordSignIn")}
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
-                      No Discord linked
+                      {t("users.detail.noDiscord")}
                     </div>
                   )}
                 </div>
@@ -1004,7 +1065,7 @@ export function UserDetailPanel({
       {/* Said once, here, rather than on every control the rule disables. */}
       {!detailLoading && accountRefusal && (
         <InlineAlert tone="info" live="off">
-          {accountRefusal}
+          {refusalText(accountRefusal)}
         </InlineAlert>
       )}
 
@@ -1015,7 +1076,9 @@ export function UserDetailPanel({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <UserCog className="h-4 w-4 text-primary" aria-hidden="true" />
-                <p className="text-sm font-medium">Account Management</p>
+                <p className="text-sm font-medium">
+                  {t("users.detail.accountManagement")}
+                </p>
               </div>
               <Button
                 variant="outline"
@@ -1023,10 +1086,10 @@ export function UserDetailPanel({
                 className="h-11 sm:h-7 text-xs gap-1.5"
                 disabled={accountRefusal !== null}
                 onClick={() => setEditing({ kind: "account", userId: u.id })}
-                aria-label="Edit account"
+                aria-label={t("users.detail.editAccount")}
               >
                 <Pencil className="h-3 w-3" aria-hidden="true" />
-                Edit
+                {tCommon("edit")}
               </Button>
             </div>
           </CardHeader>
@@ -1039,7 +1102,7 @@ export function UserDetailPanel({
                     aria-hidden="true"
                   />
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                    Display Name
+                    {t("users.detail.displayName")}
                   </span>
                 </div>
                 <span className="text-sm font-medium truncate">
@@ -1047,7 +1110,9 @@ export function UserDetailPanel({
                         the panel, an orphan idiom for "this value is empty"
                         that nothing else uses. */}
                   {u.name || (
-                    <span className="text-muted-foreground">Not set</span>
+                    <span className="text-muted-foreground">
+                      {t("users.detail.notSet")}
+                    </span>
                   )}
                 </span>
               </div>
@@ -1059,7 +1124,7 @@ export function UserDetailPanel({
                       aria-hidden="true"
                     />
                     <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                      Email Address
+                      {t("users.detail.emailAddress")}
                     </span>
                   </div>
                   <span className="text-sm font-medium truncate font-mono">
@@ -1075,7 +1140,7 @@ export function UserDetailPanel({
                       aria-hidden="true"
                     />
                     <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                      Subscription Plan
+                      {t("users.detail.subscriptionPlan")}
                     </span>
                   </div>
                   {/* text-sm, matching Display Name and Email either side of
@@ -1093,7 +1158,7 @@ export function UserDetailPanel({
                           {label}
                           {u.gifted_plan && (
                             <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/25">
-                              Gifted
+                              {t("users.detail.gifted")}
                             </span>
                           )}
                         </>
@@ -1137,28 +1202,30 @@ export function UserDetailPanel({
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium">Staff Role</p>
+                  <p className="text-sm font-medium">
+                    {t("users.detail.staffRole")}
+                  </p>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {hasGodMode(u.role)
-                    ? "The super admin's role can't be changed."
-                    : "Sets what this person can see and do in the admin panel."}
+                    ? t("users.detail.superAdminFixed")
+                    : t("users.detail.roleHint")}
                 </p>
               </CardHeader>
               <CardContent className="p-4 pt-0 flex items-center justify-between gap-3">
                 <p className="text-sm font-medium text-foreground">
-                  {STAFF_ROLE_LABELS[u.role || "user"] || u.role}
+                  {roleLabel(u.role || "user")}
                 </p>
                 <Button
                   size="sm"
                   variant="outline"
                   className="h-11 sm:h-7 text-xs gap-1.5"
                   disabled={hasGodMode(u.role) || roleRefusal !== null}
-                  title={roleRefusal ?? undefined}
+                  title={refusalText(roleRefusal) ?? undefined}
                   onClick={() => setEditing({ kind: "role", userId: u.id })}
                 >
                   <Pencil className="h-3 w-3" aria-hidden="true" />
-                  Change role
+                  {t("users.detail.changeRole")}
                 </Button>
               </CardContent>
             </Card>
@@ -1170,22 +1237,26 @@ export function UserDetailPanel({
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium">Badges</p>
+                  <p className="text-sm font-medium">
+                    {t("users.detail.badges")}
+                  </p>
                   <Badge
                     variant="secondary"
                     className="text-[11px] h-5 ml-auto"
                   >
-                    {detail.badges.length} awarded
+                    {t("users.detail.awardedCount", {
+                      count: detail.badges.length,
+                    })}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Cosmetic badges shown on the user&apos;s profile.
+                  {t("users.detail.badgesHint")}
                 </p>
               </CardHeader>
               <CardContent className="p-4 pt-0 flex flex-col gap-3">
                 {detail.badges.length > 0 ? (
                   <ul
-                    aria-label="Awarded badges"
+                    aria-label={t("users.detail.awardedBadges")}
                     className="flex flex-wrap gap-1.5"
                   >
                     {detail.badges.map((badge) => (
@@ -1205,7 +1276,7 @@ export function UserDetailPanel({
                   </ul>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    No badges awarded yet.
+                    {t("users.detail.noBadgesAwarded")}
                   </p>
                 )}
 
@@ -1224,7 +1295,7 @@ export function UserDetailPanel({
                       }
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      Edit badges
+                      {t("users.detail.editBadges")}
                     </Button>
                   )}
                   <Button
@@ -1233,8 +1304,8 @@ export function UserDetailPanel({
                     className="h-11 sm:h-7 text-xs gap-1 bg-transparent flex-1"
                     onClick={() => setShowCreateBadge(true)}
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Create
-                    Badge
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />{" "}
+                    {t("users.detail.createBadge")}
                   </Button>
                   {hasStaffPermission(
                     callerRole,
@@ -1248,7 +1319,7 @@ export function UserDetailPanel({
                         onClick={() => setShowManageBadges(true)}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{" "}
-                        Manage Badges
+                        {t("users.detail.manageBadges")}
                       </Button>
                     )}
                 </div>
@@ -1272,7 +1343,7 @@ export function UserDetailPanel({
                           className="h-4 w-4 text-primary"
                           aria-hidden="true"
                         />{" "}
-                        Create New Badge
+                        {t("users.detail.createNewBadge")}
                       </DialogTitle>
                     </DialogHeader>
                     <DialogBody className="flex flex-col gap-4">
@@ -1280,7 +1351,7 @@ export function UserDetailPanel({
                       {(newBadgeName || newBadgeDisplay) && (
                         <div className="flex items-center gap-2">
                           <p className="text-xs text-muted-foreground">
-                            Preview:
+                            {t("users.detail.preview")}
                           </p>
                           <div
                             className="flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-medium"
@@ -1303,14 +1374,17 @@ export function UserDetailPanel({
                           htmlFor={badgeIdFieldId}
                           className="text-xs font-medium"
                         >
-                          Badge ID{" "}
-                          <span className="text-muted-foreground">
-                            (internal name)
-                          </span>
+                          {t.rich("users.detail.badgeId", {
+                            muted: (chunks) => (
+                              <span className="text-muted-foreground">
+                                {chunks}
+                              </span>
+                            ),
+                          })}
                         </label>
                         <Input
                           id={badgeIdFieldId}
-                          placeholder="e.g. power_user"
+                          placeholder={t("users.detail.badgeIdPlaceholder")}
                           value={newBadgeName}
                           onChange={(e) =>
                             setNewBadgeName(
@@ -1325,11 +1399,13 @@ export function UserDetailPanel({
                           htmlFor={badgeDisplayFieldId}
                           className="text-xs font-medium"
                         >
-                          Display Name
+                          {t("users.detail.displayName")}
                         </label>
                         <Input
                           id={badgeDisplayFieldId}
-                          placeholder="e.g. Power User"
+                          placeholder={t(
+                            "users.detail.badgeDisplayPlaceholder",
+                          )}
                           value={newBadgeDisplay}
                           onChange={(e) => setNewBadgeDisplay(e.target.value)}
                           className="h-9 border-border/40"
@@ -1341,7 +1417,7 @@ export function UserDetailPanel({
                           id={badgeColorLabelId}
                           className="text-xs font-medium"
                         >
-                          Color
+                          {t("users.detail.color")}
                         </p>
                         <div
                           role="group"
@@ -1358,18 +1434,18 @@ export function UserDetailPanel({
                               anything else still goes through the native
                               picker below. */}
                           {[
-                            { color: "#ef4444", name: "Red" },
-                            { color: "#f97316", name: "Orange" },
-                            { color: "#eab308", name: "Yellow" },
-                            { color: "#22c55e", name: "Green" },
-                            { color: "#14b8a6", name: "Teal" },
-                            { color: "#3b82f6", name: "Blue" },
-                            { color: "#6366f1", name: "Indigo" },
-                            { color: "#8b5cf6", name: "Violet" },
-                            { color: "#a855f7", name: "Purple" },
-                            { color: "#ec4899", name: "Pink" },
-                            { color: "#f43f5e", name: "Rose" },
-                            { color: "#64748b", name: "Slate" },
+                            { color: "#ef4444", id: "red" },
+                            { color: "#f97316", id: "orange" },
+                            { color: "#eab308", id: "yellow" },
+                            { color: "#22c55e", id: "green" },
+                            { color: "#14b8a6", id: "teal" },
+                            { color: "#3b82f6", id: "blue" },
+                            { color: "#6366f1", id: "indigo" },
+                            { color: "#8b5cf6", id: "violet" },
+                            { color: "#a855f7", id: "purple" },
+                            { color: "#ec4899", id: "pink" },
+                            { color: "#f43f5e", id: "rose" },
+                            { color: "#64748b", id: "slate" },
                           ].map((c) => (
                             <button
                               key={c.color}
@@ -1387,8 +1463,10 @@ export function UserDetailPanel({
                                   : "hover:ring-2 hover:ring-border hover:ring-offset-2 hover:ring-offset-background",
                               )}
                               style={{ backgroundColor: c.color }}
-                              title={c.name}
-                              aria-label={`Set badge color to ${c.name}`}
+                              title={t(`users.colors.${c.id}`)}
+                              aria-label={t("users.detail.setColor", {
+                                color: t(`users.colors.${c.id}`),
+                              })}
                             />
                           ))}
                         </div>
@@ -1396,7 +1474,7 @@ export function UserDetailPanel({
                           {/* Native color picker: full color spectrum */}
                           <label
                             className="relative cursor-pointer"
-                            title="Open color picker"
+                            title={t("users.detail.openPicker")}
                           >
                             <div
                               className="w-7 h-7 rounded-full border-2 border-border/50 shrink-0 transition-colors hover:border-border"
@@ -1408,7 +1486,7 @@ export function UserDetailPanel({
                               value={newBadgeColor}
                               onChange={(e) => setNewBadgeColor(e.target.value)}
                               className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
-                              aria-label="Open full color picker"
+                              aria-label={t("users.detail.openFullPicker")}
                             />
                           </label>
                           <Input
@@ -1418,12 +1496,12 @@ export function UserDetailPanel({
                               setNewBadgeColor(v.startsWith("#") ? v : `#${v}`);
                             }}
                             placeholder="#6366f1"
-                            aria-label="Badge colour hex value"
+                            aria-label={t("users.detail.hexLabel")}
                             className="h-8 text-xs font-mono w-32 border-border/40"
                             maxLength={7}
                           />
                           <p className="text-xs text-muted-foreground">
-                            Click swatch for full picker
+                            {t("users.detail.swatchHint")}
                           </p>
                         </div>
                       </div>
@@ -1439,7 +1517,7 @@ export function UserDetailPanel({
                           setNewBadgeColor("#6366f1");
                         }}
                       >
-                        Cancel
+                        {tCommon("cancel")}
                       </Button>
                       <Button
                         size="sm"
@@ -1468,7 +1546,7 @@ export function UserDetailPanel({
                             aria-hidden="true"
                           />
                         )}
-                        Create &amp; Award
+                        {t("users.detail.createAndAward")}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -1493,7 +1571,7 @@ export function UserDetailPanel({
                             className="h-4 w-4 text-destructive"
                             aria-hidden="true"
                           />{" "}
-                          Manage All Badges
+                          {t("users.detail.manageAllBadges")}
                         </DialogTitle>
                       </DialogHeader>
                       <DialogBody className="flex flex-col gap-3">
@@ -1508,13 +1586,12 @@ export function UserDetailPanel({
                               />
                               <div>
                                 <p className="text-sm font-medium text-foreground">
-                                  Delete &quot;{pendingDeleteBadge.display_name}
-                                  &quot;?
+                                  {t("users.detail.deleteBadgeQuestion", {
+                                    name: pendingDeleteBadge.display_name,
+                                  })}
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-1">
-                                  This will permanently remove the badge from
-                                  the system and revoke it from all users who
-                                  currently hold it.
+                                  {t("users.detail.deleteBadgeBody")}
                                 </p>
                               </div>
                             </div>
@@ -1524,7 +1601,7 @@ export function UserDetailPanel({
                                 size="sm"
                                 onClick={() => setPendingDeleteBadge(null)}
                               >
-                                Cancel
+                                {tCommon("cancel")}
                               </Button>
                               <Button
                                 variant="destructive"
@@ -1553,15 +1630,14 @@ export function UserDetailPanel({
                                     aria-hidden="true"
                                   />
                                 )}
-                                Delete Permanently
+                                {t("users.detail.deletePermanently")}
                               </Button>
                             </div>
                           </div>
                         ) : (
                           <>
                             <p className="text-xs text-muted-foreground">
-                              Click the trash icon to permanently delete a badge
-                              from the system.
+                              {t("users.detail.trashHint")}
                             </p>
                             {/* No max-h-72 overflow-y-auto here any more: the
                                 shell's body band is the scroller, and capping
@@ -1595,8 +1671,16 @@ export function UserDetailPanel({
                                       onClick={() =>
                                         setPendingDeleteBadge(badge)
                                       }
-                                      title={`Delete "${badge.display_name}" permanently`}
-                                      aria-label={`Delete ${badge.display_name} badge permanently`}
+                                      title={t(
+                                        "users.detail.deleteBadgeTitle",
+                                        {
+                                          name: badge.display_name,
+                                        },
+                                      )}
+                                      aria-label={t(
+                                        "users.detail.deleteBadgeAria",
+                                        { name: badge.display_name },
+                                      )}
                                     >
                                       <Trash2
                                         className="h-3.5 w-3.5"
@@ -1608,7 +1692,7 @@ export function UserDetailPanel({
                               </div>
                             ) : (
                               <p className="text-xs text-muted-foreground text-center py-4">
-                                No badges exist yet.
+                                {t("users.detail.noBadgesExist")}
                               </p>
                             )}
                           </>
@@ -1623,7 +1707,7 @@ export function UserDetailPanel({
                             setPendingDeleteBadge(null);
                           }}
                         >
-                          Close
+                          {tCommon("close")}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -1641,22 +1725,23 @@ export function UserDetailPanel({
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <StickyNote className="h-4 w-4 text-primary" aria-hidden="true" />
-              <p className="text-sm font-medium">Admin Notes</p>
+              <p className="text-sm font-medium">
+                {t("users.detail.adminNotes")}
+              </p>
               <Badge variant="secondary" className="text-[11px] h-5 ml-auto">
                 {detail.notes?.length || 0}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Admin-only notes. Only visible when extracting user data. Not
-              shown to the user unless they request a data export.
+              {t("users.detail.notesHint")}
             </p>
           </CardHeader>
           <CardContent className="p-4 pt-0 flex flex-col gap-3">
             {/* Add note form */}
             <div className="flex gap-2">
               <Input
-                placeholder="Add a note about this user..."
-                aria-label="New admin note"
+                placeholder={t("users.detail.notePlaceholder")}
+                aria-label={t("users.detail.newNote")}
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 disabled={accountRefusal !== null}
@@ -1687,7 +1772,7 @@ export function UserDetailPanel({
                 ) : (
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                Add
+                {t("users.detail.add")}
               </Button>
             </div>
 
@@ -1700,7 +1785,7 @@ export function UserDetailPanel({
                     refusal already has its own line above. */}
                 {lockedNoteReason && (
                   <p className="text-xs text-muted-foreground">
-                    {lockedNoteReason}
+                    {refusalText(lockedNoteReason)}
                   </p>
                 )}
                 {detail.notes.map((note) => (
@@ -1720,7 +1805,7 @@ export function UserDetailPanel({
                           {note.admin_name || note.admin_email.split("@")[0]}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {formatRelativeTime(new Date(note.created_at))}
+                          {dates.ago(note.created_at)}
                         </span>
                       </div>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap wrap-break-word">
@@ -1742,7 +1827,7 @@ export function UserDetailPanel({
                           })
                         }
                         className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 sm:h-7 sm:w-7"
-                        aria-label="Edit note"
+                        aria-label={t("users.detail.editNote")}
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1755,7 +1840,7 @@ export function UserDetailPanel({
                           })
                         }
                         className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40 sm:h-7 sm:w-7"
-                        aria-label="Delete note"
+                        aria-label={t("users.detail.deleteNote")}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1765,7 +1850,7 @@ export function UserDetailPanel({
               </div>
             ) : (
               <p className="text-xs text-muted-foreground text-center py-4">
-                No notes yet. Add one above.
+                {t("users.detail.noNotes")}
               </p>
             )}
           </CardContent>
@@ -1780,29 +1865,30 @@ export function UserDetailPanel({
               <UserCog className="h-4 w-4 text-primary" aria-hidden="true" />
               <p className="text-sm font-medium">
                 {!canRunSupportActions
-                  ? "Account Information"
-                  : "Support Actions"}
+                  ? t("users.detail.accountInformation")
+                  : t("users.detail.supportActions")}
               </p>
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             {!canRunSupportActions ? (
               <p className="text-xs text-muted-foreground">
-                You have view-only access. Contact an admin or moderator to
-                perform actions on this user.
+                {t("users.detail.viewOnly")}
               </p>
             ) : (
               <div className="flex flex-col gap-4">
                 {/* Session & Security */}
                 <div>
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Session &amp; Security
+                    {t("users.detail.sessionSecurity")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     <GatedActionCard
                       icon={LogOut}
-                      label="Force Logout"
-                      description={`Revoke all ${pluralize(u.session_count, "active session")}`}
+                      label={t("users.action.forceLogout")}
+                      description={t("users.action.forceLogoutCard", {
+                        count: Number(u.session_count),
+                      })}
                       color="text-primary"
                       bg="bg-primary/10"
                       loading={isLoading("revoke_sessions")}
@@ -1812,15 +1898,20 @@ export function UserDetailPanel({
                       onClick={() =>
                         queueSupportAction(
                           "revoke_sessions",
-                          "Force Logout",
-                          `Revoke all ${pluralize(u.session_count, "active session")} for ${u.name || u.email}`,
+                          t("users.action.forceLogout"),
+                          t("users.action.forceLogoutConfirm", {
+                            count: Number(u.session_count),
+                            name: who,
+                          }),
                         )
                       }
                     />
                     <GatedActionCard
                       icon={Key}
-                      label="Revoke API Keys"
-                      description={`Invalidate all ${pluralize(u.api_key_count, "API key")}. They cannot be recovered.`}
+                      label={t("users.action.revokeKeys")}
+                      description={t("users.action.revokeKeysCard", {
+                        count: Number(u.api_key_count),
+                      })}
                       color="text-destructive"
                       bg="bg-destructive/10"
                       // A revoked key is gone: the user has to issue a new one
@@ -1835,8 +1926,11 @@ export function UserDetailPanel({
                       onClick={() =>
                         queueSupportAction(
                           "revoke_api_keys",
-                          "Revoke API Keys",
-                          `Invalidate all ${pluralize(u.api_key_count, "API key")} for ${u.name || u.email}`,
+                          t("users.action.revokeKeys"),
+                          t("users.action.revokeKeysConfirm", {
+                            count: Number(u.api_key_count),
+                            name: who,
+                          }),
                         )
                       }
                     />
@@ -1846,11 +1940,11 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={KeyRound}
-                        label="Reset Password"
+                        label={t("users.action.resetPassword")}
                         description={
                           u.totp_enabled
-                            ? "Unavailable: 2FA enabled"
-                            : "Email a reset link"
+                            ? t("users.action.resetPassword2fa")
+                            : t("users.action.resetPasswordCard")
                         }
                         color="text-[hsl(var(--warning))]"
                         bg="bg-[hsl(var(--warning))]/10"
@@ -1862,8 +1956,10 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "reset_password",
-                            "Reset Password",
-                            `Send a password reset link to ${u.name || u.email}. They set their own new password, so you never see it.`,
+                            t("users.action.resetPassword"),
+                            t("users.action.resetPasswordConfirm", {
+                              name: who,
+                            }),
                           )
                         }
                       />
@@ -1874,11 +1970,11 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={Smartphone}
-                        label="Issue 2FA Recovery Code"
+                        label={t("users.action.issueRecovery")}
                         description={
                           !u.totp_enabled
-                            ? "Unavailable: 2FA is off"
-                            : "Email a one-time backup code"
+                            ? t("users.action.issueRecoveryOff")
+                            : t("users.action.issueRecoveryCard")
                         }
                         color="text-[hsl(var(--warning))]"
                         bg="bg-[hsl(var(--warning))]/10"
@@ -1891,8 +1987,10 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "issue_2fa_recovery_code",
-                            "Issue 2FA Recovery Code",
-                            `Email ${u.name || u.email} one backup code at their own verified address. You never see it, their existing backup codes stop working, and two-factor authentication stays on.`,
+                            t("users.action.issueRecovery"),
+                            t("users.action.issueRecoveryConfirm", {
+                              name: who,
+                            }),
                             "destructive",
                           )
                         }
@@ -1904,8 +2002,8 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={RefreshCw}
-                        label="Clear Rate Limits"
-                        description="Reset rate limit counters"
+                        label={t("users.action.clearRateLimits")}
+                        description={t("users.action.clearRateLimitsCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("clear_rate_limits")}
@@ -1915,19 +2013,21 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "clear_rate_limits",
-                            "Clear Rate Limits",
-                            `Reset rate limit counters for ${u.name || u.email}`,
+                            t("users.action.clearRateLimits"),
+                            t("users.action.clearRateLimitsConfirm", {
+                              name: who,
+                            }),
                           )
                         }
                       />
                     )}
                     <GatedActionCard
                       icon={UserX}
-                      label="Force Logout All"
+                      label={t("users.action.forceLogoutAll")}
                       description={
                         revokesKeys
-                          ? "Ends every session and revokes every API key"
-                          : "Ends every session. Your role cannot revoke API keys, so they stay valid."
+                          ? t("users.action.logoutAllKeys")
+                          : t("users.action.logoutAllNoKeys")
                       }
                       color="text-destructive"
                       bg="bg-destructive/10"
@@ -1939,10 +2039,14 @@ export function UserDetailPanel({
                       onClick={() =>
                         queueSupportAction(
                           "force_logout_all",
-                          "Force Logout All",
+                          t("users.action.forceLogoutAll"),
                           revokesKeys
-                            ? `Log ${u.name || u.email} out everywhere and revoke all API keys`
-                            : `Log ${u.name || u.email} out everywhere. API keys are left in place because your role cannot revoke them.`,
+                            ? t("users.action.logoutAllKeysConfirm", {
+                                name: who,
+                              })
+                            : t("users.action.logoutAllNoKeysConfirm", {
+                                name: who,
+                              }),
                         )
                       }
                     />
@@ -1952,11 +2056,11 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={UserCog}
-                        label="Impersonate"
+                        label={t("users.action.impersonate")}
                         description={
                           (STAFF_ROLE_HIERARCHY[u.role || "user"] ?? 0) > 0
-                            ? "Unavailable: staff account"
-                            : "Sign in as this user"
+                            ? t("users.action.impersonateStaff")
+                            : t("users.action.impersonateCard")
                         }
                         color="text-[hsl(var(--warning))]"
                         bg="bg-[hsl(var(--warning))]/10"
@@ -1976,8 +2080,8 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "impersonate",
-                            "Impersonate User",
-                            `Start an impersonation session as ${u.name || u.email}. You'll be signed in as them until you stop it (or after 1 hour).`,
+                            t("users.action.impersonateTitle"),
+                            t("users.action.impersonateConfirm", { name: who }),
                           )
                         }
                       />
@@ -1999,12 +2103,10 @@ export function UserDetailPanel({
                     />
                     <div>
                       <p className="text-sm font-medium">
-                        Password reset is unavailable for this user
+                        {t("users.detail.resetUnavailableTitle")}
                       </p>
                       <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                        Two-factor is on, so an admin can&apos;t reset the
-                        password or remove 2FA. The user recovers with their own
-                        backup codes.
+                        {t("users.detail.resetUnavailableBody")}
                       </p>
                     </div>
                   </div>
@@ -2013,7 +2115,7 @@ export function UserDetailPanel({
                 {/* Usage & Limits */}
                 <div>
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Usage &amp; Limits
+                    {t("users.detail.usageLimits")}
                   </p>
                   <UsageReadout usage={detail.usage} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -2023,8 +2125,8 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={Gauge}
-                        label="Reset Daily Scan Limit"
-                        description="Zero today's scan count"
+                        label={t("users.action.resetDaily")}
+                        description={t("users.action.resetDailyCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("reset_daily_limit")}
@@ -2034,8 +2136,8 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "reset_daily_limit",
-                            "Reset Daily Scan Limit",
-                            `Zero today's scan count for ${u.name || u.email}`,
+                            t("users.action.resetDaily"),
+                            t("users.action.resetDailyConfirm", { name: who }),
                           )
                         }
                       />
@@ -2046,8 +2148,8 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={Sparkles}
-                        label="Reset AI Usage"
-                        description="Zero the current AI usage window"
+                        label={t("users.action.resetAi")}
+                        description={t("users.action.resetAiCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("reset_ai_usage")}
@@ -2057,8 +2159,8 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "reset_ai_usage",
-                            "Reset AI Usage",
-                            `Zero the current AI usage window for ${u.name || u.email}`,
+                            t("users.action.resetAi"),
+                            t("users.action.resetAiConfirm", { name: who }),
                           )
                         }
                       />
@@ -2069,8 +2171,8 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={FaGithub}
-                        label="Reset GitHub Review Usage"
-                        description="Zero the current GitHub review window"
+                        label={t("users.action.resetGithub")}
+                        description={t("users.action.resetGithubCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("reset_github_review_usage")}
@@ -2080,8 +2182,8 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "reset_github_review_usage",
-                            "Reset GitHub Review Usage",
-                            `Zero the current GitHub review window for ${u.name || u.email}`,
+                            t("users.action.resetGithub"),
+                            t("users.action.resetGithubConfirm", { name: who }),
                           )
                         }
                       />
@@ -2092,8 +2194,8 @@ export function UserDetailPanel({
                     ) && (
                       <GatedActionCard
                         icon={Clock}
-                        label="Reset Free GitHub Trial"
-                        description="Let today's free review run again now"
+                        label={t("users.action.resetTrial")}
+                        description={t("users.action.resetTrialCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("reset_free_github_trial")}
@@ -2103,8 +2205,8 @@ export function UserDetailPanel({
                         onClick={() =>
                           queueSupportAction(
                             "reset_free_github_trial",
-                            "Reset Free GitHub Trial",
-                            `Let today's free GitHub review run again now for ${u.name || u.email}`,
+                            t("users.action.resetTrial"),
+                            t("users.action.resetTrialConfirm", { name: who }),
                           )
                         }
                       />
@@ -2125,51 +2227,51 @@ export function UserDetailPanel({
                 ) && (
                   <div id="credits">
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Credits
+                      {t("users.detail.credits")}
                     </p>
                     <div className="rounded-lg border border-border/50 bg-card/50 p-4 sm:p-5 flex flex-col gap-3">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                           <p className="text-xs text-muted-foreground">
-                            AI tokens
+                            {t("users.detail.aiTokens")}
                           </p>
                           <p className="text-sm font-medium text-foreground">
-                            {(
-                              detail.credits?.aiCreditBalance ?? 0
-                            ).toLocaleString()}
+                            {fmt.number(detail.credits?.aiCreditBalance ?? 0)}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground">
-                            GitHub review tokens
+                            {t("users.detail.githubTokens")}
                           </p>
                           <p className="text-sm font-medium text-foreground">
-                            {(
-                              detail.credits?.githubCreditBalance ?? 0
-                            ).toLocaleString()}
+                            {fmt.number(
+                              detail.credits?.githubCreditBalance ?? 0,
+                            )}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground">
-                            Browser minutes
+                            {t("users.detail.browserMinutes")}
                           </p>
                           <p className="text-sm font-medium text-foreground">
-                            {Math.floor(
-                              (detail.credits
-                                ?.browserbaseCreditSecondsBalance ?? 0) / 60,
-                            ).toLocaleString()}
+                            {fmt.number(
+                              Math.floor(
+                                (detail.credits
+                                  ?.browserbaseCreditSecondsBalance ?? 0) / 60,
+                              ),
+                            )}
                           </p>
                         </div>
                       </div>
                       <div className="pt-3 border-t border-border/40">
                         <FilterChips
                           options={[
-                            { id: "grant", label: "Grant" },
-                            { id: "remove", label: "Remove" },
+                            { id: "grant", label: t("users.detail.grant") },
+                            { id: "remove", label: t("users.detail.remove") },
                           ]}
                           value={creditMode}
                           onChange={setCreditMode}
-                          label="Add credits or remove them"
+                          label={t("users.detail.addOrRemove")}
                         />
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
@@ -2178,7 +2280,7 @@ export function UserDetailPanel({
                             htmlFor={creditTypeFieldId}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Type
+                            {t("users.detail.type")}
                           </label>
                           <select
                             id={creditTypeFieldId}
@@ -2190,9 +2292,15 @@ export function UserDetailPanel({
                             }
                             className={NATIVE_SELECT_CLASS}
                           >
-                            <option value="ai">AI tokens</option>
-                            <option value="github">GitHub review tokens</option>
-                            <option value="browser">Browser minutes</option>
+                            <option value="ai">
+                              {t("users.detail.aiTokens")}
+                            </option>
+                            <option value="github">
+                              {t("users.detail.githubTokens")}
+                            </option>
+                            <option value="browser">
+                              {t("users.detail.browserMinutes")}
+                            </option>
                           </select>
                         </div>
                         <div className="flex flex-col gap-1">
@@ -2200,11 +2308,11 @@ export function UserDetailPanel({
                             htmlFor={creditAmountFieldId}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Amount (
-                            {creditGrantType === "browser"
-                              ? "minutes"
-                              : "tokens"}
-                            )
+                            {t(
+                              creditGrantType === "browser"
+                                ? "users.detail.amountMinutes"
+                                : "users.detail.amountTokens",
+                            )}
                           </label>
                           <Input
                             id={creditAmountFieldId}
@@ -2224,7 +2332,7 @@ export function UserDetailPanel({
                             htmlFor={creditReasonFieldId}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Reason
+                            {t("users.detail.reason")}
                           </label>
                           <Input
                             id={creditReasonFieldId}
@@ -2234,8 +2342,8 @@ export function UserDetailPanel({
                             }
                             placeholder={
                               creditMode === "remove"
-                                ? "Why is this being removed?"
-                                : "Why is this being granted?"
+                                ? t("users.detail.whyRemoved")
+                                : t("users.detail.whyGranted")
                             }
                             maxLength={200}
                             className="h-9 text-sm"
@@ -2264,7 +2372,11 @@ export function UserDetailPanel({
                           ) : (
                             <Coins className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
-                          {creditMode === "remove" ? "Remove" : "Grant"}
+                          {t(
+                            creditMode === "remove"
+                              ? "users.detail.remove"
+                              : "users.detail.grant",
+                          )}
                         </Button>
                       </div>
                     </div>
@@ -2278,7 +2390,7 @@ export function UserDetailPanel({
                     heading sent the reader to the wrong one. */}
                 <div>
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Account State
+                    {t("users.detail.accountState")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     <GatedActionCard
@@ -2288,14 +2400,16 @@ export function UserDetailPanel({
                       callerRole={callerRole}
                       acting={acting}
                       icon={u.email_verified_at ? MailX : MailCheck}
-                      label={
-                        u.email_verified_at ? "Unverify Email" : "Verify Email"
-                      }
-                      description={
+                      label={t(
                         u.email_verified_at
-                          ? "Mark email as unverified"
-                          : "Manually verify email address"
-                      }
+                          ? "users.action.unverifyEmail"
+                          : "users.action.verifyEmail",
+                      )}
+                      description={t(
+                        u.email_verified_at
+                          ? "users.action.unverifyCard"
+                          : "users.action.verifyCard",
+                      )}
                       color={
                         u.email_verified_at
                           ? "text-[hsl(var(--warning))]"
@@ -2314,12 +2428,17 @@ export function UserDetailPanel({
                           u.email_verified_at
                             ? "unverify_email"
                             : "verify_email",
-                          u.email_verified_at
-                            ? "Unverify Email"
-                            : "Verify Email",
-                          u.email_verified_at
-                            ? `Mark ${u.email} as unverified`
-                            : `Manually verify ${u.email}`,
+                          t(
+                            u.email_verified_at
+                              ? "users.action.unverifyEmail"
+                              : "users.action.verifyEmail",
+                          ),
+                          t(
+                            u.email_verified_at
+                              ? "users.action.unverifyConfirm"
+                              : "users.action.verifyConfirm",
+                            { email: u.email },
+                          ),
                         )
                       }
                     />
@@ -2329,24 +2448,24 @@ export function UserDetailPanel({
                         callerRole={callerRole}
                         acting={acting}
                         icon={MailCheck}
-                        label="Resend Verification"
-                        description="Email a fresh verification link"
+                        label={t("users.action.resendVerification")}
+                        description={t("users.action.resendCard")}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={isLoading("resend_verification")}
                         onClick={() =>
                           queueSupportAction(
                             "resend_verification",
-                            "Resend Verification",
-                            `Email a new verification link to ${u.email}`,
+                            t("users.action.resendVerification"),
+                            t("users.action.resendConfirm", { email: u.email }),
                           )
                         }
                       />
                     )}
                     <GatedActionCard
                       icon={ImageOff}
-                      label="Clear Avatar"
-                      description="Remove profile picture"
+                      label={t("users.action.clearAvatar")}
+                      description={t("users.action.clearAvatarCard")}
                       color="text-muted-foreground"
                       bg="bg-muted/50"
                       loading={isLoading("clear_avatar")}
@@ -2356,8 +2475,8 @@ export function UserDetailPanel({
                       onClick={() =>
                         queueSupportAction(
                           "clear_avatar",
-                          "Clear Avatar",
-                          `Remove profile picture for ${u.name || u.email}`,
+                          t("users.action.clearAvatar"),
+                          t("users.action.clearAvatarConfirm", { name: who }),
                         )
                       }
                     />
@@ -2366,8 +2485,8 @@ export function UserDetailPanel({
                       callerRole={callerRole}
                       acting={acting}
                       icon={Bell}
-                      label="Send Notification"
-                      description="Send an email notification"
+                      label={t("users.detail.sendNotification")}
+                      description={t("users.action.sendNotificationCard")}
                       color="text-primary"
                       bg="bg-primary/10"
                       loading={isLoading("send_notification")}
@@ -2384,7 +2503,9 @@ export function UserDetailPanel({
                   >
                     <DialogContent variant="shell" size="sm">
                       <DialogHeader>
-                        <DialogTitle>Send Notification</DialogTitle>
+                        <DialogTitle>
+                          {t("users.detail.sendNotification")}
+                        </DialogTitle>
                       </DialogHeader>
                       <DialogBody className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1.5">
@@ -2392,11 +2513,13 @@ export function UserDetailPanel({
                             htmlFor={notifTitleId}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Title
+                            {t("users.detail.notifTitle")}
                           </label>
                           <Input
                             id={notifTitleId}
-                            placeholder="e.g. Account Update"
+                            placeholder={t(
+                              "users.detail.notifTitlePlaceholder",
+                            )}
                             value={notifTitle}
                             onChange={(e) => setNotifTitle(e.target.value)}
                             className="h-9"
@@ -2407,11 +2530,11 @@ export function UserDetailPanel({
                             htmlFor={notifMessageId}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Message
+                            {t("users.detail.message")}
                           </label>
                           <Textarea
                             id={notifMessageId}
-                            placeholder="Message to send to the user"
+                            placeholder={t("users.detail.messagePlaceholder")}
                             value={notifMessage}
                             onChange={(e) => setNotifMessage(e.target.value)}
                             rows={4}
@@ -2419,7 +2542,7 @@ export function UserDetailPanel({
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          This will send an email notification to {u.email}.
+                          {t("users.detail.notifEmailNote", { email: u.email })}
                         </p>
                       </DialogBody>
                       <DialogFooter>
@@ -2431,7 +2554,7 @@ export function UserDetailPanel({
                             setNotifMessage("");
                           }}
                         >
-                          Cancel
+                          {tCommon("cancel")}
                         </Button>
                         <Button
                           disabled={!notifTitle.trim() || !notifMessage.trim()}
@@ -2439,8 +2562,11 @@ export function UserDetailPanel({
                             setShowNotifDialog(false);
                             queueSupportAction(
                               "send_notification",
-                              "Send Notification",
-                              `Send notification "${notifTitle}" to ${u.name || u.email}`,
+                              t("users.detail.sendNotification"),
+                              t("users.action.sendNotificationConfirm", {
+                                title: notifTitle,
+                                name: who,
+                              }),
                               "default",
                               {
                                 title: notifTitle,
@@ -2456,7 +2582,7 @@ export function UserDetailPanel({
                             className="mr-1.5 h-3.5 w-3.5"
                             aria-hidden="true"
                           />
-                          Send
+                          {t("users.detail.send")}
                         </Button>
                       </DialogFooter>
                     </DialogContent>
@@ -2466,7 +2592,7 @@ export function UserDetailPanel({
                 {/* Gifted Subscription */}
                 <div>
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Gifted Subscription
+                    {t("users.detail.giftedSubscription")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {giftActive && u.gifted_plan && u.gift_end_date ? (
@@ -2475,8 +2601,12 @@ export function UserDetailPanel({
                         callerRole={callerRole}
                         acting={acting}
                         icon={CrownIcon}
-                        label="Edit Gift Subscription"
-                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan}, expires ${formatDate(u.gift_end_date)}`}
+                        label={t("users.action.editGift")}
+                        description={t("users.action.editGiftCard", {
+                          plan:
+                            getPlanById(u.gifted_plan)?.name || u.gifted_plan,
+                          date: dates.date(u.gift_end_date),
+                        })}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={
@@ -2491,11 +2621,11 @@ export function UserDetailPanel({
                         callerRole={callerRole}
                         acting={acting}
                         icon={CrownIcon}
-                        label="Gift a Subscription"
+                        label={t("users.gift.giftTitle")}
                         description={
                           u.gifted_plan
-                            ? "Previous gift expired, re-gift"
-                            : "Grant temporary premium access"
+                            ? t("users.action.giftCardExpired")
+                            : t("users.gift.grantAccess")
                         }
                         color="text-primary"
                         bg="bg-primary/10"
@@ -2522,8 +2652,12 @@ export function UserDetailPanel({
                       setShowGiftModal(false);
                       queueSupportAction(
                         "gift_subscription",
-                        "Gift Subscription",
-                        `Gift ${getPlanById(plan)?.name || plan} plan to ${u.name || u.email} until ${formatDate(endDate)}`,
+                        t("users.action.giftTitle"),
+                        t("users.action.giftConfirm", {
+                          plan: getPlanById(plan)?.name || plan,
+                          name: who,
+                          date: dates.date(endDate),
+                        }),
                         "default",
                         { giftPlan: plan, giftEndDate: endDate },
                       );
@@ -2532,8 +2666,8 @@ export function UserDetailPanel({
                       setShowGiftModal(false);
                       queueSupportAction(
                         "revoke_gift",
-                        "Revoke Gift",
-                        `Remove gifted subscription from ${u.name || u.email}`,
+                        t("users.action.revokeGift"),
+                        t("users.action.revokeGiftConfirm", { name: who }),
                         "destructive",
                       );
                     }}
@@ -2569,12 +2703,11 @@ export function UserDetailPanel({
                 aria-hidden="true"
               />
               <p className="text-sm font-medium text-destructive">
-                Danger zone
+                {t("users.card.dangerZone")}
               </p>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              These change or remove access. Everything here asks you to confirm
-              it is you first, and the deletions cannot be undone.
+              {t("users.detail.dangerHint")}
             </p>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -2585,14 +2718,16 @@ export function UserDetailPanel({
                   take back. */}
               <GatedActionCard
                 icon={BotOff}
-                label={
-                  u.ai_chat_banned ? "Unban from AI Chat" : "Ban from AI Chat"
-                }
-                description={
+                label={t(
                   u.ai_chat_banned
-                    ? "Restore AI chat access"
-                    : "Block access to AI assistant"
-                }
+                    ? "users.action.unbanAi"
+                    : "users.action.banAi",
+                )}
+                description={t(
+                  u.ai_chat_banned
+                    ? "users.action.unbanAiCard"
+                    : "users.action.banAiCard",
+                )}
                 color={
                   u.ai_chat_banned
                     ? "text-[hsl(var(--success))]"
@@ -2611,12 +2746,17 @@ export function UserDetailPanel({
                 onClick={() =>
                   queueSupportAction(
                     "toggle_ai_ban",
-                    u.ai_chat_banned
-                      ? "Unban from AI Chat"
-                      : "Ban from AI Chat",
-                    u.ai_chat_banned
-                      ? `Restore AI chat access for ${u.name || u.email}`
-                      : `Block ${u.name || u.email} from using the AI assistant`,
+                    t(
+                      u.ai_chat_banned
+                        ? "users.action.unbanAi"
+                        : "users.action.banAi",
+                    ),
+                    t(
+                      u.ai_chat_banned
+                        ? "users.action.unbanAiConfirm"
+                        : "users.action.banAiConfirm",
+                      { name: who },
+                    ),
                     u.ai_chat_banned ? "default" : "destructive",
                   )
                 }
@@ -2627,8 +2767,10 @@ export function UserDetailPanel({
               ) && (
                 <GatedActionCard
                   icon={Activity}
-                  label="Delete All Scans"
-                  description={`Remove all ${pluralize(u.scan_count, "scan")}`}
+                  label={t("users.action.deleteScans")}
+                  description={t("users.action.deleteScansCard", {
+                    count: Number(u.scan_count),
+                  })}
                   color="text-destructive"
                   bg="bg-destructive/10"
                   variant="danger"
@@ -2639,15 +2781,20 @@ export function UserDetailPanel({
                   onClick={() =>
                     queueSupportAction(
                       "delete_scans",
-                      "Delete All Scans",
+                      t("users.action.deleteScans"),
                       // The host pages are public and unauthenticated, so
                       // "all scans" that left them standing read as a
                       // takedown that had not happened.
-                      `Remove all ${pluralize(u.scan_count, "scan")} for ${u.name || u.email}${
+                      t(
                         u.public_host_report_count
-                          ? `, and take down the ${pluralize(u.public_host_report_count, "public host report")} built from them`
-                          : ""
-                      }. This cannot be undone.`,
+                          ? "users.action.deleteScansReportsConfirm"
+                          : "users.action.deleteScansConfirm",
+                        {
+                          count: Number(u.scan_count),
+                          name: who,
+                          reports: Number(u.public_host_report_count ?? 0),
+                        },
+                      ),
                       "destructive",
                     )
                   }
@@ -2655,8 +2802,8 @@ export function UserDetailPanel({
               )}
               <GatedActionCard
                 icon={Webhook}
-                label="Delete Webhooks"
-                description="Remove all webhooks"
+                label={t("users.action.deleteWebhooks")}
+                description={t("users.action.deleteWebhooksCard")}
                 color="text-destructive"
                 bg="bg-destructive/10"
                 variant="danger"
@@ -2667,16 +2814,16 @@ export function UserDetailPanel({
                 onClick={() =>
                   queueSupportAction(
                     "delete_webhooks",
-                    "Delete Webhooks",
-                    `Remove all webhooks for ${u.name || u.email}`,
+                    t("users.action.deleteWebhooks"),
+                    t("users.action.deleteWebhooksConfirm", { name: who }),
                     "destructive",
                   )
                 }
               />
               <GatedActionCard
                 icon={CalendarOff}
-                label="Delete Schedules"
-                description="Remove scheduled scans"
+                label={t("users.action.deleteSchedules")}
+                description={t("users.action.deleteSchedulesCard")}
                 color="text-destructive"
                 bg="bg-destructive/10"
                 variant="danger"
@@ -2687,8 +2834,8 @@ export function UserDetailPanel({
                 onClick={() =>
                   queueSupportAction(
                     "delete_schedules",
-                    "Delete Schedules",
-                    `Remove all scheduled scans for ${u.name || u.email}`,
+                    t("users.action.deleteSchedules"),
+                    t("users.action.deleteSchedulesConfirm", { name: who }),
                     "destructive",
                   )
                 }
@@ -2696,11 +2843,11 @@ export function UserDetailPanel({
               {perms.canDeleteUsers && (
                 <GatedActionCard
                   icon={Trash2}
-                  label="Delete Account"
+                  label={t("users.action.deleteAccount")}
                   description={
                     blockingTeams.length > 0
-                      ? "Blocked: owns a team with other members"
-                      : "Permanently remove user"
+                      ? t("users.action.deleteBlocked")
+                      : t("users.action.deleteCard")
                   }
                   disabled={blockingTeams.length > 0}
                   color="text-destructive"
@@ -2720,8 +2867,8 @@ export function UserDetailPanel({
                   onClick={() =>
                     queueSupportAction(
                       "delete",
-                      "Delete Account",
-                      `Permanently remove ${u.name || u.email}'s account and cancel any active subscription immediately. This cannot be undone.`,
+                      t("users.action.deleteAccount"),
+                      t("users.action.deleteAccountConfirm", { name: who }),
                       "destructive",
                     )
                   }
@@ -2731,24 +2878,24 @@ export function UserDetailPanel({
             {perms.canDeleteUsers && blockingTeams.length > 0 && (
               <InlineAlert tone="warning" live="off" className="mt-3">
                 <p>
-                  Deleting this account is refused while it owns{" "}
-                  {blockingTeams.length === 1
-                    ? "a team other people are in"
-                    : "teams other people are in"}
-                  , because the team and its shared scans would go with it.
-                  Transfer ownership to another member from the Teams tab, or
-                  delete the team, first.
+                  {t("users.detail.deleteRefused", {
+                    count: blockingTeams.length,
+                  })}
                 </p>
                 <ul className="mt-2 flex flex-col gap-1">
                   {blockingTeams.map((team) => (
                     <li key={team.id}>
-                      <Link
-                        href={`${ROUTES.ADMIN}?tab=teams`}
-                        className={`-my-1.5 inline-block rounded-sm py-1.5 font-medium underline underline-offset-2 ${focus.ring}`}
-                      >
-                        {team.name}
-                      </Link>
-                      , {pluralize(team.memberCount, "member")}
+                      {t.rich("users.detail.teamMembers", {
+                        count: Number(team.memberCount),
+                        team: () => (
+                          <Link
+                            href={`${ROUTES.ADMIN}?tab=teams`}
+                            className={`-my-1.5 inline-block rounded-sm py-1.5 font-medium underline underline-offset-2 ${focus.ring}`}
+                          >
+                            {team.name}
+                          </Link>
+                        ),
+                      })}
                     </li>
                   ))}
                 </ul>
@@ -2778,7 +2925,9 @@ export function UserDetailPanel({
                     className="h-4 w-4 text-primary"
                     aria-hidden="true"
                   />
-                  <p className="text-sm font-medium">Recent Scans</p>
+                  <p className="text-sm font-medium">
+                    {t("users.detail.recentScans")}
+                  </p>
                   <Badge
                     variant="secondary"
                     className="text-[11px] h-5 ml-auto"
@@ -2804,7 +2953,9 @@ export function UserDetailPanel({
                         <Link
                           key={scan.id}
                           href={ROUTES.ADMIN_SCAN(scan.public_id ?? scan.id)}
-                          aria-label={`Inspect the scan of ${scan.url}`}
+                          aria-label={t("users.detail.inspectScan", {
+                            url: scan.url,
+                          })}
                           className="flex items-center gap-3 py-3 px-2 border-b border-border/50 last:border-0 hover:bg-muted/30 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                           <Globe
@@ -2826,23 +2977,27 @@ export function UserDetailPanel({
                                 </StatusPill>
                               ) : (
                                 <span>
-                                  <span
-                                    className={cn(
-                                      "font-mono tabular-nums",
-                                      scan.findings_count > 0 &&
-                                        "font-medium text-foreground",
-                                    )}
-                                  >
-                                    {scan.findings_count}
-                                  </span>{" "}
-                                  findings
+                                  {t.rich("users.detail.findings", {
+                                    count: String(scan.findings_count),
+                                    num: (chunks) => (
+                                      <span
+                                        className={cn(
+                                          "font-mono tabular-nums",
+                                          scan.findings_count > 0 &&
+                                            "font-medium text-foreground",
+                                        )}
+                                      >
+                                        {chunks}
+                                      </span>
+                                    ),
+                                  })}
                                 </span>
                               )}
                               <span>{scan.source}</span>
                             </div>
                           </div>
                           <span className="text-[11px] text-muted-foreground shrink-0">
-                            {formatMonthDay(scan.scanned_at)}
+                            {dates.monthDay(scan.scanned_at)}
                           </span>
                         </Link>
                       );
@@ -2851,7 +3006,7 @@ export function UserDetailPanel({
                 ) : (
                   <EmptyState
                     icon={Activity}
-                    title="No recent scans"
+                    title={t("users.detail.noRecentScans")}
                     className="py-8"
                   />
                 )}
@@ -2868,7 +3023,9 @@ export function UserDetailPanel({
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Key className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium">API Keys</p>
+                  <p className="text-sm font-medium">
+                    {t("users.card.apiKeys")}
+                  </p>
                   <Badge
                     variant="secondary"
                     className="text-[11px] h-5 ml-auto"
@@ -2894,7 +3051,7 @@ export function UserDetailPanel({
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-medium">
-                              {key.name || "Unnamed Key"}
+                              {key.name || t("users.detail.unnamedKey")}
                             </p>
                             <p className="text-[11px] text-muted-foreground font-mono">
                               {key.key_prefix}...
@@ -2912,8 +3069,8 @@ export function UserDetailPanel({
                             )}
                           >
                             {key.last_used_at
-                              ? formatRelativeTime(new Date(key.last_used_at))
-                              : "Never used"}
+                              ? dates.ago(key.last_used_at)
+                              : t("users.detail.neverUsed")}
                           </span>
                           {/* Revoke THIS key. The danger zone's "Revoke API
                               Keys" revokes every key the account holds, which
@@ -2930,13 +3087,24 @@ export function UserDetailPanel({
                               size="icon"
                               className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
                               disabled={isLoading("revoke_api_key")}
-                              title={`Revoke ${key.name || "this key"}`}
-                              aria-label={`Revoke API key ${key.key_prefix}`}
+                              title={
+                                key.name
+                                  ? t("users.detail.revokeNamed", {
+                                      name: key.name,
+                                    })
+                                  : t("users.detail.revokeThisKey")
+                              }
+                              aria-label={t("users.detail.revokeKeyAria", {
+                                prefix: key.key_prefix,
+                              })}
                               onClick={() =>
                                 queueSupportAction(
                                   "revoke_api_key",
-                                  "Revoke API Key",
-                                  `Invalidate the key ${key.key_prefix}... for ${u.name || u.email}. Their other keys keep working.`,
+                                  t("users.action.revokeKeyTitle"),
+                                  t("users.action.revokeKeyConfirm", {
+                                    prefix: key.key_prefix,
+                                    name: who,
+                                  }),
                                   "destructive",
                                   { keyId: key.id },
                                 )
@@ -2949,7 +3117,11 @@ export function UserDetailPanel({
                       ))}
                   </div>
                 ) : (
-                  <EmptyState icon={Key} title="No API keys" className="py-8" />
+                  <EmptyState
+                    icon={Key}
+                    title={t("users.detail.noApiKeys")}
+                    className="py-8"
+                  />
                 )}
               </CardContent>
             </Card>
@@ -2960,7 +3132,9 @@ export function UserDetailPanel({
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Webhook className="h-4 w-4 text-primary" aria-hidden="true" />
-                <p className="text-sm font-medium">Webhooks</p>
+                <p className="text-sm font-medium">
+                  {t("users.detail.webhooks")}
+                </p>
                 <Badge variant="secondary" className="text-[11px] h-5 ml-auto">
                   {detail.webhooks?.length || 0}
                 </Badge>
@@ -2993,7 +3167,11 @@ export function UserDetailPanel({
                         tone={webhook.active ? "ok" : "neutral"}
                         className="shrink-0 text-[11px]"
                       >
-                        {webhook.active ? "Active" : "Inactive"}
+                        {t(
+                          webhook.active
+                            ? "users.detail.active"
+                            : "users.detail.inactive",
+                        )}
                       </StatusPill>
                     </div>
                   ))}
@@ -3001,7 +3179,7 @@ export function UserDetailPanel({
               ) : (
                 <EmptyState
                   icon={Webhook}
-                  title="No webhooks configured"
+                  title={t("users.detail.noWebhooks")}
                   className="py-8"
                 />
               )}
@@ -3017,7 +3195,9 @@ export function UserDetailPanel({
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Globe className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium">Active Sessions</p>
+                  <p className="text-sm font-medium">
+                    {t("users.detail.activeSessions")}
+                  </p>
                   <Badge
                     variant="secondary"
                     className="text-[11px] h-5 ml-auto"
@@ -3044,18 +3224,21 @@ export function UserDetailPanel({
                           </p>
                           <p className="text-[11px] text-muted-foreground truncate">
                             <span className="font-mono">
-                              {session.ip_address || "Unknown IP"}
+                              {session.ip_address ||
+                                t("users.detail.unknownIp")}
                             </span>
                             {", "}
                             {session.user_agent
                               ? session.user_agent.length > 40
                                 ? `${session.user_agent.slice(0, 40)}…`
                                 : session.user_agent
-                              : "Unknown device"}
+                              : t("users.detail.unknownDevice")}
                           </p>
                         </div>
                         <span className="text-[11px] text-muted-foreground shrink-0">
-                          expires {formatMonthDay(session.expires_at)}
+                          {t("users.detail.expires", {
+                            date: dates.monthDay(session.expires_at),
+                          })}
                         </span>
                       </div>
                     ))}
@@ -3063,7 +3246,7 @@ export function UserDetailPanel({
                 ) : (
                   <EmptyState
                     icon={Globe}
-                    title="No active sessions"
+                    title={t("users.detail.noSessions")}
                     className="py-8"
                   />
                 )}
@@ -3142,23 +3325,23 @@ export function UserDetailPanel({
         onConfirm={async (notify) => {
           return await executeSupportAction(notify ?? true);
         }}
-        title={pendingSupportAction?.label || "Confirm Action"}
+        title={pendingSupportAction?.label || t("users.confirm.title")}
         description={
-          pendingSupportAction?.description ||
-          "Are you sure you want to perform this action?"
+          pendingSupportAction?.description || t("users.confirm.areYouSure")
         }
         changes={[
           {
             field: "action",
-            label: "Action",
-            oldValue: "Current State",
-            newValue: pendingSupportAction?.label || "Execute Action",
+            label: t("users.confirm.action"),
+            oldValue: t("users.confirm.currentState"),
+            newValue:
+              pendingSupportAction?.label || t("users.confirm.executeAction"),
           },
         ]}
         loading={isLoading(pendingSupportAction?.action || "")}
         isAdminAction={true}
         affectedUser={affectedUser}
-        confirmText="Confirm"
+        confirmText={t("users.confirm.confirm")}
         variant={pendingSupportAction?.variant}
         forceNotify={true}
         sendsEmail={actionSendsEmail(pendingSupportAction?.action ?? "")}
@@ -3170,11 +3353,11 @@ export function UserDetailPanel({
           setShowSupportPasswordDialog(o);
           if (!o) setPendingSupportAction(null);
         }}
-        title={pendingSupportAction?.label || "Confirm Action"}
+        title={pendingSupportAction?.label || t("users.confirm.title")}
         description={
-          pendingSupportAction?.description || "Confirm this action."
+          pendingSupportAction?.description || t("users.confirm.thisAction")
         }
-        confirmLabel={pendingSupportAction?.label || "Confirm"}
+        confirmLabel={pendingSupportAction?.label || t("users.confirm.confirm")}
         variant={pendingSupportAction?.variant}
         hasPassword={callerHasPassword}
         onConfirm={async (password) => {
@@ -3193,11 +3376,13 @@ export function UserDetailPanel({
           setShowSupportPasswordDialog(o);
           if (!o) setPendingSupportAction(null);
         }}
-        title={pendingSupportAction?.label || "Impersonate User"}
-        description={
-          pendingSupportAction?.description || "Confirm this action."
+        title={
+          pendingSupportAction?.label || t("users.action.impersonateTitle")
         }
-        confirmLabel="Start impersonating"
+        description={
+          pendingSupportAction?.description || t("users.confirm.thisAction")
+        }
+        confirmLabel={t("users.confirm.startImpersonating")}
         variant="destructive"
         hasPassword={callerHasPassword}
         onConfirm={({ password, totpCode }) =>
@@ -3217,24 +3402,24 @@ export function UserDetailPanel({
           if (result.ok) setPendingDeleteNote(null);
           return result;
         }}
-        title="Delete Note"
-        description="This will permanently delete this admin note. This action cannot be undone."
+        title={t("users.confirm.deleteNoteTitle")}
+        description={t("users.confirm.deleteNoteBody")}
         changes={
           pendingDeleteNote
             ? [
                 {
                   field: "note",
-                  label: "Note",
+                  label: t("users.confirm.note"),
                   oldValue:
                     pendingDeleteNote.text.substring(0, 50) +
                     (pendingDeleteNote.text.length > 50 ? "..." : ""),
-                  newValue: "Deleted",
+                  newValue: t("users.confirm.deleted"),
                 },
               ]
             : []
         }
         loading={isLoading("delete_note")}
-        confirmText="Delete"
+        confirmText={tCommon("delete")}
         variant="destructive"
       />
 

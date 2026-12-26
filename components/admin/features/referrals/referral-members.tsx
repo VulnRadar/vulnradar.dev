@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Users } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +16,6 @@ import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { AdminLink, StatusPill } from "@/components/admin/shared";
 import { SkeletonBlock } from "@/components/shared/skeleton";
 import { API } from "@/lib/config/client-constants";
-import { formatDate } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { isReferralCode } from "@/lib/referrals/states";
 import type {
@@ -23,8 +23,6 @@ import type {
   ReferralMembersResponse,
 } from "@/lib/admin/referrals-shared";
 import { formatCents, personHref } from "./referral-format";
-
-const LOAD_FAILED = "Couldn't load the members";
 
 async function errorText(res: Response, fallback: string): Promise<string> {
   const body = await res.json().catch(() => ({}));
@@ -39,23 +37,22 @@ export function MembersHeader({
   search: string;
   onSearch: (value: string) => void;
 }) {
+  const t = useTranslations("adminContent.referrals.members");
   return (
     <div className="flex flex-col gap-3 border-b border-border/50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex items-center gap-2">
         <h3 className="text-base font-semibold tracking-tight text-foreground">
-          Members
+          {t("title")}
         </h3>
-        <InfoHint label="About members" align="start">
-          Everyone who joined the program, including those nobody has signed up
-          with yet. Joining is up to them, because it means accepting the
-          program terms. After that you can swap their code for one you choose.
+        <InfoHint label={t("about")} align="start">
+          {t("hint")}
         </InfoHint>
       </div>
       <ListSearchInput
         value={search}
         onChange={onSearch}
-        placeholder="Email, name or code"
-        label="Search members"
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
         className="sm:max-w-xs"
       />
     </div>
@@ -85,6 +82,8 @@ export function ReferralMembers({
 }: {
   onChanged: (message: string) => void;
 }) {
+  const t = useTranslations("adminContent.referrals");
+  const fmt = useFormatters();
   const [search, setSearch] = useQueryParam<string>("rmember", "");
   const [draft, setDraft] = useState(search);
   const [page, setPage] = useState(1);
@@ -101,11 +100,11 @@ export function ReferralMembers({
       if (res.ok) {
         setData(await res.json());
         setError(null);
-      } else setError(await errorText(res, LOAD_FAILED));
+      } else setError(await errorText(res, t("members.loadFailed")));
     } catch {
-      setError(LOAD_FAILED);
+      setError(t("members.loadFailed"));
     }
-  }, [search, page]);
+  }, [search, page, t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch on mount and on a search or page change; every setState follows the answer
@@ -132,13 +131,13 @@ export function ReferralMembers({
       <MembersHeader search={draft} onSearch={setDraft} />
       {error && (
         <InlineAlert tone="error" className="m-4 sm:m-5">
-          {error}.{" "}
+          {t("sentence", { error })}{" "}
           <button
             type="button"
             onClick={() => load()}
             className="rounded-sm underline underline-offset-4"
           >
-            Try again
+            {t("members.tryAgain")}
           </button>
         </InlineAlert>
       )}
@@ -149,11 +148,9 @@ export function ReferralMembers({
           icon={Users}
           variant="inline"
           size="sm"
-          title={search ? "No members match" : "Nobody has joined yet"}
+          title={search ? t("members.noMatch") : t("members.none")}
           description={
-            search
-              ? "Search by part of an email or name, or by a whole code."
-              : "People appear here as soon as they join from their profile."
+            search ? t("members.noMatchHint") : t("members.noneHint")
           }
           className="m-4 sm:m-5"
         />
@@ -179,13 +176,21 @@ export function ReferralMembers({
                     </span>
                     {m.status !== "active" && (
                       <StatusPill tone="neutral" className="-my-1">
-                        {m.status === "left" ? "Left" : "Code off"}
+                        {m.status === "left"
+                          ? t("members.left")
+                          : t("members.codeOff")}
                       </StatusPill>
                     )}
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {`${m.name ? `${m.name}. ` : ""}Joined ${formatDate(m.joinedAt)}. ${pluralize(m.signups, "sign-up")}, ${m.conversions} paid, ${formatCents(m.earnedCents)} earned`}
+                  {t(m.name ? "members.metaNamed" : "members.meta", {
+                    name: m.name ?? "",
+                    date: fmt.date(m.joinedAt) ?? t("unknownDate"),
+                    signups: Number(m.signups),
+                    conversions: String(m.conversions),
+                    earned: formatCents(m.earnedCents),
+                  })}
                 </p>
               </div>
               {m.status === "active" && (
@@ -194,10 +199,10 @@ export function ReferralMembers({
                   size="sm"
                   className="h-9 shrink-0"
                   disabled={!data.canAct}
-                  aria-label={`Change code of ${m.email}`}
+                  aria-label={t("members.changeCodeOf", { email: m.email })}
                   onClick={() => setEditing(m)}
                 >
-                  Change code
+                  {t("members.changeCode")}
                 </Button>
               )}
             </li>
@@ -237,6 +242,7 @@ function CodeDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const t = useTranslations("adminContent.referrals.members");
   const [code, setCode] = useState(member.code);
   const next = code.trim().toUpperCase();
 
@@ -246,23 +252,26 @@ function CodeDialog({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId: member.userId, code: next }),
     });
-    if (!res.ok) return errorText(res, "The code could not be changed.");
+    if (!res.ok) return errorText(res, t("changeFailed"));
     const body = await res.json().catch(() => ({}));
-    onSaved(typeof body?.message === "string" ? body.message : "Code changed.");
+    onSaved(typeof body?.message === "string" ? body.message : t("changed"));
   }
 
   return (
     <EditDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Change referral code"
-      description={`${member.code} and its link stop working as soon as you save. ${member.email} is not emailed, so tell them the new one.`}
+      title={t("dialogTitle")}
+      description={t("dialogBody", {
+        code: member.code,
+        email: member.email,
+      })}
       dirty={next !== member.code}
       canSave={next !== member.code && isReferralCode(next)}
-      saveLabel="Change code"
+      saveLabel={t("changeCode")}
       onSave={save}
     >
-      <Label htmlFor="referral-code">New code</Label>
+      <Label htmlFor="referral-code">{t("newCode")}</Label>
       <Input
         id="referral-code"
         value={code}
@@ -279,7 +288,7 @@ function CodeDialog({
         id="referral-code-rule"
         className="mt-1.5 text-xs text-muted-foreground"
       >
-        4 to 16 letters and digits, for example WELCOME20.
+        {t("codeRule")}
       </p>
     </EditDialog>
   );

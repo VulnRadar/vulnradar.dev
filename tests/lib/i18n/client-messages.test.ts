@@ -104,8 +104,13 @@ describe("the words a page is sent", () => {
     const unnamed = [...files].filter(([, source]) =>
       /useTranslations(?:<[^>]*>)?\(\s*[^"'`\s]/.test(source),
     );
-    // On the settings page, which is sent every word but the emails.
+    // On the settings page and in the admin panel. Each names its section's own
+    // words in full (`adminShell.nav.${tab}`), and is sent all of them.
     expect(unnamed.map(([file]) => file)).toEqual([
+      "app/admin/page.tsx",
+      "components/admin/audit/audit-row.tsx",
+      "components/admin/audit/use-audit-words.ts",
+      "components/admin/shared/panel-skeleton.tsx",
       "components/profile/tabs/profile-social-tab.tsx",
     ]);
   });

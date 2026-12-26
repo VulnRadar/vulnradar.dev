@@ -18,6 +18,10 @@ vi.mock("react", async (importOriginal) => {
   return mockReact(await importOriginal<typeof import("react")>());
 });
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: { hasPassword: false }, isLoading: false }),
   clearAuthCache: () => {},

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -80,46 +81,44 @@ interface UpdaterJob {
  * uses, so a job that was still copying files looked identical to one that
  * had finished. A human label plus a tone, so the state reads at a glance.
  */
-const JOB_STATUS_META: Record<
-  string,
-  { label: string; tone: AdminStatusTone }
-> = {
-  pending: { label: "Queued", tone: "neutral" },
-  downloading: { label: "Downloading", tone: "info" },
-  verifying: { label: "Verifying", tone: "info" },
-  extracting: { label: "Extracting", tone: "info" },
-  installing: { label: "Installing", tone: "info" },
-  migrating: { label: "Migrating", tone: "info" },
-  completed: { label: "Completed", tone: "ok" },
-  failed: { label: "Failed", tone: "crit" },
+const JOB_STATUS_TONES: Record<string, AdminStatusTone> = {
+  pending: "neutral",
+  downloading: "info",
+  verifying: "info",
+  extracting: "info",
+  installing: "info",
+  migrating: "info",
+  completed: "ok",
+  failed: "crit",
 };
 
 /** The freshly-started job is stored as a bare `{ id }` until the first poll
  *  answers, so `status` is genuinely undefined for a moment: that rendered as
  *  an empty badge before. Anything unrecognised reads as in-progress rather
  *  than as a verdict. */
-function jobStatusMeta(status: string | undefined): {
+function useJobStatusMeta(status: string | undefined): {
   label: string;
   tone: AdminStatusTone;
 } {
-  return (
-    JOB_STATUS_META[status ?? ""] ?? {
-      label: status || "Starting",
-      tone: "info",
-    }
-  );
+  const t = useTranslations("adminSystem.updater.status");
+  const tone = JOB_STATUS_TONES[status ?? ""];
+  if (tone) return { label: t(status as "pending"), tone };
+  return { label: status || t("starting"), tone: "info" };
 }
 
-const STEP_LABELS: Record<string, string> = {
-  "resolve-release": "Resolve release",
-  download: "Download release assets",
-  checksum: "Verify checksum",
-  signature: "Verify cosign signature",
-  extract: "Extract tarball",
-  "previous-release": "Fetch the running release to compare against",
-  "local-edits": "Merge your config edits",
-  copy: "Copy files into app directory",
-  prune: "Remove files the new release dropped",
+/** Steps shown in words. The two npm steps are commands and stay as typed. */
+const STEP_IDS = [
+  "resolve-release",
+  "download",
+  "checksum",
+  "signature",
+  "extract",
+  "previous-release",
+  "local-edits",
+  "copy",
+  "prune",
+] as const;
+const STEP_COMMANDS: Record<string, string> = {
   "npm-ci": "npm ci --include=dev",
   "db-migrate": "npm run db:migrate",
 };
@@ -157,6 +156,8 @@ function StepIcon({ status }: { status: StepStatus }) {
 }
 
 export function UpdaterManager() {
+  const t = useTranslations("adminSystem.updater");
+  const tCommon = useTranslations("adminShell.common");
   const [status, setStatus] = useState<UpdaterStatus | null>(null);
   const [loading, setLoading] = useState(true);
   // Separate from `loading`, which only ever covers the initial mount --
@@ -263,17 +264,19 @@ export function UpdaterManager() {
       }
       return {
         ok: false,
-        error: data.error || "Failed to start update.",
+        error: data.error || t("startFailed"),
         secondFactor: data.secondFactor,
         stepUp: data.stepUp === true,
       };
     } catch {
-      return { ok: false, error: "Failed to start update." };
+      return { ok: false, error: t("startFailed") };
     }
   };
 
   const jobRunning =
     !!job && job.status !== "completed" && job.status !== "failed";
+
+  const jobMeta = useJobStatusMeta(job?.status);
 
   if (loading) {
     // The status card as it is when nothing is wrong: header, the four facts
@@ -284,6 +287,10 @@ export function UpdaterManager() {
   }
 
   const behind = status?.status === "behind";
+  const stepLabel = (name: string) => {
+    const id = STEP_IDS.find((step) => step === name);
+    return id ? t(`step.${id}`) : (STEP_COMMANDS[name] ?? name);
+  };
 
   return (
     <div className="space-y-6">
@@ -309,8 +316,12 @@ export function UpdaterManager() {
       {behind && status && (
         <InlineAlert tone="warning" live="off">
           <p className="font-semibold">
-            A new version is available:{" "}
-            <span className="font-mono tabular-nums">v{status.latest}</span>
+            {t.rich("behindTitle", {
+              version: String(status.latest),
+              mono: (chunks) => (
+                <span className="font-mono tabular-nums">{chunks}</span>
+              ),
+            })}
           </p>
           <p className="mt-0.5 text-foreground/90">{status.message}</p>
         </InlineAlert>
@@ -320,13 +331,13 @@ export function UpdaterManager() {
         <AdminPanelHeader
           icon={DownloadCloud}
           tone={behind ? "warn" : "info"}
-          title="Updater"
-          subtitle="Pull and install the latest release from GitHub. You build and restart the server yourself once it finishes."
+          title={t("title")}
+          subtitle={t("subtitle")}
           status={
             behind ? (
-              <StatusPill tone="warn">Update available</StatusPill>
+              <StatusPill tone="warn">{t("updateAvailable")}</StatusPill>
             ) : status?.status === "up-to-date" ? (
-              <StatusPill tone="ok">Up to date</StatusPill>
+              <StatusPill tone="ok">{t("upToDate")}</StatusPill>
             ) : null
           }
           actions={
@@ -336,23 +347,20 @@ export function UpdaterManager() {
               className="h-9 px-3 gap-2 border-border/40 shrink-0"
               onClick={handleManualRefresh}
               disabled={refreshing}
-              aria-label="Refresh update status"
+              aria-label={t("refreshLabel")}
             >
               <RefreshCw
                 className={cn("h-4 w-4", refreshing && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tCommon("refresh")}</span>
             </Button>
           }
         />
 
         <CardContent className="p-4 sm:p-5 space-y-5">
           {!status && loadFailed && (
-            <InlineAlert tone="error">
-              Couldn&apos;t load updater status. Everything below is unknown,
-              not absent. Use Refresh to try again.
-            </InlineAlert>
+            <InlineAlert tone="error">{t("loadFailed")}</InlineAlert>
           )}
           {/* All four of these used to render in the same plain font-medium,
               so "Not found" (tar missing means the updater cannot run at all)
@@ -362,7 +370,7 @@ export function UpdaterManager() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Running
+                {t("running")}
               </p>
               <p className="font-medium font-mono tabular-nums mt-0.5">
                 v{status?.current ?? "?"}
@@ -370,7 +378,7 @@ export function UpdaterManager() {
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Latest
+                {t("latest")}
               </p>
               <p
                 className={cn(
@@ -380,7 +388,7 @@ export function UpdaterManager() {
                     : "text-muted-foreground",
                 )}
               >
-                {status?.latest ? `v${status.latest}` : "Unknown"}
+                {status?.latest ? `v${status.latest}` : t("unknown")}
               </p>
             </div>
             <div>
@@ -394,10 +402,10 @@ export function UpdaterManager() {
                 className="block mt-0.5"
               >
                 {!status
-                  ? "Unknown"
+                  ? t("unknown")
                   : status.cosignAvailable
-                    ? "Available"
-                    : "Not installed"}
+                    ? t("available")
+                    : t("notInstalled")}
               </StatusValue>
             </div>
             <div>
@@ -409,10 +417,10 @@ export function UpdaterManager() {
                 className="block mt-0.5"
               >
                 {!status
-                  ? "Unknown"
+                  ? t("unknown")
                   : status.tarAvailable
-                    ? "Available"
-                    : "Not found"}
+                    ? t("available")
+                    : t("notFound")}
               </StatusValue>
             </div>
           </div>
@@ -424,7 +432,7 @@ export function UpdaterManager() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
             >
-              View release notes
+              {t("releaseNotes")}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
@@ -437,19 +445,9 @@ export function UpdaterManager() {
                   that and sits 6px high. */}
               <LeadingIcon icon={AlertTriangle} line="inherit" size="sm" />
               {status.allowUnsigned ? (
-                <span>
-                  cosign isn&apos;t installed on this host and
-                  VULNRADAR_UPDATER_ALLOW_UNSIGNED is set, so an update installs
-                  without a signature check and is marked unsigned.
-                </span>
+                <span>{t("cosignUnsigned")}</span>
               ) : (
-                <span>
-                  cosign isn&apos;t installed on this host, so an update is
-                  refused before anything is downloaded. Install cosign, or put
-                  its binary at data/bin/cosign in the app folder. You can also
-                  set VULNRADAR_UPDATER_ALLOW_UNSIGNED=true, which installs
-                  updates with no signature check.
-                </span>
+                <span>{t("cosignRefused")}</span>
               )}
             </p>
           )}
@@ -476,11 +474,11 @@ export function UpdaterManager() {
               onClick={() => setConfirmOpen(true)}
             >
               <DownloadCloud className="h-4 w-4" aria-hidden="true" />
-              Update now
+              {t("updateNow")}
             </Button>
             {status?.status === "up-to-date" && !jobRunning && (
               <span className="text-xs text-muted-foreground">
-                Already on the latest version.
+                {t("alreadyLatest")}
               </span>
             )}
             {/* An install newer than the latest release (a build from main,
@@ -489,9 +487,9 @@ export function UpdaterManager() {
                 refuses that too; this says why the button is off. */}
             {status?.status === "ahead" && !jobRunning && (
               <span className="text-xs text-muted-foreground">
-                This install is newer than the latest published release
-                {status.latest ? ` (v${status.latest})` : ""}, so updating would
-                downgrade it.
+                {status.latest
+                  ? t("aheadVersion", { version: status.latest })
+                  : t("ahead")}
               </span>
             )}
           </div>
@@ -502,19 +500,21 @@ export function UpdaterManager() {
         <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Terminal}
-            tone={jobStatusMeta(job.status).tone}
-            title={`Update to ${
+            tone={jobMeta.tone}
+            title={
               job.targetVersion
-                ? `v${job.targetVersion.replace(/^v/, "")}`
-                : "latest"
-            }`}
+                ? t("updateTo", {
+                    version: job.targetVersion.replace(/^v/, ""),
+                  })
+                : t("updateToLatest")
+            }
             subtitle={
-              <span className="font-mono wrap-anywhere">Job {job.id}</span>
+              <span className="font-mono wrap-anywhere">
+                {t("job", { id: job.id })}
+              </span>
             }
             status={
-              <StatusPill tone={jobStatusMeta(job.status).tone}>
-                {jobStatusMeta(job.status).label}
-              </StatusPill>
+              <StatusPill tone={jobMeta.tone}>{jobMeta.label}</StatusPill>
             }
           />
           <CardContent className="p-4 sm:p-5 space-y-4">
@@ -526,9 +526,7 @@ export function UpdaterManager() {
                     className="flex items-center gap-2.5 text-sm"
                   >
                     <StepIcon status={step.status} />
-                    <span className="flex-1">
-                      {STEP_LABELS[step.name] || step.name}
-                    </span>
+                    <span className="flex-1">{stepLabel(step.name)}</span>
                     {step.detail && (
                       <span className="text-xs text-muted-foreground truncate max-w-[50%]">
                         {step.detail}
@@ -540,24 +538,19 @@ export function UpdaterManager() {
             )}
 
             {job.cosignVerified === "unsigned" && (
-              <InlineAlert
-                tone="warning"
-                title="This update was installed without a signature check"
-              >
-                <p className="mt-1 text-foreground/90">
-                  cosign was not available and VULNRADAR_UPDATER_ALLOW_UNSIGNED
-                  is set, so only a checksum from the same release was compared.
-                  Nothing proves it came from the project.
-                </p>
+              <InlineAlert tone="warning" title={t("unsignedTitle")}>
+                <p className="mt-1 text-foreground/90">{t("unsignedText")}</p>
               </InlineAlert>
             )}
             {job.status === "completed" && (
               <InlineAlert tone="success">
-                Update applied. Run{" "}
-                <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-background border border-border/60 text-foreground">
-                  npm run build
-                </code>
-                , then restart your server process, to run the new version.
+                {t.rich("applied", {
+                  code: (chunks) => (
+                    <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-background border border-border/60 text-foreground">
+                      {chunks}
+                    </code>
+                  ),
+                })}
               </InlineAlert>
             )}
             {/* The most dangerous message this panel can show, and it used to
@@ -571,15 +564,8 @@ export function UpdaterManager() {
               job.steps?.some(
                 (s) => s.name === "copy" && s.status === "done",
               ) && (
-                <InlineAlert
-                  tone="warning"
-                  title="Do not restart the server: this install is half-updated"
-                >
-                  <p className="mt-1 text-foreground/90">
-                    Files were copied before this step failed, so the source on
-                    disk is part old, part new. Run &quot;Update now&quot; again
-                    (copying is safe to repeat) before any restart.
-                  </p>
+                <InlineAlert tone="warning" title={t("halfTitle")}>
+                  <p className="mt-1 text-foreground/90">{t("halfText")}</p>
                 </InlineAlert>
               )}
             {job.status === "failed" && job.error && (
@@ -647,13 +633,18 @@ export function ApplyUpdateDialog({
     credentials: StaffSecondFactorCredentials,
   ) => Promise<StaffSecondFactorResult>;
 }) {
+  const t = useTranslations("adminSystem.updater.dialog");
   return (
     <StaffSecondFactorDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Apply update"
-      description={`This downloads, verifies, and installs v${latest ?? "the latest release"} over this app's files, then runs npm ci and npm run db:migrate (backing up the database first). It does not build or restart the server; you do that yourself once it finishes.`}
-      confirmLabel="Apply update"
+      title={t("title")}
+      description={
+        latest === null
+          ? t("descriptionLatest")
+          : t("description", { version: latest })
+      }
+      confirmLabel={t("title")}
       variant="destructive"
       hasPassword={hasPassword}
       onConfirm={onConfirm}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, PlugZap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import {
   type BackupTargetTestResult,
   HOST_KEY_FIELD,
   offeredHostKey,
+  S3_GROUP,
 } from "./backup-target-types";
 
 interface Props {
@@ -86,6 +88,7 @@ export function BackupTargetDialog({
   onClose,
   onSaved,
 }: Props) {
+  const t = useTranslations("adminSystem.backup");
   const choices = backupChoices(providers);
   const idPrefix = useId();
   const { confirm, confirmDialog } = useConfirm();
@@ -186,13 +189,13 @@ export function BackupTargetDialog({
       if (!res.ok) {
         setTestResult({
           ok: false,
-          error: await readError(res, "The test could not run."),
+          error: await readError(res, t("testCouldNotRun")),
         });
         return;
       }
       setTestResult((await res.json()) as BackupTargetTestResult);
     } catch {
-      setTestResult({ ok: false, error: "The test could not run." });
+      setTestResult({ ok: false, error: t("testCouldNotRun") });
     } finally {
       setTesting(false);
     }
@@ -221,7 +224,7 @@ export function BackupTargetDialog({
     if (!res.ok)
       return {
         ok: false as const,
-        error: await readError(res, "Could not save the target."),
+        error: await readError(res, t("dialog.saveFailed")),
       };
     onSaved();
   };
@@ -233,10 +236,9 @@ export function BackupTargetDialog({
       return;
     }
     confirm({
-      title: "Allow this target on a private network?",
-      description:
-        "The server will connect to addresses on its own network for this target, including this machine and its neighbours. Turn this on only for storage you run yourself, such as MinIO or Nextcloud on your LAN. Link-local and cloud metadata addresses stay refused.",
-      confirmLabel: "Allow private network",
+      title: t("dialog.privateTitle"),
+      description: t("dialog.privateDescription"),
+      confirmLabel: t("dialog.privateConfirm"),
       danger: true,
       onConfirm: () => {
         setAllowPrivate(true);
@@ -253,18 +255,18 @@ export function BackupTargetDialog({
       <EditDialog
         open
         onOpenChange={(open) => !open && onClose()}
-        title={target ? `Edit ${target.name}` : "Add an off-site target"}
-        description={
-          choice
-            ? undefined
-            : "Pick where the copies go. Each backup is uploaded to every enabled target."
+        title={
+          target
+            ? t("dialog.editTitle", { name: target.name })
+            : t("dialog.addTitle")
         }
+        description={choice ? undefined : t("dialog.pickDescription")}
         size="lg"
         dirty={
           touched || name !== (target?.name ?? "") || !!choice !== !!target
         }
         canSave={canSave}
-        saveLabel={target ? "Save changes" : "Add target"}
+        saveLabel={target ? t("dialog.saveChanges") : t("addTarget")}
         onSave={save}
       >
         {!choice || !provider ? (
@@ -288,13 +290,13 @@ export function BackupTargetDialog({
                   className="h-8 shrink-0"
                   onClick={() => setChoice(null)}
                 >
-                  Change
+                  {t("dialog.change")}
                 </Button>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor={`${idPrefix}-name`}>Name</Label>
+              <Label htmlFor={`${idPrefix}-name`}>{t("dialog.name")}</Label>
               <Input
                 id={`${idPrefix}-name`}
                 value={name}
@@ -315,6 +317,7 @@ export function BackupTargetDialog({
                 value={values[field.key]}
                 secret={secrets[field.key] ?? ""}
                 savedHint={savedSecretHint(
+                  t,
                   field,
                   secretFields?.length === 1,
                   target,
@@ -329,7 +332,9 @@ export function BackupTargetDialog({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor={`${idPrefix}-keep`}>Keep the newest</Label>
+                <Label htmlFor={`${idPrefix}-keep`}>
+                  {t("dialog.keepNewest")}
+                </Label>
                 <Input
                   id={`${idPrefix}-keep`}
                   type="number"
@@ -337,7 +342,7 @@ export function BackupTargetDialog({
                   min={1}
                   max={1000}
                   value={keepLast}
-                  placeholder="All of them"
+                  placeholder={t("dialog.allOfThem")}
                   onChange={(e) => {
                     setTouched(true);
                     setKeepLast(e.target.value);
@@ -346,7 +351,7 @@ export function BackupTargetDialog({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`${idPrefix}-days`}>
-                  Delete older than (days)
+                  {t("dialog.deleteOlder")}
                 </Label>
                 <Input
                   id={`${idPrefix}-days`}
@@ -355,7 +360,7 @@ export function BackupTargetDialog({
                   min={1}
                   max={3650}
                   value={days}
-                  placeholder="Never"
+                  placeholder={t("never")}
                   onChange={(e) => {
                     setTouched(true);
                     setDays(e.target.value);
@@ -363,20 +368,17 @@ export function BackupTargetDialog({
                 />
               </div>
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                Retention runs after each upload and only touches backup files
-                under this target&apos;s folder. Anything else stored there is
-                left alone.
+                {t("dialog.retentionNote")}
               </p>
             </div>
 
             <div className="flex items-start justify-between gap-4 rounded-md border border-border p-3">
               <div className="min-w-0">
                 <Label htmlFor={`${idPrefix}-private`}>
-                  Allow private network addresses
+                  {t("dialog.allowPrivateLabel")}
                 </Label>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Off by default. Needed only when the storage sits on your own
-                  network.
+                  {t("dialog.allowPrivateHelp")}
                 </p>
               </div>
               <Switch
@@ -403,23 +405,17 @@ export function BackupTargetDialog({
                 ) : (
                   <PlugZap className="h-4 w-4" aria-hidden="true" />
                 )}
-                {testing ? "Testing..." : "Test this form"}
+                {testing ? t("dialog.testing") : t("dialog.testForm")}
               </Button>
               {testResult?.ok && (
-                <InlineAlert tone="success">
-                  Connected. A small probe file was written, read back and
-                  deleted.
-                </InlineAlert>
+                <InlineAlert tone="success">{t("connected")}</InlineAlert>
               )}
               {testResult && !testResult.ok && testResult.error && (
                 <InlineAlert tone="error">{testResult.error}</InlineAlert>
               )}
               {offeredKey && pinnedKey !== offeredKey && (
-                <InlineAlert tone="warning" title="Confirm the host key">
-                  <p>
-                    The server offered this key. Check it against the
-                    fingerprint on the server itself before you pin it:
-                  </p>
+                <InlineAlert tone="warning" title={t("dialog.hostKeyTitle")}>
+                  <p>{t("dialog.hostKeyText")}</p>
                   <p className="mt-2 wrap-anywhere font-mono text-xs text-foreground">
                     {offeredKey}
                   </p>
@@ -430,15 +426,12 @@ export function BackupTargetDialog({
                     className="mt-3 h-8"
                     onClick={() => setValue(HOST_KEY_FIELD, offeredKey)}
                   >
-                    Pin this host key
+                    {t("dialog.pinKey")}
                   </Button>
                 </InlineAlert>
               )}
               {offeredKey && pinnedKey === offeredKey && (
-                <InlineAlert tone="info">
-                  Host key pinned. Run the test again to check the login, then
-                  save.
-                </InlineAlert>
+                <InlineAlert tone="info">{t("dialog.pinned")}</InlineAlert>
               )}
             </div>
           </div>
@@ -455,14 +448,15 @@ export function BackupTargetDialog({
  * key or SAS token) and cannot say which one the ending belongs to.
  */
 function savedSecretHint(
+  t: ReturnType<typeof useTranslations>,
   field: BackupFieldDef,
   singleSecret: boolean,
   target: BackupTarget | null,
 ): string | null {
   if (field.kind !== "secret" || !target?.secretSaved) return null;
   return singleSecret && target.secretLast4
-    ? `Saved, ends in ${target.secretLast4}. Leave it empty to keep it.`
-    : "Saved. Leave it empty to keep it.";
+    ? t("dialog.savedEndsIn", { last4: target.secretLast4 })
+    : t("dialog.saved");
 }
 
 function Picker({
@@ -472,6 +466,7 @@ function Picker({
   choices: BackupChoice[];
   onPick: (choice: BackupChoice) => void;
 }) {
+  const t = useTranslations("adminSystem.backup");
   const groups: { name: string; items: BackupChoice[] }[] = [];
   for (const c of choices) {
     const group = groups.find((g) => g.name === c.group);
@@ -480,26 +475,30 @@ function Picker({
   }
   return (
     <div className="space-y-5">
-      {groups.map((group) => (
-        <section key={group.name} aria-label={group.name}>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {group.name}
-          </p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {group.items.map((c) => (
-              <li key={`${c.provider.id}:${c.preset?.id ?? ""}`}>
-                <button
-                  type="button"
-                  onClick={() => onPick(c)}
-                  className="w-full rounded-md border border-border px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  {c.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {groups.map((group) => {
+        const heading =
+          group.name === S3_GROUP ? t("dialog.s3Group") : group.name;
+        return (
+          <section key={group.name} aria-label={heading}>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {heading}
+            </p>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {group.items.map((c) => (
+                <li key={`${c.provider.id}:${c.preset?.id ?? ""}`}>
+                  <button
+                    type="button"
+                    onClick={() => onPick(c)}
+                    className="w-full rounded-md border border-border px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {c.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -521,6 +520,7 @@ function FieldControl({
   onValue: (value: BackupFieldValue) => void;
   onSecret: (value: string) => void;
 }) {
+  const t = useTranslations("adminSystem.backup");
   const help = savedHint ?? field.help;
   const helpId = help ? `${id}-help` : undefined;
   let control: React.ReactNode;
@@ -561,7 +561,7 @@ function FieldControl({
         spellCheck={false}
         value={secret}
         aria-describedby={helpId}
-        placeholder={savedHint ? "Not changed" : undefined}
+        placeholder={savedHint ? t("dialog.notChanged") : undefined}
         onChange={(e) => onSecret(e.target.value)}
       />
     );
@@ -584,7 +584,7 @@ function FieldControl({
       <Label htmlFor={id}>
         {field.label}
         {field.required && field.kind !== "boolean" ? (
-          <span className="text-muted-foreground"> (required)</span>
+          <span className="text-muted-foreground"> {t("dialog.required")}</span>
         ) : null}
       </Label>
       {control}

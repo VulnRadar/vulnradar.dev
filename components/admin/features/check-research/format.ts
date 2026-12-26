@@ -1,6 +1,7 @@
+import { createTranslator } from "next-intl";
 import type { AdminStatusTone } from "@/components/admin/shared/status-pill";
+import en from "@/lib/i18n/messages/en/adminContent.json";
 import { escapeCsv } from "@/lib/ui/download";
-import { pluralize } from "@/lib/ui/plural";
 import type {
   AdvisoryView,
   CheckDefinition,
@@ -12,29 +13,43 @@ import type {
   VersionRange,
 } from "./types";
 
+/** The panel's translator, `adminContent.research`. */
+export type ResearchT = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** What a caller outside React (the CSV export, the tests) reads. */
+export const english = createTranslator({
+  locale: "en",
+  messages: { adminContent: en },
+  namespace: "adminContent.research",
+}) as unknown as ResearchT;
+
 /** One interval as a sentence: "1.18.0 up to, not including, 1.20.1". */
-export function rangeInWords(range: VersionRange): string {
+export function rangeInWords(range: VersionRange, t = english): string {
   const { introduced, fixed, lastAffected } = range;
-  if (introduced === "*") return "Not provable from a version alone";
+  if (introduced === "*") return t("range.unprovable");
   const fromStart = introduced === "0";
   if (fixed !== undefined) {
     return fromStart
-      ? `every version before ${fixed}`
-      : `${introduced} up to, not including, ${fixed}`;
+      ? t("range.before", { fixed })
+      : t("range.upTo", { introduced, fixed });
   }
   if (lastAffected !== undefined) {
     return fromStart
-      ? `${lastAffected} and every version before it`
-      : `${introduced} through ${lastAffected}`;
+      ? t("range.andBefore", { lastAffected })
+      : t("range.through", { introduced, lastAffected });
   }
-  return fromStart ? "every version" : `${introduced} and later`;
+  return fromStart ? t("range.all") : t("range.later", { introduced });
 }
 
 export function rangesInWords(
   ranges: readonly VersionRange[] | null | undefined,
+  t = english,
 ): string {
-  if (!ranges || ranges.length === 0) return "No range recorded";
-  return ranges.map(rangeInWords).join("; ");
+  if (!ranges || ranges.length === 0) return t("range.none");
+  return ranges.map((range) => rangeInWords(range, t)).join("; ");
 }
 
 export const SEVERITY_TONE: Record<Severity, AdminStatusTone> = {
@@ -43,14 +58,6 @@ export const SEVERITY_TONE: Record<Severity, AdminStatusTone> = {
   medium: "warn",
   low: "info",
   info: "neutral",
-};
-
-export const SEVERITY_WORD: Record<Severity, string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Info",
 };
 
 export const SEVERITIES: readonly Severity[] = [
@@ -72,9 +79,10 @@ export interface GateSummary {
 export function gateSummary(
   gate: GateResult | null,
   current: boolean,
+  t = english,
 ): GateSummary {
   if (!gate) {
-    return { tone: "neutral", label: "Gate not run", lines: [] };
+    return { tone: "neutral", label: t("gate.notRun"), lines: [] };
   }
   if (!gate.passed) {
     const lines = gate.refusals ?? [];
@@ -82,16 +90,16 @@ export function gateSummary(
       tone: "crit",
       label:
         lines.length > 0
-          ? `Gate refused: ${pluralize(lines.length, "reason")}`
-          : "Gate refused",
+          ? t("gate.refusedCount", { count: lines.length })
+          : t("gate.refused"),
       lines,
     };
   }
   if (!current) {
     return {
       tone: "warn",
-      label: "Edited since the gate ran",
-      lines: ["The gate has to pass again for this version before it can run."],
+      label: t("gate.edited"),
+      lines: [t("gate.staleLine")],
     };
   }
   const cases = gate.cases ?? [];
@@ -99,19 +107,19 @@ export function gateSummary(
     tone: "ok",
     label:
       cases.length > 0
-        ? `Gate passed: ${pluralize(cases.length, "case")}`
-        : "Gate passed",
+        ? t("gate.passedCount", { count: cases.length })
+        : t("gate.passed"),
     lines: [],
   };
 }
 
 export const SOURCE_LABELS: Record<string, string> = {
-  osv: "OSV (incl. GitHub advisories)",
   nvd: "NVD",
   kev: "CISA KEV",
 };
 
-export function sourceLabel(key: string): string {
+export function sourceLabel(key: string, t = english): string {
+  if (key === "osv") return t("sourceOsv");
   return SOURCE_LABELS[key] ?? key;
 }
 
@@ -129,13 +137,6 @@ export function runStatusTone(status: RunView["status"]): AdminStatusTone {
   return "info";
 }
 
-export const RUN_STATUS_WORD: Record<RunView["status"], string> = {
-  running: "Running",
-  ok: "Finished",
-  partial: "Finished with errors",
-  failed: "Failed",
-};
-
 /** The note lib/check-research/run.ts leaves when a run stopped at its limit. */
 const MORE_TO_READ =
   /^(\d+) advisories over the per-run limit of \d+ were not stored$/;
@@ -152,7 +153,10 @@ export function advisoriesLeft(run: RunView): number | null {
 }
 
 /** What happened to an advisory, in words, with the note that explains it. */
-export function advisoryStateWords(advisory: AdvisoryView): {
+export function advisoryStateWords(
+  advisory: AdvisoryView,
+  t = english,
+): {
   tone: AdminStatusTone;
   label: string;
 } {
@@ -162,21 +166,31 @@ export function advisoryStateWords(advisory: AdvisoryView): {
       return {
         tone: "neutral",
         label: advisory.coveredBy
-          ? `Covered by ${advisory.coveredBy}`
-          : "Covered by a built-in check",
+          ? t("advisoryState.coveredBy", { check: advisory.coveredBy })
+          : t("advisoryState.covered"),
       };
     case "unprovable":
-      return { tone: "neutral", label: "Range not provable" };
+      return { tone: "neutral", label: t("advisoryState.unprovable") };
     case "below-threshold":
-      return { tone: "neutral", label: "Below high" };
+      return { tone: "neutral", label: t("advisoryState.belowThreshold") };
     case "drafted":
-      return { tone: "ok", label: "Drafted" };
+      return { tone: "ok", label: t("advisoryState.drafted") };
     case "draft-ready":
-      return { tone: "info", label: "Draft-ready" };
+      return { tone: "info", label: t("advisoryState.draftReady") };
     case "skipped":
-      return { tone: "neutral", label: note ? `Skipped: ${note}` : "Skipped" };
+      return {
+        tone: "neutral",
+        label: note
+          ? t("advisoryState.skippedNote", { note })
+          : t("advisoryState.skipped"),
+      };
     case "failed":
-      return { tone: "crit", label: note ? `Failed: ${note}` : "Failed" };
+      return {
+        tone: "crit",
+        label: note
+          ? t("advisoryState.failedNote", { note })
+          : t("advisoryState.failed"),
+      };
   }
 }
 
@@ -199,16 +213,6 @@ export function canDraftNow(advisory: AdvisoryView): boolean {
   );
 }
 
-export const STATUS_WORD: Record<InstanceCheckStatus, string> = {
-  draft: "Draft",
-  approved: "Approved",
-  enabled: "Enabled",
-  disabled: "Disabled",
-  superseded: "Superseded",
-  needs_review: "Needs review",
-  rejected: "Rejected",
-};
-
 export const STATUS_TONE: Record<InstanceCheckStatus, AdminStatusTone> = {
   draft: "info",
   approved: "info",
@@ -220,13 +224,17 @@ export const STATUS_TONE: Record<InstanceCheckStatus, AdminStatusTone> = {
 };
 
 /** The notice an instance check carries: why it is off or waiting. */
-export function supersededText(check: CheckView): string {
+export function supersededText(check: CheckView, t = english): string {
   const cves = check.cveIds.join(", ");
-  const by = check.supersededBy ?? "a built-in check";
-  const where = check.supersededIn
-    ? `VulnRadar ${check.supersededIn} ships ${by}`
-    : `This release ships ${by}`;
-  return `${where} for ${cves}; this copy is off so scans do not report it twice.`;
+  const { supersededBy: by, supersededIn: version } = check;
+  if (version) {
+    return by
+      ? t("superseded.versioned", { version, by, cves })
+      : t("superseded.versionedUnnamed", { version, cves });
+  }
+  return by
+    ? t("superseded.release", { by, cves })
+    : t("superseded.releaseUnnamed", { cves });
 }
 
 export interface FieldChange {
@@ -235,24 +243,28 @@ export interface FieldChange {
   after: string;
 }
 
-const FIELDS: { key: keyof CheckDefinition; label: string }[] = [
-  { key: "title", label: "Title" },
-  { key: "severity", label: "Severity" },
-  { key: "ranges", label: "Affected versions" },
-  { key: "kev", label: "Known exploited" },
-  { key: "description", label: "Description" },
-  { key: "riskImpact", label: "Risk" },
-  { key: "explanation", label: "Explanation" },
-  { key: "fixSteps", label: "Fix steps" },
-  { key: "references", label: "References" },
+const FIELDS: (keyof CheckDefinition)[] = [
+  "title",
+  "severity",
+  "ranges",
+  "kev",
+  "description",
+  "riskImpact",
+  "explanation",
+  "fixSteps",
+  "references",
 ];
 
-function printed(key: keyof CheckDefinition, d: CheckDefinition): string {
+function printed(
+  key: keyof CheckDefinition,
+  d: CheckDefinition,
+  t: ResearchT,
+): string {
   switch (key) {
     case "ranges":
-      return rangesInWords(d.ranges);
+      return rangesInWords(d.ranges, t);
     case "kev":
-      return d.kev ? `Listed ${d.kev.dateAdded}` : "Not listed";
+      return d.kev ? t("listed", { date: d.kev.dateAdded }) : t("notListed");
     case "fixSteps":
       return d.fixSteps.join("\n");
     case "references":
@@ -266,15 +278,16 @@ function printed(key: keyof CheckDefinition, d: CheckDefinition): string {
 export function changedFields(
   before: CheckDefinition,
   after: CheckDefinition,
+  t = english,
 ): FieldChange[] {
-  return FIELDS.flatMap(({ key, label }) => {
-    const b = printed(key, before);
-    const a = printed(key, after);
-    return a === b ? [] : [{ label, before: b, after: a }];
+  return FIELDS.flatMap((key) => {
+    const b = printed(key, before, t);
+    const a = printed(key, after, t);
+    return a === b ? [] : [{ label: t(`field.${key}`), before: b, after: a }];
   });
 }
 
-/** The advisory list as a spreadsheet, one row each. */
+/** The advisory list as a spreadsheet, one row each. English: it is a data file. */
 export function advisoriesCsv(advisories: readonly AdvisoryView[]): string {
   const rows = advisories.map((a) => [
     a.id,

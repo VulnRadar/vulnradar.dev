@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   DollarSign,
@@ -9,13 +10,7 @@ import {
 } from "lucide-react";
 import { StatStrip } from "@/components/admin/shared";
 import { InfoHint } from "@/components/shared/info-hint";
-import { pluralize } from "@/lib/ui/plural";
-import {
-  formatCount,
-  formatMoney,
-  movementLabel,
-  ordinalWord,
-} from "./revenue-format";
+import { formatCount, formatMoney, movementLabel } from "./revenue-format";
 import type { RevenueOverview } from "./types";
 
 /**
@@ -25,43 +20,41 @@ import type { RevenueOverview } from "./types";
  */
 export function RevenueHeadline({ data }: { data: RevenueOverview }) {
   const { mrr, payments, currency } = data;
-  const movement = movementLabel(mrr.movement30d, currency);
-  const cancelRule = data.dunning
-    ? `A ${ordinalWord(data.dunning.policyAttempts)} failed attempt cancels the plan automatically.`
-    : "Repeated failed attempts cancel the plan automatically.";
+  const t = useTranslations("adminContent.revenue");
+  const movement = movementLabel(t, mrr.movement30d, currency);
 
   return (
     <div data-skeleton-section="headline" className="space-y-2">
       <StatStrip
         items={[
           {
-            label: "MRR",
+            label: t("headline.mrr"),
             icon: DollarSign,
             tone: "success",
             value: formatMoney(mrr.cents, currency),
           },
           {
-            label: "Subscribers",
+            label: t("headline.subscribers"),
             icon: Users,
             tone: "primary",
             value: mrr.subscribers,
           },
           {
-            label: "At risk",
+            label: t("headline.atRisk"),
             icon: AlertTriangle,
             tone: "orange",
             value: `${formatMoney(mrr.atRiskCents, currency)} (${formatCount(mrr.pastDue)})`,
           },
           {
-            label: "Net, 30 days",
+            label: t("headline.net30"),
             icon: TrendingUp,
             tone: "primary",
             value: payments
               ? formatMoney(payments.last30d.netCents, currency)
-              : "Unavailable",
+              : t("headline.unavailable"),
           },
           {
-            label: "Leaving",
+            label: t("headline.leaving"),
             icon: TrendingDown,
             tone: "destructive",
             value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.canceling)})`,
@@ -71,46 +64,40 @@ export function RevenueHeadline({ data }: { data: RevenueOverview }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {movement && (
           <span className="font-medium tabular-nums text-foreground">
-            MRR {movement}
+            {movement}
           </span>
         )}
         <span className="inline-flex items-center">
-          What counts as MRR
-          <InfoHint label="About MRR" size="lg" align="start">
-            Monthly recurring revenue: active, past due and cancel-at-period-end
-            subscriptions at the amount Stripe bills each month, before tax,
-            with a yearly plan counted as one twelfth. Trials, staff accounts
-            and gifted plans are not counted. This follows Stripe&apos;s own
-            definition, so it should match the Stripe dashboard.
+          {t("headline.countsAsMrr")}
+          <InfoHint label={t("headline.aboutMrr")} size="lg" align="start">
+            {t("headline.mrrHint")}
           </InfoHint>
         </span>
         <span className="inline-flex items-center">
-          At risk
-          <InfoHint label="About at risk" size="lg" align="start">
-            Subscriptions whose last renewal payment failed. They still count in
-            MRR until the plan is cancelled. {cancelRule}
+          {t("headline.atRisk")}
+          <InfoHint label={t("headline.aboutAtRisk")} size="lg" align="start">
+            {data.dunning
+              ? t("headline.atRiskHint", {
+                  attempts: data.dunning.policyAttempts,
+                })
+              : t("headline.atRiskHintNoPolicy")}
           </InfoHint>
         </span>
         <span className="inline-flex items-center">
-          Leaving
-          <InfoHint label="About leaving" size="lg" align="start">
-            Subscriptions set to cancel at the end of the current period. They
-            are paid until then.
+          {t("headline.leaving")}
+          <InfoHint label={t("headline.aboutLeaving")} size="lg" align="start">
+            {t("headline.leavingHint")}
           </InfoHint>
         </span>
         {mrr.estimatedRows > 0 && (
           <span className="inline-flex items-center">
-            {pluralize(mrr.estimatedRows, "subscription")} priced from the
-            catalog
-            <InfoHint label="About catalog pricing" size="lg" align="start">
-              {mrr.estimatedRows}{" "}
-              {mrr.estimatedRows === 1
-                ? "subscription is"
-                : "subscriptions are"}{" "}
-              priced from the catalog because no billed amount has been recorded
-              for {mrr.estimatedRows === 1 ? "it" : "them"} yet.{" "}
-              {mrr.estimatedRows === 1 ? "It fills" : "They fill"} in at{" "}
-              {mrr.estimatedRows === 1 ? "its" : "their"} next renewal.
+            {t("headline.catalogPriced", { count: mrr.estimatedRows })}
+            <InfoHint
+              label={t("headline.aboutCatalog")}
+              size="lg"
+              align="start"
+            >
+              {t("headline.catalogHint", { count: mrr.estimatedRows })}
             </InfoHint>
           </span>
         )}

@@ -3,17 +3,33 @@
  * changes and by how much, and the history reads as sentences.
  */
 import { describe, it, expect } from "vitest";
+import { createTranslator } from "next-intl";
 import {
-  confirmCopy,
-  eventSentence,
+  confirmCopy as confirmCopyIn,
+  eventSentence as eventSentenceIn,
   formatCents,
   personLabel,
   unspentReward,
+  type ReferralT,
 } from "@/components/admin/features/referrals/referral-format";
 import type {
   ReferralEventRow,
   ReferralRow,
+  ReferralStaffAction,
 } from "@/lib/admin/referrals-shared";
+import { REFERRAL_STAFF_ACTIONS } from "@/lib/admin/referrals-shared";
+import { REFERRAL_REASONS, REFERRAL_STATES } from "@/lib/referrals/states";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.referrals" as "adminContent",
+}) as unknown as ReferralT;
+
+const confirmCopy = (action: ReferralStaffAction, r: ReferralRow) =>
+  confirmCopyIn(action, r, t);
+const eventSentence = (e: ReferralEventRow) => eventSentenceIn(e, t);
 
 const banned = new RegExp(`[${String.fromCharCode(0x2014, 0x2013, 0xb7)}]`);
 
@@ -207,6 +223,20 @@ describe("eventSentence", () => {
   });
 });
 
+describe("messages", () => {
+  it("has one for every reason, state and action the panel can show", () => {
+    for (const [code, english] of Object.entries(REFERRAL_REASONS)) {
+      expect(t(`reasons.${code}`)).toBe(english);
+    }
+    for (const state of REFERRAL_STATES) {
+      expect(t.has(`state.${state}`), state).toBe(true);
+    }
+    for (const action of REFERRAL_STAFF_ACTIONS) {
+      expect(t.has(`action.${action}`), action).toBe(true);
+    }
+  });
+});
+
 describe("formatting", () => {
   it("always shows cents", () => {
     expect(formatCents(500)).toBe("$5.00");
@@ -214,6 +244,6 @@ describe("formatting", () => {
   });
 
   it("labels a deleted account", () => {
-    expect(personLabel({ id: null, email: null })).toBe("Deleted account");
+    expect(personLabel({ id: null, email: null }, t)).toBe("Deleted account");
   });
 });

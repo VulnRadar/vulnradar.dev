@@ -476,6 +476,12 @@
       "copyText": "Copiar texto",
       "copied": "Copiado",
       "textNoun": "texto"
+    },
+    "ago": {
+      "now": "agora mesmo",
+      "minutes": "há {count} min",
+      "hours": "há {count} h",
+      "days": "há {count} d"
     }
   },
   "support": {
@@ -1397,8 +1403,8 @@
     },
     "checkAccuracy": "Precisão das verificações",
     "checkAccuracySubtitle": "Taxa de falsos positivos por verificação, com base no feedback enviado sobre os achados.",
-    "flaggedCount": "{count, plural, one {# sinalizada} other {# sinalizadas}}",
-    "neverConfirmedCount": "{count, plural, one {# nunca confirmada} other {# nunca confirmadas}}",
+    "flaggedCount": "Sinalizadas: {count}",
+    "neverConfirmedCount": "Nunca confirmadas: {count}",
     "searchPlaceholder": "Buscar por nome, id ou categoria",
     "searchChecks": "Buscar verificações",
     "attentionOnlyLabel": "Mostrar só as verificações que precisam de atenção",

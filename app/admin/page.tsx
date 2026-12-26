@@ -128,6 +128,7 @@ import {
   canOpenUserRecords,
   loadUserDetail,
 } from "@/components/admin/users/user-detail-fetch";
+import { useTranslations } from "next-intl";
 
 // Every tab panel is code-split. All of them used to be static imports, so
 // one /admin visit downloaded and parsed ~1.3 MB of JavaScript (the second
@@ -334,7 +335,13 @@ export default function AdminPage() {
   return <AdminContent />;
 }
 
+/** The message key for a nav group, from its English label in nav.ts. */
+const groupKey = (label: string) => `navGroup.${label.replace(/\W/g, "")}`;
+
 function AdminContent() {
+  const t = useTranslations("adminShell");
+  // Full paths: the i18n key checks match a template by its static start.
+  const tAll = useTranslations();
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [twoFactorLockout, setTwoFactorLockout] = useState(false);
@@ -521,19 +528,21 @@ function AdminContent() {
   // One transient failure after the page is up (a refetch after a write, a
   // page change, a sort) used to replace every tab with the full-page error.
   // Only the first load has nothing on screen to keep.
-  const failUsersLoad = useCallback((isInitial: boolean, status: number) => {
-    if (usersFailureView(isInitial) === "page") {
-      setLoadFailedStatus(status);
-    } else {
-      setToast({
-        message:
-          "Couldn't refresh the user list. The rows shown may be out of date.",
-        type: "error",
-      });
-    }
-    setLoading(false);
-    setSearchLoading(false);
-  }, []);
+  const failUsersLoad = useCallback(
+    (isInitial: boolean, status: number) => {
+      if (usersFailureView(isInitial) === "page") {
+        setLoadFailedStatus(status);
+      } else {
+        setToast({
+          message: t("errors.usersStale"),
+          type: "error",
+        });
+      }
+      setLoading(false);
+      setSearchLoading(false);
+    },
+    [t],
+  );
 
   const fetchData = useCallback(
     async function loadUsers(
@@ -672,8 +681,8 @@ function AdminContent() {
           setAuditTotalCapped(false);
           setAuditLoadError(
             res.status === 403
-              ? "Your role cannot view the audit log."
-              : "The audit log request failed.",
+              ? t("errors.auditForbidden")
+              : t("errors.auditFailed"),
           );
           return;
         }
@@ -689,7 +698,7 @@ function AdminContent() {
         setAuditLogs([]);
         setAuditTotal(0);
         setAuditTotalCapped(false);
-        setAuditLoadError("The audit log request failed.");
+        setAuditLoadError(t("errors.auditFailed"));
       } finally {
         // In finally: the rejected-response early return above skipped it, so
         // a failed load left the table dimmed and unclickable for good. Only
@@ -698,7 +707,7 @@ function AdminContent() {
         if (requestId === auditRequestRef.current) setAuditPaging(false);
       }
     },
-    [auditPageSize],
+    [auditPageSize, t],
   );
 
   const applyAuditFilters = useCallback(
@@ -730,19 +739,19 @@ function AdminContent() {
         setActiveAdmins([]);
         setAdminsError(
           res.status === 403
-            ? "Your role cannot view the staff directory."
-            : "Couldn't load the staff directory.",
+            ? t("errors.staffForbidden")
+            : t("errors.staffFailed"),
         );
         return;
       }
       setAdminsError(null);
       setActiveAdmins(Array.isArray(data.admins) ? data.admins : []);
     } catch {
-      setAdminsError("Couldn't load the staff directory.");
+      setAdminsError(t("errors.staffFailed"));
     } finally {
       setAdminsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // The newest teams request. Searching fires one per keystroke after the
   // debounce, and an older answer landing late replaced the newer one.
@@ -782,8 +791,8 @@ function AdminContent() {
           setTeams([]);
           setTeamsError(
             res.status === 403
-              ? "Your role cannot view teams."
-              : "Couldn't load teams.",
+              ? t("errors.teamsForbidden")
+              : t("errors.teamsFailed"),
           );
           return;
         }
@@ -805,7 +814,7 @@ function AdminContent() {
         setTeamsTotal(typeof data.total === "number" ? data.total : null);
       } catch {
         if (requestId !== teamsRequestRef.current) return;
-        setTeamsError("Couldn't load teams.");
+        setTeamsError(t("errors.teamsFailed"));
       } finally {
         // In finally: the early return above skipped this, so the 403 a
         // moderator gets kept the skeleton up and teamsError never showed.
@@ -814,7 +823,7 @@ function AdminContent() {
         if (requestId === teamsRequestRef.current) setTeamsLoading(false);
       }
     },
-    [teamsSearch, teamsPageSize],
+    [teamsSearch, teamsPageSize, t],
   );
 
   // Keep ref in sync with latest fetchTeams so debounced effect can call it
@@ -1034,10 +1043,10 @@ function AdminContent() {
         setTeamMembers(null);
         setTeamMembersError(
           res.status === 403
-            ? "Your role cannot view team members."
+            ? t("errors.membersForbidden")
             : res.status === 404
-              ? "That team no longer exists."
-              : "Couldn't load the members of this team.",
+              ? t("errors.teamGone")
+              : t("errors.membersFailed"),
         );
         return;
       }
@@ -1045,7 +1054,7 @@ function AdminContent() {
     } catch {
       if (requestId !== teamMembersRequestRef.current) return;
       setTeamMembers(null);
-      setTeamMembersError("Couldn't load the members of this team.");
+      setTeamMembersError(t("errors.membersFailed"));
     } finally {
       if (requestId === teamMembersRequestRef.current) {
         setTeamMembersLoading(false);
@@ -1068,14 +1077,14 @@ function AdminContent() {
         body: JSON.stringify({ teamId, name: newName }),
       });
       if (res.ok) {
-        showToast("Team renamed successfully", "success");
+        showToast(t("toast.teamRenamed"), "success");
         fetchTeams(teamsPage);
         return { ok: true };
       }
       const data: TeamRenameResponse = await res.json();
-      return { ok: false, error: data.error || "Failed to rename team" };
+      return { ok: false, error: data.error || t("errors.teamRenameFailed") };
     } catch {
-      return { ok: false, error: "Failed to rename team" };
+      return { ok: false, error: t("errors.teamRenameFailed") };
     } finally {
       setActionLoading(null);
     }
@@ -1090,14 +1099,14 @@ function AdminContent() {
         body: JSON.stringify({ teamId }),
       });
       if (res.ok) {
-        showToast("Team deleted successfully", "success");
+        showToast(t("toast.teamDeleted"), "success");
         fetchTeams(teamsPage);
       } else {
         const data: TeamDeleteResponse = await res.json();
-        showToast(data.error || "Failed to delete team", "error");
+        showToast(data.error || t("errors.teamDeleteFailed"), "error");
       }
     } catch {
-      showToast("Failed to delete team", "error");
+      showToast(t("errors.teamDeleteFailed"), "error");
     }
     setActionLoading(null);
   }
@@ -1163,7 +1172,8 @@ function AdminContent() {
           // credit removal that took only what was left, a force logout that
           // left the API keys alone).
           showToast(
-            options?.toast || actionSuccessMessage(action, data),
+            options?.toast ||
+              actionSuccessMessage(action, data, (key) => t(`toast.${key}`)),
             "success",
           );
         }
@@ -1191,10 +1201,8 @@ function AdminContent() {
         // The delete's 409 is a code for the Data tab, not a sentence. Here it
         // means a member joined one of the user's teams after this record loaded.
         const error =
-          data.error === "team_ownership"
-            ? "This account now owns a team with other members. Transfer or delete that team first."
-            : data.error;
-        showToast(error || "Action failed.", "error");
+          data.error === "team_ownership" ? t("errors.ownsTeam") : data.error;
+        showToast(error || t("errors.actionFailed"), "error");
         result = {
           ok: false,
           error,
@@ -1208,8 +1216,8 @@ function AdminContent() {
         };
       }
     } catch {
-      showToast("Action failed.", "error");
-      result = { ok: false, error: "Action failed." };
+      showToast(t("errors.actionFailed"), "error");
+      result = { ok: false, error: t("errors.actionFailed") };
     }
     setActionLoading(null);
     return result;
@@ -1411,15 +1419,14 @@ function AdminContent() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Couldn&apos;t load the admin panel
+              {t("page.loadFailedTitle")}
             </h1>
             <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-              The admin data request failed. This is a server or network
-              problem, not a permissions one, so your account is fine.
+              {t("page.loadFailedBody")}
             </p>
             <p className="text-xs font-mono text-muted-foreground mt-2">
               {loadFailedStatus === 0
-                ? "no response"
+                ? t("page.noResponse")
                 : `HTTP ${loadFailedStatus}`}
             </p>
           </div>
@@ -1433,7 +1440,7 @@ function AdminContent() {
             }}
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Retry
+            {t("common.retry")}
           </Button>
         </div>
       </AppPageShell>
@@ -1456,33 +1463,31 @@ function AdminContent() {
           {twoFactorLockout ? (
             <div>
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                Two-factor authentication required
+                {t("page.twoFactorTitle")}
               </h1>
               <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                This instance requires 2FA for staff accounts, and yours
-                isn&apos;t set up yet. Enable it in your account settings to
-                regain access to the admin panel.
+                {t("page.twoFactorBody")}
               </p>
             </div>
           ) : (
             <div>
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                Access denied
+                {t("page.deniedTitle")}
               </h1>
               <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                You do not have administrator privileges to access this panel.
+                {t("page.deniedBody")}
               </p>
             </div>
           )}
           {twoFactorLockout ? (
             <Button asChild size="sm" className="h-8 gap-1.5">
               <a href={`${ROUTES.PROFILE}?tab=security`}>
-                Set Up Two-Factor Authentication
+                {t("page.setUpTwoFactor")}
               </a>
             </Button>
           ) : (
             <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
-              <a href={ROUTES.DASHBOARD}>Back to Scanner</a>
+              <a href={ROUTES.DASHBOARD}>{t("page.backToScanner")}</a>
             </Button>
           )}
         </div>
@@ -1500,7 +1505,7 @@ function AdminContent() {
           className="h-6 w-6 animate-spin text-muted-foreground"
           aria-hidden="true"
         />
-        <span className="sr-only">Loading</span>
+        <span className="sr-only">{t("common.loading")}</span>
       </AppPageShell>
     );
   }
@@ -1550,8 +1555,8 @@ function AdminContent() {
           tab.key === "overview" ? worstHealth : healthByTab[tab.key];
         return {
           id: tab.key,
-          label: tab.label,
-          group: group.label,
+          label: tAll(`adminShell.nav.${tab.key}`),
+          group: t(groupKey(group.label)),
           active: activeTab === tab.key,
           status:
             state === "crit"
@@ -1585,7 +1590,7 @@ function AdminContent() {
         <div className="mb-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Admin Panel
+              {t("page.title")}
             </h1>
             {(worstHealth === "crit" || worstHealth === "warn") &&
               activeTab !== "overview" && (
@@ -1615,15 +1620,15 @@ function AdminContent() {
                     aria-hidden="true"
                   />
                   <span className="tabular-nums">
-                    {healthProblemCount}{" "}
-                    {healthProblemCount === 1 ? "check needs" : "checks need"}{" "}
-                    attention
+                    {t("page.checksNeedAttention", {
+                      count: healthProblemCount,
+                    })}
                   </span>
                 </a>
               )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Every section here is filtered to what your role can act on.
+            {t("page.subtitle")}
           </p>
         </div>
 
@@ -1646,12 +1651,16 @@ function AdminContent() {
               <div {...tourAnchor("adminNav")} className="lg:hidden mb-4">
                 <AdminMobileSectionTrigger
                   icon={activeTabMeta?.icon ?? Users}
-                  label={activeTabMeta?.label ?? "Admin Panel"}
-                  group={
-                    NAV_GROUPS.find((g) =>
-                      g.items.some((t) => t.key === activeTab),
-                    )?.label
+                  label={
+                    activeTabMeta
+                      ? tAll(`adminShell.nav.${activeTabMeta.key}`)
+                      : t("page.title")
                   }
+                  group={NAV_GROUPS.filter((g) =>
+                    g.items.some((item) => item.key === activeTab),
+                  )
+                    .map((g) => t(groupKey(g.label)))
+                    .at(0)}
                   isOpen={mobileNavOpen}
                   onToggle={() => setMobileNavOpen((o) => !o)}
                   status={
@@ -1661,7 +1670,9 @@ function AdminContent() {
                         ? "warn"
                         : undefined
                   }
-                  statusLabel={`${healthProblemCount} ${healthProblemCount === 1 ? "check needs" : "checks need"} attention`}
+                  statusLabel={t("page.checksNeedAttention", {
+                    count: healthProblemCount,
+                  })}
                 />
               </div>
 
@@ -1680,14 +1691,14 @@ function AdminContent() {
               <nav
                 ref={adminNavRef}
                 {...tourAnchor("adminNav")}
-                aria-label="Admin sections"
+                aria-label={t("page.sections")}
                 data-skeleton-section="sidebar"
                 className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start max-h-[calc(100dvh-11rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] transition-[top] duration-300"
               >
                 {NAV_GROUPS.map((group) => (
                   <div key={group.label}>
                     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1.5">
-                      {group.label}
+                      {t(groupKey(group.label))}
                     </p>
                     <div className="flex flex-col gap-0.5">
                       {group.items.map((tab) => {
@@ -1731,7 +1742,9 @@ function AdminContent() {
                               className="h-4 w-4 shrink-0"
                               aria-hidden="true"
                             />
-                            <span className="flex-1">{tab.label}</span>
+                            <span className="flex-1">
+                              {tAll(`adminShell.nav.${tab.key}`)}
+                            </span>
                             {/* One dot vocabulary across the whole nav: amber
                               needs attention, red is critical, nothing at all
                               is healthy. The updater used to own a separate
@@ -1755,8 +1768,8 @@ function AdminContent() {
                                 />
                                 <span className="sr-only">
                                   {tabHealth === "crit"
-                                    ? ", critical"
-                                    : ", needs attention"}
+                                    ? t("page.dotCritical")
+                                    : t("page.dotAttention")}
                                 </span>
                               </>
                             )}
@@ -1773,8 +1786,8 @@ function AdminContent() {
                 which would hold this full-screen drawer under the header. */}
             <AdminMobileToc
               id="admin-section-nav"
-              eyebrow="Navigate to"
-              title="Admin Panel"
+              eyebrow={t("page.navigateTo")}
+              title={t("page.title")}
               items={mobileSectionItems}
               isOpen={mobileNavOpen}
               onClose={() => setMobileNavOpen(false)}
@@ -1860,8 +1873,7 @@ function AdminContent() {
               {activeTab === "users" && !selectedUser && searchFailed && (
                 <InlineAlert tone="error" className="mb-4">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    The search did not go through, so the rows below are from
-                    the previous one.
+                    {t("page.searchFailed")}
                     <button
                       type="button"
                       onClick={() =>
@@ -1869,7 +1881,7 @@ function AdminContent() {
                       }
                       className="font-medium underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      Try again
+                      {t("page.tryAgain")}
                     </button>
                   </span>
                 </InlineAlert>

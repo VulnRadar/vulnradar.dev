@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PaginationControl } from "@/components/ui/pagination-control";
@@ -35,19 +36,13 @@ import {
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { LogRowsBones } from "@/components/admin/shared/skeleton-parts";
-import {
-  formatTimestamp as formatAdminTimestamp,
-  formatRelativeTime,
-} from "@/components/admin/utils";
+import { useLogTime } from "./use-log-time";
 import type { ToastState } from "@/components/admin/types";
 import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
-
-// Log views want second precision; the shared formatter defaults to minutes.
-const formatTimestamp = (iso: string) => formatAdminTimestamp(iso, true);
 
 type EmailLogStatus = "sent" | "failed" | "skipped_not_configured";
 
@@ -71,14 +66,20 @@ interface EmailLogEntry {
  * The retry state of a row, when it has one: a failure still being retried, a
  * failure that ran out of retries, or a message that went on a later try.
  */
-function retryNote(log: EmailLogEntry): string | null {
+function retryNote(
+  t: ReturnType<typeof useTranslations>,
+  time: ReturnType<typeof useLogTime>,
+  log: EmailLogEntry,
+): string | null {
+  const attempts = log.attempts;
   if (log.next_retry_at) {
-    return `Attempt ${log.attempts} failed. Retrying ${formatTimestamp(log.next_retry_at)}.`;
+    const date = time.at(log.next_retry_at, true);
+    return t("retrying", { attempts, date });
   }
-  if (log.attempts > 1) {
+  if (attempts > 1) {
     return log.status === "sent"
-      ? `Sent on attempt ${log.attempts}.`
-      : `Gave up after ${log.attempts} attempts.`;
+      ? t("sentOnAttempt", { attempts })
+      : t("gaveUp", { attempts });
   }
   return null;
 }
@@ -112,11 +113,11 @@ interface FailureReason {
 
 const DEFAULT_PAGE_SIZE = 20;
 
-const STATUS_FILTERS: { value: EmailLogStatus | ""; label: string }[] = [
-  { value: "", label: "All" },
-  { value: "sent", label: "Sent" },
-  { value: "failed", label: "Failed" },
-  { value: "skipped_not_configured", label: "Not configured" },
+const STATUS_FILTERS: (EmailLogStatus | "")[] = [
+  "",
+  "sent",
+  "failed",
+  "skipped_not_configured",
 ];
 
 // Same three rows as before, but the per-status Tailwind string is now a
@@ -128,12 +129,12 @@ const STATUS_FILTERS: { value: EmailLogStatus | ""; label: string }[] = [
 // takes the tone directly and is the same vocabulary the rest of /admin uses.
 const STATUS_META: Record<
   EmailLogStatus,
-  { label: string; icon: typeof CheckCircle2; tone: AdminStatusTone }
+  { labelKey: string; icon: typeof CheckCircle2; tone: AdminStatusTone }
 > = {
-  sent: { label: "Sent", icon: CheckCircle2, tone: "ok" },
-  failed: { label: "Failed", icon: XCircle, tone: "crit" },
+  sent: { labelKey: "status.sent", icon: CheckCircle2, tone: "ok" },
+  failed: { labelKey: "status.failed", icon: XCircle, tone: "crit" },
   skipped_not_configured: {
-    label: "Not configured",
+    labelKey: "status.notConfigured",
     icon: AlertTriangle,
     tone: "warn",
   },
@@ -161,15 +162,20 @@ function MetaField({
 
 /** "550 at DATA", or whatever of that this failure has. */
 function stageLabel(
+  t: ReturnType<typeof useTranslations>,
   code: number | null,
   command: string | null,
   errorCode?: string | null,
 ): string {
-  const stage = [code, command ? `at ${command}` : null]
-    .filter((part) => part !== null)
-    .join(" ");
+  let stage = code === null ? "" : String(code);
+  if (command) {
+    stage =
+      code === null
+        ? t("atCommand", { command })
+        : t("stageAt", { code: stage, command });
+  }
   if (stage && errorCode) return `${stage} (${errorCode})`;
-  return stage || errorCode || "No SMTP reply";
+  return stage || errorCode || t("noSmtpReply");
 }
 
 /**
@@ -184,11 +190,12 @@ function FailureReasons({
   reasons: FailureReason[];
   hours: number;
 }) {
+  const t = useTranslations("adminSystem.emailLogs");
   if (reasons.length === 0) return null;
   return (
     <div className="mt-3 rounded-lg border border-border/50 bg-muted/20 px-4 py-3">
       <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-        Top failure reasons ({hours}h)
+        {t("topReasons", { hours })}
       </p>
       <ul className="mt-2 divide-y divide-border/40">
         {reasons.map((reason, index) => (
@@ -198,11 +205,12 @@ function FailureReasons({
           >
             <span className="shrink-0 font-semibold tabular-nums text-destructive">
               {reason.count}
-              <span className="sr-only"> failures</span>
+              <span className="sr-only"> {t("failuresSr")}</span>
               <span aria-hidden="true">x</span>
             </span>
             <span className="shrink-0 font-mono text-foreground">
               {stageLabel(
+                t,
                 reason.smtpCode,
                 reason.smtpCommand,
                 reason.errorCode,
@@ -254,6 +262,10 @@ function FailureReasons({
  * rather than reconstructing one.
  */
 export function EmailLogsManager() {
+  const t = useTranslations("adminSystem.emailLogs");
+  const c = useTranslations("adminShell.common");
+  const time = useLogTime();
+
   const [logs, setLogs] = useState<EmailLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   // Why the list is empty, when a failed request is the reason: an empty-list
@@ -308,17 +320,17 @@ export function EmailLogsManager() {
           // The rows go too: the old ones belong to a different query.
           setLogs([]);
           setTotal(0);
-          setLoadError("The email log request failed.");
+          setLoadError(t("requestFailed"));
         }
       } catch {
         setLogs([]);
         setTotal(0);
-        setLoadError("The email log request failed.");
+        setLoadError(t("requestFailed"));
       }
       setLoading(false);
       setRefreshing(false);
     },
-    [],
+    [t],
   );
 
   // The summary strip is a separate, cheap request so the search box never
@@ -390,7 +402,7 @@ export function EmailLogsManager() {
   // The delivery fields arrive with the single-row fetch, not on the list, so
   // until it lands they are loading rather than missing.
   const recorded = (value: string | null | undefined) =>
-    detailLoading ? "Loading" : (value ?? "Not recorded");
+    detailLoading ? c("loading") : (value ?? t("notRecorded"));
   const viewMeta = viewLog
     ? (STATUS_META[viewLog.status] ?? STATUS_META.failed)
     : null;
@@ -408,21 +420,19 @@ export function EmailLogsManager() {
       const data = await res.json();
       if (res.ok) {
         setToast({
-          message: `Cleared ${data.deletedCount || 0} email log ${
-            data.deletedCount === 1 ? "entry" : "entries"
-          }.`,
+          message: t("cleared", { count: data.deletedCount || 0 }),
           type: "success",
         });
         await fetchLogs(1, search, status, pageSize);
         void fetchReasons();
       } else {
         setToast({
-          message: data.error || "Failed to clear email logs.",
+          message: data.error || t("clearFailed"),
           type: "error",
         });
       }
     } catch {
-      setToast({ message: "Failed to clear email logs.", type: "error" });
+      setToast({ message: t("clearFailed"), type: "error" });
     } finally {
       setConfirmOpen(false);
     }
@@ -439,12 +449,14 @@ export function EmailLogsManager() {
       <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Mail}
-          title="Email Logs"
-          subtitle="Every outbound email this app has attempted, most recent first. Links, codes, and tokens are redacted before storage."
+          title={t("title")}
+          subtitle={t("subtitle")}
           status={
             <StatusPill tone="neutral">
-              <span className="tabular-nums">{total.toLocaleString()}</span>
-              {total === 1 ? "entry" : "entries"}
+              {t.rich("entries", {
+                count: total,
+                num: (chunks) => <span className="tabular-nums">{chunks}</span>,
+              })}
             </StatusPill>
           }
           actions={
@@ -458,13 +470,13 @@ export function EmailLogsManager() {
                   void fetchReasons();
                 }}
                 disabled={refreshing}
-                aria-label="Refresh email logs"
+                aria-label={t("refreshLabel")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", refreshing && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{c("refresh")}</span>
               </Button>
               {/* Stepped down from the solid destructive fill, same reasoning
                   as the error log's: emptying a log buffer was the loudest
@@ -475,10 +487,10 @@ export function EmailLogsManager() {
                 className="h-9 px-3 gap-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => setConfirmOpen(true)}
                 disabled={loading || total === 0}
-                aria-label="Clear logs"
+                aria-label={t("clearLogs")}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Clear logs</span>
+                <span className="hidden sm:inline">{t("clearLogs")}</span>
               </Button>
             </>
           }
@@ -486,27 +498,27 @@ export function EmailLogsManager() {
           <ListSearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search recipient, subject, template or error"
-            label="Search email logs"
+            placeholder={t("searchPlaceholder")}
+            label={t("searchLabel")}
           />
 
           <div className="flex items-center gap-1.5 flex-wrap">
-            {STATUS_FILTERS.map((f) => (
+            {STATUS_FILTERS.map((value) => (
               <button
-                key={f.value || "all"}
+                key={value || "all"}
                 type="button"
-                onClick={() => handleStatusFilter(f.value)}
+                onClick={() => handleStatusFilter(value)}
                 // a11y (SC 4.1.2): which filter is applied was carried in
                 // colour alone.
-                aria-pressed={status === f.value}
+                aria-pressed={status === value}
                 className={cn(
                   "text-xs font-medium px-2.5 py-1 rounded-full border transition-colors",
-                  status === f.value
+                  status === value
                     ? "bg-primary/10 text-primary border-primary/30"
                     : "bg-transparent text-muted-foreground border-border/40 hover:border-border",
                 )}
               >
-                {f.label}
+                {value ? t(STATUS_META[value].labelKey) : c("all")}
               </button>
             ))}
           </div>
@@ -525,13 +537,10 @@ export function EmailLogsManager() {
               point at it instead. */}
           {status === "failed" && (
             <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-              Failed messages cannot be resent from here.
-              <InfoHint label="Why failed messages cannot be resent" size="lg">
-                The stored copy has its links and codes redacted, so it would
-                arrive broken. Resend a broadcast from the Broadcasts panel,
-                which retries only the addresses that failed. Everything else is
-                resent by the action that sent it, for example asking for a new
-                verification email.
+              {t("noResend")}
+
+              <InfoHint label={t("whyNoResendLabel")} size="lg">
+                {t("whyNoResend")}
               </InfoHint>
             </p>
           )}
@@ -541,7 +550,7 @@ export function EmailLogsManager() {
           {view === "loading" ? (
             // The divided list below: no table header and no avatar column,
             // neither of which this panel has.
-            <SkeletonRegion label="Loading email logs">
+            <SkeletonRegion label={t("loading")}>
               <div data-skeleton-section="list">
                 <LogRowsBones rows={pageSize} />
               </div>
@@ -550,7 +559,7 @@ export function EmailLogsManager() {
             <EmptyState
               icon={AlertTriangle}
               tone="error"
-              title="Could not load the email log"
+              title={t("loadFailedTitle")}
               description={loadError ?? undefined}
               action={
                 <Button
@@ -562,18 +571,16 @@ export function EmailLogsManager() {
                   }
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  Try again
+                  {t("tryAgain")}
                 </Button>
               }
             />
           ) : view === "empty" ? (
             <EmptyState
               icon={Mail}
-              title="No emails logged"
+              title={t("emptyTitle")}
               description={
-                search || status
-                  ? "No results for this filter."
-                  : "Nothing has been sent yet."
+                search || status ? t("emptyFiltered") : t("emptyNone")
               }
             />
           ) : (
@@ -633,7 +640,8 @@ export function EmailLogsManager() {
                         </span>
                         {log.template && (
                           <span
-                            title="Template"
+                            title={t("template")}
+
                             className="hidden font-mono text-muted-foreground/70 truncate sm:inline"
                           >
                             {log.template}
@@ -645,10 +653,10 @@ export function EmailLogsManager() {
                             no horizontal room. */}
                         <time
                           dateTime={log.created_at}
-                          title={formatTimestamp(log.created_at)}
+                          title={time.at(log.created_at, true)}
                           className="tabular-nums shrink-0 sm:hidden"
                         >
-                          {formatRelativeTime(log.created_at)}
+                          {time.ago(log.created_at)}
                         </time>
                       </p>
                       {/* Why it failed, on the row. It used to be visible only
@@ -663,31 +671,31 @@ export function EmailLogsManager() {
                           {log.error_message}
                         </p>
                       )}
-                      {retryNote(log) && (
+                      {retryNote(t, time, log) && (
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {retryNote(log)}
+                          {retryNote(t, time, log)}
                         </p>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground tabular-nums shrink-0 whitespace-nowrap hidden sm:block">
-                      {formatTimestamp(log.created_at)}
+                      {time.at(log.created_at, true)}
                     </p>
                     <StatusPill
                       tone={meta.tone}
                       icon={Icon}
                       className="shrink-0"
                     >
-                      {meta.label}
+                      {t(meta.labelKey)}
                     </StatusPill>
                     <Button
                       variant="outline"
                       size="sm"
                       className="h-8 px-2.5 gap-1.5 border-border/40 shrink-0"
                       onClick={() => openLog(log)}
-                      aria-label={`View ${log.subject}`}
+                      aria-label={t("viewLabel", { subject: log.subject })}
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      View
+                      {t("view")}
                     </Button>
                   </div>
                 );
@@ -715,11 +723,9 @@ export function EmailLogsManager() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Clear email logs"
-        description={`This permanently deletes all ${total.toLocaleString()} logged email ${
-          total === 1 ? "entry" : "entries"
-        }. This cannot be undone.`}
-        confirmLabel="Clear logs"
+        title={t("confirmTitle")}
+        description={t("confirmAll", { count: total })}
+        confirmLabel={t("clearLogs")}
         danger
         onConfirm={handleClear}
         onCancel={() => setConfirmOpen(false)}
@@ -747,26 +753,26 @@ export function EmailLogsManager() {
             {viewLog && viewMeta && (
               <>
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 rounded-lg border border-border/50 bg-muted/20 px-4 py-3">
-                  <MetaField label="Recipient">
+                  <MetaField label={t("recipient")}>
                     <span className="font-mono text-sm">
                       {viewLog.recipient}
                     </span>
                   </MetaField>
-                  <MetaField label="Delivery">
+                  <MetaField label={t("delivery")}>
                     <StatusPill tone={viewMeta.tone} icon={viewMeta.icon}>
-                      {viewMeta.label}
+                      {t(viewMeta.labelKey)}
                     </StatusPill>
                   </MetaField>
-                  <MetaField label="Attempted">
+                  <MetaField label={t("attempted")}>
                     <time
                       dateTime={viewLog.created_at}
                       className="tabular-nums"
                     >
-                      {formatTimestamp(viewLog.created_at)}
+                      {time.at(viewLog.created_at, true)}
                     </time>
                     <span className="text-muted-foreground">
                       {" "}
-                      ({formatRelativeTime(viewLog.created_at)})
+                      ({time.ago(viewLog.created_at)})
                     </span>
                   </MetaField>
                 </dl>
@@ -776,28 +782,28 @@ export function EmailLogsManager() {
                     this is what ties it to a template, a From address and a
                     Message-ID to search the relay's own logs by. */}
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 rounded-lg border border-border/50 bg-muted/20 px-4 py-3">
-                  <MetaField label="Template">
+                  <MetaField label={t("template")}>
                     {viewLog.template ? (
                       <span className="font-mono text-sm">
                         {viewLog.template}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        Not recorded
+                        {t("notRecorded")}
                       </span>
                     )}
                   </MetaField>
-                  <MetaField label="From">
+                  <MetaField label={t("from")}>
                     <span className="font-mono text-sm">
                       {recorded(detail?.from_address)}
                     </span>
                   </MetaField>
-                  <MetaField label="Relay">
+                  <MetaField label={t("relay")}>
                     <span className="font-mono text-sm">
                       {recorded(detail?.smtp_host)}
                     </span>
                   </MetaField>
-                  <MetaField label="SMTP stage">
+                  <MetaField label={t("smtpStage")}>
                     <span className="font-mono text-sm">
                       {recorded(
                         detail &&
@@ -805,6 +811,7 @@ export function EmailLogsManager() {
                             detail.smtp_command ||
                             detail.error_code)
                           ? stageLabel(
+                              t,
                               detail.smtp_code,
                               detail.smtp_command,
                               detail.error_code,
@@ -813,7 +820,7 @@ export function EmailLogsManager() {
                       )}
                     </span>
                   </MetaField>
-                  <MetaField label="Relay reply">
+                  <MetaField label={t("relayReply")}>
                     <span className="font-mono text-sm">
                       {recorded(detail?.smtp_response)}
                     </span>
@@ -828,11 +835,7 @@ export function EmailLogsManager() {
                 {/* live="off": the stored outcome of a past send, part of
                     the record being read, not something that just happened. */}
                 {viewLog.error_message && (
-                  <InlineAlert
-                    tone="error"
-                    live="off"
-                    title="What the mail server said"
-                  >
+                  <InlineAlert tone="error" live="off" title={t("serverSaid")}>
                     <p className="mt-1 font-mono text-xs wrap-break-word">
                       {viewLog.error_message}
                     </p>
@@ -843,13 +846,13 @@ export function EmailLogsManager() {
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs text-muted-foreground">
-                        Message body
+                        {t("messageBody")}
                       </p>
                       {frameHtml && (
-                        <InfoHint label="About the stored copy" size="lg">
+                        <InfoHint label={t("storedCopyLabel")} size="lg">
                           {viewLog.status === "skipped_not_configured"
-                            ? "This message was never sent, because SMTP is not configured. Below is the document that would have gone out."
-                            : "The message as it was handed to the mail server. Links, one-time codes and long tokens are replaced before anything is stored, so nothing below is live."}
+                            ? t("storedNeverSent")
+                            : t("storedSent")}
                         </InfoHint>
                       )}
                     </div>
@@ -872,7 +875,7 @@ export function EmailLogsManager() {
                             aria-hidden="true"
                           />
                         )}
-                        {loadRemote ? "Block images" : "Load images"}
+                        {loadRemote ? t("blockImages") : t("loadImages")}
                       </Button>
                     )}
                   </div>
@@ -881,7 +884,7 @@ export function EmailLogsManager() {
                     // The shared primitive, not a hand-rolled pulsing div:
                     // this one carried a bare animate-pulse, so a 600px block
                     // throbbed on a machine that had asked for less motion.
-                    <SkeletonRegion label="Loading message preview">
+                    <SkeletonRegion label={t("previewLoading")}>
                       <SkeletonBlock
                         width="100%"
                         height={600}
@@ -890,7 +893,7 @@ export function EmailLogsManager() {
                     </SkeletonRegion>
                   ) : detailError ? (
                     <div className="rounded-lg border border-border/50 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
-                      Could not load this message.
+                      {t("messageLoadFailed")}
                     </div>
                   ) : frameHtml ? (
                     <>
@@ -915,42 +918,36 @@ export function EmailLogsManager() {
                         // token follows the theme, and the message paints its
                         // own background over it either way.
                         className="w-full h-[min(600px,55vh)] rounded-lg border border-border/50 bg-background"
-                        title={`Rendered copy of "${viewLog.subject}"`}
+                        title={t("frameTitle", { subject: viewLog.subject })}
                       />
                       <div className="flex items-center gap-1.5">
                         <p className="text-[11px] text-muted-foreground">
                           {remoteContentPresent
                             ? loadRemote
-                              ? "Remote content: on"
-                              : "Remote content: off"
-                            : "Remote content: none"}
+                              ? t("remoteOn")
+                              : t("remoteOff")
+                            : t("remoteNone")}
                         </p>
-                        <InfoHint label="About remote images">
+                        <InfoHint label={t("aboutRemoteLabel")}>
                           {remoteContentPresent
                             ? loadRemote
-                              ? "Remote images are loading, so the addresses in this message can see this browser's IP."
-                              : "Remote images are blocked, so nothing in this message can see this browser's IP."
-                            : "This message loads nothing from the network."}
+                              ? t("remoteLoading")
+                              : t("remoteBlocked")
+                            : t("remoteNothing")}
                         </InfoHint>
                       </div>
                     </>
                   ) : (
                     <div className="rounded-lg border border-border/50 bg-muted/20 p-4 space-y-3">
                       <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                        No rendered copy of this message was kept.
-                        <InfoHint
-                          label="About the plain-text preview"
-                          size="lg"
-                        >
-                          There is nothing to show the way its recipient saw it.
-                          What follows is the plain-text part, redacted and cut
-                          to its first 500 characters. Messages sent from this
-                          version onwards keep the rendered copy as well.
+                        {t("noRenderedCopy")}
+
+                        <InfoHint label={t("aboutPlainLabel")} size="lg">
+                          {t("aboutPlain")}
                         </InfoHint>
                       </p>
                       <pre className="font-mono text-xs text-foreground whitespace-pre-wrap wrap-break-word">
-                        {viewLog.redacted_preview ||
-                          "Nothing was stored for this message beyond the details above."}
+                        {viewLog.redacted_preview || t("nothingStored")}
                       </pre>
                     </div>
                   )}

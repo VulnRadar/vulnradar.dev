@@ -7,6 +7,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -41,7 +42,6 @@ import {
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import {
   SETTINGS_REGISTRY,
   isSecretSetting,
@@ -82,44 +82,9 @@ const BLOCKS_BY_TAB: Record<string, SettingBlock[]> = Object.fromEntries(
 const TOTAL_SETTINGS = Object.keys(SETTINGS_REGISTRY).length;
 
 /**
- * Human labels for the cleanup run's per-table counts. The keys are camelCase
- * identifiers from CleanupStats (lib/database/cleanup.ts). Anything added to
- * CleanupStats later falls through to deCamel() below, which at least produces
- * "old webhook deliveries" rather than a raw identifier.
+ * For a cleanup count added to CleanupStats (lib/database/cleanup.ts) with no
+ * `cleanupStats` message yet: "old webhook deliveries", not the identifier.
  */
-const CLEANUP_STAT_LABELS: Record<string, string> = {
-  expiredSessions: "expired sessions",
-  oldApiUsage: "API usage rows",
-  revokedApiKeys: "revoked API keys",
-  oldDataRequests: "old data requests",
-  oldScans: "scans past retention",
-  oldRateLimits: "rate-limit counters",
-  expiredTokens: "expired tokens",
-  expiredInvites: "expired invites",
-  expired2FACodes: "expired 2FA codes",
-  expiredBillingCodes: "expired billing codes",
-  expiredDeviceTrust: "expired device trusts",
-  expiredNotifications: "expired notifications",
-  expiredGiftedSubs: "expired gifted subs",
-  oldAuditLogs: "audit log rows",
-  oldAdminNotes: "old admin notes",
-  oldStaffActivity: "staff activity rows",
-  oldSubdomainCache: "subdomain cache rows",
-  oldAiConversations: "old AI conversations",
-  oldScanFindingFeedback: "finding feedback rows",
-  oldUserNotifications: "user notifications",
-  oldGithubReviewUsage: "GitHub review usage rows",
-  oldBrowserSessions: "old browser sessions",
-  oldKevCache: "KEV cache rows",
-  oldErrorLogs: "error log entries",
-  archivedAuditLogs: "audit rows archived",
-  oldEmailLogs: "email log entries",
-  oldWebhookDeliveries: "webhook delivery rows",
-  oldSystemEvents: "system events",
-  oldSecurityAlerts: "security alerts",
-  resetAccessRules: "access rule counters reset",
-};
-
 function deCamel(key: string): string {
   return key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -153,6 +118,7 @@ export async function saveSettingsOneByOne(
     body: Record<string, unknown>,
   ) => Promise<{ ok: boolean; data: Record<string, unknown> }>,
   verb: "save" | "import",
+  t: (key: string, values: { key: string }) => string,
 ): Promise<{
   saved: SettingKey[];
   /** The saved keys left with no row, because the value was the default. */
@@ -174,11 +140,9 @@ export async function saveSettingsOneByOne(
         saved.push(key);
         if (data.stored === false) unstored.push(key);
       } else
-        failures.push((data.error as string) || `Failed to ${verb} ${key}`);
+        failures.push((data.error as string) || t(`${verb}Failed`, { key }));
     } catch {
-      failures.push(
-        `Could not reach the server to ${verb} ${key}. Check the connection and try again.`,
-      );
+      failures.push(t(`${verb}Unreachable`, { key }));
     }
   }
   return { saved, unstored, failures };
@@ -200,6 +164,11 @@ export function SystemSettingsManager({
 }: {
   placeholder?: boolean;
 } = {}) {
+  const t = useTranslations("adminSystem.settings");
+  const tc = useTranslations("adminShell.common");
+  // A group added to the registry shows under its own name until it has a message.
+  const tabLabel = (tab: string) =>
+    t.has(`tabs.${tab}`) ? t(`tabs.${tab}`) : tab;
   const [activeTab, setActiveTab] = useState<string>(SETTINGS_TABS[0] ?? "");
   // True until the first read: false drew shipped defaults for a frame.
   const [loading, setLoading] = useState(true);
@@ -251,7 +220,7 @@ export function SystemSettingsManager({
     ...SETTINGS_TABS.map((tab) => ({
       id: `settings-tab-${tab}`,
       targetId: "settings-panel",
-      label: tab,
+      label: tabLabel(tab),
       active: !filtering && activeTab === tab,
       onSelect: () => {
         setQuery("");
@@ -259,7 +228,7 @@ export function SystemSettingsManager({
         setActiveTab(tab);
       },
     })),
-    { id: "settings-cleanup", label: "Database Cleanup" },
+    { id: "settings-cleanup", label: t("cleanupTitle") },
   ];
 
   const fetchEffective = useCallback(async () => {
@@ -271,9 +240,7 @@ export function SystemSettingsManager({
         action: "effective",
       });
       if (!ok) {
-        setLoadError(
-          (data.error as string) || "Could not load the current settings.",
-        );
+        setLoadError((data.error as string) || t("loadFailed"));
         return;
       }
       setEffective((data.effective as EffectiveMap) ?? {});
@@ -282,11 +249,11 @@ export function SystemSettingsManager({
       setAiModel((data.aiModel as AiModelChoices | null) ?? null);
     } catch (error) {
       console.error("Error fetching effective settings:", error);
-      setLoadError("Could not load the current settings.");
+      setLoadError(t("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
@@ -325,7 +292,7 @@ export function SystemSettingsManager({
   // would print the value the admin just typed, on screen, in a dialog built to
   // be read over someone's shoulder, so it says what happens instead.
   const secretLabel = (key: SettingKey) =>
-    secretsSet.has(key) ? "(stored)" : "(not set)";
+    secretsSet.has(key) ? t("valueStored") : t("valueNotSet");
 
   const modalChanges: ChangeItem[] = pendingKeys.map((key) => ({
     field: key,
@@ -335,8 +302,8 @@ export function SystemSettingsManager({
       : effectiveValueFor(key, effective),
     newValue: isSecretSetting(key)
       ? changes[key] === ""
-        ? "(cleared)"
-        : "(new value)"
+        ? t("valueCleared")
+        : t("valueNew")
       : (changes[key] as FieldValue),
   }));
 
@@ -364,6 +331,7 @@ export function SystemSettingsManager({
       pendingKeys.map((key) => [key, changes[key] as FieldValue]),
       callFeaturesApi,
       "save",
+      t,
     );
     const { saved: succeeded, failures } = outcome;
 
@@ -420,10 +388,10 @@ export function SystemSettingsManager({
           key,
         });
         if (ok) done.push(key);
-        else failures.push((data.error as string) || `Failed to reset ${key}`);
+        else failures.push((data.error as string) || t("resetFailed", { key }));
       } catch (error) {
         console.error("Error resetting setting:", error);
-        failures.push(`Failed to reset ${key}`);
+        failures.push(t("resetFailed", { key }));
       }
     }
     const drop = <T,>(prev: Set<T>) => {
@@ -478,7 +446,7 @@ export function SystemSettingsManager({
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      setSaveError("That file is not valid JSON.");
+      setSaveError(t("notJson"));
       return;
     }
     if (
@@ -486,7 +454,7 @@ export function SystemSettingsManager({
       parsed === null ||
       Array.isArray(parsed)
     ) {
-      setSaveError("Expected a flat JSON object of SETTING_KEY: value.");
+      setSaveError(t("notFlatObject"));
       return;
     }
 
@@ -523,7 +491,11 @@ export function SystemSettingsManager({
         field: settingKey,
         label: SETTINGS_REGISTRY[settingKey].label,
         oldValue: secret ? secretLabel(settingKey) : current,
-        newValue: secret ? (value === "" ? "(cleared)" : "(new value)") : value,
+        newValue: secret
+          ? value === ""
+            ? t("valueCleared")
+            : t("valueNew")
+          : value,
       });
     }
 
@@ -534,8 +506,8 @@ export function SystemSettingsManager({
     if (preview.length === 0) {
       setSaveError(
         skipped.length > 0
-          ? `Nothing to import: every value that can be saved already matches, and ${pluralize(skipped.length, "key")} could not be imported.`
-          : "Nothing to import: every value in that file already matches the current settings.",
+          ? t("nothingToImportSkipped", { count: skipped.length })
+          : t("nothingToImport"),
       );
       return;
     }
@@ -550,6 +522,7 @@ export function SystemSettingsManager({
         Object.entries(importPending) as [SettingKey, FieldValue][],
         callFeaturesApi,
         "import",
+        t,
       );
     } finally {
       setImporting(false);
@@ -593,7 +566,10 @@ export function SystemSettingsManager({
     setImportPending({});
     if (importSkippedKeys.length > 0) {
       setSaveError(
-        `Imported. Skipped ${pluralize(importSkippedKeys.length, "key")} that cannot be saved here: ${importSkippedKeys.join(", ")}.`,
+        t("importedSkipped", {
+          count: importSkippedKeys.length,
+          keys: importSkippedKeys.join(", "),
+        }),
       );
     }
   };
@@ -609,7 +585,7 @@ export function SystemSettingsManager({
       const data = await res.json();
       setCleanupResult(data);
     } catch {
-      setCleanupResult({ success: false, error: "Request failed" });
+      setCleanupResult({ success: false, error: t("requestFailed") });
     } finally {
       setCleanupRunning(false);
     }
@@ -705,10 +681,10 @@ export function SystemSettingsManager({
             value={tab}
             className="justify-between gap-2 px-3 py-2 text-left text-sm font-normal text-muted-foreground hover:bg-muted/50 hover:text-foreground data-[state=active]:bg-muted data-[state=active]:font-medium"
           >
-            <span className="truncate">{tab}</span>
+            <span className="truncate">{tabLabel(tab)}</span>
             {pendingCountByTab[tab] > 0 ? (
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
-                <span className="sr-only">unsaved changes: </span>
+                <span className="sr-only">{t("unsavedInTab")} </span>
                 {pendingCountByTab[tab]}
               </span>
             ) : (
@@ -725,16 +701,21 @@ export function SystemSettingsManager({
         return (
           <TabsContent key={tab} value={tab} className="mt-0">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
-              <h3 className="text-base font-semibold text-foreground">{tab}</h3>
+              <h3 className="text-base font-semibold text-foreground">
+                {tabLabel(tab)}
+              </h3>
               <p className="text-xs text-muted-foreground tabular-nums">
-                {pluralize(summary.total, "setting")}
-                {summary.changed > 0 && `, ${summary.changed} changed`}
+                {summary.changed > 0
+                  ? t("tabSummaryChanged", {
+                      total: summary.total,
+                      changed: summary.changed,
+                    })
+                  : t("tabSummary", { total: summary.total })}
               </p>
             </div>
             {summary.compiled === summary.total && (
               <p className="mb-3 px-1 text-xs leading-relaxed text-muted-foreground">
-                Everything here is compiled into the app, so it is shown for
-                reference. Each row names the constant to edit.
+                {t("allCompiled")}
               </p>
             )}
             {renderBlocks(BLOCKS_BY_TAB[tab] ?? [])}
@@ -750,7 +731,7 @@ export function SystemSettingsManager({
     placeholder ? (
       node
     ) : (
-      <SkeletonRegion label="Loading system settings">{node}</SkeletonRegion>
+      <SkeletonRegion label={t("loading")}>{node}</SkeletonRegion>
     );
 
   return (
@@ -762,7 +743,7 @@ export function SystemSettingsManager({
       {saveError && (
         <InlineAlert
           tone="error"
-          title="Some settings could not be saved"
+          title={t("saveErrorTitle")}
           onDismiss={() => setSaveError(null)}
         >
           <p className="wrap-break-word">{saveError}</p>
@@ -776,17 +757,15 @@ export function SystemSettingsManager({
       >
         <AdminPanelHeader
           icon={Settings}
-          title="System Settings"
-          subtitle={
-            <>
-              <span className="tabular-nums">{customized.size}</span> of{" "}
-              <span className="tabular-nums">{TOTAL_SETTINGS}</span> settings
-              changed from their defaults on this instance.
-            </>
-          }
+          title={t("title")}
+          subtitle={t.rich("subtitle", {
+            changed: customized.size,
+            total: TOTAL_SETTINGS,
+            num: (chunks) => <span className="tabular-nums">{chunks}</span>,
+          })}
           status={
             customized.size > 0 ? (
-              <StatusPill tone="info">Customized</StatusPill>
+              <StatusPill tone="info">{t("customized")}</StatusPill>
             ) : null
           }
           actions={
@@ -797,10 +776,10 @@ export function SystemSettingsManager({
                 className="h-9 gap-2 border-border/40 px-3"
                 onClick={handleExport}
                 disabled={overridden.size === 0}
-                aria-label="Export changed settings as JSON"
+                aria-label={t("exportLabel")}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Export</span>
+                <span className="hidden sm:inline">{t("export")}</span>
               </Button>
               <input
                 ref={importInputRef}
@@ -814,10 +793,10 @@ export function SystemSettingsManager({
                 size="sm"
                 className="h-9 gap-2 border-border/40 px-3"
                 onClick={() => importInputRef.current?.click()}
-                aria-label="Import settings from a JSON file"
+                aria-label={t("importLabel")}
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Import</span>
+                <span className="hidden sm:inline">{t("import")}</span>
               </Button>
               <Button
                 variant="outline"
@@ -825,13 +804,13 @@ export function SystemSettingsManager({
                 className="h-9 gap-2 border-border/40 px-3"
                 onClick={fetchEffective}
                 disabled={loading}
-                aria-label="Refresh system settings"
+                aria-label={t("refreshLabel")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", loading && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tc("refresh")}</span>
               </Button>
             </>
           }
@@ -841,8 +820,8 @@ export function SystemSettingsManager({
               <ListSearchInput
                 value={query}
                 onChange={setQuery}
-                placeholder={`Search ${TOTAL_SETTINGS} settings`}
-                label="Search settings"
+                placeholder={t("searchPlaceholder", { total: TOTAL_SETTINGS })}
+                label={t("searchLabel")}
               />
               <Button
                 variant="outline"
@@ -855,7 +834,7 @@ export function SystemSettingsManager({
                     "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
                 )}
               >
-                Changed only
+                {t("changedOnly")}
               </Button>
             </div>
           )}
@@ -872,12 +851,10 @@ export function SystemSettingsManager({
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  Couldn&apos;t load system settings
+                  {t("loadErrorTitle")}
                 </p>
                 <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  {loadError} The editor is hidden rather than shown filled with
-                  shipped defaults, because saving from that state would wipe
-                  your real overrides.
+                  {t("loadErrorBody", { error: loadError })}
                 </p>
               </div>
               <Button
@@ -891,7 +868,7 @@ export function SystemSettingsManager({
                   className={cn("h-4 w-4", loading && "animate-spin")}
                   aria-hidden="true"
                 />
-                Try again
+                {t("tryAgain")}
               </Button>
             </div>
           ) : loading ? (
@@ -909,15 +886,18 @@ export function SystemSettingsManager({
             <div aria-live="polite">
               <p className="mb-3 px-1 text-xs text-muted-foreground">
                 {filteredCount === 0
-                  ? "No settings match."
-                  : `${pluralize(filteredCount, "setting")} across ${pluralize(filteredTabs.length, "tab")}.`}
+                  ? t("noMatch")
+                  : t("matchCount", {
+                      settings: filteredCount,
+                      tabs: filteredTabs.length,
+                    })}
               </p>
               {filteredCount === 0 ? (
                 <div className="rounded-lg border border-dashed border-border/60 px-4 py-10 text-center">
                   <p className="text-sm text-foreground">
                     {changedOnly && !query.trim()
-                      ? "Nothing has been changed from its default yet."
-                      : "Nothing matches that search."}
+                      ? t("nothingChanged")
+                      : t("nothingMatches")}
                   </p>
                   <Button
                     variant="outline"
@@ -928,15 +908,15 @@ export function SystemSettingsManager({
                       setChangedOnly(false);
                     }}
                   >
-                    Show all settings
+                    {t("showAll")}
                   </Button>
                 </div>
               ) : (
                 <div className="space-y-6">
                   {filteredTabs.map(({ tab, blocks }) => (
-                    <section key={tab} aria-label={tab}>
+                    <section key={tab} aria-label={tabLabel(tab)}>
                       <h3 className="mb-2 px-1 text-sm font-semibold text-foreground">
-                        {tab}
+                        {tabLabel(tab)}
                       </h3>
                       {renderBlocks(blocks)}
                     </section>
@@ -958,13 +938,11 @@ export function SystemSettingsManager({
         <AdminPanelHeader
           icon={Trash2}
           tone="crit"
-          title="Database Cleanup"
-          subtitle="Removes expired tokens, old sessions, and stale data. Also runs on a schedule."
+          title={t("cleanupTitle")}
+          subtitle={t("cleanupSubtitle")}
           hint={
-            <InfoHint label="About database cleanup" size="lg">
-              Cleans up expired reset tokens, email codes, sessions, revoked API
-              keys, old scan history (per plan retention), audit logs older than
-              365 days, and other stale database rows.
+            <InfoHint label={t("cleanupAbout")} size="lg">
+              {t("cleanupHint")}
             </InfoHint>
           }
         />
@@ -984,14 +962,14 @@ export function SystemSettingsManager({
               ) : (
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               )}
-              {cleanupRunning ? "Running..." : "Run cleanup now"}
+              {cleanupRunning ? t("cleanupRunning") : t("cleanupRun")}
             </Button>
           </div>
           {cleanupResult &&
             (cleanupResult.success ? (
               <InlineAlert
                 tone="success"
-                title="Cleanup completed"
+                title={t("cleanupDone")}
                 className="mt-4"
                 onDismiss={() => setCleanupResult(null)}
               >
@@ -1005,10 +983,23 @@ export function SystemSettingsManager({
                               key={key}
                               className="text-xs text-muted-foreground"
                             >
-                              <span className="font-medium text-foreground tabular-nums">
-                                {count.toLocaleString()}
-                              </span>{" "}
-                              {CLEANUP_STAT_LABELS[key] ?? deCamel(key)}
+                              {t.has(`cleanupStats.${key}`) ? (
+                                t.rich(`cleanupStats.${key}`, {
+                                  count,
+                                  num: (chunks) => (
+                                    <span className="font-medium text-foreground tabular-nums">
+                                      {chunks}
+                                    </span>
+                                  ),
+                                })
+                              ) : (
+                                <>
+                                  <span className="font-medium text-foreground tabular-nums">
+                                    {count.toLocaleString()}
+                                  </span>{" "}
+                                  {deCamel(key)}
+                                </>
+                              )}
                             </div>
                           ) : null,
                       )}
@@ -1021,7 +1012,7 @@ export function SystemSettingsManager({
                 className="mt-4"
                 onDismiss={() => setCleanupResult(null)}
               >
-                {cleanupResult.error || "Cleanup failed"}
+                {cleanupResult.error || t("cleanupFailed")}
               </InlineAlert>
             ))}
         </CardContent>
@@ -1051,17 +1042,17 @@ export function SystemSettingsManager({
               await handleSave();
               setShowSaveModal(false);
             }}
-            title="Save settings"
+            title={t("saveTitle")}
             description={
               destructiveKeys.length > 0
                 ? destructiveKeys
                     .map((key) => SETTINGS_REGISTRY[key].help)
                     .join(" ")
-                : "Review the changes before they apply. Runtime settings take effect within about 30 seconds."
+                : t("saveDescription")
             }
             changes={modalChanges}
             loading={saving}
-            confirmText="Save settings"
+            confirmText={t("saveTitle")}
             variant={destructiveKeys.length > 0 ? "destructive" : "default"}
           />
 
@@ -1074,23 +1065,26 @@ export function SystemSettingsManager({
               setImportPending({});
             }}
             onConfirm={handleConfirmImport}
-            title="Import settings"
+            title={t("importTitle")}
             description={
               importSkippedKeys.length > 0
-                ? `${pluralize(importSkippedKeys.length, "key")} in that file cannot be saved here (unknown to this version, or compiled into the app) and will be skipped: ${importSkippedKeys.join(", ")}.`
-                : "Review and confirm every change from the imported file."
+                ? t("importSkippedDescription", {
+                    count: importSkippedKeys.length,
+                    keys: importSkippedKeys.join(", "),
+                  })
+                : t("importDescription")
             }
             changes={importPreview ?? []}
             loading={importing}
-            confirmText="Import settings"
+            confirmText={t("importTitle")}
             variant="destructive"
           />
 
           <ConfirmDialog
             open={confirmCleanup}
-            title="Run retention cleanup now?"
-            description="This permanently deletes scan history and audit-log rows that are past their retention window, across every account on this instance, not just yours. It cannot be undone. Cleanup also runs on its own schedule, so this is only needed to force it early."
-            confirmLabel="Delete expired rows"
+            title={t("cleanupConfirmTitle")}
+            description={t("cleanupConfirmBody")}
+            confirmLabel={t("cleanupConfirmLabel")}
             danger
             onConfirm={runCleanup}
             onCancel={() => setConfirmCleanup(false)}
@@ -1098,15 +1092,25 @@ export function SystemSettingsManager({
 
           <ConfirmDialog
             open={resetTarget !== null}
-            title="Reset to default"
+            title={t("resetToDefault")}
             description={
               resetDefs.length === 1
-                ? `Delete the stored value for "${resetDefs[0].label}"? It falls back to "${formatFieldValue(resetDefs[0].default)}" and picks up any future change to that default.`
+                ? t("resetOne", {
+                    name: resetDefs[0].label,
+                    value:
+                      typeof resetDefs[0].default === "boolean"
+                        ? tc(resetDefs[0].default ? "yes" : "no")
+                        : formatFieldValue(resetDefs[0].default),
+                  })
                 : resetDefs.length > 1
-                  ? `Delete the stored values for ${resetDefs.map((d) => `"${d.label}"`).join(" and ")}? Each falls back to its shipped default and picks up any future change to it.`
+                  ? // Only a rate limit and its window reset together.
+                    t("resetTwo", {
+                      first: resetDefs[0].label,
+                      second: resetDefs[1].label,
+                    })
                   : ""
             }
-            confirmLabel="Reset"
+            confirmLabel={t("reset")}
             onConfirm={handleResetConfirm}
             onCancel={() => setResetTarget(null)}
           />
@@ -1117,7 +1121,7 @@ export function SystemSettingsManager({
             raised={pendingKeys.length > 0}
           />
           <AdminMobileToc
-            title="System Settings"
+            title={t("title")}
             items={tocItems}
             isOpen={tocOpen}
             onClose={() => setTocOpen(false)}

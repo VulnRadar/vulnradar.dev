@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   SkeletonBlock,
@@ -22,6 +23,7 @@ import { ROUTES } from "@/lib/config/client-constants";
  * the same element instead of two copies that can disagree.
  */
 export function ScanInspectorHeader() {
+  const t = useTranslations("adminActivity.scan");
   return (
     <div className="mb-6">
       <Button
@@ -32,16 +34,13 @@ export function ScanInspectorHeader() {
       >
         <Link href={ROUTES.ADMIN}>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to admin
+          {t("back")}
         </Link>
       </Button>
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-        Scan inspector
+        {t("title")}
       </h1>
-      <p className="text-sm text-muted-foreground mt-1">
-        The stored row, including the raw error the owner is never shown. Each
-        read is recorded in the audit log.
-      </p>
+      <p className="text-sm text-muted-foreground mt-1">{t("intro")}</p>
     </div>
   );
 }
@@ -76,8 +75,9 @@ function FactList({ widths }: { widths: string[] }) {
  * loaded section carries.
  */
 export function ScanInspectorSkeleton() {
+  const t = useTranslations("adminActivity.scan");
   return (
-    <SkeletonRegion label="Loading scan">
+    <SkeletonRegion label={t("loading")}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
           <div data-skeleton-section="outcome">

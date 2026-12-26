@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, RotateCcw, X } from "lucide-react";
 import { StatusPill } from "@/components/admin/shared";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -68,6 +69,7 @@ function ListValueEditor({
   onChange: (value: string) => void;
   ariaLabel: string;
 }) {
+  const t = useTranslations("adminSystem.settings");
   const [draft, setDraft] = useState("");
   const items = value
     .split(",")
@@ -101,7 +103,7 @@ function ListValueEditor({
                 // a11y (target size): the mark stays 10px, the box around it
                 // is 24px so a dense wrapped row of chips stays tappable.
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/20"
-                aria-label={`Remove ${item}`}
+                aria-label={t("removeItem", { item })}
               >
                 <X className="h-2.5 w-2.5" aria-hidden="true" />
               </button>
@@ -126,7 +128,7 @@ function ListValueEditor({
           }
         }}
         onBlur={commitDraft}
-        placeholder="Add a keyword and press Enter"
+        placeholder={t("addKeyword")}
         aria-label={ariaLabel}
         className={SETTING_INPUT_CLASS}
       />
@@ -150,6 +152,7 @@ function AiModelControl({
   isPending: boolean;
   onChange: (value: string) => void;
 }) {
+  const t = useTranslations("adminSystem.settings");
   const [typing, setTyping] = useState(false);
   const listed = value === "" || choices.models.some((m) => m.id === value);
   // Discarding the edit puts the list back.
@@ -166,7 +169,9 @@ function AiModelControl({
         }}
         className={cn(NATIVE_SELECT_CLASS, "w-full text-base sm:text-sm")}
       >
-        <option value="">Default ({choices.fallback})</option>
+        <option value="">
+          {t("modelDefault", { model: choices.fallback })}
+        </option>
         {choices.models.length > 0 && (
           <optgroup label={choices.provider}>
             {choices.models.map((m) => (
@@ -176,7 +181,7 @@ function AiModelControl({
             ))}
           </optgroup>
         )}
-        <option value={OTHER_MODEL}>Other model</option>
+        <option value={OTHER_MODEL}>{t("otherModel")}</option>
       </select>
       {other && (
         <Input
@@ -186,7 +191,7 @@ function AiModelControl({
             onChange(e.target.value);
           }}
           placeholder={choices.models[0]?.id ?? choices.fallback}
-          aria-label="Model ID"
+          aria-label={t("modelId")}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -214,6 +219,7 @@ export function ResetSlot({
   label: string;
   onReset: () => void;
 }) {
+  const t = useTranslations("adminSystem.settings");
   return (
     <div className="h-9 w-9 shrink-0">
       {show && (
@@ -224,7 +230,7 @@ export function ResetSlot({
           onClick={onReset}
           disabled={busy}
           aria-label={label}
-          title="Reset to default"
+          title={t("resetToDefault")}
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -295,11 +301,14 @@ export function SettingStatePill({
   /** A saved row for a compiled value: stored, and read by nothing. */
   ignored?: boolean;
 }) {
-  if (pending) return <StatusPill tone="info">Unsaved</StatusPill>;
+  const t = useTranslations("adminSystem.settings");
+  if (pending) return <StatusPill tone="info">{t("unsaved")}</StatusPill>;
   if (ignored) {
-    return <StatusPill tone="warn">Saved value ignored</StatusPill>;
+    return <StatusPill tone="warn">{t("savedIgnored")}</StatusPill>;
   }
-  if (customized) return <StatusPill tone="neutral">Customized</StatusPill>;
+  if (customized) {
+    return <StatusPill tone="neutral">{t("customized")}</StatusPill>;
+  }
   return null;
 }
 
@@ -322,6 +331,8 @@ export function SettingField({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
+  const tc = useTranslations("adminShell.common");
   const def = SETTINGS_REGISTRY[fieldKey] as SettingDefinition;
   const {
     value,
@@ -338,9 +349,9 @@ export function SettingField({
     readOnly || def.secret
       ? null
       : def.type === "email" && !looksLikeEmail(stringValue)
-        ? "Doesn't look like an email address."
+        ? t("badEmail")
         : def.type === "url" && !looksLikeUrl(stringValue)
-          ? "Doesn't look like a URL."
+          ? t("badUrl")
           : null;
   const source = readOnly ? compiledSourceFor(fieldKey) : null;
 
@@ -348,14 +359,17 @@ export function SettingField({
   if (readOnly) {
     // Compiled into the app. An input here would save a row nothing reads,
     // so this shows the value the running app actually uses.
-    const shown = formatFieldValue(def.default);
+    const shown =
+      typeof def.default === "boolean"
+        ? tc(def.default ? "yes" : "no")
+        : formatFieldValue(def.default);
     control = (
       <output
         id={id}
         className="block w-full rounded-md border border-dashed border-border/60 bg-muted/20 px-3 py-2 font-mono text-xs leading-5 text-foreground wrap-break-word"
       >
         {shown === "" ? (
-          <span className="font-sans text-muted-foreground">Empty</span>
+          <span className="font-sans text-muted-foreground">{t("empty")}</span>
         ) : (
           shown
         )}
@@ -372,7 +386,7 @@ export function SettingField({
         spellCheck={false}
         value={isPending ? stringValue : ""}
         onChange={(e) => onChange(fieldKey, e.target.value)}
-        placeholder={secretIsSet ? "Stored. Type to replace it" : "Not set"}
+        placeholder={secretIsSet ? t("secretStored") : t("secretNotSet")}
         className={cn(SETTING_INPUT_CLASS, "w-full")}
       />
     );
@@ -468,7 +482,7 @@ export function SettingField({
             {def.label}
           </label>
           {hinted && (
-            <InfoHint label={`About ${def.label}`} size="lg">
+            <InfoHint label={t("about", { name: def.label })} size="lg">
               {def.help}
             </InfoHint>
           )}
@@ -497,24 +511,20 @@ export function SettingField({
             // no way to know what a server was built with, so it says so
             // rather than presenting the default as the live value.
             <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-muted-foreground">
-              Compiled from{" "}
-              <code className="font-mono text-foreground">
-                {source.constant}
-              </code>
-              {source.env && (
-                <>
-                  , or{" "}
-                  <code className="font-mono text-foreground">
-                    {source.env}
-                  </code>{" "}
-                  {source.envAtBuild
-                    ? "if set at build time"
-                    : "on the running server, read on each request (no rebuild)"}
-                </>
+              {t.rich(
+                !source.env
+                  ? "compiled"
+                  : source.envAtBuild
+                    ? "compiledBuildEnv"
+                    : "compiledServerEnv",
+                {
+                  constant: source.constant,
+                  env: source.env ?? "",
+                  code: (chunks) => (
+                    <code className="font-mono text-foreground">{chunks}</code>
+                  ),
+                },
               )}
-              .{" "}
-              {(!source.env || source.envAtBuild) &&
-                "Change it in lib/config/config-values.ts and redeploy."}
             </p>
           )}
           <SettingKeyName>{fieldKey}</SettingKeyName>
@@ -527,8 +537,8 @@ export function SettingField({
           busy={isResetting}
           label={
             readOnly
-              ? `Delete the ignored saved value for ${def.label}`
-              : `Reset ${def.label} to default`
+              ? t("deleteIgnored", { name: def.label })
+              : t("resetNamed", { name: def.label })
           }
           onReset={() => onResetRequest([fieldKey])}
         />

@@ -5,10 +5,14 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BillingCard } from "@/components/admin/users/billing-card";
 import type { UserBilling, UserDetail } from "@/components/admin/types";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const user = {
   id: 7,

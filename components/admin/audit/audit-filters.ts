@@ -106,10 +106,12 @@ const STAFF_AREAS: ReadonlySet<string> = new Set(
 /** The area picker's two groups, in the order the server lists them. */
 export const AUDIT_AREA_GROUPS = [
   {
+    id: "staff",
     label: "Staff areas",
     areas: AUDIT_SUBSYSTEMS.filter((id) => STAFF_AREAS.has(id)),
   },
   {
+    id: "platform",
     label: "Platform areas",
     areas: AUDIT_SUBSYSTEMS.filter((id) => !STAFF_AREAS.has(id)),
   },

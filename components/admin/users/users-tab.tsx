@@ -28,6 +28,7 @@ import {
 } from "@/components/admin/shared/panel-skeleton";
 import { StatBarSkeleton } from "@/components/admin/shared/skeleton";
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,15 +43,11 @@ import {
 } from "@/components/ui/table";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { cn } from "@/lib/ui/utils";
-import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
-import { plural, pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useDates, useRoleLabel } from "./panel-text";
 import { PLANS, getPlanById } from "@/lib/billing/catalog";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
-import {
-  STAFF_ROLES,
-  STAFF_ROLE_LABELS,
-  ROLE_BADGE_STYLES,
-} from "@/lib/config/client-constants";
+import { STAFF_ROLES, ROLE_BADGE_STYLES } from "@/lib/config/client-constants";
 import {
   AdminPanelHeader,
   EmptyState,
@@ -75,11 +72,11 @@ import {
 } from "@/components/admin/users/user-filters";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
-const STATUS_CHIPS: readonly { id: UserStatusFilter; label: string }[] = [
-  { id: "all", label: "All users" },
-  { id: "disabled", label: "Disabled" },
-  { id: "unverified", label: "Email not verified" },
-  { id: "no2fa", label: "No 2FA" },
+const STATUS_CHIPS: readonly { id: UserStatusFilter; key: string }[] = [
+  { id: "all", key: "chipAll" },
+  { id: "disabled", key: "chipDisabled" },
+  { id: "unverified", key: "chipUnverified" },
+  { id: "no2fa", key: "chipNo2fa" },
 ];
 
 /** The same recipe as the native selects in the user detail panel. */
@@ -87,36 +84,53 @@ const SELECT_CLASS =
   "h-9 rounded-md border border-input bg-background px-3 text-base text-foreground md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Highest rank first, which is the order the directory reads in. */
-const ROLE_OPTIONS = [
-  { id: "all", label: "Any role" },
-  { id: "staff", label: "Any staff role" },
-  ...staffRolesByRank().map((role) => ({
-    id: role,
-    label: STAFF_ROLE_LABELS[role] || role,
-  })),
-  { id: STAFF_ROLES.USER, label: "Regular users" },
+const ROLE_IDS = staffRolesByRank();
+
+const BILLING_OPTIONS: readonly { id: UserBillingFilter; key: string }[] = [
+  { id: "all", key: "anyBilling" },
+  { id: "subscribed", key: "subscribed" },
+  { id: "past_due", key: "pastDue" },
+  { id: "canceling", key: "canceling" },
+  { id: "comped", key: "comped" },
 ];
 
-const PLAN_OPTIONS = [
-  { id: "all", label: "Any plan" },
-  ...PLANS.map((plan) => ({ id: plan.id as string, label: plan.name })),
-];
-
-const BILLING_OPTIONS: readonly { id: UserBillingFilter; label: string }[] = [
-  { id: "all", label: "Any billing" },
-  { id: "subscribed", label: "Paying through Stripe" },
-  { id: "past_due", label: "Past due" },
-  { id: "canceling", label: "Leaving at period end" },
-  { id: "comped", label: "Paid plan, nothing billing it" },
-];
+/** ADMIN_PANEL_SHAPES names its tiles in English; this is each one's key. */
+export const STAT_KEYS: Record<string, string> = {
+  Accounts: "accounts",
+  Usage: "usage",
+  "Signups in the last 30 days": "signups",
+  "Lifecycle emails": "lifecycle",
+  "Total users": "totalUsers",
+  "New users (7d)": "newUsers",
+  "2FA enabled": "twoFactorEnabled",
+  Disabled: "disabled",
+  "Google-only left": "googleOnly",
+  "Total scans": "totalScans",
+  "Scans (24h)": "scans24h",
+  "Active API keys": "activeApiKeys",
+  "Active webhooks": "activeWebhooks",
+  Schedules: "schedules",
+  "Shared scans": "sharedScans",
+  "Signed up": "signedUp",
+  "Ran a scan": "ranScan",
+  "Active schedule": "activeSchedule",
+  "Active webhook": "activeWebhook",
+  "Back a week later": "backAWeek",
+  "2FA on": "twoFactorOn",
+  "Watch reminders": "watchReminders",
+  "Scheduled within 7d": "scheduled7d",
+  "Dormant notes": "dormantNotes",
+  "Scanned within 14d": "scanned14d",
+};
 
 /** Past due reads as the warning it is; leaving is information. */
 function BillingChip({ user }: { user: AdminUser }) {
+  const t = useTranslations("adminPeople");
   const label = billingChipLabel(user);
   if (!label) return null;
   return (
     <StatusPill tone={label === "Past due" ? "crit" : "neutral"}>
-      {label}
+      {t(label === "Past due" ? "users.tab.pastDue" : "users.tab.leaving")}
     </StatusPill>
   );
 }
@@ -186,6 +200,13 @@ export function UsersTab({
   onPageSizeChange: (size: number) => void;
   onOpenUser: (userId: number) => void;
 }) {
+  const t = useTranslations("adminPeople");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const dates = useDates();
+  const roleLabel = useRoleLabel();
+  const stat = (label: string) =>
+    STAT_KEYS[label] ? t(`users.stats.${STAT_KEYS[label]}`) : label;
   const roleSelectId = useId();
   const planSelectId = useId();
   const billingSelectId = useId();
@@ -193,9 +214,7 @@ export function UsersTab({
   // An empty page past page 1 means rows exist elsewhere (this page's own rows
   // were removed), so "nobody has registered" would be false.
   const emptyDescription =
-    page > 1
-      ? "This page has no accounts left. Use the pagination below to go back."
-      : "No users have registered yet.";
+    page > 1 ? t("users.tab.emptyPage") : t("users.tab.noneRegistered");
 
   return (
     // space-y-4: the stat strips and the directory are siblings in a wrapper
@@ -207,16 +226,24 @@ export function UsersTab({
       {!stats && statsPending && (
         <StatBarSkeleton
           items={statItems(
-            ADMIN_PANEL_SHAPES.users.statLabels,
-            ADMIN_PANEL_SHAPES.users.statTrailing,
+            (ADMIN_PANEL_SHAPES.users.statLabels ?? []).map((g) => g.map(stat)),
+            (ADMIN_PANEL_SHAPES.users.statTrailing ?? []).map(stat),
           )}
-          headingText={ADMIN_PANEL_SHAPES.users.statHeadingText}
+          headingText={(ADMIN_PANEL_SHAPES.users.statHeadingText ?? []).map(
+            stat,
+          )}
         />
       )}
       {stats && (
         <div data-skeleton-section="stats">
           <StatStrips
-            groups={statGroups(stats, filters, filtersActive, onFiltersChange)}
+            groups={statGroups(
+              stats,
+              filters,
+              filtersActive,
+              onFiltersChange,
+              stat,
+            )}
           />
         </div>
       )}
@@ -224,12 +251,12 @@ export function UsersTab({
       <Card data-skeleton-section="directory" className="overflow-hidden">
         <AdminPanelHeader
           icon={Users}
-          title="User Directory"
+          title={t("users.tab.title")}
           // The subtitle says the two things an operator gets wrong about
           // this table, rather than restating the title: search covers both
           // fields, and the sort is applied by the server across every
           // account, not just the page on screen.
-          subtitle="Search matches name, email and user id. Filters and sorting apply across every account, not just this page."
+          subtitle={t("users.tab.subtitle")}
           status={
             <Badge
               variant="secondary"
@@ -242,7 +269,7 @@ export function UsersTab({
                   page. It used to be the site-wide user count, so a filter
                   that left three accounts still badged the directory with
                   thousands. */}
-              {(total ?? Number(stats?.total_users ?? 0)).toLocaleString()}
+              {fmt.number(total ?? Number(stats?.total_users ?? 0))}
             </Badge>
           }
           actions={
@@ -250,22 +277,25 @@ export function UsersTab({
               variant="outline"
               size="sm"
               className="h-9 px-3 gap-2 border-border/40 shrink-0"
-              aria-label="Refresh users"
+              aria-label={t("users.tab.refreshUsers")}
               onClick={onRefresh}
             >
               <RefreshCw
                 className={cn("h-4 w-4", searchLoading && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tCommon("refresh")}</span>
             </Button>
           }
         >
           <FilterChips
-            options={STATUS_CHIPS}
+            options={STATUS_CHIPS.map((c) => ({
+              id: c.id,
+              label: t(`users.tab.${c.key}`),
+            }))}
             value={filters.status}
             onChange={(status) => onFiltersChange({ ...filters, status })}
-            label="Filter users by status"
+            label={t("users.tab.filterByStatus")}
           />
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
@@ -273,7 +303,7 @@ export function UsersTab({
                 htmlFor={roleSelectId}
                 className="text-xs font-medium text-muted-foreground"
               >
-                Role
+                {t("users.tab.role")}
               </label>
               <select
                 id={roleSelectId}
@@ -283,11 +313,16 @@ export function UsersTab({
                 }
                 className={SELECT_CLASS}
               >
-                {ROLE_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
+                <option value="all">{t("users.tab.anyRole")}</option>
+                <option value="staff">{t("users.tab.anyStaffRole")}</option>
+                {ROLE_IDS.map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabel(role)}
                   </option>
                 ))}
+                <option value={STAFF_ROLES.USER}>
+                  {t("users.tab.regularUsers")}
+                </option>
               </select>
             </div>
             <div className="flex items-center gap-2">
@@ -295,7 +330,7 @@ export function UsersTab({
                 htmlFor={planSelectId}
                 className="text-xs font-medium text-muted-foreground"
               >
-                Plan
+                {t("users.tab.plan")}
               </label>
               <select
                 id={planSelectId}
@@ -305,9 +340,10 @@ export function UsersTab({
                 }
                 className={SELECT_CLASS}
               >
-                {PLAN_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
+                <option value="all">{t("users.tab.anyPlan")}</option>
+                {PLANS.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name}
                   </option>
                 ))}
               </select>
@@ -317,7 +353,7 @@ export function UsersTab({
                 htmlFor={billingSelectId}
                 className="text-xs font-medium text-muted-foreground"
               >
-                Billing
+                {t("users.tab.billing")}
               </label>
               <select
                 id={billingSelectId}
@@ -332,7 +368,7 @@ export function UsersTab({
               >
                 {BILLING_OPTIONS.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.label}
+                    {t(`users.tab.${option.key}`)}
                   </option>
                 ))}
               </select>
@@ -344,15 +380,15 @@ export function UsersTab({
                 className="h-8"
                 onClick={() => onFiltersChange(EMPTY_USER_FILTERS)}
               >
-                Clear filters
+                {t("users.tab.clearFilters")}
               </Button>
             )}
           </div>
           <ListSearchInput
             value={searchQuery}
             onChange={onSearchQueryChange}
-            placeholder="Search by name, email or user id"
-            label="Search users by name, email or user id"
+            placeholder={t("users.tab.searchPlaceholder")}
+            label={t("users.tab.searchLabel")}
           />
         </AdminPanelHeader>
         <CardContent className="p-0">
@@ -361,12 +397,12 @@ export function UsersTab({
             {users.length === 0 ? (
               <EmptyState
                 icon={Search}
-                title="No users found"
+                title={t("users.tab.noUsers")}
                 description={
                   searchQuery
-                    ? `No results for "${searchQuery}". Try a different search term.`
+                    ? t("users.tab.noResultsTry", { query: searchQuery })
                     : filtersActive
-                      ? "No account matches these filters."
+                      ? t("users.tab.noMatch")
                       : emptyDescription
                 }
               />
@@ -377,7 +413,7 @@ export function UsersTab({
                     <TableRow className="border-y border-border/50 hover:bg-transparent">
                       <TableHead className="px-5 h-10">
                         <SortableHeader
-                          label="User"
+                          label={t("users.tab.colUser")}
                           active={sort.column === "name"}
                           direction={
                             sort.column === "name" ? sort.direction : null
@@ -391,14 +427,14 @@ export function UsersTab({
                           LOW_PRIORITY_COLUMN,
                         )}
                       >
-                        Activity
+                        {t("users.tab.colActivity")}
                       </TableHead>
                       <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Status
+                        {tCommon("status")}
                       </TableHead>
                       <TableHead className="px-4 h-10">
                         <SortableHeader
-                          label="Joined"
+                          label={t("users.tab.colJoined")}
                           active={sort.column === "joined"}
                           direction={
                             sort.column === "joined" ? sort.direction : null
@@ -407,7 +443,7 @@ export function UsersTab({
                         />
                       </TableHead>
                       <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Actions
+                        {tCommon("actions")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -469,7 +505,7 @@ export function UsersTab({
                                   u.disabled_at && "text-muted-foreground",
                                 )}
                               >
-                                {u.name || "Unnamed"}
+                                {u.name || t("users.unnamed")}
                               </p>
                               <p className="text-xs text-muted-foreground truncate font-mono">
                                 {u.email}
@@ -484,14 +520,18 @@ export function UsersTab({
                             <span className="text-sm font-medium font-mono tabular-nums">
                               {Number(u.scan_count)}{" "}
                               <span className="text-muted-foreground font-sans font-normal">
-                                {plural(u.scan_count, "scan")}
+                                {t("users.tab.scanNoun", {
+                                  count: Number(u.scan_count),
+                                })}
                               </span>
                             </span>
                             <span className="text-xs text-muted-foreground">
                               <span className="font-mono tabular-nums">
                                 {Number(u.api_key_count)}
                               </span>{" "}
-                              {plural(u.api_key_count, "API key")}
+                              {t("users.tab.apiKeyNoun", {
+                                count: Number(u.api_key_count),
+                              })}
                             </span>
                           </div>
                         </TableCell>
@@ -505,7 +545,7 @@ export function UsersTab({
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {u.disabled_at && (
                               <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] px-2 py-0.5 font-medium">
-                                Disabled
+                                {t("users.tab.disabled")}
                               </Badge>
                             )}
                             {u.role &&
@@ -517,7 +557,7 @@ export function UsersTab({
                                     "text-[11px] px-2 py-0.5 font-medium",
                                   )}
                                 >
-                                  {STAFF_ROLE_LABELS[u.role] || u.role}
+                                  {roleLabel(u.role)}
                                 </Badge>
                               )}
                             {(() => {
@@ -540,8 +580,11 @@ export function UsersTab({
                                         : "bg-primary/10 text-primary border-primary/20",
                                     )}
                                   >
-                                    {planLabel}
-                                    {u.gifted_plan ? " (Gift)" : ""}
+                                    {u.gifted_plan
+                                      ? t("users.tab.planGift", {
+                                          plan: planLabel,
+                                        })
+                                      : planLabel}
                                   </Badge>
                                 );
                               }
@@ -556,7 +599,7 @@ export function UsersTab({
                           </div>
                         </TableCell>
                         <TableCell className="px-4 py-4 text-xs text-muted-foreground whitespace-nowrap font-mono tabular-nums">
-                          {formatDate(u.created_at)}
+                          {dates.date(u.created_at)}
                         </TableCell>
                         <TableCell className="px-5 py-4">
                           {/* Visible at rest. It used to be opacity-0 until
@@ -574,7 +617,9 @@ export function UsersTab({
                             >
                               <a
                                 href={`/admin?tab=users&user=${u.id}`}
-                                aria-label={`View ${u.name || u.email}`}
+                                aria-label={t("users.tab.viewUser", {
+                                  name: u.name || u.email,
+                                })}
                                 onClick={(e) => {
                                   if (!e.ctrlKey && !e.metaKey) {
                                     e.preventDefault();
@@ -586,7 +631,9 @@ export function UsersTab({
                                   className="h-3.5 w-3.5"
                                   aria-hidden="true"
                                 />
-                                <span className="text-xs">View</span>
+                                <span className="text-xs">
+                                  {t("users.tab.view")}
+                                </span>
                               </a>
                             </Button>
                           </div>
@@ -610,12 +657,12 @@ export function UsersTab({
             {users.length === 0 && (
               <EmptyState
                 icon={Search}
-                title="No users found"
+                title={t("users.tab.noUsers")}
                 description={
                   searchQuery
-                    ? `No results for "${searchQuery}".`
+                    ? t("users.tab.noResults", { query: searchQuery })
                     : filtersActive
-                      ? "No account matches these filters."
+                      ? t("users.tab.noMatch")
                       : emptyDescription
                 }
               />
@@ -659,11 +706,11 @@ export function UsersTab({
                         u.disabled_at && "text-muted-foreground",
                       )}
                     >
-                      {u.name || "Unnamed"}
+                      {u.name || t("users.unnamed")}
                     </p>
                     {u.disabled_at && (
                       <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] px-1.5 shrink-0">
-                        Disabled
+                        {t("users.tab.disabled")}
                       </Badge>
                     )}
                     {u.role &&
@@ -675,7 +722,7 @@ export function UsersTab({
                             "text-[11px] px-1.5 shrink-0",
                           )}
                         >
-                          {STAFF_ROLE_LABELS[u.role]}
+                          {roleLabel(u.role)}
                         </Badge>
                       )}
                   </div>
@@ -684,10 +731,12 @@ export function UsersTab({
                   </p>
                   <div className="flex items-center gap-2 mt-1.5 text-[11px] text-muted-foreground">
                     <span className="font-mono tabular-nums">
-                      {pluralize(u.scan_count, "scan")}
+                      {t("users.tab.scanCount", {
+                        count: Number(u.scan_count),
+                      })}
                     </span>
                     <span className="font-mono tabular-nums">
-                      {formatMonthDay(u.created_at)}
+                      {dates.monthDay(u.created_at)}
                     </span>
                     {u.totp_enabled && (
                       <span className="text-[hsl(var(--success))]">2FA</span>
@@ -752,6 +801,7 @@ function statGroups(
   filters: UserListFilters,
   filtersActive: boolean,
   onFiltersChange: (next: UserListFilters) => void,
+  stat: (english: string) => string,
 ): StatStripGroup[] {
   const a = stats.activation;
   const cohort = a.new_accounts_30d;
@@ -763,10 +813,10 @@ function statGroups(
     });
   return [
     {
-      heading: "Accounts",
+      heading: stat("Accounts"),
       items: [
         {
-          label: "Total users",
+          label: stat("Total users"),
           value: Number(stats.total_users),
           icon: Users,
           tone: "primary",
@@ -774,19 +824,19 @@ function statGroups(
           active: !filtersActive,
         },
         {
-          label: "New users (7d)",
+          label: stat("New users (7d)"),
           value: Number(stats.new_users_7d),
           icon: UserPlus,
           tone: "success",
         },
         {
-          label: "2FA enabled",
+          label: stat("2FA enabled"),
           value: Number(stats.users_with_2fa),
           icon: Lock,
           tone: "success",
         },
         {
-          label: "Disabled",
+          label: stat("Disabled"),
           value: Number(stats.disabled_users),
           icon: UserX,
           tone: "destructive",
@@ -794,7 +844,7 @@ function statGroups(
           active: filters.status === "disabled",
         },
         {
-          label: "Google-only left",
+          label: stat("Google-only left"),
           value: Number(stats.google_only_users ?? 0),
           icon: Globe,
           tone: "orange",
@@ -804,40 +854,40 @@ function statGroups(
       ],
     },
     {
-      heading: "Usage",
+      heading: stat("Usage"),
       items: [
         {
-          label: "Total scans",
+          label: stat("Total scans"),
           value: Number(stats.total_scans),
           icon: Activity,
           tone: "purple",
         },
         {
-          label: "Scans (24h)",
+          label: stat("Scans (24h)"),
           value: Number(stats.scans_24h),
           icon: Zap,
           tone: "orange",
         },
         {
-          label: "Active API keys",
+          label: stat("Active API keys"),
           value: Number(stats.active_api_keys),
           icon: KeyRound,
           tone: "purple",
         },
         {
-          label: "Active webhooks",
+          label: stat("Active webhooks"),
           value: Number(stats.active_webhooks),
           icon: Webhook,
           tone: "primary",
         },
         {
-          label: "Schedules",
+          label: stat("Schedules"),
           value: Number(stats.active_schedules),
           icon: Calendar,
           tone: "primary",
         },
         {
-          label: "Shared scans",
+          label: stat("Shared scans"),
           value: Number(stats.shared_scans),
           icon: Share2,
           tone: "primary",
@@ -845,44 +895,44 @@ function statGroups(
       ],
     },
     {
-      heading: "Signups in the last 30 days",
+      heading: stat("Signups in the last 30 days"),
       items: [
         {
-          label: "Signed up",
+          label: stat("Signed up"),
           value: cohort,
           icon: UserPlus,
           tone: "success",
         },
         {
-          label: "Ran a scan",
+          label: stat("Ran a scan"),
           value: a.with_completed_scan,
           sub: share(a.with_completed_scan, cohort),
           icon: Activity,
           tone: "purple",
         },
         {
-          label: "Active schedule",
+          label: stat("Active schedule"),
           value: a.with_active_schedule,
           sub: share(a.with_active_schedule, cohort),
           icon: CalendarCheck,
           tone: "primary",
         },
         {
-          label: "Active webhook",
+          label: stat("Active webhook"),
           value: a.with_active_webhook,
           sub: share(a.with_active_webhook, cohort),
           icon: Webhook,
           tone: "primary",
         },
         {
-          label: "Back a week later",
+          label: stat("Back a week later"),
           value: a.returned_after_7d,
           sub: share(a.returned_after_7d, cohort),
           icon: RotateCcw,
           tone: "success",
         },
         {
-          label: "2FA on",
+          label: stat("2FA on"),
           value: a.with_two_factor,
           sub: share(a.with_two_factor, cohort),
           icon: Lock,
@@ -891,29 +941,29 @@ function statGroups(
       ],
     },
     {
-      heading: "Lifecycle emails",
+      heading: stat("Lifecycle emails"),
       items: [
         {
-          label: "Watch reminders",
+          label: stat("Watch reminders"),
           value: a.watch_reminded,
           icon: Mail,
           tone: "primary",
         },
         {
-          label: "Scheduled within 7d",
+          label: stat("Scheduled within 7d"),
           value: a.watch_reminded_scheduled,
           sub: share(a.watch_reminded_scheduled, a.watch_reminded),
           icon: MailCheck,
           tone: "success",
         },
         {
-          label: "Dormant notes",
+          label: stat("Dormant notes"),
           value: a.dormant_noted,
           icon: Mail,
           tone: "orange",
         },
         {
-          label: "Scanned within 14d",
+          label: stat("Scanned within 14d"),
           value: a.dormant_noted_returned,
           sub: share(a.dormant_noted_returned, a.dormant_noted),
           icon: UserCheck,

@@ -3,6 +3,7 @@
 import type { ElementType, ReactNode } from "react";
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
+import { useTranslations } from "next-intl";
 
 /**
  * An empty table is not always the same event, and this component used to draw
@@ -132,6 +133,7 @@ export function SortableHeader({
   className,
   align = "left",
 }: SortableHeaderProps) {
+  const t = useTranslations("adminShell");
   return (
     <button
       type="button"
@@ -145,7 +147,14 @@ export function SortableHeader({
         align === "center" && "mx-auto",
         className,
       )}
-      aria-label={`Sort by ${label}${active ? (direction === "asc" ? ", ascending" : ", descending") : ""}`}
+      aria-label={t(
+        !active
+          ? "table.sortBy"
+          : direction === "asc"
+            ? "table.sortByAscending"
+            : "table.sortByDescending",
+        { label },
+      )}
     >
       {label}
       {active ? (

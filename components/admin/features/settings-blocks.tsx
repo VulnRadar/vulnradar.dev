@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { Input } from "@/components/ui/input";
 import { PLANS } from "@/lib/billing/catalog";
@@ -47,6 +48,7 @@ export function SettingRateLimitRow({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
   const limitDef = SETTINGS_REGISTRY[limitKey] as SettingDefinition;
   const windowDef = SETTINGS_REGISTRY[windowKey] as SettingDefinition;
   const limit = stateOf(limitKey);
@@ -72,7 +74,7 @@ export function SettingRateLimitRow({
             {title}
           </label>
           {hinted && (
-            <InfoHint label={`About ${title}`} size="lg">
+            <InfoHint label={t("about", { name: title })} size="lg">
               {limitDef.help}
             </InfoHint>
           )}
@@ -111,7 +113,7 @@ export function SettingRateLimitRow({
               limit.isPending && "border-primary/60",
             )}
           />
-          <span aria-hidden="true">per</span>
+          <span aria-hidden="true">{t("per")}</span>
           <Input
             id={windowId}
             type="number"
@@ -128,14 +130,14 @@ export function SettingRateLimitRow({
               windowState.isPending && "border-primary/60",
             )}
           />
-          <span aria-hidden="true">min</span>
+          <span aria-hidden="true">{t("minutesShort")}</span>
         </div>
       }
       reset={
         <ResetSlot
           show={overridden.length > 0}
           busy={limit.isResetting || windowState.isResetting}
-          label={`Reset ${title} to default`}
+          label={t("resetNamed", { name: title })}
           onReset={() => onResetRequest(overridden)}
         />
       }
@@ -170,13 +172,14 @@ export function SettingsPlanMatrix({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
   return (
     <div className="px-4 py-2 sm:px-5">
       <div
         aria-hidden="true"
         className="hidden gap-x-3 border-b border-border/40 pb-2 pt-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_repeat(4,7.5rem)]"
       >
-        <span>Limit</span>
+        <span>{t("limit")}</span>
         {PLAN_KEY_TOKENS.map((token) => (
           <span key={token} className="pl-1">
             {PLAN_NAMES[token]}
@@ -209,6 +212,7 @@ function PlanMetricRow({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
   const keys = PLAN_KEY_TOKENS.map((token) => metric.keys[token]);
   const pending = keys.some((k) => stateOf(k).isPending);
   const customized = keys.some((k) => stateOf(k).isCustomized);
@@ -231,7 +235,7 @@ function PlanMetricRow({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm font-medium text-foreground">{metric.label}</p>
           {hinted && (
-            <InfoHint label={`About ${metric.label}`} size="lg">
+            <InfoHint label={t("about", { name: metric.label })} size="lg">
               {metric.help}
             </InfoHint>
           )}
@@ -275,6 +279,7 @@ function PlanCell({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
   const def = SETTINGS_REGISTRY[settingKey] as SettingDefinition;
   const state = stateOf(settingKey);
   const helpId = useId();
@@ -315,7 +320,10 @@ function PlanCell({
             <ResetSlot
               show
               busy={state.isResetting}
-              label={`Reset ${planName} ${metricLabel} to default`}
+              label={t("resetPlanMetric", {
+                plan: planName,
+                metric: metricLabel,
+              })}
               onReset={() => onResetRequest([settingKey])}
             />
           </div>
@@ -328,7 +336,7 @@ function PlanCell({
       </span>
       {numeric === -1 && (
         <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-          Unlimited
+          {t("unlimited")}
         </p>
       )}
     </div>

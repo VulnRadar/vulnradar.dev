@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -26,7 +27,6 @@ import {
 } from "@/components/admin/shared";
 import type { ToastState } from "@/components/admin/types";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
@@ -37,6 +37,8 @@ import {
   endedWithoutResultCount,
   otherEndedCount,
   ranForLabel,
+  relativeWords,
+  NO_ERROR_TEXT,
   adminUserHref,
   STALE_PENDING_MS,
   STALE_RUNNING_MS,
@@ -48,7 +50,7 @@ import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { useAuth } from "@/components/providers/auth-provider";
-import { formatRelativeTime } from "@/components/admin/utils";
+import { useHealthWords } from "./health-rows";
 import {
   getRoleLevel,
   hasStaffPermission,
@@ -86,10 +88,12 @@ export function queueAccess(role: string | null | undefined) {
 
 /** The scan's owner, as a link to their record only for a role that can open it. */
 function UserRef({ userId, linked }: { userId: number; linked: boolean }) {
-  if (!linked) return <span>user #{userId}</span>;
+  const t = useTranslations("adminSystem.queue");
+  const label = t("user", { id: String(userId) });
+  if (!linked) return <span>{label}</span>;
   return (
     <Link href={adminUserHref(userId)} className={cn("inline-block", ROW_LINK)}>
-      user #{userId}
+      {label}
     </Link>
   );
 }
@@ -101,6 +105,10 @@ function UserRef({ userId, linked }: { userId: number; linked: boolean }) {
  * grouped COUNT(*) over scan_history.status.
  */
 export function QueueStatusManager() {
+  const t = useTranslations("adminSystem.queue");
+  const tCommon = useTranslations("adminShell.common");
+  const words = useHealthWords();
+  const { locale } = words;
   const [data, setData] = useState<QueueStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -136,16 +144,13 @@ export function QueueStatusManager() {
         setFailures(json.failures ?? []);
         setFailuresTruncated(!!json.failuresTruncated);
       } else {
-        setToast({
-          message: "Failed to load the failed scans.",
-          type: "error",
-        });
+        setToast({ message: t("toast.failures"), type: "error" });
       }
     } catch {
-      setToast({ message: "Failed to load the failed scans.", type: "error" });
+      setToast({ message: t("toast.failures"), type: "error" });
     }
     setFailuresLoading(false);
-  }, []);
+  }, [t]);
 
   const fetchInflight = useCallback(async () => {
     setInflightLoading(true);
@@ -156,16 +161,13 @@ export function QueueStatusManager() {
         setInflight(json.inflight ?? []);
         setInflightTruncated(!!json.inflightTruncated);
       } else {
-        setToast({
-          message: "Failed to load the running scans.",
-          type: "error",
-        });
+        setToast({ message: t("toast.inflight"), type: "error" });
       }
     } catch {
-      setToast({ message: "Failed to load the running scans.", type: "error" });
+      setToast({ message: t("toast.inflight"), type: "error" });
     }
     setInflightLoading(false);
-  }, []);
+  }, [t]);
 
   // Opening fetches; re-opening reuses what is already there. The Refresh
   // button re-fetches an open list, so a stale list is never the only option.
@@ -183,31 +185,28 @@ export function QueueStatusManager() {
     });
   }, [inflight, fetchInflight]);
 
-  const fetchStatus = useCallback(async (isInitial = false) => {
-    if (isInitial) setLoading(true);
-    else setRefreshing(true);
-    try {
-      const res = await fetch(API.ADMIN_QUEUE_STATUS);
-      if (res.ok) {
-        setData(await res.json());
-        setLoadFailed(false);
-      } else {
+  const fetchStatus = useCallback(
+    async (isInitial = false) => {
+      if (isInitial) setLoading(true);
+      else setRefreshing(true);
+      try {
+        const res = await fetch(API.ADMIN_QUEUE_STATUS);
+        if (res.ok) {
+          setData(await res.json());
+          setLoadFailed(false);
+        } else {
+          setLoadFailed(true);
+          setToast({ message: t("toast.status"), type: "error" });
+        }
+      } catch {
         setLoadFailed(true);
-        setToast({
-          message: "Failed to load scanner queue status.",
-          type: "error",
-        });
+        setToast({ message: t("toast.status"), type: "error" });
       }
-    } catch {
-      setLoadFailed(true);
-      setToast({
-        message: "Failed to load scanner queue status.",
-        type: "error",
-      });
-    }
-    setLoading(false);
-    setRefreshing(false);
-  }, []);
+      setLoading(false);
+      setRefreshing(false);
+    },
+    [t],
+  );
 
   // Runs the same stale-scan sweep the timer runs, so it only ever fails rows
   // past the grace period. The card calls a scan stuck at the longest scan
@@ -225,19 +224,19 @@ export function QueueStatusManager() {
         setToast({
           message:
             json.swept > 0
-              ? `Marked ${pluralize(json.swept, "stuck scan")} as failed.`
-              : `Nothing was old enough to clear. Scans are cleared once they pass ${minutes} minutes.`,
+              ? t("toast.swept", { count: json.swept })
+              : t("toast.nothingSwept", { minutes }),
           type: "success",
         });
         await fetchStatus(false);
       } else {
-        setToast({ message: "Failed to clear stuck scans.", type: "error" });
+        setToast({ message: t("toast.sweepFailed"), type: "error" });
       }
     } catch {
-      setToast({ message: "Failed to clear stuck scans.", type: "error" });
+      setToast({ message: t("toast.sweepFailed"), type: "error" });
     }
     setSweeping(false);
-  }, [fetchStatus]);
+  }, [fetchStatus, t]);
 
   // One scan, by id. Throws on a refusal so the confirm dialog stays open and
   // says why: "it just finished" is a real answer here, and a toast that
@@ -258,13 +257,16 @@ export function QueueStatusManager() {
         throw new Error(
           typeof json?.error === "string"
             ? json.error
-            : "Failed to cancel the scan.",
+            : t("toast.cancelFailed"),
         );
       }
-      setToast({ message: `Scan #${scanId} cancelled.`, type: "success" });
+      setToast({
+        message: t("toast.cancelled", { id: String(scanId) }),
+        type: "success",
+      });
       if (failuresOpen) void fetchFailures();
     },
-    [fetchStatus, fetchInflight, fetchFailures, failuresOpen],
+    [fetchStatus, fetchInflight, fetchFailures, failuresOpen, t],
   );
 
   useEffect(() => {
@@ -295,12 +297,16 @@ export function QueueStatusManager() {
     data.counts.running > 0 &&
     (data.oldestRunningAgeMs ?? 0) > STALE_RUNNING_MS;
 
-  const oldestPending = data ? formatAgeMs(data.oldestPendingAgeMs) : null;
-  const oldestRunning = data ? formatAgeMs(data.oldestRunningAgeMs) : null;
+  const oldestPending = data
+    ? formatAgeMs(data.oldestPendingAgeMs, locale)
+    : null;
+  const oldestRunning = data
+    ? formatAgeMs(data.oldestRunningAgeMs, locale)
+    : null;
 
   const engineFailed = data?.counts.failedLast24h ?? 0;
   const otherEnded = data ? otherEndedCount(data.counts) : 0;
-  const otherEndings = data ? describeOtherEndings(data.counts) : null;
+  const otherEndings = data ? describeOtherEndings(data.counts, words) : null;
   const inFlightCount = data ? data.counts.pending + data.counts.running : 0;
 
   return (
@@ -309,12 +315,12 @@ export function QueueStatusManager() {
         <AdminPanelHeader
           icon={ListOrdered}
           tone={backedUp ? "crit" : "info"}
-          title="Scanner Queue"
-          subtitle={`Pending and running scans right now, plus completed/failed counts over the last ${data?.recentWindowHours ?? 24}h.`}
+          title={t("title")}
+          subtitle={t("subtitle", { hours: data?.recentWindowHours ?? 24 })}
           status={
             backedUp ? (
               <StatusPill tone="crit" icon={AlertTriangle}>
-                Backed up
+                {t("backedUp")}
               </StatusPill>
             ) : null
           }
@@ -334,29 +340,26 @@ export function QueueStatusManager() {
                 if (inflightOpen) void fetchInflight();
               }}
               disabled={loading || refreshing}
-              aria-label="Refresh scanner queue status"
+              aria-label={t("refreshLabel")}
             >
               <RefreshCw
                 className={cn("h-4 w-4", refreshing && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tCommon("refresh")}</span>
             </Button>
           }
         />
 
         <CardContent className="px-4 sm:px-5 py-5 space-y-4">
           {!data && loadFailed ? (
-            <InlineAlert tone="error">
-              Couldn&apos;t load the scanner queue. This is not an all-clear:
-              the queue state is unknown. Use Refresh to try again.
-            </InlineAlert>
+            <InlineAlert tone="error">{t("loadFailed")}</InlineAlert>
           ) : loading || !data ? (
             // The strip AND the two age cells below it. Drawing the strip
             // alone meant the card grew by a whole fact row the moment the
             // counts landed, and the ages are the sharper diagnostic of the
             // two.
-            <SkeletonRegion label="Loading scanner queue">
+            <SkeletonRegion label={t("loading")}>
               <QueueBodySkeleton />
             </SkeletonRegion>
           ) : (
@@ -364,19 +367,21 @@ export function QueueStatusManager() {
               <StatStrip
                 items={[
                   {
-                    label: "Pending",
+                    label: t("stat.pending"),
                     icon: Clock,
                     tone: "primary",
                     value: data.counts.pending,
                   },
                   {
-                    label: "Running",
+                    label: t("stat.running"),
                     icon: Activity,
                     tone: "purple",
                     value: data.counts.running,
                   },
                   {
-                    label: `Completed (${data.recentWindowHours}h)`,
+                    label: t("stat.completed", {
+                      hours: data.recentWindowHours,
+                    }),
                     icon: CheckCircle2,
                     tone: "success",
                     value: data.counts.completedLast24h,
@@ -385,7 +390,9 @@ export function QueueStatusManager() {
                     // The engine's own failures only. A cancel, a limit that
                     // turned a URL away and a target that was down are not
                     // the scanner breaking; they are counted just below.
-                    label: `Failed (${data.recentWindowHours}h)`,
+                    label: t("stat.failed", {
+                      hours: data.recentWindowHours,
+                    }),
                     icon: XCircle,
                     tone: "destructive",
                     value: engineFailed,
@@ -395,8 +402,7 @@ export function QueueStatusManager() {
 
               {otherEndings && (
                 <p className="text-xs text-muted-foreground">
-                  Also ended without a result, and not counted as failed:{" "}
-                  {otherEndings}.
+                  {t("otherEndings", { list: otherEndings })}
                 </p>
               )}
 
@@ -412,7 +418,7 @@ export function QueueStatusManager() {
                   {oldestPending && (
                     <div className="rounded-md border border-border/40 bg-muted/20 px-3 py-2.5">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Oldest pending
+                        {t("oldestPending")}
                       </p>
                       <StatusValue
                         tone={pendingStale ? "warn" : "info"}
@@ -422,15 +428,15 @@ export function QueueStatusManager() {
                       </StatusValue>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {pendingStale
-                          ? "A healthy queue starts a scan within seconds. This one is backing up."
-                          : "Waiting to start, inside the normal window."}
+                          ? t("pendingBackingUp")
+                          : t("pendingNormal")}
                       </p>
                     </div>
                   )}
                   {oldestRunning && (
                     <div className="rounded-md border border-border/40 bg-muted/20 px-3 py-2.5">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Oldest running
+                        {t("oldestRunning")}
                       </p>
                       <StatusValue
                         tone={runningStuck ? "crit" : "info"}
@@ -439,9 +445,7 @@ export function QueueStatusManager() {
                         {oldestRunning}
                       </StatusValue>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {runningStuck
-                          ? "Past every configured scan timeout. It is stuck, not slow."
-                          : "Running inside the configured scan timeout."}
+                        {runningStuck ? t("runningStuck") : t("runningNormal")}
                       </p>
                       {runningStuck && canIntervene && (
                         <Button
@@ -450,10 +454,9 @@ export function QueueStatusManager() {
                           className="h-8 mt-2 gap-1.5"
                           onClick={() =>
                             confirm({
-                              title: "Fail every stuck scan?",
-                              description:
-                                "Each scan still running past the grace period is marked failed. It belongs to a real account, the person watching it sees it fail, and there is no action that undoes this. Scans inside their timeout are left alone.",
-                              confirmLabel: "Fail stuck scans",
+                              title: t("sweep.title"),
+                              description: t("sweep.description"),
+                              confirmLabel: t("sweep.button"),
                               danger: true,
                               onConfirm: sweepStale,
                             })
@@ -461,7 +464,7 @@ export function QueueStatusManager() {
                           disabled={sweeping}
                         >
                           <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          {sweeping ? "Clearing..." : "Fail stuck scans"}
+                          {sweeping ? t("sweep.clearing") : t("sweep.button")}
                         </Button>
                       )}
                     </div>
@@ -492,7 +495,7 @@ export function QueueStatusManager() {
                       className="text-primary"
                     />
                     <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-                      {pluralize(inFlightCount, "scan")} in flight, oldest first
+                      {t("inflight.heading", { count: inFlightCount })}
                     </span>
                     <ChevronDown
                       aria-hidden="true"
@@ -510,12 +513,11 @@ export function QueueStatusManager() {
                     >
                       {inflightLoading && inflight === null ? (
                         <p className="text-xs text-muted-foreground">
-                          Loading the running scans...
+                          {t("inflight.loading")}
                         </p>
                       ) : !inflight || inflight.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                          Nothing is in flight now. The count above is from an
-                          earlier poll, so they have since finished.
+                          {t("inflight.empty")}
                         </p>
                       ) : (
                         <>
@@ -542,20 +544,33 @@ export function QueueStatusManager() {
                                   </Link>
                                   <span className="text-muted-foreground">
                                     {scan.status === "running"
-                                      ? "Running"
-                                      : "Queued"}
-                                    {scan.currentCategory
-                                      ? ` in ${scan.currentCategory}`
-                                      : ""}
+                                      ? scan.currentCategory
+                                        ? t("inflight.runningIn", {
+                                            category: scan.currentCategory,
+                                          })
+                                        : t("inflight.running")
+                                      : scan.currentCategory
+                                        ? t("inflight.queuedIn", {
+                                            category: scan.currentCategory,
+                                          })
+                                        : t("inflight.queued")}
                                     {scan.startedAt
-                                      ? `, started ${formatRelativeTime(new Date(scan.startedAt))}`
+                                      ? `${t("listSeparator")}${t(
+                                          "inflight.started",
+                                          {
+                                            when: relativeWords(
+                                              new Date(scan.startedAt),
+                                              locale,
+                                            ),
+                                          },
+                                        )}`
                                       : ""}
-                                    {", "}
+                                    {t("listSeparator")}
                                     <UserRef
                                       userId={scan.userId}
                                       linked={canOpenUsers}
                                     />
-                                    {", "}
+                                    {t("listSeparator")}
                                     {scan.source}
                                   </span>
                                 </div>
@@ -566,21 +581,27 @@ export function QueueStatusManager() {
                                     className="h-8 shrink-0 gap-1.5"
                                     onClick={() =>
                                       confirm({
-                                        title: `Cancel scan #${scan.id}?`,
-                                        description: `This stops the scan for user #${scan.userId}. They see it fail with "Cancelled by an administrator.", whatever it had found so far is discarded, and there is no action that undoes this.`,
-                                        confirmLabel: "Cancel scan",
-                                        cancelLabel: "Keep running",
+                                        title: t("cancel.title", {
+                                          id: String(scan.id),
+                                        }),
+                                        description: t("cancel.description", {
+                                          userId: String(scan.userId),
+                                        }),
+                                        confirmLabel: t("cancel.confirm"),
+                                        cancelLabel: t("cancel.keep"),
                                         danger: true,
                                         onConfirm: () => cancelScan(scan.id),
                                       })
                                     }
-                                    aria-label={`Cancel scan #${scan.id}`}
+                                    aria-label={t("cancel.label", {
+                                      id: String(scan.id),
+                                    })}
                                   >
                                     <XCircle
                                       className="h-3.5 w-3.5"
                                       aria-hidden="true"
                                     />
-                                    Cancel
+                                    {tCommon("cancel")}
                                   </Button>
                                 )}
                               </li>
@@ -588,8 +609,9 @@ export function QueueStatusManager() {
                           </ul>
                           {inflightTruncated && (
                             <p className="mt-3 text-xs text-muted-foreground">
-                              Showing the {inflight.length} that have been going
-                              longest. There are more in flight.
+                              {t("inflight.truncated", {
+                                count: inflight.length,
+                              })}
                             </p>
                           )}
                         </>
@@ -645,12 +667,17 @@ export function QueueStatusManager() {
                     />
                     <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
                       {engineFailed > 0
-                        ? `${pluralize(engineFailed, "scan")} failed in the last ${data.recentWindowHours}h`
-                        : `No scanner failures in the last ${data.recentWindowHours}h`}
+                        ? t("failures.heading", {
+                            count: engineFailed,
+                            hours: data.recentWindowHours,
+                          })
+                        : t("failures.none", {
+                            hours: data.recentWindowHours,
+                          })}
                       {otherEnded > 0 && (
                         <span className="font-normal text-muted-foreground">
-                          {", "}
-                          {otherEnded} more ended without a result
+                          {t("listSeparator")}
+                          {t("failures.more", { count: otherEnded })}
                         </span>
                       )}
                     </span>
@@ -675,13 +702,13 @@ export function QueueStatusManager() {
                     >
                       {failuresLoading && failures === null ? (
                         <p className="text-xs text-muted-foreground">
-                          Loading the failed scans...
+                          {t("failures.loading")}
                         </p>
                       ) : !failures || failures.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                          No failed scans are left in the{" "}
-                          {data.recentWindowHours}h window. The count above is
-                          from an earlier poll, so they have since aged out.
+                          {t("failures.empty", {
+                            hours: data.recentWindowHours,
+                          })}
                         </p>
                       ) : (
                         <>
@@ -702,11 +729,11 @@ export function QueueStatusManager() {
                                   {kindGroup.count}&times;
                                 </span>
                                 <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                                  {kindGroup.label}
+                                  {t(`kind.${kindGroup.kind ?? "unrecorded"}`)}
                                 </h3>
                                 {!kindGroup.engine && (
                                   <span className="text-xs text-muted-foreground">
-                                    not counted as failed
+                                    {t("failures.notCounted")}
                                   </span>
                                 )}
                               </div>
@@ -734,12 +761,14 @@ export function QueueStatusManager() {
                                             : "text-muted-foreground",
                                         )}
                                       >
-                                        {group.error}
+                                        {group.error === NO_ERROR_TEXT
+                                          ? t("noError")
+                                          : group.error}
                                       </p>
                                     </div>
                                     <ul className="mt-2 space-y-2">
                                       {group.scans.map((scan) => {
-                                        const ran = ranForLabel(scan);
+                                        const ran = ranForLabel(scan, words);
                                         return (
                                           <li
                                             key={scan.id}
@@ -759,12 +788,14 @@ export function QueueStatusManager() {
                                                 userId={scan.userId}
                                                 linked={canOpenUsers}
                                               />
-                                              {", "}
+                                              {t("listSeparator")}
                                               {scan.source}
                                               {scan.failedAt
-                                                ? `, ${formatRelativeTime(new Date(scan.failedAt))}`
+                                                ? `${t("listSeparator")}${relativeWords(new Date(scan.failedAt), locale)}`
                                                 : ""}
-                                              {ran ? `, ${ran}` : ""}
+                                              {ran
+                                                ? `${t("listSeparator")}${ran}`
+                                                : ""}
                                             </span>
                                           </li>
                                         );
@@ -777,9 +808,9 @@ export function QueueStatusManager() {
                           ))}
                           {failuresTruncated && (
                             <p className="text-xs text-muted-foreground">
-                              Showing {failures.length}, scanner failures first.
-                              There are more in the window: check the server
-                              logs for the full picture.
+                              {t("failures.truncated", {
+                                count: failures.length,
+                              })}
                             </p>
                           )}
                         </>
