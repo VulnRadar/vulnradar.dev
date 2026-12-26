@@ -18,11 +18,7 @@ const Change = z.strictObject({
   status: z.enum(REMEDIATION_STATUSES),
   note: z.string().max(2000).nullish(),
   assignee: z.string().max(120).nullish(),
-  dueAt: z
-    .string()
-    .max(40)
-    .refine((date) => !Number.isNaN(Date.parse(date)), "Not a date")
-    .nullish(),
+  dueAt: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullish(),
 });
 
 const iso = (value: Date | string | null | undefined) =>
@@ -67,6 +63,7 @@ export const PATCH = versioned(
       );
       if (scan.rows.length === 0) {
         return ApiResponse.fail({
+          code: "SCAN_NOT_FOUND",
           message: "No such finding on a scan of yours.",
           status: 404,
           request,

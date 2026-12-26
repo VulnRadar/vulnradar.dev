@@ -65,7 +65,7 @@ export const toc: TocItem[] = [
     level: 2,
   },
   {
-    id: "patch-history-id-findings-findingId",
+    id: "patch-history-findings",
     label: "Set what you did about a finding",
     level: 2,
   },

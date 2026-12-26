@@ -876,5 +876,7 @@
   "Only the schedule's owner can change what it scans.": "Seul le propriétaire de la planification peut changer ce qu'elle analyse.",
   "You don't have permission to delete this schedule.": "Vous n'avez pas l'autorisation de supprimer cette planification.",
   "A webhook's team can only be set on the website.": "L'équipe d'un webhook ne se choisit que sur le site web.",
-  "Send minSeverity instead.": "Envoyez plutôt minSeverity."
+  "Send minSeverity instead.": "Envoyez plutôt minSeverity.",
+  "No such finding on a scan of yours.": "Aucun résultat de ce type dans vos analyses.",
+  "No such scan, or it has no screenshot.": "Cette analyse n'existe pas ou n'a pas de capture d'écran."
 }

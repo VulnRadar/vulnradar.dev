@@ -36,8 +36,8 @@ The docs, the check pages, the legal pages, the admin panel, your scan results a
   The terms, the privacy policy and the other legal pages can be read in all six languages. The English version is the one that counts, and every translated page says so at the top.
 - [List] **[FIXED]** **Error Messages and Menus**
   Messages that came from the server were English whatever you had picked, and so were some menus and release notes. They follow your language now. The API still answers in English, so your scripts keep working.
-- [KeyRound] **[ADDED]** **Webhooks Through the API**
-  An API key can now list, make, change, pause and delete your webhooks and read what each one sent. It needs its own permission, which no key has until you tick it. The API never shows a webhook's address, only its host.
+- [KeyRound] **[ADDED]** **API Keys That Do More**
+  A key can now manage your webhooks, compare two scans, fetch a scan's screenshot, and mark a finding as fixed or accepted. Managing webhooks and marking findings each need their own permission, which no key has until you tick it.
 - [CalendarClock] **[FIXED]** **Scheduled Port Scans That Could Not Run**
   A schedule could ask for a port scan and quietly go without it when the site did not serve your domain's token file. The result and the schedule now say it did not run and what it needs, and the API answers portScanSkipped.
 - [KeyRound] **[ENGINE]** **Leaked Cloudflare Tokens Are Found**

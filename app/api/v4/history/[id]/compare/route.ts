@@ -43,6 +43,7 @@ export const GET = versioned(
       );
       if (!compared.ok) {
         return ApiResponse.fail({
+          ...(compared.status === 404 && { code: "SCAN_NOT_FOUND" as const }),
           message: compared.error,
           status: compared.status,
           request,

@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
 import { generateApiKey } from "@/lib/api/api-keys";
 import type { ApiKeyScope } from "@/lib/api/api-key-scopes";
+import { setFindingStatus } from "@/lib/scanner/finding-status";
 import { getRemediationMap } from "@/lib/scanner/remediation-store";
 import { storeScanScreenshot } from "@/lib/scanner/page-screenshot";
 import { GET as COMPARE } from "@/app/api/v4/history/[id]/compare/route";
@@ -57,6 +58,17 @@ async function scan(
     ],
   );
   return { id: rows[0].id, publicId };
+}
+
+async function takePicture(scanId: number): Promise<Buffer> {
+  const data = Buffer.from("a picture");
+  await storeScanScreenshot(scanId, {
+    data,
+    contentType: "image/jpeg",
+    width: 1,
+    height: 1,
+  } as Parameters<typeof storeScanScreenshot>[1]);
+  return data;
 }
 
 function request(key: string, method: string, path: string, body?: unknown) {
@@ -118,13 +130,7 @@ describeIntegration("reading and tracking scans over an API key", () => {
     const { id, publicId } = await scan(owner.id, 0, []);
     expect((await screenshot(key, publicId)).status).toBe(404);
 
-    const data = Buffer.from("a picture");
-    await storeScanScreenshot(id, {
-      data,
-      contentType: "image/jpeg",
-      width: 1,
-      height: 1,
-    } as Parameters<typeof storeScanScreenshot>[1]);
+    const data = await takePicture(id);
     const answer = await screenshot(key, publicId);
     expect(answer.status).toBe(200);
     expect(answer.headers.get("content-type")).toBe("image/jpeg");
@@ -146,7 +152,7 @@ describeIntegration("reading and tracking scans over an API key", () => {
       findingId: HSTS.id,
       status: "in_progress",
       note: "In nginx",
-      dueAt: expect.stringContaining("2027-01-3"),
+      dueAt: "2027-01-31T00:00:00.000Z",
     });
 
     const fixed = await track(key, publicId, HSTS.id, { status: "fixed" });
@@ -162,6 +168,28 @@ describeIntegration("reading and tracking scans over an API key", () => {
     expect((await getRemediationMap(owner.id, SITE)).size).toBe(0);
   });
 
+  it("keeps a published note published, and a new one private", async () => {
+    const owner = await createUser();
+    const key = await keyFor(owner.id, ["finding:write"]);
+    const { publicId } = await scan(owner.id, 0, [HSTS]);
+    await setFindingStatus(owner.id, HSTS.id, SITE, {
+      status: "in_progress",
+      note: "For everyone",
+      notePublic: true,
+    });
+    const stored = async () =>
+      (await getRemediationMap(owner.id, SITE)).get(HSTS.id);
+
+    await track(key, publicId, HSTS.id, { status: "accepted_risk" });
+    expect(await stored()).toMatchObject({
+      status: "accepted_risk",
+      note: "For everyone",
+      notePublic: true,
+    });
+    await track(key, publicId, HSTS.id, { status: "fixed", note: "For me" });
+    expect(await stored()).toMatchObject({ note: "For me", notePublic: false });
+  });
+
   it("refuses what it cannot use, and publishing a note", async () => {
     const owner = await createUser();
     const key = await keyFor(owner.id, ["finding:write"]);
@@ -171,6 +199,7 @@ describeIntegration("reading and tracking scans over an API key", () => {
       {},
       { status: "done" },
       { status: "fixed", dueAt: "someday" },
+      { status: "fixed", dueAt: "2027-02-30" },
       { status: "fixed", note: "x", notePublic: true },
     ]) {
       expect((await track(key, publicId, HSTS.id, body)).status).toBe(400);
@@ -183,7 +212,8 @@ describeIntegration("reading and tracking scans over an API key", () => {
   it("keeps strangers and keys without the scope out", async () => {
     const owner = await createUser();
     const stranger = await createUser();
-    const { publicId } = await scan(owner.id, 1, [HSTS]);
+    const { id, publicId } = await scan(owner.id, 1, [HSTS]);
+    await takePicture(id);
     const newer = await scan(owner.id, 0, [HSTS]);
     const theirs = await keyFor(stranger.id, ["scan:read", "finding:write"]);
 
@@ -196,6 +226,7 @@ describeIntegration("reading and tracking scans over an API key", () => {
     }
 
     const reader = await keyFor(owner.id, ["scan:read"]);
+    expect((await screenshot(reader, publicId)).status).toBe(200);
     const refused = await track(reader, publicId, HSTS.id, { status: "fixed" });
     expect(refused.status).toBe(403);
     expect((await refused.json()).code).toBe("SCOPE_MISSING");

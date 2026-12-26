@@ -350,8 +350,8 @@
   "The other scan's id. Left out, it is the finished scan of the same address before this one.": "もう一方のスキャンの id です。省略すると、同じアドレスでこのスキャンの前に完了したスキャンになります。",
   "One of the scans did not finish (CONFLICT).": "どちらかのスキャンが完了していません(CONFLICT)。",
   "The picture of the page taken with the scan. The image is the answer, in its own media type. A scan has one only when it was asked for one.": "スキャン時に撮影したページの画像です。レスポンスは画像そのもので、画像のメディアタイプで返ります。画像があるのは、撮影を指定したスキャンだけです。",
-  "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop alerts about it. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.": "検出 1 件に対する自分用の対応記録です。このスキャンの前後を問わず、同じアドレスのすべてのスキャンに適用され、グレードは変わりません。accepted_risk と wont_fix にすると、その検出のアラートも止まります。open にすると、メモと日付も含めて消去されます。新しいメモは非公開です。共有ページへの表示はウェブサイトで設定します。",
+  "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop its alerts for this address. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.": "検出 1 件に対する自分用の対応記録です。このスキャンの前後を問わず、同じアドレスのすべてのスキャンに適用され、グレードは変わりません。accepted_risk と wont_fix にすると、このアドレスでのその検出のアラートも止まります。open にすると、メモと日付も含めて消去されます。新しいメモは非公開です。共有ページへの表示はウェブサイトで設定します。",
   "The finding's id, as the scan lists it.": "スキャンに表示される検出の id です。",
   "Left out keeps the stored one, null clears it.": "省略すると保存済みの値を残し、null で消去します。",
-  "A date. Left out keeps the stored one, null clears it.": "日付です。省略すると保存済みの値を残し、null で消去します。"
+  "A date, or a date and time with its offset. Left out keeps the stored one, null clears it.": "日付、またはオフセット付きの日時です。省略すると保存済みの値を残し、null で消去します。"
 }

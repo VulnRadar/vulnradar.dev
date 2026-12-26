@@ -262,8 +262,8 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: KeyRound,
-        label: "Webhooks Through the API",
-        desc: "An API key can now list, make, change, pause and delete your webhooks and read what each one sent. It needs its own permission, which no key has until you tick it. The API never shows a webhook's address, only its host.",
+        label: "API Keys That Do More",
+        desc: "A key can now manage your webhooks, compare two scans, fetch a scan's screenshot, and mark a finding as fixed or accepted. Managing webhooks and marking findings each need their own permission, which no key has until you tick it.",
         category: "added",
       },
       {

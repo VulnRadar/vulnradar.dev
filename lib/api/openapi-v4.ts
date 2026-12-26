@@ -510,7 +510,7 @@ function paths(): Record<string, Json> {
         tags: ["History"],
         summary: "Set what you did about a finding",
         description:
-          "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. `accepted_risk` and `wont_fix` also stop alerts about it. `open` clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.",
+          "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. `accepted_risk` and `wont_fix` also stop its alerts for this address. `open` clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.",
         requestBody: schemaRef("FindingUpdateRequest"),
         success: ok(
           "The finding's tracking as it now is",
@@ -1999,7 +1999,8 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
       },
       dueAt: {
         type: ["string", "null"],
-        description: "A date. Left out keeps the stored one, null clears it.",
+        description:
+          "A date, or a date and time with its offset. Left out keeps the stored one, null clears it.",
         example: "2027-01-31",
       },
     },

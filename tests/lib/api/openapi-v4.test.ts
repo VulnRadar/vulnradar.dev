@@ -190,9 +190,12 @@ describe("the v4 document: operations", () => {
       const { path } = operationAt(entry.op);
       expect(doc.paths[path].parameters, entry.op).toEqual([
         { $ref: "#/components/parameters/ScanId" },
-        // The one path with a second name in it.
+        // The paths with a second name in them.
         ...(entry.op === "history.removeTag"
           ? [expect.objectContaining({ name: "tag", in: "path" })]
+          : []),
+        ...(entry.op === "history.updateFinding"
+          ? [expect.objectContaining({ name: "findingId", in: "path" })]
           : []),
       ]);
     }

@@ -24,6 +24,7 @@ export const GET = versioned(
       const picture = scan && (await scanScreenshot(scan, caller.userId));
       if (!picture) {
         return ApiResponse.fail({
+          code: "SCAN_NOT_FOUND",
           message: "No such scan, or it has no screenshot.",
           status: 404,
           request,

@@ -72,7 +72,7 @@ const CARD_LAYOUT = [
   { id: "get-history-id-compare", operationId: "history.compare" },
   { id: "get-history-id-screenshot", operationId: "history.screenshot" },
   {
-    id: "patch-history-id-findings-findingId",
+    id: "patch-history-findings",
     operationId: "history.updateFinding",
   },
   { id: "post-history-id-share", operationId: "history.share" },

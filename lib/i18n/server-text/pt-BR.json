@@ -876,5 +876,7 @@
   "Only the schedule's owner can change what it scans.": "Só o dono do agendamento pode alterar o que ele escaneia.",
   "You don't have permission to delete this schedule.": "Você não tem permissão para excluir este agendamento.",
   "A webhook's team can only be set on the website.": "A equipe de um webhook só pode ser definida no site.",
-  "Send minSeverity instead.": "Envie minSeverity em vez disso."
+  "Send minSeverity instead.": "Envie minSeverity em vez disso.",
+  "No such finding on a scan of yours.": "Não existe esse achado em nenhum escaneamento seu.",
+  "No such scan, or it has no screenshot.": "Esse escaneamento não existe ou não tem captura de tela."
 }

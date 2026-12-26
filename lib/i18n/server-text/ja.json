@@ -876,5 +876,7 @@
   "Only the schedule's owner can change what it scans.": "スケジュールのスキャン対象を変更できるのは所有者だけです。",
   "You don't have permission to delete this schedule.": "このスケジュールを削除する権限がありません。",
   "A webhook's team can only be set on the website.": "Webhookのチームはウェブサイトでのみ設定できます。",
-  "Send minSeverity instead.": "代わりにminSeverityを送ってください。"
+  "Send minSeverity instead.": "代わりにminSeverityを送ってください。",
+  "No such finding on a scan of yours.": "自分のスキャンにその検出はありません。",
+  "No such scan, or it has no screenshot.": "そのスキャンが存在しないか、スクリーンショットがありません。"
 }

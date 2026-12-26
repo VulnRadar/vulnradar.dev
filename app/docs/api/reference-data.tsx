@@ -908,7 +908,7 @@ function buildOverlays(): Record<string, Overlay> {
   ]
 }`,
     },
-    "history.screenshot": { response: "The image itself, not JSON." },
+    "history.screenshot": { response: '"The image itself, not JSON."' },
     "history.updateFinding": {
       response: `{
   "findingId": "hsts-missing--1a2b3c4d",

@@ -1228,7 +1228,7 @@ describe("middleware: the screenshot routes keep their own CSP", () => {
 
   it("is the policy both handlers declare", () => {
     for (const file of [
-      "../app/api/internal/scan/screenshot/[id]/route.ts",
+      "../lib/history/scan-screenshot.ts",
       "../app/api/internal/shared/[token]/screenshot/route.ts",
     ]) {
       expect(read(file)).toContain(`"Content-Security-Policy": "${SANDBOX}"`);
@@ -1240,6 +1240,7 @@ describe("middleware: the screenshot routes keep their own CSP", () => {
     "/api/v3/shared/tok/screenshot",
     "/api/internal/scan/screenshot/abc",
     "/api/internal/shared/tok/screenshot",
+    "/api/v4/history/abc/screenshot",
   ])("sends it on %s", (path) => {
     const res = middleware(
       makeRequest(path, { cookie: "vulnradar_session=abc123" }),

@@ -3209,7 +3209,7 @@ The picture of the page taken with the scan. The image is the answer, in its own
 - **Auth:** An API key with scan:read, or a signed-in session
 - **Response (200):**
 ```json
-The image itself, not JSON.
+"The image itself, not JSON."
 ```
 
 - **Path parameters:**
@@ -3225,7 +3225,7 @@ The image itself, not JSON.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `PATCH /history/{id}/findings/{findingId}`: Set what you did about a finding
-Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop alerts about it. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.
+Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop its alerts for this address. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.
 
 - **Auth:** An API key with finding:write, or a signed-in session
 - **Request body:**
@@ -3256,7 +3256,7 @@ Your own tracking of one finding. It holds on every scan of the same address, be
   - `status` (open | in_progress | fixed | accepted_risk | wont_fix) required: 
   - `note` (string): Left out keeps the stored one, null clears it.
   - `assignee` (string): Left out keeps the stored one, null clears it.
-  - `dueAt` (string): A date. Left out keeps the stored one, null clears it.
+  - `dueAt` (string): A date, or a date and time with its offset. Left out keeps the stored one, null clears it.
 
 - **Errors:**
   - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.

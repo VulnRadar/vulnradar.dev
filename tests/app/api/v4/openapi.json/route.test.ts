@@ -47,7 +47,7 @@ describe("GET /api/v4/openapi.json", () => {
     }
     expect(doc.paths["/scan"]?.post).toBeTruthy();
     expect(doc.paths["/keys"]).toBeUndefined();
-    expect(doc.paths["/webhooks"]).toBeUndefined();
+    expect(doc.paths["/teams"]).toBeUndefined();
   });
 });
 
