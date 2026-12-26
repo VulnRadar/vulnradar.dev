@@ -80,7 +80,9 @@ export function DocsMobileBar({
           ) : null}
           <span className={onPage ? "lg:hidden" : undefined}>
             {section && (
-              <span className="text-muted-foreground">
+              // Not on a phone: with it, half the languages are cut off, and
+              // the sheet this opens shows the section.
+              <span className="hidden text-muted-foreground sm:inline">
                 {t(section.title)}:{" "}
               </span>
             )}

@@ -12,7 +12,7 @@
   "tosReview": "更新された規約を確認し、同意してください",
   "tosWhatChanged": "変更点",
   "tosLegalTitle": "法的な同意事項",
-  "tosLegalLabel": "<terms>利用規約</terms>、<privacy>プライバシーポリシー</privacy>、<aup>許容される利用に関するポリシー</aup>、<disclaimer>免責事項</disclaimer>を読み、同意します。",
+  "tosLegalLabel": "<terms>利用規約</terms>、<privacy>プライバシーポリシー</privacy>、<aup>利用可能な行為に関するポリシー</aup>、<disclaimer>免責事項</disclaimer>を読み、同意します。",
   "tosAuthTitle": "許可された利用のみ",
   "tosAuthLabel": "テストの対象にするのは、<strong>自分が所有している、または書面による明示的な許可を得ている</strong>システムだけです。無許可のスキャンは、適用される法律 (CFAA を含む) のもとで犯罪になり得ることを理解しています。",
   "tosPurposeTitle": "正当な目的",

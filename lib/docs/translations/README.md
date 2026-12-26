@@ -45,6 +45,14 @@ entry means the English shows, so a page can be translated in parts.
 - `{name}` is filled in by the component. Keep it.
 - Everything is plain text. HTML in a translation shows as text.
 
+## The legal pages
+
+They work the same way, as `legal-terms`, `legal-privacy` and so on. The list has
+a sentence once for each way it can read (operator named or not, an address or
+the contact page): translate every one. `<1/>` there is often the operator, an
+address or a date, which never goes in these files. Keep a clause's number
+("7. ") as it is.
+
 ## Never translate
 
 Product and plan names (VulnRadar, Vera, Free, Pro, Team, Business), URLs, paths,

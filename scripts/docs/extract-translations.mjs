@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Lists the English messages of the docs, page by page, and what each language
-// still needs. How to use it: lib/docs/translations/README.md.
+// Lists the English messages of the docs and the legal pages, page by page, and
+// what each language still needs. How to use it: lib/docs/translations/README.md.
 //
 //   node scripts/docs/extract-translations.mjs              every page
 //   node scripts/docs/extract-translations.mjs quickstart   one page, or more
@@ -93,8 +93,63 @@ const clientReferences = {
   },
 };
 
+/** The legal pages read their settings: none are saved, and nobody is asked. */
+const noDatabase = {
+  name: "no-database",
+  enforce: "pre",
+  load: (id) =>
+    id.endsWith("/lib/database/db.ts")
+      ? "export default { query: async () => ({ rows: [] }) };"
+      : null,
+};
+
+/** Every value a deployment can put on a legal page, and nobody's own. */
+export const EXAMPLE_OPERATOR = {
+  OPERATOR_NAME: "Example Operator LLC",
+  OPERATOR_TRADE_NAME: "ExampleTrade",
+  OPERATOR_DESCRIPTION: "an Examplestate limited liability company",
+  OPERATOR_ADDRESS: "1 Example Street | Exampletown, EX 00000",
+  OPERATOR_GOVERNING_STATE: "Examplestate",
+  DMCA_AGENT_NAME: "Example Agent",
+  DMCA_AGENT_ADDRESS: "2 Example Avenue | Exampletown, EX 00000",
+  DMCA_AGENT_PHONE: "555-555-0100",
+  DMCA_AGENT_EMAIL: "dmca@example.com",
+  DMCA_DIRECTORY_NAMES: "ExampleTrade and scan.example.com",
+  LEGAL_EMAIL: "legal@example.com",
+  SUPPORT_EMAIL: "support@example.com",
+  SECURITY_EMAIL: "security@example.com",
+};
+
+/**
+ * The legal pages say a sentence in one of two ways depending on what the
+ * owner has set, and no sentence depends on more than two of these groups, so
+ * every mix of the groups gives every wording. The security address is apart
+ * from the other two because one sentence prints it beside the legal one.
+ */
+const SETTING_GROUPS = [
+  /^OPERATOR_(NAME|TRADE_NAME|DESCRIPTION)$/,
+  /^(LEGAL|SUPPORT)_EMAIL$/,
+  /^(OPERATOR_(ADDRESS|GOVERNING_STATE)|DMCA_.*|SECURITY_EMAIL)$/,
+];
+export const LEGAL_SETUPS = Array.from(
+  { length: 2 ** SETTING_GROUPS.length },
+  (_, mix) => ({
+    // Not vulnradar.dev, whose shipped addresses would count as set.
+    APP_URL: "https://scanner.example.org",
+    ...Object.fromEntries(
+      Object.entries(EXAMPLE_OPERATOR).map(([key, value]) => [
+        key,
+        SETTING_GROUPS.some((group, i) => mix & (2 ** i) && group.test(key))
+          ? value
+          : "",
+      ]),
+    ),
+  }),
+);
+
 /** The page's name is the one it gives DocsBody. */
-function docsPages(dir = join(ROOT, "app", "docs")) {
+function pagesIn(folder) {
+  const dir = join(ROOT, "app", folder);
   return readdirSync(dir, { recursive: true, encoding: "utf8" })
     .filter((file) => /(^|[\\/])page\.tsx$/.test(file))
     .map((file) => {
@@ -105,7 +160,7 @@ function docsPages(dir = join(ROOT, "app", "docs")) {
       return { path, page: page?.[1] };
     })
     .filter(({ path, page }) => {
-      if (!page) console.log(`not reached, a client page: ${path}`);
+      if (!page) console.log(`no DocsBody, so not listed: ${path}`);
       return page;
     });
 }
@@ -175,36 +230,49 @@ async function main(only) {
     optimizeDeps: { noDiscovery: true, include: [] },
     resolve: { alias: { "@": ROOT } },
     oxc: { jsx: { runtime: "automatic", importSource: "react" } },
-    plugins: [clientReferences],
+    plugins: [clientReferences, noDatabase],
   });
   try {
     const load = (file) => server.ssrLoadModule(file);
-    const { translateDocsTree, fitsEnglish } = await load(
-      "/components/docs/docs-translate.ts",
-    );
-    const { DocsBody } = await load("/components/docs/docs-body.tsx");
-    const { isDocsProse, lookupDocsText } = await load(
-      "/lib/docs/translations/lookup.ts",
-    );
     const { LOCALES, DEFAULT_LOCALE } = await load("/lib/i18n/config.ts");
     const nav = await load("/components/docs/docs-nav.ts");
     const { UI_PATHS } = await load("/lib/docs/ui-paths.ts");
     const languages = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
 
-    const pages = new Map();
-    for (const { path, page } of docsPages()) {
-      const { default: Page } = await load(path);
-      const messages = new Set();
-      const output = Page();
-      const body = [output, output.props.children]
-        .flat()
-        .find((element) => element?.type === DocsBody);
-      translateDocsTree(body.props.children, (english) => {
-        if (isDocsProse(english)) messages.add(english);
-        return undefined;
-      });
-      pages.set(page, [...messages]);
+    const found = new Map();
+    async function listMessages(folder) {
+      const { translateDocsTree } = await load(
+        "/components/docs/docs-translate.ts",
+      );
+      const { DocsBody } = await load("/components/docs/docs-body.tsx");
+      const { isDocsProse } = await load("/lib/docs/translations/lookup.ts");
+      for (const { path, page } of folder) {
+        const { default: Page } = await load(path);
+        const messages = found.get(page) ?? new Set();
+        const output = await Page();
+        const body = [output, output.props.children]
+          .flat()
+          .find((element) => element?.type === DocsBody);
+        translateDocsTree(body.props.children, (english) => {
+          if (isDocsProse(english)) messages.add(english);
+          return undefined;
+        });
+        found.set(page, messages);
+      }
     }
+    await listMessages(pagesIn("docs"));
+    const legalPages = pagesIn("legal");
+    for (const setup of LEGAL_SETUPS) {
+      // Read once, when lib/config is loaded, so everything loads again.
+      Object.assign(process.env, setup);
+      server.moduleGraph.invalidateAll();
+      await listMessages(legalPages);
+    }
+    const pages = new Map(
+      [...found].map(([page, messages]) => [page, [...messages]]),
+    );
+    const { fitsEnglish } = await load("/components/docs/docs-translate.ts");
+    const { lookupDocsText } = await load("/lib/docs/translations/lookup.ts");
     const frame = frameMessages(nav, UI_PATHS);
     // A page's words fall back to the frame's, so a word there is in use when
     // any page has it.

@@ -1,11 +1,13 @@
 import { LEGAL_ENTITY, ROUTES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import { LegalValue } from "@/components/legal/legal-value";
 import { InlineLink } from "@/components/shared/inline-link";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 
@@ -20,7 +22,7 @@ export default async function RefundsPage() {
   const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
     await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-refunds" as="article" className="space-y-8">
       <LegalPageHeader
         title="Refund Policy"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -28,9 +30,17 @@ export default async function RefundsPage() {
       />
 
       <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {LEGAL_ENTITY.billedBy && `${LEGAL_ENTITY.billedBy}. `}This is the whole
-        policy: 14 days to change your mind on your first paid purchase, no
-        questions asked.
+        {LEGAL_ENTITY.billedBy && (
+          <>
+            Billed by{" "}
+            <LegalValue>
+              {LEGAL_ENTITY.billedBy.replace("Billed by ", "")}
+            </LegalValue>
+            .{" "}
+          </>
+        )}
+        This is the whole policy: 14 days to change your mind on your first paid
+        purchase, no questions asked.
       </p>
 
       <LegalToc items={SECTIONS} />
@@ -73,6 +83,6 @@ export default async function RefundsPage() {
           credits the payment bought.
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

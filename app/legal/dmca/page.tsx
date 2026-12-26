@@ -1,9 +1,11 @@
 import { Fragment } from "react";
 import { ROUTES } from "@/lib/config/constants";
-import { DMCA_AGENT, OPERATOR } from "@/lib/config/operator";
+import { DMCA_AGENT } from "@/lib/config/operator";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import { LegalPageHeader, LegalSection, LegalToc } from "@/components/legal";
+import { LegalValue, OPERATOR } from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 import { InlineLink } from "@/components/shared/inline-link";
@@ -21,6 +23,16 @@ const SECTIONS = [
 const olClass =
   "list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary";
 
+/** A component, so the address around it is one line of words at a time. */
+function AgentPhone({ phone }: { phone: string }) {
+  return (
+    <>
+      Phone: <LegalValue>{phone}</LegalValue>
+      <br />
+    </>
+  );
+}
+
 export default async function DMCAPage() {
   const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
     await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
@@ -34,33 +46,32 @@ export default async function DMCAPage() {
     <>
       <p>Send copyright infringement notices to our designated agent:</p>
       <address className="max-w-prose rounded-xl border border-border bg-card p-4 text-sm not-italic leading-relaxed text-foreground sm:p-5">
-        {[DMCA_AGENT.name, OPERATOR.name, ...DMCA_AGENT.addressLines]
-          .filter(Boolean)
-          .map((line) => (
-            <Fragment key={line}>
-              {line}
-              <br />
-            </Fragment>
-          ))}
-        {DMCA_AGENT.phone && (
-          <>
-            Phone: {DMCA_AGENT.phone}
-            <br />
-          </>
-        )}
+        <LegalValue>
+          {[DMCA_AGENT.name, OPERATOR.name, ...DMCA_AGENT.addressLines]
+            .filter(Boolean)
+            .map((line) => (
+              <Fragment key={line}>
+                {line}
+                <br />
+              </Fragment>
+            ))}
+        </LegalValue>
+        {DMCA_AGENT.phone && <AgentPhone phone={DMCA_AGENT.phone} />}
         <ContactBy
           address={DMCA_AGENT.email}
           before="Email: "
           subject="DMCA Notice"
         >
-          {DMCA_AGENT.email}
+          <LegalValue>{DMCA_AGENT.email}</LegalValue>
         </ContactBy>
       </address>
       {DMCA_AGENT.directoryNames && (
         <p>
           Our designated agent is listed in the U.S. Copyright Office&apos;s
-          DMCA Designated Agent Directory under {OPERATOR.name}, with{" "}
-          {DMCA_AGENT.directoryNames} as alternate names.
+          DMCA Designated Agent Directory under{" "}
+          <LegalValue>{OPERATOR.name}</LegalValue>, with{" "}
+          <LegalValue>{DMCA_AGENT.directoryNames}</LegalValue> as alternate
+          names.
         </p>
       )}
     </>
@@ -69,13 +80,13 @@ export default async function DMCAPage() {
       This instance has not named a designated agent. Send copyright
       infringement notices to {OPERATOR.party}{" "}
       <ContactBy address={legalEmail} subject="DMCA Notice">
-        {legalEmail}
+        <LegalValue>{legalEmail}</LegalValue>
       </ContactBy>
       .
     </p>
   );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-dmca" as="article" className="space-y-8">
       <LegalPageHeader
         title="DMCA and Copyright Policy"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -212,6 +223,6 @@ export default async function DMCAPage() {
           always available on this page.
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

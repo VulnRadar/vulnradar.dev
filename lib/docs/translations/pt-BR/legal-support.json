@@ -1,0 +1,16 @@
+{
+  "This instance of VulnRadar is run by its own operator (\"VulnRadar\", \"we\", \"us\").": "Esta instância do VulnRadar é mantida pelo seu próprio operador (\"VulnRadar\", \"nós\", \"nos\").",
+  "Support Terms": "Termos de Suporte",
+  "What to expect when you write to support.": "O que esperar quando você escreve ao suporte.",
+  "1. Reply Times": "1. Prazos de resposta",
+  "2. Hours": "2. Horários",
+  "3. Security Reports": "3. Relatos de segurança",
+  "4. How to Reach Us": "4. Como falar conosco",
+  "We reply within 2 business days, on the Free plan and on every paid plan.": "Respondemos em até 2 dias úteis, no plano gratuito e em todos os planos pagos.",
+  "Monday to Friday, US Central Time.": "De segunda a sexta-feira, no horário central dos EUA (US Central Time).",
+  "Reports of security vulnerabilities follow the timeline in the <1>disclosure policy</1>, not the reply times above.": "Relatos de vulnerabilidades de segurança seguem o cronograma da <1>política de divulgação</1>, não os prazos de resposta acima.",
+  "The <1>contact page</1> for anything.": "A <1>página de contato</1> para qualquer assunto.",
+  "A <1>support ticket</1> to follow a conversation in your account.": "Um <1>ticket de suporte</1> para acompanhar uma conversa na sua conta.",
+  "VulnRadar is operated by <1/> (\"VulnRadar\", \"we\", \"us\").": "O VulnRadar é operado por <1/> (\"VulnRadar\", \"nós\", \"nos\").",
+  "VulnRadar is operated by <1/> (\"VulnRadar\", \"we\", \"us\"), <2/>.": "O VulnRadar é operado por <1/> (\"VulnRadar\", \"nós\", \"nos\"), <2/>."
+}

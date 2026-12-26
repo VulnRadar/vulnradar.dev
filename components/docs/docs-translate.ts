@@ -6,6 +6,11 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { ContactBy } from "@/app/legal/contact-by";
+import { LegalChangeNote } from "@/components/legal/legal-change-note";
+import { LegalPageHeading } from "@/components/legal/legal-page-header";
+import { LegalSection } from "@/components/legal/legal-section";
+import { LegalDate, LegalValue } from "@/components/legal/legal-value";
 import { Callout } from "@/components/shared/callout";
 import { CodeBlock } from "./docs-code-block";
 import { DocsCodeTabs } from "./docs-code-tabs";
@@ -14,7 +19,7 @@ import { slugifyHeading } from "./docs-prose";
 import { DocsSubSection } from "./docs-section";
 
 /**
- * The docs in another language, without the pages knowing.
+ * The docs and the legal pages in another language, without the pages knowing.
  *
  * A page stays the English JSX it is. This walks the tree the page returns and
  * hands each block of text to `translate` as one message, in which the
@@ -33,6 +38,8 @@ export type TranslateMessage = (english: string) => string | undefined;
 /** Never read, never changed. */
 const CODE = new Set<unknown>([
   InlineCode,
+  LegalValue,
+  LegalDate,
   "code",
   "pre",
   "kbd",
@@ -40,6 +47,12 @@ const CODE = new Set<unknown>([
   "script",
   "style",
 ]);
+
+/**
+ * Called where it stands in a sentence: which words it says depends on the
+ * deployment, so they are the sentence's and not a slot in it.
+ */
+const INLINED = new Set<unknown>([ContactBy]);
 
 /** Inside a sentence, a message of its own. */
 const BLOCKS = new Set<unknown>("p ul ol dl table div h2 h3 h4".split(" "));
@@ -49,7 +62,14 @@ const BLOCKS = new Set<unknown>("p ul ol dl table div h2 h3 h4".split(" "));
  * they render is not all prose: highlighted code, a label from the app's own
  * translations.
  */
-const BY_PROPS = new Set<unknown>([Callout, CodeBlock, DocsCodeTabs]);
+const BY_PROPS = new Set<unknown>([
+  Callout,
+  CodeBlock,
+  DocsCodeTabs,
+  LegalChangeNote,
+  LegalPageHeading,
+  LegalSection,
+]);
 
 /** The props that hold words, on any component, and the ones that hold those. */
 const TEXT_PROPS = new Set(
@@ -57,7 +77,7 @@ const TEXT_PROPS = new Set(
     "title description header caption label reason summary time need costs " +
     "app api settings content body auth alt aria-label placeholder " +
     "steps tabs columns stats params fields endpoints errors notes bodyParams " +
-    "queryParams pathParams groups rows data cells"
+    "queryParams pathParams groups rows data cells items"
   ).split(" "),
 );
 
@@ -136,6 +156,9 @@ export function translateDocsTree(
       if (Array.isArray(node)) return node.map(encode).join("");
       if (!isValidElement<Props>(node)) return "";
       if (isTransparent(node)) return encode(node.props.children);
+      if (INLINED.has(node.type)) {
+        return encode((node.type as Component)(node.props));
+      }
       const n = slots.push(node);
       if (!CODE.has(node.type) && !BLOCKS.has(node.type)) {
         const inner = encode(node.props.children);

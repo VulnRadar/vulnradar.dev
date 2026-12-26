@@ -22,7 +22,7 @@
   "terms": "Termos de Serviço",
   "privacy": "Política de Privacidade",
   "acceptableUse": "Uso aceitável",
-  "disclaimer": "Aviso legal",
+  "disclaimer": "Isenção de responsabilidade",
   "dmca": "Política de DMCA",
   "accessibility": "Acessibilidade",
   "gdpr": "LGPD e GDPR / Solicitação de dados",
@@ -33,6 +33,6 @@
   "madeBy": "Feito por RejectModders, hospedado por <link>{provider}</link>",
   "madeByOnly": "Feito por RejectModders",
   "about": "Sobre",
-  "refunds": "Reembolsos",
+  "refunds": "Política de reembolso",
   "supportTerms": "Termos de suporte"
 }

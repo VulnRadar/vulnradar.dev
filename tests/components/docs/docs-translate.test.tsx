@@ -345,6 +345,11 @@ describe.each(LANGUAGES)("%s", (locale) => {
         expect(text.match(/\{\w+\}/g)?.sort(), `${file}: ${english}`).toEqual(
           english.match(/\{\w+\}/g)?.sort(),
         );
+        // "7. Data Retention": people quote a legal clause by its number.
+        const clause = /^\d+\. (?=\S)/;
+        expect(clause.exec(text)?.[0], `${file}: ${english}`).toBe(
+          clause.exec(english)?.[0],
+        );
         expect(text.trim(), `${file}: ${english}`).toBe(text);
         expect(text, `${file}: ${english}`).toMatch(/^[^\u2014]+$/);
       }

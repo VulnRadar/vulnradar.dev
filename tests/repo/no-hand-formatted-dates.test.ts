@@ -26,7 +26,6 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/admin/route.ts": 1,
   "app/api/internal/ai/chat/route.ts": 1,
   "app/api/webhooks/stripe/route.ts": 1,
-  "app/legal/accessibility/page.tsx": 1,
   "components/admin/audit/audit-log.tsx": 1,
   "components/profile/tabs/developer/schedule-time-utils.ts": 1,
   "components/profile/tabs/profile-billing-tab.tsx": 2,

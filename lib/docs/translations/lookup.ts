@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/lib/config/client-constants";
+import { groupNumbers } from "@/lib/i18n/format";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /** One language's words for a page: the English text, and what it reads as. */
@@ -81,18 +82,14 @@ export function isDocsProse(text: string): boolean {
 }
 
 /**
- * What a page shows for one English text, or undefined to leave it. "1,115" is
- * one and a bit to a German reader, so numbers are grouped the way the
- * language does, in a translation and where a number stands alone.
+ * What a page shows for one English text, or undefined to leave it. Numbers are
+ * grouped the way the language does, also where one stands alone.
  */
 export function translateDocsText(
   words: DocsWords,
   locale: string,
   english: string,
 ): string | undefined {
-  return (
-    isDocsProse(english) ? lookupDocsText(words, english) : english
-  )?.replace(/(?<![\d,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (number) =>
-    new Intl.NumberFormat(locale).format(Number(number.replaceAll(",", ""))),
-  );
+  const text = isDocsProse(english) ? lookupDocsText(words, english) : english;
+  return text && groupNumbers(text, locale);
 }

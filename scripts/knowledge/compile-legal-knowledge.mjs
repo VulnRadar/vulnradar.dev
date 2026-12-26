@@ -62,7 +62,7 @@ const PAGES = [
 // Bare {Identifier} JSX expressions used in the legal pages' own prose
 // (not component props) that resolve to a fixed string worth inlining so
 // the compiled text reads naturally instead of showing "{APP_NAME}"
-// literally. Contact/date variables (legalContact, feedbackEmail, createdAt,
+// literally. Contact/date variables (legalContact, feedbackEmail,
 // termsUpdatedAt) are admin-configurable/runtime values, not static, so
 // they're replaced with a readable placeholder instead of a specific
 // value that could be wrong for a given deployment.
@@ -77,7 +77,6 @@ const STATIC_SUBSTITUTIONS = {
   abuseContact: "through the security contact listed on this page",
   captchaContact: "through the support contact listed on this page",
   feedbackEmail: "the support address, if this page lists one",
-  createdAt: "the effective date shown on this page",
   termsUpdatedAt: "the last-updated date shown on this page",
   // Printed by the page only when this instance's owner has set them, and
   // personal details the assistant has no reason to repeat.
@@ -89,6 +88,9 @@ const STATIC_SUBSTITUTIONS = {
   noticeRecipient: "the contact shown on this page",
   ...Object.fromEntries(
     OPERATOR_EXPRESSIONS.map((e) => [e, operatorPlaceholder(e)]),
+  ),
+  "OPERATOR.legalPartyInCapitals": operatorPlaceholder(
+    "OPERATOR.legalParty.toUpperCase()",
   ),
 };
 

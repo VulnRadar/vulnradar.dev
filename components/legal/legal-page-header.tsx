@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/hooks";
-import { LEGAL_OPERATOR_SENTENCE } from "@/lib/config/operator";
 import { LegalLanguageNotice } from "./legal-language-notice";
+import { LEGAL_OPERATOR_SENTENCE } from "./legal-value";
 
 interface LegalPageHeaderProps {
   title: string;
@@ -29,6 +29,23 @@ interface LegalPageHeaderProps {
 }
 
 export function LegalPageHeader({ title, lastUpdated }: LegalPageHeaderProps) {
+  return (
+    <LegalPageHeading title={title} lastUpdated={lastUpdated}>
+      {LEGAL_OPERATOR_SENTENCE}
+    </LegalPageHeading>
+  );
+}
+
+/**
+ * Apart from LegalPageHeader so the translator (docs-translate.ts) is handed
+ * the title and the operator's sentence, which are legal text, and leaves the
+ * date line, which comes from the app's own messages.
+ */
+export function LegalPageHeading({
+  title,
+  lastUpdated,
+  children,
+}: Omit<LegalPageHeaderProps, "type"> & { children: React.ReactNode }) {
   const t = useTranslations("legal");
   const fmt = useFormatters({ timeZone: "UTC" });
 
@@ -45,7 +62,7 @@ export function LegalPageHeader({ title, lastUpdated }: LegalPageHeaderProps) {
         })}
       </p>
       <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
-        {LEGAL_OPERATOR_SENTENCE}
+        {children}
       </p>
       {/* Under the title, and only for a reader who is not in English: the
           notice used to open every page from LegalShell, above the H1. */}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -183,7 +185,9 @@ export function DocsSidebar() {
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <dt className="text-muted-foreground">{t("Checks")}</dt>
-            <dd className="font-mono text-foreground">{TOTAL_CHECKS_LABEL}</dd>
+            <dd className="font-mono text-foreground">
+              {groupNumbers(TOTAL_CHECKS_LABEL, useLocale())}
+            </dd>
           </div>
         </dl>
       </nav>

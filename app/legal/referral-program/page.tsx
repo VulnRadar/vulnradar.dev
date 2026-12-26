@@ -14,6 +14,7 @@ import {
   REFERRAL_TERMS_DATE,
   REFERRAL_TERMS_VERSION,
 } from "@/lib/referrals/states";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
@@ -65,7 +66,7 @@ const rewardAmounts = amountsAt(rewardPercent);
 
 export default function ReferralProgramPage() {
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-referral-program" as="article" className="space-y-8">
       <LegalPageHeader
         title="Referral Program Terms"
         lastUpdated={REFERRAL_TERMS_DATE}
@@ -267,6 +268,6 @@ export default function ReferralProgramPage() {
           credit it bought.
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

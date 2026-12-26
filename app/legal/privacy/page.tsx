@@ -1,9 +1,9 @@
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
-import { OPERATOR } from "@/lib/config/operator";
+import { APP_NAME } from "@/lib/config/constants";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
 import { BENCHMARK_MIN_HOSTS } from "@/lib/scanner/benchmark";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalChangeNote,
@@ -11,6 +11,7 @@ import {
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import { APP_URL, LegalValue, OPERATOR } from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { InlineLink } from "@/components/shared/inline-link";
 
@@ -74,8 +75,7 @@ export default async function PrivacyPage() {
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
     "REFERRAL_ATTRIBUTION_DAYS",
   ] as const);
-  const postalAddress =
-    OPERATOR.addressLine && ` Our postal address is ${OPERATOR.addressLine}.`;
+  const { postalAddress } = OPERATOR;
   const legalEmail = await ownEmail("LEGAL_EMAIL");
   const legalContact = (
     <ContactBy address={legalEmail}>our legal team</ContactBy>
@@ -86,7 +86,7 @@ export default async function PrivacyPage() {
     </>
   );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-privacy" as="article" className="space-y-8">
       <LegalPageHeader
         title="Privacy Policy"
         lastUpdated={CONFIG_PRIVACY_UPDATED_AT}
@@ -98,7 +98,11 @@ export default async function PrivacyPage() {
         items={[
           ...(OPERATOR.name
             ? [
-                `VulnRadar is operated by ${OPERATOR.name}, which is now named as the company responsible for your data.`,
+                <>
+                  VulnRadar is operated by{" "}
+                  <LegalValue>{OPERATOR.name}</LegalValue>, which is now named
+                  as the company responsible for your data.
+                </>,
               ]
             : []),
           <>
@@ -1105,6 +1109,6 @@ export default async function PrivacyPage() {
           {legalContact}.{postalAddress}
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }
