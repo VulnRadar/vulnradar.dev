@@ -37,6 +37,8 @@ import { computeCvssBaseScore, type CvssMetrics } from "../cvss";
 import { generateId } from "../_helpers";
 import { queryOsv, type OsvVuln } from "../osv-lookup";
 import { readBoundedBody } from "../read-bounded-body";
+import { parseNvdRecord } from "@/lib/check-research/sources/nvd";
+import { inRange } from "../version-range";
 import { evidenceSource } from "./source-label";
 import { isPrivateHostname } from "../safe-fetch";
 import type { Severity, Vulnerability } from "../types";
@@ -59,11 +61,11 @@ const CVE_LOOKUP_CONCURRENCY = 4;
 /** CVE ids listed on one aggregated finding; the rest are summarized as a count. */
 const MAX_CVES_LISTED = 15;
 
-/** NVD's page size for the version query. Severity is read from this page. */
-const NVD_PAGE_SIZE = 50;
+/** One page holds every record of one version: the most seen is a few hundred. */
+const NVD_PAGE_SIZE = 500;
 
-/** A page of 50 records is a few hundred KB; a body past this is not one. */
-const NVD_MAX_BODY_BYTES = 4 * 1024 * 1024;
+/** Room for that page. A body past this is not one, and reads as "unknown". */
+const NVD_MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 /**
  * How long a definite verdict is reused. Advisory sets for a released version
@@ -300,16 +302,19 @@ async function nvdGet(
 }
 
 /**
- * NVD CPE-matched lookup for software OSV has no package for. The
- * vendor:product:version become a virtualMatchString, pure data in a fixed API
- * URL. Any error or timeout is "unknown"; a reached-but-empty result is
- * "clean".
+ * NVD lookup for software OSV has no package for. The version goes in as a
+ * range of one, and every record that comes back is then held against the
+ * version here before it counts.
  *
- * Rejected CVE records are excluded (`noRejected`), so they cannot inflate the
- * count. Severity is read from the first page, and when the product has more
- * results than a page holds one extra request asks NVD whether any critical
- * CVSS 3 record exists, because an old PHP with hundreds of advisories can
- * carry a critical beyond the first fifty.
+ * Both halves are there because NVD stopped honouring a version written inside
+ * virtualMatchString some time after 2026-12-05: it answered a WordPress 6.9
+ * and a made-up 99.99.99 with the same 389 records, going back to 2004, and a
+ * site on the newest release was told it had all of them. A record that names
+ * no version, or that only holds on another platform, proves nothing about
+ * this version and does not count either (parseNvdRecord).
+ *
+ * Any error or timeout is "unknown"; an answer with nothing that applies is
+ * "clean". Rejected CVE records are excluded (`noRejected`).
  */
 async function correlateViaNvd(
   vendor: string,
@@ -317,60 +322,63 @@ async function correlateViaNvd(
   version: string,
   timeoutMs: number,
 ): Promise<CorrelationOutcome> {
-  // Keep the CPE components to a safe charset so a strange version string can
-  // never break out of the fixed query shape.
   if (!/^[A-Za-z0-9._+-]+$/.test(version)) return { status: "unknown" };
-  const cpe = `cpe:2.3:a:${vendor}:${product}:${version}:*:*:*:*:*:*:*`;
 
   try {
     const record = await nvdGet(
       new URLSearchParams({
-        virtualMatchString: cpe,
+        virtualMatchString: `cpe:2.3:a:${vendor}:${product}`,
+        versionStart: version,
+        versionStartType: "including",
+        versionEnd: version,
+        versionEndType: "including",
         resultsPerPage: String(NVD_PAGE_SIZE),
         noRejected: "",
       }),
       timeoutMs,
     );
-    if (!record) return { status: "unknown" };
-    const vulns = Array.isArray(record.vulnerabilities)
-      ? record.vulnerabilities
-      : [];
-    const total =
-      typeof record.totalResults === "number"
-        ? record.totalResults
-        : vulns.length;
-    if (total === 0 || vulns.length === 0) return { status: "clean" };
+    if (!record || !Array.isArray(record.vulnerabilities)) {
+      return { status: "unknown" };
+    }
 
-    const cveIds: string[] = [];
+    const target = {
+      product,
+      vendor,
+      // The CPE escapes punctuation ("joomla\!"); a parsed record does not.
+      cpeProduct: product.replace(/\\(.)/g, "$1"),
+    };
+    const vulns = record.vulnerabilities;
+    const cveIds = new Set<string>();
+    let readable = 0;
     let severity: Severity = "info";
     let scored = false;
     for (const item of vulns) {
-      const id = item.cve?.id;
-      if (typeof id === "string" && CVE_ID_RE.test(id)) {
-        cveIds.push(id.toUpperCase());
-      }
+      const advisory = parseNvdRecord(item, target);
+      if (!advisory) continue;
+      readable++;
+      if (!inRange(version, advisory.ranges)) continue;
+      cveIds.add(advisory.id);
       const score = nvdItemScore(item);
       if (score !== null) {
         severity = maxSeverity(severity, severityFromScore(score));
         scored = true;
       }
     }
-    if (cveIds.length === 0) return { status: "clean" };
-    if (!scored) severity = "high";
-
-    if (total > vulns.length && severity !== "critical") {
-      const critical = await nvdCriticalId(cpe, timeoutMs);
-      if (critical) {
-        severity = "critical";
-        if (!cveIds.includes(critical)) cveIds.unshift(critical);
-      }
+    if (cveIds.size === 0) {
+      // Records we could not read, or more than one page of them, is not proof
+      // that nothing applies.
+      const seenAll = (record.totalResults ?? vulns.length) <= vulns.length;
+      return seenAll && (vulns.length === 0 || readable > 0)
+        ? { status: "clean" }
+        : { status: "unknown" };
     }
+    if (!scored) severity = "high";
 
     return {
       status: "vulnerable",
       match: {
-        cveIds: Array.from(new Set(cveIds)),
-        count: total,
+        cveIds: Array.from(cveIds),
+        count: cveIds.size,
         severity,
         source: "NVD",
       },
@@ -381,33 +389,6 @@ async function correlateViaNvd(
       err instanceof Error ? err.message : err,
     );
     return { status: "unknown" };
-  }
-}
-
-/**
- * The id of one critical CVSS 3 record for this CPE, or null. A failed
- * request is null too: the severity already read from the first page stands.
- */
-async function nvdCriticalId(
-  cpe: string,
-  timeoutMs: number,
-): Promise<string | null> {
-  try {
-    const record = await nvdGet(
-      new URLSearchParams({
-        virtualMatchString: cpe,
-        cvssV3Severity: "CRITICAL",
-        resultsPerPage: "1",
-        noRejected: "",
-      }),
-      timeoutMs,
-    );
-    const id = record?.vulnerabilities?.[0]?.cve?.id;
-    return typeof id === "string" && CVE_ID_RE.test(id)
-      ? id.toUpperCase()
-      : null;
-  } catch {
-    return null;
   }
 }
 

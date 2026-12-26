@@ -1,4 +1,8 @@
 {
+  "Known Flaws That Were Not Yours": "自分のものではなかった既知の脆弱性",
+  "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "最新のサーバーやCMSに、古いバージョンの脆弱性が何百件も表示されていました。もう一度スキャンすると消えます。",
+  "Only the Flaws of Your Version": "お使いのバージョンの脆弱性だけを表示",
+  "The public flaw database we ask stopped looking at the version we sent, so a site on a current WordPress, PHP, Apache or nginx was told it had every flaw ever filed under a single old release. We ask in a way that works now, and check each answer against your version ourselves before we show it. If a scan listed something like 389 known flaws, scan again.": "照会先の公開脆弱性データベースが、送信したバージョンを考慮しなくなっていました。そのため、最新のWordPress、PHP、Apache、nginxを使っているサイトにも、特定の古いバージョンに登録された脆弱性がすべて表示されていました。正しく動く方法で照会するように変え、表示する前に一件ずつお使いのバージョンと照合しています。スキャンに389件のような多数の既知の脆弱性が出ていた場合は、もう一度スキャンしてください。",
   "Everything in Your Language": "すべてをあなたの言語で",
   "The docs, the check pages, the legal pages, the admin panel, your scan results and your reports now read in all six languages.": "ドキュメント、チェックの各ページ、法的なページ、管理パネル、スキャン結果、レポートを、六つの言語すべてで読めるようになりました。",
   "The Docs in Six Languages": "六つの言語で読めるドキュメント",

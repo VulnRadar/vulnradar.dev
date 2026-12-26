@@ -1,10 +1,10 @@
 {
-  "resultsPerPage": 2,
+  "resultsPerPage": 17,
   "startIndex": 0,
-  "totalResults": 19,
+  "totalResults": 17,
   "format": "NVD_CVE",
   "version": "2.0",
-  "timestamp": "2026-12-06T04:13:31.531",
+  "timestamp": "2026-12-26T15:38:56.329",
   "vulnerabilities": [
     {
       "cve": {
@@ -13,41 +13,260 @@
         "metrics": {
           "cvssMetricV31": [
             {
+              "type": "Secondary",
               "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
                 "baseScore": 5.3
               }
             }
           ],
           "cvssMetricV2": [
             {
+              "type": "Primary",
               "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:M/Au:N/C:P/I:N/A:N",
                 "baseScore": 4.3
               }
             }
           ]
-        }
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "5.2",
+                    "versionEndExcluding": "5.8.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     {
       "cve": {
-        "id": "CVE-2021-39202",
-        "vulnStatus": "Modified",
+        "id": "CVE-2022-21661",
+        "vulnStatus": "Analyzed",
         "metrics": {
           "cvssMetricV31": [
             {
+              "type": "Secondary",
               "cvssData": {
-                "baseScore": 7.6
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:C/C:H/I:H/A:H",
+                "baseScore": 8
               }
             }
           ],
           "cvssMetricV2": [
             {
+              "type": "Primary",
               "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:L/Au:N/C:P/I:N/A:N",
+                "baseScore": 5
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "5.8",
+                    "versionEndExcluding": "5.8.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2022-21662",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:C/C:H/I:H/A:H",
+                "baseScore": 8
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:M/Au:S/C:N/I:P/A:N",
                 "baseScore": 3.5
               }
             }
           ]
-        }
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "5.8.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2022-21663",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
+                "baseScore": 6.6
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:L/Au:S/C:P/I:P/A:P",
+                "baseScore": 6.5
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "5.8.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2022-21664",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:L/A:L",
+                "baseScore": 7.4
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:L/Au:S/C:P/I:P/A:P",
+                "baseScore": 6.5
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "5.8.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2022-43497",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+                "baseScore": 6.1
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:wordpress:wordpress:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "5.8",
+                    "versionEndExcluding": "5.8.6"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ]

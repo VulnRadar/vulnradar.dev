@@ -73,6 +73,32 @@ function detection(partial: Partial<Detection> & { name: string }): Detection {
   };
 }
 
+/** Every version of the products these tests ask about, unless bounds say less. */
+function affects(bounds: Record<string, string>, version = "*") {
+  return {
+    nodes: [
+      {
+        cpeMatch: ["f5:nginx", "php:php", "apache:http_server"].map((p) => ({
+          vulnerable: true,
+          criteria: `cpe:2.3:a:${p}:${version}:*:*:*:*:*:*:*`,
+          ...bounds,
+        })),
+      },
+    ],
+  };
+}
+
+function cvss(baseScore: number) {
+  return {
+    type: "Primary",
+    cvssData: {
+      version: "3.1",
+      vectorString: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+      baseScore,
+    },
+  };
+}
+
 function nvdPage(
   count: number,
   total: number,
@@ -83,7 +109,8 @@ function nvdPage(
     vulnerabilities: Array.from({ length: count }, (_, i) => ({
       cve: {
         id: `CVE-2020-${String(1000 + i)}`,
-        metrics: { cvssMetricV31: [{ cvssData: { baseScore: score } }] },
+        metrics: { cvssMetricV31: [cvss(score)] },
+        configurations: [affects({ versionEndExcluding: "99.0" })],
       },
     })),
   };
@@ -173,10 +200,11 @@ describe("NVD", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     const query = new URL(String(url)).searchParams;
-    expect(query.get("virtualMatchString")).toBe(
-      "cpe:2.3:a:f5:nginx:1.18.0:*:*:*:*:*:*:*",
-    );
-    expect(query.get("resultsPerPage")).toBe("50");
+    expect(query.get("virtualMatchString")).toBe("cpe:2.3:a:f5:nginx");
+    expect(query.get("versionStart")).toBe("1.18.0");
+    expect(query.get("versionEnd")).toBe("1.18.0");
+    expect(query.get("versionStartType")).toBe("including");
+    expect(query.get("versionEndType")).toBe("including");
     expect(query.has("noRejected")).toBe(true);
     expect(new Headers(init?.headers).get("User-Agent")).toBe(
       "VulnRadar/1.0 (Software Inventory CVE Lookup)",
@@ -256,42 +284,82 @@ describe("NVD", () => {
     expect(result!.inventory.items[0].cveStatus).toBe("unknown");
   });
 
-  it("asks once more for a critical record when the product has more results than one page", async () => {
-    const fetchMock = stubNvd(
-      () => json(nvdPage(50, 120, 7.5)),
-      () => json(recorded("nvd/php-5.6.40-critical.json")),
-    );
+  // What NVD answered on 2026-12-26 for WordPress 6.9 when the version was part
+  // of the match string: 389 records, starting with WordPress 1.2 in 2004.
+  it("counts nothing from an answer that ignored the version", async () => {
+    stubNvd(() => json(recorded("nvd/wordpress-6.9-version-ignored.json")));
     const result = await correlateDetections("https://example.com", [
-      detection({ name: "PHP", category: "language", version: "5.6.40" }),
+      detection({ name: "WordPress", category: "cms", version: "6.9" }),
     ]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const second = new URL(String(fetchMock.mock.calls[1][0])).searchParams;
-    expect(second.get("cvssV3Severity")).toBe("CRITICAL");
-    expect(second.get("resultsPerPage")).toBe("1");
-    expect(result!.findings[0].severity).toBe("critical");
-    expect(result!.inventory.items[0].cve?.count).toBe(120);
-    expect(result!.findings[0].cveIds).toContain("CVE-2017-8923");
+    expect(result!.findings).toEqual([]);
+    // There were more records than the page held, so it is not "clean" either.
+    expect(result!.inventory.items[0].cveStatus).toBe("unknown");
   });
 
-  it("makes no second request when the first page already holds a critical", async () => {
-    const fetchMock = stubNvd(() => json(nvdPage(50, 120, 9.8)));
+  it("counts only the records whose range holds the version", async () => {
+    const record = (id: string, configurations: unknown[]) => ({
+      cve: { id, metrics: { cvssMetricV31: [cvss(9.8)] }, configurations },
+    });
+    stubNvd(() =>
+      json({
+        totalResults: 6,
+        vulnerabilities: [
+          record("CVE-2020-0001", [affects({ versionEndExcluding: "1.18.0" })]),
+          record("CVE-2020-0002", [
+            affects({
+              versionStartIncluding: "1.18.0",
+              versionEndExcluding: "1.18.1",
+            }),
+          ]),
+          record("CVE-2020-0003", [affects({}, "1.18.0")]),
+          record("CVE-2020-0004", [affects({}, "1.2")]),
+          // Names no version at all.
+          record("CVE-2020-0005", [affects({})]),
+          // Only when it runs on Windows, which a banner does not say.
+          record("CVE-2020-0006", [
+            {
+              nodes: [
+                ...affects({ versionEndExcluding: "2.0" }).nodes,
+                {
+                  cpeMatch: [
+                    {
+                      vulnerable: false,
+                      criteria: "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*",
+                    },
+                  ],
+                },
+              ],
+            },
+          ]),
+        ],
+      }),
+    );
+    const result = await correlateDetections("https://example.com", [
+      detection({ name: "nginx" }),
+    ]);
+    expect(result!.findings[0].cveIds).toEqual([
+      "CVE-2020-0002",
+      "CVE-2020-0003",
+    ]);
+    expect(result!.inventory.items[0].cve?.count).toBe(2);
+  });
+
+  it("is unknown, not clean, when no record can be read", async () => {
+    stubNvd(() => json({ totalResults: 1, vulnerabilities: [{ cve: {} }] }));
+    const result = await correlateDetections("https://example.com", [
+      detection({ name: "nginx" }),
+    ]);
+    expect(result!.inventory.items[0].cveStatus).toBe("unknown");
+  });
+
+  it("takes the severity from the worst record that applies", async () => {
+    const fetchMock = stubNvd(() => json(nvdPage(120, 120, 9.8)));
     const result = await correlateDetections("https://example.com", [
       detection({ name: "PHP", category: "language", version: "5.6.40" }),
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result!.findings[0].severity).toBe("critical");
-  });
-
-  it("keeps the first page's severity when the critical request fails", async () => {
-    const fetchMock = stubNvd(
-      () => json(nvdPage(50, 120, 7.5)),
-      () => new Response("busy", { status: 503 }),
-    );
-    const result = await correlateDetections("https://example.com", [
-      detection({ name: "PHP", category: "language", version: "5.6.40" }),
-    ]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(result!.findings[0].severity).toBe("high");
+    expect(result!.inventory.items[0].cve?.count).toBe(120);
   });
 });
 

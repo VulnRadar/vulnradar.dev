@@ -60,8 +60,34 @@ function nvdVulnerable(
         id: c.id,
         metrics:
           c.score !== undefined
-            ? { cvssMetricV31: [{ cvssData: { baseScore: c.score } }] }
+            ? {
+                cvssMetricV31: [
+                  {
+                    cvssData: {
+                      version: "3.1",
+                      vectorString:
+                        "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      baseScore: c.score,
+                    },
+                  },
+                ],
+              }
             : {},
+        configurations: [
+          {
+            nodes: [
+              {
+                cpeMatch: [
+                  {
+                    vulnerable: true,
+                    criteria: "cpe:2.3:a:f5:nginx:*:*:*:*:*:*:*:*",
+                    versionEndExcluding: "99.0",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       },
     })),
   });
