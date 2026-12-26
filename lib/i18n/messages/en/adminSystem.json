@@ -456,6 +456,17 @@
       "oldUsed": "{who} called {from} {when}. Change {where} to {to} before API v3 retires.",
       "oldOthers": "{count} {count, plural, one {other old address} other {other old addresses}} too: the server log names each one.",
       "updater": "A newer release is published. Review it before applying."
+    },
+    "workerNames": {
+      "cleanup": "Database cleanup",
+      "staleScans": "Stale-scan sweep",
+      "scheduledScans": "Scheduled scans",
+      "postureDigests": "Posture digests",
+      "domainReverify": "Domain re-verification",
+      "scheduledBackups": "Scheduled backups",
+      "lifecycleMail": "Watch reminders and dormant notes",
+      "certExpiry": "Certificate expiry warnings",
+      "checkResearch": "Check research schedule"
     }
   },
   "healthRows": {

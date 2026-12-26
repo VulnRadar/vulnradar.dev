@@ -17,6 +17,8 @@
 // this repo's "jsx": "preserve" tsconfig, so decision logic in a .tsx is
 // logic that never gets a test.
 
+import { fromEnglish } from "@/lib/i18n/from-english";
+import adminSystem from "@/lib/i18n/messages/en/adminSystem.json";
 import {
   ENGLISH_WORDS,
   STALE_PENDING_MS,
@@ -429,7 +431,11 @@ function workersRow(
       state: "ok",
     };
   }
-  const verdicts = m.rows.map((w) => ({ w, v: workerVerdict(w, words) }));
+  const name = fromEnglish(adminSystem.health.workerNames, (key) =>
+    t(`health.workerNames.${key as string}`),
+  );
+  const rows = m.rows.map((w) => ({ ...w, label: name(w.label) }));
+  const verdicts = rows.map((w) => ({ w, v: workerVerdict(w, words) }));
   const crit = verdicts.filter((x) => x.v.state === "crit");
   const warn = verdicts.filter((x) => x.v.state === "warn");
   const reporting = m.rows.filter((w) => w.updatedAt !== null).length;
@@ -447,7 +453,7 @@ function workersRow(
       state,
     };
   }
-  const silent = m.rows.filter((w) => w.updatedAt === null);
+  const silent = rows.filter((w) => w.updatedAt === null);
   return {
     ...base,
     value: t("health.value.workersReporting", {

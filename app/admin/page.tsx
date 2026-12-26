@@ -860,7 +860,14 @@ function AdminContent() {
         // address bar has it: this callback can be the one created before
         // ?tab=users was applied, and its activeTab would rewrite the tab
         // back to the overview.
-        showToast(outcome.message, "error");
+        showToast(
+          outcome.status === 403
+            ? t("userDetail.forbidden")
+            : outcome.status === 404
+              ? t("userDetail.gone")
+              : t("userDetail.failed"),
+          "error",
+        );
         if (!refresh) {
           setSelectedUser(null);
           setQueryParam("user", null, { replace: true });
@@ -868,7 +875,7 @@ function AdminContent() {
       }
       setDetailLoading(false);
     },
-    [activeTab, updateUrlWithUser, showToast, linkedSettled],
+    [activeTab, updateUrlWithUser, showToast, linkedSettled, t],
   );
 
   const fetchHealth = useCallback(async (isInitial = false) => {

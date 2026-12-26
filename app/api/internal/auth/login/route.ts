@@ -114,7 +114,7 @@ function alertOwnerOfLock(
         event: "security.login_locked",
         targetUserId: user.id,
         ip,
-        metadata: { window: `${Math.round(lock.windowSeconds / 60)} minutes` },
+        metadata: { window: `${Math.round(lock.windowSeconds / 60)} min` },
       });
       await sendNotificationEmail({
         userId: user.id,

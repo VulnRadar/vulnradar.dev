@@ -181,7 +181,7 @@
     }
   },
   "research": {
-    "title": "Recherche de contrôles",
+    "title": "Recherche de tests",
     "subtitle": "Contrôles de version rédigés à partir d’avis publics. Aucun ne s’exécute tant que vous ne l’approuvez pas ou ne le demandez pas à l’IA.",
     "hintLabel": "À propos de la recherche de contrôles",
     "hint": "Une exécution lit les avis publics (OSV, y compris les avis GitHub, NVD et la liste CISA des failles exploitées) pour les produits dont une analyse peut lire la version, et rédige un contrôle de version pour chaque avis dont elle peut prouver la plage. Seuls les noms de produits et les identifiants d’avis quittent ce serveur, jamais rien sur une analyse ou un utilisateur. Le fournisseur d’IA voit le texte d’un avis à la fois et rédige la formulation. Le code fixe le produit, les CVE, les plages et la gravité. Rien ne s’exécute dans une analyse tant qu’une personne ne l’a pas activé, ou demandé à l’IA de relire les brouillons et d’activer ceux dont elle est sûre.",

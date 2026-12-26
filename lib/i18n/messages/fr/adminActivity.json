@@ -253,7 +253,7 @@
     "meta": "Métadonnées du résultat",
     "metaEmpty": "Rien n’est enregistré ici. Une analyse jamais terminée n’écrit rien.",
     "checksRun": "Vérifications exécutées",
-    "dangerScore": "Score de danger",
+    "dangerScore": "Score de risque",
     "engineConfidence": "Confiance du moteur",
     "rawMeta": "result_meta brut",
     "rawCut": "... coupé à {count} caractères",

@@ -20,11 +20,13 @@ export const PROFILE_ONLY = ["profile"];
 export const CHANGELOG_ONLY = ["changelog"];
 export const CHECKS_ONLY = ["checks"];
 export const BRAND_ONLY = ["brand"];
+export const PLAYGROUND_ONLY = ["playground"];
 export const STAFF_INVITE_ONLY = ["staffInvite"];
 export const ADMIN_ONLY = [
   "adminShell",
   "adminPeople",
   "adminActivity",
+  "adminEvents",
   "adminSystem",
   "adminContent",
 ];
@@ -34,6 +36,7 @@ const SECTION_ONLY = [
   ...CHANGELOG_ONLY,
   ...CHECKS_ONLY,
   ...BRAND_ONLY,
+  ...PLAYGROUND_ONLY,
   ...STAFF_INVITE_ONLY,
   ...ADMIN_ONLY,
 ];

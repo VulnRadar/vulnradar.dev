@@ -253,7 +253,7 @@
     "meta": "結果のメタデータ",
     "metaEmpty": "ここには何も保存されていません。完了しなかったスキャンは何も書き込みません。",
     "checksRun": "実行したチェック",
-    "dangerScore": "危険度スコア",
+    "dangerScore": "リスクスコア",
     "engineConfidence": "エンジンの信頼度",
     "rawMeta": "result_metaの生データ",
     "rawCut": "... {count}文字で省略",

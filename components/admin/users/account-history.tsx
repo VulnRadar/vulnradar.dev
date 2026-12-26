@@ -9,7 +9,7 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ActionBadge } from "@/components/admin/shared";
 import { ActorGlyph } from "@/components/admin/audit/audit-actor";
 import { EmptyState } from "@/components/shared/empty-state";
-import { getActionSentence } from "@/components/admin/utils";
+import { useActionSentence } from "@/components/admin/audit/use-audit-words";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useDates } from "./panel-text";
 import type { AuditEntry } from "@/components/admin/types";
@@ -35,6 +35,7 @@ const HISTORY_ROWS = 8;
  */
 export function AccountHistory({ userId }: { userId: number }) {
   const t = useTranslations("adminPeople");
+  const actionSentence = useActionSentence();
   const fmt = useFormatters();
   const dates = useDates();
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
@@ -129,7 +130,7 @@ export function AccountHistory({ userId }: { userId: number }) {
                   )}
                   <ActionBadge action={entry.action} />
                   <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                    {getActionSentence(entry)}
+                    {actionSentence(entry)}
                   </p>
                   <span className="shrink-0 text-[11px] text-muted-foreground">
                     {dates.ago(entry.created_at)}

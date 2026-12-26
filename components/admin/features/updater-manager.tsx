@@ -81,13 +81,18 @@ interface UpdaterJob {
  * uses, so a job that was still copying files looked identical to one that
  * had finished. A human label plus a tone, so the state reads at a glance.
  */
-const JOB_STATUS_TONES: Record<string, AdminStatusTone> = {
+const JOB_STATUSES = [
+  "pending",
+  "downloading",
+  "verifying",
+  "extracting",
+  "installing",
+  "migrating",
+  "completed",
+  "failed",
+] as const;
+const JOB_STATUS_TONES: Partial<Record<string, AdminStatusTone>> = {
   pending: "neutral",
-  downloading: "info",
-  verifying: "info",
-  extracting: "info",
-  installing: "info",
-  migrating: "info",
   completed: "ok",
   failed: "crit",
 };
@@ -101,8 +106,9 @@ function useJobStatusMeta(status: string | undefined): {
   tone: AdminStatusTone;
 } {
   const t = useTranslations("adminSystem.updater.status");
-  const tone = JOB_STATUS_TONES[status ?? ""];
-  if (tone) return { label: t(status as "pending"), tone };
+  const known = JOB_STATUSES.find((name) => name === status);
+  if (known)
+    return { label: t(known), tone: JOB_STATUS_TONES[known] ?? "info" };
   return { label: status || t("starting"), tone: "info" };
 }
 

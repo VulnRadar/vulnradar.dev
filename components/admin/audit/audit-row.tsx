@@ -5,6 +5,7 @@ import {
   useActorName,
   useAreaLabel,
   useRelativeTime,
+  useActionSentence,
 } from "@/components/admin/audit/use-audit-words";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
@@ -13,7 +14,7 @@ import { AdminLink } from "@/components/admin/shared/admin-link";
 import { UserAvatar } from "@/components/admin/shared/user-avatar";
 import { ActorCell } from "@/components/admin/audit/audit-actor";
 import { AUDIT_SEVERITY_META } from "@/components/admin/config";
-import { auditSeverityOf, getActionSentence } from "@/components/admin/utils";
+import { auditSeverityOf } from "@/components/admin/utils";
 import type { AuditEntry } from "@/components/admin/types";
 import { ROUTES } from "@/lib/config/client-constants";
 
@@ -84,6 +85,7 @@ function SeverityDot({ log }: { log: AuditEntry }) {
 
 /** The event: severity dot, badge, area tag and the one-line sentence. */
 function EventCell({ log }: { log: AuditEntry }) {
+  const actionSentence = useActionSentence();
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -92,7 +94,7 @@ function EventCell({ log }: { log: AuditEntry }) {
         <SubsystemTag log={log} />
       </div>
       <p className="max-w-[44ch] break-words text-xs text-muted-foreground">
-        {getActionSentence(log)}
+        {actionSentence(log)}
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 {
   "staff": {
     "roles": {
-      "user": "Benutzer",
+      "user": "Nutzer",
       "support": "Support",
       "billing": "Abrechnung",
       "security_analyst": "Sicherheitsanalyst",
@@ -23,7 +23,7 @@
     "last5Min": "Letzte 5 Min.",
     "currentlyViewing": "Sieht gerade: {section}",
     "accountDetails": "Kontodetails",
-    "userId": "Benutzer-ID",
+    "userId": "Nutzer-ID",
     "accountCreated": "Konto erstellt",
     "twoFactorStatus": "2FA-Status",
     "enabled": "Aktiviert",
@@ -113,7 +113,7 @@
     "noneFound": "Keine Teams gefunden",
     "noneYet": "Noch keine Teams",
     "noResults": "Keine Treffer für „{query}“. Probiere einen anderen Suchbegriff.",
-    "emptyDescription": "Von Benutzern erstellte Teams erscheinen hier.",
+    "emptyDescription": "Von Nutzern erstellte Teams erscheinen hier.",
     "colTeam": "Team",
     "colOwner": "Inhaber",
     "colMembers": "Mitglieder",

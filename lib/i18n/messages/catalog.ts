@@ -9,6 +9,7 @@
 import deAbout from "./de/about.json";
 import deAdminActivity from "./de/adminActivity.json";
 import deAdminContent from "./de/adminContent.json";
+import deAdminEvents from "./de/adminEvents.json";
 import deAdminPeople from "./de/adminPeople.json";
 import deAdminShell from "./de/adminShell.json";
 import deAdminSystem from "./de/adminSystem.json";
@@ -51,6 +52,7 @@ import deModals from "./de/modals.json";
 import deNav from "./de/nav.json";
 import deNotifications from "./de/notifications.json";
 import deOffline from "./de/offline.json";
+import dePlayground from "./de/playground.json";
 import dePricing from "./de/pricing.json";
 import deProfile from "./de/profile.json";
 import deProfileDeveloper from "./de/profileDeveloper.json";
@@ -71,6 +73,7 @@ import deUnsubscribe from "./de/unsubscribe.json";
 import enAbout from "./en/about.json";
 import enAdminActivity from "./en/adminActivity.json";
 import enAdminContent from "./en/adminContent.json";
+import enAdminEvents from "./en/adminEvents.json";
 import enAdminPeople from "./en/adminPeople.json";
 import enAdminShell from "./en/adminShell.json";
 import enAdminSystem from "./en/adminSystem.json";
@@ -113,6 +116,7 @@ import enModals from "./en/modals.json";
 import enNav from "./en/nav.json";
 import enNotifications from "./en/notifications.json";
 import enOffline from "./en/offline.json";
+import enPlayground from "./en/playground.json";
 import enPricing from "./en/pricing.json";
 import enProfile from "./en/profile.json";
 import enProfileDeveloper from "./en/profileDeveloper.json";
@@ -133,6 +137,7 @@ import enUnsubscribe from "./en/unsubscribe.json";
 import esAbout from "./es/about.json";
 import esAdminActivity from "./es/adminActivity.json";
 import esAdminContent from "./es/adminContent.json";
+import esAdminEvents from "./es/adminEvents.json";
 import esAdminPeople from "./es/adminPeople.json";
 import esAdminShell from "./es/adminShell.json";
 import esAdminSystem from "./es/adminSystem.json";
@@ -175,6 +180,7 @@ import esModals from "./es/modals.json";
 import esNav from "./es/nav.json";
 import esNotifications from "./es/notifications.json";
 import esOffline from "./es/offline.json";
+import esPlayground from "./es/playground.json";
 import esPricing from "./es/pricing.json";
 import esProfile from "./es/profile.json";
 import esProfileDeveloper from "./es/profileDeveloper.json";
@@ -195,6 +201,7 @@ import esUnsubscribe from "./es/unsubscribe.json";
 import frAbout from "./fr/about.json";
 import frAdminActivity from "./fr/adminActivity.json";
 import frAdminContent from "./fr/adminContent.json";
+import frAdminEvents from "./fr/adminEvents.json";
 import frAdminPeople from "./fr/adminPeople.json";
 import frAdminShell from "./fr/adminShell.json";
 import frAdminSystem from "./fr/adminSystem.json";
@@ -237,6 +244,7 @@ import frModals from "./fr/modals.json";
 import frNav from "./fr/nav.json";
 import frNotifications from "./fr/notifications.json";
 import frOffline from "./fr/offline.json";
+import frPlayground from "./fr/playground.json";
 import frPricing from "./fr/pricing.json";
 import frProfile from "./fr/profile.json";
 import frProfileDeveloper from "./fr/profileDeveloper.json";
@@ -257,6 +265,7 @@ import frUnsubscribe from "./fr/unsubscribe.json";
 import jaAbout from "./ja/about.json";
 import jaAdminActivity from "./ja/adminActivity.json";
 import jaAdminContent from "./ja/adminContent.json";
+import jaAdminEvents from "./ja/adminEvents.json";
 import jaAdminPeople from "./ja/adminPeople.json";
 import jaAdminShell from "./ja/adminShell.json";
 import jaAdminSystem from "./ja/adminSystem.json";
@@ -299,6 +308,7 @@ import jaModals from "./ja/modals.json";
 import jaNav from "./ja/nav.json";
 import jaNotifications from "./ja/notifications.json";
 import jaOffline from "./ja/offline.json";
+import jaPlayground from "./ja/playground.json";
 import jaPricing from "./ja/pricing.json";
 import jaProfile from "./ja/profile.json";
 import jaProfileDeveloper from "./ja/profileDeveloper.json";
@@ -319,6 +329,7 @@ import jaUnsubscribe from "./ja/unsubscribe.json";
 import ptBRAbout from "./pt-BR/about.json";
 import ptBRAdminActivity from "./pt-BR/adminActivity.json";
 import ptBRAdminContent from "./pt-BR/adminContent.json";
+import ptBRAdminEvents from "./pt-BR/adminEvents.json";
 import ptBRAdminPeople from "./pt-BR/adminPeople.json";
 import ptBRAdminShell from "./pt-BR/adminShell.json";
 import ptBRAdminSystem from "./pt-BR/adminSystem.json";
@@ -361,6 +372,7 @@ import ptBRModals from "./pt-BR/modals.json";
 import ptBRNav from "./pt-BR/nav.json";
 import ptBRNotifications from "./pt-BR/notifications.json";
 import ptBROffline from "./pt-BR/offline.json";
+import ptBRPlayground from "./pt-BR/playground.json";
 import ptBRPricing from "./pt-BR/pricing.json";
 import ptBRProfile from "./pt-BR/profile.json";
 import ptBRProfileDeveloper from "./pt-BR/profileDeveloper.json";
@@ -384,6 +396,7 @@ export const CATALOG = {
     about: deAbout,
     adminActivity: deAdminActivity,
     adminContent: deAdminContent,
+    adminEvents: deAdminEvents,
     adminPeople: deAdminPeople,
     adminShell: deAdminShell,
     adminSystem: deAdminSystem,
@@ -426,6 +439,7 @@ export const CATALOG = {
     nav: deNav,
     notifications: deNotifications,
     offline: deOffline,
+    playground: dePlayground,
     pricing: dePricing,
     profile: deProfile,
     profileDeveloper: deProfileDeveloper,
@@ -448,6 +462,7 @@ export const CATALOG = {
     about: enAbout,
     adminActivity: enAdminActivity,
     adminContent: enAdminContent,
+    adminEvents: enAdminEvents,
     adminPeople: enAdminPeople,
     adminShell: enAdminShell,
     adminSystem: enAdminSystem,
@@ -490,6 +505,7 @@ export const CATALOG = {
     nav: enNav,
     notifications: enNotifications,
     offline: enOffline,
+    playground: enPlayground,
     pricing: enPricing,
     profile: enProfile,
     profileDeveloper: enProfileDeveloper,
@@ -512,6 +528,7 @@ export const CATALOG = {
     about: esAbout,
     adminActivity: esAdminActivity,
     adminContent: esAdminContent,
+    adminEvents: esAdminEvents,
     adminPeople: esAdminPeople,
     adminShell: esAdminShell,
     adminSystem: esAdminSystem,
@@ -554,6 +571,7 @@ export const CATALOG = {
     nav: esNav,
     notifications: esNotifications,
     offline: esOffline,
+    playground: esPlayground,
     pricing: esPricing,
     profile: esProfile,
     profileDeveloper: esProfileDeveloper,
@@ -576,6 +594,7 @@ export const CATALOG = {
     about: frAbout,
     adminActivity: frAdminActivity,
     adminContent: frAdminContent,
+    adminEvents: frAdminEvents,
     adminPeople: frAdminPeople,
     adminShell: frAdminShell,
     adminSystem: frAdminSystem,
@@ -618,6 +637,7 @@ export const CATALOG = {
     nav: frNav,
     notifications: frNotifications,
     offline: frOffline,
+    playground: frPlayground,
     pricing: frPricing,
     profile: frProfile,
     profileDeveloper: frProfileDeveloper,
@@ -640,6 +660,7 @@ export const CATALOG = {
     about: jaAbout,
     adminActivity: jaAdminActivity,
     adminContent: jaAdminContent,
+    adminEvents: jaAdminEvents,
     adminPeople: jaAdminPeople,
     adminShell: jaAdminShell,
     adminSystem: jaAdminSystem,
@@ -682,6 +703,7 @@ export const CATALOG = {
     nav: jaNav,
     notifications: jaNotifications,
     offline: jaOffline,
+    playground: jaPlayground,
     pricing: jaPricing,
     profile: jaProfile,
     profileDeveloper: jaProfileDeveloper,
@@ -704,6 +726,7 @@ export const CATALOG = {
     about: ptBRAbout,
     adminActivity: ptBRAdminActivity,
     adminContent: ptBRAdminContent,
+    adminEvents: ptBRAdminEvents,
     adminPeople: ptBRAdminPeople,
     adminShell: ptBRAdminShell,
     adminSystem: ptBRAdminSystem,
@@ -746,6 +769,7 @@ export const CATALOG = {
     nav: ptBRNav,
     notifications: ptBRNotifications,
     offline: ptBROffline,
+    playground: ptBRPlayground,
     pricing: ptBRPricing,
     profile: ptBRProfile,
     profileDeveloper: ptBRProfileDeveloper,

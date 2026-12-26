@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { Input } from "@/components/ui/input";
 import { PLANS } from "@/lib/billing/catalog";
@@ -27,6 +27,7 @@ import {
   type PlanKeyToken,
   type PlanMetric,
 } from "./settings-registry-utils";
+import { useSettingDef } from "./use-setting-words";
 
 /**
  * A rate limit and its window as one row: "[10] per [15] minutes".
@@ -49,8 +50,9 @@ export function SettingRateLimitRow({
   onResetRequest: SettingResetHandler;
 }) {
   const t = useTranslations("adminSystem.settings");
-  const limitDef = SETTINGS_REGISTRY[limitKey] as SettingDefinition;
-  const windowDef = SETTINGS_REGISTRY[windowKey] as SettingDefinition;
+  const settingDef = useSettingDef();
+  const limitDef = settingDef(limitKey);
+  const windowDef = settingDef(windowKey);
   const limit = stateOf(limitKey);
   const windowState = stateOf(windowKey);
   const pending = limit.isPending || windowState.isPending;
@@ -201,8 +203,22 @@ export function SettingsPlanMatrix({
   );
 }
 
+/**
+ * A row's words in the reader's language: the free plan's, less the plan's
+ * name in the label.
+ * shortcut: the translated help still says "Free" where the English is
+ * reworded for any plan, until the metrics have messages of their own.
+ */
+function usePlanMetric(metric: PlanMetric): PlanMetric {
+  const locale = useLocale();
+  const free = useSettingDef()(metric.keys.FREE);
+  if (locale === "en") return metric;
+  const label = free.label.replace(/^Free の ?| \(Free\)$| del plan Free$/, "");
+  return label === free.label ? metric : { ...metric, label, help: free.help };
+}
+
 function PlanMetricRow({
-  metric,
+  metric: english,
   stateOf,
   onChange,
   onResetRequest,
@@ -213,6 +229,7 @@ function PlanMetricRow({
   onResetRequest: SettingResetHandler;
 }) {
   const t = useTranslations("adminSystem.settings");
+  const metric = usePlanMetric(english);
   const keys = PLAN_KEY_TOKENS.map((token) => metric.keys[token]);
   const pending = keys.some((k) => stateOf(k).isPending);
   const customized = keys.some((k) => stateOf(k).isCustomized);
@@ -280,7 +297,7 @@ function PlanCell({
   onResetRequest: SettingResetHandler;
 }) {
   const t = useTranslations("adminSystem.settings");
-  const def = SETTINGS_REGISTRY[settingKey] as SettingDefinition;
+  const def = useSettingDef()(settingKey);
   const state = stateOf(settingKey);
   const helpId = useId();
   const id = `setting-${settingKey}`;

@@ -456,6 +456,17 @@
       "oldUsed": "{who} llamó a {from} ({when}). Cambia {where} a {to} antes de que se retire la API v3.",
       "oldOthers": "Además, {count} {count, plural, one {dirección antigua más} other {direcciones antiguas más}}: el registro del servidor nombra cada una.",
       "updater": "Hay una versión más reciente publicada. Revísala antes de aplicarla."
+    },
+    "workerNames": {
+      "cleanup": "Limpieza de la base de datos",
+      "staleScans": "Limpieza de análisis atascados",
+      "scheduledScans": "Análisis programados",
+      "postureDigests": "Resúmenes de seguridad",
+      "domainReverify": "Reverificación de dominios",
+      "scheduledBackups": "Copias de seguridad programadas",
+      "lifecycleMail": "Recordatorios de seguimiento y avisos a cuentas inactivas",
+      "certExpiry": "Avisos de caducidad de certificados",
+      "checkResearch": "Programación de la investigación de comprobaciones"
     }
   },
   "healthRows": {

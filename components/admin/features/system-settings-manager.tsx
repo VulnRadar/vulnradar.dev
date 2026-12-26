@@ -61,6 +61,7 @@ import {
   type FieldValue,
   type SettingBlock,
 } from "./settings-registry-utils";
+import { useSettingDef } from "./use-setting-words";
 import {
   SettingField,
   type SettingFieldState,
@@ -128,6 +129,10 @@ export async function saveSettingsOneByOne(
   const saved: SettingKey[] = [];
   const unstored: SettingKey[] = [];
   const failures: string[] = [];
+  const [failed, unreachable] =
+    verb === "save"
+      ? ["saveFailed", "saveUnreachable"]
+      : ["importFailed", "importUnreachable"];
   for (const [key, value] of entries) {
     try {
       const { ok, data } = await call({
@@ -139,10 +144,9 @@ export async function saveSettingsOneByOne(
       if (ok) {
         saved.push(key);
         if (data.stored === false) unstored.push(key);
-      } else
-        failures.push((data.error as string) || t(`${verb}Failed`, { key }));
+      } else failures.push((data.error as string) || t(failed, { key }));
     } catch {
-      failures.push(t(`${verb}Unreachable`, { key }));
+      failures.push(t(unreachable, { key }));
     }
   }
   return { saved, unstored, failures };
@@ -165,6 +169,7 @@ export function SystemSettingsManager({
   placeholder?: boolean;
 } = {}) {
   const t = useTranslations("adminSystem.settings");
+  const settingDef = useSettingDef();
   const tc = useTranslations("adminShell.common");
   // A group added to the registry shows under its own name until it has a message.
   const tabLabel = (tab: string) =>
@@ -296,7 +301,7 @@ export function SystemSettingsManager({
 
   const modalChanges: ChangeItem[] = pendingKeys.map((key) => ({
     field: key,
-    label: SETTINGS_REGISTRY[key].label,
+    label: settingDef(key).label,
     oldValue: isSecretSetting(key)
       ? secretLabel(key)
       : effectiveValueFor(key, effective),
@@ -489,7 +494,7 @@ export function SystemSettingsManager({
       pending[settingKey] = value;
       preview.push({
         field: settingKey,
-        label: SETTINGS_REGISTRY[settingKey].label,
+        label: settingDef(settingKey).label,
         oldValue: secret ? secretLabel(settingKey) : current,
         newValue: secret
           ? value === ""
@@ -592,7 +597,7 @@ export function SystemSettingsManager({
   };
 
   const keyMatches = (key: SettingKey) =>
-    (!query.trim() || settingMatchesQuery(key, query)) &&
+    (!query.trim() || settingMatchesQuery(key, query, settingDef(key))) &&
     (!changedOnly || isChanged(key) || key in changes);
 
   const filterBlocks = (blocks: SettingBlock[]): SettingBlock[] =>
@@ -725,7 +730,7 @@ export function SystemSettingsManager({
     </Tabs>
   );
 
-  const resetDefs = (resetTarget ?? []).map((key) => SETTINGS_REGISTRY[key]);
+  const resetDefs = (resetTarget ?? []).map(settingDef);
 
   const loadingRegion = (node: React.ReactNode) =>
     placeholder ? (
@@ -1045,9 +1050,7 @@ export function SystemSettingsManager({
             title={t("saveTitle")}
             description={
               destructiveKeys.length > 0
-                ? destructiveKeys
-                    .map((key) => SETTINGS_REGISTRY[key].help)
-                    .join(" ")
+                ? destructiveKeys.map((key) => settingDef(key).help).join(" ")
                 : t("saveDescription")
             }
             changes={modalChanges}

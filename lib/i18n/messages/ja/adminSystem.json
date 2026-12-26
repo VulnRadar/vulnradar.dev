@@ -456,6 +456,17 @@
       "oldUsed": "{who} が {from} を呼び出しました ({when})。API v3 の終了前に {where} を {to} に変更してください。",
       "oldOthers": "ほかにも古いアドレスが{count, plural, other {{count}}}件あります。サーバーログに各アドレスが記録されています。",
       "updater": "新しいリリースが公開されています。適用する前に内容を確認してください。"
+    },
+    "workerNames": {
+      "cleanup": "データベースの整理",
+      "staleScans": "停止したスキャンの整理",
+      "scheduledScans": "スケジュールスキャン",
+      "postureDigests": "セキュリティ状況のまとめ",
+      "domainReverify": "ドメインの再検証",
+      "scheduledBackups": "定期バックアップ",
+      "lifecycleMail": "ウォッチのリマインダーと休眠アカウントへの通知",
+      "certExpiry": "証明書の期限切れ警告",
+      "checkResearch": "チェック調査のスケジュール"
     }
   },
   "healthRows": {

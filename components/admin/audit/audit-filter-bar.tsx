@@ -10,8 +10,11 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useAreaLabel } from "@/components/admin/audit/use-audit-words";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  useAreaLabel,
+  useEventLabel,
+} from "@/components/admin/audit/use-audit-words";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +83,7 @@ function useSeverityTriggerLabel() {
 function useChipLabel() {
   const t = useTranslations("adminActivity");
   const areaLabel = useAreaLabel();
+  const eventLabel = useEventLabel();
   return (chip: AuditFilterChip, filters: AuditFilters): string => {
     const person = (p: AuditPerson) =>
       p.label === `user #${p.id}`
@@ -96,7 +100,7 @@ function useChipLabel() {
         });
       case "event":
         return t("chip.event", {
-          value: getAuditEventDef(filters.event)?.label ?? filters.event,
+          value: eventLabel(filters.event),
         });
       case "range": {
         const { range, from, to } = filters;
@@ -238,7 +242,11 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
 
 function EventPicker({ value, onChange, stacked }: ControlsProps) {
   const t = useTranslations("adminActivity");
-  const options = auditEventOptions(value.category);
+  const eventLabel = useEventLabel();
+  const locale = useLocale();
+  const options = auditEventOptions(value.category)
+    .map((option) => ({ ...option, label: eventLabel(option.name) }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
   // An event outside the current area still has to show, or the select would
   // read as "Any event" while filtering on it.
   const known = options.some((o) => o.name === value.event);
@@ -253,9 +261,7 @@ function EventPicker({ value, onChange, stacked }: ControlsProps) {
     >
       <option value="">{t("filter.anyEvent")}</option>
       {value.event !== "" && !known && (
-        <option value={value.event}>
-          {getAuditEventDef(value.event)?.label ?? value.event}
-        </option>
+        <option value={value.event}>{eventLabel(value.event)}</option>
       )}
       {options.map((option) => (
         <option key={option.name} value={option.name}>

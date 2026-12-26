@@ -13,7 +13,6 @@ import type { AiModelChoices } from "@/lib/ai/instance-model";
 import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 import { cn } from "@/lib/ui/utils";
 import {
-  SETTINGS_REGISTRY,
   isWritableSetting,
   type SettingDefinition,
   type SettingKey,
@@ -28,6 +27,7 @@ import {
   settingHelpPlacement,
   type FieldValue,
 } from "./settings-registry-utils";
+import { useSettingDef } from "./use-setting-words";
 
 /** Everything a row needs to know about one key, resolved by the manager. */
 export interface SettingFieldState {
@@ -333,7 +333,7 @@ export function SettingField({
 }) {
   const t = useTranslations("adminSystem.settings");
   const tc = useTranslations("adminShell.common");
-  const def = SETTINGS_REGISTRY[fieldKey] as SettingDefinition;
+  const def = useSettingDef()(fieldKey);
   const {
     value,
     isOverridden,

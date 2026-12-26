@@ -178,5 +178,10 @@
     "openSecurity": "Abrir Perfil > Segurança",
     "codeLabel": "Código do seu app autenticador",
     "noBackupCodes": "Códigos de backup não são aceitos aqui."
+  },
+  "userDetail": {
+    "forbidden": "Seu cargo não pode ver contas.",
+    "gone": "Essa conta não existe mais.",
+    "failed": "Não foi possível carregar os detalhes do usuário."
   }
 }

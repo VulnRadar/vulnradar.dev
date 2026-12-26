@@ -3,7 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useFormatters } from "@/lib/i18n/hooks";
-import { useAreaLabel } from "@/components/admin/audit/use-audit-words";
+import {
+  useActionSentence,
+  useAreaLabel,
+  useEventLabel,
+} from "@/components/admin/audit/use-audit-words";
 import {
   ArrowRight,
   ChevronLeft,
@@ -32,7 +36,6 @@ import { ActorCell } from "@/components/admin/audit/audit-actor";
 import { focusRing } from "@/components/admin/audit/audit-row";
 import { AUDIT_SEVERITY_META } from "@/components/admin/config";
 import {
-  auditEventLabel,
   auditSeverityOf,
   formatUtc,
   getActionSentence,
@@ -252,9 +255,11 @@ export function AuditDrawerPanel({
   const fmt = useFormatters();
   const areaLabel = useAreaLabel();
   const severity = auditSeverityOf(log);
-  const sentence = getActionSentence(log);
+  const eventLabel = useEventLabel();
+  const sentence = useActionSentence()(log);
   const hasMetadata = !!log.metadata && Object.keys(log.metadata).length > 0;
-  const details = log.details && log.details !== sentence ? log.details : null;
+  const details =
+    log.details && log.details !== getActionSentence(log) ? log.details : null;
 
   return (
     <>
@@ -267,7 +272,7 @@ export function AuditDrawerPanel({
               AUDIT_SEVERITY_META[severity].dot,
             )}
           />
-          <SheetTitle>{auditEventLabel(log.action)}</SheetTitle>
+          <SheetTitle>{eventLabel(log.action)}</SheetTitle>
           <Badge
             variant="outline"
             className={cn(

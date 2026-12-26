@@ -178,5 +178,10 @@
     "openSecurity": "Ouvrir Profil > Sécurité",
     "codeLabel": "Code de votre application d'authentification",
     "noBackupCodes": "Les codes de secours ne sont pas acceptés ici."
+  },
+  "userDetail": {
+    "forbidden": "Votre rôle ne permet pas de voir les comptes.",
+    "gone": "Ce compte n'existe plus.",
+    "failed": "Impossible de charger les détails de l'utilisateur."
   }
 }

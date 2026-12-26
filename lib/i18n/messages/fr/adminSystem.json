@@ -456,6 +456,17 @@
       "oldUsed": "{who} a appelé {from} ({when}). Remplacez {where} par {to} avant le retrait de l'API v3.",
       "oldOthers": "Également {count} {count, plural, one {autre ancienne adresse} other {autres anciennes adresses}} : le journal du serveur les nomme.",
       "updater": "Une version plus récente est publiée. Examinez-la avant de l'appliquer."
+    },
+    "workerNames": {
+      "cleanup": "Nettoyage de la base de données",
+      "staleScans": "Nettoyage des analyses bloquées",
+      "scheduledScans": "Analyses planifiées",
+      "postureDigests": "Résumés de sécurité",
+      "domainReverify": "Revérification des domaines",
+      "scheduledBackups": "Sauvegardes planifiées",
+      "lifecycleMail": "Rappels de suivi et messages aux comptes inactifs",
+      "certExpiry": "Alertes d'expiration des certificats",
+      "checkResearch": "Planification de la recherche de tests"
     }
   },
   "healthRows": {

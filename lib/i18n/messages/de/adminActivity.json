@@ -253,7 +253,7 @@
     "meta": "Ergebnis-Metadaten",
     "metaEmpty": "Hier ist nichts gespeichert. Ein Scan, der nie fertig wurde, schreibt nichts.",
     "checksRun": "Ausgeführte Prüfungen",
-    "dangerScore": "Gefahrenwert",
+    "dangerScore": "Risikowert",
     "engineConfidence": "Engine-Konfidenz",
     "rawMeta": "result_meta (roh)",
     "rawCut": "... nach {count} Zeichen abgeschnitten",

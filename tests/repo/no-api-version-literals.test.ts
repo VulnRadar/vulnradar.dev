@@ -142,8 +142,6 @@ const HOMES: Record<string, string> = {
 const DEBT: Record<string, string> = {
   "app/docs/api/errors/error-guide.ts":
     "the NOT_IN_V4 row says where that code is sent: a path under /api/v4",
-  "components/admin/features/engine-feedback-manager.tsx":
-    "an empty-state sentence naming a route",
   "lib/api/openapi-spec.ts": "the document's servers entry",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",

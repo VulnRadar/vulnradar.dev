@@ -298,7 +298,7 @@
       "oldSubdomainCache": "Subdomain-Cache-Zeilen: <num>{count}</num>",
       "oldAiConversations": "Alte KI-Unterhaltungen: <num>{count}</num>",
       "oldScanFindingFeedback": "Zeilen mit Feedback zu Funden: <num>{count}</num>",
-      "oldUserNotifications": "Benutzerbenachrichtigungen: <num>{count}</num>",
+      "oldUserNotifications": "Nutzerbenachrichtigungen: <num>{count}</num>",
       "oldGithubReviewUsage": "Zeilen zur GitHub-Review-Nutzung: <num>{count}</num>",
       "oldBrowserSessions": "Alte Browsersitzungen: <num>{count}</num>",
       "oldKevCache": "KEV-Cache-Zeilen: <num>{count}</num>",
@@ -456,6 +456,17 @@
       "oldUsed": "{who} hat {from} aufgerufen ({when}). Ändere {where} auf {to}, bevor API v3 abgeschaltet wird.",
       "oldOthers": "Außerdem {count} {count, plural, one {weitere alte Adresse} other {weitere alte Adressen}}: Das Serverprotokoll nennt jede davon.",
       "updater": "Eine neuere Version ist veröffentlicht. Prüfe sie vor dem Einspielen."
+    },
+    "workerNames": {
+      "cleanup": "Datenbankbereinigung",
+      "staleScans": "Aufräumen hängender Scans",
+      "scheduledScans": "Geplante Scans",
+      "postureDigests": "Sicherheitsübersichten per E-Mail",
+      "domainReverify": "Erneute Domain-Prüfung",
+      "scheduledBackups": "Geplante Backups",
+      "lifecycleMail": "Beobachtungserinnerungen und Hinweise an inaktive Konten",
+      "certExpiry": "Warnungen vor ablaufenden Zertifikaten",
+      "checkResearch": "Zeitplan der Check-Recherche"
     }
   },
   "healthRows": {
@@ -521,11 +532,11 @@
       "started": "gestartet: {when}",
       "truncated": "Angezeigt werden die {count} am längsten laufenden. Es sind noch mehr unterwegs."
     },
-    "user": "Benutzer #{id}",
+    "user": "Nutzer #{id}",
     "cancel": {
       "label": "Scan #{id} abbrechen",
       "title": "Scan #{id} abbrechen?",
-      "description": "Damit wird der Scan von Benutzer #{userId} gestoppt. Er scheitert dort mit \"Cancelled by an administrator.\", alle bisherigen Funde werden verworfen, und das lässt sich nicht rückgängig machen.",
+      "description": "Damit wird der Scan von Nutzer #{userId} gestoppt. Er scheitert dort mit \"Cancelled by an administrator.\", alle bisherigen Funde werden verworfen, und das lässt sich nicht rückgängig machen.",
       "confirm": "Scan abbrechen",
       "keep": "Weiterlaufen lassen"
     },
@@ -542,7 +553,7 @@
     "ranFor": "lief {seconds} s",
     "kind": {
       "unrecorded": "Grund nicht erfasst",
-      "cancelled": "Vom Benutzer abgebrochen",
+      "cancelled": "Vom Nutzer abgebrochen",
       "admin_cancelled": "Vom Team abgebrochen",
       "quota_refused": "Durch ein Limit abgelehnt",
       "not_run": "Nie gelaufen",

@@ -1,0 +1,374 @@
+{
+  "staff": "{actor}: {event}",
+  "staffOn": "{actor}: {event} ({target})",
+  "none": "ninguno",
+  "unknown": "desconocido",
+  "labels": {
+    "disable": "Desactivado",
+    "enable": "Activado",
+    "delete_user": "Eliminado",
+    "delete": "Eliminado",
+    "set_scan_limit": "Límite de análisis fijado",
+    "set_role": "Rol cambiado",
+    "make_admin": "Ascendido a admin",
+    "remove_admin": "Rol de admin quitado",
+    "reset_password": "Contraseña restablecida",
+    "update_password": "Contraseña cambiada",
+    "update_email": "Correo cambiado",
+    "revoke_sessions": "Sesiones revocadas",
+    "revoke_api_keys": "Claves de API revocadas",
+    "revoke_api_key": "Clave de API revocada",
+    "reset_2fa": "2FA restablecida",
+    "issue_2fa_recovery_code": "Código 2FA de recuperación",
+    "force_logout_all": "Cierre de sesión forzado",
+    "verify_email": "Correo verificado",
+    "unverify_email": "Verificación de correo anulada",
+    "resend_verification": "Verificación reenviada",
+    "view_user_detail": "Cuenta consultada",
+    "view_scan": "Análisis consultado",
+    "view_ai_conversation": "Chat de IA consultado",
+    "scan": {
+      "authenticated": "Análisis autenticado"
+    },
+    "staff_invite_sent": "Invitación de personal enviada",
+    "staff_invite_revoked": "Invitación de personal revocada",
+    "staff_invite_accepted": "Invitación de personal aceptada",
+    "staff_oidc_login": "Acceso SSO del personal",
+    "impersonate": "Suplantación",
+    "stop_impersonate": "Suplantación finalizada",
+    "ticket_status_changed": "Estado del ticket cambiado",
+    "ticket_assigned": "Ticket asignado",
+    "disable_user": "Desactivado",
+    "enable_user": "Activado",
+    "delete_account": "Cuenta eliminada",
+    "update_name": "Nombre cambiado",
+    "toggle_ai_ban": "Acceso al chat de IA cambiado",
+    "clear_rate_limits": "Límites de tasa borrados",
+    "reset_daily_limit": "Límite diario restablecido",
+    "reset_ai_usage": "Uso de IA restablecido",
+    "reset_github_review_usage": "Uso de revisión GitHub a cero",
+    "reset_free_github_trial": "Prueba de GitHub restablecida",
+    "award_badge": "Insignia otorgada",
+    "revoke_badge": "Insignia revocada",
+    "create_badge": "Insignia creada",
+    "delete_badge": "Insignia eliminada",
+    "gift_subscription": "Plan regalado",
+    "revoke_gift": "Regalo revocado",
+    "update_plan": "Plan cambiado",
+    "grant_credits": "Créditos concedidos",
+    "adjust_credits": "Créditos ajustados",
+    "referral": {
+      "hold": "Referido retenido",
+      "release": "Referido liberado",
+      "reject": "Referido rechazado",
+      "reverse": "Referido anulado",
+      "set_code": "Código de referido cambiado",
+      "disable_code": "Código de referido desactivado",
+      "converted": "Referido convertido",
+      "rejected": "Referido rechazado",
+      "payout_paid": "Crédito de referido pagado",
+      "reversed": "Referido anulado",
+      "credit_expired": "Crédito de referido caducado"
+    },
+    "trial": {
+      "extra_granted": "Prueba adicional permitida"
+    },
+    "send_notification": "Notificación enviada",
+    "notification_created": "Notificación creada",
+    "notification_updated": "Notificación actualizada",
+    "notification_deleted": "Notificación eliminada",
+    "broadcast_created": "Borrador de difusión creado",
+    "broadcast_sent": "Difusión enviada",
+    "broadcast_resent": "Difusión reenviada",
+    "broadcast_deleted": "Difusión eliminada",
+    "broadcast_tested": "Prueba de difusión enviada",
+    "api_v3_sunset_notice_sent": "Aviso de retirada enviado",
+    "broadcast_template_created": "Plantilla creada",
+    "broadcast_template_updated": "Plantilla actualizada",
+    "broadcast_template_deleted": "Plantilla eliminada",
+    "system_setting_changed": "Ajuste cambiado",
+    "system_setting_reset": "Ajuste restablecido",
+    "system_setting_refused": "Cambio de ajuste rechazado",
+    "access_rule_created": "Regla de acceso creada",
+    "access_rule_updated": "Regla de acceso actualizada",
+    "access_rule_deleted": "Regla de acceso eliminada",
+    "security_alert_resolved": "Alerta resuelta",
+    "promote_ai_tag": "Regla de etiquetado promovida",
+    "demote_ai_tag": "Regla de etiquetado quitada",
+    "engine_feedback": {
+      "override_set": "Anulación de check activada",
+      "override_cleared": "Anulación de check retirada"
+    },
+    "check_research": {
+      "run_started": "Investigación iniciada",
+      "review_started": "Revisión de borradores iniciada",
+      "draft_requested": "Borrador de check solicitado",
+      "approved": "Check de instancia aprobado",
+      "edited": "Check de instancia editado",
+      "enabled": "Check de instancia activado",
+      "disabled": "Check de instancia desactivado",
+      "rejected": "Check de instancia rechazado",
+      "deleted": "Check de instancia eliminado",
+      "exported": "Check de instancia exportado",
+      "superseded": "Check de instancia sustituido",
+      "needs_review": "Check de instancia por revisar",
+      "run_finished": "Investigación finalizada"
+    },
+    "updater_apply_started": "Autoactualización iniciada",
+    "sweep_stale_scans": "Análisis atascados cerrados",
+    "admin_cancel_scan": "Análisis cancelado",
+    "delete_scans": "Análisis eliminados",
+    "delete_webhooks": "Webhooks eliminados",
+    "delete_schedules": "Programaciones eliminadas",
+    "export_data": "Datos exportados",
+    "clear_avatar": "Avatar borrado",
+    "add_note": "Nota añadida",
+    "edit_note": "Nota editada",
+    "delete_note": "Nota eliminada",
+    "edit_team": "Equipo renombrado",
+    "delete_team": "Equipo eliminado",
+    "admin_transfer_team_ownership": "Dueño cambiado por el personal",
+    "team_invite": {
+      "sent": "Invitación de equipo enviada",
+      "cancelled": "Invitación de equipo cancelada"
+    },
+    "team_member": {
+      "removed": "Miembro del equipo eliminado",
+      "left": "Salió del equipo",
+      "role_changed": "Rol en el equipo cambiado"
+    },
+    "team": {
+      "renamed": "Equipo renombrado por miembro",
+      "deleted": "Equipo eliminado por su dueño",
+      "ownership_transferred": "Propiedad del equipo cedida"
+    },
+    "error_logs_cleared": "Registros de errores borrados",
+    "email_logs_cleared": "Registros de correo borrados",
+    "audit_log_exported": "Registro de auditoría exportado",
+    "backup_started": "Copia iniciada",
+    "backup_target_created": "Destino de copia añadido",
+    "backup_target_updated": "Destino de copia cambiado",
+    "backup_target_deleted": "Destino de copia eliminado",
+    "backup_target_fetched": "Copia traída",
+    "backup_target_downloaded": "Copia descargada",
+    "database_cleanup_run": "Limpieza ejecutada",
+    "data_integrity_repair": "Datos reparados",
+    "blocked_data_search": "Datos bloqueados buscados",
+    "blocked_data_delete": "Datos bloqueados eliminados",
+    "purge_host_reputation": "Informe de host purgado",
+    "revoke_public_share": "Enlace compartido revocado",
+    "unlist_public_share": "Compartido retirado de la lista",
+    "boot": {
+      "started": "Aplicación iniciada",
+      "version_changed": "Versión cambiada",
+      "schema_changed": "Esquema cambiado",
+      "schema_step_failed": "Paso de esquema fallido",
+      "backfill_applied": "Relleno de datos aplicado",
+      "super_admin_bootstrapped": "Superadmin inicial creado",
+      "sequences_repaired": "Secuencias reparadas"
+    },
+    "migrate": {
+      "applied": "Migración aplicada"
+    },
+    "worker": {
+      "failing": "Worker fallando",
+      "recovered": "Worker recuperado"
+    },
+    "alert": {
+      "raised": "Alerta generada"
+    },
+    "schedule": {
+      "deactivated": "Programación desactivada",
+      "run_failed": "Ejecución programada fallida"
+    },
+    "retention": {
+      "pruned": "Filas caducadas eliminadas"
+    },
+    "browser": {
+      "session_reclaimed": "Sesiones de navegador liberadas",
+      "session_started": "Sesión de navegador iniciada",
+      "session_ended": "Sesión de navegador terminada"
+    },
+    "domain": {
+      "reverify_downgraded": "Verificación de dominio perdida",
+      "verified": "Dominio verificado",
+      "block_created": "Dominio bloqueado",
+      "block_lifted": "Bloqueo de dominio retirado",
+      "scans_unpublished": "Análisis de dominio retirados"
+    },
+    "backup": {
+      "completed": "Copia completada",
+      "failed": "Copia fallida",
+      "restored": "Copia restaurada"
+    },
+    "updater": {
+      "completed": "Actualización completada",
+      "failed": "Actualización fallida",
+      "signature_skipped": "Verificación de firma omitida",
+      "release_available": "Versión disponible"
+    },
+    "billing": {
+      "subscription_started": "Suscripción iniciada",
+      "plan_changed": "Plan cambiado",
+      "subscription_canceled": "Suscripción cancelada",
+      "payment_failed": "Pago fallido",
+      "refunded": "Pago reembolsado",
+      "dispute_opened": "Disputa abierta",
+      "webhook_signature_invalid": "Firma de webhook no válida",
+      "webhook_failed": "Webhook fallido",
+      "trial_started": "Prueba iniciada",
+      "trial_reminded": "Recordatorio de prueba enviado",
+      "trial_converted": "Prueba convertida",
+      "trial_canceled": "Prueba cancelada",
+      "trial_ended": "Prueba finalizada",
+      "trial_refused": "Prueba denegada"
+    },
+    "security": {
+      "login_locked": "Inicio de sesión bloqueado",
+      "two_factor_locked": "Doble factor bloqueado",
+      "reauth_failed": "Fallo al comprobar la contraseña",
+      "rate_limit_burst": "Ráfaga sobre el límite de tasa",
+      "alert_raised": "Alerta de seguridad generada"
+    },
+    "badge": {
+      "options_changed": "Opciones de insignia cambiadas"
+    },
+    "api_key": {
+      "created": "Clave de API creada",
+      "revoked": "Clave de API revocada",
+      "rotated": "Clave de API rotada",
+      "binding_reset": "Vínculo de clave restablecido",
+      "bulk_revoked": "Claves de API revocadas"
+    },
+    "config": {
+      "incident_switch_changed": "Interruptor de crisis cambiado"
+    },
+    "ai": {
+      "credentials_refused": "Credenciales de IA rechazadas",
+      "provider_failed": "Fallo del proveedor de IA"
+    },
+    "email": {
+      "relay_failing": "Relay de correo fallando",
+      "relay_recovered": "Relay de correo recuperado"
+    },
+    "account": {
+      "self_deleted": "Cuenta eliminada por el usuario"
+    },
+    "audit": {
+      "dropped": "Eventos de auditoría perdidos"
+    }
+  },
+  "sentences": {
+    "boot": {
+      "started": "Se inició la versión {appVersion}",
+      "version_changed": "Actualizado de {from} a {to}",
+      "schema_changed": "Pasos de esquema aplicados: {steps}",
+      "schema_step_failed": "El paso de esquema {step} falló",
+      "backfill_applied": "Relleno {name}, filas actualizadas: {count}",
+      "super_admin_bootstrapped": "La primera cuenta pasó a ser superadmin",
+      "sequences_repaired": "Se repararon las secuencias de ID de {tables}"
+    },
+    "migrate": {
+      "applied": "Base de datos migrada de {from} a {to}"
+    },
+    "worker": {
+      "failing": "El worker {worker} está fallando",
+      "recovered": "El worker {worker} se recuperó; ejecuciones fallidas: {failedRuns}"
+    },
+    "alert": {
+      "raised": "Se generó la alerta {alertEvent}"
+    },
+    "schedule": {
+      "deactivated": "Se desactivó el análisis programado {scheduleId}: {reason}",
+      "run_failed": "El análisis programado {scheduleId} falló: {failureKind}"
+    },
+    "retention": {
+      "pruned": "Se eliminaron las filas caducadas"
+    },
+    "browser": {
+      "session_reclaimed": "Sesiones de navegador liberadas: {count}",
+      "session_started": "Inició una sesión de navegador",
+      "session_ended": "Sesión de navegador terminada; duración en segundos: {seconds}"
+    },
+    "domain": {
+      "reverify_downgraded": "La verificación de {domain} se perdió: {reason}",
+      "verified": "Verificó {domain}",
+      "block_created": "Bloqueó los análisis de {domain}",
+      "block_lifted": "Retiró el bloqueo de análisis de {domain}",
+      "scans_unpublished": "Análisis de {domain} despublicados: {count}"
+    },
+    "backup": {
+      "completed": "La copia {jobId} se completó",
+      "failed": "La copia {jobId} falló",
+      "restored": "Se restauró la copia {file}"
+    },
+    "updater": {
+      "completed": "Actualizado de {from} a {to}",
+      "failed": "La actualización falló en {step}",
+      "signature_skipped": "Se instaló {tag} sin verificar su firma: {reason}",
+      "release_available": "La versión {version} está disponible"
+    },
+    "billing": {
+      "subscription_started": "Se suscribió a {plan}",
+      "plan_changed": "Cambió el plan de {from} a {to}",
+      "subscription_canceled": "Canceló la suscripción {previousPlan}",
+      "payment_failed": "Falló un pago de {plan}",
+      "refunded": "Reembolso en céntimos: {amountCents} ({currency})",
+      "dispute_opened": "Se disputó un pago: {reason}",
+      "webhook_signature_invalid": "Se rechazó un webhook de Stripe con firma incorrecta",
+      "webhook_failed": "No se pudo procesar el evento de Stripe {eventType}",
+      "trial_started": "Inició una prueba gratuita de {plan}",
+      "trial_reminded": "Se envió el recordatorio de que la prueba de {plan} está por terminar",
+      "trial_converted": "La prueba de {plan} pasó a ser una suscripción de pago",
+      "trial_canceled": "Canceló la prueba de {plan} antes de que terminara",
+      "trial_ended": "La prueba de {plan} terminó sin ningún pago",
+      "trial_refused": "Se denegó una prueba gratuita de {plan}: {reason}"
+    },
+    "referral": {
+      "converted": "El referido {referralId} se convirtió con un pago de {plan}",
+      "rejected": "El referido {referralId} no cumplió los requisitos: {reason}",
+      "payout_paid": "Crédito pagado por el referido {referralId}, en céntimos: {amountCents}",
+      "reversed": "Referido {referralId} anulado ({reason}); céntimos recuperados: {clawbackCents}",
+      "credit_expired": "Crédito sin usar del referido {referralId} eliminado, en céntimos: {amountCents}"
+    },
+    "security": {
+      "login_locked": "Inicio de sesión bloqueado tras fallos repetidos, durante: {window}",
+      "two_factor_locked": "Doble factor ({method}) bloqueado tras fallos repetidos",
+      "reauth_failed": "Falló la comprobación de contraseña para {gate}",
+      "rate_limit_burst": "Solicitudes bloqueadas en el límite {bucket}: {blocked}",
+      "alert_raised": "Se generó una alerta de seguridad de tipo {alertType}"
+    },
+    "badge": {
+      "options_changed": "Cambió la insignia de {host} de {before} a {after}"
+    },
+    "check_research": {
+      "superseded": "Se desactivó {checkId}: la versión {appVersion} incluye {builtInId}",
+      "needs_review": "Se desactivó {checkId} para revisarlo: {reason}",
+      "run_finished": "La investigación {runId} terminó ({status}); avisos: {advisoriesSeen}, borradores: {draftsCreated}, propuestas: {proposalsCreated}"
+    },
+    "api_key": {
+      "created": "Creó la clave de API {keyPrefix}",
+      "revoked": "Revocó la clave de API {keyPrefix}",
+      "rotated": "Rotó la clave de API {keyPrefix}",
+      "binding_reset": "Restableció la vinculación de la clave de API {keyPrefix}",
+      "bulk_revoked": "Claves de API revocadas: {count}. Motivo: {reason}"
+    },
+    "config": {
+      "incident_switch_changed": "Cambió {switch} de {from} a {to}"
+    },
+    "ai": {
+      "credentials_refused": "El proveedor de IA rechazó las credenciales para {feature}",
+      "provider_failed": "El proveedor de IA falló para {feature}: {kind}"
+    },
+    "email": {
+      "relay_failing": "La entrega de correo está fallando",
+      "relay_recovered": "La entrega de correo se recuperó; envíos fallidos: {failedSends}"
+    },
+    "account": {
+      "self_deleted": "Eliminó su propia cuenta"
+    },
+    "audit": {
+      "dropped": "Eventos de auditoría descartados: {count}. Motivo: {reason}"
+    }
+  }
+}

@@ -1,0 +1,374 @@
+{
+  "staff": "{actor}: {event}",
+  "staffOn": "{actor}: {event} ({target})",
+  "none": "keine",
+  "unknown": "unbekannt",
+  "labels": {
+    "disable": "Deaktiviert",
+    "enable": "Aktiviert",
+    "delete_user": "Gelöscht",
+    "delete": "Gelöscht",
+    "set_scan_limit": "Scan-Limit festgelegt",
+    "set_role": "Rolle geändert",
+    "make_admin": "Zum Admin befördert",
+    "remove_admin": "Admin-Rolle entfernt",
+    "reset_password": "Passwort zurückgesetzt",
+    "update_password": "Passwort geändert",
+    "update_email": "E-Mail-Adresse geändert",
+    "revoke_sessions": "Sitzungen widerrufen",
+    "revoke_api_keys": "API-Schlüssel widerrufen",
+    "revoke_api_key": "API-Schlüssel widerrufen",
+    "reset_2fa": "2FA zurückgesetzt",
+    "issue_2fa_recovery_code": "2FA-Wiederherstellungscode",
+    "force_logout_all": "Zwangsabmeldung",
+    "verify_email": "E-Mail bestätigt",
+    "unverify_email": "E-Mail-Bestätigung aufgehoben",
+    "resend_verification": "Bestätigung erneut gesendet",
+    "view_user_detail": "Konto angesehen",
+    "view_scan": "Scan angesehen",
+    "view_ai_conversation": "KI-Chat angesehen",
+    "scan": {
+      "authenticated": "Authentifizierter Scan"
+    },
+    "staff_invite_sent": "Mitarbeitereinladung gesendet",
+    "staff_invite_revoked": "Mitarbeitereinladung widerrufen",
+    "staff_invite_accepted": "Mitarbeitereinladung angenommen",
+    "staff_oidc_login": "Mitarbeiter-SSO-Anmeldung",
+    "impersonate": "Identitätsübernahme",
+    "stop_impersonate": "Identitätsübernahme beendet",
+    "ticket_status_changed": "Ticketstatus geändert",
+    "ticket_assigned": "Ticket zugewiesen",
+    "disable_user": "Deaktiviert",
+    "enable_user": "Aktiviert",
+    "delete_account": "Konto gelöscht",
+    "update_name": "Name geändert",
+    "toggle_ai_ban": "KI-Chat-Zugriff geändert",
+    "clear_rate_limits": "Ratenlimits geleert",
+    "reset_daily_limit": "Tageslimit zurückgesetzt",
+    "reset_ai_usage": "KI-Nutzung zurückgesetzt",
+    "reset_github_review_usage": "GitHub-Review-Nutzung auf null",
+    "reset_free_github_trial": "GitHub-Testphase zurückgesetzt",
+    "award_badge": "Abzeichen verliehen",
+    "revoke_badge": "Abzeichen entzogen",
+    "create_badge": "Abzeichen erstellt",
+    "delete_badge": "Abzeichen gelöscht",
+    "gift_subscription": "Tarif verschenkt",
+    "revoke_gift": "Geschenk widerrufen",
+    "update_plan": "Tarif geändert",
+    "grant_credits": "Guthaben gutgeschrieben",
+    "adjust_credits": "Guthaben angepasst",
+    "referral": {
+      "hold": "Empfehlung zurückgehalten",
+      "release": "Empfehlung freigegeben",
+      "reject": "Empfehlung abgelehnt",
+      "reverse": "Empfehlung rückgängig gemacht",
+      "set_code": "Empfehlungscode geändert",
+      "disable_code": "Empfehlungscode deaktiviert",
+      "converted": "Empfehlung umgewandelt",
+      "rejected": "Empfehlung abgelehnt",
+      "payout_paid": "Empfehlungsguthaben ausgezahlt",
+      "reversed": "Empfehlung rückgängig gemacht",
+      "credit_expired": "Empfehlungsguthaben verfallen"
+    },
+    "trial": {
+      "extra_granted": "Weitere Testphase erlaubt"
+    },
+    "send_notification": "Benachrichtigung gesendet",
+    "notification_created": "Benachrichtigung erstellt",
+    "notification_updated": "Benachrichtigung geändert",
+    "notification_deleted": "Benachrichtigung gelöscht",
+    "broadcast_created": "Rundsendung entworfen",
+    "broadcast_sent": "Rundsendung gesendet",
+    "broadcast_resent": "Rundsendung erneut gesendet",
+    "broadcast_deleted": "Rundsendung gelöscht",
+    "broadcast_tested": "Test-Rundsendung gesendet",
+    "api_v3_sunset_notice_sent": "Abschaltungshinweis gesendet",
+    "broadcast_template_created": "Vorlage erstellt",
+    "broadcast_template_updated": "Vorlage geändert",
+    "broadcast_template_deleted": "Vorlage gelöscht",
+    "system_setting_changed": "Einstellung geändert",
+    "system_setting_reset": "Einstellung zurückgesetzt",
+    "system_setting_refused": "Einstellungsänderung abgelehnt",
+    "access_rule_created": "Zugriffsregel erstellt",
+    "access_rule_updated": "Zugriffsregel geändert",
+    "access_rule_deleted": "Zugriffsregel gelöscht",
+    "security_alert_resolved": "Warnung behoben",
+    "promote_ai_tag": "Auto-Tag-Regel übernommen",
+    "demote_ai_tag": "Auto-Tag-Regel entfernt",
+    "engine_feedback": {
+      "override_set": "Check-Übersteuerung gesetzt",
+      "override_cleared": "Check-Übersteuerung aufgehoben"
+    },
+    "check_research": {
+      "run_started": "Check-Recherche gestartet",
+      "review_started": "Entwurfsprüfung gestartet",
+      "draft_requested": "Check-Entwurf angefordert",
+      "approved": "Instanz-Check freigegeben",
+      "edited": "Instanz-Check bearbeitet",
+      "enabled": "Instanz-Check aktiviert",
+      "disabled": "Instanz-Check deaktiviert",
+      "rejected": "Instanz-Check abgelehnt",
+      "deleted": "Instanz-Check gelöscht",
+      "exported": "Instanz-Check exportiert",
+      "superseded": "Instanz-Check ersetzt",
+      "needs_review": "Instanz-Check: Prüfung nötig",
+      "run_finished": "Check-Recherche beendet"
+    },
+    "updater_apply_started": "Selbst-Update gestartet",
+    "sweep_stale_scans": "Hängende Scans geschlossen",
+    "admin_cancel_scan": "Scan abgebrochen",
+    "delete_scans": "Scans gelöscht",
+    "delete_webhooks": "Webhooks gelöscht",
+    "delete_schedules": "Zeitpläne gelöscht",
+    "export_data": "Daten exportiert",
+    "clear_avatar": "Avatar entfernt",
+    "add_note": "Notiz hinzugefügt",
+    "edit_note": "Notiz bearbeitet",
+    "delete_note": "Notiz gelöscht",
+    "edit_team": "Team umbenannt",
+    "delete_team": "Team gelöscht",
+    "admin_transfer_team_ownership": "Teaminhaber durch Staff geändert",
+    "team_invite": {
+      "sent": "Team-Einladung gesendet",
+      "cancelled": "Team-Einladung zurückgezogen"
+    },
+    "team_member": {
+      "removed": "Teammitglied entfernt",
+      "left": "Team verlassen",
+      "role_changed": "Teamrolle geändert"
+    },
+    "team": {
+      "renamed": "Team von Mitglied umbenannt",
+      "deleted": "Team vom Inhaber gelöscht",
+      "ownership_transferred": "Teaminhaberschaft übertragen"
+    },
+    "error_logs_cleared": "Fehlerprotokolle geleert",
+    "email_logs_cleared": "E-Mail-Protokolle geleert",
+    "audit_log_exported": "Audit-Protokoll exportiert",
+    "backup_started": "Backup gestartet",
+    "backup_target_created": "Backup-Ziel hinzugefügt",
+    "backup_target_updated": "Backup-Ziel geändert",
+    "backup_target_deleted": "Backup-Ziel entfernt",
+    "backup_target_fetched": "Backup geholt",
+    "backup_target_downloaded": "Backup heruntergeladen",
+    "database_cleanup_run": "Bereinigung ausgeführt",
+    "data_integrity_repair": "Daten repariert",
+    "blocked_data_search": "Gesperrte Daten durchsucht",
+    "blocked_data_delete": "Gesperrte Daten gelöscht",
+    "purge_host_reputation": "Host-Bericht gelöscht",
+    "revoke_public_share": "Freigabe widerrufen",
+    "unlist_public_share": "Freigabe nicht mehr gelistet",
+    "boot": {
+      "started": "App gestartet",
+      "version_changed": "Version geändert",
+      "schema_changed": "Schema geändert",
+      "schema_step_failed": "Schemaschritt fehlgeschlagen",
+      "backfill_applied": "Backfill ausgeführt",
+      "super_admin_bootstrapped": "Super-Admin eingerichtet",
+      "sequences_repaired": "Sequenzen repariert"
+    },
+    "migrate": {
+      "applied": "Migration angewendet"
+    },
+    "worker": {
+      "failing": "Worker schlägt fehl",
+      "recovered": "Worker läuft wieder"
+    },
+    "alert": {
+      "raised": "Warnmeldung ausgelöst"
+    },
+    "schedule": {
+      "deactivated": "Zeitplan abgeschaltet",
+      "run_failed": "Geplanter Lauf fehlgeschlagen"
+    },
+    "retention": {
+      "pruned": "Abgelaufene Zeilen entfernt"
+    },
+    "browser": {
+      "session_reclaimed": "Browsersitzungen zurückgeholt",
+      "session_started": "Browsersitzung gestartet",
+      "session_ended": "Browsersitzung beendet"
+    },
+    "domain": {
+      "reverify_downgraded": "Domain-Verifizierung verfallen",
+      "verified": "Domain verifiziert",
+      "block_created": "Domain gesperrt",
+      "block_lifted": "Domain-Sperre aufgehoben",
+      "scans_unpublished": "Domain-Scans zurückgezogen"
+    },
+    "backup": {
+      "completed": "Backup abgeschlossen",
+      "failed": "Backup fehlgeschlagen",
+      "restored": "Backup wiederhergestellt"
+    },
+    "updater": {
+      "completed": "Update abgeschlossen",
+      "failed": "Update fehlgeschlagen",
+      "signature_skipped": "Signaturprüfung übersprungen",
+      "release_available": "Release verfügbar"
+    },
+    "billing": {
+      "subscription_started": "Abo gestartet",
+      "plan_changed": "Tarif geändert",
+      "subscription_canceled": "Abo gekündigt",
+      "payment_failed": "Zahlung fehlgeschlagen",
+      "refunded": "Zahlung erstattet",
+      "dispute_opened": "Zahlung angefochten",
+      "webhook_signature_invalid": "Webhook-Signatur ungültig",
+      "webhook_failed": "Webhook fehlgeschlagen",
+      "trial_started": "Testphase gestartet",
+      "trial_reminded": "Testphasen-Erinnerung gesendet",
+      "trial_converted": "Testphase umgewandelt",
+      "trial_canceled": "Testphase gekündigt",
+      "trial_ended": "Testphase beendet",
+      "trial_refused": "Testphase abgelehnt"
+    },
+    "security": {
+      "login_locked": "Anmeldung gesperrt",
+      "two_factor_locked": "Zwei-Faktor gesperrt",
+      "reauth_failed": "Passwortprüfung fehlgeschlagen",
+      "rate_limit_burst": "Ratenlimit-Spitze",
+      "alert_raised": "Sicherheitswarnung ausgelöst"
+    },
+    "badge": {
+      "options_changed": "Badge-Optionen geändert"
+    },
+    "api_key": {
+      "created": "API-Schlüssel erstellt",
+      "revoked": "API-Schlüssel widerrufen",
+      "rotated": "API-Schlüssel rotiert",
+      "binding_reset": "API-Schlüssel-Bindung gelöst",
+      "bulk_revoked": "API-Schlüssel widerrufen"
+    },
+    "config": {
+      "incident_switch_changed": "Notfallschalter geändert"
+    },
+    "ai": {
+      "credentials_refused": "KI-Zugangsdaten abgelehnt",
+      "provider_failed": "KI-Anbieter fehlgeschlagen"
+    },
+    "email": {
+      "relay_failing": "E-Mail-Relay gestört",
+      "relay_recovered": "E-Mail-Relay läuft wieder"
+    },
+    "account": {
+      "self_deleted": "Konto selbst gelöscht"
+    },
+    "audit": {
+      "dropped": "Audit-Ereignisse verworfen"
+    }
+  },
+  "sentences": {
+    "boot": {
+      "started": "Version {appVersion} gestartet",
+      "version_changed": "Von {from} auf {to} aktualisiert",
+      "schema_changed": "Angewendete Schemaschritte: {steps}",
+      "schema_step_failed": "Schemaschritt {step} fehlgeschlagen",
+      "backfill_applied": "Backfill {name}, aktualisierte Zeilen: {count}",
+      "super_admin_bootstrapped": "Das erste Konto zum Super-Admin gemacht",
+      "sequences_repaired": "ID-Sequenzen repariert für: {tables}"
+    },
+    "migrate": {
+      "applied": "Datenbank von {from} auf {to} migriert"
+    },
+    "worker": {
+      "failing": "Der Worker {worker} schlägt fehl",
+      "recovered": "Der Worker {worker} läuft wieder, fehlgeschlagene Läufe davor: {failedRuns}"
+    },
+    "alert": {
+      "raised": "Warnmeldung {alertEvent} ausgelöst"
+    },
+    "schedule": {
+      "deactivated": "Geplanten Scan {scheduleId} abgeschaltet: {reason}",
+      "run_failed": "Geplanter Scan {scheduleId} fehlgeschlagen: {failureKind}"
+    },
+    "retention": {
+      "pruned": "Abgelaufene Zeilen entfernt"
+    },
+    "browser": {
+      "session_reclaimed": "Zurückgeholte Browsersitzungen: {count}",
+      "session_started": "Browsersitzung gestartet",
+      "session_ended": "Browsersitzung beendet, Dauer in Sekunden: {seconds}"
+    },
+    "domain": {
+      "reverify_downgraded": "Verifizierung von {domain} verfallen: {reason}",
+      "verified": "{domain} verifiziert",
+      "block_created": "Scans von {domain} gesperrt",
+      "block_lifted": "Scan-Sperre für {domain} aufgehoben",
+      "scans_unpublished": "Veröffentlichung von Scans für {domain} zurückgezogen, Anzahl: {count}"
+    },
+    "backup": {
+      "completed": "Backup {jobId} abgeschlossen",
+      "failed": "Backup {jobId} fehlgeschlagen",
+      "restored": "Backup {file} wiederhergestellt"
+    },
+    "updater": {
+      "completed": "Von {from} auf {to} aktualisiert",
+      "failed": "Das Update ist bei {step} fehlgeschlagen",
+      "signature_skipped": "{tag} ohne Signaturprüfung installiert: {reason}",
+      "release_available": "Version {version} ist verfügbar"
+    },
+    "billing": {
+      "subscription_started": "{plan} abonniert",
+      "plan_changed": "Tarif von {from} auf {to} geändert",
+      "subscription_canceled": "Abo {previousPlan} gekündigt",
+      "payment_failed": "Eine Zahlung für {plan} ist fehlgeschlagen",
+      "refunded": "Erstattung in Cent: {amountCents} ({currency})",
+      "dispute_opened": "Eine Zahlung wurde angefochten: {reason}",
+      "webhook_signature_invalid": "Stripe-Webhook mit ungültiger Signatur abgewiesen",
+      "webhook_failed": "Stripe-Ereignis {eventType} konnte nicht verarbeitet werden",
+      "trial_started": "Kostenlose Testphase für {plan} gestartet",
+      "trial_reminded": "Erinnerung gesendet, dass die Testphase für {plan} endet",
+      "trial_converted": "Die Testphase für {plan} wurde zum bezahlten Abo",
+      "trial_canceled": "Testphase für {plan} vor Ablauf gekündigt",
+      "trial_ended": "Die Testphase für {plan} endete ohne Zahlung",
+      "trial_refused": "Kostenlose Testphase für {plan} abgelehnt: {reason}"
+    },
+    "referral": {
+      "converted": "Empfehlung {referralId} durch eine Zahlung für {plan} umgewandelt",
+      "rejected": "Empfehlung {referralId} hat sich nicht qualifiziert: {reason}",
+      "payout_paid": "Empfehlungsguthaben für Empfehlung {referralId} ausgezahlt, in Cent: {amountCents}",
+      "reversed": "Empfehlung {referralId} rückgängig gemacht ({reason}), zurückgebucht in Cent: {clawbackCents}",
+      "credit_expired": "Nicht genutztes Guthaben aus Empfehlung {referralId} entfernt, in Cent: {amountCents}"
+    },
+    "security": {
+      "login_locked": "Anmeldung nach wiederholten Fehlversuchen gesperrt, Dauer: {window}",
+      "two_factor_locked": "Zwei-Faktor-Methode {method} nach wiederholten Fehlversuchen gesperrt",
+      "reauth_failed": "Passwortprüfung für {gate} fehlgeschlagen",
+      "rate_limit_burst": "Blockierte Anfragen im Limit {bucket}: {blocked}",
+      "alert_raised": "Sicherheitswarnung ausgelöst, Typ: {alertType}"
+    },
+    "badge": {
+      "options_changed": "Badge für {host} von {before} auf {after} geändert"
+    },
+    "check_research": {
+      "superseded": "{checkId} abgeschaltet: Version {appVersion} enthält {builtInId}",
+      "needs_review": "{checkId} zur Prüfung abgeschaltet: {reason}",
+      "run_finished": "Check-Recherchelauf {runId} beendet ({status}), Advisories: {advisoriesSeen}, Entwürfe: {draftsCreated}, Vorschläge: {proposalsCreated}"
+    },
+    "api_key": {
+      "created": "API-Schlüssel {keyPrefix} erstellt",
+      "revoked": "API-Schlüssel {keyPrefix} widerrufen",
+      "rotated": "API-Schlüssel {keyPrefix} rotiert",
+      "binding_reset": "Bindung des API-Schlüssels {keyPrefix} zurückgesetzt",
+      "bulk_revoked": "Widerrufene API-Schlüssel: {count}, Grund: {reason}"
+    },
+    "config": {
+      "incident_switch_changed": "{switch} von {from} auf {to} geändert"
+    },
+    "ai": {
+      "credentials_refused": "Der KI-Anbieter hat die Zugangsdaten für {feature} abgelehnt",
+      "provider_failed": "Der KI-Anbieter ist bei {feature} fehlgeschlagen: {kind}"
+    },
+    "email": {
+      "relay_failing": "Die E-Mail-Zustellung schlägt fehl",
+      "relay_recovered": "E-Mail-Zustellung läuft wieder, fehlgeschlagene Sendungen davor: {failedSends}"
+    },
+    "account": {
+      "self_deleted": "Eigenes Konto gelöscht"
+    },
+    "audit": {
+      "dropped": "Verworfene Audit-Ereignisse: {count}, Grund: {reason}"
+    }
+  }
+}

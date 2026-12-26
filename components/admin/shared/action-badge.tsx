@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/ui/utils";
 import { getAuditEventDef, isPlatformAuditEvent } from "@/lib/audit/registry";
 import { ACTION_META, AUDIT_SEVERITY_META } from "../config";
-import { getActionFallbackLabel } from "../utils";
+import { useEventLabel } from "../audit/use-audit-words";
 
 interface ActionBadgeProps {
   action: string;
@@ -18,8 +18,7 @@ export function ActionBadge({ action }: ActionBadgeProps) {
     ? getAuditEventDef(action)
     : null;
   const meta = ACTION_META[action];
-  const label =
-    platform?.label || meta?.label || getActionFallbackLabel(action);
+  const label = useEventLabel()(action);
   const cls = platform
     ? AUDIT_SEVERITY_META[platform.severity].cls
     : meta?.cls || "bg-muted text-muted-foreground border-border";

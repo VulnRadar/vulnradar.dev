@@ -217,12 +217,17 @@ export function compiledSourceFor(key: SettingKey): {
  * tabs is past the point where anyone finds "session lifetime" by guessing
  * which tab it lives on.
  */
-export function settingMatchesQuery(key: SettingKey, query: string): boolean {
+export function settingMatchesQuery(
+  key: SettingKey,
+  query: string,
+  /** The same setting in the reader's language: either wording finds it. */
+  shown?: SettingDefinition,
+): boolean {
   const words = query.toLowerCase().split(" ").filter(Boolean);
   if (words.length === 0) return true;
   const def = SETTINGS_REGISTRY[key] as SettingDefinition;
   const haystack =
-    `${def.label} ${key} ${key.replaceAll("_", " ")} ${def.help}`.toLowerCase();
+    `${def.label} ${key} ${key.replaceAll("_", " ")} ${def.help} ${shown?.label ?? ""} ${shown?.help ?? ""}`.toLowerCase();
   return words.every((word) => haystack.includes(word));
 }
 

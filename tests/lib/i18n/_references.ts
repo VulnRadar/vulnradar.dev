@@ -84,52 +84,60 @@ function makeIsReferenced(sources: Source[]) {
     }
   }
 
-  const readsRest = (source: Source, rest: string) =>
-    source.literals.has(rest) ||
-    [...source.prefixes].some((prefix) => rest.startsWith(prefix));
+  const everyLiteral = new Set(sources.flatMap((s) => [...s.literals]));
+  // A template that spells the namespace itself (`emailDigest.bulkScan.${key}`),
+  // as a mail builder does with a translator opened on the whole catalog.
+  const fullPrefixes = [
+    ...new Set(sources.flatMap((s) => [...s.prefixes])),
+  ].filter((prefix) => prefix.includes("."));
+
+  // Who may read a namespace's keys, worked out once and not for every key:
+  // the files that open it, and the plain modules beside them.
+  const readers = new Map(
+    [...openedIn].map(([opened, dirs]) => {
+      const own = sources.filter((s) => s.namespaces.has(opened));
+      const all = sources.filter(
+        (s) => s.namespaces.has(opened) || (s.isModule && dirs.has(s.dir)),
+      );
+      return [
+        opened,
+        {
+          literals: new Set(all.flatMap((s) => [...s.literals])),
+          prefixes: new Set(all.flatMap((s) => [...s.prefixes])),
+          suffixes: new Set(own.flatMap((s) => [...s.suffixes])),
+          byEnglish: own.some((s) => s.byEnglish),
+        },
+      ];
+    }),
+  );
 
   return (namespace: string, inner: string): boolean => {
-    const dirs = openedIn.get(namespace);
     const full = `${namespace}.${inner}`;
-    return sources.some((source) => {
-      if (source.literals.has(full)) return true;
-      // A template that spells the namespace itself (`emailDigest.bulkScan.${key}`),
-      // as a mail builder does with a translator opened on the whole catalog.
-      if (
-        [...source.prefixes].some(
-          (prefix) =>
-            prefix.startsWith(`${namespace}.`) && full.startsWith(prefix),
-        )
-      ) {
+    if (everyLiteral.has(full)) return true;
+    if (
+      fullPrefixes.some(
+        (prefix) =>
+          prefix.startsWith(`${namespace}.`) && full.startsWith(prefix),
+      )
+    ) {
+      return true;
+    }
+    // A nested namespace (useTranslations("scan.refusal")) reads the rest of
+    // the key ("staffBlocklist") on its own. Only a file that opens it may name
+    // a key by its end alone (`${id}.label`): that says little about which key.
+    const parts = full.split(".");
+    for (let depth = 1; depth < parts.length; depth++) {
+      const by = readers.get(parts.slice(0, depth).join("."));
+      if (!by) continue;
+      const rest = parts.slice(depth).join(".");
+      if (by.literals.has(rest)) return true;
+      if ([...by.prefixes].some((prefix) => rest.startsWith(prefix)))
         return true;
-      }
-      // A nested namespace (useTranslations("scan.refusal")) reads the rest
-      // of the key ("staffBlocklist") on its own, and so does a plain module
-      // beside the file that opens it. Only the file itself may name a key by
-      // its end alone (`${id}.label`): that says little about which key.
-      for (const [opened, at] of openedIn) {
-        if (!opened.includes(".") || !full.startsWith(`${opened}.`)) continue;
-        const rest = full.slice(opened.length + 1);
-        const own = source.namespaces.has(opened);
-        if (
-          (own &&
-            (source.byEnglish ||
-              [...source.suffixes].some((end) => rest.endsWith(end)))) ||
-          ((own || (source.isModule && at.has(source.dir))) &&
-            readsRest(source, rest))
-        ) {
-          return true;
-        }
-      }
-      const opens =
-        source.namespaces.has(namespace) ||
-        (source.isModule && dirs?.has(source.dir) === true);
-      return (
-        opens &&
-        (source.literals.has(inner) ||
-          [...source.prefixes].some((prefix) => inner.startsWith(prefix)))
-      );
-    });
+      if (depth === 1) continue;
+      if (by.byEnglish) return true;
+      if ([...by.suffixes].some((end) => rest.endsWith(end))) return true;
+    }
+    return false;
   };
 }
 

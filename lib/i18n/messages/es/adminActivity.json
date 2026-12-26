@@ -253,7 +253,7 @@
     "meta": "Metadatos del resultado",
     "metaEmpty": "Aquí no hay nada guardado. Un escaneo que nunca terminó no escribe nada.",
     "checksRun": "Comprobaciones ejecutadas",
-    "dangerScore": "Puntuación de peligro",
+    "dangerScore": "Puntuación de riesgo",
     "engineConfidence": "Confianza del motor",
     "rawMeta": "result_meta sin procesar",
     "rawCut": "... cortado en {count} caracteres",

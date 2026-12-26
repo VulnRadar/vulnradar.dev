@@ -7,6 +7,7 @@ import {
   BRAND_ONLY,
   CHANGELOG_ONLY,
   CHECKS_ONLY,
+  PLAYGROUND_ONLY,
   PROFILE_ONLY,
   STAFF_INVITE_ONLY,
   sectionMessages,
@@ -75,6 +76,7 @@ const SECTIONS = {
   changelog: CHANGELOG_ONLY,
   checks: CHECKS_ONLY,
   brand: BRAND_ONLY,
+  "docs/api/playground": PLAYGROUND_ONLY,
   "staff-invite": STAFF_INVITE_ONLY,
   admin: ADMIN_ONLY,
 };

@@ -239,12 +239,14 @@ function capSize(
 export function renderAuditSentence(
   sentence: string,
   metadata: Record<string, unknown> | null,
+  words = { none: "none", unknown: "unknown" },
 ): string {
   return sentence.replace(/\{(\w+)\}/g, (_m, key: string) => {
     const value = metadata?.[key];
-    if (Array.isArray(value)) return value.length ? value.join(", ") : "none";
+    if (Array.isArray(value))
+      return value.length ? value.join(", ") : words.none;
     if (value === undefined || value === null || typeof value === "object")
-      return "unknown";
+      return words.unknown;
     return String(value);
   });
 }

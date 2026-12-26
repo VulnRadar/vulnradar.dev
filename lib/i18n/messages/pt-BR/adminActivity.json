@@ -253,7 +253,7 @@
     "meta": "Metadados do resultado",
     "metaEmpty": "Nada está armazenado aqui. Uma análise que nunca terminou não grava nada.",
     "checksRun": "Verificações executadas",
-    "dangerScore": "Pontuação de perigo",
+    "dangerScore": "Pontuação de risco",
     "engineConfidence": "Confiança do motor",
     "rawMeta": "result_meta bruto",
     "rawCut": "... cortado em {count} caracteres",

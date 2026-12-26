@@ -885,7 +885,7 @@
       "rejected": "Abgelehnt"
     },
     "deletedAccount": "Gelöschtes Konto",
-    "userNumber": "Benutzer #{id}",
+    "userNumber": "Nutzer #{id}",
     "reasons": {
       "same_account": "Der Werbende und das neue Konto sind dasselbe Konto.",
       "same_email": "Das neue Konto verwendet die E-Mail-Adresse des Werbenden.",

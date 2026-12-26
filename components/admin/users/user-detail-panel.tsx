@@ -87,7 +87,7 @@ import {
 import type { UserDetail, BadgeDef } from "@/components/admin/types";
 import { focus } from "@/lib/ui/animations";
 
-import { scanStatusPill } from "@/components/admin/scans/scan-status";
+import { useScanStatusPill } from "@/components/admin/scans/use-scan-status";
 import {
   DANGER_ZONE_ACTIONS,
   SUPPORT_CARD_ACTIONS,
@@ -245,6 +245,7 @@ export function UserDetailPanel({
   onBadgesChanged,
 }: UserDetailPanelProps) {
   const t = useTranslations("adminPeople");
+  const scanStatusPill = useScanStatusPill();
   const tCommon = useTranslations("adminShell.common");
   const fmt = useFormatters();
   const dates = useDates();

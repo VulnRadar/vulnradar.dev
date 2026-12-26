@@ -178,5 +178,10 @@
     "openSecurity": "Open Profile > Security",
     "codeLabel": "Code from your authenticator app",
     "noBackupCodes": "Backup codes are not accepted here."
+  },
+  "userDetail": {
+    "forbidden": "Your role cannot view accounts.",
+    "gone": "That account no longer exists.",
+    "failed": "Failed to load user details."
   }
 }
