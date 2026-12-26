@@ -60,7 +60,7 @@ export function renderCatalog(dir = TRANSLATIONS) {
   ].join("\n");
 }
 
-const CLIENT = /^(?:\s|\/\/.*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
+const CLIENT = /^["']use client["']/m;
 
 /** What a server sees of a "use client" file: its names, as references. */
 const clientReferences = {

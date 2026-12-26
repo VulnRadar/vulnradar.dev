@@ -9,7 +9,6 @@ import {
   CONFIG_SCHEDULE_WORKER_BATCH_CONCURRENCY,
   CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
 } from "@/lib/config/config-values";
-import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { DocsBody } from "@/components/docs/docs-body";
 import {
@@ -66,7 +65,11 @@ export default function ScheduledScansDocsPage() {
 
       <DocsRelated
         app={<DocsUiPath to="profile.developer.schedules" />}
-        api="Manage this in the app. There is no public API for it yet."
+        api={
+          <Link href="/docs/api#get-schedules" className={LINK}>
+            Schedules
+          </Link>
+        }
         settings={
           <Link href="/docs/config#feature-flags" className={LINK}>
             Feature flags
@@ -356,7 +359,17 @@ export default function ScheduledScansDocsPage() {
       </DocsSection>
 
       <DocsSection id="api" title="The schedules API">
-        <InternalOnlyNote />
+        <p>
+          Everything on this page works from a script too. A key needs{" "}
+          <InlineCode>schedule:read</InlineCode> to list schedules and{" "}
+          <InlineCode>schedule:write</InlineCode> to make, change, pause or
+          delete them, and no key has either until you turn it on. The calls are
+          in the{" "}
+          <Link href="/docs/api#get-schedules" className={LINK}>
+            API reference
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="worker" title="How runs are triggered">

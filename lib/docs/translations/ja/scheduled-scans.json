@@ -67,5 +67,6 @@
   "The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on <1>Scanning a Site</1>.": "確認の間隔、1 回に確保する件数、同時実行数は管理者の設定なので、運用者はコードを変えずにワーカーを調整できます。多くの URL をスキャンするもう 1 つの方法である一括スキャンは、<1>サイトをスキャンする</1>にあります。",
   "Choose where a scheduled run tells you what it found.": "スケジュール実行で見つかったものを、どこに知らせるかを選びます。",
   "Compare two runs and mark what you fixed.": "2 つの実行を比べて、修正したものに印を付けます。",
-  "Give a schedule to the people who act on it.": "対応する人たちにスケジュールを渡します。"
+  "Give a schedule to the people who act on it.": "対応する人たちにスケジュールを渡します。",
+  "Everything on this page works from a script too. A key needs <1/> to list schedules and <2/> to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the <3>API reference</3>.": "このページの内容はすべてスクリプトからも操作できます。スケジュールの一覧には <1/>、作成、変更、一時停止、削除には <2/> がキーに必要です。どちらも、有効にするまではどのキーにもありません。呼び出しは <3>API リファレンス</3>にあります。"
 }

@@ -67,5 +67,6 @@
   "The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on <1>Scanning a Site</1>.": "O intervalo de consulta, quantos são reservados por ciclo e a simultaneidade do lote são configurações de administração, então um operador pode acelerar ou desacelerar o processo sem mudar o código. O escaneamento em lote, a outra forma de escanear muitas URLs, está em <1>Escanear um site</1>.",
   "Choose where a scheduled run tells you what it found.": "Escolha onde uma execução agendada conta o que encontrou.",
   "Compare two runs and mark what you fixed.": "Compare duas execuções e marque o que você corrigiu.",
-  "Give a schedule to the people who act on it.": "Dê um agendamento às pessoas que cuidam dele."
+  "Give a schedule to the people who act on it.": "Dê um agendamento às pessoas que cuidam dele.",
+  "Everything on this page works from a script too. A key needs <1/> to list schedules and <2/> to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the <3>API reference</3>.": "Tudo nesta página também funciona a partir de um script. Uma chave precisa de <1/> para listar os agendamentos e de <2/> para criar, alterar, pausar ou excluir, e nenhuma chave tem essas permissões até você ativá-las. As chamadas estão na <3>referência da API</3>."
 }
