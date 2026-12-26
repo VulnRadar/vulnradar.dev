@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { DashboardSeed } from "@/components/dashboard/dashboard-seed";
@@ -36,9 +37,11 @@ export default async function Layout({
   const first = await firstPaint("dashboard", loadFirstPaint, null);
   return (
     <SectionWords section="dashboard">
-      <PlanChangeSeed notice={first?.notice ?? null}>
-        <DashboardSeed value={first?.seed ?? null}>{children}</DashboardSeed>
-      </PlanChangeSeed>
+      <PaintWhole>
+        <PlanChangeSeed notice={first?.notice ?? null}>
+          <DashboardSeed value={first?.seed ?? null}>{children}</DashboardSeed>
+        </PlanChangeSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }

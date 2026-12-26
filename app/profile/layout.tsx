@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { privatePageMetadata } from "@/lib/seo/metadata";
@@ -32,11 +33,13 @@ export default async function Layout({
   const first = await firstPaint("profile", loadFirstPaint, null);
   return (
     <SectionWords section="profile">
-      <PlanChangeSeed notice={first?.notice ?? null}>
-        <AccountShapeProvider value={first?.shape ?? null}>
-          {children}
-        </AccountShapeProvider>
-      </PlanChangeSeed>
+      <PaintWhole>
+        <PlanChangeSeed notice={first?.notice ?? null}>
+          <AccountShapeProvider value={first?.shape ?? null}>
+            {children}
+          </AccountShapeProvider>
+        </PlanChangeSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }

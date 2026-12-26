@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { ListCountHint } from "@/components/shared/list-count-hint";
@@ -25,7 +26,9 @@ export default async function Layout({
   );
   return (
     <SectionWords section="alerts">
-      <ListCountHint value={count}>{children}</ListCountHint>
+      <PaintWhole>
+        <ListCountHint value={count}>{children}</ListCountHint>
+      </PaintWhole>
     </SectionWords>
   );
 }

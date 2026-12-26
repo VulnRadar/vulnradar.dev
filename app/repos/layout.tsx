@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { ReposConnectionHint } from "@/components/repos/repos-connect";
@@ -23,15 +24,17 @@ export default async function Layout({
 }) {
   return (
     <SectionWords section="repos">
-      <ReposConnectionHint
-        notConnected={await firstPaint(
-          "repos connection",
-          hasNoConnection,
-          false,
-        )}
-      >
-        {children}
-      </ReposConnectionHint>
+      <PaintWhole>
+        <ReposConnectionHint
+          notConnected={await firstPaint(
+            "repos connection",
+            hasNoConnection,
+            false,
+          )}
+        >
+          {children}
+        </ReposConnectionHint>
+      </PaintWhole>
     </SectionWords>
   );
 }

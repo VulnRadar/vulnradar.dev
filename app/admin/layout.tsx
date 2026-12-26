@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { AdminSeed } from "@/components/admin/admin-seed";
@@ -46,9 +47,11 @@ export default async function Layout({
       : null;
   return (
     <SectionWords section="admin">
-      <AdminSeed value={{ health, revenue, users, audit }}>
-        {children}
-      </AdminSeed>
+      <PaintWhole>
+        <AdminSeed value={{ health, revenue, users, audit }}>
+          {children}
+        </AdminSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }

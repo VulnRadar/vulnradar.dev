@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import {
@@ -32,9 +33,11 @@ export default async function Layout({
 }) {
   return (
     <SectionWords section="support">
-      <SupportSeed value={await firstPaint("support", ownTickets, [])}>
-        {children}
-      </SupportSeed>
+      <PaintWhole>
+        <SupportSeed value={await firstPaint("support", ownTickets, [])}>
+          {children}
+        </SupportSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }

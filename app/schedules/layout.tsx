@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { SchedulesSeed } from "@/components/profile/tabs/developer/schedules-seed";
@@ -27,7 +28,9 @@ export default async function Layout({
   const schedules = await firstPaint("scheduled_scans", loadSchedules, null);
   return (
     <SectionWords section="schedules">
-      <SchedulesSeed value={schedules}>{children}</SchedulesSeed>
+      <PaintWhole>
+        <SchedulesSeed value={schedules}>{children}</SchedulesSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }

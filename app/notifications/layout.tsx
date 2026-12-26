@@ -1,3 +1,4 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
 import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { NotificationSeed } from "@/components/notifications/notification-seed";
@@ -21,7 +22,9 @@ export default async function Layout({
   const shape = await firstPaint("notifications", loadNotificationShape, null);
   return (
     <SectionWords section="notifications">
-      <NotificationSeed value={shape}>{children}</NotificationSeed>
+      <PaintWhole>
+        <NotificationSeed value={shape}>{children}</NotificationSeed>
+      </PaintWhole>
     </SectionWords>
   );
 }
