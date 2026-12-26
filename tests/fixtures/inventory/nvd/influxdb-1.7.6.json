@@ -1,0 +1,45 @@
+{
+  "resultsPerPage": 1,
+  "startIndex": 0,
+  "totalResults": 1,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-26T15:45:48.054",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2022-36640",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                "baseScore": 9.8
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:influxdata:influxdb:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "1.8.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

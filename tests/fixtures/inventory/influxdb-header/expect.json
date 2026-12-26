@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "InfluxDB",
+      "minConfidence": 90,
+      "version": "1.7.6",
+      "versionKind": "exact"
+    }
+  ]
+}

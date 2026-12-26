@@ -176,7 +176,9 @@ export default function ChecksDocsPage() {
           matched against known CVEs through OSV.dev and the NVD, enriched with
           CISA KEV and FIRST.org EPSS. A version that names only a major or
           minor release is listed but not looked up. A vulnerable version raises
-          one aggregated finding that lists its CVE ids.
+          one aggregated finding that lists its CVE ids. The lookup covers 66
+          products. Python, Ruby and Perl versions are listed only, because an
+          operating system fixes them without changing the number.
         </p>
       </DocsSection>
     </DocsBody>

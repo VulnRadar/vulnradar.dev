@@ -8,6 +8,7 @@ import { cmsCommerceFingerprints } from "@/lib/scanner/inventory/fingerprints/cm
 import { frontendServiceFingerprints } from "@/lib/scanner/inventory/fingerprints/frontend-services";
 import { panelFingerprints } from "@/lib/scanner/inventory/fingerprints/panels";
 import { phpFrameworkFingerprints } from "@/lib/scanner/inventory/fingerprints/php-frameworks";
+import { selfHostedFingerprints } from "@/lib/scanner/inventory/fingerprints/self-hosted";
 import { SERVER_FINGERPRINTS } from "@/lib/scanner/inventory/fingerprints/servers";
 import type {
   Detection,
@@ -174,6 +175,7 @@ export const DATA_TABLES: readonly (readonly Fingerprint[])[] = [
   frontendServiceFingerprints,
   panelFingerprints,
   phpFrameworkFingerprints,
+  selfHostedFingerprints,
   SERVER_FINGERPRINTS,
 ];
 

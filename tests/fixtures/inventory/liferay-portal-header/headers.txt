@@ -1,0 +1,3 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Liferay-Portal: Liferay Community Edition Portal 7.2.1 CE GA2 (Mueller / Build 7201 / November 26, 2019)

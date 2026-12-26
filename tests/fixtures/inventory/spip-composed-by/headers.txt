@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Composed-By: SPIP 3.2.4 @ www.spip.net
+X-Spip-Cache: 86400

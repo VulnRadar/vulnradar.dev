@@ -1,0 +1,107 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-5pr9-v234-jw36",
+      "aliases": ["CVE-2021-32633", "GHSA-962m-m8jw-8wrr", "PYSEC-2021-88"],
+      "summary": "Remote Code Execution via traversal in TAL expressions",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:N"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-8xv7-89vj-q48c",
+      "aliases": ["CVE-2023-41050", "PYSEC-2026-2075", "PYSEC-2026-2325"],
+      "summary": "Information disclosure in AccessControl",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-g5vw-3h65-2q3v",
+      "aliases": ["CVE-2024-51734", "PYSEC-2026-2076", "PYSEC-2026-2326"],
+      "summary": "Access control vulnerable to user data deletion by anonynmous users",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:U"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-rpcg-f9q6-2mq6",
+      "aliases": ["CVE-2021-32674", "GHSA-5vq5-pg3r-9ph3", "PYSEC-2021-104"],
+      "summary": "Remote Code Execution via traversal in TAL expressions",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-wm8q-9975-xh5v",
+      "aliases": ["CVE-2023-42458", "PYSEC-2026-2077"],
+      "summary": "Zope vulnerable to Stored Cross Site Scripting with SVG images",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:L/I:L/A:N"
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2021-88",
+      "aliases": [
+        "CVE-2021-32633",
+        "GHSA-5pr9-v234-jw36",
+        "GHSA-962m-m8jw-8wrr"
+      ],
+      "summary": "",
+      "severity": []
+    },
+    {
+      "id": "PYSEC-2026-2075",
+      "aliases": ["CVE-2023-41050", "GHSA-8xv7-89vj-q48c", "PYSEC-2026-2325"],
+      "summary": "Information disclosure in AccessControl",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2026-2076",
+      "aliases": ["CVE-2024-51734", "GHSA-g5vw-3h65-2q3v", "PYSEC-2026-2326"],
+      "summary": "Access control vulnerable to user data deletion by anonynmous users",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:U"
+        }
+      ]
+    }
+  ]
+}

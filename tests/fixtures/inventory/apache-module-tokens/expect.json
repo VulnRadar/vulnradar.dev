@@ -1,0 +1,31 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Apache HTTP Server",
+      "minConfidence": 90,
+      "version": "2.4.6",
+      "versionKind": "exact"
+    },
+    {
+      "name": "mod_wsgi",
+      "minConfidence": 90,
+      "version": "3.4",
+      "versionKind": "exact"
+    },
+    {
+      "name": "mod_perl",
+      "minConfidence": 90,
+      "version": "2.0.10",
+      "versionKind": "exact"
+    },
+    {
+      "name": "mod_jk",
+      "minConfidence": 90,
+      "version": "1.2.40",
+      "versionKind": "exact"
+    }
+  ]
+}

@@ -17,6 +17,8 @@
 //      (see DEFAULT_AUTO_TIMEOUT_MS). The scan completes normally with no
 //      panel while the engine keeps running in the background and warms the
 //      DB cache, so the NEXT scan of that domain is an instant cache hit.
+//      This scan says `subdomainsSkipped` until the list is written into it
+//      (saveLateSubdomains).
 //
 // It reuses the SAME engine and SAME per-domain cache as the manual
 // POST /api/v3/scan/discover route, so nothing external is hit twice and no
@@ -30,6 +32,8 @@
 // readers each see the value; entries are pruned by TTL on write.
 // ════════════════════════════════════════════════════════════════════════════
 
+import pool from "@/lib/database/db";
+import { logError } from "@/lib/logging/log";
 import { validateScanTarget } from "./safe-fetch";
 import { extractRootDomain } from "./root-domain";
 import { getCachedSubdomainSnapshot } from "./subdomain-cache";
@@ -79,12 +83,13 @@ function isIpLiteral(host: string): boolean {
  *
  * Resolving does NOT mean discovery finished. By default it resolves as soon
  * as the cache lookup settles and leaves any fresh sweep running in the
- * background; pass `timeoutMs` to actually wait for one.
+ * background; pass `timeoutMs` to actually wait for one. That sweep is what it
+ * returns (null when it failed), or undefined when there was none to run.
  */
 export async function autoDiscoverSubdomains(
   url: string,
   opts: { signal?: AbortSignal; timeoutMs?: number; cacheOnly?: boolean } = {},
-): Promise<void> {
+): Promise<{ sweep: Promise<DiscoveryResult | null> } | undefined> {
   try {
     let hostname: string;
     try {
@@ -144,7 +149,7 @@ export async function autoDiscoverSubdomains(
     const timeoutMs = opts.timeoutMs ?? DEFAULT_AUTO_TIMEOUT_MS;
     // Default: return now and let the sweep finish in the background. See
     // DEFAULT_AUTO_TIMEOUT_MS for why waiting was the wrong trade.
-    if (timeoutMs <= 0) return;
+    if (timeoutMs <= 0) return { sweep: recorded };
 
     await Promise.race<DiscoveryResult | null>([
       recorded,
@@ -160,8 +165,39 @@ export async function autoDiscoverSubdomains(
         );
       }),
     ]);
+    return { sweep: recorded };
   } catch {
     // Best-effort: automatic discovery must never affect the scan.
+  }
+}
+
+/**
+ * Write a sweep that outlived its scan into the stored result, which said
+ * `subdomainsSkipped` until now. A failed one leaves that in place: the list
+ * was never made.
+ */
+export async function saveLateSubdomains(
+  scanId: number,
+  sweep: Promise<DiscoveryResult | null>,
+): Promise<void> {
+  try {
+    const result = await sweep;
+    if (!result) return;
+    await pool.query(
+      `UPDATE scan_history
+          SET result_meta = (result_meta - 'subdomainsSkipped') || $2::jsonb
+        WHERE id = $1 AND result_meta ? 'subdomainsSkipped'`,
+      [
+        scanId,
+        JSON.stringify(
+          result.subdomains.length > 0 ? { subdomains: result } : {},
+        ),
+      ],
+    );
+  } catch (err) {
+    logError("scan", "could not store the late subdomain list", err, {
+      scanId,
+    });
   }
 }
 

@@ -35,6 +35,22 @@ describe("servers table", () => {
       "waitress-banner",
       "werkzeug-python-token",
       "apache-centos-openssl-token",
+      "lighttpd-banner",
+      "apache-traffic-server-banner",
+      "cherokee-banner",
+      "h2o-banner",
+      "ibm-http-server-banner",
+      "rompager-banner",
+      "glassfish-banner",
+      "resin-banner",
+      "couchdb-banner",
+      "tornado-banner",
+      "twisted-banner",
+      "aiohttp-banner",
+      "zope-banner",
+      "webrick-banner",
+      "squid-banner",
+      "apache-module-tokens",
     ]) {
       for (const must of loadFixture(slug).expect.must) covered.add(must.name);
     }

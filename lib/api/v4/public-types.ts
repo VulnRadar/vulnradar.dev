@@ -127,6 +127,8 @@ export interface V4Scan {
   redirect?: ScanResult["redirect"];
   dnsRecords?: ScanResult["dnsRecords"];
   subdomains?: ScanResult["subdomains"];
+  /** The subdomain list was not ready yet, or could not be made. */
+  subdomainsSkipped?: boolean;
   portScan?: ScanResult["portScan"];
   /** The port scan was asked for and did not run. */
   portScanSkipped?: boolean;

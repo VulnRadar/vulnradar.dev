@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "H2O",
+      "minConfidence": 90,
+      "version": "2.2.5",
+      "versionKind": "exact"
+    }
+  ]
+}

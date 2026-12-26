@@ -35,8 +35,17 @@ vi.mock("@/lib/scanner/subdomain-discovery-engine", () => ({
   discoverSubdomainsForRoot: (...args: unknown[]) => mockDiscover(...args),
 }));
 
-const { autoDiscoverSubdomains, recordSubdomains, readSubdomains } =
-  await import("@/lib/scanner/subdomain-auto");
+const mockQuery = vi.fn();
+vi.mock("@/lib/database/db", () => ({
+  default: { query: (...args: unknown[]) => mockQuery(...args) },
+}));
+
+const {
+  autoDiscoverSubdomains,
+  recordSubdomains,
+  readSubdomains,
+  saveLateSubdomains,
+} = await import("@/lib/scanner/subdomain-auto");
 
 function makeResult(overrides: Partial<DiscoveryResult> = {}): DiscoveryResult {
   return {
@@ -62,6 +71,8 @@ beforeEach(() => {
   mockValidateScanTarget.mockResolvedValue({ safe: true });
   mockGetCachedSnapshot.mockReset();
   mockGetCachedSnapshot.mockResolvedValue(null);
+  mockQuery.mockReset();
+  mockQuery.mockResolvedValue({ rows: [] });
   mockDiscover.mockReset();
   mockDiscover.mockResolvedValue(makeResult());
 });
@@ -128,9 +139,8 @@ describe("autoDiscoverSubdomains - fresh discovery (cache miss)", () => {
   it("never throws and records nothing when the engine rejects", async () => {
     mockDiscover.mockRejectedValue(new Error("engine blew up"));
 
-    await expect(
-      autoDiscoverSubdomains("https://boom.com"),
-    ).resolves.toBeUndefined();
+    const started = await autoDiscoverSubdomains("https://boom.com");
+    await expect(started!.sweep).resolves.toBeNull();
     expect(readSubdomains("boom.com")).toBeUndefined();
   });
 
@@ -207,6 +217,37 @@ describe("autoDiscoverSubdomains - persists unreachable subdomains (BUG 1 regres
     const recorded = readSubdomains("cached-mixed.com");
     expect(recorded?.subdomains.filter((s) => !s.reachable)).toHaveLength(2);
     expect(mockDiscover).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveLateSubdomains - the list a scan did not wait for", () => {
+  const sweepOf = async (url: string) => {
+    const started = await autoDiscoverSubdomains(url);
+    await saveLateSubdomains(7, started!.sweep);
+    return mockQuery.mock.calls.map((c) => [c[1][0], JSON.parse(c[1][1])]);
+  };
+
+  it("writes the list into the scan once the sweep is done", async () => {
+    const found = makeResult({ domain: "late.com" });
+    mockDiscover.mockResolvedValue(found);
+    expect(await sweepOf("https://late.com")).toEqual([
+      [7, { subdomains: found }],
+    ]);
+  });
+
+  it("only clears the mark when the sweep found nothing", async () => {
+    mockDiscover.mockResolvedValue(makeResult({ total: 0, subdomains: [] }));
+    expect(await sweepOf("https://none.com")).toEqual([[7, {}]]);
+  });
+
+  it("leaves the mark when the sweep failed", async () => {
+    mockDiscover.mockRejectedValue(new Error("down"));
+    expect(await sweepOf("https://down.com")).toEqual([]);
+  });
+
+  it("has no sweep to wait for when the list was already cached", async () => {
+    mockGetCachedSnapshot.mockResolvedValue({ ...makeResult(), cached: true });
+    expect(await autoDiscoverSubdomains("https://hit.com")).toBeUndefined();
   });
 });
 

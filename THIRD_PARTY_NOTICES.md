@@ -41,16 +41,50 @@ equal to those rules.
 
 ### Technologies taken
 
+- Adminer
+- Apache Traffic Server
+- Atlassian Bitbucket
+- Atlassian Confluence
+- Atlassian Jira
 - CakePHP
+- Cherokee
 - CodeIgniter
+- CouchDB
 - cPanel
+- Discourse
+- Gitea
+- GlassFish
+- GLPI
+- H2O
+- IBM HTTP Server
+- Jenkins
+- Kibana
 - Laravel
+- Liferay
+- lighttpd
 - Livewire
+- MantisBT
+- Metabase
+- mod_jk
+- mod_perl
+- mod_wsgi
 - Paymenter
 - PHP
 - phpMyAdmin
 - Plesk
 - PrestaShop
+- PrivateBin
 - Pterodactyl Panel
+- Resin
+- SPIP
+- SquirrelMail
+- TeamCity
+- TornadoServer
+- Trac
+- TwistedWeb
+- vBulletin
+- WEBrick
 - WooCommerce
 - WordPress
+- Zabbix
+- Zope

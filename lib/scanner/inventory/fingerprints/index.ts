@@ -4,6 +4,7 @@ import { cmsCommerceFingerprints } from "./cms-commerce";
 import { frontendServiceFingerprints } from "./frontend-services";
 import { panelFingerprints } from "./panels";
 import { phpFrameworkFingerprints } from "./php-frameworks";
+import { selfHostedFingerprints } from "./self-hosted";
 import { SERVER_FINGERPRINTS } from "./servers";
 
 /**
@@ -17,5 +18,6 @@ export const FINGERPRINTS: readonly Fingerprint[] = [
   ...phpFrameworkFingerprints,
   ...panelFingerprints,
   ...cmsCommerceFingerprints,
+  ...selfHostedFingerprints,
   ...frontendServiceFingerprints,
 ];

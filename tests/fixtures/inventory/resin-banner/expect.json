@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Resin",
+      "minConfidence": 90,
+      "version": "4.0.36",
+      "versionKind": "exact"
+    }
+  ]
+}

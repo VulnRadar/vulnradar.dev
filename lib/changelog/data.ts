@@ -223,6 +223,28 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.3",
+    date: "December 26, 2026",
+    title: "Fifty More Products by Version",
+    highlights: false,
+    summary:
+      "The scanner now checks the version of 66 products against their known flaws. It was 16.",
+    changes: [
+      {
+        icon: ScanSearch,
+        label: "66 Products Checked by Version",
+        desc: "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.",
+        category: "engine",
+      },
+      {
+        icon: Globe,
+        label: "The Subdomain List Arrives Later",
+        desc: "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.2",
     date: "December 26, 2026",
     title: "Schedules That Review Themselves",

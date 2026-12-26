@@ -1,0 +1,72 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-3f84-rpwh-47g6",
+      "aliases": ["CVE-2024-49769", "PYSEC-2024-211"],
+      "summary": "Waitress vulnerable to DoS leading to high CPU usage/resource exhaustion",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-4f7p-27jc-3c36",
+      "aliases": ["CVE-2022-24761", "PYSEC-2022-169"],
+      "summary": "HTTP Request Smuggling in waitress",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-73m2-3pwg-5fgc",
+      "aliases": ["CVE-2020-5236", "PYSEC-2020-155"],
+      "summary": "Catastrophic backtracking in regex allows Denial of Service in Waitress",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:N/I:N/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "PYSEC-2020-155",
+      "aliases": ["CVE-2020-5236", "GHSA-73m2-3pwg-5fgc"],
+      "summary": "",
+      "severity": []
+    },
+    {
+      "id": "PYSEC-2022-169",
+      "aliases": ["CVE-2022-24761", "GHSA-4f7p-27jc-3c36"],
+      "summary": "",
+      "severity": []
+    },
+    {
+      "id": "PYSEC-2024-211",
+      "aliases": ["CVE-2024-49769", "GHSA-3f84-rpwh-47g6"],
+      "summary": "",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

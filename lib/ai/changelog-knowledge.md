@@ -20,6 +20,19 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.3 - December 26, 2026
+**Fifty More Products by Version**
+
+The scanner now checks the version of 66 products against their known flaws. It was 16.
+
+### Changes
+- [ScanSearch] **[ENGINE]** **66 Products Checked by Version**
+  When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.
+- [Globe] **[FIXED]** **The Subdomain List Arrives Later**
+  A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.
+
+---
+
 ## v4.2.2 - December 26, 2026
 **Schedules That Review Themselves**
 
@@ -2815,7 +2828,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 87
-- **Total changes documented:** 1037
-- **Latest:** v4.2.2 (December 26, 2026) - Schedules That Review Themselves
+- **Total releases:** 88
+- **Total changes documented:** 1039
+- **Latest:** v4.2.3 (December 26, 2026) - Fifty More Products by Version
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -1,4 +1,10 @@
 {
+  "Fifty More Products by Version": "バージョンで調べる製品を大幅に追加",
+  "The scanner now checks the version of 66 products against their known flaws. It was 16.": "スキャナーが66製品のバージョンを既知の脆弱性と照合するようになりました。以前は16製品でした。",
+  "66 Products Checked by Version": "66製品をバージョンで確認",
+  "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.": "サイトがソフトウェアの正確なバージョンを表示している場合、そのバージョンの既知の脆弱性を調べます。対象に、Jenkins、Grafana、Jira、Confluence、Gitea、Cacti、Zabbix などのビルドサーバー、ダッシュボード、Wiki、課題管理、フォーラム、Webメールが加わりました。lighttpd、Jetty、OpenResty などのWebサーバーと、Joomla、WooCommerce、Concrete CMS も対象です。バージョンを隠している製品は、これまでどおり名前だけを表示し、脆弱性は推測しません。",
+  "The Subdomain List Arrives Later": "サブドメイン一覧を後から追加",
+  "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.": "サブドメインの検索が終わる前にスキャンが完了すると、一覧が抜けたまま何も表示されませんでした。今後は、準備ができ次第、結果に一覧を追加します。それまでの間、または検索に失敗した場合、API は subdomainsSkipped を返します。",
   "Schedules That Review Themselves": "自動で確認まで行うスケジュール",
   "A scheduled scan can have AI check what it found and email you the summary.": "スケジュールしたスキャンの検出を AI に確認させ、要約をメールで受け取れます。",
   "AI Review for Scheduled Scans": "スケジュールスキャンの AI による確認",

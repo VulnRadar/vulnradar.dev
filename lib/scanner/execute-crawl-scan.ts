@@ -29,7 +29,11 @@ import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
-import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
+import {
+  readSubdomains,
+  autoDiscoverSubdomains,
+  saveLateSubdomains,
+} from "./subdomain-auto";
 import {
   createProgressTracker,
   startWatchdog,
@@ -1469,8 +1473,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // Auto-discovered subdomains for the crawl's main host, captured
     // concurrently above and read from the same per-host side channel
     // (lib/scanner/subdomain-auto.ts). Only stored when present.
+    let lateSweep: Awaited<typeof autoSubdomainsPromise>;
     try {
-      await autoSubdomainsPromise;
+      lateSweep = await autoSubdomainsPromise;
     } catch {
       /* never: autoDiscoverSubdomains swallows its own errors */
     }
@@ -1550,6 +1555,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(hostTlsNotAfter ? { tlsNotAfter: hostTlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
+        ...(lateSweep && !subdomains ? { subdomainsSkipped: true } : {}),
         ...(screenshot ? { screenshot } : {}),
         ...(portScanResult ? { portScan: portScanResult } : {}),
         ...(portScan && !portScanResult ? { portScanSkipped: true } : {}),
@@ -1620,6 +1626,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         );
       }
       return;
+    }
+    if (lateSweep && !subdomains) {
+      void saveLateSubdomains(scanId, lateSweep.sweep);
     }
     // finalizeScanSuccess counts every finding into findings_count, which the
     // list views read; a crawl's verdicts leave some out of the summary, and
