@@ -203,6 +203,13 @@ export function serverMessages(root = process.cwd()) {
       ) {
         take(node.initializer);
       }
+      // refuse(404, "Webhook not found"): a service's own shorthand.
+      if (
+        ts.isCallExpression(node) &&
+        /^(bad|refuse|refused|refusedFor)$/.test(node.expression.getText())
+      ) {
+        node.arguments.forEach(take);
+      }
       // planLimitMessage(...), and ERROR_MESSAGES.REQUIRED_FIELD("Name").
       if (
         ts.isFunctionDeclaration(node) &&
