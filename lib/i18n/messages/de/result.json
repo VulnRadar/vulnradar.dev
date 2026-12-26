@@ -220,6 +220,8 @@
   "portsFinished": "Port-Scan abgeschlossen: {open} offen von {checked} geprüft.",
   "portsFailed": "Der Port-Scan konnte nicht aktualisiert werden.",
   "portsNotScanned": "Nicht gescannt",
+  "portsDidNotRun": "Nicht gelaufen",
+  "portsSkippedNote": "Dieser Scan sollte auch die Ports scannen und hat das ausgelassen. Die Adresse muss erreichbar sein und die Token-Datei deiner Domain ausliefern. Ein bestätigter DNS-Eintrag allein reicht nicht.",
   "portsRunAction": "Port-Scan starten",
   "portsNote": "Prüft eine kuratierte Liste gängiger Dienst-Ports auf diesem Host. Es verbraucht weder Scan-Kontingent noch Live-Browser-Minuten, aber die Domain muss vorher auf der Seite Angriffsfläche verifiziert sein.",
   "portsOpenCount": "{open} offen / {checked} geprüft",

@@ -111,15 +111,20 @@ export interface ScheduleStatus {
  * worker writes the reason as the sentence to show, in English, since it is
  * stored with the row; this adds the translated prefix, a translated fallback
  * for a reason it did not write, and the failure streak. A schedule that last
- * ran fine, or has not come due yet, has no line.
+ * ran fine, or has not come due yet, has no line, unless its port scan was left
+ * out.
  */
 export function scheduleStatus(
   sch: ScheduleRow,
   t: DevTranslator = englishDevT,
 ): ScheduleStatus | null {
   const outcome = sch.last_outcome;
-  if (!outcome || outcome === "scanned") return null;
   const reason = sch.last_outcome_reason?.trim() || null;
+  // The one thing a run that worked can have left out.
+  if (outcome === "scanned" && reason) {
+    return { kind: "not-running", text: t("status.portScanLeftOut") };
+  }
+  if (!outcome || outcome === "scanned") return null;
   if (outcome === "failed" || outcome === "error") {
     const streak = sch.consecutive_failures ?? 0;
     const base = reason ?? t("status.didNotFinish");

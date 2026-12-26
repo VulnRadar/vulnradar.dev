@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "スキャンが完了しませんでした",
+    "portScanLeftOut": "ポートスキャンは実行されませんでした。アドレスに到達でき、ドメインのトークンファイルを配信している必要があります。",
     "failed": "前回の実行に失敗しました: {reason}",
     "failedStreak": "前回の実行に失敗しました: {reason}（{streak} 回連続）",
     "notRunning": "実行されていません: {reason}",

@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "the scan did not finish",
+    "portScanLeftOut": "The port scan did not run. The address has to be reachable and serve your domain's token file.",
     "failed": "Last run failed: {reason}",
     "failedStreak": "Last run failed: {reason}, {streak} in a row",
     "notRunning": "Not running: {reason}",

@@ -220,6 +220,8 @@
   "portsFinished": "Barrido de puertos terminado: {open} abiertos de {checked} comprobados.",
   "portsFailed": "No se pudo actualizar el barrido de puertos.",
   "portsNotScanned": "Sin analizar",
+  "portsDidNotRun": "No se ejecutó",
+  "portsSkippedNote": "Este análisis debía incluir el barrido de puertos y lo omitió. La dirección tiene que ser accesible y servir el archivo de token de tu dominio. Un registro DNS verificado no basta.",
   "portsRunAction": "Ejecutar barrido de puertos",
   "portsNote": "Sondea una lista seleccionada de puertos de servicio habituales en este host. No gasta cuota de análisis ni minutos de navegador en vivo, pero el dominio debe verificarse antes en la página Superficie de ataque.",
   "portsOpenCount": "{open} abiertos / {checked} comprobados",

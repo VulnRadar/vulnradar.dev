@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "o escaneamento não terminou",
+    "portScanLeftOut": "A varredura de portas não foi executada. O endereço precisa estar acessível e servir o arquivo de token do seu domínio.",
     "failed": "A última execução falhou: {reason}",
     "failedStreak": "A última execução falhou: {reason}, {streak} seguidas",
     "notRunning": "Não está rodando: {reason}",

@@ -530,6 +530,7 @@ export function ScanResultDetail({
           <HostGroup title={t("hostGroupPorts")}>
             <PortScanPanel
               portScan={result.portScan}
+              skipped={result.portScanSkipped}
               scanId={refreshScanId}
               onRefreshed={onPortRefreshed}
             />

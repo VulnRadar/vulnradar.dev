@@ -56,6 +56,18 @@ function render(over: Partial<PanelRefresh>, withScan = false) {
   );
 }
 
+describe("a sweep the scan had to leave out", () => {
+  it('says it did not run and what it needs, not just "not scanned"', () => {
+    state.current = refresh();
+    const out = renderToStaticMarkup(
+      <PortScanPanel scanId={"a".repeat(32)} portScan={null} skipped />,
+    );
+    expect(out).toContain("Did not run");
+    expect(out).toContain("token file");
+    expect(out).not.toContain("Not scanned");
+  });
+});
+
 describe("PortScanStatus", () => {
   it("is a polite live region, empty until a sweep has run", () => {
     const out = renderToStaticMarkup(

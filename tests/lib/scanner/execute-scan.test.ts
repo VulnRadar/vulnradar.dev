@@ -847,6 +847,37 @@ describe("executeScan", () => {
         (completedParams as unknown[])[6] as string,
       );
       expect(resultMeta.portScan).toEqual(portScanResult);
+      expect(resultMeta).not.toHaveProperty("portScanSkipped");
+    });
+
+    it("says so when the port sweep was asked for and could not run", async () => {
+      mockSafeFetch.mockResolvedValue(
+        new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      );
+      mockRunSyncChecks.mockReturnValue({
+        findings: [],
+        checksRun: 0,
+        checksSkipped: 0,
+        deduped: 0,
+      });
+      mockRunAsyncChecksDetailed.mockResolvedValue({
+        findings: [],
+        incomplete: [],
+      });
+      mockScanPorts.mockResolvedValue(null);
+
+      await executeScan(baseParams({ scanId: 22, portScan: true }));
+
+      const [, params] = mockQuery.mock.calls.find(([sql]) =>
+        (sql as string).includes("SET status = 'completed'"),
+      )!;
+      const resultMeta = JSON.parse((params as unknown[])[6] as string);
+      expect(resultMeta.portScanSkipped).toBe(true);
+      // Not a partial scan: that would lower its confidence on every run.
+      expect(resultMeta).not.toHaveProperty("incomplete");
     });
   });
 

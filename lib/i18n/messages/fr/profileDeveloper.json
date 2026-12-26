@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "l’analyse ne s’est pas terminée",
+    "portScanLeftOut": "Le balayage des ports n’a pas eu lieu. L’adresse doit être joignable et servir le fichier de jeton de votre domaine.",
     "failed": "La dernière exécution a échoué : {reason}",
     "failedStreak": "La dernière exécution a échoué : {reason}, {streak} de suite",
     "notRunning": "Ne s’exécute pas : {reason}",

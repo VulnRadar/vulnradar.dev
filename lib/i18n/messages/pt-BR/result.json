@@ -220,6 +220,8 @@
   "portsFinished": "Varredura de portas concluída: {open} abertas de {checked} verificadas.",
   "portsFailed": "Não foi possível atualizar a varredura de portas.",
   "portsNotScanned": "Não escaneadas",
+  "portsDidNotRun": "Não executada",
+  "portsSkippedNote": "Este escaneamento deveria incluir a varredura de portas e a deixou de fora. O endereço precisa estar acessível e servir o arquivo de token do seu domínio. Um registro DNS verificado não basta.",
   "portsRunAction": "Executar varredura de portas",
   "portsNote": "Sonda uma lista selecionada de portas de serviço comuns neste host. Não gasta cota de escaneamento nem minutos de navegador ao vivo, mas o domínio precisa ser verificado antes na página Superfície de ataque.",
   "portsOpenCount": "{open} abertas / {checked} verificadas",

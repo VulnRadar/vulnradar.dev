@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "der Scan wurde nicht abgeschlossen",
+    "portScanLeftOut": "Der Port-Scan lief nicht. Die Adresse muss erreichbar sein und die Token-Datei deiner Domain ausliefern.",
     "failed": "Letzter Lauf fehlgeschlagen: {reason}",
     "failedStreak": "Letzter Lauf fehlgeschlagen: {reason}, {streak} in Folge",
     "notRunning": "Läuft nicht: {reason}",

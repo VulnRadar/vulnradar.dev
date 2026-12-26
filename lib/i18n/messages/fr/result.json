@@ -220,6 +220,8 @@
   "portsFinished": "Balayage des ports terminé : {open} ouverts sur {checked} vérifiés.",
   "portsFailed": "Impossible d'actualiser le balayage des ports.",
   "portsNotScanned": "Non analysés",
+  "portsDidNotRun": "Non exécuté",
+  "portsSkippedNote": "Cette analyse devait inclure le balayage des ports et l’a laissé de côté. L’adresse doit être joignable et servir le fichier de jeton de votre domaine. Un enregistrement DNS vérifié ne suffit pas.",
   "portsRunAction": "Lancer le balayage des ports",
   "portsNote": "Sonde une liste choisie de ports de service courants sur cet hôte. Cela ne consomme ni quota d'analyses ni minutes de navigateur en direct, mais le domaine doit d'abord être vérifié sur la page Surface d'attaque.",
   "portsOpenCount": "{open} ouverts / {checked} vérifiés",

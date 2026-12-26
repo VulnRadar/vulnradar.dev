@@ -455,6 +455,13 @@ export interface ScanResult {
    */
   portScan?: PortScanResult;
   /**
+   * The port scan was asked for and did not run: the address did not serve the
+   * domain's token file, or could not be reached. Only a schedule gets here, a
+   * manual scan is refused first. Not in `incomplete`, which would lower the
+   * engine confidence of every run.
+   */
+  portScanSkipped?: boolean;
+  /**
    * Multi-source threat-intelligence summary for the scanned host: which
    * reputation/blocklist sources were checked (Google Web Risk, URLhaus,
    * Spamhaus DBL) and what each one said (clean / flagged / unavailable), from

@@ -338,6 +338,7 @@
   },
   "status": {
     "didNotFinish": "el análisis no terminó",
+    "portScanLeftOut": "El barrido de puertos no se ejecutó. La dirección tiene que ser accesible y servir el archivo de token de tu dominio.",
     "failed": "La última ejecución falló: {reason}",
     "failedStreak": "La última ejecución falló: {reason}, {streak} seguidas",
     "notRunning": "No se ejecuta: {reason}",

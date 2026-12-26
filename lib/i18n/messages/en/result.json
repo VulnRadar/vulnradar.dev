@@ -220,6 +220,8 @@
   "portsFinished": "Port sweep finished: {open} open of {checked} checked.",
   "portsFailed": "Could not refresh the port sweep.",
   "portsNotScanned": "Not scanned",
+  "portsDidNotRun": "Did not run",
+  "portsSkippedNote": "This scan was asked for a port sweep and left it out. The address has to be reachable and serve your domain's token file. A verified DNS record alone is not enough.",
   "portsRunAction": "Run port sweep",
   "portsNote": "Probes a curated list of common service ports on this host. It spends no scan quota and no live-browser minutes, but the domain has to be verified on the Attack surface page first.",
   "portsOpenCount": "{open} open / {checked} checked",

@@ -1562,7 +1562,11 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
         type: ["string", "null"],
         description: "`scanned` when the last run worked, else why it did not.",
       },
-      lastOutcomeReason: { type: ["string", "null"] },
+      lastOutcomeReason: {
+        type: ["string", "null"],
+        description:
+          "Why it did not run, or what a run that worked had to leave out.",
+      },
       createdAt: { type: "string", format: "date-time" },
     },
   },

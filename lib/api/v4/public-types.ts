@@ -128,6 +128,8 @@ export interface V4Scan {
   dnsRecords?: ScanResult["dnsRecords"];
   subdomains?: ScanResult["subdomains"];
   portScan?: ScanResult["portScan"];
+  /** The port scan was asked for and did not run. */
+  portScanSkipped?: boolean;
   threatIntel?: ScanResult["threatIntel"];
   softwareInventory?: ScanResult["softwareInventory"];
   screenshot?: { width: number; height: number; capturedAt: string };

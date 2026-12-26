@@ -215,6 +215,10 @@ export interface ProcessOutcome {
   detail?: string;
 }
 
+/** Stored beside "scanned": the run worked, its port scan did not. */
+const PORT_SCAN_LEFT_OUT =
+  "The port scan did not run. The address has to be reachable and serve your domain's token file.";
+
 /** The values scheduled_scans.last_outcome takes. */
 type RecordedOutcome =
   | "scanned"
@@ -885,12 +889,14 @@ export async function processSchedule(
           error_message: string | null;
           failure_kind: string | null;
           page_unreachable: { message?: string } | null;
+          port_scan_skipped: boolean | null;
         }
       | undefined;
     try {
       const rowRes = await pool.query<NonNullable<typeof row>>(
         `SELECT summary, duration, status, error_message, failure_kind,
-                result_meta -> 'pageUnreachable' AS page_unreachable
+                result_meta -> 'pageUnreachable' AS page_unreachable,
+                (result_meta ->> 'portScanSkipped')::boolean AS port_scan_skipped
            FROM scan_history WHERE id = $1`,
         [scanHistoryId],
       );
@@ -946,7 +952,9 @@ export async function processSchedule(
       cancelled ? "failed" : "scanned",
       cancelled
         ? publicScanErrorMessage(row?.error_message ?? null, row?.failure_kind)
-        : null,
+        : row?.port_scan_skipped
+          ? PORT_SCAN_LEFT_OUT
+          : null,
       {
         failures: succeeded ? "reset" : "keep",
         skips: "reset",
