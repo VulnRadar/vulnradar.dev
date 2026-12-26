@@ -5,6 +5,7 @@ import { FROZEN } from "@/lib/api/frozen-paths";
 import { PREFIX } from "@/lib/api/route-registry";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -226,7 +227,7 @@ const SCRIPT_ROWS = [
 
 export default function ContributingPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="contributing">
       <DocsTocSpy />
       <DocsHero
         title="Contributing"
@@ -1293,6 +1294,6 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

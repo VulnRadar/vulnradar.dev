@@ -17,6 +17,7 @@ import {
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -305,7 +306,7 @@ function TroubleshootingTable() {
 
 export default function SelfHostingPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="self-hosting">
       {/* Here, not in app/docs/self-hosting/layout.tsx, which also wraps the
           production and upgrades pages. A JSON-LD block is data, not script,
           so it needs no CSP nonce. */}
@@ -1319,6 +1320,6 @@ UPDATE users
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

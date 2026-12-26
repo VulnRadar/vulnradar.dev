@@ -15,6 +15,7 @@ import {
 import { CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE } from "@/lib/config/config-values";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
 import { PREFIX } from "@/lib/api/route-registry";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -40,7 +41,7 @@ const PREVIOUS_SCHEMA_VERSION =
 
 export default function UpgradesPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="self-hosting-upgrades">
       <DocsTocSpy />
       <DocsHero
         title="Backups, upgrades and rollback"
@@ -1803,6 +1804,6 @@ node scripts/create-fresh-db/create-fresh-db.mjs`}
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

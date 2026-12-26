@@ -3,7 +3,7 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/ui/utils";
-import { useDocsContext } from "./docs-context";
+import { useDocsContext, useDocsText } from "./docs-context";
 import { DOCS_RAIL_SLOT_ID } from "./docs-toc";
 
 interface DocsRelatedProps {
@@ -65,13 +65,14 @@ function Rows({
  */
 export function DocsRelated({ app, api, settings }: DocsRelatedProps) {
   const { tocItems } = useDocsContext();
+  const t = useDocsText();
   const slot = useSyncExternalStore(noSubscribe, findRailSlot, noRailSlot);
 
   const rows = (
     [
-      ["In the app", app],
-      ["In the API", api],
-      ["For self-hosters", settings],
+      [t("In the app"), app],
+      [t("In the API"), api],
+      [t("For self-hosters"), settings],
     ] as [string, ReactNode][]
   ).filter(([, value]) => Boolean(value));
   if (rows.length === 0) return null;
@@ -90,7 +91,7 @@ export function DocsRelated({ app, api, settings }: DocsRelatedProps) {
         createPortal(
           <div className="mb-6">
             <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Related
+              {t("Related")}
             </p>
             <Rows rows={rows} compact />
           </div>,

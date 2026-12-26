@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/ui/utils";
  */
 export function CopyHex({ value, name }: { value: string; name: string }) {
   const { copied, copy } = useCopyFeedback();
+  const t = useTranslations("brand.copy");
   return (
     <>
       <button
@@ -30,7 +32,7 @@ export function CopyHex({ value, name }: { value: string; name: string }) {
           focus.ring,
         )}
       >
-        <span className="sr-only">Copy {name}, </span>
+        <span className="sr-only">{t("label", { name })}</span>
         {value}
         {copied ? (
           <Check aria-hidden className="h-3.5 w-3.5 text-primary" />

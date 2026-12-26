@@ -1,4 +1,62 @@
 {
   "languageTitle": "English is the version that applies",
-  "languageNotice": "Other languages are offered here so more people can understand these terms. The English version is the legally binding one: where a translation and the English text disagree, or a translation is unclear, the English text governs. Switch the language to English at the top of the page to read it."
+  "languageNotice": "Other languages are offered here so more people can understand these terms. The English version is the legally binding one: where a translation and the English text disagree, or a translation is unclear, the English text governs. Switch the language to English at the top of the page to read it.",
+  "title": "Legal",
+  "documents": "Legal documents",
+  "onThisPage": "On this page",
+  "lastUpdated": "Last updated <time>{date}</time>",
+  "whatChanged": "What changed",
+  "effectiveDate": "<b>Effective date:</b> <time>{date}</time>",
+  "clauseLink": "Link to clause {number}, {label}",
+  "sectionLink": "Link to section: {title}",
+  "introNamed": "The documents that govern using {app}, operated by {operator}. The most recent change was on <time>{date}</time>.",
+  "introUnnamed": "The documents that govern using {app}, run by the operator of this instance. The most recent change was on <time>{date}</time>.",
+  "technical": "Looking for the technical side instead? The <docs>documentation</docs> covers the API, self-hosting, and rate limits. Questions about any of the above go through <contact>contact</contact>.",
+  "pages": {
+    "terms": {
+      "short": "Terms",
+      "title": "Terms of Service",
+      "description": "What you're agreeing to by using an account: authorized scanning only, account responsibilities, API limits, and liability."
+    },
+    "privacy": {
+      "short": "Privacy",
+      "title": "Privacy Policy",
+      "description": "What we collect, how passwords and API keys are hashed and encrypted, retention windows, GDPR and CCPA rights."
+    },
+    "acceptable-use": {
+      "short": "Acceptable use",
+      "title": "Acceptable Use Policy",
+      "description": "The authorization requirement in plain terms: what you may and may not scan, and what happens if you don't."
+    },
+    "disclaimer": {
+      "short": "Disclaimer",
+      "title": "Disclaimer",
+      "description": "Scan results are informational, not a warranty or a penetration test. No warranty, liability caps, legal compliance."
+    },
+    "accessibility": {
+      "short": "Accessibility",
+      "title": "Accessibility Statement",
+      "description": "Conformance target, what's built in today, and how to report a barrier we missed."
+    },
+    "dmca": {
+      "short": "DMCA",
+      "title": "DMCA & Copyright Policy",
+      "description": "How to file a copyright notice or a counter-notification, and where it goes."
+    },
+    "refunds": {
+      "short": "Refunds",
+      "title": "Refund Policy",
+      "description": "14 days on your first paid purchase, how renewals and credit packs are treated, and how to cancel."
+    },
+    "support": {
+      "short": "Support",
+      "title": "Support Terms",
+      "description": "How quickly support replies, which hours it covers, and where security reports go instead."
+    },
+    "referral-program": {
+      "short": "Referrals",
+      "title": "Referral Program Terms",
+      "description": "Who can join, how a referral is counted, what each side gets and when, and when credit is taken back. Versioned and dated on its own."
+    }
+  }
 }

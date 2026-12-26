@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { APP_NAME } from "@/lib/config/client-constants";
 import { CHANGELOG } from "@/lib/changelog/data";
 import { ChangelogRelease } from "@/components/changelog/changelog-release";
@@ -24,6 +25,7 @@ import {
  * the next releases in place.
  */
 export function ChangelogList({ page }: { page: number }) {
+  const t = useTranslations("changelog");
   // An empty CHANGELOG (a fork that has not written one yet) used to fall
   // straight through to "The beginning of VulnRadar" under a blank list,
   // which reads as the page having failed to load rather than as there
@@ -31,7 +33,7 @@ export function ChangelogList({ page }: { page: number }) {
   if (CHANGELOG.length === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-12">
-        No releases have been published yet.
+        {t("none")}
       </p>
     );
   }
@@ -56,7 +58,7 @@ export function ChangelogList({ page }: { page: number }) {
         <ChangelogLoadMore initialOffset={end} total={CHANGELOG.length} />
       ) : (
         <p className="text-sm text-muted-foreground text-center mt-12 pt-8 border-t border-border/50">
-          The beginning of {APP_NAME}
+          {t("beginning", { app: APP_NAME })}
         </p>
       )}
 

@@ -12,6 +12,13 @@ import ReleasePage, {
 } from "@/app/changelog/[version]/page";
 import { CHANGELOG_PAGE_COUNT } from "@/components/changelog/pagination";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+vi.mock("next-intl/server", async () =>
+  (await import("../../_helpers/intl-hooks")).intlServer(),
+);
+
 vi.mock("next/headers", () => ({
   headers: async () => new Map([["x-nonce", "test-nonce"]]),
 }));

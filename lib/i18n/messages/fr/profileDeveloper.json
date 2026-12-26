@@ -74,6 +74,12 @@
     "reputation": "Réputation"
   },
   "keys": {
+    "rotated": "Clé renouvelée. L'ancienne ne fonctionne plus, copiez la nouvelle maintenant.",
+    "rotateKeyFailed": "Impossible de renouveler la clé.",
+    "generated": "Clé API générée !",
+    "generateFailed": "Impossible de générer la clé.",
+    "selectScope": "Sélectionnez au moins une portée pour la nouvelle clé.",
+    "limitReached": "Votre offre permet jusqu'à {max} clés actives. Renouvelez-en une ou révoquez-la d'abord.",
     "heading": "Clés d’API",
     "hintLabel": "À propos des clés d’API",
     "hint": "Les clés sont stockées sous forme de hachage : la clé complète n’est affichée qu’une fois, à la création ou au renouvellement. {slots}",

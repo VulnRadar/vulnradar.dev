@@ -74,6 +74,12 @@
     "reputation": "Reputation"
   },
   "keys": {
+    "rotated": "Key rotated. The old key stopped working, copy the new one now.",
+    "rotateKeyFailed": "Failed to rotate key.",
+    "generated": "API key generated successfully!",
+    "generateFailed": "Failed to generate key.",
+    "selectScope": "Select at least one scope for the new key.",
+    "limitReached": "Your plan allows up to {max} active keys. Rotate one, or revoke it first.",
     "heading": "API keys",
     "hintLabel": "About API keys",
     "hint": "Keys are stored hashed: the full key is shown once, when you create or rotate it. {slots}",

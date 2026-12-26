@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+
 import type {
   HighlightItem,
   ReleaseHighlights,
@@ -32,12 +34,13 @@ export function ReleaseHighlightsSummary({
 }: {
   highlights: ReleaseHighlights;
 }) {
+  const t = useTranslations("changelog");
   const { apiMigration } = highlights;
   return (
     <div className="mb-10 space-y-10 border-b border-border/50 pb-10">
       <section aria-labelledby="whats-new-heading">
         <h2 id="whats-new-heading" className={H2}>
-          What&apos;s new
+          {t("whatsNew")}
         </h2>
         <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-muted-foreground">
           {highlights.lead}
@@ -47,14 +50,14 @@ export function ReleaseHighlightsSummary({
 
       <section aria-labelledby="breaking-heading">
         <h2 id="breaking-heading" className={H2}>
-          Breaking changes
+          {t("breakingChanges")}
         </h2>
         <ItemList items={highlights.breaking} />
       </section>
 
       <section aria-labelledby="api-migration-heading">
         <h2 id="api-migration-heading" className={H2}>
-          Upgrading from API v3
+          {t("upgrading")}
         </h2>
         <p className="mt-3 max-w-[68ch] text-[14.5px] leading-relaxed text-muted-foreground">
           {apiMigration.intro}
@@ -67,11 +70,13 @@ export function ReleaseHighlightsSummary({
           ))}
         </ol>
         <p className="mt-4 max-w-[68ch] text-[14.5px] text-muted-foreground">
-          <Link href={apiMigration.href} className={LINK}>
-            The full v3 to v4 migration guide
-          </Link>{" "}
-          lists every difference and what to change in each client. Everything
-          else in this release is below.
+          {t.rich("migration", {
+            link: (chunks) => (
+              <Link href={apiMigration.href} className={LINK}>
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </section>
     </div>

@@ -67,45 +67,40 @@ The AI answers in the reader's language and is told the same rule (see
 `lib/ai/system-prompt.ts`), so a finding ID or a header name in an answer
 stays what it is.
 
-## What stays English in 4.0
+## What is still English
 
-The rest of the interface is translated into all six languages. These surfaces
-are English on purpose (owner decision I1 records the docs, the check pages and
-the comparisons):
+Everything a person reads is to be translated (owner, 2026-12-25; this replaces
+decision I1, which kept the docs, the check pages and the comparisons English).
+Until each part lands, these are still English:
 
-- **Admin and staff pages** (`/admin`, the staff invite page). Staff work in
-  English.
-- **`/docs`**, the developer reference.
-- **The `/checks` pages and finding text.** A reader can translate a finding
-  on demand (the `findingTranslation` namespace), so the stored text stays one
-  English source.
-- **Changelog entries.**
-- **The comparison pages under `/alternatives`.**
-- **The brand kit** (`/brand`, `components/brand`). It is a reference page for
-  press and partners, with colour values, clear-space rules and download
-  names that are quoted from the brand guidelines, so it reads like `/docs`
-  and stays one English source (decided 2026-12-14).
-- **The legal texts** under `/legal`. The words of a legal document are one
-  reviewed English source. The /legal index, its layout and
-  `components/legal` are page chrome, not legal text, and are counted (they
-  sit in the baseline until translated).
+- **Most pages under `/docs`.** `lib/docs/translations/README.md` says how a page
+  is translated: its words are not in `messages/`.
+- **The admin panel**, being moved to the `admin*` namespaces, which only
+  `/admin` is sent.
+- **Check titles, descriptions and fix text, and changelog entries.** The frame
+  around them is translated. A reader can translate a finding on demand (the
+  `findingTranslation` namespace).
+- **The legal texts** under `/legal`. The English version stays the binding one
+  in every language, and the pages say so.
+
+Two stay English for good:
+
 - **The social card renderer** (`app/_og`). A URL's head and image never
   change with the reader's language.
 - **The root error boundary** (`app/global-error.tsx`). It renders when the
   providers failed to load, so it cannot ask them for a language.
 
-`tests/repo/no-hardcoded-ui-english.test.ts` leaves exactly these alone and
-counts hard-coded English everywhere else in `app/` and `components/`. Every
-file there must be at zero: the baseline lists only the files still English,
-each with a count and a reason, and a new file starts at zero. A translated
-surface reads its words from `t()`.
+`tests/repo/no-hardcoded-ui-english.test.ts` counts hard-coded English everywhere
+else in `app/` and `components/`. Every file there must be at zero: the baseline
+lists only the files still English, each with a count and a reason, and a new
+file starts at zero. A translated surface reads its words from `t()`.
 
 ## URLs and search
 
 The 4.0.0 decision: **one URL per page, in every language.** The interface is
-translated (every namespace under `messages/en/`), but the documentation and the
-check guides, which carry most of the text a search engine indexes, stay in
-English (see "What stays English in 4.0"). A `/es/` copy of those pages would
+translated (every namespace under `messages/en/`), but most of the documentation
+and the check guides, which carry most of the text a search engine indexes, are
+still English (see "What is still English"). A `/es/` copy of those pages would
 be the English page with a Spanish menu, which Google folds back into the
 original, so it would add a URL to maintain and no result in Spanish. A
 translated page is still served at its one URL, in the reader's saved

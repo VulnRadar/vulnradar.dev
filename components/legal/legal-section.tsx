@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 
 interface LegalSectionProps {
@@ -43,6 +44,7 @@ export function LegalSection({
   children,
   className,
 }: LegalSectionProps) {
+  const t = useTranslations("legal");
   const { number, label } = splitClauseNumber(title);
 
   return (
@@ -68,7 +70,7 @@ export function LegalSection({
           // at all, and it was the only way to get the URL of a clause.
           <a
             href={`#${id}`}
-            aria-label={`Link to clause ${number}, ${label}`}
+            aria-label={t("clauseLink", { number, label })}
             // text-sm leaves the number 20px tall. The padding is on the link
             // and the negative margin keeps the heading as tall as it was;
             // the h2 is a flex row, so the margins stay inside it.
@@ -79,7 +81,7 @@ export function LegalSection({
         ) : (
           <a
             href={`#${id}`}
-            aria-label={`Link to section: ${title}`}
+            aria-label={t("sectionLink", { title })}
             // A bare "#" is about 10px wide. A fixed 24px box centring it
             // meets the floor without moving the glyph.
             className={cn(

@@ -1,0 +1,8 @@
+{
+  "title": "Salón de la fama de seguridad",
+  "intro": "Esta página da las gracias a quienes informan de forma responsable de vulnerabilidades válidas en VulnRadar. No hay recompensa económica: el reconocimiento aquí es el agradecimiento.",
+  "credited": "Personas reconocidas",
+  "none": "Todavía no se ha reconocido ningún informe.",
+  "howTitle": "Cómo aparecer en la lista",
+  "howBody": "Informa del problema como describe la <link>política de divulgación</link>, sigue sus reglas e indica en tu informe que quieres que se te reconozca. Si el informe es válido, se te añade aquí con el nombre que elijas."
+}

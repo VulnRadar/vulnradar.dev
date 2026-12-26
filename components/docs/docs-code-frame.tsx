@@ -7,6 +7,7 @@ import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
+import { useDocsText } from "./docs-context";
 import { DOCS_CODE_STYLE } from "./docs-code-theme";
 
 /** A shell prompt is for reading; pasting one runs a command called "$". */
@@ -28,19 +29,17 @@ interface CopyButtonProps {
   className?: string;
 }
 
-export function CopyButton({
-  text,
-  label = "code",
-  className,
-}: CopyButtonProps) {
+export function CopyButton({ text, label, className }: CopyButtonProps) {
+  const t = useDocsText();
   const { copied, copy } = useCopyFeedback();
+  const name = label ?? t("code");
 
   return (
     <>
       <button
         type="button"
         onClick={() => void copy(stripShellPrompt(text))}
-        aria-label={`Copy ${label}`}
+        aria-label={t("Copy {name}", { name })}
         className={cn(
           captionButton,
           copied && "text-primary border-primary/40",
@@ -52,9 +51,9 @@ export function CopyButton({
         ) : (
           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        <span>{copied ? "Copied" : "Copy"}</span>
+        <span>{copied ? t("Copied") : t("Copy")}</span>
       </button>
-      <CopiedAnnouncement copied={copied} noun={label} />
+      <CopiedAnnouncement copied={copied} noun={name} />
     </>
   );
 }
@@ -87,11 +86,6 @@ function languageLabel(language: string) {
   return LANGUAGE_LABELS[language] ?? language.toUpperCase();
 }
 
-const SHELL_CAPTIONS = {
-  host: "On the host",
-  container: "Inside the container",
-} as const;
-
 export interface CodeBlockFrameProps {
   code: string;
   language?: string;
@@ -100,7 +94,7 @@ export interface CodeBlockFrameProps {
   /** What the block is, e.g. "Request" or "201 Created". */
   title?: string;
   /** Where a command runs, for pages where both are in play. */
-  shell?: keyof typeof SHELL_CAPTIONS;
+  shell?: "host" | "container";
   showCopy?: boolean;
   className?: string;
   /**
@@ -136,6 +130,7 @@ export function CodeBlockFrame({
   className,
   children,
 }: CodeBlockFrameProps) {
+  const t = useDocsText();
   const [wrap, setWrap] = useState(false);
   const label = filename ?? languageLabel(language);
 
@@ -175,7 +170,9 @@ export function CodeBlockFrame({
             </span>
           )}
           {shell && (
-            <span className="text-[11px]">{SHELL_CAPTIONS[shell]}</span>
+            <span className="text-[11px]">
+              {shell === "host" ? t("On the host") : t("Inside the container")}
+            </span>
           )}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
@@ -183,16 +180,23 @@ export function CodeBlockFrame({
             type="button"
             onClick={() => setWrap((value) => !value)}
             aria-pressed={wrap}
-            aria-label={`Wrap long lines in the ${label} snippet`}
+            aria-label={t("Wrap long lines in the {name} snippet", {
+              name: label,
+            })}
             className={cn(
               captionButton,
               wrap && "text-primary border-primary/40",
             )}
           >
             <WrapText className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Wrap</span>
+            <span>{t("Wrap")}</span>
           </button>
-          {showCopy && <CopyButton text={code} label={`${label} snippet`} />}
+          {showCopy && (
+            <CopyButton
+              text={code}
+              label={t("{name} snippet", { name: label })}
+            />
+          )}
         </span>
       </figcaption>
       <pre

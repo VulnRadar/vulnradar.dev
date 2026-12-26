@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown } from "lucide-react";
+
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
 
@@ -58,6 +60,7 @@ function useCurrentClause(items: LegalTocItem[]): string {
  * lock while it is open, which swallows a jump to a heading behind it.
  */
 export function LegalToc({ items }: { items: LegalTocItem[] }) {
+  const t = useTranslations("legal");
   const [open, setOpen] = useState(false);
   const current = useCurrentClause(items);
   if (items.length === 0) return null;
@@ -77,7 +80,7 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
         <BottomSheet
           open={open}
           onOpenChange={setOpen}
-          title="On this page"
+          title={t("onThisPage")}
           trigger={
             <button
               type="button"
@@ -86,7 +89,7 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
             >
               <span className="flex min-w-0 items-baseline gap-2">
                 <span className="shrink-0 font-semibold text-foreground">
-                  On this page
+                  {t("onThisPage")}
                 </span>
                 <span className="min-w-0 truncate text-muted-foreground">
                   {selected.label}
@@ -137,11 +140,11 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
       </div>
 
       <nav
-        aria-label="On this page"
+        aria-label={t("onThisPage")}
         className="hidden text-[13.5px] lg:sticky lg:top-24 lg:block"
       >
         <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
-          On this page
+          {t("onThisPage")}
         </h2>
         <ol className="flex list-none flex-col">
           {items.map((item) => (

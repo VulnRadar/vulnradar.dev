@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LeadingIcon } from "@/components/shared/leading-icon";
@@ -15,6 +16,8 @@ import {
   contrastRatio,
   sourceLockupSize,
 } from "@/lib/brand/kit";
+import { fromEnglish } from "@/lib/i18n/from-english";
+import en from "@/lib/i18n/messages/en/brand.json";
 import { cn } from "@/lib/ui/utils";
 import { CopyHex } from "./copy-hex";
 import { KitImage, KitSection } from "./kit-assets";
@@ -54,29 +57,32 @@ const primary = UI_PALETTE.find((t) => t.token === "primary")!;
 const arcs = LOGO_PALETTE.find((c) => c.name === "Arcs")!;
 const HORIZONTAL = sourceLockupSize("horizontal");
 
+/** The palette's names and uses, which live in lib/brand/kit.ts. */
+function usePaletteWords() {
+  return fromEnglish(en.data, useTranslations("brand.data"));
+}
+
+const code = (chunks: ReactNode) => (
+  <code className="font-mono text-sm">{chunks}</code>
+);
+
 export function BrandColour() {
+  const t = useTranslations("brand.colour");
+  const word = usePaletteWords();
   return (
     <KitSection
       id="colour"
       tile="alt"
-      title="Colour"
-      intro={
-        <p>
-          The mark has five colours and never changes them; only the wordmark
-          switches, between two. The interface has its own tokens, which shift
-          between the light and the dark theme. In code, use the token (
-          <code className="font-mono text-sm">text-primary</code>,{" "}
-          <code className="font-mono text-sm">bg-card</code>), not the hex.
-        </p>
-      }
+      title={t("title")}
+      intro={<p>{t.rich("intro", { code })}</p>}
     >
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
         <div>
           <h3 className="mb-1 text-base font-semibold tracking-tight text-foreground">
-            In the logo
+            {t("inLogo")}
           </h3>
           <p className="mb-4 text-sm text-muted-foreground leading-relaxed">
-            Read out of favicon.svg itself, not picked to match it.
+            {t("inLogoBody")}
           </p>
           <ul className="divide-y divide-border/50 border-y border-border/50">
             {LOGO_PALETTE.map((colour) => (
@@ -84,13 +90,13 @@ export function BrandColour() {
                 <Swatch hex={colour.hex} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">
-                    {colour.name}
+                    {word(colour.name)}
                   </p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    {colour.part}
+                    {word(colour.part)}
                   </p>
                 </div>
-                <CopyHex value={colour.hex} name={colour.name} />
+                <CopyHex value={colour.hex} name={word(colour.name)} />
               </li>
             ))}
           </ul>
@@ -98,32 +104,32 @@ export function BrandColour() {
 
         <div>
           <h3 className="mb-1 text-base font-semibold tracking-tight text-foreground">
-            In the interface
+            {t("inInterface")}
           </h3>
           <p className="mb-4 text-sm text-muted-foreground leading-relaxed">
-            The tokens in app/globals.css, as each theme renders them. Primary
-            is the logo&apos;s <span className="font-mono">{arcs.hex}</span>{" "}
-            written as HSL; converted back it rounds to{" "}
-            <span className="font-mono">{primary.light.hex}</span>, the same
-            blue.
+            {t.rich("inInterfaceBody", {
+              arcs: arcs.hex,
+              primary: primary.light.hex,
+              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            })}
           </p>
           <table className="w-full border-y border-border/50 text-left text-sm">
             <thead>
               <tr className="border-b border-border/50 text-muted-foreground">
                 <th scope="col" className="py-2 pr-3 font-medium">
-                  Token
+                  {t("token")}
                 </th>
                 <th scope="col" className="px-2 py-2 font-medium">
-                  Light
+                  {t("light")}
                 </th>
                 <th scope="col" className="py-2 pl-2 font-medium">
-                  Dark
+                  {t("dark")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
-              {UI_PALETTE.map((t) => (
-                <TokenRow key={t.token} entry={t} use={t.use} />
+              {UI_PALETTE.map((u) => (
+                <TokenRow key={u.token} entry={u} use={u.use} />
               ))}
             </tbody>
             {/* Its own tbody, so the rowgroup header heads only these rows. */}
@@ -134,11 +140,11 @@ export function BrandColour() {
                   colSpan={3}
                   className="pt-6 pb-2 text-left font-medium text-muted-foreground"
                 >
-                  Severity, for findings only
+                  {t("severity")}
                 </th>
               </tr>
-              {SEVERITY_PALETTE.map((t) => (
-                <TokenRow key={t.token} entry={t} />
+              {SEVERITY_PALETTE.map((s) => (
+                <TokenRow key={s.token} entry={s} />
               ))}
             </tbody>
           </table>
@@ -155,16 +161,20 @@ function TokenRow({
   entry: (typeof UI_PALETTE)[number] | (typeof SEVERITY_PALETTE)[number];
   use?: string;
 }) {
+  const t = useTranslations("brand.colour");
+  const word = usePaletteWords();
   return (
     <tr>
       <th scope="row" className="py-3 pr-3 align-top font-normal">
-        <span className="block font-medium text-foreground">{entry.name}</span>
+        <span className="block font-medium text-foreground">
+          {word(entry.name)}
+        </span>
         <code className="block wrap-anywhere font-mono text-xs text-muted-foreground">
           --{entry.token}
         </code>
         {use && (
           <span className="mt-1 hidden text-xs text-muted-foreground sm:block">
-            {use}
+            {word(use)}
           </span>
         )}
       </th>
@@ -177,7 +187,9 @@ function TokenRow({
             <Swatch hex={entry[theme].hex} size={28} />
             <CopyHex
               value={entry[theme].hex}
-              name={`${entry.name}, ${theme} theme`}
+              name={t(theme === "light" ? "themeLight" : "themeDark", {
+                name: word(entry.name),
+              })}
             />
           </div>
         </td>
@@ -252,12 +264,18 @@ const RADII = [
 ] as const;
 
 export function BrandType() {
+  const t = useTranslations("brand.type");
+  const word = usePaletteWords();
+  const sizes = (className: string) => {
+    const [base, sm] = typeSizeLabel(className).match(/\d+/g)!;
+    return sm ? t("sizeFromSm", { base, sm }) : `${base} px`;
+  };
   return (
-    <KitSection id="type" tile="base" title="Type">
+    <KitSection id="type" tile="base" title={t("title")}>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-14">
         <div>
           <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-            The wordmark
+            {t("wordmark")}
           </h3>
           {/* The master is navy, so it is shown on white in both themes:
               putting it on the dark page would mean recolouring it. */}
@@ -271,41 +289,41 @@ export function BrandType() {
             />
           </div>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Face</dt>
+            <dt className="text-muted-foreground">{t("face")}</dt>
             <dd className="text-foreground">
-              {WORDMARK_FACE.family} SemiBold, version {WORDMARK_FACE.version}
+              {t("faceValue", {
+                family: WORDMARK_FACE.family,
+                version: WORDMARK_FACE.version,
+              })}
             </dd>
-            <dt className="text-muted-foreground">Licence</dt>
+            <dt className="text-muted-foreground">{t("licence")}</dt>
             <dd className="text-foreground">{WORDMARK_FACE.license}</dd>
-            <dt className="text-muted-foreground">Tracking</dt>
+            <dt className="text-muted-foreground">{t("tracking")}</dt>
             <dd className="text-foreground">
-              <span className="font-mono">{WORDMARK_FACE.tracking}</span>, the
-              header&apos;s tracking-tight
+              {t.rich("trackingValue", {
+                value: WORDMARK_FACE.tracking,
+                mono: (chunks) => <span className="font-mono">{chunks}</span>,
+              })}
             </dd>
-            <dt className="text-muted-foreground">Delivered as</dt>
-            <dd className="text-foreground">
-              Outlined paths. Nobody needs the font to use the logo, and it
-              cannot render in a fallback face.
-            </dd>
+            <dt className="text-muted-foreground">{t("deliveredAs")}</dt>
+            <dd className="text-foreground">{t("deliveredValue")}</dd>
           </dl>
         </div>
 
         <div>
           <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-            The interface
+            {t("interface")}
           </h3>
           <p className="mb-6 text-sm text-muted-foreground leading-relaxed">
-            No web font. The app renders in the faces the visitor&apos;s system
-            already has, through Tailwind&apos;s default stacks, unchanged.
-            These two lines are live text in those stacks, on your machine.
+            {t("interfaceBody")}
           </p>
           <div className="space-y-6">
             <div>
               <p className="font-sans text-2xl tracking-tight text-foreground">
-                Paste a URL and see what comes back.
+                {t("sansSample")}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Sans, for everything: headings, body, controls.
+                {t("sansNote")}
               </p>
               <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
                 {INTERFACE_FONTS.sans}
@@ -316,7 +334,7 @@ export function BrandType() {
                 content-security-policy: default-src &apos;self&apos;
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Mono, for code, headers, file names and IDs.
+                {t("monoNote")}
               </p>
               <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
                 {INTERFACE_FONTS.mono}
@@ -327,11 +345,10 @@ export function BrandType() {
       </div>
 
       <h3 className="mt-14 mb-1 text-base font-semibold tracking-tight text-foreground">
-        Hierarchy
+        {t("hierarchy")}
       </h3>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-        Picked by what the page is, not by how loud it should be. All semibold,
-        all tracked tight, sentence case.
+        {t("hierarchyBody")}
       </p>
       <ul className="divide-y divide-border/50 border-y border-border/50">
         {HIERARCHY.map((level) => (
@@ -340,23 +357,21 @@ export function BrandType() {
             className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-[minmax(0,1fr)_17rem] sm:items-baseline sm:gap-6"
           >
             <p className={cn(level.className, "text-balance text-foreground")}>
-              {level.sample}
+              {word(level.sample)}
             </p>
             <p className="text-sm text-muted-foreground">
-              <span className="text-foreground">{level.role}</span>,{" "}
-              {typeSizeLabel(level.className)}
+              <span className="text-foreground">{word(level.role)}</span>,{" "}
+              {sizes(level.className)}
             </p>
           </li>
         ))}
       </ul>
 
       <h3 className="mt-14 mb-1 text-base font-semibold tracking-tight text-foreground">
-        Shape and focus
+        {t("shape")}
       </h3>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-        Corner radius follows the size of the thing. Marketing calls to action
-        are pills; every other control is a rounded rectangle. Controls do not
-        move on hover: state is shown with colour.
+        {t("shapeBody")}
       </p>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {RADII.map((rung) => (
@@ -368,7 +383,7 @@ export function BrandType() {
               )}
             />
             <span className="block font-medium text-foreground">
-              {rung.name}
+              {word(rung.name)}
             </span>
             <span className="text-muted-foreground">{rung.use}</span>
           </li>
@@ -376,104 +391,77 @@ export function BrandType() {
       </ul>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button size="lg" shape="pill" className="h-11 px-6" tabIndex={-1}>
-          Marketing action
+          {t("marketingAction")}
         </Button>
         <Button variant="outline" tabIndex={-1}>
-          Everything else
+          {t("otherAction")}
         </Button>
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-        Keyboard focus is a 2px neutral grey ring, shown on buttons, links and
-        switches. A text field never draws a ring: it brightens its own border.
+        {t("focusNote")}
       </p>
     </KitSection>
   );
 }
 
 const VOICE = [
-  {
-    instead: "Lightning fast, reliable results",
-    write: "Same URL, same finding IDs, same severities, same evidence.",
-  },
-  {
-    instead: "Developer first",
-    write: "No agent, no sidecar container, no YAML.",
-  },
-  {
-    instead: "Privacy focused",
-    write: "GPL-3.0, self-hostable, no telemetry.",
-  },
-  {
-    instead: "Comprehensive security coverage",
-    write: `Paste a URL and get ${TOTAL_CHECKS_LABEL} security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.`,
-  },
-  { instead: "Get Started", write: "Create an account" },
-  {
-    instead: "We take security seriously",
-    write:
-      "If you have found a vulnerability, we want to hear about it before anyone else does.",
-  },
+  "fast",
+  "developer",
+  "privacy",
+  "coverage",
+  "start",
+  "seriously",
 ] as const;
 
 export function BrandVoice() {
+  const t = useTranslations("brand.voice");
   return (
-    <KitSection id="voice" tile="contrast" title="Voice">
+    <KitSection id="voice" tile="contrast" title={t("title")}>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
         <div className="space-y-3 text-muted-foreground leading-relaxed text-pretty">
-          <p>
-            Write like a developer explaining a result to another developer:
-            what happened, what it means, what to do about it. Say what a thing
-            does, not that it is fast or secure.
-          </p>
-          <p>
-            Give the number when there is one, and take it from the code. Use
-            sentence case. No em dashes: a colon, a comma or a new sentence does
-            the job. It is fine to be blunt.
-          </p>
+          <p>{t("first")}</p>
+          <p>{t("second")}</p>
         </div>
         {/* `relative` so the sr-only caption, which is absolutely
             positioned, stays inside this box instead of widening the page
             (tests/app/table-scroll-containment.test.ts). */}
         <div className="relative overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <caption className="sr-only">
-              Phrases to avoid, and what the product says instead
-            </caption>
+            <caption className="sr-only">{t("caption")}</caption>
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th scope="col" className="w-2/5 py-2 pr-4 font-medium">
-                  Instead of
+                  {t("instead")}
                 </th>
                 <th scope="col" className="py-2 font-medium">
-                  Write
+                  {t("write")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {VOICE.map((row) => (
-                <tr key={row.instead}>
+                <tr key={row}>
                   <td className="py-3 pr-4 align-top text-muted-foreground">
                     <s className="decoration-muted-foreground/60">
-                      {row.instead}
+                      {t(`rows.${row}.instead`)}
                     </s>
                   </td>
                   <td className="py-3 align-top text-foreground">
-                    {row.write}
+                    {t(`rows.${row}.write`, { checks: TOTAL_CHECKS_LABEL })}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Every line on the right is taken from copy the product ships today.
-          </p>
+          <p className="mt-3 text-xs text-muted-foreground">{t("note")}</p>
         </div>
       </div>
     </KitSection>
   );
 }
 
-type Example = { label: string; surface: string; art: ReactNode };
+type ExampleKey = keyof typeof en.doDont.examples;
+type Example = { label: ExampleKey; surface: string; art: ReactNode };
 
 const MARK = (className?: string) => (
   <KitImage
@@ -486,14 +474,14 @@ const MARK = (className?: string) => (
 );
 
 const DOS: Example[] = [
-  { label: "Use it as shipped", surface: "bg-white", art: MARK() },
+  { label: "asShipped", surface: "bg-white", art: MARK() },
   {
-    label: "Put it on a dark surface",
+    label: "darkSurface",
     surface: "dark bg-background",
     art: MARK(),
   },
   {
-    label: "Keep the lockup whole",
+    label: "lockupWhole",
     surface: "bg-white",
     art: (
       <KitImage
@@ -509,30 +497,30 @@ const DOS: Example[] = [
 
 const DONTS: Example[] = [
   {
-    label: "Stretch or squash it",
+    label: "stretch",
     surface: "bg-white",
     art: MARK("scale-x-150"),
   },
   {
-    label: "Recolour it",
+    label: "recolour",
     surface: "bg-white",
     art: MARK("hue-rotate-[150deg] saturate-150"),
   },
   {
-    label: "Add a shadow or an outline",
+    label: "shadow",
     surface: "bg-white",
     art: MARK(
       "rounded-full ring-4 ring-amber-400 drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]",
     ),
   },
   {
-    label: "Set it on a busy or clashing background",
+    label: "busy",
     surface:
       "bg-[repeating-linear-gradient(45deg,#2563eb_0_10px,#f97316_10px_20px)]",
     art: MARK(),
   },
   {
-    label: "Retype the wordmark in another font",
+    label: "retype",
     surface: "bg-white",
     art: (
       <span className="flex items-center gap-2">
@@ -548,6 +536,7 @@ const DONTS: Example[] = [
 ];
 
 function ExampleTile({ example, ok }: { example: Example; ok: boolean }) {
+  const t = useTranslations("brand.doDont");
   return (
     <figure>
       <div
@@ -570,8 +559,8 @@ function ExampleTile({ example, ok }: { example: Example; ok: boolean }) {
           }
         />
         <span>
-          <span className="font-medium">{ok ? "Do:" : "Don't:"}</span>{" "}
-          {example.label.charAt(0).toLowerCase() + example.label.slice(1)}
+          <span className="font-medium">{ok ? t("do") : t("dont")}</span>{" "}
+          {t(`examples.${example.label}`)}
         </span>
       </figcaption>
     </figure>
@@ -579,19 +568,13 @@ function ExampleTile({ example, ok }: { example: Example; ok: boolean }) {
 }
 
 export function BrandDoDont() {
+  const t = useTranslations("brand.doDont");
   return (
     <KitSection
       id="do-dont"
       tile="base"
-      title="Do and don't"
-      intro={
-        <p>
-          Drawn live on the real mark, so each one is exactly the mistake it
-          names. Resizing is fine. Everything else here is not, with one
-          exception to the last: a header that sets the name as live text, as
-          described under Accessibility.
-        </p>
-      }
+      title={t("title")}
+      intro={<p>{t("intro")}</p>}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {DOS.map((example) => (
@@ -608,49 +591,43 @@ export function BrandDoDont() {
 }
 
 export function BrandAccessibility() {
+  const t = useTranslations("brand.accessibility");
   const disc = LOGO_PALETTE[0].hex;
   const pairs = [
     {
       wordmark: "on-light",
-      on: "White",
+      on: t("white"),
       hex: "#ffffff",
     },
     {
       wordmark: "on-light",
-      on: "The light theme's page",
+      on: t("lightPage"),
       hex: background.light.hex,
     },
     {
       wordmark: "on-dark",
-      on: "The dark theme's page",
+      on: t("darkPage"),
       hex: background.dark.hex,
     },
-    { wordmark: "on-dark", on: "The disc's navy", hex: disc },
+    { wordmark: "on-dark", on: t("discNavy"), hex: disc },
   ] as const;
 
   return (
-    <KitSection id="accessibility" tile="alt" title="Accessibility">
+    <KitSection id="accessibility" tile="alt" title={t("title")}>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-14">
         <div>
           <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-            Alt text
+            {t("altText")}
           </h3>
           <div className="space-y-5 text-sm text-muted-foreground leading-relaxed">
             <div>
-              <p className="mb-2">
-                The mark or the lockup on its own is the name, so say the name:
-              </p>
+              <p className="mb-2">{t("altName")}</p>
               <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-card px-3 py-2 font-mono text-xs text-foreground">
                 {`<img src="vulnradar-logo-64x64.png" alt="${APP_NAME} logo">`}
               </pre>
             </div>
             <div>
-              <p className="mb-2">
-                Everywhere else, use the lockup file. The one exception is a
-                header that has to carry the name as live text, as the site
-                header does. There the mark is decoration, and an empty alt
-                stops a screen reader saying the name twice:
-              </p>
+              <p className="mb-2">{t("altEmpty")}</p>
               <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-card px-3 py-2 font-mono text-xs text-foreground">
                 {`<img src="vulnradar-logo-32x32.png" alt=""> ${APP_NAME}`}
               </pre>
@@ -660,19 +637,19 @@ export function BrandAccessibility() {
 
         <div>
           <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-            Which wordmark, on what
+            {t("which")}
           </h3>
           <table className="w-full border-y border-border/50 text-left text-sm">
             <thead>
               <tr className="border-b border-border/50 text-muted-foreground">
                 <th scope="col" className="py-2 pr-3 font-medium">
-                  Wordmark
+                  {t("wordmark")}
                 </th>
                 <th scope="col" className="py-2 pr-3 font-medium">
-                  On
+                  {t("on")}
                 </th>
                 <th scope="col" className="py-2 text-right font-medium">
-                  Contrast
+                  {t("contrast")}
                 </th>
               </tr>
             </thead>
@@ -701,11 +678,7 @@ export function BrandAccessibility() {
             </tbody>
           </table>
           <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-            Every pair clears the 4.5:1 WCAG AA asks of body text. The other way
-            round fails, which is why there are two variants. On a near-black
-            page the navy disc itself is {ratio(disc, background.dark.hex)}{" "}
-            against the background, so its edge fades and the blue arcs carry
-            the shape. That is expected; do not add a ring to fix it.
+            {t("note", { ratio: ratio(disc, background.dark.hex) })}
           </p>
         </div>
       </div>

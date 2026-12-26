@@ -14,6 +14,8 @@ export interface DocsSearchRecord {
   heading?: string;
   summary?: string;
   text?: string;
+  /** The record as the registry has it, on a translated one. */
+  english?: DocsSearchRecord;
 }
 
 function recordsForItem(
@@ -43,6 +45,24 @@ export function buildDocsSearchRecords(
   return nav.flatMap((section) =>
     section.items.flatMap((item) => recordsForItem(item, section)),
   );
+}
+
+/**
+ * The records in the reader's language. Each keeps its English one, so a page
+ * is found by the name in the menu and by the name in a GitHub issue.
+ */
+export function translateRecords(
+  records: DocsSearchRecord[],
+  t: (english: string) => string,
+): DocsSearchRecord[] {
+  return records.map((record) => ({
+    ...record,
+    page: t(record.page),
+    section: t(record.section),
+    heading: record.heading && t(record.heading),
+    summary: record.summary && t(record.summary),
+    english: record,
+  }));
 }
 
 /** The display name of a record: "Webhooks > Security", or just "Webhooks". */
@@ -89,6 +109,9 @@ export const SUGGESTED_HREFS = [
   "/docs/troubleshooting",
 ];
 
+/** The `href` of the one group that is not a page. */
+export const SUGGESTED = "suggested";
+
 export function suggestedDocs(
   records: DocsSearchRecord[],
   currentHref?: string,
@@ -100,7 +123,7 @@ export function suggestedDocs(
   return [
     {
       page: "Suggested",
-      href: "suggested",
+      href: SUGGESTED,
       audience: "shared",
       records: found,
     },
@@ -143,7 +166,13 @@ export function searchDocs(
   if (tokens.length === 0) return [];
 
   const scored = records
-    .map((record) => ({ record, score: scoreRecord(record, tokens) }))
+    .map((record) => ({
+      record,
+      score: Math.max(
+        scoreRecord(record, tokens),
+        record.english ? scoreRecord(record.english, tokens) : 0,
+      ),
+    }))
     .filter((row) => row.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);

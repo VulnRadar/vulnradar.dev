@@ -6,6 +6,13 @@ import { CHANGELOG } from "@/lib/changelog/data";
 import { ChangelogIndex } from "@/components/changelog/changelog-index";
 import { CHANGELOG_PAGES } from "@/components/changelog/pagination";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+vi.mock("next-intl/server", async () =>
+  (await import("../../_helpers/intl-hooks")).intlServer(),
+);
+
 vi.mock("next/headers", () => ({
   headers: async () => new Map([["x-nonce", "test-nonce"]]),
 }));

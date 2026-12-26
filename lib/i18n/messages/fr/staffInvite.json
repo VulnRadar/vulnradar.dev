@@ -1,0 +1,28 @@
+{
+  "missingToken": "Ce lien d'invitation n'a pas de jeton.",
+  "invalid": "Cette invitation n'est plus valable. Demandez-en une nouvelle.",
+  "unreachable": "Impossible de joindre le serveur pour vérifier cette invitation. Réessayez dans un instant.",
+  "acceptFailed": "Cette invitation n'a pas pu être acceptée.",
+  "oneMoment": "Un instant",
+  "checking": "Vérification de l'invitation",
+  "created": "Compte créé",
+  "roleUpdated": "Rôle mis à jour",
+  "twoFactorNote": "Les comptes de l'équipe sur {app} peuvent être tenus d'activer l'authentification à deux facteurs. Si la connexion vous demande de la configurer, c'est la raison.",
+  "acceptedBody": "{email} a désormais le rôle {role}. Connectez-vous pour accéder au panneau d'administration.",
+  "unusable": "Cette invitation est inutilisable",
+  "goToSignIn": "Aller à la connexion",
+  "expiryNote": "Les invitations expirent et chacune n'est acceptée qu'une fois. Un compte qui mentionne cette adresse e-mail sans l'avoir vérifiée ne peut pas non plus l'accepter. Demandez à l'expéditeur d'en créer une nouvelle ou de vérifier l'adresse.",
+  "acceptTitle": "Acceptez votre invitation d'équipe",
+  "invited": "Vous avez été invité sur {app} en tant que <strong>{role}</strong>, pour <strong>{email}</strong>.",
+  "needsPassword": "Il n'y a pas encore de compte à cette adresse : choisissez un mot de passe et il sera créé.",
+  "hasAccount": "Cette adresse a déjà un compte : accepter lui ajoute simplement le rôle.",
+  "namePlaceholder": "Affiché à côté de vos actions dans le panneau d'administration",
+  "accepting": "Acceptation de l'invitation",
+  "createAccount": "Créer le compte",
+  "accept": "Accepter l'invitation",
+  "server": {
+    "alreadyAccepted": "Cette invitation a déjà été acceptée.",
+    "expired": "Cette invitation a expiré.",
+    "invalidOrExpired": "Invitation non valide ou expirée."
+  }
+}

@@ -18,6 +18,7 @@ import {
 } from "./moved-addresses";
 import CLIENT_VERSIONS from "@/lib/api/client-versions.json";
 import { DocsTocSpy } from "../../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -147,7 +148,7 @@ const permalinkRows = PERMALINKS.map((link) => ({
 
 export default function ApiVersioningPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api-versioning">
       <DocsTocSpy />
       <DocsHero
         id="overview"
@@ -409,6 +410,6 @@ export default function ApiVersioningPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

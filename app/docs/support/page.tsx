@@ -3,6 +3,7 @@ import Link from "next/link";
 import { APP_NAME, APP_REPO, ROUTES } from "@/lib/config/constants";
 import { CATEGORIES } from "@/components/contact/contact-types";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -31,7 +32,7 @@ const MESSAGE_OPTIONS = CATEGORIES.filter(
 
 export default function SupportDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="support">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -268,6 +269,6 @@ export default function SupportDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

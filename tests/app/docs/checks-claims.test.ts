@@ -12,6 +12,11 @@ import { SEO_CATEGORIES } from "@/lib/seo/checks-content";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
 import { categoryRows } from "@/app/docs/checks/checks-data";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/checks",
   useRouter: () => ({}),

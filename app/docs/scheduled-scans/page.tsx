@@ -11,6 +11,7 @@ import {
 } from "@/lib/config/config-values";
 import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -55,7 +56,7 @@ const FREQUENCY_NOTES: Record<keyof typeof FREQUENCIES, string> = {
 
 export default function ScheduledScansDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="scheduled-scans">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -426,6 +427,6 @@ export default function ScheduledScansDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

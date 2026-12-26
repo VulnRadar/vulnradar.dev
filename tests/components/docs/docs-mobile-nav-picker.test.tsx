@@ -30,7 +30,8 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/docs/docs-context", () => ({
+vi.mock("@/components/docs/docs-context", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useDocsContext: () => ({
     activeSection: "",
     setActiveSection: () => {},

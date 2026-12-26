@@ -141,5 +141,7 @@
   "probeSqliBooleanLabel": "ブラインド SQL インジェクション",
   "probeSqliBooleanDescription": "ページのパラメーターに真の比較と偽の比較を 2 回ずつ加え、偽のときだけページが変わるものを検出します。",
   "probeCrlfInjectionLabel": "ヘッダーインジェクション (CRLF)",
-  "probeCrlfInjectionDescription": "ページのパラメーターに改行とテスト用ヘッダーを加え、それが実際のレスポンスヘッダーとして返るものを検出します。"
+  "probeCrlfInjectionDescription": "ページのパラメーターに改行とテスト用ヘッダーを加え、それが実際のレスポンスヘッダーとして返るものを検出します。",
+  "ctaLabel": "スキャンするサイトまたはURL",
+  "ctaButton": "スキャンする"
 }

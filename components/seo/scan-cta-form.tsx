@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import { demoScanHref } from "@/lib/seo/demo-link";
  * second opinion here would only be a worse one.
  */
 export function ScanCtaForm() {
+  const t = useTranslations("scanForm");
   const router = useRouter();
   const inputId = useId();
   const [value, setValue] = useState("");
@@ -40,7 +42,7 @@ export function ScanCtaForm() {
       }}
     >
       <label htmlFor={inputId} className="sr-only">
-        Site or URL to scan
+        {t("ctaLabel")}
       </label>
       <Input
         id={inputId}
@@ -60,7 +62,7 @@ export function ScanCtaForm() {
         className="h-11 px-6 gap-2"
         disabled={!href}
       >
-        Scan it
+        {t("ctaButton")}
         <ArrowRight className="h-4 w-4" />
       </Button>
     </form>

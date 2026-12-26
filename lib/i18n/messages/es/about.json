@@ -1,0 +1,7 @@
+{
+  "title": "Acerca de VulnRadar",
+  "story": "VulnRadar empezó en febrero de 2026 como un proyecto por diversión. Quería meterme en la ciberseguridad, y construir un escáner me pareció la mejor forma de aprender cómo se rompen de verdad los sitios web. A partir de ahí no ha dejado de crecer. Hoy es un escáner de código abierto que enseña las pruebas detrás de cada hallazgo y dice claramente lo que no prueba.",
+  "operatedBy": "{app} lo opera {name}.",
+  "selfRun": "Esta instancia de {app} la gestiona su propio operador.",
+  "more": "Consulta las <legal>páginas legales</legal> y <security>cómo informar de un problema de seguridad</security>."
+}

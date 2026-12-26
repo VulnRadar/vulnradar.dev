@@ -3,6 +3,8 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+
 import { cn } from "@/lib/ui/utils";
 import {
   SCROLL_FADE,
@@ -17,6 +19,7 @@ import { LEGAL_NAV_PAGES } from "./legal-pages";
  * document is scrolled into view when the page opens on a deep one.
  */
 export function LegalNav() {
+  const t = useTranslations("legal");
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
   useScrollActiveIntoView(ref, pathname);
@@ -24,7 +27,7 @@ export function LegalNav() {
   return (
     <nav
       ref={ref}
-      aria-label="Legal documents"
+      aria-label={t("documents")}
       className={cn(
         "flex gap-0.5 scroll-x-only scrollbar-hide border-b border-border",
         SCROLL_FADE,
@@ -47,7 +50,7 @@ export function LegalNav() {
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            {page.shortLabel}
+            {t(`pages.${page.key}.short`)}
           </Link>
         );
       })}

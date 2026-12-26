@@ -1,0 +1,7 @@
+{
+  "title": "About VulnRadar",
+  "story": "VulnRadar started in February 2026 as a fun project. I wanted to get into cybersecurity, and building a scanner seemed like the best way to learn how websites actually break. It kept growing from there. Today it's an open-source scanner that shows the evidence behind every finding and is upfront about what it doesn't test.",
+  "operatedBy": "{app} is operated by {name}.",
+  "selfRun": "This instance of {app} is run by its own operator.",
+  "more": "See the <legal>legal pages</legal> and <security>how to report a security issue</security>."
+}

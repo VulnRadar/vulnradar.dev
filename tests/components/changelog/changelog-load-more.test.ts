@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 /**
  * /changelog used to load the next four releases whenever the "Load more"
@@ -39,17 +40,19 @@ describe("changelog loading is button-only", () => {
     expect(src).toMatch(/onClick=\{loadMore\}/);
     // loadMore is called from that one handler and nowhere else.
     expect(src.match(/\bloadMore\(/g) ?? []).toEqual([]);
-    expect(src).toContain("Load more releases");
+    expect(src).toContain('t("loadMore")');
+    expect(CATALOG.en.changelog.loadMore).toBe("Load more releases");
   });
 
   it("keeps the progress line and the retry message", () => {
-    expect(src).toContain("Showing ${offset} of ${total}");
+    expect(src).toContain('t("showing", { offset, total })');
+    expect(CATALOG.en.changelog.showing).toBe("Showing {offset} of {total}");
     expect(src).toContain('aria-live="polite"');
-    expect(src).toContain("Those releases could not be loaded. Try again.");
+    expect(src).toContain('t("loadFailed")');
   });
 
   it("keeps the end-of-history line for when everything is loaded", () => {
-    expect(src).toContain("The beginning of {APP_NAME}");
+    expect(src).toContain('t("beginning", { app: APP_NAME })');
   });
 
   it("nothing else on the changelog route observes scroll position", () => {

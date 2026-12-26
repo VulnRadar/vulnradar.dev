@@ -14,6 +14,7 @@ import {
   PREFERENCE_COPY,
 } from "@/lib/notifications/columns";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -84,7 +85,7 @@ const SendTest = (
 
 export default function AlertsDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="alerts">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -317,6 +318,6 @@ export default function AlertsDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

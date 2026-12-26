@@ -24,6 +24,8 @@ interface Source {
   prefixes: Set<string>;
   /** Namespaces this file opens with useTranslations("nav") and the like. */
   namespaces: Set<string>;
+  /** Matches data by its English (lib/i18n/from-english.ts). */
+  byEnglish: boolean;
 }
 
 function sourceFiles(dir: string, found: string[] = []): string[] {
@@ -52,6 +54,7 @@ function readSource(file: string): Source {
     namespaces: new Set(
       [...text.matchAll(NAMESPACE_CALL)].map((m) => m[1] ?? m[2]),
     ),
+    byEnglish: text.includes("fromEnglish("),
   };
 }
 
@@ -102,7 +105,7 @@ function makeIsReferenced(sources: Source[]) {
         if (
           opened.includes(".") &&
           full.startsWith(`${opened}.`) &&
-          readsRest(source, full.slice(opened.length + 1))
+          (source.byEnglish || readsRest(source, full.slice(opened.length + 1)))
         ) {
           return true;
         }

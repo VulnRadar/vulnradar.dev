@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import {
   SCROLL_FADE,
@@ -21,13 +22,14 @@ export interface CategoryTab {
  * and not the other. The edge fade says the row scrolls.
  */
 export function CategoryTabs({ tabs }: { tabs: CategoryTab[] }) {
+  const t = useTranslations("checks");
   const ref = useRef<HTMLElement>(null);
   useScrollActiveIntoView(ref, "all");
 
   return (
     <nav
       ref={ref}
-      aria-label="Categories"
+      aria-label={t("categoriesNav")}
       className={cn(
         "flex gap-0.5 scroll-x-only scrollbar-hide border-b border-border lg:hidden",
         SCROLL_FADE,

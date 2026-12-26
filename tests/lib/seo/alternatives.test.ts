@@ -12,6 +12,19 @@ import {
   type Alternative,
 } from "@/lib/seo/alternatives";
 
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const { getMessages } = await import("@/lib/i18n/messages");
+  return {
+    getLocale: async () => "en",
+    getTranslations: async (namespace: string) =>
+      createTranslator({
+        locale: "en",
+        messages: await getMessages("en"),
+        namespace: namespace as "alternatives",
+      }),
+  };
+});
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Map([["x-nonce", "test-nonce"]])),
 }));

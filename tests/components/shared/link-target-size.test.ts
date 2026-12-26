@@ -181,11 +181,12 @@ function marginsStayInside(link: Link): boolean {
  * a new standalone link cannot hide behind one of these.
  */
 const INLINE_IN_SENTENCE: Record<string, string[]> = {
-  "app/legal/page.tsx": ["documentation", "contact"],
+  "app/legal/page.tsx": ["{chunks}"],
   "app/checks/[id]/page.tsx": [],
   "lib/seo/seo-ui.tsx": [],
   "app/checks/category/[category]/page.tsx": [],
-  "app/alternatives/page.tsx": ["The scanning docs"],
+  // "{chunks}" is a t.rich link: the sentence around it is in the messages.
+  "app/alternatives/page.tsx": ["{chunks}"],
   "app/alternatives/[competitor]/page.tsx": [],
   "app/tools/page.tsx": [],
   "app/tools/api-scanner/page.tsx": [],
@@ -195,11 +196,7 @@ const INLINE_IN_SENTENCE: Record<string, string[]> = {
   "components/changelog/changelog-release.tsx": [],
   // /brand is a page of download links, so every chip and the hero's ZIP
   // link are held to the floor; the in-sentence links are padded inline.
-  "components/brand/brand-kit.tsx": [
-    "README",
-    "Accessibility",
-    "Ask for it on the contact page",
-  ],
+  "components/brand/brand-kit.tsx": ["{chunks}"],
   "components/brand/kit-assets.tsx": [],
   "components/landing/landing-sample-finding.tsx": [],
   "components/landing/landing-open-source.tsx": [],

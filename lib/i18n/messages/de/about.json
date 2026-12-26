@@ -1,0 +1,7 @@
+{
+  "title": "Über VulnRadar",
+  "story": "VulnRadar begann im Februar 2026 als Spaßprojekt. Ich wollte in die IT-Sicherheit einsteigen, und einen Scanner zu bauen schien mir der beste Weg zu lernen, wie Websites wirklich kaputtgehen. Von da an ist es immer weiter gewachsen. Heute ist es ein quelloffener Scanner, der zu jedem Fund den Beleg zeigt und offen sagt, was er nicht testet.",
+  "operatedBy": "{app} wird von {name} betrieben.",
+  "selfRun": "Diese {app}-Instanz wird von ihrem eigenen Betreiber geführt.",
+  "more": "Siehe die <legal>rechtlichen Seiten</legal> und <security>wie man ein Sicherheitsproblem meldet</security>."
+}

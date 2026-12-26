@@ -78,6 +78,11 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 import enResult from "@/lib/i18n/messages/en/result.json";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/results",
   useRouter: () => ({}),

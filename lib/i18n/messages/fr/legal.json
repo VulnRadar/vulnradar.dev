@@ -1,4 +1,62 @@
 {
   "languageTitle": "La version anglaise est celle qui s'applique",
-  "languageNotice": "D'autres langues sont proposées ici pour que davantage de personnes puissent comprendre ces conditions. La version anglaise est celle qui fait foi juridiquement : en cas de divergence entre une traduction et le texte anglais, ou si une traduction est ambiguë, le texte anglais prévaut. Choisissez English en haut de la page pour le lire."
+  "languageNotice": "D'autres langues sont proposées ici pour que davantage de personnes puissent comprendre ces conditions. La version anglaise est celle qui fait foi juridiquement : en cas de divergence entre une traduction et le texte anglais, ou si une traduction est ambiguë, le texte anglais prévaut. Choisissez English en haut de la page pour le lire.",
+  "title": "Mentions légales",
+  "documents": "Documents juridiques",
+  "onThisPage": "Sur cette page",
+  "lastUpdated": "Dernière mise à jour le <time>{date}</time>",
+  "whatChanged": "Ce qui a changé",
+  "effectiveDate": "<b>Date d'effet :</b> <time>{date}</time>",
+  "clauseLink": "Lien vers la clause {number}, {label}",
+  "sectionLink": "Lien vers la section : {title}",
+  "introNamed": "Les documents qui régissent l'utilisation de {app}, exploité par {operator}. La modification la plus récente date du <time>{date}</time>.",
+  "introUnnamed": "Les documents qui régissent l'utilisation de {app}, géré par l'exploitant de cette instance. La modification la plus récente date du <time>{date}</time>.",
+  "technical": "Vous cherchez plutôt le côté technique ? La <docs>documentation</docs> couvre l'API, l'auto-hébergement et les limites de débit. Pour toute question sur ce qui précède, passez par la page <contact>contact</contact>.",
+  "pages": {
+    "terms": {
+      "short": "Conditions",
+      "title": "Conditions d'utilisation",
+      "description": "Ce que vous acceptez en utilisant un compte : analyses autorisées uniquement, responsabilités liées au compte, limites de l'API et responsabilité."
+    },
+    "privacy": {
+      "short": "Confidentialité",
+      "title": "Politique de confidentialité",
+      "description": "Ce que nous collectons, comment les mots de passe et clés d'API sont hachés et chiffrés, les durées de conservation, vos droits RGPD et CCPA."
+    },
+    "acceptable-use": {
+      "short": "Usage acceptable",
+      "title": "Politique d'utilisation acceptable",
+      "description": "L'exigence d'autorisation en termes simples : ce que vous pouvez analyser ou non, et ce qui arrive si vous ne la respectez pas."
+    },
+    "disclaimer": {
+      "short": "Avertissement",
+      "title": "Avertissement",
+      "description": "Les résultats sont fournis à titre informatif : ni garantie ni test d'intrusion. Absence de garantie, plafonds de responsabilité, conformité légale."
+    },
+    "accessibility": {
+      "short": "Accessibilité",
+      "title": "Déclaration d'accessibilité",
+      "description": "Objectif de conformité, ce qui est déjà en place et comment signaler un obstacle qui nous a échappé."
+    },
+    "dmca": {
+      "short": "DMCA",
+      "title": "Politique DMCA et droits d'auteur",
+      "description": "Comment envoyer une notification de droit d'auteur ou une contre-notification, et à qui."
+    },
+    "refunds": {
+      "short": "Remboursements",
+      "title": "Politique de remboursement",
+      "description": "14 jours sur votre premier achat payant, le traitement des renouvellements et des packs de crédits, et comment résilier."
+    },
+    "support": {
+      "short": "Support",
+      "title": "Conditions du support",
+      "description": "Le délai de réponse du support, ses horaires et où envoyer les signalements de sécurité."
+    },
+    "referral-program": {
+      "short": "Parrainage",
+      "title": "Conditions du programme de parrainage",
+      "description": "Qui peut participer, comment un parrainage est compté, ce que chacun reçoit et quand, et quand le crédit est repris. Versionné et daté séparément."
+    }
+  }
 }

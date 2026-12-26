@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -92,7 +93,7 @@ export default function ResultsDocsPage() {
   const unsure = scoreOf(UNSURE_EXAMPLE);
 
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="results">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -758,6 +759,6 @@ export default function ResultsDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

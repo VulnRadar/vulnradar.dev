@@ -1,0 +1,28 @@
+{
+  "missingToken": "A este enlace de invitación le falta el token.",
+  "invalid": "Esta invitación ya no es válida. Pide una nueva.",
+  "unreachable": "No se pudo contactar con el servidor para comprobar esta invitación. Inténtalo de nuevo en un momento.",
+  "acceptFailed": "No se pudo aceptar esta invitación.",
+  "oneMoment": "Un momento",
+  "checking": "Comprobando la invitación",
+  "created": "Cuenta creada",
+  "roleUpdated": "Rol actualizado",
+  "twoFactorNote": "A las cuentas del equipo en {app} se les puede exigir la autenticación en dos pasos. Si al iniciar sesión te pide configurarla, es por eso.",
+  "acceptedBody": "{email} ya tiene el rol {role}. Inicia sesión para entrar en el panel de administración.",
+  "unusable": "No se puede usar esta invitación",
+  "goToSignIn": "Ir a iniciar sesión",
+  "expiryNote": "Las invitaciones caducan y cada una solo se puede aceptar una vez. Tampoco puede aceptarla una cuenta que tenga esta dirección de correo sin haberla verificado. Pide a quien la envió que emita una nueva o que revise la dirección.",
+  "acceptTitle": "Acepta tu invitación al equipo",
+  "invited": "Te han invitado a {app} como <strong>{role}</strong>, con <strong>{email}</strong>.",
+  "needsPassword": "Todavía no hay ninguna cuenta con esa dirección, así que elige una contraseña y se creará.",
+  "hasAccount": "Esa dirección ya tiene una cuenta, así que aceptar solo le añade el rol.",
+  "namePlaceholder": "Se muestra junto a tus acciones en el panel de administración",
+  "accepting": "Aceptando la invitación",
+  "createAccount": "Crear la cuenta",
+  "accept": "Aceptar la invitación",
+  "server": {
+    "alreadyAccepted": "Esta invitación ya se ha aceptado.",
+    "expired": "Esta invitación ha caducado.",
+    "invalidOrExpired": "Invitación no válida o caducada."
+  }
+}

@@ -5,8 +5,10 @@
  * that previews its first group, a rail beside the release, and a numbered
  * pager that is still plain links.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { CHANGELOG } from "@/lib/changelog/data";
 import {
   ChangelogRelease,
@@ -24,6 +26,10 @@ import {
   shortReleaseDate,
 } from "@/components/changelog/release-meta";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const big = CHANGELOG.find(isOversizeRelease)!;
 const small = CHANGELOG.find(
   (r, i) => i > 0 && !isOversizeRelease(r) && r.changes.length >= 8,
@@ -36,14 +42,20 @@ describe("a condensed release card", () => {
 
   it("previews the first group and links to the rest of it", () => {
     const first = groupByCategory(big.changes)[0];
-    expect(html).toContain(first.label);
+    const words = CATALOG.en.changelog.category[first.category];
+    expect(html).toContain(words.label);
     for (const change of first.items.slice(0, CONDENSED_PREVIEW_ITEMS)) {
       expect(html).toContain(change.label);
     }
     if (first.items.length > CONDENSED_PREVIEW_ITEMS) {
-      expect(html).toContain(
-        `Show ${first.items.length - CONDENSED_PREVIEW_ITEMS} more ${first.noun}`,
-      );
+      const more = createTranslator({
+        locale: "en",
+        messages: CATALOG.en,
+        namespace: "changelog",
+      })(`category.${first.category}.showMore`, {
+        count: first.items.length - CONDENSED_PREVIEW_ITEMS,
+      });
+      expect(html).toContain(more);
     }
   });
 
@@ -98,7 +110,12 @@ describe("ReleaseRail", () => {
       expect(html).toContain(
         `href="#${releaseSlug(small.version)}-${group.category}"`,
       );
-      expect(html).toContain(group.label.replaceAll("&", "&amp;"));
+      expect(html).toContain(
+        CATALOG.en.changelog.category[group.category].label.replaceAll(
+          "&",
+          "&amp;",
+        ),
+      );
     }
     expect(html).toContain("hidden lg:block");
   });

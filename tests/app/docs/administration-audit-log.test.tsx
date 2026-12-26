@@ -13,6 +13,11 @@ import {
   CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
 } from "@/lib/config/config-values";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("@/app/docs/docs-toc-spy", () => ({ DocsTocSpy: () => null }));
 
 import AdministrationPage from "@/app/docs/administration/page";

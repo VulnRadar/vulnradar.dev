@@ -74,6 +74,12 @@
     "reputation": "Reputación"
   },
   "keys": {
+    "rotated": "Clave rotada. La anterior ha dejado de funcionar, copia la nueva ahora.",
+    "rotateKeyFailed": "No se pudo rotar la clave.",
+    "generated": "¡Clave de API generada!",
+    "generateFailed": "No se pudo generar la clave.",
+    "selectScope": "Selecciona al menos un permiso para la clave nueva.",
+    "limitReached": "Tu plan permite hasta {max} claves activas. Rota una o revócala primero.",
     "heading": "Claves de API",
     "hintLabel": "Acerca de las claves de API",
     "hint": "Las claves se guardan con hash: la clave completa se muestra una vez, al crearla o rotarla. {slots}",

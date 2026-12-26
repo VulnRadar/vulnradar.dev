@@ -9,6 +9,7 @@ import { allCheckDefs, getCategoryCounts } from "@/lib/scanner/registry";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { getCheckEmission } from "@/lib/scanner/check-emission";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -156,7 +157,7 @@ const SDK_CHECKLIST = [
 
 export default function SdkDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="sdk">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -351,6 +352,6 @@ export default function SdkDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

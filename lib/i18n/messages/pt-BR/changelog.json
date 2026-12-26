@@ -1,0 +1,131 @@
+{
+  "title": "Registro de alterações",
+  "pageTitle": "Registro de alterações, página {page} de {total}",
+  "intro": "Todas as versões em ordem, incluindo as correções de segurança, não só os recursos. Cada versão é agrupada por tipo de mudança, para você ler só a parte que procura. <feed>Feed Atom</feed>.",
+  "feed": "Feed Atom",
+  "current": "Atual",
+  "released": "Lançada em",
+  "published": "Versões publicadas",
+  "releasesOnPage": "Versões nesta página",
+  "releases": "Versões",
+  "olderPage": "Página {page} de {total}, versões anteriores",
+  "newIn": "Novidades na {version}: <link>o que mudou, o que deixa de funcionar e como sair da API v3</link>.",
+  "none": "Nenhuma versão foi publicada ainda.",
+  "beginning": "O começo do {app}",
+  "loading": "Carregando...",
+  "loadMore": "Carregar mais versões",
+  "loadFailed": "Não foi possível carregar essas versões. Tente novamente.",
+  "showing": "Mostrando {offset} de {total}",
+  "pages": "Páginas do registro de alterações",
+  "position": "Página {page} de {total}",
+  "page": "Página {page}",
+  "newerReleases": "Versões mais recentes",
+  "olderReleases": "Versões anteriores",
+  "latest": "Mais recente",
+  "highlights": "Destaques",
+  "unreleased": "Não lançada",
+  "openVersion": "Abrir a versão {version} em página própria",
+  "linkVersion": "Link para a versão {version}",
+  "changes": "{count, plural, one {# alteração} other {# alterações}}",
+  "orderNote": "{changes, plural, one {# alteração} other {# alterações}} em {groups, plural, one {# grupo} other {# grupos}}. Primeiro as mudanças incompatíveis, depois segurança e então o restante por tipo.",
+  "byType": "Alterações da {version} por tipo",
+  "readAll": "Ler {total, plural, one {# alteração} other {todas as # alterações}}",
+  "permalink": "Link permanente",
+  "allReleases": "Todas as versões",
+  "releaseNotes": "Notas da versão {app} {version}",
+  "neighbours": "Versões vizinhas",
+  "newer": "Mais recente: {version}",
+  "older": "Anterior: {version}",
+  "inThisRelease": "Nesta versão",
+  "whatsNew": "Novidades",
+  "breakingChanges": "Mudanças incompatíveis",
+  "upgrading": "Migração a partir da API v3",
+  "migration": "<link>O guia completo de migração da v3 para a v4</link> lista cada diferença e o que mudar em cada cliente. Todo o resto desta versão está abaixo.",
+  "category": {
+    "security": {
+      "label": "Segurança",
+      "showMore": "{count, plural, one {Mostrar mais # alteração de segurança} other {Mostrar mais # alterações de segurança}}",
+      "hide": "{count, plural, one {Ocultar # alteração de segurança} other {Ocultar # alterações de segurança}}"
+    },
+    "added": {
+      "label": "Adicionado",
+      "showMore": "{count, plural, one {Mostrar mais # adição} other {Mostrar mais # adições}}",
+      "hide": "{count, plural, one {Ocultar # adição} other {Ocultar # adições}}"
+    },
+    "fixed": {
+      "label": "Corrigido",
+      "showMore": "{count, plural, one {Mostrar mais # correção} other {Mostrar mais # correções}}",
+      "hide": "{count, plural, one {Ocultar # correção} other {Ocultar # correções}}"
+    },
+    "changed": {
+      "label": "Alterado",
+      "showMore": "{count, plural, one {Mostrar mais # alteração} other {Mostrar mais # alterações}}",
+      "hide": "{count, plural, one {Ocultar # alteração} other {Ocultar # alterações}}"
+    },
+    "performance": {
+      "label": "Desempenho",
+      "showMore": "{count, plural, one {Mostrar mais # alteração de desempenho} other {Mostrar mais # alterações de desempenho}}",
+      "hide": "{count, plural, one {Ocultar # alteração de desempenho} other {Ocultar # alterações de desempenho}}"
+    },
+    "deprecated": {
+      "label": "Obsoleto",
+      "showMore": "{count, plural, one {Mostrar mais # descontinuação} other {Mostrar mais # descontinuações}}",
+      "hide": "{count, plural, one {Ocultar # descontinuação} other {Ocultar # descontinuações}}"
+    },
+    "breaking": {
+      "label": "Mudanças incompatíveis",
+      "showMore": "{count, plural, one {Mostrar mais # mudança incompatível} other {Mostrar mais # mudanças incompatíveis}}",
+      "hide": "{count, plural, one {Ocultar # mudança incompatível} other {Ocultar # mudanças incompatíveis}}"
+    },
+    "improved": {
+      "label": "Melhorado",
+      "showMore": "{count, plural, one {Mostrar mais # melhoria} other {Mostrar mais # melhorias}}",
+      "hide": "{count, plural, one {Ocultar # melhoria} other {Ocultar # melhorias}}"
+    },
+    "removed": {
+      "label": "Removido",
+      "showMore": "{count, plural, one {Mostrar mais # remoção} other {Mostrar mais # remoções}}",
+      "hide": "{count, plural, one {Ocultar # remoção} other {Ocultar # remoções}}"
+    },
+    "engine": {
+      "label": "Motor e verificações",
+      "showMore": "{count, plural, one {Mostrar mais # alteração do motor} other {Mostrar mais # alterações do motor}}",
+      "hide": "{count, plural, one {Ocultar # alteração do motor} other {Ocultar # alterações do motor}}"
+    },
+    "api": {
+      "label": "API",
+      "showMore": "{count, plural, one {Mostrar mais # alteração da API} other {Mostrar mais # alterações da API}}",
+      "hide": "{count, plural, one {Ocultar # alteração da API} other {Ocultar # alterações da API}}"
+    },
+    "admin": {
+      "label": "Administração",
+      "showMore": "{count, plural, one {Mostrar mais # alteração de administração} other {Mostrar mais # alterações de administração}}",
+      "hide": "{count, plural, one {Ocultar # alteração de administração} other {Ocultar # alterações de administração}}"
+    },
+    "cli": {
+      "label": "CLI",
+      "showMore": "{count, plural, one {Mostrar mais # alteração da CLI} other {Mostrar mais # alterações da CLI}}",
+      "hide": "{count, plural, one {Ocultar # alteração da CLI} other {Ocultar # alterações da CLI}}"
+    },
+    "extension": {
+      "label": "Extensões",
+      "showMore": "{count, plural, one {Mostrar mais # alteração de extensões} other {Mostrar mais # alterações de extensões}}",
+      "hide": "{count, plural, one {Ocultar # alteração de extensões} other {Ocultar # alterações de extensões}}"
+    },
+    "accessibility": {
+      "label": "Acessibilidade",
+      "showMore": "{count, plural, one {Mostrar mais # alteração de acessibilidade} other {Mostrar mais # alterações de acessibilidade}}",
+      "hide": "{count, plural, one {Ocultar # alteração de acessibilidade} other {Ocultar # alterações de acessibilidade}}"
+    },
+    "selfhost": {
+      "label": "Desenvolvedores e auto-hospedagem",
+      "showMore": "{count, plural, one {Mostrar mais # alteração para desenvolvedores e auto-hospedagem} other {Mostrar mais # alterações para desenvolvedores e auto-hospedagem}}",
+      "hide": "{count, plural, one {Ocultar # alteração para desenvolvedores e auto-hospedagem} other {Ocultar # alterações para desenvolvedores e auto-hospedagem}}"
+    },
+    "other": {
+      "label": "Outros",
+      "showMore": "{count, plural, one {Mostrar mais # item} other {Mostrar mais # itens}}",
+      "hide": "{count, plural, one {Ocultar # item} other {Ocultar # itens}}"
+    }
+  }
+}

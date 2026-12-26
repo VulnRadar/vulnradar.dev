@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { clampText, pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
@@ -10,6 +11,7 @@ import {
   TOOL_STRENGTHS,
   VULNRADAR_STRENGTHS,
 } from "@/lib/seo/not-tested";
+import { getAlternativeWords } from "@/lib/seo/alternatives-words";
 import { APP_NAME } from "@/lib/config/constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
@@ -42,9 +44,15 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function AlternativesIndexPage() {
+  const t = await getTranslations("alternatives");
+  const word = await getAlternativeWords();
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
+  ];
+  const trail = [
+    { name: t("home"), path: "/" },
+    { name: t("crumb"), path: "/alternatives" },
   ];
 
   return (
@@ -52,24 +60,20 @@ export default async function AlternativesIndexPage() {
       <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
+        <Breadcrumbs items={trail} label={t("breadcrumb")} />
 
         <header className="max-w-2xl">
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
-            How {APP_NAME} compares
+            {t("index.title", { app: APP_NAME })}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            {APP_NAME} is an open-source, GPL-3.0 web vulnerability scanner you
-            can self-host. Here is an honest look at where it fits next to the
-            better-known commercial tools and the free ones. No invented
-            competitor prices, no disparagement.
+            {t("index.lead", { app: APP_NAME })}
           </p>
           {/* Its own paragraph on purpose: the features-knowledge compiler
               quotes the one under the h1, and discards it whole if it holds an
               expression it cannot resolve. */}
           <p className="mt-3 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            There is a free tier, and paid plans start at ${CHEAPEST_PAID} a
-            month.
+            {t("index.pricing", { price: CHEAPEST_PAID })}
           </p>
         </header>
 
@@ -93,21 +97,23 @@ export default async function AlternativesIndexPage() {
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <h2 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
-                      {APP_NAME} vs {alt.name}
+                      {t("index.versus", { app: APP_NAME, name: alt.name })}
                     </h2>
                     <span className="text-xs text-muted-foreground">
-                      {alt.category}
+                      {word(alt.category)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-                    {alt.summary}
+                    {word(alt.summary)}
                   </p>
                   {pricing && (
                     <p className="mt-2.5 grid gap-x-2 border-t border-border/50 pt-2.5 text-xs sm:grid-cols-[minmax(0,7rem)_minmax(0,1fr)]">
                       <span className="font-mono uppercase tracking-wider text-muted-foreground">
-                        Their pricing
+                        {t("index.theirPricing")}
                       </span>
-                      <span className="text-foreground/90">{pricing.them}</span>
+                      <span className="text-foreground/90">
+                        {word(pricing.them)}
+                      </span>
                     </p>
                   )}
                 </div>
@@ -121,33 +127,31 @@ export default async function AlternativesIndexPage() {
             block is the trade, and a trade reads better as sentences. */}
         <section id="where-stronger" className="mt-12">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
-            Where the others are stronger
+            {t("index.othersTitle")}
           </h2>
           <p className="text-muted-foreground leading-relaxed max-w-2xl">
-            {APP_NAME} is a scanner you run against a URL. Several of these
-            tools do something it does not, and for that job they are the better
-            pick.
+            {t("index.othersBody", { app: APP_NAME })}
           </p>
           <dl className="mt-6 divide-y divide-border/50 border-y border-border/50">
-            {TOOL_STRENGTHS.map((t) => (
+            {TOOL_STRENGTHS.map((s) => (
               <div
-                key={t.tool}
+                key={s.tool}
                 className="grid gap-1 py-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-6"
               >
                 <dt className="text-sm font-medium text-foreground">
-                  {t.slug ? (
+                  {s.slug ? (
                     <Link
-                      href={`/alternatives/${t.slug}`}
+                      href={`/alternatives/${s.slug}`}
                       className="-my-1.5 inline-block rounded-sm py-1.5 text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {t.tool}
+                      {s.tool}
                     </Link>
                   ) : (
-                    t.tool
+                    s.tool
                   )}
                 </dt>
                 <dd className="text-sm text-muted-foreground leading-relaxed">
-                  {t.stronger}
+                  {word(s.stronger)}
                 </dd>
               </div>
             ))}
@@ -156,35 +160,39 @@ export default async function AlternativesIndexPage() {
 
         <section id="where-vulnradar" className="mt-12">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
-            Where {APP_NAME} is stronger
+            {t("index.oursTitle", { app: APP_NAME })}
           </h2>
           <ul className="space-y-2 text-muted-foreground leading-relaxed list-disc pl-5 max-w-2xl">
             {VULNRADAR_STRENGTHS.map((s) => (
-              <li key={s}>{s}</li>
+              <li key={s}>{word(s)}</li>
             ))}
           </ul>
         </section>
 
         <section id="not-tested" className="mt-12">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
-            What {APP_NAME} does not test
+            {t("index.notTestedTitle", { app: APP_NAME })}
           </h2>
           <p className="text-muted-foreground leading-relaxed max-w-2xl">
-            A scan is a fast first pass, not a penetration test. These are the
-            gaps to cover another way.{" "}
-            <Link
-              href="/docs/scanning#not-tested"
-              className="text-primary underline underline-offset-4"
-            >
-              The scanning docs
-            </Link>{" "}
-            have the detail.
+            {t.rich("index.notTestedBody", {
+              link: (chunks) => (
+                <Link
+                  href="/docs/scanning#not-tested"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
           <ul className="mt-4 space-y-2 text-muted-foreground leading-relaxed list-disc pl-5 max-w-2xl">
             {NOT_TESTED.map((n) => (
               <li key={n.name}>
-                <span className="font-medium text-foreground">{n.name}.</span>{" "}
-                {n.fact}
+                <span className="font-medium text-foreground">
+                  {word(n.name)}
+                  {t("stop")}
+                </span>{" "}
+                {word(n.fact)}
               </li>
             ))}
           </ul>
@@ -192,8 +200,10 @@ export default async function AlternativesIndexPage() {
       </div>
 
       <ScanCta
-        heading={`Try ${APP_NAME} before you compare specs`}
-        body="Paste a URL and see the findings for yourself: a quick scan of one page typically finishes in seconds, and a deep crawl takes longer. The free tier needs no card, and the whole engine is open source if you would rather self-host."
+        heading={t("index.ctaHeading", { app: APP_NAME })}
+        body={t("index.ctaBody")}
+        demoLabel={t("demo")}
+        docsLabel={t("docs")}
       />
     </SeoPageShell>
   );

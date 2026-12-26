@@ -14,6 +14,7 @@ import {
 } from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import nav from "@/lib/i18n/messages/en/nav.json";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DOCS_PAGES, DOCS_SHARED_PAGES } from "@/components/docs/docs-nav";
 import { DocsHero } from "@/components/docs/docs-hero";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
@@ -159,7 +160,7 @@ export default function DocsPage() {
         name={DOCS_HOME_TITLE}
         description={DOCS_HOME_DESCRIPTION}
       />
-      <div className="max-w-5xl space-y-12 sm:space-y-14">
+      <DocsBody page="home" className="max-w-5xl space-y-12 sm:space-y-14">
         <div>
           {/* The kicker is "Documentation": the home's section in the registry. */}
           <DocsHero
@@ -360,7 +361,7 @@ export default function DocsPage() {
             </a>
           </div>
         </footer>
-      </div>
+      </DocsBody>
     </>
   );
 }

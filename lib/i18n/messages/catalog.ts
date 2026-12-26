@@ -6,13 +6,23 @@
  *
  * tests/lib/i18n/catalog.test.ts fails while this file is out of date.
  */
+import deAbout from "./de/about.json";
+import deAdminActivity from "./de/adminActivity.json";
+import deAdminContent from "./de/adminContent.json";
+import deAdminPeople from "./de/adminPeople.json";
+import deAdminShell from "./de/adminShell.json";
+import deAdminSystem from "./de/adminSystem.json";
 import deAiChat from "./de/aiChat.json";
+import deAlternatives from "./de/alternatives.json";
 import deAssets from "./de/assets.json";
 import deAttackSurface from "./de/attackSurface.json";
 import deAuth from "./de/auth.json";
 import deBadge from "./de/badge.json";
 import deBilling from "./de/billing.json";
+import deBrand from "./de/brand.json";
 import deBrowser from "./de/browser.json";
+import deChangelog from "./de/changelog.json";
+import deChecks from "./de/checks.json";
 import deCommon from "./de/common.json";
 import deCompare from "./de/compare.json";
 import deCookie from "./de/cookie.json";
@@ -29,6 +39,7 @@ import deEmailTeam from "./de/emailTeam.json";
 import deErrors from "./de/errors.json";
 import deFindingTranslation from "./de/findingTranslation.json";
 import deFooter from "./de/footer.json";
+import deHallOfFame from "./de/hallOfFame.json";
 import deHistory from "./de/history.json";
 import deHost from "./de/host.json";
 import deLanding from "./de/landing.json";
@@ -51,18 +62,29 @@ import deRoadmap from "./de/roadmap.json";
 import deScan from "./de/scan.json";
 import deScanForm from "./de/scanForm.json";
 import deShares from "./de/shares.json";
+import deStaffInvite from "./de/staffInvite.json";
 import deSupport from "./de/support.json";
 import deTeams from "./de/teams.json";
 import deTheme from "./de/theme.json";
 import deTour from "./de/tour.json";
 import deUnsubscribe from "./de/unsubscribe.json";
+import enAbout from "./en/about.json";
+import enAdminActivity from "./en/adminActivity.json";
+import enAdminContent from "./en/adminContent.json";
+import enAdminPeople from "./en/adminPeople.json";
+import enAdminShell from "./en/adminShell.json";
+import enAdminSystem from "./en/adminSystem.json";
 import enAiChat from "./en/aiChat.json";
+import enAlternatives from "./en/alternatives.json";
 import enAssets from "./en/assets.json";
 import enAttackSurface from "./en/attackSurface.json";
 import enAuth from "./en/auth.json";
 import enBadge from "./en/badge.json";
 import enBilling from "./en/billing.json";
+import enBrand from "./en/brand.json";
 import enBrowser from "./en/browser.json";
+import enChangelog from "./en/changelog.json";
+import enChecks from "./en/checks.json";
 import enCommon from "./en/common.json";
 import enCompare from "./en/compare.json";
 import enCookie from "./en/cookie.json";
@@ -79,6 +101,7 @@ import enEmailTeam from "./en/emailTeam.json";
 import enErrors from "./en/errors.json";
 import enFindingTranslation from "./en/findingTranslation.json";
 import enFooter from "./en/footer.json";
+import enHallOfFame from "./en/hallOfFame.json";
 import enHistory from "./en/history.json";
 import enHost from "./en/host.json";
 import enLanding from "./en/landing.json";
@@ -101,18 +124,29 @@ import enRoadmap from "./en/roadmap.json";
 import enScan from "./en/scan.json";
 import enScanForm from "./en/scanForm.json";
 import enShares from "./en/shares.json";
+import enStaffInvite from "./en/staffInvite.json";
 import enSupport from "./en/support.json";
 import enTeams from "./en/teams.json";
 import enTheme from "./en/theme.json";
 import enTour from "./en/tour.json";
 import enUnsubscribe from "./en/unsubscribe.json";
+import esAbout from "./es/about.json";
+import esAdminActivity from "./es/adminActivity.json";
+import esAdminContent from "./es/adminContent.json";
+import esAdminPeople from "./es/adminPeople.json";
+import esAdminShell from "./es/adminShell.json";
+import esAdminSystem from "./es/adminSystem.json";
 import esAiChat from "./es/aiChat.json";
+import esAlternatives from "./es/alternatives.json";
 import esAssets from "./es/assets.json";
 import esAttackSurface from "./es/attackSurface.json";
 import esAuth from "./es/auth.json";
 import esBadge from "./es/badge.json";
 import esBilling from "./es/billing.json";
+import esBrand from "./es/brand.json";
 import esBrowser from "./es/browser.json";
+import esChangelog from "./es/changelog.json";
+import esChecks from "./es/checks.json";
 import esCommon from "./es/common.json";
 import esCompare from "./es/compare.json";
 import esCookie from "./es/cookie.json";
@@ -129,6 +163,7 @@ import esEmailTeam from "./es/emailTeam.json";
 import esErrors from "./es/errors.json";
 import esFindingTranslation from "./es/findingTranslation.json";
 import esFooter from "./es/footer.json";
+import esHallOfFame from "./es/hallOfFame.json";
 import esHistory from "./es/history.json";
 import esHost from "./es/host.json";
 import esLanding from "./es/landing.json";
@@ -151,18 +186,29 @@ import esRoadmap from "./es/roadmap.json";
 import esScan from "./es/scan.json";
 import esScanForm from "./es/scanForm.json";
 import esShares from "./es/shares.json";
+import esStaffInvite from "./es/staffInvite.json";
 import esSupport from "./es/support.json";
 import esTeams from "./es/teams.json";
 import esTheme from "./es/theme.json";
 import esTour from "./es/tour.json";
 import esUnsubscribe from "./es/unsubscribe.json";
+import frAbout from "./fr/about.json";
+import frAdminActivity from "./fr/adminActivity.json";
+import frAdminContent from "./fr/adminContent.json";
+import frAdminPeople from "./fr/adminPeople.json";
+import frAdminShell from "./fr/adminShell.json";
+import frAdminSystem from "./fr/adminSystem.json";
 import frAiChat from "./fr/aiChat.json";
+import frAlternatives from "./fr/alternatives.json";
 import frAssets from "./fr/assets.json";
 import frAttackSurface from "./fr/attackSurface.json";
 import frAuth from "./fr/auth.json";
 import frBadge from "./fr/badge.json";
 import frBilling from "./fr/billing.json";
+import frBrand from "./fr/brand.json";
 import frBrowser from "./fr/browser.json";
+import frChangelog from "./fr/changelog.json";
+import frChecks from "./fr/checks.json";
 import frCommon from "./fr/common.json";
 import frCompare from "./fr/compare.json";
 import frCookie from "./fr/cookie.json";
@@ -179,6 +225,7 @@ import frEmailTeam from "./fr/emailTeam.json";
 import frErrors from "./fr/errors.json";
 import frFindingTranslation from "./fr/findingTranslation.json";
 import frFooter from "./fr/footer.json";
+import frHallOfFame from "./fr/hallOfFame.json";
 import frHistory from "./fr/history.json";
 import frHost from "./fr/host.json";
 import frLanding from "./fr/landing.json";
@@ -201,18 +248,29 @@ import frRoadmap from "./fr/roadmap.json";
 import frScan from "./fr/scan.json";
 import frScanForm from "./fr/scanForm.json";
 import frShares from "./fr/shares.json";
+import frStaffInvite from "./fr/staffInvite.json";
 import frSupport from "./fr/support.json";
 import frTeams from "./fr/teams.json";
 import frTheme from "./fr/theme.json";
 import frTour from "./fr/tour.json";
 import frUnsubscribe from "./fr/unsubscribe.json";
+import jaAbout from "./ja/about.json";
+import jaAdminActivity from "./ja/adminActivity.json";
+import jaAdminContent from "./ja/adminContent.json";
+import jaAdminPeople from "./ja/adminPeople.json";
+import jaAdminShell from "./ja/adminShell.json";
+import jaAdminSystem from "./ja/adminSystem.json";
 import jaAiChat from "./ja/aiChat.json";
+import jaAlternatives from "./ja/alternatives.json";
 import jaAssets from "./ja/assets.json";
 import jaAttackSurface from "./ja/attackSurface.json";
 import jaAuth from "./ja/auth.json";
 import jaBadge from "./ja/badge.json";
 import jaBilling from "./ja/billing.json";
+import jaBrand from "./ja/brand.json";
 import jaBrowser from "./ja/browser.json";
+import jaChangelog from "./ja/changelog.json";
+import jaChecks from "./ja/checks.json";
 import jaCommon from "./ja/common.json";
 import jaCompare from "./ja/compare.json";
 import jaCookie from "./ja/cookie.json";
@@ -229,6 +287,7 @@ import jaEmailTeam from "./ja/emailTeam.json";
 import jaErrors from "./ja/errors.json";
 import jaFindingTranslation from "./ja/findingTranslation.json";
 import jaFooter from "./ja/footer.json";
+import jaHallOfFame from "./ja/hallOfFame.json";
 import jaHistory from "./ja/history.json";
 import jaHost from "./ja/host.json";
 import jaLanding from "./ja/landing.json";
@@ -251,18 +310,29 @@ import jaRoadmap from "./ja/roadmap.json";
 import jaScan from "./ja/scan.json";
 import jaScanForm from "./ja/scanForm.json";
 import jaShares from "./ja/shares.json";
+import jaStaffInvite from "./ja/staffInvite.json";
 import jaSupport from "./ja/support.json";
 import jaTeams from "./ja/teams.json";
 import jaTheme from "./ja/theme.json";
 import jaTour from "./ja/tour.json";
 import jaUnsubscribe from "./ja/unsubscribe.json";
+import ptBRAbout from "./pt-BR/about.json";
+import ptBRAdminActivity from "./pt-BR/adminActivity.json";
+import ptBRAdminContent from "./pt-BR/adminContent.json";
+import ptBRAdminPeople from "./pt-BR/adminPeople.json";
+import ptBRAdminShell from "./pt-BR/adminShell.json";
+import ptBRAdminSystem from "./pt-BR/adminSystem.json";
 import ptBRAiChat from "./pt-BR/aiChat.json";
+import ptBRAlternatives from "./pt-BR/alternatives.json";
 import ptBRAssets from "./pt-BR/assets.json";
 import ptBRAttackSurface from "./pt-BR/attackSurface.json";
 import ptBRAuth from "./pt-BR/auth.json";
 import ptBRBadge from "./pt-BR/badge.json";
 import ptBRBilling from "./pt-BR/billing.json";
+import ptBRBrand from "./pt-BR/brand.json";
 import ptBRBrowser from "./pt-BR/browser.json";
+import ptBRChangelog from "./pt-BR/changelog.json";
+import ptBRChecks from "./pt-BR/checks.json";
 import ptBRCommon from "./pt-BR/common.json";
 import ptBRCompare from "./pt-BR/compare.json";
 import ptBRCookie from "./pt-BR/cookie.json";
@@ -279,6 +349,7 @@ import ptBREmailTeam from "./pt-BR/emailTeam.json";
 import ptBRErrors from "./pt-BR/errors.json";
 import ptBRFindingTranslation from "./pt-BR/findingTranslation.json";
 import ptBRFooter from "./pt-BR/footer.json";
+import ptBRHallOfFame from "./pt-BR/hallOfFame.json";
 import ptBRHistory from "./pt-BR/history.json";
 import ptBRHost from "./pt-BR/host.json";
 import ptBRLanding from "./pt-BR/landing.json";
@@ -301,6 +372,7 @@ import ptBRRoadmap from "./pt-BR/roadmap.json";
 import ptBRScan from "./pt-BR/scan.json";
 import ptBRScanForm from "./pt-BR/scanForm.json";
 import ptBRShares from "./pt-BR/shares.json";
+import ptBRStaffInvite from "./pt-BR/staffInvite.json";
 import ptBRSupport from "./pt-BR/support.json";
 import ptBRTeams from "./pt-BR/teams.json";
 import ptBRTheme from "./pt-BR/theme.json";
@@ -309,13 +381,23 @@ import ptBRUnsubscribe from "./pt-BR/unsubscribe.json";
 
 export const CATALOG = {
   de: {
+    about: deAbout,
+    adminActivity: deAdminActivity,
+    adminContent: deAdminContent,
+    adminPeople: deAdminPeople,
+    adminShell: deAdminShell,
+    adminSystem: deAdminSystem,
     aiChat: deAiChat,
+    alternatives: deAlternatives,
     assets: deAssets,
     attackSurface: deAttackSurface,
     auth: deAuth,
     badge: deBadge,
     billing: deBilling,
+    brand: deBrand,
     browser: deBrowser,
+    changelog: deChangelog,
+    checks: deChecks,
     common: deCommon,
     compare: deCompare,
     cookie: deCookie,
@@ -332,6 +414,7 @@ export const CATALOG = {
     errors: deErrors,
     findingTranslation: deFindingTranslation,
     footer: deFooter,
+    hallOfFame: deHallOfFame,
     history: deHistory,
     host: deHost,
     landing: deLanding,
@@ -354,6 +437,7 @@ export const CATALOG = {
     scan: deScan,
     scanForm: deScanForm,
     shares: deShares,
+    staffInvite: deStaffInvite,
     support: deSupport,
     teams: deTeams,
     theme: deTheme,
@@ -361,13 +445,23 @@ export const CATALOG = {
     unsubscribe: deUnsubscribe,
   },
   en: {
+    about: enAbout,
+    adminActivity: enAdminActivity,
+    adminContent: enAdminContent,
+    adminPeople: enAdminPeople,
+    adminShell: enAdminShell,
+    adminSystem: enAdminSystem,
     aiChat: enAiChat,
+    alternatives: enAlternatives,
     assets: enAssets,
     attackSurface: enAttackSurface,
     auth: enAuth,
     badge: enBadge,
     billing: enBilling,
+    brand: enBrand,
     browser: enBrowser,
+    changelog: enChangelog,
+    checks: enChecks,
     common: enCommon,
     compare: enCompare,
     cookie: enCookie,
@@ -384,6 +478,7 @@ export const CATALOG = {
     errors: enErrors,
     findingTranslation: enFindingTranslation,
     footer: enFooter,
+    hallOfFame: enHallOfFame,
     history: enHistory,
     host: enHost,
     landing: enLanding,
@@ -406,6 +501,7 @@ export const CATALOG = {
     scan: enScan,
     scanForm: enScanForm,
     shares: enShares,
+    staffInvite: enStaffInvite,
     support: enSupport,
     teams: enTeams,
     theme: enTheme,
@@ -413,13 +509,23 @@ export const CATALOG = {
     unsubscribe: enUnsubscribe,
   },
   es: {
+    about: esAbout,
+    adminActivity: esAdminActivity,
+    adminContent: esAdminContent,
+    adminPeople: esAdminPeople,
+    adminShell: esAdminShell,
+    adminSystem: esAdminSystem,
     aiChat: esAiChat,
+    alternatives: esAlternatives,
     assets: esAssets,
     attackSurface: esAttackSurface,
     auth: esAuth,
     badge: esBadge,
     billing: esBilling,
+    brand: esBrand,
     browser: esBrowser,
+    changelog: esChangelog,
+    checks: esChecks,
     common: esCommon,
     compare: esCompare,
     cookie: esCookie,
@@ -436,6 +542,7 @@ export const CATALOG = {
     errors: esErrors,
     findingTranslation: esFindingTranslation,
     footer: esFooter,
+    hallOfFame: esHallOfFame,
     history: esHistory,
     host: esHost,
     landing: esLanding,
@@ -458,6 +565,7 @@ export const CATALOG = {
     scan: esScan,
     scanForm: esScanForm,
     shares: esShares,
+    staffInvite: esStaffInvite,
     support: esSupport,
     teams: esTeams,
     theme: esTheme,
@@ -465,13 +573,23 @@ export const CATALOG = {
     unsubscribe: esUnsubscribe,
   },
   fr: {
+    about: frAbout,
+    adminActivity: frAdminActivity,
+    adminContent: frAdminContent,
+    adminPeople: frAdminPeople,
+    adminShell: frAdminShell,
+    adminSystem: frAdminSystem,
     aiChat: frAiChat,
+    alternatives: frAlternatives,
     assets: frAssets,
     attackSurface: frAttackSurface,
     auth: frAuth,
     badge: frBadge,
     billing: frBilling,
+    brand: frBrand,
     browser: frBrowser,
+    changelog: frChangelog,
+    checks: frChecks,
     common: frCommon,
     compare: frCompare,
     cookie: frCookie,
@@ -488,6 +606,7 @@ export const CATALOG = {
     errors: frErrors,
     findingTranslation: frFindingTranslation,
     footer: frFooter,
+    hallOfFame: frHallOfFame,
     history: frHistory,
     host: frHost,
     landing: frLanding,
@@ -510,6 +629,7 @@ export const CATALOG = {
     scan: frScan,
     scanForm: frScanForm,
     shares: frShares,
+    staffInvite: frStaffInvite,
     support: frSupport,
     teams: frTeams,
     theme: frTheme,
@@ -517,13 +637,23 @@ export const CATALOG = {
     unsubscribe: frUnsubscribe,
   },
   ja: {
+    about: jaAbout,
+    adminActivity: jaAdminActivity,
+    adminContent: jaAdminContent,
+    adminPeople: jaAdminPeople,
+    adminShell: jaAdminShell,
+    adminSystem: jaAdminSystem,
     aiChat: jaAiChat,
+    alternatives: jaAlternatives,
     assets: jaAssets,
     attackSurface: jaAttackSurface,
     auth: jaAuth,
     badge: jaBadge,
     billing: jaBilling,
+    brand: jaBrand,
     browser: jaBrowser,
+    changelog: jaChangelog,
+    checks: jaChecks,
     common: jaCommon,
     compare: jaCompare,
     cookie: jaCookie,
@@ -540,6 +670,7 @@ export const CATALOG = {
     errors: jaErrors,
     findingTranslation: jaFindingTranslation,
     footer: jaFooter,
+    hallOfFame: jaHallOfFame,
     history: jaHistory,
     host: jaHost,
     landing: jaLanding,
@@ -562,6 +693,7 @@ export const CATALOG = {
     scan: jaScan,
     scanForm: jaScanForm,
     shares: jaShares,
+    staffInvite: jaStaffInvite,
     support: jaSupport,
     teams: jaTeams,
     theme: jaTheme,
@@ -569,13 +701,23 @@ export const CATALOG = {
     unsubscribe: jaUnsubscribe,
   },
   "pt-BR": {
+    about: ptBRAbout,
+    adminActivity: ptBRAdminActivity,
+    adminContent: ptBRAdminContent,
+    adminPeople: ptBRAdminPeople,
+    adminShell: ptBRAdminShell,
+    adminSystem: ptBRAdminSystem,
     aiChat: ptBRAiChat,
+    alternatives: ptBRAlternatives,
     assets: ptBRAssets,
     attackSurface: ptBRAttackSurface,
     auth: ptBRAuth,
     badge: ptBRBadge,
     billing: ptBRBilling,
+    brand: ptBRBrand,
     browser: ptBRBrowser,
+    changelog: ptBRChangelog,
+    checks: ptBRChecks,
     common: ptBRCommon,
     compare: ptBRCompare,
     cookie: ptBRCookie,
@@ -592,6 +734,7 @@ export const CATALOG = {
     errors: ptBRErrors,
     findingTranslation: ptBRFindingTranslation,
     footer: ptBRFooter,
+    hallOfFame: ptBRHallOfFame,
     history: ptBRHistory,
     host: ptBRHost,
     landing: ptBRLanding,
@@ -614,6 +757,7 @@ export const CATALOG = {
     scan: ptBRScan,
     scanForm: ptBRScanForm,
     shares: ptBRShares,
+    staffInvite: ptBRStaffInvite,
     support: ptBRSupport,
     teams: ptBRTeams,
     theme: ptBRTheme,

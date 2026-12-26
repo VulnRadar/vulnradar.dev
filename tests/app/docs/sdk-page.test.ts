@@ -5,6 +5,11 @@ import { NextRequest } from "next/server";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // The finding types route counts its callers; here there is nothing to count in.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/sdk",

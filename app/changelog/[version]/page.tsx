@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
+
 import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
@@ -41,6 +43,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
     notFound();
   }
 
+  const t = await getTranslations("changelog");
   const release = CHANGELOG[index];
   const newer = CHANGELOG[index - 1];
   const older = CHANGELOG[index + 1];
@@ -68,10 +71,10 @@ export default async function ChangelogReleasePage({ params }: Props) {
           className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-sm py-1.5 text-[13.5px] text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-          All releases
+          {t("allReleases")}
         </Link>
         <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-balance text-foreground">
-          {APP_NAME} {release.version} release notes
+          {t("releaseNotes", { app: APP_NAME, version: release.version })}
         </h1>
       </header>
 
@@ -81,7 +84,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
           <ChangelogRelease release={release} isLatest={index === 0} full />
 
           <nav
-            aria-label="Neighbouring releases"
+            aria-label={t("neighbours")}
             className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-5"
           >
             {newer ? (
@@ -89,7 +92,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
                 href={releaseHref(newer.version)}
                 className={NEIGHBOUR_CLASS}
               >
-                Newer: {newer.version}
+                {t("newer", { version: newer.version })}
               </Link>
             ) : (
               <span aria-hidden="true" />
@@ -99,7 +102,7 @@ export default async function ChangelogReleasePage({ params }: Props) {
                 href={releaseHref(older.version)}
                 className={NEIGHBOUR_CLASS}
               >
-                Older: {older.version}
+                {t("older", { version: older.version })}
               </Link>
             ) : (
               <span aria-hidden="true" />

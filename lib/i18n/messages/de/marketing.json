@@ -24,6 +24,7 @@
     "elsewhereLink": "Auf vulnradar.dev spenden"
   },
   "security": {
+    "hallOfFame": "Genannte Forschende stehen in der <link>Security Hall of Fame</link>.",
     "kicker": "Sicherheit: verantwortungsvolle Offenlegung",
     "title": "Ein Sicherheitsproblem melden",
     "intro": "{app} ist ein Sicherheitsscanner, also messen wir unseren eigenen Code am selben Maßstab. Wenn du eine Schwachstelle gefunden hast, wollen wir das vor allen anderen erfahren. Diese Seite ist die eine Stelle, die dir sagt, wie du uns erreichst, was wir als relevant ansehen und was dich nach dem Absenden erwartet.",

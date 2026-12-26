@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -89,7 +90,7 @@ const SETTINGS_GROUPS: SettingsGroup[] = SETTINGS_GROUP_IDS.map(
 
 export default function ConfigPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="config">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -1876,6 +1877,6 @@ export default function ConfigPage() {
           </li>
         </ol>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

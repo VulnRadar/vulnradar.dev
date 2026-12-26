@@ -18,13 +18,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
-import { useDocsContext } from "./docs-context";
+import { useDocsContext, useDocsText } from "./docs-context";
 import { docsPageContext } from "./docs-nav";
 import {
   buildDocsSearchRecords,
   parseDocsSearchIndex,
   searchDocs,
+  SUGGESTED,
   suggestedDocs,
+  translateRecords,
+  type DocsSearchGroup,
   type DocsSearchRecord,
 } from "./docs-search-records";
 
@@ -64,6 +67,7 @@ export function DocsSearchButton({
   className?: string;
 }) {
   const { openSearch } = useDocsContext();
+  const t = useDocsText();
   const shortcut = useSyncExternalStore(
     noSubscribe,
     clientShortcut,
@@ -84,7 +88,7 @@ export function DocsSearchButton({
     >
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 truncate text-sm">
-        {compact ? "Search" : "Search the docs"}
+        {compact ? t("Search") : t("Search the docs")}
       </span>
       {!compact && (
         <kbd className="ml-auto shrink-0 whitespace-nowrap rounded border border-border/60 bg-background px-1 py-0.5 font-mono text-[11px]">
@@ -104,6 +108,8 @@ function DocsSearchPanel({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const { words } = useDocsContext();
+  const t = useDocsText();
   const pathname = usePathname();
   const { section } = docsPageContext(pathname);
   const inputId = useId();
@@ -122,10 +128,10 @@ function DocsSearchPanel({
     };
   }, []);
 
-  const records = useMemo(
-    () => richIndex ?? buildDocsSearchRecords(),
-    [richIndex],
-  );
+  const records = useMemo(() => {
+    const english = richIndex ?? buildDocsSearchRecords();
+    return words ? translateRecords(english, t) : english;
+  }, [richIndex, words, t]);
   const groups = useMemo(
     () =>
       query.trim() === ""
@@ -159,6 +165,8 @@ function DocsSearchPanel({
     setCursor((cursor + step + flat.length) % flat.length);
   }
 
+  const groupName = ({ href, page }: DocsSearchGroup) =>
+    href === SUGGESTED ? t("Suggested") : page;
   const optionId = (index: number) => `${inputId}-option-${index}`;
 
   return (
@@ -173,13 +181,13 @@ function DocsSearchPanel({
           id={inputId}
           type="search"
           role="combobox"
-          aria-label="Search the docs"
+          aria-label={t("Search the docs")}
           aria-expanded={flat.length > 0}
           aria-controls={`${inputId}-results`}
           aria-activedescendant={flat.length > 0 ? optionId(cursor) : undefined}
           aria-autocomplete="list"
           autoComplete="off"
-          placeholder="Search the docs"
+          placeholder={t("Search the docs")}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -192,23 +200,23 @@ function DocsSearchPanel({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[60vh]">
         {query.trim() !== "" && flat.length === 0 && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-            Nothing in the docs matches that.
+            {t("Nothing in the docs matches that.")}
           </p>
         )}
         <div
           ref={listRef}
           id={`${inputId}-results`}
           role="listbox"
-          aria-label="Results"
+          aria-label={t("Results")}
           className="space-y-3"
         >
           {groups.map((group) => (
-            <div key={group.href} role="group" aria-label={group.page}>
+            <div key={group.href} role="group" aria-label={groupName(group)}>
               <div
                 aria-hidden="true"
                 className="px-3 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
               >
-                {group.page}
+                {groupName(group)}
               </div>
               {group.records.map((record) => {
                 const position = flat.indexOf(record);
@@ -262,6 +270,7 @@ interface DocsSearchProps {
  */
 export function DocsSearch({ open, onOpenChange }: DocsSearchProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const t = useDocsText();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -296,10 +305,11 @@ export function DocsSearch({ open, onOpenChange }: DocsSearchProps) {
           inputRef.current?.focus();
         }}
       >
-        <DialogTitle className="sr-only">Search the docs</DialogTitle>
+        <DialogTitle className="sr-only">{t("Search the docs")}</DialogTitle>
         <DialogDescription className="sr-only">
-          Type to search every docs page and section. Use the up and down arrows
-          to move and Enter to open.
+          {t(
+            "Type to search every docs page and section. Use the up and down arrows to move and Enter to open.",
+          )}
         </DialogDescription>
         <DocsSearchPanel
           inputRef={inputRef}

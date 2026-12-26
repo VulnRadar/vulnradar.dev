@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BrandKit } from "@/components/brand/brand-kit";
+import { Intl } from "../../_helpers/intl";
 import {
   HIERARCHY,
   TEXT_PX,
@@ -31,7 +32,11 @@ import { PUBLIC_PATHS } from "@/lib/config/public-paths";
 import { STATIC_PUBLIC_ROUTES } from "@/lib/seo/routes";
 
 const ROOT = process.cwd();
-const html = renderToStaticMarkup(<BrandKit />);
+const html = renderToStaticMarkup(
+  <Intl>
+    <BrandKit />
+  </Intl>,
+);
 const text = html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ");
 
 /**

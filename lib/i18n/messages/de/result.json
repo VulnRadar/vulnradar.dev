@@ -1,4 +1,5 @@
 {
+  "shareEmail": "E-Mail",
   "findings": "{count, plural, =0 {Keine Funde} one {# Fund} other {# Funde}}",
   "riskScore": "Risikowert",
   "siteGrade": "Website-Note",

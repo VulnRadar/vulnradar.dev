@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useDocsText } from "./docs-context";
 import { docsPageContext } from "./docs-nav";
 
 /**
@@ -15,18 +16,19 @@ import { docsPageContext } from "./docs-nav";
  */
 export function DocsBreadcrumb() {
   const pathname = usePathname();
+  const t = useDocsText();
   const { current, section } = docsPageContext(pathname);
   if (!current || current.href === "/docs") return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-4">
+    <nav aria-label={t("Breadcrumb")} className="mb-4">
       <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         <li>
           <Link
             href="/docs"
             className="-my-1.5 block rounded-sm py-1.5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Docs
+            {t("Docs")}
           </Link>
         </li>
         <li aria-hidden="true">/</li>
@@ -37,7 +39,7 @@ export function DocsBreadcrumb() {
                 href="/docs"
                 className="-my-1.5 block rounded-sm py-1.5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {section.title}
+                {t(section.title)}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -45,7 +47,7 @@ export function DocsBreadcrumb() {
         )}
         <li>
           <span aria-current="page" className="text-foreground">
-            {current.label}
+            {t(current.label)}
           </span>
         </li>
       </ol>
@@ -61,13 +63,14 @@ export function DocsBreadcrumb() {
  */
 export function DocsPager() {
   const pathname = usePathname();
+  const t = useDocsText();
   const { previous, next, continueWith } = docsPageContext(pathname);
   const forward = next ?? continueWith;
   if (!previous && !forward) return null;
 
   return (
     <nav
-      aria-label="Documentation pages"
+      aria-label={t("Documentation pages")}
       className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2"
     >
       {previous ? (
@@ -78,10 +81,10 @@ export function DocsPager() {
         >
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <ChevronLeft className="h-3 w-3" aria-hidden="true" />
-            Previous
+            {t("Previous")}
           </span>
           <span className="text-sm font-medium text-foreground group-hover:text-primary">
-            {previous.label}
+            {t(previous.label)}
           </span>
         </Link>
       ) : (
@@ -95,11 +98,13 @@ export function DocsPager() {
           className="group flex flex-col gap-1 rounded-lg border border-border/50 p-4 text-right transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:col-start-2"
         >
           <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
-            {next ? "Next" : "You finished this path."}
+            {next ? t("Next") : t("You finished this path.")}
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
           </span>
           <span className="text-sm font-medium text-foreground group-hover:text-primary">
-            {next ? forward.label : `Continue with ${forward.label}`}
+            {next
+              ? t(forward.label)
+              : t("Continue with {page}", { page: t(forward.label) })}
           </span>
         </Link>
       )}

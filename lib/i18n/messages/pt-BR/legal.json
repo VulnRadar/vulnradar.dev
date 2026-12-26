@@ -1,4 +1,62 @@
 {
   "languageTitle": "A versão em inglês é a que vale",
-  "languageNotice": "Outros idiomas são oferecidos aqui para que mais pessoas entendam estes termos. A versão em inglês é a juridicamente válida: se uma tradução e o texto em inglês divergirem, ou se uma tradução não ficar clara, prevalece o texto em inglês. Mude o idioma para English no topo da página para lê-lo."
+  "languageNotice": "Outros idiomas são oferecidos aqui para que mais pessoas entendam estes termos. A versão em inglês é a juridicamente válida: se uma tradução e o texto em inglês divergirem, ou se uma tradução não ficar clara, prevalece o texto em inglês. Mude o idioma para English no topo da página para lê-lo.",
+  "title": "Informações legais",
+  "documents": "Documentos legais",
+  "onThisPage": "Nesta página",
+  "lastUpdated": "Última atualização em <time>{date}</time>",
+  "whatChanged": "O que mudou",
+  "effectiveDate": "<b>Data de vigência:</b> <time>{date}</time>",
+  "clauseLink": "Link para a cláusula {number}, {label}",
+  "sectionLink": "Link para a seção: {title}",
+  "introNamed": "Os documentos que regem o uso do {app}, operado por {operator}. A alteração mais recente foi em <time>{date}</time>.",
+  "introUnnamed": "Os documentos que regem o uso do {app}, mantido pelo operador desta instância. A alteração mais recente foi em <time>{date}</time>.",
+  "technical": "Procurando a parte técnica? A <docs>documentação</docs> cobre a API, a auto-hospedagem e os limites de requisições. Dúvidas sobre qualquer item acima vão pelo <contact>contato</contact>.",
+  "pages": {
+    "terms": {
+      "short": "Termos",
+      "title": "Termos de serviço",
+      "description": "Com o que você concorda ao usar uma conta: somente análises autorizadas, responsabilidades da conta, limites da API e responsabilidade legal."
+    },
+    "privacy": {
+      "short": "Privacidade",
+      "title": "Política de privacidade",
+      "description": "O que coletamos, como senhas e chaves de API recebem hash e criptografia, prazos de retenção e direitos pela GDPR e CCPA."
+    },
+    "acceptable-use": {
+      "short": "Uso aceitável",
+      "title": "Política de uso aceitável",
+      "description": "A exigência de autorização em termos simples: o que você pode e não pode analisar, e o que acontece se não cumprir."
+    },
+    "disclaimer": {
+      "short": "Isenção",
+      "title": "Isenção de responsabilidade",
+      "description": "Os resultados são informativos, não são garantia nem teste de invasão. Sem garantia, limites de responsabilidade e conformidade legal."
+    },
+    "accessibility": {
+      "short": "Acessibilidade",
+      "title": "Declaração de acessibilidade",
+      "description": "Meta de conformidade, o que já está incorporado e como relatar uma barreira que deixamos passar."
+    },
+    "dmca": {
+      "short": "DMCA",
+      "title": "Política de DMCA e direitos autorais",
+      "description": "Como enviar uma notificação de direitos autorais ou uma contranotificação, e para onde ela vai."
+    },
+    "refunds": {
+      "short": "Reembolsos",
+      "title": "Política de reembolso",
+      "description": "14 dias na sua primeira compra paga, como são tratadas as renovações e os pacotes de créditos, e como cancelar."
+    },
+    "support": {
+      "short": "Suporte",
+      "title": "Termos de suporte",
+      "description": "Em quanto tempo o suporte responde, quais horários cobre e para onde vão os relatos de segurança."
+    },
+    "referral-program": {
+      "short": "Indicações",
+      "title": "Termos do programa de indicação",
+      "description": "Quem pode participar, como uma indicação é contada, o que cada lado recebe e quando, e quando o crédito é retirado. Com versão e data próprias."
+    }
+  }
 }

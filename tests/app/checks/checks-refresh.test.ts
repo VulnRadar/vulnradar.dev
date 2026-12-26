@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -34,7 +35,8 @@ describe("/checks index", () => {
     expect(page).toContain("checks.slice(0, GROUP_PREVIEW_ROWS)");
     expect(page).toContain("checks.slice(GROUP_PREVIEW_ROWS)");
     expect(page).toContain("{rest.map((c) => (");
-    expect(page).toMatch(/Show \{rest\.length\} more \{label\} checks/);
+    expect(page).toContain('t("index.showMore", {');
+    expect(page).toContain("count: rest.length,");
   });
 
   it("opens the first groups and tells the filter which they were", () => {
@@ -46,7 +48,7 @@ describe("/checks index", () => {
   });
 
   it("shows the category browser as a rail from lg and as a tab row below", () => {
-    expect(page).toContain('aria-label="Browse by category"');
+    expect(page).toContain('aria-label={t("index.browse")}');
     expect(page).toContain("hidden lg:block");
     expect(page).toContain("<CategoryTabs");
     expect(read("app/checks/category-tabs.tsx")).toContain("lg:hidden");
@@ -59,10 +61,12 @@ describe("/checks index", () => {
   });
 
   it("keeps the prose sections and the two closing links", () => {
-    expect(page).toContain("Propose a check");
-    expect(page).toContain("How a check is built");
-    expect(page).toContain("How the {APP_NAME} check set works");
+    expect(page).toContain('{t("propose")}');
+    expect(page).toContain('{t("howBuilt")}');
+    expect(page).toContain('t("index.howTitle", { app: APP_NAME })');
     expect(page).toContain("<ScanCta");
+    expect(CATALOG.en.checks.propose).toBe("Propose a check");
+    expect(CATALOG.en.checks.howBuilt).toBe("How a check is built");
   });
 
   it("uses no tinted wash on the groups: the panel tone only", () => {
@@ -75,14 +79,14 @@ describe("the filter's states", () => {
   const filter = read("app/checks/checks-filter.tsx");
 
   it("says how many of the catalogue match, and names a single category", () => {
-    expect(filter).toContain("checks match");
+    expect(CATALOG.en.checks.filter.someIn).toContain("all in {category}");
     expect(filter).toContain("data-label");
   });
 
   it("shows an empty panel with the way out when nothing matches", () => {
     expect(filter).toContain("emptyRef.current.hidden = total !== 0");
-    expect(filter).toContain("Clear search");
-    expect(filter).toContain("Propose a check");
+    expect(filter).toContain('t("filter.clearSearch")');
+    expect(filter).toContain('t("propose")');
   });
 });
 

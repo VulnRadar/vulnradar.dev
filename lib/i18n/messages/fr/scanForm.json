@@ -141,5 +141,7 @@
   "probeSqliBooleanLabel": "Injection SQL aveugle",
   "probeSqliBooleanDescription": "Ajoute aux paramètres de page une comparaison vraie puis une fausse, deux fois chacune, et signale si la page ne change qu'avec la fausse.",
   "probeCrlfInjectionLabel": "Injection d'en-têtes (CRLF)",
-  "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse."
+  "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse.",
+  "ctaLabel": "Site ou URL à scanner",
+  "ctaButton": "Scanner"
 }

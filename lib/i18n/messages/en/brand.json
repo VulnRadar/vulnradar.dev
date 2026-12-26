@@ -1,0 +1,249 @@
+{
+  "hero": {
+    "title": "{app} brand kit",
+    "intro": "The mark at {sizes} sizes, the lockup cut to {slots} banner slots for light and dark backgrounds, avatars and the SVG sources. {terms} No sign-in.",
+    "downloadAll": "Download everything",
+    "zip": "ZIP, {size}, {count} files. <readme>README</readme> says what each one is for."
+  },
+  "drawing": {
+    "title": "The {app} mark on its {grid}-unit grid. The disc is {disc} units across.",
+    "caption": "favicon.svg, the master every file here is drawn from: a {grid}-unit square, the disc {disc} across, one unit of air on each side."
+  },
+  "logo": {
+    "title": "The logo",
+    "intro": "One mark and one wordmark. The mark is a navy disc with radar arcs, a white sweep and two contacts. The wordmark is “VulnRadar” in JetBrains Mono SemiBold, outlined, and stands {share}% as tall as the disc beside it.",
+    "markAlone": "The mark alone",
+    "markAloneBody": "Favicons, app icons, avatars, and anywhere narrower than {px} px.",
+    "lockup": "The lockup",
+    "lockupBody": "Headers, READMEs, slides, social banners: anywhere with room for the name.",
+    "parts": "Not from the parts",
+    "partsBody": "Use the lockup file, not the mark beside “VulnRadar” typed in a font. The one exception is a header that has to carry the name as live text for screen readers and search engines, as ours does: <link>Accessibility</link> says how.",
+    "markAlt": "{app} mark",
+    "logoAlt": "{app} logo",
+    "onLight": "On a light surface: the navy wordmark.",
+    "onDark": "On a dark surface: the light wordmark."
+  },
+  "clearSpace": {
+    "title": "Clear space and minimum size",
+    "intro": "X is {percent}% of the disc's diameter. Keep at least X clear on every side of the mark and of the lockup: no text, no icon, no edge of the page or of the card it sits on. Every banner file already has it built in.",
+    "markLabel": "The mark with X of clear space on every side",
+    "lockupLabel": "The lockup with X of clear space on every side",
+    "markMin": "Mark, at least",
+    "lockupMin": "Lockup, at least",
+    "pxWide": "{px} px wide",
+    "atHeader": "X at the header's 24 px mark",
+    "px": "{px, number} px",
+    "minNote": "Both minimums are shown at their real size. Under {lockup} px the mark inside the lockup falls below its own {mark} px and the bowls of the a and the d close up, so use the mark alone."
+  },
+  "marks": {
+    "title": "Download the mark",
+    "intro": "Transparent PNGs, the disc exactly as favicon.svg draws it. Take the size at or above the one you need, or the SVG for anything else.",
+    "list": "Mark PNGs",
+    "context": "the mark",
+    "anySize": "Any size"
+  },
+  "lockups": {
+    "title": "Download the lockup",
+    "intro": "Each file is the exact slot size, transparent, with the lockup centred and at least X of clear space around it. {slots} are stacked, mark over the wordmark, because a horizontal lockup would come out smaller in them.",
+    "and": " and ",
+    "vector": "Vector files",
+    "vectorBody": "For print, or any size that is not above. Each one is tight to its artwork, so add the clear space yourself.",
+    "sourceList": "SVG sources",
+    "sources": {
+      "mark": "Mark",
+      "wordmark": "Wordmark",
+      "lockupDark": "Lockup, on dark",
+      "lockupLight": "Lockup, on light",
+      "stackedDark": "Stacked, on dark",
+      "stackedLight": "Stacked, on light"
+    },
+    "variant": "Lockup variant",
+    "showing": "Showing lockups {audience}",
+    "dark": {
+      "label": "For dark backgrounds",
+      "audience": "for dark backgrounds",
+      "caption": "For dark backgrounds: the wordmark is <mono>{hex}</mono>, shown on the app's dark page colour. The mark is the same in both."
+    },
+    "light": {
+      "label": "For light backgrounds",
+      "audience": "for light backgrounds",
+      "caption": "For light backgrounds: the wordmark is <mono>{hex}</mono>, shown on white. The mark is the same in both."
+    },
+    "altHorizontal": "{app} logo, horizontal",
+    "altStacked": "{app} logo, stacked",
+    "list": "Lockup PNGs, {audience}",
+    "stackedDetail": "Stacked PNG, {size}",
+    "horizontalDetail": "Horizontal PNG, {size}",
+    "context": "lockup {audience}"
+  },
+  "profile": {
+    "title": "Profile pictures",
+    "alt": "{app} profile picture",
+    "altNavy": "{app} profile picture on navy",
+    "transparent": "Transparent",
+    "navyCaption": "Navy, for slots that reject transparency",
+    "first": "The disc fills the whole square, so a platform that crops avatars to a circle shows the mark and nothing around it. GitHub and Discord keep transparency: use these there.",
+    "second": "The navy ones are for a slot that flattens transparency. A JPEG has none at all, and Apple rejects an App Store icon that has any. They fill the square with the disc's navy and draw the radar at {percent}%, so a circular crop still leaves the arcs a margin.",
+    "context": "transparent profile picture",
+    "contextNavy": "profile picture on navy",
+    "transparentDetail": "Transparent PNG, {size}",
+    "navyDetail": "Navy PNG, {size}"
+  },
+  "questions": {
+    "label": "Questions",
+    "body": "A size or a format that is not here? <link>Ask for it on the contact page</link>."
+  },
+  "copy": {
+    "label": "Copy {name}, "
+  },
+  "colour": {
+    "title": "Colour",
+    "intro": "The mark has five colours and never changes them; only the wordmark switches, between two. The interface has its own tokens, which shift between the light and the dark theme. In code, use the token (<code>text-primary</code>, <code>bg-card</code>), not the hex.",
+    "inLogo": "In the logo",
+    "inLogoBody": "Read out of favicon.svg itself, not picked to match it.",
+    "inInterface": "In the interface",
+    "inInterfaceBody": "The tokens in app/globals.css, as each theme renders them. Primary is the logo's <mono>{arcs}</mono> written as HSL; converted back it rounds to <mono>{primary}</mono>, the same blue.",
+    "token": "Token",
+    "light": "Light",
+    "dark": "Dark",
+    "severity": "Severity, for findings only",
+    "themeLight": "{name}, light theme",
+    "themeDark": "{name}, dark theme"
+  },
+  "type": {
+    "title": "Type",
+    "sizeFromSm": "{base} px, {sm} px from sm",
+    "wordmark": "The wordmark",
+    "face": "Face",
+    "faceValue": "{family} SemiBold, version {version}",
+    "licence": "Licence",
+    "tracking": "Tracking",
+    "trackingValue": "<mono>{value}</mono>, the header's tracking-tight",
+    "deliveredAs": "Delivered as",
+    "deliveredValue": "Outlined paths. Nobody needs the font to use the logo, and it cannot render in a fallback face.",
+    "interface": "The interface",
+    "interfaceBody": "No web font. The app renders in the faces the visitor's system already has, through Tailwind's default stacks, unchanged. These two lines are live text in those stacks, on your machine.",
+    "sansSample": "Paste a URL and see what comes back.",
+    "sansNote": "Sans, for everything: headings, body, controls.",
+    "monoNote": "Mono, for code, headers, file names and IDs.",
+    "hierarchy": "Hierarchy",
+    "hierarchyBody": "Picked by what the page is, not by how loud it should be. All semibold, all tracked tight, sentence case.",
+    "shape": "Shape and focus",
+    "shapeBody": "Corner radius follows the size of the thing. Marketing calls to action are pills; every other control is a rounded rectangle. Controls do not move on hover: state is shown with colour.",
+    "marketingAction": "Marketing action",
+    "otherAction": "Everything else",
+    "focusNote": "Keyboard focus is a 2px neutral grey ring, shown on buttons, links and switches. A text field never draws a ring: it brightens its own border."
+  },
+  "voice": {
+    "title": "Voice",
+    "first": "Write like a developer explaining a result to another developer: what happened, what it means, what to do about it. Say what a thing does, not that it is fast or secure.",
+    "second": "Give the number when there is one, and take it from the code. Use sentence case. No em dashes: a colon, a comma or a new sentence does the job. It is fine to be blunt.",
+    "caption": "Phrases to avoid, and what the product says instead",
+    "instead": "Instead of",
+    "write": "Write",
+    "note": "Every line on the right is taken from copy the product ships today.",
+    "rows": {
+      "fast": {
+        "instead": "Lightning fast, reliable results",
+        "write": "Same URL, same finding IDs, same severities, same evidence."
+      },
+      "developer": {
+        "instead": "Developer first",
+        "write": "No agent, no sidecar container, no YAML."
+      },
+      "privacy": {
+        "instead": "Privacy focused",
+        "write": "GPL-3.0, self-hostable, no telemetry."
+      },
+      "coverage": {
+        "instead": "Comprehensive security coverage",
+        "write": "Paste a URL and get {checks} security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix."
+      },
+      "start": {
+        "instead": "Get Started",
+        "write": "Create an account"
+      },
+      "seriously": {
+        "instead": "We take security seriously",
+        "write": "If you have found a vulnerability, we want to hear about it before anyone else does."
+      }
+    }
+  },
+  "doDont": {
+    "title": "Do and don't",
+    "intro": "Drawn live on the real mark, so each one is exactly the mistake it names. Resizing is fine. Everything else here is not, with one exception to the last: a header that sets the name as live text, as described under Accessibility.",
+    "do": "Do:",
+    "dont": "Don't:",
+    "examples": {
+      "asShipped": "use it as shipped",
+      "darkSurface": "put it on a dark surface",
+      "lockupWhole": "keep the lockup whole",
+      "stretch": "stretch or squash it",
+      "recolour": "recolour it",
+      "shadow": "add a shadow or an outline",
+      "busy": "set it on a busy or clashing background",
+      "retype": "retype the wordmark in another font"
+    }
+  },
+  "accessibility": {
+    "title": "Accessibility",
+    "altText": "Alt text",
+    "altName": "The mark or the lockup on its own is the name, so say the name:",
+    "altEmpty": "Everywhere else, use the lockup file. The one exception is a header that has to carry the name as live text, as the site header does. There the mark is decoration, and an empty alt stops a screen reader saying the name twice:",
+    "which": "Which wordmark, on what",
+    "wordmark": "Wordmark",
+    "on": "On",
+    "contrast": "Contrast",
+    "white": "White",
+    "lightPage": "The light theme's page",
+    "darkPage": "The dark theme's page",
+    "discNavy": "The disc's navy",
+    "note": "Every pair clears the 4.5:1 WCAG AA asks of body text. The other way round fails, which is why there are two variants. On a near-black page the navy disc itself is {ratio} against the background, so its edge fades and the blue arcs carry the shape. That is expected; do not add a ring to fix it."
+  },
+  "data": {
+    "terms": "Free to use when you write about VulnRadar, link to it, or show that something works with it.",
+    "disc": "Disc",
+    "discPart": "The disc everything sits on",
+    "sweep": "Sweep",
+    "sweepPart": "The two filled sectors, at 20% and 40% opacity",
+    "arcs": "Arcs",
+    "arcsPart": "The radar arcs and the centre dot",
+    "beam": "Beam",
+    "beamPart": "The sweep line",
+    "contacts": "Contacts",
+    "contactsPart": "The two blips on the scope",
+    "primary": "Primary",
+    "primaryUse": "Primary buttons, links, the one accent",
+    "background": "Background",
+    "backgroundUse": "The page",
+    "card": "Card",
+    "cardUse": "Panels and cards on the page",
+    "foreground": "Foreground",
+    "foregroundUse": "Body text and headings",
+    "muted": "Muted foreground",
+    "mutedUse": "Secondary text, captions, metadata",
+    "border": "Border",
+    "borderUse": "Hairlines, panel edges, dividers",
+    "ring": "Focus ring",
+    "ringUse": "Keyboard focus. A neutral grey, never the brand blue",
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "info": "Info",
+    "pageTitle": "Page title (Tier A)",
+    "pageTitleSample": "Report a security issue",
+    "marketingTitle": "Marketing section title",
+    "marketingTitleSample": "Run it twice, get the same answer twice",
+    "subTitle": "Sub-page title (Tier B)",
+    "subTitleSample": "Attack surface",
+    "groupHeading": "Panel-group heading",
+    "groupHeadingSample": "Billing overview",
+    "panelHeading": "Panel heading",
+    "panelHeadingSample": "Verified domains",
+    "radiusPanel": "Panel",
+    "radiusCard": "Card, dialog",
+    "radiusControl": "Control, chip",
+    "radiusPill": "Pill, avatar"
+  }
+}

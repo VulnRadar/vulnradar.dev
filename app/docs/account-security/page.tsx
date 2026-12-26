@@ -9,6 +9,7 @@ import {
 } from "@/lib/config/config-values";
 import { plural } from "@/lib/ui/plural";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -26,7 +27,7 @@ const LINK =
 
 export default function AccountSecurityDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="account-security">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -595,6 +596,6 @@ export default function AccountSecurityDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

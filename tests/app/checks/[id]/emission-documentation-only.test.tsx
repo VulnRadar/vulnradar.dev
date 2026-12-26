@@ -8,6 +8,13 @@ import { describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+vi.mock("next-intl/server", async () =>
+  (await import("../../../_helpers/intl-hooks")).intlServer(),
+);
+
 vi.mock("@/lib/scanner/check-emission", () => ({
   getCheckEmission: () => ({
     emitted: false,

@@ -15,6 +15,7 @@ import {
   EXACT_CHECK_CATEGORY_COUNT,
 } from "@/lib/config/check-stats.generated";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -41,7 +42,7 @@ const WHERE_COLUMNS = [
 
 export default function ArchitecturePage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="architecture">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -783,6 +784,6 @@ instrumentation.ts (server startup only)
           <InlineCode>.github/workflows/</InlineCode>.
         </p>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

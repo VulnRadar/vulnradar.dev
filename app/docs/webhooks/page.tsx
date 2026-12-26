@@ -8,6 +8,7 @@ import {
 } from "@/lib/webhooks/delivery-contract";
 import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsNextSteps,
@@ -82,7 +83,7 @@ def receive():
 
 export default function WebhooksPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="webhooks">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -681,6 +682,6 @@ export default function WebhooksPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

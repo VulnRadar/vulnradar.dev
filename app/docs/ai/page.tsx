@@ -4,6 +4,7 @@ import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { UI_PATHS } from "@/lib/docs/ui-paths";
 import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsCreditName,
@@ -34,7 +35,7 @@ const LINK =
 
 export default function AiDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="ai">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -715,6 +716,6 @@ export default function AiDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

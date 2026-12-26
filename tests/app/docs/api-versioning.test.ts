@@ -3,6 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/api/versioning",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

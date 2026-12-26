@@ -13,6 +13,7 @@ import {
 } from "@/lib/config/config-values";
 import { apiPath, internalPath } from "@/lib/api/api-path";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DiffersFromV3 } from "@/components/docs/api-differs-note";
 import {
   CodeBlock,
@@ -126,7 +127,7 @@ export default function APIDocsPage() {
   const endpoints = buildReference(doc, CARD_LAYOUT);
 
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api">
       {/* Here, not in app/docs/api/layout.tsx, which also wraps the
           playground. A JSON-LD block is data, not script, so it needs no
           CSP nonce. */}
@@ -489,6 +490,6 @@ export default function APIDocsPage() {
           </li>
         </ul>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

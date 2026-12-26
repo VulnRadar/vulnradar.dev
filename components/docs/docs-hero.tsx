@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import { DOCS_ANCHOR_OFFSET } from "./docs-prose";
 import { docsPageContext } from "./docs-nav";
 import type { QuickStat } from "./docs-types";
@@ -28,11 +29,16 @@ export function DocsHero({
   className,
 }: DocsHeroProps) {
   const pathname = usePathname();
+  const t = useDocsText();
   const { section, stepIndex } = docsPageContext(pathname);
   const kicker =
     section && stepIndex
-      ? `${section.title}: step ${stepIndex} of ${section.items.length}`
-      : section?.title;
+      ? t("{section}: step {step} of {total}", {
+          section: t(section.title),
+          step: stepIndex,
+          total: section.items.length,
+        })
+      : section && t(section.title);
 
   return (
     <section id={id} className={cn(DOCS_ANCHOR_OFFSET, className)}>

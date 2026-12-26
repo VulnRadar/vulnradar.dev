@@ -1,0 +1,28 @@
+{
+  "missingToken": "This invite link is missing its token.",
+  "invalid": "This invite is no longer valid. Ask for a new one.",
+  "unreachable": "Could not reach the server to check this invite. Try again in a moment.",
+  "acceptFailed": "This invite could not be accepted.",
+  "oneMoment": "One moment",
+  "checking": "Checking this invite",
+  "created": "Account created",
+  "roleUpdated": "Role updated",
+  "twoFactorNote": "Staff accounts on {app} can be required to have two-factor authentication switched on. If sign-in asks you to set it up, that is why.",
+  "acceptedBody": "{email} now has the {role} role. Sign in to reach the admin panel.",
+  "unusable": "This invite cannot be used",
+  "goToSignIn": "Go to sign in",
+  "expiryNote": "Invites expire, and each one can be accepted only once. An account that lists this email address without having verified it cannot accept one either. Ask whoever sent it to issue a fresh one, or to check the address.",
+  "acceptTitle": "Accept your staff invite",
+  "invited": "You have been invited to {app} as <strong>{role}</strong>, for <strong>{email}</strong>.",
+  "needsPassword": "There is no account on that address yet, so pick a password and one gets created.",
+  "hasAccount": "That address already has an account, so accepting just adds the role to it.",
+  "namePlaceholder": "Shown beside your actions in the admin panel",
+  "accepting": "Accepting the invite",
+  "createAccount": "Create the account",
+  "accept": "Accept the invite",
+  "server": {
+    "alreadyAccepted": "This invite has already been accepted.",
+    "expired": "This invite has expired.",
+    "invalidOrExpired": "Invalid or expired invite."
+  }
+}

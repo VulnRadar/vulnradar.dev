@@ -11,6 +11,19 @@ import { NextIntlClientProvider } from "next-intl";
 import { LOCALES, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 
+// /about is a server page: it asks next-intl/server for its words.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const { getMessages } = await import("@/lib/i18n/messages");
+  return {
+    getTranslations: async (namespace: string) =>
+      createTranslator({
+        locale: "en",
+        messages: await getMessages("en"),
+        namespace: namespace as "about",
+      }),
+  };
+});
 vi.mock("@/lib/config/runtime-config", async () => {
   const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
   const read = (key: keyof typeof SETTINGS_REGISTRY) =>

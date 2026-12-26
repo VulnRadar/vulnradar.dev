@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/seo/checks-content";
 import type { Category } from "@/lib/scanner/types";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
+import { getSeverityLabel } from "@/lib/i18n/server";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 
@@ -73,7 +75,15 @@ export default async function CategoryPage({
 
   const cat = category as Category;
   const seo = getCategorySeo(cat);
-  const label = getCategoryLabel(cat);
+  const [t, tCategory, severityLabel, locale] = await Promise.all([
+    getTranslations("checks"),
+    getTranslations("landing.categories.items"),
+    getSeverityLabel(),
+    getLocale(),
+  ]);
+  const label = tCategory(`${cat}.label`);
+  // English lowercases the label inside a sentence; other languages quote it.
+  const categoryName = locale === "en" ? label.toLowerCase() : label;
   const checks = getChecksInCategory(cat);
 
   const bySeverity = SEVERITY_ORDER.map((sev) => ({
@@ -84,31 +94,41 @@ export default async function CategoryPage({
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Checks", path: "/checks" },
+    { name: getCategoryLabel(cat), path: `/checks/category/${cat}` },
+  ];
+  const trail = [
+    { name: t("home"), path: "/" },
+    { name: t("checks"), path: "/checks" },
     { name: label, path: `/checks/category/${cat}` },
   ];
 
   const faq = [
     {
-      question: `What does the ${label} category check?`,
+      question: t("category.whatQ", { category: label }),
       // Not the blurb as well. That describes what a scan limited to this
       // category runs, which for ssl, tls and dns is not the same list as the
       // pages here, so the answer contradicted itself.
       answer: seo.intro,
     },
     {
-      question: `How many ${label.toLowerCase()} checks are there?`,
-      answer: `${APP_NAME} runs ${checks.length} checks in this category, ranging across ${bySeverity.map((g) => g.sev).join(", ")} severity.`,
+      question: t("category.howManyQ", { category: categoryName }),
+      answer: t("category.howManyA", {
+        app: APP_NAME,
+        count: checks.length,
+        severities: bySeverity
+          .map((g) => (locale === "en" ? g.sev : severityLabel(g.sev)))
+          .join(t("detail.listComma")),
+      }),
     },
     {
-      question: `Do I need to install anything to run the ${label.toLowerCase()} checks?`,
+      question: t("category.installQ", { category: categoryName }),
       // Was "the scanner runs from the browser or the REST API. There is no
       // agent, appliance, or extension to install." Both halves were wrong in a
       // way the landing FAQ already gets right: the scan runs on our servers,
       // not in the visitor's browser, which is the whole point of the product,
       // and a browser extension does exist. It is optional, which is a
       // different claim from it not existing.
-      answer:
-        "No. Paste a URL in the browser or call the REST API, and the scan itself runs from our servers against that URL. There is no agent and no appliance to deploy alongside your application. A browser extension exists if you want to scan the page you are looking at, but nothing has to be installed to use this.",
+      answer: t("category.installA"),
     },
   ];
 
@@ -117,11 +137,11 @@ export default async function CategoryPage({
       <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <Breadcrumbs items={breadcrumb} />
+        <Breadcrumbs items={trail} label={t("breadcrumb")} />
 
         <header className="max-w-3xl">
           <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 text-xs font-medium text-primary mb-3">
-            {label} · {checks.length} checks
+            {label} · {t("category.count", { count: checks.length })}
           </span>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
             {seo.heading}
@@ -135,7 +155,11 @@ export default async function CategoryPage({
         <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm border-t border-border/40 pt-4">
           {bySeverity.map((g) => (
             <span key={g.sev} className="inline-flex items-center gap-1.5">
-              <SeverityPill severity={g.sev} size="sm" />
+              <SeverityPill
+                severity={g.sev}
+                size="sm"
+                label={severityLabel(g.sev)}
+              />
               <span className="text-muted-foreground tabular-nums">
                 {g.items.length}
               </span>
@@ -153,10 +177,12 @@ export default async function CategoryPage({
           {bySeverity.map((group) => (
             <div key={group.sev}>
               <h2 className="mb-3 flex items-baseline gap-2.5">
-                <SeverityPill severity={group.sev} />
+                <SeverityPill
+                  severity={group.sev}
+                  label={severityLabel(group.sev)}
+                />
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {group.items.length}{" "}
-                  {group.items.length === 1 ? "check" : "checks"}
+                  {t("category.count", { count: group.items.length })}
                 </span>
               </h2>
               <div
@@ -193,7 +219,10 @@ export default async function CategoryPage({
           ))}
         </section>
 
-        <SeoFaq items={faq} heading={`About the ${label} checks`} />
+        <SeoFaq
+          items={faq}
+          heading={t("category.about", { category: label })}
+        />
 
         <p className="mt-10 text-sm">
           <Link
@@ -205,21 +234,25 @@ export default async function CategoryPage({
               focus.ring,
             )}
           >
-            Back to all checks
+            {t("category.back")}
           </Link>
         </p>
       </div>
 
       {cat === "active-probes" ? (
         <ScanCta
-          heading="Run these against a domain you own"
-          body={`Active probing is opt-in and only runs against a domain you have verified. Verify yours on the Attack surface page, then pick which of these ${checks.length} probes to switch on in the scan form.`}
-          action={{ href: ROUTES.ATTACK_SURFACE, label: "Verify a domain" }}
+          heading={t("category.probeCtaTitle")}
+          body={t("category.probeCtaBody", { count: checks.length })}
+          action={{ href: ROUTES.ATTACK_SURFACE, label: t("verify") }}
+          demoLabel={t("ctaDemo")}
+          docsLabel={t("ctaDocs")}
         />
       ) : (
         <ScanCta
-          heading={`Run the ${label.toLowerCase()} checks on your site`}
-          body={`${APP_NAME} runs all ${checks.length} of these against a URL, with the evidence and fix for every finding. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover. No agent to install, just paste a URL.`}
+          heading={t("category.ctaTitle", { category: categoryName })}
+          body={t("category.ctaBody", { app: APP_NAME, count: checks.length })}
+          demoLabel={t("ctaDemo")}
+          docsLabel={t("ctaDocs")}
         />
       )}
     </SeoPageShell>

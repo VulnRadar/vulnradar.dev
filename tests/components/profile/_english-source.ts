@@ -6,9 +6,9 @@ import { CATALOG } from "@/lib/i18n/messages/catalog";
  * English sentence the catalog holds for it, so a test that reads what the
  * surface says (a hint's wording, which switch it names) keeps reading
  * sentences after the words moved out of the JSX. Only translators opened on
- * the profile namespace are replaced; anything else is left as written.
+ * the profile namespace (or `prefix`) are replaced; anything else is left as written.
  */
-export function englishSource(source: string): string {
+export function englishSource(source: string, prefix = "profile"): string {
   const sf = ts.createSourceFile(
     "x.tsx",
     source,
@@ -28,7 +28,7 @@ export function englishSource(source: string): string {
       node.initializer.expression.text === "useTranslations"
     ) {
       const [arg] = node.initializer.arguments;
-      if (arg && ts.isStringLiteral(arg) && arg.text.startsWith("profile")) {
+      if (arg && ts.isStringLiteral(arg) && arg.text.startsWith(prefix)) {
         namespaces.set(node.name.text, arg.text);
       }
     }

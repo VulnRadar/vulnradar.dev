@@ -141,5 +141,7 @@
   "probeSqliBooleanLabel": "Blind SQL injection",
   "probeSqliBooleanDescription": "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
   "probeCrlfInjectionLabel": "Header injection (CRLF)",
-  "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header."
+  "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
+  "ctaLabel": "Site or URL to scan",
+  "ctaButton": "Scan it"
 }

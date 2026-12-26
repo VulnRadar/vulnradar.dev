@@ -13,7 +13,7 @@ import {
   docsPageContext,
   isNavItemActive,
 } from "./docs-nav";
-import { useDocsContext } from "./docs-context";
+import { useDocsContext, useDocsText } from "./docs-context";
 import {
   DocsTabStrip,
   panelDomId,
@@ -52,6 +52,7 @@ export function DocsMobileBar({
 }) {
   const pathname = usePathname();
   const { openSearch } = useDocsContext();
+  const t = useDocsText();
   const { section, current } = docsPageContext(pathname);
   const onPage =
     tocItems.find((item) => item.id === activeSection) ?? tocItems[0];
@@ -74,14 +75,16 @@ export function DocsMobileBar({
         <span className="min-w-0 truncate">
           {onPage ? (
             <span className="hidden lg:inline">
-              On this page: {onPage.label}
+              {t("On this page")}: {t(onPage.label)}
             </span>
           ) : null}
           <span className={onPage ? "lg:hidden" : undefined}>
             {section && (
-              <span className="text-muted-foreground">{section.title}: </span>
+              <span className="text-muted-foreground">
+                {t(section.title)}:{" "}
+              </span>
             )}
-            {current?.label ?? "All docs"}
+            {current ? t(current.label) : t("All docs")}
           </span>
         </span>
         <ChevronDown
@@ -92,7 +95,7 @@ export function DocsMobileBar({
       <button
         type="button"
         onClick={openSearch}
-        aria-label="Search the docs"
+        aria-label={t("Search the docs")}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
         <Search aria-hidden="true" className="size-4" />
@@ -115,11 +118,6 @@ export function DocsMobileNav({ openTab, ...rest }: DocsMobileNavProps) {
   return <DocsDrawer initialTab={openTab} {...rest} />;
 }
 
-const DRAWER_TABS: (DocsTabDef & { id: DocsDrawerTab })[] = [
-  { id: "page", label: "This page" },
-  { id: "all", label: "All docs" },
-];
-
 function DocsDrawer({
   tocItems,
   activeSection,
@@ -129,12 +127,16 @@ function DocsDrawer({
   const pathname = usePathname();
   const { section: currentSection } = docsPageContext(pathname);
   const { openSearch } = useDocsContext();
+  const t = useDocsText();
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [tab, setTab] = useState<DocsDrawerTab>(initialTab);
   const baseId = useId().replace(/:/g, "");
-  const tabs = tocItems.length > 0 ? DRAWER_TABS : [DRAWER_TABS[1]];
+  const tabs: (DocsTabDef & { id: DocsDrawerTab })[] = [
+    { id: "all", label: t("All docs") },
+  ];
+  if (tocItems.length > 0) tabs.unshift({ id: "page", label: t("This page") });
 
   // This drawer declares aria-modal="true", which promises the page behind it
   // is inert. Shared with every modal in the product rather than written a
@@ -224,7 +226,7 @@ function DocsDrawer({
         id="docs-mobile-nav"
         role="dialog"
         aria-modal="true"
-        aria-label="Documentation navigation"
+        aria-label={t("Documentation navigation")}
         // A bottom sheet, 78% of the screen at most, so the site nav above it
         // (sticky at z-50, h-14 plus the banners) is never covered: with the
         // old full-height drawer the nav painted over the close chip, a tap on
@@ -243,13 +245,13 @@ function DocsDrawer({
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search aria-hidden="true" className="size-4 shrink-0" />
-            Search docs
+            {t("Search docs")}
           </button>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
             className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-4" aria-hidden="true" />
@@ -262,7 +264,7 @@ function DocsDrawer({
             active={tab}
             onSelect={(id) => setTab(id as DocsDrawerTab)}
             baseId={baseId}
-            label="Documentation navigation"
+            label={t("Documentation navigation")}
           />
         </div>
 
@@ -276,7 +278,7 @@ function DocsDrawer({
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+var(--vr-cookie-h,0px))] sm:px-6"
         >
           {tab === "page" ? (
-            <nav aria-label="On this page" className="space-y-0.5">
+            <nav aria-label={t("On this page")} className="space-y-0.5">
               {tocItems.map((item) => (
                 <a
                   key={item.id}
@@ -293,22 +295,22 @@ function DocsDrawer({
                       : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
                   )}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </a>
               ))}
             </nav>
           ) : (
-            <nav aria-label="Documentation" className="space-y-6">
+            <nav aria-label={t("Documentation")} className="space-y-6">
               {docsAudienceGroups().map((group) => (
                 <div key={group.title}>
                   <h2 className="mb-1 px-3 text-xs font-semibold text-muted-foreground">
-                    {group.title}
+                    {t(group.title)}
                   </h2>
                   {group.sections.map((section) => (
                     <div key={section.id}>
                       {DOCS_SECTION_HEADING[section.id] && (
                         <h3 className="mb-1 mt-3 px-3 text-xs font-medium text-muted-foreground">
-                          {DOCS_SECTION_HEADING[section.id]}
+                          {t(DOCS_SECTION_HEADING[section.id])}
                         </h3>
                       )}
                       <ul className="space-y-1">
@@ -336,14 +338,14 @@ function DocsDrawer({
                                       {index + 1}.{" "}
                                     </span>
                                   )}
-                                  {item.label}
+                                  {t(item.label)}
                                 </span>
                                 {/* Only the group you are in: twenty-four
                                   summaries were most of why the list ran
                                   1,700px. */}
                                 {section.id === currentSection?.id && (
                                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                                    {item.summary}
+                                    {t(item.summary)}
                                   </span>
                                 )}
                               </Link>

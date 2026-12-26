@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { APP_NAME } from "@/lib/config/constants";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DOCS_PAGES, DocsHero, DocsSection } from "@/components/docs";
 import { DOCS_ANCHOR_OFFSET } from "@/components/docs/docs-prose";
 import { GLOSSARY } from "./glossary-data";
@@ -14,7 +15,7 @@ function pageLabel(href: string): string {
 
 export default function GlossaryDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="glossary">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -61,6 +62,6 @@ export default function GlossaryDocsPage() {
           </li>
         </ul>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
+import { APP_NAME } from "@/lib/config/client-constants";
 import {
   SOURCE_FILES,
   WORDMARK_COLOURS,
@@ -20,18 +22,10 @@ export interface LockupSlotView {
   files: Record<LockupVariant, { path: string; size: string }>;
 }
 
-const OPTIONS: { variant: LockupVariant; label: string; surface: string }[] = [
-  {
-    variant: "on-dark",
-    label: "For dark backgrounds",
-    surface: "the app's dark page colour",
-  },
-  {
-    variant: "on-light",
-    label: "For light backgrounds",
-    surface: "white",
-  },
-];
+const OPTIONS = [
+  { variant: "on-dark", key: "dark" },
+  { variant: "on-light", key: "light" },
+] as const;
 
 const HORIZONTAL = sourceLockupSize("horizontal");
 const STACKED = sourceLockupSize("stacked");
@@ -43,14 +37,16 @@ const STACKED = sourceLockupSize("stacked");
  */
 export function LockupDownloads({ slots }: { slots: LockupSlotView[] }) {
   const [variant, setVariant] = useState<LockupVariant>("on-dark");
+  const t = useTranslations("brand.lockups");
+  const tBrand = useTranslations("brand");
   const option = OPTIONS.find((o) => o.variant === variant)!;
-  const audience = option.label.toLowerCase();
+  const audience = tBrand(`lockups.${option.key}.audience`);
 
   return (
     <div>
       <div
         role="group"
-        aria-label="Lockup variant"
+        aria-label={t("variant")}
         // One option per row on a phone: side by side, the tick pushed the
         // second one onto a line of its own.
         className="mb-4 grid gap-1 rounded-md border border-border bg-card p-1 sm:inline-flex"
@@ -77,13 +73,13 @@ export function LockupDownloads({ slots }: { slots: LockupSlotView[] }) {
                 aria-hidden
                 className={cn("h-4 w-4 shrink-0", !pressed && "invisible")}
               />
-              {o.label}
+              {tBrand(`lockups.${o.key}.label`)}
             </button>
           );
         })}
       </div>
       <p role="status" className="sr-only">
-        Showing lockups {audience}
+        {t("showing", { audience })}
       </p>
 
       <figure className="mb-8">
@@ -98,42 +94,44 @@ export function LockupDownloads({ slots }: { slots: LockupSlotView[] }) {
         >
           <KitImage
             path={SOURCE_FILES.lockup.horizontal[variant]}
-            alt="VulnRadar logo, horizontal"
+            alt={t("altHorizontal", { app: APP_NAME })}
             width={HORIZONTAL.width}
             height={HORIZONTAL.height}
             className="h-auto w-full max-w-[34rem]"
           />
           <KitImage
             path={SOURCE_FILES.lockup.stacked[variant]}
-            alt="VulnRadar logo, stacked"
+            alt={t("altStacked", { app: APP_NAME })}
             width={STACKED.width}
             height={STACKED.height}
             className="mx-auto h-auto w-full max-w-[11rem]"
           />
         </div>
         <figcaption className="mt-3 text-sm text-muted-foreground">
-          {option.label}: the wordmark is{" "}
-          <span className="font-mono text-foreground">
-            {WORDMARK_COLOURS[variant]}
-          </span>
-          , shown on {option.surface}. The mark is the same in both.
+          {tBrand.rich(`lockups.${option.key}.caption`, {
+            hex: WORDMARK_COLOURS[variant],
+            mono: (chunks) => (
+              <span className="font-mono text-foreground">{chunks}</span>
+            ),
+          })}
         </figcaption>
       </figure>
 
       <ul
-        aria-label={`Lockup PNGs, ${audience}`}
+        aria-label={t("list", { audience })}
         className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
       >
         {slots.map((slot) => {
           const file = slot.files[variant];
-          const layout = slot.layout === "stacked" ? "Stacked" : "Horizontal";
           return (
             <li key={`${slot.width}x${slot.height}`}>
               <DownloadChip
                 path={file.path}
                 label={`${slot.width} × ${slot.height}`}
-                detail={`${layout} PNG, ${file.size}`}
-                context={`lockup ${audience}`}
+                detail={tBrand(`lockups.${slot.layout}Detail`, {
+                  size: file.size,
+                })}
+                context={t("context", { audience })}
               />
             </li>
           );

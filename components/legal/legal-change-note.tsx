@@ -1,5 +1,6 @@
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { LegalCallout } from "./legal-callout";
-import { formatLegalDate } from "./legal-page-header";
 
 /**
  * The effective date and a plain list of what changed, under a legal page's
@@ -14,12 +15,16 @@ export function LegalChangeNote({
   effectiveDate: string;
   items: React.ReactNode[];
 }) {
-  const formatted = formatLegalDate(effectiveDate);
+  const t = useTranslations("legal");
+  const fmt = useFormatters({ timeZone: "UTC" });
   return (
-    <LegalCallout variant="info" title="What changed">
+    <LegalCallout variant="info" title={t("whatChanged")}>
       <p>
-        <strong>Effective date:</strong>{" "}
-        <time dateTime={effectiveDate}>{formatted}</time>
+        {t.rich("effectiveDate", {
+          date: fmt.longDate(effectiveDate) ?? effectiveDate,
+          b: (chunks) => <strong>{chunks}</strong>,
+          time: (chunks) => <time dateTime={effectiveDate}>{chunks}</time>,
+        })}
       </p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {items.map((item, i) => (

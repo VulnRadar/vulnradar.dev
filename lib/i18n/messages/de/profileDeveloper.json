@@ -74,6 +74,12 @@
     "reputation": "Reputation"
   },
   "keys": {
+    "rotated": "Schlüssel rotiert. Der alte funktioniert nicht mehr, kopiere jetzt den neuen.",
+    "rotateKeyFailed": "Schlüssel konnte nicht rotiert werden.",
+    "generated": "API-Schlüssel erzeugt!",
+    "generateFailed": "Schlüssel konnte nicht erzeugt werden.",
+    "selectScope": "Wähle mindestens einen Scope für den neuen Schlüssel.",
+    "limitReached": "Dein Tarif erlaubt bis zu {max} aktive Schlüssel. Rotiere einen oder widerrufe ihn zuerst.",
     "heading": "API-Schlüssel",
     "hintLabel": "Über API-Schlüssel",
     "hint": "Schlüssel werden nur als Hash gespeichert: Den vollständigen Schlüssel siehst du einmal, beim Erstellen oder Rotieren. {slots}",

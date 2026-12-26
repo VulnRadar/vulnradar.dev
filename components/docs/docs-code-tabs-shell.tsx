@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import {
   DocsTabStrip,
   panelDomId,
@@ -40,6 +41,7 @@ export function DocsCodeTabsShell({
   group,
   className,
 }: DocsCodeTabsShellProps) {
+  const t = useDocsText();
   const ids = tabs.map((tab) => tab.id);
   const [active, setActive] = useTabGroup(
     group,
@@ -55,7 +57,7 @@ export function DocsCodeTabsShell({
         active={active}
         onSelect={setActive}
         baseId={baseId}
-        label="Code examples"
+        label={t("Code examples")}
         // Same -mx/px pair as components/history/history-view-tabs.tsx, so the
         // scrolled strip still starts flush with the panel edge.
         className="-mx-4 px-4 sm:mx-0 sm:px-0"

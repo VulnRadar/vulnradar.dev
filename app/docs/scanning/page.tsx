@@ -12,6 +12,7 @@ import { MAX_SPEC_TARGETS } from "@/lib/scanner/spec-import";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import { CONFIG_BULK_SCAN_TIMEOUT_SECONDS } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -48,7 +49,7 @@ const SCAN_MODES = [
 
 export default function ScanningDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="scanning">
       <BreadcrumbStructuredData
         items={[
           { name: "Home", path: "/" },
@@ -633,6 +634,6 @@ export default function ScanningDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

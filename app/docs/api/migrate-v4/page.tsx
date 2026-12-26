@@ -17,6 +17,7 @@ import {
   MovedAddressesCallout,
   MovedAddressesTable,
 } from "../versioning/moved-addresses";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -136,7 +137,7 @@ const CLIENT_ROWS = [
 
 export default function MigrateV4Page() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api-migrate-v4">
       <DocsTocSpy />
       <DocsHero
         id="overview"
@@ -412,6 +413,6 @@ export default function MigrateV4Page() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

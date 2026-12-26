@@ -11,6 +11,7 @@ import {
 } from "@/lib/domains/verification";
 import { targetProofPath } from "@/lib/domains/target-proof-path";
 import { EXPIRY_PRESETS } from "@/components/scanner/share-expiry";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -40,7 +41,7 @@ const PROOF_BODY = verificationRecordValue(TOKEN);
 
 export default function SharingDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="sharing">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -765,6 +766,6 @@ echo "${PROOF_BODY}" > /var/www/html${PROOF_PATH}`}
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

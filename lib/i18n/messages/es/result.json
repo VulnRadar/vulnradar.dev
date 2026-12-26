@@ -1,4 +1,5 @@
 {
+  "shareEmail": "Correo",
   "findings": "{count, plural, =0 {Sin hallazgos} one {# hallazgo} other {# hallazgos}}",
   "riskScore": "Puntuación de riesgo",
   "siteGrade": "Nota del sitio",

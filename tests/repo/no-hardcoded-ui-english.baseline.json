@@ -1,46 +1,22 @@
 {
   "app/about/page.tsx": {
-    "count": 7,
-    "reason": "the About text is the owner's exact English wording, not translated yet"
+    "count": 1,
+    "reason": "the owner's name"
   },
-  "app/legal/page.tsx": {
-    "count": 7,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "app/security/hall-of-fame/page.tsx": {
-    "count": 8,
-    "reason": "new page, English only until the security pages are translated together"
-  },
-  "app/security/page.tsx": {
-    "count": 2,
-    "reason": "one English link line to the hall of fame, translated with that page"
+  "app/checks/[id]/page.tsx": {
+    "count": 3,
+    "reason": "the title for search engines and the names of two standards"
   },
   "components/auth/tos-gate.tsx": {
     "count": 1,
-    "reason": "one English string from the 3.9.5 revision notice wiring"
+    "reason": "not shown: the state \"accepted\", compared inside a label"
   },
-  "components/legal/legal-change-note.tsx": {
-    "count": 2,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "components/legal/legal-nav.tsx": {
+  "components/brand/brand-guidelines.tsx": {
     "count": 1,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
+    "reason": "a header quoted as code"
   },
-  "components/legal/legal-page-header.tsx": {
-    "count": 1,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "components/legal/legal-section.tsx": {
+  "components/brand/brand-kit.tsx": {
     "count": 2,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "components/legal/legal-toc.tsx": {
-    "count": 4,
-    "reason": "legal page chrome (nav, header, contents list) is not translated yet, the legal texts themselves stay English"
-  },
-  "components/seo/scan-cta-form.tsx": {
-    "count": 2,
-    "reason": "the url placeholder is the only literal left"
+    "reason": "a file type and the unit px"
   }
 }

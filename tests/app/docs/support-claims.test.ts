@@ -15,6 +15,11 @@ import {
   statusRows,
 } from "@/app/docs/support/support-data";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/support",
   useRouter: () => ({}),

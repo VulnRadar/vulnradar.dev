@@ -16,6 +16,7 @@ import { CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS } from "@/lib/config/conf
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { categoryRows } from "./checks-data";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -28,7 +29,7 @@ const LINK =
 
 export default function ChecksDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="checks">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -178,6 +179,6 @@ export default function ChecksDocsPage() {
           one aggregated finding that lists its CVE ids.
         </p>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

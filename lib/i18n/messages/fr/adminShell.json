@@ -1,0 +1,22 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "search": "Rechercher",
+    "refresh": "Actualiser",
+    "loading": "Chargement",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "retry": "Réessayer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "copy": "Copier",
+    "all": "Tout",
+    "none": "Aucun",
+    "yes": "Oui",
+    "no": "Non",
+    "status": "Statut",
+    "actions": "Actions"
+  }
+}

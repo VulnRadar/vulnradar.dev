@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import type { TocItem } from "./docs-types";
 
 /** The element DocsRelated portals into, above the contents list. */
@@ -44,6 +45,7 @@ interface DocsTocProps {
 
 /** The rail on the right, shown only where there is room for a third column. */
 export function DocsToc({ items, activeSection }: DocsTocProps) {
+  const t = useDocsText();
   const railRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -67,9 +69,12 @@ export function DocsToc({ items, activeSection }: DocsTocProps) {
       >
         <div id={DOCS_RAIL_SLOT_ID} />
         <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          On this page
+          {t("On this page")}
         </h2>
-        <nav aria-label="On this page" className="border-l border-border/50">
+        <nav
+          aria-label={t("On this page")}
+          className="border-l border-border/50"
+        >
           {items.map((item) => (
             <a
               key={item.id}
@@ -84,7 +89,7 @@ export function DocsToc({ items, activeSection }: DocsTocProps) {
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >
-              {item.label}
+              {t(item.label)}
             </a>
           ))}
         </nav>

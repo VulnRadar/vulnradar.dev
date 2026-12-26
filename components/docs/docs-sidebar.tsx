@@ -9,6 +9,7 @@ import {
   ENGINE_VERSION,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/client-constants";
+import { useDocsText } from "./docs-context";
 import {
   DOCS_SECTION_HEADING,
   docsAudienceGroups,
@@ -40,6 +41,7 @@ function SidebarGroupLinks({
   section: NavSection;
   pathname: string;
 }) {
+  const t = useDocsText();
   return (
     <ul className="border-l border-border/50">
       {section.items.map((item, index) => {
@@ -60,7 +62,7 @@ function SidebarGroupLinks({
               {section.path && (
                 <span className="tabular-nums">{index + 1}. </span>
               )}
-              {item.label}
+              {t(item.label)}
             </Link>
           </li>
         );
@@ -81,6 +83,7 @@ const groupHeading =
  */
 export function DocsSidebar() {
   const pathname = usePathname();
+  const t = useDocsText();
   const { section, stepIndex } = docsPageContext(pathname);
   const navRef = useRef<HTMLElement | null>(null);
 
@@ -106,7 +109,7 @@ export function DocsSidebar() {
     <aside className="hidden lg:block w-64 shrink-0 border-r border-border/50">
       <nav
         ref={navRef}
-        aria-label="Documentation"
+        aria-label={t("Documentation")}
         // The public nav above sticks at the banner offsets (site notice and
         // staff impersonation), so the rail has to stick below that too: at a
         // flat 4rem the nav slid down over the rail's heading and first links
@@ -125,7 +128,7 @@ export function DocsSidebar() {
             aria-current={pathname === "/docs" ? "page" : undefined}
             className="-my-1.5 block rounded-sm py-1.5 text-xs font-semibold uppercase tracking-wide text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Documentation
+            {t("Documentation")}
           </Link>
           {section?.path && stepIndex && (
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
@@ -140,7 +143,7 @@ export function DocsSidebar() {
               <div key={section.id}>
                 {DOCS_SECTION_HEADING[section.id] && (
                   <h3 className={cn(groupHeading, "mb-1 mt-3 px-2")}>
-                    {DOCS_SECTION_HEADING[section.id]}
+                    {t(DOCS_SECTION_HEADING[section.id])}
                   </h3>
                 )}
                 <SidebarGroupLinks section={section} pathname={pathname} />
@@ -149,7 +152,7 @@ export function DocsSidebar() {
             return group.audience === "shared" ? (
               <div key={group.title}>
                 <h2 className={cn(groupHeading, "mb-1.5 px-2")}>
-                  {group.title}
+                  {t(group.title)}
                 </h2>
                 {sections}
               </div>
@@ -159,7 +162,9 @@ export function DocsSidebar() {
                 open={isSidebarGroupOpen(group.sections[0], pathname)}
               >
                 <summary className="mb-1 cursor-pointer rounded-sm px-2 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-                  <h2 className={cn(groupHeading, "inline")}>{group.title}</h2>
+                  <h2 className={cn(groupHeading, "inline")}>
+                    {t(group.title)}
+                  </h2>
                 </summary>
                 {sections}
               </details>
@@ -173,11 +178,11 @@ export function DocsSidebar() {
             <dd className="font-mono text-foreground">{API_CURRENT_VERSION}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-muted-foreground">Engine</dt>
+            <dt className="text-muted-foreground">{t("Engine")}</dt>
             <dd className="font-mono text-foreground">{ENGINE_VERSION}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-muted-foreground">Checks</dt>
+            <dt className="text-muted-foreground">{t("Checks")}</dt>
             <dd className="font-mono text-foreground">{TOTAL_CHECKS_LABEL}</dd>
           </div>
         </dl>

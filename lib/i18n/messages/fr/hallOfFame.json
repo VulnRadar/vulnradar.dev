@@ -1,0 +1,8 @@
+{
+  "title": "Tableau d'honneur sécurité",
+  "intro": "Cette page remercie les personnes qui signalent de façon responsable des vulnérabilités valides dans VulnRadar. Il n'y a pas de prime payante : la mention ici tient lieu de remerciement.",
+  "credited": "Signalements crédités",
+  "none": "Aucun signalement n'a encore été crédité.",
+  "howTitle": "Comment figurer ici",
+  "howBody": "Signalez le problème comme l'indique la <link>politique de divulgation</link>, respectez ses règles et précisez dans votre signalement que vous souhaitez être crédité. Si le signalement est valide, vous êtes ajouté ici sous le nom de votre choix."
+}
