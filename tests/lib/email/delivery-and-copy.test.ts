@@ -391,6 +391,34 @@ describe("scan mail calls a finding a finding", () => {
     expect(allOf(three)).not.toMatch(/\bissues?\b/i);
   });
 
+  it("scheduledScanCompleteEmail carries the AI summary as text, never as markup", async () => {
+    const { scheduledScanCompleteEmail } = await loadEmail();
+    const counts = {
+      critical: 0,
+      high: 0,
+      medium: 1,
+      low: 0,
+      info: 0,
+      total: 1,
+    };
+    const build = (summary?: string) =>
+      scheduledScanCompleteEmail(
+        "en",
+        "daily",
+        "https://example.com",
+        counts,
+        900,
+        7,
+        summary,
+      );
+    const mail = await build('Fix it. <img src=x onerror="a()">');
+    expect(mail.html).toContain("AI summary");
+    expect(mail.html).toContain("Fix it. &lt;img");
+    expect(mail.html).not.toContain("<img src=x");
+    expect(mail.text).toContain("Fix it.");
+    expect((await build()).html).not.toContain("AI summary");
+  });
+
   it("scheduledScanCompleteEmail", async () => {
     const { scheduledScanCompleteEmail } = await loadEmail();
 
