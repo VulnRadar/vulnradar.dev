@@ -248,6 +248,12 @@ const CHANGELOG: Release[] = [
         desc: "The API reference said every scheduled run spends one daily scan. A run that crawls the site spends one per page.",
         category: "fixed",
       },
+      {
+        icon: BookOpen,
+        label: "The Python Package in the Docs",
+        desc: "The docs still called the vulnradar package on PyPI broken. It has worked since its version 3, so they now show how to install and use it.",
+        category: "fixed",
+      },
     ],
   },
   {

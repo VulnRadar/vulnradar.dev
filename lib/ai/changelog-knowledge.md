@@ -32,6 +32,8 @@ Leaving the referral program can be undone, and a scan that left pages out no lo
   A list of pages longer than one scan may read was cut short without a word. The result is now marked partial, the way a site with too many pages already was.
 - [Bug] **[FIXED]** **What a Scheduled Run Costs**
   The API reference said every scheduled run spends one daily scan. A run that crawls the site spends one per page.
+- [BookOpen] **[FIXED]** **The Python Package in the Docs**
+  The docs still called the vulnradar package on PyPI broken. It has worked since its version 3, so they now show how to install and use it.
 
 ---
 
@@ -2765,6 +2767,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 84
-- **Total changes documented:** 1025
+- **Total changes documented:** 1026
 - **Latest:** v4.1.1 (December 26, 2026) - A Way Back Into Referrals
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

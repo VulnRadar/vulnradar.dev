@@ -1,5 +1,5 @@
 {
-  "python-sdk": { "minimum": "3.0.0b1", "latest": "4.0.0" },
+  "python-sdk": { "minimum": "3.0.0b1", "latest": "4.1.0" },
   "cli": { "minimum": "0.3.0", "latest": "0.4.0" },
   "extension": { "minimum": "0.2.5", "latest": "0.3.0" }
 }
