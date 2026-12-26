@@ -1779,6 +1779,22 @@ describe("executeCrawlScan: a crawl the quota cuts short", () => {
       expect((meta.incomplete ?? []).includes("crawl-page-limit")).toBe(capped);
     },
   );
+
+  it.each([
+    { scanId: 89, named: pageUrls(3), capped: true },
+    // The same address twice is one page, so nothing was left out.
+    { scanId: 90, named: [...pageUrls(2), ...pageUrls(2)], capped: false },
+  ])(
+    "$named.length named pages under a cap of 2: capped is $capped",
+    async ({ scanId, named, capped }) => {
+      await executeCrawlScan(
+        baseParams({ scanId, crawlPageLimit: 2, selectedUrls: named }),
+      );
+      const meta = completedMeta(scanId);
+      expect(meta.crawl.pagesScanned).toBe(2);
+      expect((meta.incomplete ?? []).includes("crawl-page-limit")).toBe(capped);
+    },
+  );
 });
 
 describe("executeCrawlScan: failure kinds and logging", () => {
