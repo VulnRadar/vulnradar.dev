@@ -721,6 +721,8 @@ export const API_KEY_SCOPES = {
   BADGE_WRITE: "badge:write",
   SCHEDULE_READ: "schedule:read",
   SCHEDULE_WRITE: "schedule:write",
+  WEBHOOK_READ: "webhook:read",
+  WEBHOOK_WRITE: "webhook:write",
   SHARE_WRITE: "share:write",
   TAG_WRITE: "tag:write",
   DOMAIN_READ: "domain:read",
@@ -758,6 +760,8 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = {
   "badge:write": "Make, change and turn off badges",
   "schedule:read": "List your scheduled scans",
   "schedule:write": "Make, change and delete scheduled scans",
+  "webhook:read": "List your webhooks",
+  "webhook:write": "Make, change and delete webhooks",
   "share:write": "Make and remove share links",
   "tag:write": "Add and remove tags on your scans",
   "domain:read": "List your domains",
@@ -775,6 +779,9 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
   "schedule:read": "List your scheduled scans and how each one last went.",
   "schedule:write":
     "Make a scheduled scan, change it, pause or resume it, or delete it.",
+  "webhook:read": "List your webhooks and what they sent lately.",
+  "webhook:write":
+    "Make a webhook, change where it sends, pause or resume it, or delete it.",
   "share:write":
     "Make a link anyone can open to one of your scans, or take it away.",
   "tag:write": "Add a tag to one of your scans, or remove one.",

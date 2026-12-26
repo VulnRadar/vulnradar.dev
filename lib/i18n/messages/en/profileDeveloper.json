@@ -108,6 +108,8 @@
     "scopeBadgeWrite": "Make, change and turn off badges",
     "scopeScheduleRead": "List your scheduled scans",
     "scopeScheduleWrite": "Make, change and delete scheduled scans",
+    "scopeWebhookRead": "List your webhooks",
+    "scopeWebhookWrite": "Make, change and delete webhooks",
     "scopeShareWrite": "Make and remove share links",
     "scopeTagWrite": "Add and remove tags on your scans",
     "scopeDomainRead": "List your domains",

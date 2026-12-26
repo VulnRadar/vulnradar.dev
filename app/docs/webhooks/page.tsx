@@ -668,9 +668,10 @@ export default function WebhooksPage() {
                 "Add a webhook for a channel your team reads, in four clicks.",
             },
             {
-              href: "/docs/api/quickstart",
-              label: "API quickstart",
-              reason: "Poll a scan from your own code instead.",
+              href: "/docs/api#get-webhooks",
+              label: "Webhooks in the API",
+              reason:
+                "List, make, change and delete them with an API key, and read what they sent.",
             },
             {
               href: "/docs/sdk",

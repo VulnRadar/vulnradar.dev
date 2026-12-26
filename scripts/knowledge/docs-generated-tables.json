@@ -4036,6 +4036,310 @@
     {
       "route": "/docs/api",
       "method": "GET",
+      "path": "/webhooks",
+      "title": "List your webhooks",
+      "id": "get-webhooks",
+      "description": "Your own webhooks and the ones your teams share with you, newest first. The address is never in an answer, only its host: on Discord and Slack the address is what lets anyone post there.",
+      "auth": "An API key with webhook:read, or a signed-in session",
+      "responseExample": "{\n  \"webhooks\": [\n    {\n  \"id\": 7,\n  \"type\": \"generic\",\n  \"urlHost\": \"example.com\",\n  \"active\": true,\n  \"name\": \"Deploy bot\",\n  \"events\": [\"scan.completed\", \"scan.regressed\"],\n  \"minSeverity\": \"high\",\n  \"owned\": true,\n  \"consecutiveFailures\": 0,\n  \"lastFailureAt\": null,\n  \"pausedBySystem\": false,\n  \"createdAt\": \"2026-12-26T09:00:00.000Z\"\n}\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "POST",
+      "path": "/webhooks",
+      "title": "Make a webhook",
+      "id": "post-webhooks",
+      "description": "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.",
+      "auth": "An API key with webhook:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com/hooks/vulnradar\"\n}",
+      "responseExample": "{\n  \"id\": 7,\n  \"type\": \"generic\",\n  \"urlHost\": \"example.com\",\n  \"active\": true,\n  \"name\": \"Deploy bot\",\n  \"events\": [\"scan.completed\", \"scan.regressed\"],\n  \"minSeverity\": \"high\",\n  \"owned\": true,\n  \"consecutiveFailures\": 0,\n  \"lastFailureAt\": null,\n  \"pausedBySystem\": false,\n  \"createdAt\": \"2026-12-26T09:00:00.000Z\",\n  \"secret\": \"shown once, 64 characters\"\n}",
+      "successStatus": 201,
+      "bodyParams": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "A public https address."
+        },
+        {
+          "name": "type",
+          "type": "auto | discord | slack | teams | generic",
+          "required": false,
+          "description": "auto, or left out, reads it from the address."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "What it is called in your list."
+        },
+        {
+          "name": "events",
+          "type": "scan.completed | scan.regressed[]",
+          "required": false,
+          "description": "What it is told about."
+        },
+        {
+          "name": "minSeverity",
+          "type": "critical | high | medium | low | info | null",
+          "required": false,
+          "description": "Only scans with a finding this severe or worse. Null is every scan."
+        }
+      ],
+      "pathParams": [],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "PATCH",
+      "path": "/webhooks/{webhookId}",
+      "title": "Change, pause or resume a webhook",
+      "id": "patch-webhooks",
+      "description": "Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.",
+      "auth": "An API key with webhook:write, or a signed-in session",
+      "requestBody": "{\n  \"url\": \"https://example.com/hooks/vulnradar\"\n}",
+      "responseExample": "{\n  \"id\": 7,\n  \"type\": \"generic\",\n  \"urlHost\": \"example.com\",\n  \"active\": true,\n  \"name\": \"Deploy bot\",\n  \"events\": [\"scan.completed\", \"scan.regressed\"],\n  \"minSeverity\": \"high\",\n  \"owned\": true,\n  \"consecutiveFailures\": 0,\n  \"lastFailureAt\": null,\n  \"pausedBySystem\": false,\n  \"createdAt\": \"2026-12-26T09:00:00.000Z\"\n}",
+      "successStatus": 200,
+      "bodyParams": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false,
+          "description": "False pauses, true resumes."
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false,
+          "description": "A public https address."
+        },
+        {
+          "name": "type",
+          "type": "auto | discord | slack | teams | generic",
+          "required": false,
+          "description": "auto, or left out, reads it from the address."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "What it is called in your list."
+        },
+        {
+          "name": "events",
+          "type": "scan.completed | scan.regressed[]",
+          "required": false,
+          "description": "What it is told about."
+        },
+        {
+          "name": "minSeverity",
+          "type": "critical | high | medium | low | info | null",
+          "required": false,
+          "description": "Only scans with a finding this severe or worse. Null is every scan."
+        }
+      ],
+      "pathParams": [
+        {
+          "name": "webhookId",
+          "type": "integer",
+          "required": true,
+          "description": "The webhook's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such webhook, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "DELETE",
+      "path": "/webhooks/{webhookId}",
+      "title": "Delete a webhook",
+      "id": "delete-webhooks",
+      "description": "Nothing more is sent to it, and its delivery log goes with it.",
+      "auth": "An API key with webhook:write, or a signed-in session",
+      "responseExample": "{\n  \"success\": true,\n  \"message\": \"Webhook deleted.\"\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "webhookId",
+          "type": "integer",
+          "required": true,
+          "description": "The webhook's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such webhook, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
+      "path": "/webhooks/{webhookId}/deliveries",
+      "title": "See what a webhook sent",
+      "id": "get-webhooks-deliveries",
+      "description": "Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.",
+      "auth": "An API key with webhook:read, or a signed-in session",
+      "responseExample": "{\n  \"deliveries\": [\n    {\n      \"id\": 912,\n      \"event\": \"scan.completed\",\n      \"httpStatus\": 200,\n      \"responseSnippet\": \"ok\",\n      \"attemptedAt\": \"2026-12-26T09:01:12.000Z\"\n    }\n  ]\n}",
+      "successStatus": 200,
+      "bodyParams": [],
+      "pathParams": [
+        {
+          "name": "webhookId",
+          "type": "integer",
+          "required": true,
+          "description": "The webhook's id."
+        }
+      ],
+      "queryParams": [],
+      "notes": [],
+      "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
+        {
+          "code": 401,
+          "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
+        },
+        {
+          "code": 403,
+          "description": "The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT)."
+        },
+        {
+          "code": 404,
+          "description": "No such webhook, or not one you may see."
+        },
+        {
+          "code": 429,
+          "description": "A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long."
+        },
+        {
+          "code": 500,
+          "description": "INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing."
+        },
+        {
+          "code": 503,
+          "description": "SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After."
+        }
+      ]
+    },
+    {
+      "route": "/docs/api",
+      "method": "GET",
       "path": "/domains",
       "title": "List your domains",
       "id": "get-domains",

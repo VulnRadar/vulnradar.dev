@@ -108,6 +108,8 @@
     "scopeBadgeWrite": "Crear, cambiar y desactivar insignias",
     "scopeScheduleRead": "Ver la lista de tus análisis programados",
     "scopeScheduleWrite": "Crear, cambiar y eliminar análisis programados",
+    "scopeWebhookRead": "Listar tus webhooks",
+    "scopeWebhookWrite": "Crear, cambiar y eliminar webhooks",
     "scopeShareWrite": "Crear y quitar enlaces para compartir",
     "scopeTagWrite": "Añadir y quitar etiquetas en tus análisis",
     "scopeDomainRead": "Ver la lista de tus dominios",

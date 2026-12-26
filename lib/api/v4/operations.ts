@@ -29,6 +29,8 @@ const {
   BADGE_WRITE,
   SCHEDULE_READ,
   SCHEDULE_WRITE,
+  WEBHOOK_READ,
+  WEBHOOK_WRITE,
   SHARE_WRITE,
   TAG_WRITE,
   DOMAIN_READ,
@@ -97,6 +99,31 @@ const FACTS: Record<OpName, OperationFacts> = {
   },
   "schedules.delete": {
     scope: SCHEDULE_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "webhooks.list": {
+    scope: WEBHOOK_READ,
+    projects: false,
+    creates202: false,
+  },
+  "webhooks.create": {
+    scope: WEBHOOK_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "webhooks.update": {
+    scope: WEBHOOK_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "webhooks.delete": {
+    scope: WEBHOOK_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "webhooks.deliveries": {
+    scope: WEBHOOK_READ,
     projects: false,
     creates202: false,
   },

@@ -67,6 +67,7 @@
   "Add it as a webhook in VulnRadar, at <1/>. It is detected as <2/>.": "Añádela como webhook en VulnRadar, en <1/>. Se detecta como <2/>.",
   "Press the paper-plane Send test webhook button on its row, or run any scan. The full JSON payload appears at the top of your <1/> page.": "Pulsa el botón del avión de papel, Enviar webhook de prueba, en su fila, o ejecuta cualquier análisis. El payload JSON completo aparece en la parte superior de tu página de <1/>.",
   "Add a webhook for a channel your team reads, in four clicks.": "Añade en cuatro clics un webhook para un canal que lea tu equipo.",
-  "Poll a scan from your own code instead.": "Consulta un análisis desde tu propio código.",
-  "The checklist for a library that also verifies deliveries.": "La lista de comprobación para una biblioteca que además verifica entregas."
+  "The checklist for a library that also verifies deliveries.": "La lista de comprobación para una biblioteca que además verifica entregas.",
+  "Webhooks in the API": "Webhooks en la API",
+  "List, make, change and delete them with an API key, and read what they sent.": "Lístalos, créalos, cámbialos y elimínalos con una clave de API, y lee lo que enviaron."
 }

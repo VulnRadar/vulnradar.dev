@@ -81,6 +81,11 @@ const CARD_LAYOUT = [
   { id: "post-schedules", operationId: "schedules.create" },
   { id: "patch-schedules", operationId: "schedules.update" },
   { id: "delete-schedules", operationId: "schedules.delete" },
+  { id: "get-webhooks", operationId: "webhooks.list" },
+  { id: "post-webhooks", operationId: "webhooks.create" },
+  { id: "patch-webhooks", operationId: "webhooks.update" },
+  { id: "delete-webhooks", operationId: "webhooks.delete" },
+  { id: "get-webhooks-deliveries", operationId: "webhooks.deliveries" },
   { id: "get-domains", operationId: "domains.list" },
   { id: "post-domains", operationId: "domains.create" },
   { id: "post-domains-verify", operationId: "domains.verify" },
@@ -275,10 +280,13 @@ export default function APIDocsPage() {
                 removes share links, and <InlineCode>tag:write</InlineCode> adds
                 and removes tags. <InlineCode>domain:read</InlineCode> lists
                 your domains and <InlineCode>domain:write</InlineCode> adds one
-                and checks its DNS record. A new key has only the first two
-                until you tick more, and a key you already have never gains one
-                by itself. Each card names the one it needs. A call without it
-                is a 403 with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                and checks its DNS record. <InlineCode>webhook:read</InlineCode>{" "}
+                lists your webhooks and what they sent, and{" "}
+                <InlineCode>webhook:write</InlineCode> makes, changes and
+                deletes them. A new key has only the first two until you tick
+                more, and a key you already have never gains one by itself. Each
+                card names the one it needs. A call without it is a 403 with{" "}
+                <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>

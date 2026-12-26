@@ -261,6 +261,12 @@ const CHANGELOG: Release[] = [
         category: "fixed",
       },
       {
+        icon: KeyRound,
+        label: "Webhooks Through the API",
+        desc: "An API key can now list, make, change, pause and delete your webhooks and read what each one sent. It needs its own permission, which no key has until you tick it. The API never shows a webhook's address, only its host.",
+        category: "added",
+      },
+      {
         icon: CalendarClock,
         label: "Scheduled Port Scans That Could Not Run",
         desc: "A schedule could ask for a port scan and quietly go without it when the site did not serve your domain's token file. The result and the schedule now say it did not run and what it needs, and the API answers portScanSkipped.",

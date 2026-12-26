@@ -19,6 +19,9 @@ import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { SEVERITY_ORDER } from "@/lib/config/client-constants";
+import { WEBHOOK_NAME_MAX, WEBHOOK_TYPES } from "@/lib/webhooks/detect-type";
+import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import {
   API_QUALITY_STATUSES,
   API_QUALITY_VERSION,
@@ -879,6 +882,70 @@ function paths(): Record<string, Json> {
         },
       }),
     },
+    "/webhooks": {
+      get: operation("webhooks.list", {
+        tags: ["Webhooks"],
+        summary: "List your webhooks",
+        description:
+          "Your own webhooks and the ones your teams share with you, newest first. The address is never in an answer, only its host: on Discord and Slack the address is what lets anyone post there.",
+        success: ok("Your webhooks", schemaRef("WebhookPage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("webhooks.create", {
+        tags: ["Webhooks"],
+        summary: "Make a webhook",
+        description:
+          "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. `secret` signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.",
+        requestBody: schemaRef("WebhookCreateRequest"),
+        success: {
+          "201": {
+            description: "The webhook is made",
+            ...json(schemaRef("WebhookCreated")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/webhooks/{webhookId}": {
+      parameters: [WEBHOOK_ID],
+      patch: operation("webhooks.update", {
+        tags: ["Webhooks"],
+        summary: "Change, pause or resume a webhook",
+        description:
+          "Send only the fields to change. `active: false` pauses it, and `true` resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.",
+        requestBody: schemaRef("WebhookUpdateRequest"),
+        success: ok("The webhook as it now is", schemaRef("Webhook")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+      delete: operation("webhooks.delete", {
+        tags: ["Webhooks"],
+        summary: "Delete a webhook",
+        description:
+          "Nothing more is sent to it, and its delivery log goes with it.",
+        success: ok("The webhook is deleted", schemaRef("Deleted")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+    },
+    "/webhooks/{webhookId}/deliveries": {
+      parameters: [WEBHOOK_ID],
+      get: operation("webhooks.deliveries", {
+        tags: ["Webhooks"],
+        summary: "See what a webhook sent",
+        description:
+          "Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.",
+        success: ok("The attempts", schemaRef("WebhookDeliveryPage")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+    },
     "/domains": {
       get: operation("domains.list", {
         tags: ["Domains"],
@@ -1266,6 +1333,73 @@ const SCHEDULE_URL = {
   type: "string",
   description: "An http or https URL.",
   example: "https://example.com",
+};
+
+const WEBHOOK_ID = {
+  name: "webhookId",
+  in: "path",
+  required: true,
+  schema: { type: "integer" },
+  description: "The webhook's id.",
+};
+
+const WEBHOOK_FIELDS = {
+  name: {
+    type: "string",
+    maxLength: WEBHOOK_NAME_MAX,
+    description: "What it is called in your list.",
+  },
+  events: {
+    type: "array",
+    minItems: 1,
+    items: { type: "string", enum: WEBHOOK_EVENTS },
+    description: "What it is told about.",
+  },
+  minSeverity: {
+    type: ["string", "null"],
+    enum: [...SEVERITY_ORDER, null],
+    description:
+      "Only scans with a finding this severe or worse. Null is every scan.",
+  },
+};
+
+const WEBHOOK_REQUEST = {
+  url: {
+    type: "string",
+    description: "A public https address.",
+    example: "https://example.com/hooks/vulnradar",
+  },
+  type: {
+    type: "string",
+    enum: ["auto", ...WEBHOOK_TYPES],
+    description: "`auto`, or left out, reads it from the address.",
+  },
+  ...WEBHOOK_FIELDS,
+};
+
+const WEBHOOK_ANSWER = {
+  id: { type: "integer" },
+  type: { type: "string", enum: WEBHOOK_TYPES },
+  urlHost: {
+    type: ["string", "null"],
+    description: "The host of the address, never the whole address.",
+  },
+  active: { type: "boolean", description: "False while it is paused." },
+  ...WEBHOOK_FIELDS,
+  owned: {
+    type: "boolean",
+    description: "False for one a teammate shares with you.",
+  },
+  consecutiveFailures: {
+    type: "integer",
+    description: "Failed events in a row. It pauses by itself after too many.",
+  },
+  lastFailureAt: { type: ["string", "null"], format: "date-time" },
+  pausedBySystem: {
+    type: "boolean",
+    description: "True when it was paused for failing, not by a person.",
+  },
+  createdAt: { type: "string", format: "date-time" },
 };
 
 const BADGE_SCOPE = {
@@ -1664,6 +1798,71 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
         type: ["string", "null"],
         description: "Why it is not verified, or null when it is.",
       },
+    },
+  },
+  Webhook: {
+    type: "object",
+    additionalProperties: false,
+    required: Object.keys(WEBHOOK_ANSWER),
+    properties: WEBHOOK_ANSWER,
+  },
+  WebhookCreated: {
+    type: "object",
+    additionalProperties: false,
+    required: [...Object.keys(WEBHOOK_ANSWER), "secret"],
+    properties: {
+      ...WEBHOOK_ANSWER,
+      secret: {
+        type: "string",
+        description: "Signs every delivery. Shown this once.",
+      },
+    },
+  },
+  WebhookPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["webhooks"],
+    properties: {
+      webhooks: { type: "array", items: schemaRef("Webhook") },
+    },
+  },
+  WebhookCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: WEBHOOK_REQUEST,
+  },
+  WebhookUpdateRequest: {
+    type: "object",
+    properties: {
+      active: { type: "boolean", description: "False pauses, true resumes." },
+      ...WEBHOOK_REQUEST,
+    },
+  },
+  WebhookDeliveryPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["deliveries"],
+    properties: {
+      deliveries: { type: "array", items: schemaRef("WebhookDelivery") },
+    },
+  },
+  WebhookDelivery: {
+    type: "object",
+    additionalProperties: false,
+    required: ["id", "event", "httpStatus", "responseSnippet", "attemptedAt"],
+    properties: {
+      id: { type: "integer" },
+      event: { type: "string" },
+      httpStatus: {
+        type: ["integer", "null"],
+        description: "Null when no answer came.",
+      },
+      responseSnippet: {
+        type: ["string", "null"],
+        description:
+          "The start of the answer, or why there was none. Null for a teammate who cannot edit the webhook.",
+      },
+      attemptedAt: { type: "string", format: "date-time" },
     },
   },
   BadgeOptions: BADGE_OPTIONS,

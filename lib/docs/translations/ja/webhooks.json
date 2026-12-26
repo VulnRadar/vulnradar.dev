@@ -67,6 +67,7 @@
   "Add it as a webhook in VulnRadar, at <1/>. It is detected as <2/>.": "VulnRadar の <1/> で、Webhook として追加します。<2/> と判定されます。",
   "Press the paper-plane Send test webhook button on its row, or run any scan. The full JSON payload appears at the top of your <1/> page.": "その行の紙飛行機ボタン（テスト Webhook を送信）を押すか、任意のスキャンを実行します。<1/> のページの上部に、JSON ペイロード全体が表示されます。",
   "Add a webhook for a channel your team reads, in four clicks.": "チームが見ているチャンネル向けの Webhook を、4 クリックで追加します。",
-  "Poll a scan from your own code instead.": "代わりに、自分のコードからスキャンをポーリングします。",
-  "The checklist for a library that also verifies deliveries.": "配信の検証も行うライブラリのチェックリスト。"
+  "The checklist for a library that also verifies deliveries.": "配信の検証も行うライブラリのチェックリスト。",
+  "Webhooks in the API": "API で扱う Webhook",
+  "List, make, change and delete them with an API key, and read what they sent.": "API キーを使って一覧、作成、変更、削除を行い、送信内容を確認します。"
 }

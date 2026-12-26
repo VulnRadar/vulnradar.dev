@@ -108,6 +108,8 @@
     "scopeBadgeWrite": "Créer, modifier et désactiver des badges",
     "scopeScheduleRead": "Lister vos analyses planifiées",
     "scopeScheduleWrite": "Créer, modifier et supprimer des analyses planifiées",
+    "scopeWebhookRead": "Lister vos webhooks",
+    "scopeWebhookWrite": "Créer, modifier et supprimer des webhooks",
     "scopeShareWrite": "Créer et supprimer des liens de partage",
     "scopeTagWrite": "Ajouter et retirer des étiquettes sur vos analyses",
     "scopeDomainRead": "Lister vos domaines",

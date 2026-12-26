@@ -2295,7 +2295,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -3618,6 +3618,188 @@ It stops running. The scans it made stay.
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `GET /webhooks`: List your webhooks
+Your own webhooks and the ones your teams share with you, newest first. The address is never in an answer, only its host: on Discord and Slack the address is what lets anyone post there.
+
+- **Auth:** An API key with webhook:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "webhooks": [
+    {
+  "id": 7,
+  "type": "generic",
+  "urlHost": "example.com",
+  "active": true,
+  "name": "Deploy bot",
+  "events": ["scan.completed", "scan.regressed"],
+  "minSeverity": "high",
+  "owned": true,
+  "consecutiveFailures": 0,
+  "lastFailureAt": null,
+  "pausedBySystem": false,
+  "createdAt": "2026-12-26T09:00:00.000Z"
+}
+  ]
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /webhooks`: Make a webhook
+An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.
+
+- **Auth:** An API key with webhook:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com/hooks/vulnradar"
+}
+```
+
+- **Response (201):**
+```json
+{
+  "id": 7,
+  "type": "generic",
+  "urlHost": "example.com",
+  "active": true,
+  "name": "Deploy bot",
+  "events": ["scan.completed", "scan.regressed"],
+  "minSeverity": "high",
+  "owned": true,
+  "consecutiveFailures": 0,
+  "lastFailureAt": null,
+  "pausedBySystem": false,
+  "createdAt": "2026-12-26T09:00:00.000Z",
+  "secret": "shown once, 64 characters"
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: A public https address.
+  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the address.
+  - `name` (string): What it is called in your list.
+  - `events` (scan.completed | scan.regressed[]): What it is told about.
+  - `minSeverity` (critical | high | medium | low | info | null): Only scans with a finding this severe or worse. Null is every scan.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /webhooks/{webhookId}`: Change, pause or resume a webhook
+Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.
+
+- **Auth:** An API key with webhook:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com/hooks/vulnradar"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 7,
+  "type": "generic",
+  "urlHost": "example.com",
+  "active": true,
+  "name": "Deploy bot",
+  "events": ["scan.completed", "scan.regressed"],
+  "minSeverity": "high",
+  "owned": true,
+  "consecutiveFailures": 0,
+  "lastFailureAt": null,
+  "pausedBySystem": false,
+  "createdAt": "2026-12-26T09:00:00.000Z"
+}
+```
+
+- **Path parameters:**
+  - `webhookId` (integer) required: The webhook's id.
+
+- **Body parameters:**
+  - `active` (boolean): False pauses, true resumes.
+  - `url` (string): A public https address.
+  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the address.
+  - `name` (string): What it is called in your list.
+  - `events` (scan.completed | scan.regressed[]): What it is told about.
+  - `minSeverity` (critical | high | medium | low | info | null): Only scans with a finding this severe or worse. Null is every scan.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such webhook, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /webhooks/{webhookId}`: Delete a webhook
+Nothing more is sent to it, and its delivery log goes with it.
+
+- **Auth:** An API key with webhook:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Webhook deleted."
+}
+```
+
+- **Path parameters:**
+  - `webhookId` (integer) required: The webhook's id.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such webhook, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /webhooks/{webhookId}/deliveries`: See what a webhook sent
+Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.
+
+- **Auth:** An API key with webhook:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "deliveries": [
+    {
+      "id": 912,
+      "event": "scan.completed",
+      "httpStatus": 200,
+      "responseSnippet": "ok",
+      "attemptedAt": "2026-12-26T09:01:12.000Z"
+    }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `webhookId` (integer) required: The webhook's id.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such webhook, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `GET /domains`: List your domains
 Your own domains and the ones your teams share with you, newest first. usableForScanning says whether you may run active probes and port scans on it.
 
@@ -3960,8 +4142,8 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs.
-- A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them.
+- A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - critical , high , medium , low , info , most serious first. A summary counts one of each.

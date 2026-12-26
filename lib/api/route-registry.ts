@@ -231,6 +231,24 @@ export const V4_ROUTES: readonly V4Route[] = [
     operations: { PATCH: "schedules.update", DELETE: "schedules.delete" },
   },
   {
+    template: "/webhooks",
+    bearer: "optional",
+    v4Only: true,
+    operations: { GET: "webhooks.list", POST: "webhooks.create" },
+  },
+  {
+    template: "/webhooks/:webhookId",
+    bearer: "optional",
+    v4Only: true,
+    operations: { PATCH: "webhooks.update", DELETE: "webhooks.delete" },
+  },
+  {
+    template: "/webhooks/:webhookId/deliveries",
+    bearer: "optional",
+    v4Only: true,
+    operations: { GET: "webhooks.deliveries" },
+  },
+  {
     template: "/domains",
     bearer: "optional",
     v4Only: true,

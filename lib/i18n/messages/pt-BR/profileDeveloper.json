@@ -108,6 +108,8 @@
     "scopeBadgeWrite": "Criar, alterar e desativar selos",
     "scopeScheduleRead": "Listar seus escaneamentos agendados",
     "scopeScheduleWrite": "Criar, alterar e excluir escaneamentos agendados",
+    "scopeWebhookRead": "Listar seus webhooks",
+    "scopeWebhookWrite": "Criar, alterar e excluir webhooks",
     "scopeShareWrite": "Criar e remover links de compartilhamento",
     "scopeTagWrite": "Adicionar e remover tags nos seus escaneamentos",
     "scopeDomainRead": "Listar seus domínios",
