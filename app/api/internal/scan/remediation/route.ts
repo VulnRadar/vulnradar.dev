@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { z } from "zod";
-import { readJsonObject } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import {
   REMEDIATION_STATUSES,
   normalizeDueAt,
@@ -57,7 +57,7 @@ function tableMissingResponse(err: unknown): NextResponse | null {
   return null;
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -136,9 +136,9 @@ export async function POST(req: NextRequest) {
     console.error("[scan/remediation] POST error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -167,9 +167,9 @@ export async function DELETE(req: NextRequest) {
     console.error("[scan/remediation] DELETE error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});
 
-export async function GET(req: NextRequest) {
+export const GET = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -210,4 +210,4 @@ export async function GET(req: NextRequest) {
     console.error("[scan/remediation] GET error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});

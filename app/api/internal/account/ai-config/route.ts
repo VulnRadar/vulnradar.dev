@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import { clearAiProviderConfig } from "@/lib/ai/user-ai-config";
 import { encryptApiKey, decryptApiKey } from "@/lib/auth/crypto";
@@ -11,7 +11,7 @@ import {
 import { providerLacksModel } from "@/lib/ai/model-check";
 
 // GET /api/v3/account/ai-config — return current AI config for the user
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) return ApiResponse.unauthorized();
 
@@ -59,10 +59,10 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
+});
 
 // PUT /api/v3/account/ai-config — save or update the user's AI config
-export async function PUT(req: Request) {
+export const PUT = withErrorHandling(async (req: Request) => {
   const session = await getSession();
   if (!session) return ApiResponse.unauthorized();
 
@@ -224,12 +224,12 @@ export async function PUT(req: Request) {
       { status: 500 },
     );
   }
-}
+});
 
 // DELETE /api/v3/account/ai-config — reset to VulnRadar default. Removes the
 // saved provider and keeps the account's AI on/off switch, which is returned
 // so the settings tab shows what is stored rather than what it assumed.
-export async function DELETE() {
+export const DELETE = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) return ApiResponse.unauthorized();
 
@@ -247,4 +247,4 @@ export async function DELETE() {
       { status: 500 },
     );
   }
-}
+});

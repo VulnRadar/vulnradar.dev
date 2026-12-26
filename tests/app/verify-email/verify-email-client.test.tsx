@@ -73,6 +73,7 @@ describe("VerifyEmailClient", () => {
   it("offers a new link for an expired one, matched on the route's text and never shown", async () => {
     answer(400, {
       error: "This verification link has expired. Please request a new one.",
+      expired: true,
     });
     render(<VerifyEmailClient />);
     expect(
@@ -121,7 +122,10 @@ describe("VerifyEmailClient", () => {
   });
 
   it("reads in German", async () => {
-    answer(400, { error: "This verification link has expired." });
+    answer(400, {
+      error: "Dieser Link ist abgelaufen. Fordere einen neuen an.",
+      expired: true,
+    });
     render(<VerifyEmailClient />, { wrapper: IntlDe });
     expect(
       await screen.findByRole("heading", {

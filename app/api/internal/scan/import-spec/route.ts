@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import { extractTargetsFromSpec } from "@/lib/scanner/spec-import";
 
@@ -9,7 +10,7 @@ import { extractTargetsFromSpec } from "@/lib/scanner/spec-import";
  * bulk scan endpoint. We do NOT fetch a remote spec URL here on purpose: taking
  * the document directly keeps this off the SSRF surface.
  */
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -55,4 +56,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ format, targets, count: targets.length });
-}
+});

@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const mockRequireAdmin = vi.fn();
 const mockLogAction = vi.fn();
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 vi.mock("@/lib/auth/authorization", () => ({
   requireAdmin: () => mockRequireAdmin(),
   logAction: (...args: unknown[]) => mockLogAction(...args),

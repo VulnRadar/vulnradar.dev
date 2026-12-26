@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { getStripe } from "@/lib/billing/stripe";
 
-export async function GET(request: NextRequest) {
+export const GET = withErrorHandling(async (request: NextRequest) => {
   try {
     const session = await getSession();
     if (!session?.userId) {
@@ -57,4 +58,4 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

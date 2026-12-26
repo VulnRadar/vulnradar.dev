@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requirePermission } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
-import { ApiResponse, parseBody } from "@/lib/api/api-utils";
+import { ApiResponse, parseBody, withErrorHandling } from "@/lib/api/api-utils";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { getStripe } from "@/lib/billing/stripe";
 import { stripeKeyMode } from "@/lib/billing/stripe-mode";
@@ -33,7 +33,7 @@ function forbidden() {
  * a failure domain of its own: null when it could not be read, which leaves
  * the revenue figures intact.
  */
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const admin = await requirePermission(
     STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW,
   );
@@ -62,7 +62,7 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
+});
 
 /** Each run lists every subscription in Stripe, up to five API calls. */
 const RECONCILE_PER_HOUR = 6;
@@ -75,7 +75,7 @@ const RECONCILE_PER_HOUR = 6;
  * Rate limited per admin because every run spends Stripe API calls, and 503
  * when this deployment has no Stripe key.
  */
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   const admin = await requirePermission(
     STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW,
   );
@@ -125,4 +125,4 @@ export async function POST(request: NextRequest) {
       { status: 502 },
     );
   }
-}
+});

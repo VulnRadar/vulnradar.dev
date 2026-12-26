@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mockGetSession = vi.fn();
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 vi.mock("@/lib/auth", () => ({ getSession: () => mockGetSession() }));
 
 const { POST } = await import("@/app/api/internal/scan/import-spec/route");

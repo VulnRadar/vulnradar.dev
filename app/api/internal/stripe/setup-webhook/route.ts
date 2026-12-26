@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureStripeWebhook } from "@/lib/billing/stripe-webhook-setup";
 import { FROZEN } from "@/lib/api/frozen-paths";
-import { parseBody } from "@/lib/api/api-utils";
+import { parseBody, withErrorHandling } from "@/lib/api/api-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { runtimeEnvAppUrl } from "@/lib/config/server-app-url";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -28,7 +28,7 @@ const SIGNING_SECRET_HELP =
  * and skips the Origin check, so an admin visiting a hostile page created
  * live Stripe objects. Admin only, behind the password and a second factor.
  */
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   // requireAdmin, not a hand-rolled `role !== "admin"`: that skipped
   // ENFORCE_STAFF_2FA and locked out super_admin. 403 for both "no session"
   // and "not an admin", since requireAdmin does not tell them apart.
@@ -119,4 +119,4 @@ export async function POST(request: NextRequest) {
     webhookSecretConfigured: false,
     message: `${result.alreadyExists ? "The webhook endpoint already exists in Stripe." : "Created the webhook endpoint in Stripe."} ${SIGNING_SECRET_HELP}`,
   });
-}
+});

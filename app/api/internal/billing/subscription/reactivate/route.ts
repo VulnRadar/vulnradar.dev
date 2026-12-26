@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { getStripe } from "@/lib/billing/stripe";
 import { isStaffRole } from "@/lib/auth/permissions-client";
 
 // POST /api/v3/billing/subscription/reactivate - Reactivate user's subscription
-export async function POST() {
+export const POST = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -70,4 +70,4 @@ export async function POST() {
       { status: 500 },
     );
   }
-}
+});

@@ -5,7 +5,7 @@ import { signOAuthState } from "@/lib/auth/oauth-state";
 import { buildGithubAuthorizeUrl } from "@/lib/github/github-oauth";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
 import { FROZEN } from "@/lib/api/frozen-paths";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 
@@ -29,7 +29,7 @@ const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 // Separate from any identity-only "Sign in with GitHub" OAuth: this always
 // requires an existing session (Part 1 of the feature — an already-logged-in
 // user connects their account), there is no sign-up/sign-in variant here.
-export async function GET(request: Request) {
+export const GET = withErrorHandling(async (request: Request) => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -60,4 +60,4 @@ export async function GET(request: Request) {
   });
 
   return NextResponse.redirect(authorizeUrl);
-}
+});

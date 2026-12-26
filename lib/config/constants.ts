@@ -124,6 +124,7 @@ import {
   CONFIG_RATE_LIMIT_AUTH_ME_REQUESTS,
   CONFIG_RATE_LIMIT_AUTH_ME_WINDOW_MINUTES,
 } from "./config-values";
+import { pluralize } from "@/lib/ui/plural";
 import { OG_IMAGE_APP_URL } from "./og-image.generated";
 // Imported for local use below (LOGO_URL, TOTP_ISSUER, VERSION_CHECK_URL);
 // the same names are re-exported wholesale at the bottom of this file.
@@ -333,7 +334,7 @@ export const ERROR_MESSAGES = {
   // shape and takes seconds, so a caller that swapped one for the other under
   // one name would pass 5 and be told "under a minute".
   TOO_MANY_ATTEMPTS_MINUTES: (resource: string, minutes: number) =>
-    `Too many ${resource}. Please wait ${minutes} minute${minutes > 1 ? "s" : ""} before trying again.`,
+    `Too many ${resource}. Please wait ${pluralize(minutes, "minute")} before trying again.`,
 
   // Database - User-friendly errors
   DATABASE_ERROR: "A temporary error occurred. Please try again in a moment.",

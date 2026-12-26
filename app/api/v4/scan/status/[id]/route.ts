@@ -6,6 +6,7 @@ import { parseBearer } from "@/lib/api/bearer";
 import { authenticateApiKey } from "@/lib/api/api-key-auth";
 import { API_KEY_SCOPES, type ApiKeyScope } from "@/lib/api/api-key-scopes";
 import { versioned } from "@/lib/api/v4/wrap";
+import { inReadersWords } from "@/lib/i18n/server-text/translate";
 import { requestCancel, finalizeScanFailure } from "@/lib/scanner/scan-jobs";
 import { isFailureKind } from "@/lib/scanner/failure-kinds";
 import { SCAN_CANCELLED_MESSAGE } from "@/lib/scanner/failure-messages";
@@ -270,9 +271,9 @@ export const GET = versioned(
       // `errorMessage` is the key the failed-scan contract names, so a client
       // can read one field on every status and stop treating `error` as a
       // marker of an HTTP failure.
-      const failureMessage = publicScanErrorMessage(
-        row.error_message,
-        row.failure_kind,
+      const failureMessage = await inReadersWords(
+        request,
+        publicScanErrorMessage(row.error_message, row.failure_kind),
       );
       responseBody.error = failureMessage;
       responseBody.errorMessage = failureMessage;

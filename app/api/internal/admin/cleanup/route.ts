@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { logAction, requireAdmin } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
 import {
@@ -74,7 +75,7 @@ async function recordRun(adminId: number, details: string): Promise<void> {
  * support-tier floor it used to allow) and, via requireAdmin, also honors
  * ENFORCE_STAFF_2FA. CSRF middleware applies (same-origin POST).
  */
-export async function POST() {
+export const POST = withErrorHandling(async () => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -109,4 +110,4 @@ export async function POST() {
       { status: 500 },
     );
   }
-}
+});

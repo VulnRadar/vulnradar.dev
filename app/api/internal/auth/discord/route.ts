@@ -16,7 +16,7 @@ import { loginNonceCookieName } from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { getClientIp } from "@/lib/api/request-utils";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 
@@ -47,7 +47,7 @@ async function authorizeUrl(
 
 // GET /api/v3/auth/discord - Start a Discord sign-in. A connect starts from
 // the POST below, because it has to carry the account password.
-export async function GET(request: Request) {
+export const GET = withErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
   // "connect" (link to existing) or "login" (sign in with Discord). The
   // callback refuses any other action, so a state signed for one could never
@@ -113,12 +113,12 @@ export async function GET(request: Request) {
     maxAge: Math.ceil(DISCORD_STATE_TTL_MS / 1000),
   });
   return response;
-}
+});
 
 // POST /api/v3/auth/discord?action=connect - Re-authenticate, then answer the
 // Discord URL for the client to navigate to. The state names the session's
 // user, which is why this flow needs no nonce cookie.
-export async function POST(request: Request) {
+export const POST = withErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
   if (
     parseDiscordAction(searchParams.get("action") || "connect") !== "connect"
@@ -182,4 +182,4 @@ export async function POST(request: Request) {
     signDiscordState({ action: "connect", userId: session.userId }),
   );
   return NextResponse.json({ url: authUrl.toString() });
-}
+});

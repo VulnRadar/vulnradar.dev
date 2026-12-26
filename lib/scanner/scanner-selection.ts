@@ -59,7 +59,7 @@ export function parseScannerSelection(value: unknown): ScannerSelection {
       .join(", ");
     return {
       ok: false,
-      error: `Unknown scanner name${unknown.length === 1 ? "" : "s"}: ${shown}. Valid names are ${ALL_CATEGORIES.join(", ")}, ${ACTIVE_PROBES_CATEGORY}, and ${ACTIVE_PROBES_CATEGORY}:<probe>.`,
+      error: `Unknown scanner names: ${shown}. Valid names are ${ALL_CATEGORIES.join(", ")}, ${ACTIVE_PROBES_CATEGORY}, and ${ACTIVE_PROBES_CATEGORY}:<probe>.`,
     };
   }
   return { ok: true, scanners: [...new Set(value as string[])] };

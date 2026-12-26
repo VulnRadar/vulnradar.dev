@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
@@ -54,7 +55,7 @@ const REPO_FULL_NAME_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 // POST /api/v3/scan/github — run a security review against a connected
 // GitHub repo's source instead of a live URL. Session-only (no API key
 // path yet — this is a new, separate scanning mode from the URL scanner).
-export async function POST(request: Request) {
+export const POST = withErrorHandling(async (request: Request) => {
   try {
     // PAUSE_SCANNING (and MAINTENANCE_MODE, which implies it). This pipeline
     // never touches lib/scanner/execute-scan.ts, so it needs its own gate:
@@ -320,7 +321,7 @@ export async function POST(request: Request) {
         } catch (err) {
           console.error(
             `[${APP_NAME}] Failed to settle GitHub review tokens (non-fatal):`,
-            err instanceof Error ? err.message : err,
+            err,
           );
         }
       }
@@ -454,7 +455,7 @@ export async function POST(request: Request) {
     } catch (err) {
       console.error(
         `[${APP_NAME}] Failed to save GitHub repo scan history:`,
-        err instanceof Error ? err.message : err,
+        err,
       );
     }
 
@@ -499,16 +500,13 @@ export async function POST(request: Request) {
       const mapped = githubErrorResponse(error);
       if (mapped) return mapped;
     }
-    console.error(
-      `[${APP_NAME}] GitHub repo scan error:`,
-      error instanceof Error ? error.message : error,
-    );
+    console.error(`[${APP_NAME}] GitHub repo scan error:`, error);
     return NextResponse.json(
       { error: "An unexpected error occurred during the repo scan." },
       { status: 500 },
     );
   }
-}
+});
 
 /**
  * GitHub's 4xx answers say what the user has to fix, so they are passed on as

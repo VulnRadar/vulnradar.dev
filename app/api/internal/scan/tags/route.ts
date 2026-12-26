@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
-import { readJsonObject } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { changeScanTag } from "@/lib/tags/change-scan-tag";
 
 // Get all tags for the user (auto and user-added alike -- both are valid
 // values to filter scan history by, see app/history/page.tsx's tag filter).
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session)
     return NextResponse.json(
@@ -20,9 +20,9 @@ export async function GET() {
     [session.userId],
   );
   return NextResponse.json({ tags: result.rows.map((r) => r.tag) });
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
   if (!session)
     return NextResponse.json(
@@ -33,4 +33,4 @@ export async function POST(request: NextRequest) {
   // A body that is not a JSON object is the client's mistake, so it is a 400,
   // not the TypeError a destructured null or array would have thrown.
   return changeScanTag(session.userId, () => readJsonObject(request));
-}
+});

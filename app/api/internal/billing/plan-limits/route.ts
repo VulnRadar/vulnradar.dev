@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getAllPlanLimits } from "@/lib/billing/plan-limits";
 
 /**
@@ -15,7 +16,7 @@ import { getAllPlanLimits } from "@/lib/billing/plan-limits";
  * prices. Every value already ships in the client bundle today as a compiled
  * default; this only makes an admin's edit reach the page that quotes it.
  */
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   try {
     return NextResponse.json(await getAllPlanLimits(), {
       // Client components hold the compiled catalog values as a fallback, so
@@ -29,4 +30,4 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
+});

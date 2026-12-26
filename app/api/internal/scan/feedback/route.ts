@@ -7,7 +7,7 @@ import { findOwnedScan, parseScanRef } from "@/lib/history/scan-ref";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import {
   DISAGREE_NOTE,
   HUMAN_FEEDBACK_SQL,
@@ -55,7 +55,7 @@ async function writer(): Promise<{ userId: number } | NextResponse> {
   return { userId: session.userId };
 }
 
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await writer();
   if (session instanceof NextResponse) return session;
 
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
     console.error("[scan/feedback] DB error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});
 
 /**
  * Takes back the Disagree on the AI second opinion
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
  * finding and its URL, not on the scan, so the scan is only the ownership
  * check and the recompute target, as in POST.
  */
-export async function DELETE(req: NextRequest) {
+export const DELETE = withErrorHandling(async (req: NextRequest) => {
   const session = await writer();
   if (session instanceof NextResponse) return session;
 
@@ -212,9 +212,9 @@ export async function DELETE(req: NextRequest) {
     console.error("[scan/feedback] DELETE error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});
 
-export async function GET(req: NextRequest) {
+export const GET = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -240,4 +240,4 @@ export async function GET(req: NextRequest) {
     console.error("[scan/feedback] GET error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
-}
+});

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { join } from "node:path";
 import { readdir, stat } from "node:fs/promises";
 import { requireAdmin, logAction } from "@/lib/auth/authorization";
@@ -83,7 +84,7 @@ async function listBackupFiles(dir: string): Promise<BackupFileInfo[]> {
  * the job and reserves the slot, lib/backup/run-backup.ts owns the
  * actual spawn/observe.
  */
-export async function POST() {
+export const POST = withErrorHandling(async () => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -142,7 +143,7 @@ export async function POST() {
   });
 
   return NextResponse.json({ jobId: job.id }, { status: 202 });
-}
+});
 
 /**
  * GET /api/v3/admin/backup
@@ -154,7 +155,7 @@ export async function POST() {
  * with size and last-modified so staff can tell at a glance whether
  * backups are actually happening.
  */
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -186,4 +187,4 @@ export async function GET() {
     scheduledEnabled: await getSetting("SCHEDULED_BACKUP_ENABLED"),
     intervalMs: CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
   });
-}
+});

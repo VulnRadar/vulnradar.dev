@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import {
   normalizeHostForReputation,
@@ -86,241 +87,243 @@ export interface HostReportData {
   autoTags: string[];
 }
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ hostname: string }> },
-) {
-  try {
-    // abuse: unauthenticated and one row per hostname, so without a limiter
-    // the whole public-scan corpus (every host anyone has ever scanned
-    // publicly, with its full findings) could be walked for free at whatever
-    // rate a caller liked. Shares the publicScans bucket with the directory
-    // listing at /api/v3/public-scans, which is the same corpus by another
-    // door. The badge SVG endpoints are deliberately NOT limited this way:
-    // they are embedded in READMEs and fetched through image proxies whose
-    // whole traffic arrives from a handful of addresses, so a per-IP cap
-    // there would break legitimate badges rather than stop a scraper.
-    const ip = await getClientIp();
-    const rl = await checkRateLimit({
-      key: `host-report:${rateLimitIpKey(ip)}`,
-      ...RATE_LIMITS.publicScans,
-    });
-    if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many requests. Please slow down." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(rl.retryAfterSeconds) },
-        },
-      );
-    }
-
-    const { hostname: rawHostname } = await params;
-    let decoded: string;
+export const GET = withErrorHandling(
+  async (
+    _request: NextRequest,
+    { params }: { params: Promise<{ hostname: string }> },
+  ) => {
     try {
-      decoded = decodeURIComponent(rawHostname);
-    } catch {
-      decoded = rawHostname;
-    }
-    const host = normalizeHostForReputation(decoded);
-    if (!host) {
-      return NextResponse.json({ error: "Invalid hostname." }, { status: 400 });
-    }
+      // abuse: unauthenticated and one row per hostname, so without a limiter
+      // the whole public-scan corpus (every host anyone has ever scanned
+      // publicly, with its full findings) could be walked for free at whatever
+      // rate a caller liked. Shares the publicScans bucket with the directory
+      // listing at /api/v3/public-scans, which is the same corpus by another
+      // door. The badge SVG endpoints are deliberately NOT limited this way:
+      // they are embedded in READMEs and fetched through image proxies whose
+      // whole traffic arrives from a handful of addresses, so a per-IP cap
+      // there would break legitimate badges rather than stop a scraper.
+      const ip = await getClientIp();
+      const rl = await checkRateLimit({
+        key: `host-report:${rateLimitIpKey(ip)}`,
+        ...RATE_LIMITS.publicScans,
+      });
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: "Too many requests. Please slow down." },
+          {
+            status: 429,
+            headers: { "Retry-After": String(rl.retryAfterSeconds) },
+          },
+        );
+      }
 
-    const result = await pool.query<{
-      danger_score: number;
-      severity_counts: SeverityCounts;
-      response_headers: Record<string, string> | null;
-      last_scanned_at: string | Date;
-      result_meta: Record<string, unknown> | null;
-      authenticated: boolean;
-      auto_tags: string[] | null;
-      source_scan_id: number | null;
-    }>(
-      // No findings here. They are by far the widest column and the live
-      // source scan below usually supersedes them, so reading both copies
-      // detoasted and parsed the same list twice on every report view.
-      `SELECT danger_score, severity_counts, response_headers, last_scanned_at, result_meta, authenticated, auto_tags, source_scan_id
+      const { hostname: rawHostname } = await params;
+      let decoded: string;
+      try {
+        decoded = decodeURIComponent(rawHostname);
+      } catch {
+        decoded = rawHostname;
+      }
+      const host = normalizeHostForReputation(decoded);
+      if (!host) {
+        return NextResponse.json(
+          { error: "Invalid hostname." },
+          { status: 400 },
+        );
+      }
+
+      const result = await pool.query<{
+        danger_score: number;
+        severity_counts: SeverityCounts;
+        response_headers: Record<string, string> | null;
+        last_scanned_at: string | Date;
+        result_meta: Record<string, unknown> | null;
+        authenticated: boolean;
+        auto_tags: string[] | null;
+        source_scan_id: number | null;
+      }>(
+        // No findings here. They are by far the widest column and the live
+        // source scan below usually supersedes them, so reading both copies
+        // detoasted and parsed the same list twice on every report view.
+        `SELECT danger_score, severity_counts, response_headers, last_scanned_at, result_meta, authenticated, auto_tags, source_scan_id
        FROM host_reputation
        WHERE host = $1`,
-      [host],
-    );
+        [host],
+      );
 
-    const row = result.rows[0];
-    if (!row) {
-      const body: HostReportData = {
-        known: false,
-        host,
-        dangerScore: null,
-        severityCounts: null,
-        findings: [],
-        responseHeaders: null,
-        lastScannedAt: null,
-        authenticated: false,
-        autoTags: [],
-      };
-      return NextResponse.json(body);
-    }
+      const row = result.rows[0];
+      if (!row) {
+        const body: HostReportData = {
+          known: false,
+          host,
+          dangerScore: null,
+          severityCounts: null,
+          findings: [],
+          responseHeaders: null,
+          lastScannedAt: null,
+          authenticated: false,
+          autoTags: [],
+        };
+        return NextResponse.json(body);
+      }
 
-    // host_reputation is a snapshot frozen at scan-completion time. Two kinds of
-    // data live only on the source scan_history row and never make it into that
-    // snapshot: on-demand AI enrichment (result_meta.aiSummary and per-finding
-    // aiVerdict, both written to scan_history AFTER the scan finishes), and, for
-    // rows created before findings/result_meta were added to host_reputation, the
-    // findings and meta themselves (the snapshot defaults them to []/{}, leaving
-    // the report showing only the base stats). Resolve the live source scan
-    // (public only -- the row is deleted when its scan is made private) and let
-    // its findings and result_meta win, falling back to the frozen snapshot when
-    // the source scan is missing, private, or predates source_scan_id. Or when
-    // its owner has since narrowed it (wholeScanSql): Change type rewrites the
-    // row's findings, and that is one account's call, not the host's.
-    let liveFindings: Vulnerability[] | null = null;
-    let liveMeta: Record<string, unknown> | null = null;
-    let ownerVerified = false;
-    if (row.source_scan_id != null) {
-      try {
-        // owner_verified: whether the scan's owner verified a domain covering
-        // this host (see the aiSummary rule below). Same zone rule as every
-        // other ownership gate, lib/domains/covering.ts.
-        const live = await pool.query<{
-          findings: Vulnerability[] | null;
-          result_meta: Record<string, unknown> | null;
-          owner_verified: boolean;
-        }>(
-          `SELECT findings, result_meta,
+      // host_reputation is a snapshot frozen at scan-completion time. Two kinds of
+      // data live only on the source scan_history row and never make it into that
+      // snapshot: on-demand AI enrichment (result_meta.aiSummary and per-finding
+      // aiVerdict, both written to scan_history AFTER the scan finishes), and, for
+      // rows created before findings/result_meta were added to host_reputation, the
+      // findings and meta themselves (the snapshot defaults them to []/{}, leaving
+      // the report showing only the base stats). Resolve the live source scan
+      // (public only -- the row is deleted when its scan is made private) and let
+      // its findings and result_meta win, falling back to the frozen snapshot when
+      // the source scan is missing, private, or predates source_scan_id. Or when
+      // its owner has since narrowed it (wholeScanSql): Change type rewrites the
+      // row's findings, and that is one account's call, not the host's.
+      let liveFindings: Vulnerability[] | null = null;
+      let liveMeta: Record<string, unknown> | null = null;
+      let ownerVerified = false;
+      if (row.source_scan_id != null) {
+        try {
+          // owner_verified: whether the scan's owner verified a domain covering
+          // this host (see the aiSummary rule below). Same zone rule as every
+          // other ownership gate, lib/domains/covering.ts.
+          const live = await pool.query<{
+            findings: Vulnerability[] | null;
+            result_meta: Record<string, unknown> | null;
+            owner_verified: boolean;
+          }>(
+            `SELECT findings, result_meta,
                   EXISTS (SELECT 1 FROM domains d
                            WHERE d.status = 'verified'
                              AND d.user_id = scan_history.user_id
                              AND d.domain = ANY($2::text[])) AS owner_verified
              FROM scan_history
             WHERE id = $1 AND is_public = true AND ${WHOLE_SCAN_SQL}`,
-          [row.source_scan_id, coveringDomainCandidates(host)],
-        );
-        const scan = live.rows[0];
-        if (scan) {
-          if (Array.isArray(scan.findings) && scan.findings.length > 0) {
-            liveFindings = scan.findings;
+            [row.source_scan_id, coveringDomainCandidates(host)],
+          );
+          const scan = live.rows[0];
+          if (scan) {
+            if (Array.isArray(scan.findings) && scan.findings.length > 0) {
+              liveFindings = scan.findings;
+            }
+            if (scan.result_meta) liveMeta = scan.result_meta;
+            ownerVerified = scan.owner_verified === true;
           }
-          if (scan.result_meta) liveMeta = scan.result_meta;
-          ownerVerified = scan.owner_verified === true;
+        } catch (liveErr) {
+          console.error(
+            `[${APP_NAME}] Host report: source scan lookup failed (using snapshot):`,
+            liveErr,
+          );
         }
-      } catch (liveErr) {
-        console.error(
-          `[${APP_NAME}] Host report: source scan lookup failed (using snapshot):`,
-          liveErr instanceof Error ? liveErr.message : liveErr,
-        );
       }
-    }
 
-    let findings = liveFindings;
-    if (!findings) {
-      const snapshot = await pool.query<{ findings: Vulnerability[] | null }>(
-        `SELECT findings FROM host_reputation WHERE host = $1`,
-        [host],
+      let findings = liveFindings;
+      if (!findings) {
+        const snapshot = await pool.query<{ findings: Vulnerability[] | null }>(
+          `SELECT findings FROM host_reputation WHERE host = $1`,
+          [host],
+        );
+        findings = snapshot.rows[0]?.findings ?? [];
+      }
+
+      // Live meta overrides the snapshot but never drops a field the snapshot had.
+      const meta: Record<string, unknown> = {
+        ...row.result_meta,
+        ...liveMeta,
+      };
+
+      // Except the grade and the engine confidence. On the source scan row those
+      // are the scanning account's own view: execute-scan leaves out the
+      // findings that account marked false positive when it finalises, and the
+      // recompute after a verdict does the same. Anyone can scan a host
+      // publicly, so reading them from there let a free account rule out a
+      // phishing host's criticals and have this page print an A beside the
+      // criticals it still lists. The snapshot's copy is computed from every
+      // finding (upsertHostReputation) and only a verified owner's verdicts
+      // reach it (recomputeScanScore). A snapshot from before the grade was
+      // stored gets one from the findings this response serves.
+      const snapshotMeta = row.result_meta ?? {};
+      meta.siteGrade = isSiteGrade(snapshotMeta.siteGrade)
+        ? snapshotMeta.siteGrade
+        : getSiteGrade(findings);
+      meta.engineConfidence =
+        typeof snapshotMeta.engineConfidence === "number"
+          ? snapshotMeta.engineConfidence
+          : getEngineConfidence(findings, resultMetaIsIncomplete(meta));
+
+      /**
+       * An explicit list, because a spread is not an allowlist.
+       *
+       * This endpoint is anonymous, and `...meta` handed every key
+       * result_meta happens to carry to whoever asked. One of them is
+       * `redirect`, which holds { requestedUrl, finalUrl } verbatim, so what the
+       * user actually submitted, query string and all, rides along. Scan
+       * https://app.example.com/invite?token=SECRET, let it bounce to /login,
+       * and the token came back from a public URL. Also
+       * spread out were crawl.pages[].scanHistoryId and the authenticated-scan
+       * report.
+       *
+       * This is the same exposure app/api/v3/assets/route.ts already refuses
+       * for AUTHENTICATED callers, naming magic-login links and presigned URLs.
+       * The page picks its fields by name, so nothing on screen changes: the
+       * extra keys were only ever visible to somebody reading the API.
+       */
+      const PUBLIC_META_KEYS = [
+        "checksRun",
+        "engineConfidence",
+        "incomplete",
+        "aiSummary",
+        "sslGrade",
+        "siteGrade",
+        "threatIntel",
+        "softwareInventory",
+        "dnsRecords",
+        "portScan",
+        "subdomains",
+      ] as const;
+      const publicMeta: Record<string, unknown> = {};
+      for (const key of PUBLIC_META_KEYS) {
+        if (meta[key] !== undefined) publicMeta[key] = meta[key];
+      }
+      // Anyone can scan a host publicly, and the summary is a model's reading
+      // of a prompt carrying the URL that account submitted, so the last
+      // account to scan a host could put words on its public page. Only a
+      // summary from an owner who proved the domain is shown here.
+      if (!ownerVerified) delete publicMeta.aiSummary;
+      if (meta.target !== undefined) {
+        publicMeta.target = publicTarget(meta.target);
+      }
+      if (meta.notApplicable !== undefined) {
+        publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
+      }
+
+      const body: HostReportData = {
+        known: true,
+        host,
+        dangerScore: row.danger_score,
+        severityCounts: row.severity_counts,
+        findings,
+        responseHeaders: row.response_headers || null,
+        lastScannedAt: new Date(row.last_scanned_at).toISOString(),
+        authenticated: row.authenticated || false,
+        autoTags: row.auto_tags || [],
+        ...publicMeta,
+      };
+      // The same body for every visitor until the host is next scanned. Only a
+      // known host: "not scanned yet" costs one primary-key lookup to answer, and
+      // caching it would keep telling someone who has just scanned this host
+      // that nobody has.
+      return NextResponse.json(body, {
+        headers: {
+          "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+        },
+      });
+    } catch (error) {
+      console.error(`[${APP_NAME}] Host report lookup error:`, error);
+      return NextResponse.json(
+        { error: "An unexpected error occurred while looking up this host." },
+        { status: 500 },
       );
-      findings = snapshot.rows[0]?.findings ?? [];
     }
-
-    // Live meta overrides the snapshot but never drops a field the snapshot had.
-    const meta: Record<string, unknown> = {
-      ...row.result_meta,
-      ...liveMeta,
-    };
-
-    // Except the grade and the engine confidence. On the source scan row those
-    // are the scanning account's own view: execute-scan leaves out the
-    // findings that account marked false positive when it finalises, and the
-    // recompute after a verdict does the same. Anyone can scan a host
-    // publicly, so reading them from there let a free account rule out a
-    // phishing host's criticals and have this page print an A beside the
-    // criticals it still lists. The snapshot's copy is computed from every
-    // finding (upsertHostReputation) and only a verified owner's verdicts
-    // reach it (recomputeScanScore). A snapshot from before the grade was
-    // stored gets one from the findings this response serves.
-    const snapshotMeta = row.result_meta ?? {};
-    meta.siteGrade = isSiteGrade(snapshotMeta.siteGrade)
-      ? snapshotMeta.siteGrade
-      : getSiteGrade(findings);
-    meta.engineConfidence =
-      typeof snapshotMeta.engineConfidence === "number"
-        ? snapshotMeta.engineConfidence
-        : getEngineConfidence(findings, resultMetaIsIncomplete(meta));
-
-    /**
-     * An explicit list, because a spread is not an allowlist.
-     *
-     * This endpoint is anonymous, and `...meta` handed every key
-     * result_meta happens to carry to whoever asked. One of them is
-     * `redirect`, which holds { requestedUrl, finalUrl } verbatim, so what the
-     * user actually submitted, query string and all, rides along. Scan
-     * https://app.example.com/invite?token=SECRET, let it bounce to /login,
-     * and the token came back from a public URL. Also
-     * spread out were crawl.pages[].scanHistoryId and the authenticated-scan
-     * report.
-     *
-     * This is the same exposure app/api/v3/assets/route.ts already refuses
-     * for AUTHENTICATED callers, naming magic-login links and presigned URLs.
-     * The page picks its fields by name, so nothing on screen changes: the
-     * extra keys were only ever visible to somebody reading the API.
-     */
-    const PUBLIC_META_KEYS = [
-      "checksRun",
-      "engineConfidence",
-      "incomplete",
-      "aiSummary",
-      "sslGrade",
-      "siteGrade",
-      "threatIntel",
-      "softwareInventory",
-      "dnsRecords",
-      "portScan",
-      "subdomains",
-    ] as const;
-    const publicMeta: Record<string, unknown> = {};
-    for (const key of PUBLIC_META_KEYS) {
-      if (meta[key] !== undefined) publicMeta[key] = meta[key];
-    }
-    // Anyone can scan a host publicly, and the summary is a model's reading
-    // of a prompt carrying the URL that account submitted, so the last
-    // account to scan a host could put words on its public page. Only a
-    // summary from an owner who proved the domain is shown here.
-    if (!ownerVerified) delete publicMeta.aiSummary;
-    if (meta.target !== undefined) {
-      publicMeta.target = publicTarget(meta.target);
-    }
-    if (meta.notApplicable !== undefined) {
-      publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
-    }
-
-    const body: HostReportData = {
-      known: true,
-      host,
-      dangerScore: row.danger_score,
-      severityCounts: row.severity_counts,
-      findings,
-      responseHeaders: row.response_headers || null,
-      lastScannedAt: new Date(row.last_scanned_at).toISOString(),
-      authenticated: row.authenticated || false,
-      autoTags: row.auto_tags || [],
-      ...publicMeta,
-    };
-    // The same body for every visitor until the host is next scanned. Only a
-    // known host: "not scanned yet" costs one primary-key lookup to answer, and
-    // caching it would keep telling someone who has just scanned this host
-    // that nobody has.
-    return NextResponse.json(body, {
-      headers: {
-        "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
-      },
-    });
-  } catch (error) {
-    console.error(
-      `[${APP_NAME}] Host report lookup error:`,
-      error instanceof Error ? error.message : error,
-    );
-    return NextResponse.json(
-      { error: "An unexpected error occurred while looking up this host." },
-      { status: 500 },
-    );
-  }
-}
+  },
+);

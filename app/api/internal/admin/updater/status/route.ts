@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { requireAdmin } from "@/lib/auth/authorization";
 import {
   APP_VERSION,
@@ -37,7 +38,7 @@ export const dynamic = "force-dynamic";
  * changes once per release. The Updater tab does not pass `summary`, because
  * an admin there has just asked for the live answer.
  */
-export async function GET(request: NextRequest) {
+export const GET = withErrorHandling(async (request: NextRequest) => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -96,4 +97,4 @@ export async function GET(request: NextRequest) {
     // The notes can be long and the dot never reads them.
     releaseNotes: summary ? null : release.body,
   });
-}
+});

@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth/staff-step-up";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp } from "@/lib/api/request-utils";
-import { parseBody } from "@/lib/api/api-utils";
+import { parseBody, withErrorHandling } from "@/lib/api/api-utils";
 import { isUpdaterSupported } from "@/lib/updater/environment";
 import { createJob, getActiveJobId, getJob } from "@/lib/updater/job-store";
 import { runUpdateJob } from "@/lib/updater/apply";
@@ -44,7 +44,7 @@ interface ApplyBody {
  * not this gate -- this gate only decides *who* may ask for a verified
  * release to be installed.
  */
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json({ jobId: job.id }, { status: 202 });
-}
+});
 
 /**
  * GET /api/v3/admin/updater/apply?jobId=...
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
  * super_admin) may view progress -- the mutation itself stays gated, but
  * watching an in-flight update shouldn't require re-entering a password.
  */
-export async function GET(request: NextRequest) {
+export const GET = withErrorHandling(async (request: NextRequest) => {
   const admin = await requireAdmin();
   if (!admin) {
     return NextResponse.json(
@@ -204,4 +204,4 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({ job });
-}
+});

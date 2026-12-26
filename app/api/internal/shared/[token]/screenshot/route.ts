@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { readScanScreenshot } from "@/lib/scanner/page-screenshot";
@@ -24,56 +25,61 @@ import {
  * (unlike the public /scan/screenshot route, which gates on is_public),
  * because holding the share token is already proof of access to this scan.
  */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ token: string }> },
-) {
-  const { token } = await params;
-  if (!token || token.length !== 64) {
-    return NextResponse.json({ error: "Invalid share link" }, { status: 400 });
-  }
+export const GET = withErrorHandling(
+  async (
+    _request: NextRequest,
+    { params }: { params: Promise<{ token: string }> },
+  ) => {
+    const { token } = await params;
+    if (!token || token.length !== 64) {
+      return NextResponse.json(
+        { error: "Invalid share link" },
+        { status: 400 },
+      );
+    }
 
-  const tokenHash = createHash("sha256").update(token).digest("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
 
-  // Per-scan share token first (matches the data route's primary lookup:
-  // an expired link is excluded, never served).
-  let result = await pool.query<{ id: number }>(
-    `SELECT sh.id
+    // Per-scan share token first (matches the data route's primary lookup:
+    // an expired link is excluded, never served).
+    let result = await pool.query<{ id: number }>(
+      `SELECT sh.id
      FROM scan_history sh
      WHERE ${LIVE_SHARE_LINK_SQL}
      LIMIT 1`,
-    [tokenHash],
-  );
+      [tokenHash],
+    );
 
-  // Auto-updating host_badges token fallback, the same join as the data
-  // route: only ever a publishable scan, the owner's own included.
-  if (result.rows.length === 0) {
-    result = await pool.query<{ id: number }>(
-      `SELECT sh.id
+    // Auto-updating host_badges token fallback, the same join as the data
+    // route: only ever a publishable scan, the owner's own included.
+    if (result.rows.length === 0) {
+      result = await pool.query<{ id: number }>(
+        `SELECT sh.id
        FROM ${BADGE_SCAN_JOIN_SQL}
        WHERE ${LIVE_BADGE_SQL}
        ORDER BY sh.scanned_at DESC
        LIMIT 1`,
-      [tokenHash],
-    );
-  }
+        [tokenHash],
+      );
+    }
 
-  const scanId = result.rows[0]?.id;
-  if (!scanId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+    const scanId = result.rows[0]?.id;
+    if (!scanId) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
-  const shot = await readScanScreenshot(scanId);
-  if (!shot) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+    const shot = await readScanScreenshot(scanId);
+    if (!shot) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
-  return new NextResponse(shot.data, {
-    headers: {
-      "Content-Type": shot.contentType,
-      "Cache-Control": "private, max-age=3600",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
-}
+    return new NextResponse(shot.data, {
+      headers: {
+        "Content-Type": shot.contentType,
+        "Cache-Control": "private, max-age=3600",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  },
+);

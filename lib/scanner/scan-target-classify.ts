@@ -35,7 +35,7 @@ const SEARCH_QUERY_PARAMS = ["q", "query", "p", "text", "wd", "kwd", "search"];
 export interface TargetClassification {
   /** false when we'd warn before scanning. The user can still choose to proceed. */
   scannable: boolean;
-  category?: "search-engine";
+  category?: "search-engine" | "search-results";
   /** One-line, human-readable reason for the warning UI. */
   reason?: string;
 }
@@ -74,7 +74,7 @@ export function classifyScanTarget(rawUrl: string): TargetClassification {
   if (isResultsPath || hasQuery) {
     return {
       scannable: false,
-      category: "search-engine",
+      category: "search-results",
       reason:
         "This is a search engine results page, not a website. Scanning it checks the search engine, not whatever you searched for.",
     };

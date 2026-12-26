@@ -150,10 +150,6 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/admin/features/route.ts::deliverBroadcast": 1,
   "app/api/internal/ai/chat/route.ts::drain": 1,
   "app/api/internal/browser/sessions/route.ts::pickTimeout": 1,
-  "app/api/internal/host/[hostname]/route.ts::GET": 2,
-  "app/api/internal/host/[hostname]/trend/route.ts::GET": 1,
-  "app/api/internal/scan/github/route.ts::POST": 3,
-  "app/api/internal/scan/github-issue/route.ts::POST": 1,
   "app/api/v4/scan/authenticated/route.ts::proveTarget": 1,
   "app/api/v4/scan/reputation/route.ts::handler": 1,
 };
