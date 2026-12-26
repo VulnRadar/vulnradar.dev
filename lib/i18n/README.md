@@ -73,15 +73,19 @@ Everything a person reads is to be translated (owner, 2026-12-25; this replaces
 decision I1, which kept the docs, the check pages and the comparisons English).
 Until each part lands, these are still English:
 
-- **Most pages under `/docs`.** `lib/docs/translations/README.md` says how a page
-  is translated: its words are not in `messages/`.
-- **The admin panel**, being moved to the `admin*` namespaces, which only
-  `/admin` is sent.
-- **Check titles, descriptions and fix text, and changelog entries.** The frame
-  around them is translated. A reader can translate a finding on demand (the
-  `findingTranslation` namespace).
-- **The legal texts** under `/legal`. The English version stays the binding one
-  in every language, and the pages say so.
+- **Downloaded reports** (`lib/reports`): PDF, Markdown and the compliance
+  report. CSV and SARIF are read by programs and stay as they are.
+- **The long part of a check guide**: why it matters and the steps to fix it.
+  Names and descriptions are translated (`check-text/`). The rest is translated
+  when a reader asks for it, on a finding and on the page of the check, and then
+  kept (`finding-translation.ts`).
+- **Release notes of 4.0.0 and older**, except the 4.0.0 summary. Every newer
+  release is in `lib/changelog/translations`, and a test asks for it.
+
+The words of the docs and the legal pages are not in `messages/`:
+`lib/docs/translations/README.md` says how those are translated. The English
+version of a legal page is the binding one in every language, and the pages say
+so.
 
 Two stay English for good:
 
@@ -98,12 +102,9 @@ file starts at zero. A translated surface reads its words from `t()`.
 ## URLs and search
 
 The 4.0.0 decision: **one URL per page, in every language.** The interface is
-translated (every namespace under `messages/en/`), but most of the documentation
-and the check guides, which carry most of the text a search engine indexes, are
-still English (see "What is still English"). A `/es/` copy of those pages would
-be the English page with a Spanish menu, which Google folds back into the
-original, so it would add a URL to maintain and no result in Spanish. A
-translated page is still served at its one URL, in the reader's saved
+translated (every namespace under `messages/en/`), and so are the docs, the legal pages and
+the name and description of every check, but no native speaker has reviewed them
+for search. A translated page is served at its one URL, in the reader's saved
 language.
 
 - **Crawlers always get English.** They send no cookie and no `Accept-Language`,
@@ -237,6 +238,25 @@ A code with a sentence of its own is worded from the catalog. A code without
 one keeps the server's message, and a body with no message reads as the
 sentence for its status. A 401 that carries `signInHref` says the session
 expired.
+
+The server's own sentence is translated on its way out.
+`withErrorHandling` (`lib/api/api-utils.ts`) passes every answer through
+`server-text/translate.ts`, which finds the `error` or `message` in
+`server-text/<locale>.json` by its English, values included. So write the
+English in the route as always, then add the translations: `{0}` stands for the
+first value. `scripts/i18n/server-messages.mjs` collects the sentences from the
+source and `tests/lib/i18n/server-text.test.ts` names the ones a language is
+missing. A call with an `Authorization` header keeps the English. A page must
+never decide by the text of an error: send a `code` or a flag.
+
+## Check names
+
+The title and description of every check are in `check-text/<locale>.json`,
+keyed by the English. A component shows them with `useCheckText()`
+(`components/scanner/use-check-text.ts`), a server page with `loadCheckWords`.
+A finding keeps its English in the database, the API and the reports. When a
+check's English changes, change its key in the five files too
+(`tests/lib/i18n/check-text.test.ts`).
 
 The 404 page's title follows the reader's language too (`generateMetadata` in
 `app/not-found.tsx`). A 404 is never indexed, so the rule that a page's head

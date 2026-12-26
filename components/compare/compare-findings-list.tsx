@@ -8,6 +8,7 @@ import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { severityTone } from "@/components/scanner/severity-badge";
 import { type DiffResult } from "./compare-types";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 interface CompareFindingsListProps {
   diff: DiffResult["diff"];
@@ -34,6 +35,7 @@ function FindingRow({
   variant: Variant;
 }) {
   const t = useTranslations("compare");
+  const checkText = useCheckText();
   const severityLabel = useSeverityLabel();
   const tone = severityTone(severity);
   const label = (value: string) => severityLabel(value as SeverityName);
@@ -60,7 +62,7 @@ function FindingRow({
           variant === "unchanged" && "text-muted-foreground",
         )}
       >
-        {title}
+        {checkText(title)}
       </span>
       {previousSeverity ? (
         <span className="whitespace-nowrap text-[12.5px] text-muted-foreground">

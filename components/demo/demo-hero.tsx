@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -39,6 +40,7 @@ export function DemoHero({
   hideForm,
 }: DemoHeroProps) {
   const t = useTranslations("demo");
+  const locale = useLocale();
   // Resolved after mount so the server and the first client render agree.
   const [target, setTarget] = useState(FALLBACK_ORIGIN);
   const [ownUrl, setOwnUrl] = useState("");
@@ -148,7 +150,9 @@ export function DemoHero({
                 {t("checks")}
               </dt>
               <dd className="text-muted-foreground leading-relaxed">
-                {t("checksValue", { checks: TOTAL_CHECKS_LABEL })}
+                {t("checksValue", {
+                  checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
+                })}
               </dd>
             </div>
             <div className="px-5 py-4">

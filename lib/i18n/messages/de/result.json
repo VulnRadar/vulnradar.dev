@@ -405,6 +405,8 @@
   "crawlSkippedNote": "{count, plural, one {Eine weitere Seite wurde gefunden, aber nicht gescannt, weil der Crawl sein Seiten-, Zeit- oder Kontingentlimit erreicht hat.} other {# weitere Seiten wurden gefunden, aber nicht gescannt, weil der Crawl sein Seiten-, Zeit- oder Kontingentlimit erreicht hat.}}",
   "redirectLogin": "Diese Seite liegt hinter einer Anmeldung",
   "redirectOther": "Die gescannte Seite hat weitergeleitet",
+  "redirectLoginBody": "Die gewünschte Seite hat auf eine Seite weitergeleitet, die nach einer Anmeldung aussieht. Sie liegt also vermutlich hinter einem Login. Dieser Scan betrifft die Anmeldeseite, nicht die Seite, die du wolltest.",
+  "redirectOtherBody": "Die gewünschte Seite hat weitergeleitet. Dieser Scan betrifft die Seite am Ende der Weiterleitung, nicht genau die eingegebene URL.",
   "emptyIncompleteTitle": "Keine Funde, aber dieser Scan wurde nicht abgeschlossen",
   "emptyIncompleteBody": "{areas} wurde nicht abgeschlossen, daher {count, plural, one {wurde dieser Bereich} other {wurden diese Bereiche}} nicht geprüft. Behandle dies als unvollständiges und nicht als sauberes Ergebnis und führe den Scan erneut aus.",
   "emptyCleanBody": "Jede aktivierte Prüfung lief gegen diesen Host, und keine hat angeschlagen.",

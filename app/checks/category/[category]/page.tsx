@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { checkText, loadCheckWords } from "@/lib/i18n/check-text/load";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
@@ -81,6 +82,7 @@ export default async function CategoryPage({
     getSeverityLabel(),
     getLocale(),
   ]);
+  const words = await loadCheckWords(locale);
   const label = tCategory(`${cat}.label`);
   // English lowercases the label inside a sentence; other languages quote it.
   const categoryName = locale === "en" ? label.toLowerCase() : label;
@@ -205,10 +207,10 @@ export default async function CategoryPage({
                             unbreakable identifier that line breaking will not
                             break, and text-balance cannot break a word. */}
                         <span className="font-medium text-foreground transition-colors group-hover:text-primary wrap-break-word">
-                          {c.title}
+                          {checkText(words, c.title)}
                         </span>
                         <span className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                          {c.description}
+                          {checkText(words, c.description)}
                         </span>
                       </Link>
                     </li>

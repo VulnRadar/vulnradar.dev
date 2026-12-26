@@ -78,6 +78,7 @@ import { EditDialog } from "@/components/shared/edit-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useTeammates, type Teammate } from "./use-teammates";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 /** Query param that mirrors the selected finding, e.g. ?finding=missing-csp-header. */
 const FINDING_QUERY_PARAM = "finding";
@@ -344,6 +345,7 @@ export function ResultsList({
   severityFilter = "tiles",
 }: ResultsListProps) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   const severityLabel = useSeverityLabel();
   const categoryLabel = useCategoryLabel();
   // Every filter is URL-backed. They used to be plain useState, and selecting
@@ -655,6 +657,7 @@ export function ResultsList({
         sortAsc,
         confidence,
         sortBy,
+        inWords: checkText,
       }),
     [
       findings,
@@ -666,6 +669,7 @@ export function ResultsList({
       sortAsc,
       confidence,
       sortBy,
+      checkText,
     ],
   );
 
@@ -1272,6 +1276,7 @@ export const FindingRow = memo(function FindingRow({
   onSelect: (issue: Vulnerability) => void;
 }) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   const severityLabel = useSeverityLabel();
   const categoryLabel = useCategoryLabel();
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
@@ -1369,12 +1374,12 @@ export const FindingRow = memo(function FindingRow({
                   "font-normal text-muted-foreground",
               )}
             >
-              {issue.title}
+              {checkText(issue.title)}
             </span>
           </div>
 
           <span className="text-xs leading-relaxed text-muted-foreground line-clamp-1">
-            {issue.description}
+            {checkText(issue.description)}
           </span>
         </div>
 

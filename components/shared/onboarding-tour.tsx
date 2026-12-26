@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { API } from "@/lib/config/client-constants";
 import { LOCATION_CHANGE_EVENT } from "@/lib/ui/url-state";
 import {
@@ -11,7 +11,7 @@ import {
 import { resolveAnchor } from "@/lib/tour/anchors";
 import { padRect } from "@/lib/tour/placement";
 import {
-  TOUR_VALUES,
+  tourValues,
   liveSteps,
   nextLiveStep,
   tourById,
@@ -77,6 +77,7 @@ interface Run {
 
 export function OnboardingTour() {
   const t = useTranslations("tour");
+  const locale = useLocale();
   const { me, isStaff } = useAuth();
   const [run, setRun] = useState<Run | null>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
@@ -308,8 +309,8 @@ export function OnboardingTour() {
         position={position}
         total={live.length}
         tourTitle={t(`title.${run.def.id}`)}
-        title={t(`step.${run.def.id}.${step.anchor}.title`, TOUR_VALUES)}
-        body={t(`step.${run.def.id}.${step.anchor}.body`, TOUR_VALUES)}
+        title={t(`step.${run.def.id}.${step.anchor}.title`, tourValues(locale))}
+        body={t(`step.${run.def.id}.${step.anchor}.body`, tourValues(locale))}
         stepKey={`${run.def.id}:${run.index}`}
         canGoBack={nextLiveStep(run.def, run.index, -1) >= 0}
         isLast={nextLiveStep(run.def, run.index, 1) < 0}

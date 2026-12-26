@@ -405,6 +405,8 @@
   "crawlSkippedNote": "{count, plural, one {# page de plus a été trouvée mais n'a pas été analysée, car le crawl a atteint sa limite de pages, de temps ou de quota.} other {# pages de plus ont été trouvées mais n'ont pas été analysées, car le crawl a atteint sa limite de pages, de temps ou de quota.}}",
   "redirectLogin": "Cette page est derrière une connexion",
   "redirectOther": "La page analysée a redirigé",
+  "redirectLoginBody": "La page demandée a redirigé vers ce qui ressemble à une page de connexion : elle est donc probablement protégée par une connexion. Cette analyse porte sur la page de connexion, pas sur la page que vous vouliez.",
+  "redirectOtherBody": "La page demandée a redirigé ailleurs : cette analyse porte donc sur la page d'arrivée, pas sur l'URL exacte que vous avez saisie.",
   "emptyIncompleteTitle": "Aucun résultat, mais cette analyse ne s'est pas terminée",
   "emptyIncompleteBody": "{areas} ne s'est pas terminé, donc {count, plural, one {cette zone n'a pas été vérifiée} other {ces zones n'ont pas été vérifiées}}. Considérez-le comme un résultat incomplet et non comme un résultat sain, et relancez l'analyse.",
   "emptyCleanBody": "Chaque vérification activée a été exécutée sur cet hôte et aucune ne s'est déclenchée.",

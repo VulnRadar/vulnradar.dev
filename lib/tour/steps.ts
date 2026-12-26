@@ -1,3 +1,4 @@
+import { groupNumbers } from "@/lib/i18n/format";
 import {
   ALL_API_KEY_SCOPES,
   TOTAL_CHECKS_LABEL,
@@ -61,10 +62,10 @@ export interface TourDef extends TourRoute {
  * renders) because a number typed into a sentence goes stale silently, and a
  * message that does not use one ignores it.
  */
-export const TOUR_VALUES = {
-  checks: TOTAL_CHECKS_LABEL,
+export const tourValues = (locale: string) => ({
+  checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
   scopes: ALL_API_KEY_SCOPES.join(", "),
-};
+});
 
 const STEPS: Record<TourId, readonly TourStep[]> = {
   dashboard: [

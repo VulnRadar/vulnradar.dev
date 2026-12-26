@@ -8,6 +8,7 @@ import { extractCheckId } from "@/lib/scanner/check-id";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 import type { NotApplicableCheck } from "./target-type";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 /**
  * The checks the target type ruled out, after the findings and collapsed.
@@ -23,6 +24,7 @@ export function NotApplicableList({
   className?: string;
 }) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   if (checks.length === 0) return null;
   return (
     <details
@@ -58,7 +60,7 @@ export function NotApplicableList({
                   focus.ring,
                 )}
               >
-                {check.title}
+                {checkText(check.title)}
               </Link>
               {check.reason && (
                 <p className="text-xs text-muted-foreground">{check.reason}</p>

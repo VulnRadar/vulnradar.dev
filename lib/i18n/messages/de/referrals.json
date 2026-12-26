@@ -16,7 +16,7 @@
   },
   "howItWorks": {
     "share": "Du bekommst einen Link und einen Code zum Teilen. Guthaben gibt es erst, nachdem jemand, den du empfohlen hast, bezahlt hat.",
-    "amounts": "Die neue Person bekommt {discountPercent} % Rabatt auf die erste Zahlung. Du bekommst Guthaben in Höhe von {rewardPercent} % des Monatspreises ihres Tarifs, abgezogen von deiner nächsten Abo-Rechnung. Es hat keinen Barwert."
+    "amounts": "Die neue Person bekommt {discountPercent} % Rabatt auf die erste Zahlung. Du bekommst Guthaben in Höhe von {rewardPercent} % des Monatspreises ihres Tarifs, abgezogen von deiner nächsten Abo-Rechnung. Es hat keinen Bargeldwert."
   },
   "join": {
     "rowTitle": "Leute empfehlen, Guthaben verdienen",
@@ -60,20 +60,20 @@
     "description": "Dein Link funktioniert dann nicht mehr. Du kannst später wieder teilnehmen und bekommst denselben Link zurück.",
     "button": "Programm verlassen",
     "confirmTitle": "Empfehlungsprogramm verlassen?",
-    "confirmBody": "Dein Link funktioniert dann nicht mehr. Du kannst später wieder teilnehmen und bekommst denselben Link zurück. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
+    "confirmBody": "Dein Link funktioniert dann nicht mehr. Du kannst später wieder teilnehmen und bekommst denselben Link zurück. Bereits ausstehendes Guthaben wird trotzdem gutgeschrieben.",
     "confirmLabel": "Programm verlassen"
   },
   "left": {
-    "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
+    "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem gutgeschrieben.",
     "rejoinTitle": "Hast du es dir anders überlegt?",
     "rejoinBody": "Nimm wieder teil, dann funktioniert dein geteilter Link wieder. Dein Code bleibt derselbe.",
     "rejoinButton": "Wieder teilnehmen"
   },
   "codeDisabled": {
-    "body": "Das Team hat deinen Empfehlungslink am {date} ausgeschaltet, deshalb zählt er keine Anmeldungen mehr. Bereits ausstehendes Guthaben wird weiterhin ausgezahlt. Wende dich an den Support, wenn du das für einen Fehler hältst."
+    "body": "Das Team hat deinen Empfehlungslink am {date} ausgeschaltet, deshalb zählt er keine Anmeldungen mehr. Bereits ausstehendes Guthaben wird weiterhin gutgeschrieben. Wende dich an den Support, wenn du das für einen Fehler hältst."
   },
   "entry": {
     "billing": "Jemanden empfehlen: Er oder sie bekommt {percent} % Rabatt auf den ersten Monat, du bekommst Guthaben."
   },
-  "forfeit": "Dein nicht ausgezahltes Empfehlungsguthaben ({amount}) verfällt, wenn das Konto gelöscht wird."
+  "forfeit": "Dein noch nicht gutgeschriebenes Empfehlungsguthaben ({amount}) verfällt, wenn das Konto gelöscht wird."
 }

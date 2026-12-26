@@ -30,12 +30,17 @@ export function categoryLabel(cat: string): string {
 export function findingMatchesQuery(
   finding: Pick<Vulnerability, "id" | "title" | "description" | "category">,
   query: string,
+  /** The reader's words for a check's English (useCheckText). */
+  inWords: (english: string) => string = (english) => english,
 ): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   return (
-    finding.title.toLowerCase().includes(q) ||
-    finding.description.toLowerCase().includes(q) ||
+    [finding.title, finding.description].some(
+      (text) =>
+        text.toLowerCase().includes(q) ||
+        inWords(text).toLowerCase().includes(q),
+    ) ||
     finding.id.toLowerCase().includes(q) ||
     finding.category.toLowerCase().includes(q) ||
     categoryLabel(finding.category).toLowerCase().includes(q)

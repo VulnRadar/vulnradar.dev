@@ -405,6 +405,8 @@
   "crawlSkippedNote": "{count, plural, one {Mais # página foi encontrada, mas não escaneada, porque o rastreamento atingiu seu limite de páginas, tempo ou cota.} other {Mais # páginas foram encontradas, mas não escaneadas, porque o rastreamento atingiu seu limite de páginas, tempo ou cota.}}",
   "redirectLogin": "Esta página está atrás de um login",
   "redirectOther": "A página escaneada redirecionou",
+  "redirectLoginBody": "A página que você pediu redirecionou para o que parece ser uma página de login, então provavelmente exige login. Este escaneamento é da página de login, não da página que você queria.",
+  "redirectOtherBody": "A página que você pediu redirecionou para outro lugar, então este escaneamento é da página de destino, não da URL exata que você digitou.",
   "emptyIncompleteTitle": "Nenhum achado, mas este escaneamento não terminou",
   "emptyIncompleteBody": "{areas} não terminou, então {count, plural, one {essa área não foi verificada} other {essas áreas não foram verificadas}}. Trate isto como um resultado incompleto, não como limpo, e execute o escaneamento de novo.",
   "emptyCleanBody": "Todas as verificações ativadas rodaram neste host e nenhuma disparou.",

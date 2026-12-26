@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { groupNumbers } from "@/lib/i18n/format";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { checkText, loadCheckWords } from "@/lib/i18n/check-text/load";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { SeoPageShell, ScanCta } from "@/lib/seo/seo-ui";
@@ -69,18 +71,18 @@ const OPEN_GROUPS = 2;
  * clipped: "API Key or Secret Hardcoded in Client JavaScript" needs about
  * 300px and a phone row has about 250.
  */
-function CheckRow({ check: c }: { check: SeoCheck }) {
+function CheckRow({ check: c, title }: { check: SeoCheck; title: string }) {
   const severityLabel = useSeverityLabel();
   const tone = `var(--severity-${c.severity})`;
   return (
     <Link
       href={`/checks/${c.id}`}
-      data-check={`${c.title} ${c.id}`.toLowerCase()}
+      data-check={`${title} ${c.title} ${c.id}`.toLowerCase()}
       data-severity={c.severity}
       className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border/50 px-4 py-1.5 transition-colors hover:bg-muted/35 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <span className="py-1.5 text-sm font-medium leading-snug text-foreground">
-        {c.title}
+        {title}
       </span>
       <span
         className="inline-flex items-center gap-1.5 text-xs font-semibold"
@@ -100,13 +102,16 @@ function CheckRow({ check: c }: { check: SeoCheck }) {
 export default async function ChecksIndexPage() {
   const t = await getTranslations("checks");
   const tCategory = await getTranslations("landing.categories.items");
+  const locale = await getLocale();
+  const words = await loadCheckWords(locale);
+  const total = groupNumbers(TOTAL_CHECKS_LABEL, locale);
   const counts = getSeoCategoryCounts();
   const faq = [
     {
       question: t("index.countQ", { app: APP_NAME }),
       answer: t("index.countA", {
         app: APP_NAME,
-        count: TOTAL_CHECKS_LABEL,
+        count: total,
         categories: EXACT_CHECK_CATEGORY_COUNT,
       }),
     },
@@ -118,7 +123,7 @@ export default async function ChecksIndexPage() {
     { name: "Checks", path: "/checks" },
   ];
   const tabs = [
-    { href: "/checks", label: t("all"), count: TOTAL_CHECKS_LABEL },
+    { href: "/checks", label: t("all"), count: total },
     ...SEO_CATEGORIES.map((cat) => ({
       href: `/checks/category/${cat}`,
       label: tCategory(`${cat}.label`),
@@ -137,7 +142,7 @@ export default async function ChecksIndexPage() {
           </h1>
           <p className="mt-3 max-w-[64ch] text-[15.5px] sm:text-base text-muted-foreground leading-relaxed">
             {t("index.lead", {
-              count: TOTAL_CHECKS_LABEL,
+              count: total,
               categories: EXACT_CHECK_CATEGORY_COUNT,
             })}
           </p>
@@ -145,7 +150,7 @@ export default async function ChecksIndexPage() {
               colour, the label muted, nothing coloured per number. */}
           <dl className="mt-5 grid max-w-lg grid-cols-3 gap-x-4 border-b border-border pb-4 text-[13px] sm:flex sm:max-w-none sm:gap-x-8">
             {[
-              { value: TOTAL_CHECKS_LABEL, label: t("index.statChecks") },
+              { value: total, label: t("index.statChecks") },
               {
                 value: EXACT_CHECK_CATEGORY_COUNT,
                 label: t("index.statCategories"),
@@ -246,7 +251,11 @@ export default async function ChecksIndexPage() {
                         {blurb}
                       </p>
                       {shown.map((c) => (
-                        <CheckRow key={c.id} check={c} />
+                        <CheckRow
+                          key={c.id}
+                          check={c}
+                          title={checkText(words, c.title)}
+                        />
                       ))}
                       {rest.length > 0 && (
                         <details className="group/more">
@@ -269,7 +278,11 @@ export default async function ChecksIndexPage() {
                             </span>
                           </summary>
                           {rest.map((c) => (
-                            <CheckRow key={c.id} check={c} />
+                            <CheckRow
+                              key={c.id}
+                              check={c}
+                              title={checkText(words, c.title)}
+                            />
                           ))}
                         </details>
                       )}

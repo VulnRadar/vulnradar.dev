@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { groupNumbers } from "@/lib/i18n/format";
 import { Footer } from "@/components/scanner/footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingHero } from "@/components/landing/landing-hero";
@@ -119,7 +120,7 @@ export default async function LandingPage() {
   // Display uses the rounded label, never the live exact total: the owner
   // wants the non-exact form everywhere. The label rounds down, so it is
   // always a number we can back up.
-  const checkCount = TOTAL_CHECKS_LABEL;
+  const checkCount = groupNumbers(TOTAL_CHECKS_LABEL, await getLocale());
   const categoryCount = Object.keys(counts).length;
   const faq = buildFaq(t, checkCount, categoryCount);
 

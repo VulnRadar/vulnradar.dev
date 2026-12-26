@@ -67,7 +67,7 @@
       "ack": "Wir bestätigen den Eingang deines Berichts",
       "ackTime": "Innerhalb von {count, plural, one {# Stunde} other {# Stunden}}",
       "assess": "Wir senden eine erste Einschätzung",
-      "assessTime": "Innerhalb von 5 Werktagen",
+      "assessTime": "Innerhalb von 5 Arbeitstagen",
       "fix": "Wir liefern einen Fix",
       "fixTime": "Hängt vom Schweregrad ab",
       "disclose": "Wir stimmen die öffentliche Offenlegung ab",

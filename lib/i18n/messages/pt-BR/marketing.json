@@ -29,7 +29,7 @@
     "title": "Relatar um problema de segurança",
     "intro": "O {app} é um scanner de segurança, então exigimos do nosso próprio código o mesmo nível. Se você encontrou uma vulnerabilidade, queremos saber antes de qualquer outra pessoa. Esta página é o lugar que diz como falar conosco, o que consideramos dentro do escopo e o que esperar depois de enviar.",
     "toc": {
-      "report": "Relatando uma vulnerabilidade",
+      "report": "Relatar uma vulnerabilidade",
       "include": "O que colocar no relatório",
       "expect": "O que acontece depois",
       "inScope": "Dentro do escopo",

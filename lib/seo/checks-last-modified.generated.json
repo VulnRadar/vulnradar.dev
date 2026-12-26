@@ -36,24 +36,24 @@
     "lastModified": "2026-12-25"
   },
   "/checks/category/active-probes": {
-    "hash": "249a8cd799005f72",
+    "hash": "d0229dcb3c17c6c7",
     "lastModified": "2026-12-25"
   },
   "/checks/category/api": {
-    "hash": "0cff5fe48d211a24",
-    "lastModified": "2026-12-21"
+    "hash": "9b19f1cb4ceba42c",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/client-side": {
     "hash": "fba953926da2fc51",
     "lastModified": "2026-12-21"
   },
   "/checks/category/code": {
-    "hash": "c767c2b395a0c8df",
-    "lastModified": "2026-12-21"
+    "hash": "ae745c7a99f5755c",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/configuration": {
-    "hash": "749a6b9d86f9192c",
-    "lastModified": "2026-12-21"
+    "hash": "9dc0c1f9e1815838",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/content": {
     "hash": "64204f2bfa588ab0",
@@ -64,12 +64,12 @@
     "lastModified": "2026-12-21"
   },
   "/checks/category/dns": {
-    "hash": "d0b2eba85b6b9179",
-    "lastModified": "2026-12-21"
+    "hash": "cfb02abb67c823f5",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/email": {
-    "hash": "189bcba795b474e1",
-    "lastModified": "2026-12-21"
+    "hash": "1822d161dbd9d7c2",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/headers": {
     "hash": "571adace7f0f2500",
@@ -88,8 +88,8 @@
     "lastModified": "2026-12-21"
   },
   "/checks/category/secrets-extended": {
-    "hash": "e3907a20b1f626d1",
-    "lastModified": "2026-12-21"
+    "hash": "eb0d9dfd199dc01d",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/ssl": {
     "hash": "a079559584a10b47",
@@ -192,8 +192,8 @@
     "lastModified": "2026-12-09"
   },
   "api-cors-preflight-cache-over-24h": {
-    "hash": "efae4d69016d7953",
-    "lastModified": "2026-12-09"
+    "hash": "af668991f02c0e65",
+    "lastModified": "2026-12-25"
   },
   "api-deprecation-header-missing": {
     "hash": "2608680dd78d5549",
@@ -392,8 +392,8 @@
     "lastModified": "2026-12-09"
   },
   "api-rate-limit-headers-not-enforced-on-paths": {
-    "hash": "a6437e52f1cc4546",
-    "lastModified": "2026-12-09"
+    "hash": "ae579ecd38bf03dc",
+    "lastModified": "2026-12-25"
   },
   "api-rate-limit-per-ip-no-auth": {
     "hash": "32117a82d14c3a95",
@@ -916,8 +916,8 @@
     "lastModified": "2026-12-09"
   },
   "code-cookie-samesite-none-http": {
-    "hash": "48601dead4879a7e",
-    "lastModified": "2026-12-09"
+    "hash": "d8a6ad68129cb478",
+    "lastModified": "2026-12-25"
   },
   "code-cookie-without-httponly": {
     "hash": "cfddf3ca6d618223",
@@ -956,8 +956,8 @@
     "lastModified": "2026-12-09"
   },
   "code-deser-node-serialize": {
-    "hash": "8c5f1c8e1565d848",
-    "lastModified": "2026-12-09"
+    "hash": "c22f51ee3b9febb0",
+    "lastModified": "2026-12-25"
   },
   "code-deser-php-unserialize": {
     "hash": "0a26cc91c0c308da",
@@ -1184,8 +1184,8 @@
     "lastModified": "2026-12-09"
   },
   "confirmed-open-redirect": {
-    "hash": "60e8a8184837bd78",
-    "lastModified": "2026-12-09"
+    "hash": "87ca0ed0b2d211b2",
+    "lastModified": "2026-12-25"
   },
   "consul-agent-self-open": {
     "hash": "7d3d3f48d7bde3fe",
@@ -1624,8 +1624,8 @@
     "lastModified": "2026-12-09"
   },
   "dkim-record": {
-    "hash": "fbc6b186e3d58034",
-    "lastModified": "2026-12-09"
+    "hash": "68bc084d9a1ae3f6",
+    "lastModified": "2026-12-25"
   },
   "dmarc-record": {
     "hash": "a959de02e7f7527d",
@@ -1692,16 +1692,16 @@
     "lastModified": "2026-12-09"
   },
   "dns-mx-backup-record": {
-    "hash": "4ff8babdc47bf8cd",
-    "lastModified": "2026-12-09"
+    "hash": "8e8a9463a940a114",
+    "lastModified": "2026-12-25"
   },
   "dns-mx-host-does-not-exist": {
     "hash": "b76c1d846508385c",
     "lastModified": "2026-12-09"
   },
   "dns-mx-record-missing": {
-    "hash": "ed2a640a9c728a32",
-    "lastModified": "2026-12-09"
+    "hash": "e0a1e072fad42492",
+    "lastModified": "2026-12-25"
   },
   "dns-ns-name-does-not-exist": {
     "hash": "492eb8b4f0b26601",
@@ -2612,8 +2612,8 @@
     "lastModified": "2026-12-09"
   },
   "nextjs-dev-mode-exposed": {
-    "hash": "d34f306e6a3d6a56",
-    "lastModified": "2026-12-09"
+    "hash": "67022dcc7329b046",
+    "lastModified": "2026-12-25"
   },
   "nginx-stub-status-exposed": {
     "hash": "cfd8a028064add0a",
@@ -3084,8 +3084,8 @@
     "lastModified": "2026-12-09"
   },
   "secret-cloudflare-api-key": {
-    "hash": "a75f009b4f9e1ace",
-    "lastModified": "2026-12-09"
+    "hash": "9722bee024641755",
+    "lastModified": "2026-12-25"
   },
   "secret-cloudflare-r2-access-key": {
     "hash": "46b40cc1a81b914e",
@@ -3100,8 +3100,8 @@
     "lastModified": "2026-12-09"
   },
   "secret-datadog-client-token": {
-    "hash": "77067e15cb1aebee",
-    "lastModified": "2026-12-09"
+    "hash": "7a03d3b72752236c",
+    "lastModified": "2026-12-25"
   },
   "secret-digitalocean-pat": {
     "hash": "69de6c78e83babc8",

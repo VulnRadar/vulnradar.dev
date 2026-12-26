@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { AuthFooter, AuthWordmark } from "@/components/auth/auth-layout";
 import {
   BILLING_ENABLED,
@@ -80,6 +81,7 @@ interface AuthSplitLayoutProps {
 
 export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
   const t = useTranslations("auth");
+  const locale = useLocale();
   const [lead, ...supporting] = accountReasons(t);
 
   return (
@@ -118,7 +120,9 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
               {t("pitchHeading")}
             </p>
             <p className="mt-3.5 text-sm leading-relaxed text-muted-foreground">
-              {t("pitchBody", { checks: TOTAL_CHECKS_LABEL })}
+              {t("pitchBody", {
+                checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
+              })}
             </p>
 
             {/* Three identical dt-over-dd rows read as a template, so the

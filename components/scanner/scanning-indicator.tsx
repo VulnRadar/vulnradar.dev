@@ -26,6 +26,7 @@ import {
   branchProbeIds,
   isActiveProbeSelector,
 } from "@/lib/scanner/active-probe-catalog";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 type ScanMode = "quick" | "deep" | "bulk";
 
@@ -143,6 +144,7 @@ export function ScanningIndicator({
   children,
 }: ScanningIndicatorProps) {
   const t = useTranslations("scan");
+  const checkText = useCheckText();
   const fmt = useFormatters();
   const severityLabel = useSeverityLabel();
   const [startedAt] = useState(() => Date.now());
@@ -597,7 +599,7 @@ export function ScanningIndicator({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-foreground">
-                          {finding.title}
+                          {checkText(finding.title)}
                         </span>
                         <span className={cn("text-xs", tone.text)}>
                           {severityLabel(finding.severity)}

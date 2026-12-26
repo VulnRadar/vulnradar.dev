@@ -174,6 +174,26 @@ export async function readCachedFindingTranslation(
 }
 
 /**
+ * A check's stored text for its own page, or null for English: none stored
+ * yet, or no database to ask.
+ */
+export async function storedCheckGuide(
+  def: CheckDef,
+  locale: Locale,
+): Promise<FindingTextFields | null> {
+  try {
+    return await readCachedFindingTranslation(
+      def.id,
+      locale,
+      sourceHash(englishFields(def)),
+    );
+  } catch (error) {
+    logError("Check guide", `translation of ${def.id} not read`, error);
+    return null;
+  }
+}
+
+/**
  * Ask the operator's model, validate, store. Null when there is no provider,
  * the model refused or timed out, or the answer failed validation.
  *

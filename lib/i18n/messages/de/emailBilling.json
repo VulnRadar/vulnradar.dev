@@ -107,7 +107,7 @@
       "lead": "Jemand, den du empfohlen hast, hat die erste Zahlung geleistet und sie ist verbucht, deshalb liegen {amount} Guthaben auf deinem Konto.",
       "subscribed": "Es wird automatisch von deiner nächsten Abo-Rechnung abgezogen. Du musst nichts tun.",
       "free": "Du hast gerade kein Abo, deshalb bleibt das Guthaben auf deinem Konto und wird von deiner ersten Abo-Rechnung abgezogen. Es verfällt am {date}, wenn du es bis dahin nicht genutzt hast.",
-      "terms": "Guthaben hat keinen Barwert und gilt nicht für einmalige Credit-Käufe."
+      "terms": "Guthaben hat keinen Bargeldwert und gilt nicht für einmalige Credit-Käufe."
     },
     "reversed": {
       "subject": "{amount} Empfehlungsguthaben wurden entfernt",

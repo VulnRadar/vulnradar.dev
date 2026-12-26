@@ -405,6 +405,8 @@
   "crawlSkippedNote": "{count, plural, one {# more page was found but not scanned, because the crawl reached its page, time or quota limit.} other {# more pages were found but not scanned, because the crawl reached its page, time or quota limit.}}",
   "redirectLogin": "This page is behind a login",
   "redirectOther": "The scanned page redirected",
+  "redirectLoginBody": "The page you asked for redirected to what looks like a login page, so it's likely behind a sign-in. This scan is of the login page, not the page you wanted.",
+  "redirectOtherBody": "The page you asked for redirected elsewhere, so this scan is of the page it landed on, not the exact URL you entered.",
   "emptyIncompleteTitle": "No findings, but this scan did not finish",
   "emptyIncompleteBody": "{areas} did not complete, so {count, plural, one {that area was} other {those areas were}} not checked. Treat this as an incomplete result rather than a clean one, and run the scan again.",
   "emptyCleanBody": "Every enabled check ran against this host and none of them fired.",

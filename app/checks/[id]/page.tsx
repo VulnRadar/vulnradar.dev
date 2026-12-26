@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CheckGuideTranslate } from "@/components/scanner/check-guide-translate";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
+import { checkText, loadCheckWords } from "@/lib/i18n/check-text/load";
+import { getCheckDef } from "@/lib/scanner/registry";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
 import {
   buildCheckTitle,
@@ -111,13 +115,14 @@ export async function generateMetadata({
 // nothing a scan reports gets no answer at all.
 function buildFaq(
   check: SeoCheck,
+  title: string,
   emission: CheckEmission,
   t: Awaited<ReturnType<typeof getTranslations<"checks">>>,
   words: { category: string; severity: string },
 ) {
   const items: { question: string; answer: string }[] = [
     {
-      question: t("detail.severityQ", { title: check.title }),
+      question: t("detail.severityQ", { title }),
       answer: t("detail.severityA", { app: APP_NAME, ...words }),
     },
   ];
@@ -142,7 +147,7 @@ function buildFaq(
       check.owasp ? t("detail.mapsOwasp", { owasp: check.owasp }) : "",
     ].filter(Boolean);
     items.push({
-      question: t("detail.standardsQ", { title: check.title }),
+      question: t("detail.standardsQ", { title }),
       answer: parts.join(" "),
     });
   }
@@ -195,12 +200,27 @@ export default async function CheckPage({
   const check = getCheckById(id);
   if (!check) notFound();
 
-  const [t, tCategory, severityLabel, locale] = await Promise.all([
-    getTranslations("checks"),
-    getTranslations("landing.categories.items"),
-    getSeverityLabel(),
-    getLocale(),
-  ]);
+  const [t, tTranslation, tCategory, severityLabel, locale] = await Promise.all(
+    [
+      getTranslations("checks"),
+      getTranslations("findingTranslation"),
+      getTranslations("landing.categories.items"),
+      getSeverityLabel(),
+      getLocale(),
+    ],
+  );
+  const words = await loadCheckWords(locale);
+  const title = checkText(words, check.title);
+  // The guide itself is translated once somebody asks for it, and then kept.
+  // Imported here so that an English page never opens the database.
+  const def = getCheckDef(check.id);
+  const stored =
+    def && isLocale(locale) && locale !== DEFAULT_LOCALE
+      ? await (
+          await import("@/lib/i18n/finding-translation")
+        ).storedCheckGuide(def, locale)
+      : null;
+  const guide = stored ?? check;
   const label = tCategory(`${check.category}.label`);
   // English lowercases these inside a sentence; other languages quote them.
   const inSentence = (value: string) =>
@@ -208,7 +228,7 @@ export default async function CheckPage({
   const category = inSentence(label);
   const categoryPath = `/checks/category/${check.category}`;
   const emission = getCheckEmission(check.id);
-  const faq = buildFaq(check, emission, t, {
+  const faq = buildFaq(check, title, emission, t, {
     category,
     severity: locale === "en" ? check.severity : severityLabel(check.severity),
   });
@@ -324,11 +344,20 @@ export default async function CheckPage({
             text-balance only rebalances where lines fall, it cannot break a
             word. */}
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance wrap-break-word">
-          {t("detail.howToFix", { title: check.title })}
+          {t("detail.howToFix", { title })}
         </h1>
         <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-          {check.description}
+          {checkText(words, check.description)}
         </p>
+        {stored ? (
+          <p className="mt-4 text-xs text-muted-foreground">
+            {tTranslation("translated")}
+          </p>
+        ) : (
+          locale !== DEFAULT_LOCALE && (
+            <CheckGuideTranslate checkId={check.id} />
+          )
+        )}
 
         <section className="mt-10 space-y-4" aria-labelledby="why">
           <h2
@@ -338,7 +367,7 @@ export default async function CheckPage({
             {t("detail.why")}
           </h2>
           <p className="text-sm sm:text-base text-foreground/90 leading-relaxed">
-            {check.riskImpact}
+            {guide.riskImpact}
           </p>
           {/* Not when it repeats a paragraph already shown: 117 checks have
               an explanation identical to their description, and printed it
@@ -349,7 +378,7 @@ export default async function CheckPage({
             check.explanation !== check.description &&
             !isGeneratedFiller(check.explanation) && (
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                {check.explanation}
+                {guide.explanation}
               </p>
             )}
         </section>
@@ -367,7 +396,7 @@ export default async function CheckPage({
                 badge beside it. The <ol> is what tells assistive tech the
                 steps are ordered, so the visible numeral is hidden from it. */}
             <ol className="space-y-3">
-              {check.fixSteps.map((step, i) => (
+              {guide.fixSteps.map((step, i) => (
                 <li
                   key={i}
                   className="flex gap-3 text-sm sm:text-base leading-relaxed"
@@ -516,7 +545,7 @@ export default async function CheckPage({
                       href={checkPath(sibling.id)}
                       className="-my-1.5 block rounded-sm py-1.5 text-primary hover:underline wrap-break-word focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {sibling.check.title}
+                      {checkText(words, sibling.check.title)}
                     </Link>
                   ) : (
                     <InlineCode>{sibling.id}</InlineCode>
@@ -545,7 +574,7 @@ export default async function CheckPage({
                     href={checkPath(c.id)}
                     className="-my-1.5 block rounded-sm py-1.5 text-primary hover:underline wrap-break-word focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {c.title}
+                    {checkText(words, c.title)}
                   </Link>
                 </li>
               ))}
@@ -584,7 +613,7 @@ export default async function CheckPage({
                     // target from 20px to 32px.
                     className="-my-1.5 block rounded-sm py-1.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {c.title}
+                    {checkText(words, c.title)}
                   </Link>
                 </li>
               ))}
@@ -619,7 +648,7 @@ export default async function CheckPage({
 
       {isActiveProbe(check) ? (
         <ScanCta
-          heading={t("detail.probeTitle", { title: inSentence(check.title) })}
+          heading={t("detail.probeTitle", { title: inSentence(title) })}
           body={t("detail.probeBody")}
           action={{ href: ROUTES.ATTACK_SURFACE, label: t("verify") }}
           demoLabel={t("ctaDemo")}
@@ -627,7 +656,7 @@ export default async function CheckPage({
         />
       ) : (
         <ScanCta
-          heading={t("detail.scanTitle", { title: inSentence(check.title) })}
+          heading={t("detail.scanTitle", { title: inSentence(title) })}
           body={t("detail.scanBody", { app: APP_NAME })}
           demoLabel={t("ctaDemo")}
           docsLabel={t("ctaDocs")}
