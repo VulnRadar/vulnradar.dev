@@ -27,7 +27,7 @@ const sample = (template: string) =>
 
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
-    expect(V4_ROUTES).toHaveLength(32);
+    expect(V4_ROUTES).toHaveLength(35);
     expect(PERMALINKS).toHaveLength(12);
     expect(V3_PERMALINKS).toHaveLength(10);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
@@ -185,10 +185,10 @@ describe("registry data", () => {
     expect(INTERNAL_MAINTENANCE).toEqual(["/auth", "/admin"]);
   });
 
-  it("names exactly 44 operations across the v4 routes", () => {
+  it("names exactly 47 operations across the v4 routes", () => {
     const ids = V4_ROUTES.flatMap((route) => Object.values(route.operations));
-    expect(ids).toHaveLength(44);
-    expect(new Set(ids).size).toBe(44);
+    expect(ids).toHaveLength(47);
+    expect(new Set(ids).size).toBe(47);
   });
 
   it("imports nothing, so the edge bundle stays a leaf", () => {
@@ -553,6 +553,9 @@ describe("resolveApiPath: /api/v3 aliases", () => {
       "/badges/:token",
       "/schedules",
       "/schedules/:scheduleId",
+      "/history/:id/compare",
+      "/history/:id/screenshot",
+      "/history/:id/findings/:findingId",
       "/webhooks",
       "/webhooks/:webhookId",
       "/webhooks/:webhookId/deliveries",

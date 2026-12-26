@@ -1,3 +1,4 @@
+import { REMEDIATION_STATUSES } from "@/lib/scanner/remediation";
 import { APP_NAME, APP_VERSION } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { WWW_AUTHENTICATE_BEARER } from "@/lib/api/error-envelope";
@@ -445,6 +446,83 @@ function paths(): Record<string, Json> {
             "The scan has not completed (CONFLICT). Export it once it has.",
           ),
         },
+      }),
+    },
+    "/history/{id}/compare": {
+      parameters: SCAN_ID_PATH,
+      get: operation("history.compare", {
+        tags: ["History"],
+        summary: "Compare two scans",
+        description:
+          "What changed between two finished scans of yours, the older one as `before` whichever way round you name them. A finding that is only in the older scan is in `removed`, one at a new severity in `changed`. Look at `incomplete` first: a scan that could not read everything may miss a finding that is still there.",
+        parameters: [
+          {
+            name: "with",
+            in: "query",
+            required: false,
+            schema: { type: "string" },
+            description:
+              "The other scan's id. Left out, it is the finished scan of the same address before this one.",
+          },
+        ],
+        success: ok("What changed", schemaRef("ScanComparison")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+        otherErrors: {
+          "409": errorAnswer("One of the scans did not finish (CONFLICT)."),
+        },
+      }),
+    },
+    "/history/{id}/screenshot": {
+      parameters: SCAN_ID_PATH,
+      get: operation("history.screenshot", {
+        tags: ["History"],
+        summary: "Get a scan's screenshot",
+        description:
+          "The picture of the page taken with the scan. The image is the answer, in its own media type. A scan has one only when it was asked for one.",
+        success: ok("The image."),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/findings/{findingId}": {
+      parameters: [
+        ...SCAN_ID_PATH,
+        {
+          name: "findingId",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The finding's `id`, as the scan lists it.",
+        },
+      ],
+      patch: operation("history.updateFinding", {
+        tags: ["History"],
+        summary: "Set what you did about a finding",
+        description:
+          "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. `accepted_risk` and `wont_fix` also stop alerts about it. `open` clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.",
+        requestBody: schemaRef("FindingUpdateRequest"),
+        success: ok(
+          "The finding's tracking as it now is",
+          schemaRef("FindingTracking"),
+        ),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
       }),
     },
     "/history/{id}/share": {
@@ -1836,6 +1914,107 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
     properties: {
       active: { type: "boolean", description: "False pauses, true resumes." },
       ...WEBHOOK_REQUEST,
+    },
+  },
+  ScanComparison: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "before",
+      "after",
+      "counts",
+      "added",
+      "removed",
+      "changed",
+      "unchanged",
+    ],
+    properties: {
+      before: schemaRef("ComparedScan"),
+      after: schemaRef("ComparedScan"),
+      counts: {
+        type: "object",
+        additionalProperties: false,
+        required: ["added", "removed", "changed", "unchanged"],
+        properties: {
+          added: { type: "integer" },
+          removed: { type: "integer" },
+          changed: { type: "integer" },
+          unchanged: { type: "integer" },
+        },
+      },
+      added: { type: "array", items: schemaRef("ComparedFinding") },
+      removed: { type: "array", items: schemaRef("ComparedFinding") },
+      changed: { type: "array", items: schemaRef("ComparedFinding") },
+      unchanged: { type: "array", items: schemaRef("ComparedFinding") },
+    },
+  },
+  ComparedScan: {
+    type: "object",
+    additionalProperties: false,
+    required: ["id", "url", "scannedAt", "findingsCount", "incomplete"],
+    properties: {
+      id: { type: "string" },
+      url: { type: "string" },
+      scannedAt: { type: "string", format: "date-time" },
+      findingsCount: { type: "integer" },
+      incomplete: {
+        type: "boolean",
+        description: "The scan could not read everything it set out to.",
+      },
+    },
+  },
+  ComparedFinding: {
+    type: "object",
+    additionalProperties: false,
+    required: ["title", "severity"],
+    properties: {
+      id: {
+        type: "string",
+        description: "Left out for scans from before findings had ids.",
+      },
+      title: { type: "string" },
+      severity: { type: "string", enum: SEVERITY_ORDER },
+      previousSeverity: {
+        type: "string",
+        enum: SEVERITY_ORDER,
+        description: "Only in `changed`: what it was in the older scan.",
+      },
+    },
+  },
+  FindingUpdateRequest: {
+    type: "object",
+    additionalProperties: false,
+    required: ["status"],
+    properties: {
+      status: { type: "string", enum: REMEDIATION_STATUSES },
+      note: {
+        type: ["string", "null"],
+        maxLength: 2000,
+        description: "Left out keeps the stored one, null clears it.",
+      },
+      assignee: {
+        type: ["string", "null"],
+        maxLength: 120,
+        description: "Left out keeps the stored one, null clears it.",
+      },
+      dueAt: {
+        type: ["string", "null"],
+        description: "A date. Left out keeps the stored one, null clears it.",
+        example: "2027-01-31",
+      },
+    },
+  },
+  FindingTracking: {
+    type: "object",
+    additionalProperties: false,
+    required: ["findingId", "status", "note", "assignee", "dueAt", "updatedAt"],
+    properties: {
+      findingId: { type: "string" },
+      status: { type: "string", enum: REMEDIATION_STATUSES },
+      note: { type: ["string", "null"] },
+      assignee: { type: ["string", "null"] },
+      dueAt: { type: ["string", "null"], format: "date-time" },
+      updatedAt: { type: ["string", "null"], format: "date-time" },
     },
   },
   WebhookDeliveryPage: {

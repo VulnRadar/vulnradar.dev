@@ -108,6 +108,7 @@
     "scopeBadgeWrite": "Badges erstellen, ändern und abschalten",
     "scopeScheduleRead": "Deine geplanten Scans auflisten",
     "scopeScheduleWrite": "Geplante Scans erstellen, ändern und löschen",
+    "scopeFindingWrite": "Festhalten, was du bei einem Fund getan hast",
     "scopeWebhookRead": "Deine Webhooks auflisten",
     "scopeWebhookWrite": "Webhooks erstellen, ändern und löschen",
     "scopeShareWrite": "Freigabelinks erstellen und entfernen",

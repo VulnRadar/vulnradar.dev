@@ -29,6 +29,7 @@ const {
   BADGE_WRITE,
   SCHEDULE_READ,
   SCHEDULE_WRITE,
+  FINDING_WRITE,
   WEBHOOK_READ,
   WEBHOOK_WRITE,
   SHARE_WRITE,
@@ -99,6 +100,17 @@ const FACTS: Record<OpName, OperationFacts> = {
   },
   "schedules.delete": {
     scope: SCHEDULE_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "history.compare": { scope: SCAN_READ, projects: false, creates202: false },
+  "history.screenshot": {
+    scope: SCAN_READ,
+    projects: false,
+    creates202: false,
+  },
+  "history.updateFinding": {
+    scope: FINDING_WRITE,
     projects: false,
     creates202: false,
   },

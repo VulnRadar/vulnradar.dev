@@ -15,6 +15,8 @@ import { currentFindingId } from "@/lib/scanner/previous-scan";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 export interface DiffFinding {
+  /** Missing on rows stored before findings had ids. */
+  id?: string;
   title: string;
   severity: string;
 }
@@ -50,6 +52,7 @@ export function parseStoredFindings(raw: unknown): Vulnerability[] {
 
 function keyed(findings: Vulnerability[], storedUrl: string): Keyed[] {
   return findings.map((f) => ({
+    id: f.id,
     title: f.title,
     severity: f.severity,
     key:
@@ -59,7 +62,8 @@ function keyed(findings: Vulnerability[], storedUrl: string): Keyed[] {
   }));
 }
 
-const strip = ({ title, severity }: Keyed): DiffFinding => ({
+const strip = ({ id, title, severity }: Keyed): DiffFinding => ({
+  id,
   title,
   severity,
 });

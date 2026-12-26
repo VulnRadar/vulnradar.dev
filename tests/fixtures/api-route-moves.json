@@ -205,6 +205,9 @@
     "app/api/v4/schedules/route.ts",
     "app/api/v4/webhooks/[webhookId]/deliveries/route.ts",
     "app/api/v4/webhooks/[webhookId]/route.ts",
-    "app/api/v4/webhooks/route.ts"
+    "app/api/v4/webhooks/route.ts",
+    "app/api/v4/history/[id]/compare/route.ts",
+    "app/api/v4/history/[id]/findings/[findingId]/route.ts",
+    "app/api/v4/history/[id]/screenshot/route.ts"
   ]
 }

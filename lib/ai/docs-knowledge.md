@@ -2295,7 +2295,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. finding:write sets what you did about a finding. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -3152,6 +3152,119 @@ An AI summary of a completed scan you own, saved onto the scan. Once one exists 
   - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
   - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `502`: The AI provider returned nothing usable.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /history/{id}/compare`: Compare two scans
+What changed between two finished scans of yours, the older one as before whichever way round you name them. A finding that is only in the older scan is in removed, one at a new severity in changed. Look at incomplete first: a scan that could not read everything may miss a finding that is still there.
+
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "before": {
+    "id": "9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-01T09:00:00.000Z",
+    "findingsCount": 2,
+    "incomplete": false
+  },
+  "after": {
+    "id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-08T10:14:03.000Z",
+    "findingsCount": 1,
+    "incomplete": false
+  },
+  "counts": { "added": 0, "removed": 1, "changed": 0, "unchanged": 1 },
+  "added": [],
+  "removed": [
+    { "id": "hsts-missing--1a2b3c4d", "title": "Missing HSTS header", "severity": "medium" }
+  ],
+  "changed": [],
+  "unchanged": [
+    { "id": "csp-missing--1a2b3c4d", "title": "Missing Content-Security-Policy header", "severity": "medium" }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Query parameters:**
+  - `with` (string): The other scan's id. Left out, it is the finished scan of the same address before this one.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: One of the scans did not finish (CONFLICT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /history/{id}/screenshot`: Get a scan's screenshot
+The picture of the page taken with the scan. The image is the answer, in its own media type. A scan has one only when it was asked for one.
+
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+The image itself, not JSON.
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /history/{id}/findings/{findingId}`: Set what you did about a finding
+Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop alerts about it. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.
+
+- **Auth:** An API key with finding:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "status": "open",
+  "dueAt": "2027-01-31"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "findingId": "hsts-missing--1a2b3c4d",
+  "status": "fixed",
+  "note": "Set in nginx on Monday",
+  "assignee": null,
+  "dueAt": null,
+  "updatedAt": "2026-12-08T11:02:40.000Z"
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+  - `findingId` (string) required: The finding's id, as the scan lists it.
+
+- **Body parameters:**
+  - `status` (open | in_progress | fixed | accepted_risk | wont_fix) required: 
+  - `note` (string): Left out keeps the stored one, null clears it.
+  - `assignee` (string): Left out keeps the stored one, null clears it.
+  - `dueAt` (string): A date. Left out keeps the stored one, null clears it.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `POST /history/{id}/share`: Make a share link
@@ -4141,7 +4254,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. finding:write sets what you did about a finding. domain:read lists your domains and domain:write adds one and checks its DNS record. webhook:read lists your webhooks and what they sent, and webhook:write makes, changes and deletes them.
 - A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.

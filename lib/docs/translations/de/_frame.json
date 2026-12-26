@@ -653,5 +653,8 @@
   "Notifications": "Benachrichtigungen",
   "Alerts": "Warnungen",
   "GitHub": "GitHub",
-  "AI": "KI"
+  "AI": "KI",
+  "Compare two scans": "Zwei Scans vergleichen",
+  "Get a scan's screenshot": "Screenshot eines Scans abrufen",
+  "Set what you did about a finding": "Festhalten, was du bei einem Fund getan hast"
 }

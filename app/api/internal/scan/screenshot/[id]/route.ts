@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import { resolveScanRow, scanNumericId } from "@/lib/history/resolve-scan";
-import { getScanResourceAccess } from "@/lib/teams/scan-teams";
-import { readScanScreenshot } from "@/lib/scanner/page-screenshot";
+import { scanScreenshot } from "@/lib/history/scan-screenshot";
 
 /**
  * GET /api/v3/scan/screenshot/[id]
@@ -51,33 +50,9 @@ export const GET = withErrorHandling(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    let authorized = scan.is_public === true;
-    if (!authorized) {
-      if (session) {
-        const access = await getScanResourceAccess(session.userId, scan);
-        authorized = access.canRead;
-      }
-    }
-    if (!authorized) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    const shot = await readScanScreenshot(scan.id);
-    if (!shot) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
-    return new NextResponse(shot.data, {
-      headers: {
-        "Content-Type": shot.contentType,
-        // The image never changes for a given scan id, so it's safe to cache.
-        // Kept private: a public scan's screenshot could turn private later
-        // (the owner toggles visibility), and a shared CDN copy must not
-        // outlive that.
-        "Cache-Control": "private, max-age=3600",
-        "Content-Security-Policy": "default-src 'none'; sandbox",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return (
+      (await scanScreenshot(scan, session?.userId ?? null)) ??
+      NextResponse.json({ error: "Not found" }, { status: 404 })
+    );
   },
 );

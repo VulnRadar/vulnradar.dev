@@ -1,5 +1,5 @@
 {
-  "The 46 operations VulnRadar supports over HTTP: start a scan, follow it, read history and export a report. Everything the web app calls for itself is internal and is not described here.": "VulnRadar が HTTP でサポートする 46 の操作です。スキャンの開始と追跡、履歴の読み取り、レポートのエクスポートができます。Web アプリが自分のために呼び出すものは内部用で、ここでは説明しません。",
+  "The 49 operations VulnRadar supports over HTTP: start a scan, follow it, read history and export a report. Everything the web app calls for itself is internal and is not described here.": "VulnRadar が HTTP でサポートする 49 の操作です。スキャンの開始と追跡、履歴の読み取り、レポートのエクスポートができます。Web アプリが自分のために呼び出すものは内部用で、ここでは説明しません。",
   "Version on this page": "このページのバージョン",
   "By plan": "プランによる",
   "Daily quota": "1 日の割り当て",
@@ -20,7 +20,7 @@
   "Copy the raw key now. Only a SHA-256 digest of it is stored, so it cannot be shown to you again.": "今すぐ生のキーをコピーしてください。保存されるのは SHA-256 のダイジェストだけなので、二度と表示できません。",
   "Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at <1/>: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.": "有効にできるキーの数はプランごとに上限があります。バージョン管理に入れず、<1/> でローテーションしてください。古いシークレットはすぐに使えなくなり、キーの ID、名前、スコープ、今日の使用量はそのままです。ローテーション、失効、ネットワークへの固定は、API ではなくアプリで行います。",
   "Keys leak, so rotate them": "キーは漏れるものなのでローテーションする",
-  "<1/> starts and cancels scans, <2/> reads history, status and reports, and <3/> deletes scans. <4/> lists your badges and <5/> makes, changes and turns them off, and <6/> and <7/> do the same for scheduled scans. <8/> makes and removes share links, and <9/> adds and removes tags. <10/> lists your domains and <11/> adds one and checks its DNS record. <12/> lists your webhooks and what they sent, and <13/> makes, changes and deletes them. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with <14/>. Call <15/> to see what a key may do.": "<1/> はスキャンの開始とキャンセル、<2/> は履歴、ステータス、レポートの読み取り、<3/> はスキャンの削除です。<4/> はバッジの一覧、<5/> はバッジの作成、変更、無効化で、<6/> と <7/> はスケジュールスキャンについて同じことを行います。<8/> は共有リンクの作成と削除、<9/> はタグの追加と削除です。<10/> はドメインの一覧、<11/> はドメインの追加と DNS レコードの確認です。<12/> は Webhook とその送信内容の一覧、<13/> は Webhook の作成、変更、削除です。新しいキーは、追加でチェックを入れるまで最初の 2 つだけを持ち、既存のキーに自動で増えることはありません。必要なスコープは各カードに示されます。ないまま呼び出すと <14/> の 403 になります。キーで何ができるかは <15/> で確認できます。",
+  "<1/> starts and cancels scans, <2/> reads history, status and reports, and <3/> deletes scans. <4/> lists your badges and <5/> makes, changes and turns them off, and <6/> and <7/> do the same for scheduled scans. <8/> makes and removes share links, and <9/> adds and removes tags. <10/> sets what you did about a finding. <11/> lists your domains and <12/> adds one and checks its DNS record. <13/> lists your webhooks and what they sent, and <14/> makes, changes and deletes them. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with <15/>. Call <16/> to see what a key may do.": "<1/> はスキャンの開始とキャンセル、<2/> は履歴、ステータス、レポートの読み取り、<3/> はスキャンの削除です。<4/> はバッジの一覧、<5/> はバッジの作成、変更、無効化で、<6/> と <7/> はスケジュールスキャンについて同じことを行います。<8/> は共有リンクの作成と削除、<9/> はタグの追加と削除です。<10/> は検出への対応状況を記録します。<11/> はドメインの一覧、<12/> はドメインの追加と DNS レコードの確認です。<13/> は Webhook とその送信内容の一覧、<14/> は Webhook の作成、変更、削除です。新しいキーは、追加でチェックを入れるまで最初の 2 つだけを持ち、既存のキーに自動で増えることはありません。必要なスコープは各カードに示されます。ないまま呼び出すと <15/> の 403 になります。キーで何ができるかは <16/> で確認できます。",
   "Scopes": "スコープ",
   "A scan's <1/> are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:": "スキャンの <1/> は、ステータスの結果、履歴の読み取り、レポート、verify の応答のいずれでも同じオブジェクトです。すべての項目が入った検出結果の例:",
   "One finding": "検出結果の例",
@@ -345,5 +345,13 @@
   "The app's own endpoint. Opened from a scan in the app.": "アプリ独自のエンドポイント。アプリのスキャンから開きます。",
   "The app's own endpoint. Do it in <1/>.": "アプリ独自のエンドポイント。<1/> で操作してください。",
   "A permanent URL outside the versions. It is described under <1>Upgrades</1>, because it answers signed-in staff only.": "バージョンの外にある恒久 URL です。サインインしたスタッフにだけ応答するため、<1>アップグレード</1>で説明しています。",
-  "Moved to internal, unsupported": "内部用になり、サポート対象外"
+  "Moved to internal, unsupported": "内部用になり、サポート対象外",
+  "What changed between two finished scans of yours, the older one as before whichever way round you name them. A finding that is only in the older scan is in removed, one at a new severity in changed. Look at incomplete first: a scan that could not read everything may miss a finding that is still there.": "完了した自分のスキャン 2 件の間で変わった点です。どの順で指定しても、古いほうが before になります。古いスキャンにだけある検出は removed に、重大度が変わった検出は changed に入ります。まず incomplete を確認してください。すべてを読み取れなかったスキャンでは、まだ残っている検出が抜けることがあります。",
+  "The other scan's id. Left out, it is the finished scan of the same address before this one.": "もう一方のスキャンの id です。省略すると、同じアドレスでこのスキャンの前に完了したスキャンになります。",
+  "One of the scans did not finish (CONFLICT).": "どちらかのスキャンが完了していません(CONFLICT)。",
+  "The picture of the page taken with the scan. The image is the answer, in its own media type. A scan has one only when it was asked for one.": "スキャン時に撮影したページの画像です。レスポンスは画像そのもので、画像のメディアタイプで返ります。画像があるのは、撮影を指定したスキャンだけです。",
+  "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. accepted_risk and wont_fix also stop alerts about it. open clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.": "検出 1 件に対する自分用の対応記録です。このスキャンの前後を問わず、同じアドレスのすべてのスキャンに適用され、グレードは変わりません。accepted_risk と wont_fix にすると、その検出のアラートも止まります。open にすると、メモと日付も含めて消去されます。新しいメモは非公開です。共有ページへの表示はウェブサイトで設定します。",
+  "The finding's id, as the scan lists it.": "スキャンに表示される検出の id です。",
+  "Left out keeps the stored one, null clears it.": "省略すると保存済みの値を残し、null で消去します。",
+  "A date. Left out keeps the stored one, null clears it.": "日付です。省略すると保存済みの値を残し、null で消去します。"
 }

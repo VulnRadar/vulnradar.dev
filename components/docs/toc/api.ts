@@ -58,6 +58,17 @@ export const toc: TocItem[] = [
     label: "Summarise a scan in plain English",
     level: 2,
   },
+  { id: "get-history-id-compare", label: "Compare two scans", level: 2 },
+  {
+    id: "get-history-id-screenshot",
+    label: "Get a scan's screenshot",
+    level: 2,
+  },
+  {
+    id: "patch-history-id-findings-findingId",
+    label: "Set what you did about a finding",
+    level: 2,
+  },
   { id: "post-history-id-share", label: "Make a share link", level: 2 },
   { id: "delete-history-id-share", label: "Remove a share link", level: 2 },
   { id: "post-history-id-tags", label: "Add a tag to a scan", level: 2 },

@@ -653,5 +653,8 @@
   "Notifications": "Notificaciones",
   "Alerts": "Alertas",
   "GitHub": "GitHub",
-  "AI": "IA"
+  "AI": "IA",
+  "Compare two scans": "Comparar dos análisis",
+  "Get a scan's screenshot": "Obtener la captura de un análisis",
+  "Set what you did about a finding": "Registrar qué hiciste con un hallazgo"
 }

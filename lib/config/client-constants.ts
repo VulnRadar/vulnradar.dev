@@ -721,6 +721,7 @@ export const API_KEY_SCOPES = {
   BADGE_WRITE: "badge:write",
   SCHEDULE_READ: "schedule:read",
   SCHEDULE_WRITE: "schedule:write",
+  FINDING_WRITE: "finding:write",
   WEBHOOK_READ: "webhook:read",
   WEBHOOK_WRITE: "webhook:write",
   SHARE_WRITE: "share:write",
@@ -760,6 +761,7 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = {
   "badge:write": "Make, change and turn off badges",
   "schedule:read": "List your scheduled scans",
   "schedule:write": "Make, change and delete scheduled scans",
+  "finding:write": "Set what you did about a finding",
   "webhook:read": "List your webhooks",
   "webhook:write": "Make, change and delete webhooks",
   "share:write": "Make and remove share links",
@@ -779,6 +781,8 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
   "schedule:read": "List your scheduled scans and how each one last went.",
   "schedule:write":
     "Make a scheduled scan, change it, pause or resume it, or delete it.",
+  "finding:write":
+    "Mark a finding as in progress, fixed, accepted or open again, with a note.",
   "webhook:read": "List your webhooks and what they sent lately.",
   "webhook:write":
     "Make a webhook, change where it sends, pause or resume it, or delete it.",

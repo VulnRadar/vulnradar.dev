@@ -69,6 +69,12 @@ const CARD_LAYOUT = [
   { id: "delete-history", operationId: "history.clear" },
   { id: "get-history-id-report", operationId: "history.report" },
   { id: "post-history-summary", operationId: "history.summarize" },
+  { id: "get-history-id-compare", operationId: "history.compare" },
+  { id: "get-history-id-screenshot", operationId: "history.screenshot" },
+  {
+    id: "patch-history-id-findings-findingId",
+    operationId: "history.updateFinding",
+  },
   { id: "post-history-id-share", operationId: "history.share" },
   { id: "delete-history-id-share", operationId: "history.unshare" },
   { id: "post-history-id-tags", operationId: "history.addTag" },
@@ -278,10 +284,12 @@ export default function APIDocsPage() {
                 <InlineCode>schedule:write</InlineCode> do the same for
                 scheduled scans. <InlineCode>share:write</InlineCode> makes and
                 removes share links, and <InlineCode>tag:write</InlineCode> adds
-                and removes tags. <InlineCode>domain:read</InlineCode> lists
-                your domains and <InlineCode>domain:write</InlineCode> adds one
-                and checks its DNS record. <InlineCode>webhook:read</InlineCode>{" "}
-                lists your webhooks and what they sent, and{" "}
+                and removes tags. <InlineCode>finding:write</InlineCode> sets
+                what you did about a finding.{" "}
+                <InlineCode>domain:read</InlineCode> lists your domains and{" "}
+                <InlineCode>domain:write</InlineCode> adds one and checks its
+                DNS record. <InlineCode>webhook:read</InlineCode> lists your
+                webhooks and what they sent, and{" "}
                 <InlineCode>webhook:write</InlineCode> makes, changes and
                 deletes them. A new key has only the first two until you tick
                 more, and a key you already have never gains one by itself. Each

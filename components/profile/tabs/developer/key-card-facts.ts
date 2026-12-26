@@ -12,6 +12,7 @@ export const SCOPE_KEYS: Record<ApiKeyScope, string> = {
   "badge:write": "keys.scopeBadgeWrite",
   "schedule:read": "keys.scopeScheduleRead",
   "schedule:write": "keys.scopeScheduleWrite",
+  "finding:write": "keys.scopeFindingWrite",
   "webhook:read": "keys.scopeWebhookRead",
   "webhook:write": "keys.scopeWebhookWrite",
   "share:write": "keys.scopeShareWrite",

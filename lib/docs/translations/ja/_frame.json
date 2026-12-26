@@ -653,5 +653,8 @@
   "Notifications": "通知",
   "Alerts": "アラート",
   "GitHub": "GitHub",
-  "AI": "AI"
+  "AI": "AI",
+  "Compare two scans": "2 つのスキャンを比較する",
+  "Get a scan's screenshot": "スキャンのスクリーンショットを取得する",
+  "Set what you did about a finding": "検出への対応状況を記録する"
 }
