@@ -12,11 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import type { AiModelChoices } from "@/lib/ai/instance-model";
 import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 import { cn } from "@/lib/ui/utils";
-import {
-  isWritableSetting,
-  type SettingDefinition,
-  type SettingKey,
-} from "@/lib/config/registry";
+import { isWritableSetting, type SettingKey } from "@/lib/config/registry";
 import {
   compiledSourceFor,
   formatFieldValue,

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { groupNumbers } from "@/lib/i18n/format";
 import { ChevronRight } from "lucide-react";

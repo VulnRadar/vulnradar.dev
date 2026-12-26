@@ -20,19 +20,42 @@ const PIECES = [
   ...["second", "minute", "hour", "day", "team", "team member"].flatMap(
     (noun) => [`1 ${noun}`, `{0} ${noun}s`],
   ),
-  ...["held", "released", "rejected", "reversed", "on hold"],
-  ...["signed up", "converted", "pending payout", "paid"],
-  ...["2FA attempts", "attempts", "domains added recently"],
-  ...["login attempts", "password attempts", "tag changes"],
-  ...["test deliveries", "verdicts", "verification attempts"],
-  ...["Teams", "API keys", "Verified domains", "Scheduled scans"],
-  ...["reset attempts", "signup attempts"],
-  ...["reset attempts for this email", "signup attempts for this email"],
-  ...["Webhooks", "Team members", "URLs per bulk scan"],
+  "held",
+  "released",
+  "rejected",
+  "reversed",
+  "on hold",
+  "signed up",
+  "converted",
+  "pending payout",
+  "paid",
+  "2FA attempts",
+  "attempts",
+  "domains added recently",
+  "login attempts",
+  "password attempts",
+  "tag changes",
+  "test deliveries",
+  "verdicts",
+  "verification attempts",
+  "Teams",
+  "API keys",
+  "Verified domains",
+  "Scheduled scans",
+  "reset attempts",
+  "signup attempts",
+  "reset attempts for this email",
+  "signup attempts for this email",
+  "Webhooks",
+  "Team members",
+  "URLs per bulk scan",
   "Opening GitHub issues from findings",
   "Slack, Discord and Microsoft Teams alerts",
   "The custom badge builder",
-  ...["name", "subject", "message", "{0} characters"],
+  "name",
+  "subject",
+  "message",
+  "{0} characters",
   "Too many {0}. Try again in {1}.",
 ];
 /** Files whose fixed sentences reach a person through another route. */
@@ -181,7 +204,10 @@ export function serverMessages(root = process.cwd()) {
         take(node.initializer);
       }
       // planLimitMessage(...), and ERROR_MESSAGES.REQUIRED_FIELD("Name").
-      if (ts.isFunctionDeclaration(node) && /Message$/.test(node.name?.text)) {
+      if (
+        ts.isFunctionDeclaration(node) &&
+        node.name?.text.endsWith("Message")
+      ) {
         const returned = (child) => {
           if (ts.isReturnStatement(child) && child.expression) {
             take(child.expression);
