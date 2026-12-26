@@ -390,7 +390,7 @@ function ScanOptionsFields({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex max-w-full flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-visibility`} className="text-xs">
             {t("schedules.visibility")}
           </Label>
@@ -406,7 +406,7 @@ function ScanOptionsFields({
             <option value="public">{t("schedules.visibilityPublic")}</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex max-w-full flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-mode`} className="text-xs">
             {t("schedules.mode")}
           </Label>
