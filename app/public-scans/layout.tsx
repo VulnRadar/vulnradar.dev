@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -13,5 +14,5 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <SectionWords section="public-scans">{children}</SectionWords>;
 }

@@ -36,7 +36,7 @@ export function PasswordToggle({
   sizeClassName?: string;
   iconClassName?: string;
 }) {
-  const t = useTranslations("auth");
+  const t = useTranslations("common");
   const Icon = shown ? EyeOff : Eye;
   // One name whether the secret is shown or not: aria-pressed carries that.
   const name = label ? t("toggleShowNamed", { label }) : t("toggleShow");

@@ -1,7 +1,5 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
-import { profileMessages } from "@/lib/i18n/client-messages";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 import { PlanChangeSeed } from "@/components/billing/plan-change-notice";
 import { getSession } from "@/lib/auth";
@@ -31,17 +29,14 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const [first, messages] = await Promise.all([
-    firstPaint("profile", loadFirstPaint, null),
-    getMessages(),
-  ]);
+  const first = await firstPaint("profile", loadFirstPaint, null);
   return (
-    <NextIntlClientProvider messages={profileMessages(messages)}>
+    <SectionWords section="profile">
       <PlanChangeSeed notice={first?.notice ?? null}>
         <AccountShapeProvider value={first?.shape ?? null}>
           {children}
         </AccountShapeProvider>
       </PlanChangeSeed>
-    </NextIntlClientProvider>
+    </SectionWords>
   );
 }

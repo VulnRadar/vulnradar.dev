@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { ListCountHint } from "@/components/shared/list-count-hint";
 import { firstPaint } from "@/lib/database/first-paint";
@@ -22,5 +23,9 @@ export default async function Layout({
     () => visibleRowCount("webhooks"),
     null,
   );
-  return <ListCountHint value={count}>{children}</ListCountHint>;
+  return (
+    <SectionWords section="alerts">
+      <ListCountHint value={count}>{children}</ListCountHint>
+    </SectionWords>
+  );
 }

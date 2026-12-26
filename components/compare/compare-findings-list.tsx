@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import type { SeverityName } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";

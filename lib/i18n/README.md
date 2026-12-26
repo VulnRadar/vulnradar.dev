@@ -60,7 +60,7 @@ wrong rather than localized:
   keys, environment variables, HTTP status codes, file names.
 - **Names.** The product, the plans, and third-party services.
 - **Severity keys in data.** The word shown to a reader is translated
-  (`result.severityHigh`); the value stored in a scan and sent over the API is
+  (`severity.severityHigh`); the value stored in a scan and sent over the API is
   not.
 
 The AI answers in the reader's language and is told the same rule (see
@@ -210,7 +210,7 @@ fmt.percent(0.375); // "38%"
 ## Severity words
 
 A severity is stored and sent over the API as `critical`, `high`, `medium`,
-`low` or `info`. The word a reader sees is `result.severityCritical` and so
+`low` or `info`. The word a reader sees is `severity.severityCritical` and so
 on, mapped in `severity.ts`:
 
 ```tsx

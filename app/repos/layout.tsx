@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { ReposConnectionHint } from "@/components/repos/repos-connect";
 import { getSession } from "@/lib/auth";
@@ -21,14 +22,16 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <ReposConnectionHint
-      notConnected={await firstPaint(
-        "repos connection",
-        hasNoConnection,
-        false,
-      )}
-    >
-      {children}
-    </ReposConnectionHint>
+    <SectionWords section="repos">
+      <ReposConnectionHint
+        notConnected={await firstPaint(
+          "repos connection",
+          hasNoConnection,
+          false,
+        )}
+      >
+        {children}
+      </ReposConnectionHint>
+    </SectionWords>
   );
 }

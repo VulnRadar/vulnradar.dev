@@ -3,15 +3,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  ADMIN_ONLY,
-  BRAND_ONLY,
-  CHANGELOG_ONLY,
-  CHECKS_ONLY,
-  PLAYGROUND_ONLY,
-  PROFILE_ONLY,
-  STAFF_INVITE_ONLY,
+  SECTION_WORDS,
+  SHARED_WORDS,
   sectionMessages,
   sharedMessages,
+  type Section,
 } from "@/lib/i18n/client-messages";
 import { getMessages } from "@/lib/i18n/messages";
 
@@ -49,7 +45,10 @@ function namespacesBehind(entries: string[]): Map<string, string> {
   for (let file = queue.pop(); file; file = queue.pop()) {
     if (seen.has(file)) continue;
     seen.add(file);
-    const source = files.get(file)!;
+    // A type is gone before the browser sees the file, so it sends no words.
+    const source = files
+      .get(file)!
+      .replace(/(?:import|export) type [^;]*;/g, "");
     for (const ns of captures(
       source,
       /useTranslations(?:<[^>]*>)?\(\s*["'`](\w+)/g,
@@ -71,34 +70,57 @@ const routeFiles = [...files.keys()].filter((file) =>
     file,
   ),
 );
-const SECTIONS = {
-  profile: PROFILE_ONLY,
-  changelog: CHANGELOG_ONLY,
-  checks: CHECKS_ONLY,
-  brand: BRAND_ONLY,
-  "docs/api/playground": PLAYGROUND_ONLY,
-  "staff-invite": STAFF_INVITE_ONLY,
-  admin: ADMIN_ONLY,
-};
+const SECTIONS = Object.keys(SECTION_WORDS) as Section[];
+/** The innermost section a route file is in. The home page is app/landing's. */
 const sectionOf = (file: string) =>
-  Object.keys(SECTIONS).find((section) => file.startsWith(`app/${section}/`));
+  file === "app/page.tsx"
+    ? "landing"
+    : SECTIONS.filter((section) => file.startsWith(`app/${section}/`)).sort(
+        (a, b) => b.length - a.length,
+      )[0];
+/** A section inside another adds to what that one was sent. */
+const sentTo = (section: Section) =>
+  new Set<string>([
+    ...SHARED_WORDS,
+    ...SECTIONS.filter((s) => `${section}/`.startsWith(`${s}/`)).flatMap(
+      (s) => [...SECTION_WORDS[s]],
+    ),
+  ]);
 
 describe("the words a page is sent", () => {
-  it("are all the words its components read", async () => {
-    const all = await getMessages("en");
+  it("are all the words its components read", () => {
     const outside = namespacesBehind(routeFiles.filter((f) => !sectionOf(f)));
     // The walk itself works: this one is read far from any route file.
-    expect(outside.has("result")).toBe(true);
+    expect(outside.has("aiChat")).toBe(true);
 
-    const missing = (used: Map<string, string>, sent: object) =>
-      [...used].filter(([ns]) => !(ns in sent));
-    expect(missing(outside, sharedMessages(all))).toEqual([]);
-    for (const [section, own] of Object.entries(SECTIONS)) {
+    const missing = (used: Map<string, string>, sent: Set<string>) =>
+      [...used].filter(([ns]) => !sent.has(ns));
+    expect(missing(outside, new Set(SHARED_WORDS))).toEqual([]);
+    for (const section of SECTIONS) {
       const inside = namespacesBehind(
         routeFiles.filter((f) => sectionOf(f) === section),
       );
-      expect(inside.has(own[0]!), section).toBe(true);
-      expect(missing(inside, sectionMessages(all, own))).toEqual([]);
+      expect(missing(inside, sentTo(section)), section).toEqual([]);
+      const unread = SECTION_WORDS[section].filter((ns) => !inside.has(ns));
+      expect(unread, `${section} is sent words it never reads`).toEqual([]);
+    }
+  });
+
+  it("reach every page of a section, through a layout above it", () => {
+    for (const section of SECTIONS) {
+      const wrapped = [...files]
+        .filter(([, source]) =>
+          source.includes(`<SectionWords section="${section}">`),
+        )
+        .map(([file]) => file);
+      expect(wrapped, section).toHaveLength(1);
+      if (section === "landing") continue; // app/page.tsx is this same page
+      const folder = wrapped[0]!.replace(/layout\.tsx$/, "");
+      const inside = routeFiles.filter((f) => sectionOf(f) === section);
+      expect(
+        inside.filter((file) => !file.startsWith(folder)),
+        section,
+      ).toEqual([]);
     }
   });
 
@@ -117,13 +139,26 @@ describe("the words a page is sent", () => {
     ]);
   });
 
-  it("leave out the emails, and a section's words outside that section", async () => {
+  it("exist, and a section's words are not also on every page", async () => {
     const all = await getMessages("en");
     const shared = Object.keys(sharedMessages(all));
-    expect(shared.filter((ns) => ns.startsWith("email"))).toEqual([]);
-    for (const ns of Object.values(SECTIONS).flat()) {
-      expect(ns in all).toBe(true);
-      expect(shared).not.toContain(ns);
+    expect(shared.filter((ns) => !(ns in all))).toEqual([]);
+    for (const section of SECTIONS) {
+      const own = sectionMessages(all, section);
+      expect(Object.values(own)).not.toContain(undefined);
+      expect(Object.keys(own).filter((ns) => shared.includes(ns))).toEqual([]);
     }
+  });
+
+  it("stay small on a page anyone can open", async () => {
+    // Every page used to carry about 300 KB of them.
+    const all = await getMessages("en");
+    const size = (words: object) => JSON.stringify(words).length;
+    for (const section of ["landing", "login", "pricing", "docs", "checks"])
+      expect(
+        size(sharedMessages(all)) +
+          size(sectionMessages(all, section as Section)),
+        section,
+      ).toBeLessThan(70_000);
   });
 });

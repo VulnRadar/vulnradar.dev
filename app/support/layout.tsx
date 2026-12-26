@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import {
   SupportSeed,
@@ -30,8 +31,10 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <SupportSeed value={await firstPaint("support", ownTickets, [])}>
-      {children}
-    </SupportSeed>
+    <SectionWords section="support">
+      <SupportSeed value={await firstPaint("support", ownTickets, [])}>
+        {children}
+      </SupportSeed>
+    </SectionWords>
   );
 }

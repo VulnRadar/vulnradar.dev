@@ -24,7 +24,7 @@ import {
   FileCode2,
 } from "lucide-react";
 import { jumpTo } from "@/lib/hooks/use-view-scroll";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import {
   SEVERITY_ORDER,
   SEVERITY_TONE,

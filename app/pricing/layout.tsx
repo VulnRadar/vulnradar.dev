@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -52,25 +53,27 @@ export default async function Layout({
     firstPaint("pricing viewer", loadPricingViewer, null),
   ]);
   return (
-    <>
-      {/* A first visit with a session has no cached sign-in yet, and the header
+    <SectionWords section="pricing">
+      <>
+        {/* A first visit with a session has no cached sign-in yet, and the header
           swapped its buttons once /auth/me answered. */}
-      {viewer?.me && (
-        <script
+        {viewer?.me && (
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html:
+                'document.documentElement.setAttribute("data-vr-auth","1")',
+            }}
+          />
+        )}
+        <WebPageStructuredData
+          path="/pricing"
+          name={TITLE}
+          description={DESCRIPTION}
           nonce={nonce}
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: 'document.documentElement.setAttribute("data-vr-auth","1")',
-          }}
         />
-      )}
-      <WebPageStructuredData
-        path="/pricing"
-        name={TITLE}
-        description={DESCRIPTION}
-        nonce={nonce}
-      />
-      {/* SoftwareStructuredData has taken an `offers` prop since it was
+        {/* SoftwareStructuredData has taken an `offers` prop since it was
           written and not one of its five call sites passed anything, so the
           branch that emits prices was dead and no page was eligible for the
           software rich result's price line. This is the page whose prices
@@ -78,18 +81,21 @@ export default async function Layout({
           on it render, so the structured data cannot advertise a price the
           page does not show. Gated on BILLING_ENABLED: with billing off,
           nothing is for sale and publishing prices would be a lie. */}
-      {BILLING_ENABLED && (
-        <SoftwareStructuredData
-          offers={getPaidPlans().map((p) => ({
-            name: p.name,
-            priceInCents: p.priceInCents,
-          }))}
-          nonce={nonce}
-        />
-      )}
-      <TrialOfferProvider value={trial?.eligible ? trial : null}>
-        <PricingViewerProvider value={viewer}>{children}</PricingViewerProvider>
-      </TrialOfferProvider>
-    </>
+        {BILLING_ENABLED && (
+          <SoftwareStructuredData
+            offers={getPaidPlans().map((p) => ({
+              name: p.name,
+              priceInCents: p.priceInCents,
+            }))}
+            nonce={nonce}
+          />
+        )}
+        <TrialOfferProvider value={trial?.eligible ? trial : null}>
+          <PricingViewerProvider value={viewer}>
+            {children}
+          </PricingViewerProvider>
+        </TrialOfferProvider>
+      </>
+    </SectionWords>
   );
 }

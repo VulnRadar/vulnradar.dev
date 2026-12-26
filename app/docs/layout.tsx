@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import { DocsShell } from "@/components/docs/docs-shell";
@@ -34,5 +35,9 @@ export default async function DocsLayout({
   const locale = (await getLocale()) as Locale;
   const words =
     locale === DEFAULT_LOCALE ? undefined : await loadDocsWords(locale, FRAME);
-  return <DocsShell words={words}>{children}</DocsShell>;
+  return (
+    <SectionWords section="docs">
+      <DocsShell words={words}>{children}</DocsShell>
+    </SectionWords>
+  );
 }

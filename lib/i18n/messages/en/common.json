@@ -180,5 +180,7 @@
   "leavingGo": "Go to site",
   "impersonationViewingAs": "Viewing as <email></email>",
   "impersonationStop": "Stop impersonating",
-  "impersonationStopFailed": "Couldn't stop, try again"
+  "impersonationStopFailed": "Couldn't stop, try again",
+  "toggleShow": "Show password",
+  "toggleShowNamed": "Show {label}"
 }

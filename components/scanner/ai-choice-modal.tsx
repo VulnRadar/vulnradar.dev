@@ -2,7 +2,7 @@
 
 import { AlertTriangle, BotMessageSquare, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSeverityWord } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/severity-hooks";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";

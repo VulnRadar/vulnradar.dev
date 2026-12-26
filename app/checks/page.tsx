@@ -17,7 +17,7 @@ import {
   type SeoCheck,
 } from "@/lib/seo/checks-content";
 import { APP_NAME, APP_REPO, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 

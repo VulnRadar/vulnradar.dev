@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { TeamsSeed } from "@/components/teams/teams-seed";
 import { getSession } from "@/lib/auth";
@@ -23,8 +24,10 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <TeamsSeed value={await firstPaint("teams", seed, null)}>
-      {children}
-    </TeamsSeed>
+    <SectionWords section="teams">
+      <TeamsSeed value={await firstPaint("teams", seed, null)}>
+        {children}
+      </TeamsSeed>
+    </SectionWords>
   );
 }

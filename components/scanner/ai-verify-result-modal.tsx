@@ -16,13 +16,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { cn } from "@/lib/ui/utils";
 import {
   SEVERITY_ORDER,
   SEVERITY_TONE,
-  SeverityDistribution,
 } from "@/components/scanner/severity-badge";
+import { SeverityDistribution } from "@/components/scanner/severity-distribution";
 import { Stat } from "@/components/scanner/scan-summary";
 import type { Severity, Vulnerability } from "@/lib/scanner/types";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";

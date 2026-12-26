@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/table";
 import { ListChecks, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import {
   AdminPanelHeader,
   DataTableSkeleton,

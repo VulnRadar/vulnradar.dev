@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { ScanShapeSeed } from "@/components/history/scan-shape-seed";
 import { requestSearch } from "@/lib/api/request-search";
@@ -20,5 +21,9 @@ export default async function Layout({
 }) {
   const id = (await requestSearch()).get("scan");
   const shape = await firstPaint("scan", () => loadScanShape(id), null);
-  return <ScanShapeSeed value={shape}>{children}</ScanShapeSeed>;
+  return (
+    <SectionWords section="history">
+      <ScanShapeSeed value={shape}>{children}</ScanShapeSeed>
+    </SectionWords>
+  );
 }

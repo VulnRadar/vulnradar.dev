@@ -31,8 +31,8 @@ describe("getTranslator", () => {
 
   it("reads any namespace by its full key", async () => {
     const t = await getTranslator("fr");
-    expect(t("result.severityHigh")).toBe(
-      (loadLocale("fr").result as Tree).severityHigh,
+    expect(t("severity.severityHigh")).toBe(
+      (loadLocale("fr").severity as Tree).severityHigh,
     );
   });
 });

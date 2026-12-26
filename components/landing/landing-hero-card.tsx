@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useSeverityWord } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/severity-hooks";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { cn } from "@/lib/ui/utils";
 import { SAMPLE_FINDING } from "./sample-finding";

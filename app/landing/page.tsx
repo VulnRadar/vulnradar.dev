@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -125,29 +126,31 @@ export default async function LandingPage() {
   const faq = buildFaq(t, checkCount, categoryCount);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <WebSiteStructuredData nonce={nonce} />
-      <SoftwareStructuredData nonce={nonce} />
-      <SourceCodeStructuredData nonce={nonce} />
-      <LandingNav />
-      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
-        <LandingHero checkCount={checkCount} categoryCount={categoryCount} />
-        <LandingReadout checkCount={checkCount} />
-        <LandingSampleFinding />
-        <LandingHowItWorks categoryCount={categoryCount} />
-        <LandingFeatures />
-        <LandingCategories />
-        <LandingUseCases />
-        <LandingApiExample checkCount={checkCount} />
-        <LandingOpenSource />
-        <LandingRoadmap />
-        <LandingFaq items={faq} />
-        <LandingCta freeScansPerDay={FREE_SCANS} />
-      </main>
-      <Footer />
-      {/* Last, and fixed, so it paints over the footer rather than pushing
+    <SectionWords section="landing">
+      <div className="min-h-screen flex flex-col bg-background">
+        <WebSiteStructuredData nonce={nonce} />
+        <SoftwareStructuredData nonce={nonce} />
+        <SourceCodeStructuredData nonce={nonce} />
+        <LandingNav />
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
+          <LandingHero checkCount={checkCount} categoryCount={categoryCount} />
+          <LandingReadout checkCount={checkCount} />
+          <LandingSampleFinding />
+          <LandingHowItWorks categoryCount={categoryCount} />
+          <LandingFeatures />
+          <LandingCategories />
+          <LandingUseCases />
+          <LandingApiExample checkCount={checkCount} />
+          <LandingOpenSource />
+          <LandingRoadmap />
+          <LandingFaq items={faq} />
+          <LandingCta freeScansPerDay={FREE_SCANS} />
+        </main>
+        <Footer />
+        {/* Last, and fixed, so it paints over the footer rather than pushing
           the page taller. It reveals itself on scroll and only ever once. */}
-      <LandingSocialPrompt />
-    </div>
+        <LandingSocialPrompt />
+      </div>
+    </SectionWords>
   );
 }

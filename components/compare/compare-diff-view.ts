@@ -52,7 +52,7 @@ export interface ChangeContext {
   /** A translator scoped to the `compare` messages. */
   t: (key: string, values?: Record<string, string | number>) => string;
   locale: string;
-  /** The severity word that agrees with its count, from `result.severityWord`. */
+  /** The severity word that agrees with its count, from `severity.severityWord*`. */
   severityWord: (severity: SeverityName, count: number) => string;
 }
 
