@@ -1,0 +1,45 @@
+{
+  "resultsPerPage": 1,
+  "startIndex": 0,
+  "totalResults": 1,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-26T15:44:52.650",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2009-4405",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV2": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:L/Au:N/C:P/I:P/A:P",
+                "baseScore": 7.5
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:edgewall:trac:*:*:*:*:*:*:*:*",
+                    "versionEndIncluding": "0.11.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

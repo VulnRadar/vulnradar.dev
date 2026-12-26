@@ -1,4 +1,10 @@
 {
+  "Fifty More Products by Version": "Cincuenta productos más por versión",
+  "The scanner now checks the version of 66 products against their known flaws. It was 16.": "El escáner ahora compara la versión de 66 productos con sus fallos conocidos. Antes eran 16.",
+  "66 Products Checked by Version": "66 productos comprobados por versión",
+  "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.": "Cuando un sitio muestra la versión exacta de su software, buscamos los fallos conocidos de esa versión. Ahora eso incluye servidores de compilación, paneles, wikis, gestores de incidencias, foros y correo web como Jenkins, Grafana, Jira, Confluence, Gitea, Cacti y Zabbix, más servidores web como lighttpd, Jetty y OpenResty, y Joomla, WooCommerce y Concrete CMS. Un producto que oculta su versión se sigue nombrando, sin suponer nada sobre sus fallos.",
+  "The Subdomain List Arrives Later": "La lista de subdominios llega después",
+  "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.": "Si un escaneo terminaba antes que la búsqueda de subdominios, la lista faltaba sin avisar. Ahora se añade al resultado cuando está lista. Hasta entonces, o si la búsqueda falla, la API indica subdomainsSkipped.",
   "Schedules That Review Themselves": "Programaciones que se revisan solas",
   "A scheduled scan can have AI check what it found and email you the summary.": "Un análisis programado puede hacer que la IA compruebe lo que encontró y enviarte el resumen por correo.",
   "AI Review for Scheduled Scans": "Revisión con IA para análisis programados",

@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Apache Traffic Server",
+      "minConfidence": 90,
+      "version": "8.0.0",
+      "versionKind": "exact"
+    }
+  ]
+}

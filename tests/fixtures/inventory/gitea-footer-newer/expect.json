@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Gitea",
+      "minConfidence": 90,
+      "version": "1.21.0",
+      "versionKind": "exact"
+    }
+  ]
+}

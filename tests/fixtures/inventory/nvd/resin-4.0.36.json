@@ -1,0 +1,45 @@
+{
+  "resultsPerPage": 1,
+  "startIndex": 0,
+  "totalResults": 1,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-26T15:41:27.915",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2014-2966",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV2": [
+            {
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:L/Au:N/C:N/I:P/A:N",
+                "baseScore": 5
+              }
+            }
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:caucho:resin:*:*:*:*:professional:*:*:*",
+                    "versionEndIncluding": "4.0.39"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

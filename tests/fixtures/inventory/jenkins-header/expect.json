@@ -1,0 +1,19 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Jenkins",
+      "minConfidence": 90,
+      "version": "2.289.1",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Jetty",
+      "minConfidence": 90,
+      "version": "9.4.41",
+      "versionKind": "exact"
+    }
+  ]
+}

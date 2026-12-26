@@ -1,0 +1,108 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-24c4-3p7v-29cm",
+      "aliases": ["CVE-2026-128127", "PYSEC-2026-4394"],
+      "summary": "AIOHTTP: Base64 multipart parts bypass client_max_size",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-28qf-cpwq-vmc2",
+      "aliases": ["CVE-2026-128130", "PYSEC-2026-4398"],
+      "summary": "AIOHTTP: Pure-Python parser request replay and buffer growth behind a declined upgrade",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-2fqr-mr3j-6wp8",
+      "aliases": ["CVE-2026-54279", "PYSEC-2026-2112"],
+      "summary": "aiohttp: Host-Only Cookies Become Domain Cookies After CookieJar Persistence",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:N/SC:L/SI:N/SA:N/E:U"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-2g87-pp6c-29x5",
+      "aliases": ["CVE-2026-123817", "PYSEC-2026-4389"],
+      "summary": "aiohttp: Multiple instances of excessive or unbounded memory/CPU use",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-2vrm-gr82-f7m5",
+      "aliases": ["CVE-2026-34514", "PYSEC-2026-2096"],
+      "summary": "AIOHTTP has CRLF injection through multipart part content type header construction",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N/E:U"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3rp8-rxj8-mvjw",
+      "aliases": ["CVE-2026-128128", "PYSEC-2026-4395"],
+      "summary": "AIOHTTP: WebSocket max_msg_size bypass via integer overflow",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3wq7-rqq7-wx6j",
+      "aliases": ["CVE-2026-34517", "PYSEC-2026-2099"],
+      "summary": "AIOHTTP has late size enforcement for non-file multipart fields causes memory DoS",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:U"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-45c4-8wx5-qw6w",
+      "aliases": ["CVE-2023-37276", "PYSEC-2023-120"],
+      "summary": "aiohttp.web.Application vulnerable to HTTP request smuggling via llhttp HTTP request parser",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    }
+  ]
+}

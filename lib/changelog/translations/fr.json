@@ -1,4 +1,10 @@
 {
+  "Fifty More Products by Version": "Cinquante produits de plus par version",
+  "The scanner now checks the version of 66 products against their known flaws. It was 16.": "Le scanner compare maintenant la version de 66 produits avec leurs failles connues. C’était 16 auparavant.",
+  "66 Products Checked by Version": "66 produits vérifiés par version",
+  "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.": "Quand un site affiche la version exacte de son logiciel, nous cherchons les failles connues de cette version. Cela couvre maintenant des serveurs de build, tableaux de bord, wikis, outils de suivi, forums et webmails comme Jenkins, Grafana, Jira, Confluence, Gitea, Cacti et Zabbix, d’autres serveurs web comme lighttpd, Jetty et OpenResty, ainsi que Joomla, WooCommerce et Concrete CMS. Un produit qui cache sa version est toujours nommé, sans rien supposer de ses failles.",
+  "The Subdomain List Arrives Later": "La liste des sous-domaines arrive ensuite",
+  "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.": "Quand un scan finissait avant la recherche de sous-domaines, la liste manquait sans que rien ne le dise. Elle est maintenant ajoutée au résultat dès qu’elle est prête. D’ici là, ou si la recherche échoue, l’API indique subdomainsSkipped.",
   "Schedules That Review Themselves": "Des planifications qui se vérifient seules",
   "A scheduled scan can have AI check what it found and email you the summary.": "Une analyse planifiée peut faire vérifier ses résultats par l'IA et vous envoyer le résumé par e-mail.",
   "AI Review for Scheduled Scans": "Vérification par l'IA des analyses planifiées",

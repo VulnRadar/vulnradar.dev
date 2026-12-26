@@ -1,4 +1,10 @@
 {
+  "Fifty More Products by Version": "Mais cinquenta produtos por versão",
+  "The scanner now checks the version of 66 products against their known flaws. It was 16.": "O scanner agora compara a versão de 66 produtos com as falhas conhecidas de cada um. Antes eram 16.",
+  "66 Products Checked by Version": "66 produtos verificados por versão",
+  "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.": "Quando um site mostra a versão exata do software, procuramos as falhas conhecidas dessa versão. Agora isso inclui servidores de build, painéis, wikis, gestores de tarefas, fóruns e webmail como Jenkins, Grafana, Jira, Confluence, Gitea, Cacti e Zabbix, mais servidores web como lighttpd, Jetty e OpenResty, além de Joomla, WooCommerce e Concrete CMS. Um produto que esconde a versão continua sendo citado, sem suposições sobre as falhas.",
+  "The Subdomain List Arrives Later": "A lista de subdomínios chega depois",
+  "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.": "Quando um scan terminava antes da busca por subdomínios, a lista faltava sem nenhum aviso. Agora ela é adicionada ao resultado assim que fica pronta. Até lá, ou se a busca falhar, a API informa subdomainsSkipped.",
   "Schedules That Review Themselves": "Agendamentos que se revisam sozinhos",
   "A scheduled scan can have AI check what it found and email you the summary.": "Um escaneamento agendado pode pedir à IA para verificar o que encontrou e enviar o resumo por e-mail.",
   "AI Review for Scheduled Scans": "Revisão com IA para escaneamentos agendados",

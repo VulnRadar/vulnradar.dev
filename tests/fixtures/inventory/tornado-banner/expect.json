@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Tornado",
+      "minConfidence": 90,
+      "version": "6.1",
+      "versionKind": "exact"
+    }
+  ]
+}

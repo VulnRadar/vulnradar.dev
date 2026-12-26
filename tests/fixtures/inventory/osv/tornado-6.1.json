@@ -1,0 +1,92 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-3hv7-mjh2-fv65",
+      "aliases": ["CVE-2026-103261"],
+      "summary": "Tornado: Unbounded query-string argument count allows event-loop-stalling DoS",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3x9g-8vmp-wqvf",
+      "aliases": ["CVE-2026-49853", "PYSEC-2026-3387"],
+      "summary": "Tornado: Authorization header forwarded across cross-origin redirects in SimpleAsyncHTTPClient",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-5cjw-f85j-cv6r",
+      "aliases": ["CVE-2026-126347"],
+      "summary": "Tornado: Open redirect via triple-slash redirect paths",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:L/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-753j-mpmx-qq6g",
+      "aliases": ["CVE-2024-14029"],
+      "summary": "Inconsistent Interpretation of HTTP Requests ('HTTP Request/Response Smuggling') in tornado",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-78cv-mqj4-43f7",
+      "aliases": ["CVE-2026-35536", "GHSA-fqwm-6jpj-5wxc", "PYSEC-2026-2287"],
+      "summary": "Tornado has incomplete validation of cookie attributes",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-7cx3-6m66-7c5m",
+      "aliases": ["CVE-2025-47287", "PYSEC-2026-1974"],
+      "summary": "Tornado vulnerable to excessive logging caused by malformed multipart form data",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-8423-8fgw-73vq",
+      "aliases": ["CVE-2026-91990"],
+      "summary": "tornado: multipart split() creates huge temp list before max_parts check -> memory amplification DoS (httputil.py:34)",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-8w49-h785-mj3c",
+      "aliases": ["CVE-2024-52804", "PYSEC-2026-1975"],
+      "summary": "Tornado has an HTTP cookie parsing DoS vulnerability",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    }
+  ]
+}

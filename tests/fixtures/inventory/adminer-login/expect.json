@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Adminer",
+      "minConfidence": 90,
+      "version": "4.6.2",
+      "versionKind": "exact"
+    }
+  ]
+}

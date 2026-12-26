@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Squid",
+      "minConfidence": 90,
+      "version": "4.10",
+      "versionKind": "exact"
+    }
+  ]
+}

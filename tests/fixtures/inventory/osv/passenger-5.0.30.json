@@ -1,0 +1,48 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-4284-jfhc-f854",
+      "aliases": ["CVE-2018-12615"],
+      "summary": "Phusion Passenger incorrect permission assignment",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-cqxw-3p7v-p9gr",
+      "aliases": ["CVE-2016-10345"],
+      "summary": "Phusion Passenger uses a known /tmp filename",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-cv3f-px9r-54hm",
+      "aliases": ["CVE-2017-16355"],
+      "summary": "Phusion Passenger information disclosure",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-jjcj-fgfm-9g9r",
+      "aliases": ["CVE-2018-12029"],
+      "summary": "Phusion Passenger Race Condition Allows Privilege Escalation",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H"
+        }
+      ]
+    }
+  ]
+}

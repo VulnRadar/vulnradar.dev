@@ -1,0 +1,132 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-299q-3p96-5898",
+      "aliases": [
+        "BIT-superset-2024-28148",
+        "CVE-2024-28148",
+        "PYSEC-2026-1153"
+      ],
+      "summary": "Apache Superset Incorrect Authorization vulnerability",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-2cx9-54hp-r698",
+      "aliases": [
+        "BIT-superset-2024-53948",
+        "CVE-2024-53948",
+        "PYSEC-2026-1154"
+      ],
+      "summary": "Apache Superset: Error verbosity exposes metadata in analytics databases",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:N/SC:L/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-2q6j-vpvr-6pvj",
+      "aliases": [
+        "BIT-superset-2024-39887",
+        "CVE-2024-39887",
+        "PYSEC-2026-1155"
+      ],
+      "summary": "Apache Superset vulnerable to improper SQL authorization",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N"
+        },
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3hp7-4qq4-v5c6",
+      "aliases": [
+        "BIT-superset-2023-42504",
+        "CVE-2023-42504",
+        "PYSEC-2026-1157"
+      ],
+      "summary": "Apache Superset Allocation of Resources Without Limits or Throttling vulnerability",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3m2g-v7jf-7fxc",
+      "aliases": [
+        "BIT-superset-2026-23982",
+        "CVE-2026-23982",
+        "PYSEC-2026-2372"
+      ],
+      "summary": "Apache Superset Improper Authorization allows low-privileged users to bypass access controls ",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-3v9r-885j-762g",
+      "aliases": [
+        "BIT-superset-2024-26016",
+        "CVE-2024-26016",
+        "PYSEC-2026-1158"
+      ],
+      "summary": "Apache Superset: Improper authorization validation on dashboards and charts import",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-48m2-v2r8-h23m",
+      "aliases": [
+        "BIT-superset-2026-23969",
+        "CVE-2026-23969",
+        "PYSEC-2026-2373"
+      ],
+      "summary": "Apache Superset: Incomplete DISALLOWED_SQL_FUNCTIONS default list for ClickHouse engine",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-4fg9-5w46-xmrj",
+      "aliases": [
+        "BIT-superset-2023-36388",
+        "CVE-2023-36388",
+        "PYSEC-2026-1159"
+      ],
+      "summary": "Apache Superset Server Side Request Forgery vulnerability",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N"
+        }
+      ]
+    }
+  ]
+}

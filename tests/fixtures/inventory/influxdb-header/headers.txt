@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+X-Influxdb-Build: OSS
+X-Influxdb-Version: 1.7.6

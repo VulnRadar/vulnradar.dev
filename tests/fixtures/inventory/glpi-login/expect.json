@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "GLPI",
+      "minConfidence": 90,
+      "version": "9.4.5",
+      "versionKind": "exact"
+    }
+  ]
+}

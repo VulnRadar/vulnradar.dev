@@ -1,0 +1,41 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-6f62-3596-g6w7",
+      "aliases": ["CVE-2024-47220"],
+      "summary": "HTTP Request Smuggling in ruby webrick",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-gwfg-cqmg-cf8f",
+      "aliases": [
+        "BIT-ruby-2020-25613",
+        "BIT-ruby-min-2020-25613",
+        "CVE-2020-25613"
+      ],
+      "summary": "WEBRick vulnerable to HTTP Request/Response Smuggling",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+        }
+      ]
+    },
+    {
+      "id": "GHSA-r995-q44h-hr64",
+      "aliases": ["CVE-2025-6442"],
+      "summary": "Ruby WEBrick read_headers method can lead to HTTP Request/Response Smuggling",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:N"
+        }
+      ]
+    }
+  ]
+}

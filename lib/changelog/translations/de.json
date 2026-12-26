@@ -1,4 +1,10 @@
 {
+  "Fifty More Products by Version": "Fünfzig weitere Produkte nach Version",
+  "The scanner now checks the version of 66 products against their known flaws. It was 16.": "Der Scanner vergleicht jetzt die Version von 66 Produkten mit ihren bekannten Schwachstellen. Vorher waren es 16.",
+  "66 Products Checked by Version": "66 Produkte nach Version geprüft",
+  "When a site shows the exact version of its software, we look up the flaws known for that version. That now covers build servers, dashboards, wikis, trackers, forums and webmail such as Jenkins, Grafana, Jira, Confluence, Gitea, Cacti and Zabbix, more web servers such as lighttpd, Jetty and OpenResty, and Joomla, WooCommerce and Concrete CMS. A product that hides its version is still named, without a guess about its flaws.": "Zeigt eine Website die genaue Version ihrer Software, schlagen wir die Schwachstellen nach, die für diese Version bekannt sind. Das umfasst jetzt Build-Server, Dashboards, Wikis, Ticketsysteme, Foren und Webmail wie Jenkins, Grafana, Jira, Confluence, Gitea, Cacti und Zabbix, weitere Webserver wie lighttpd, Jetty und OpenResty sowie Joomla, WooCommerce und Concrete CMS. Ein Produkt, das seine Version verbirgt, wird weiterhin genannt, ohne Vermutung über seine Schwachstellen.",
+  "The Subdomain List Arrives Later": "Die Subdomain-Liste kommt nach",
+  "A scan that ended before the search for subdomains was done left the list out and did not say so. The list is now added to the result when it is ready. Until then, or if the search fails, the API says subdomainsSkipped.": "War ein Scan vor der Suche nach Subdomains fertig, fehlte die Liste ohne Hinweis. Jetzt wird sie dem Ergebnis hinzugefügt, sobald sie da ist. Bis dahin, oder wenn die Suche fehlschlägt, meldet die API subdomainsSkipped.",
   "Schedules That Review Themselves": "Zeitpläne, die sich selbst prüfen",
   "A scheduled scan can have AI check what it found and email you the summary.": "Ein geplanter Scan kann seine Funde von der KI prüfen lassen und dir die Zusammenfassung mailen.",
   "AI Review for Scheduled Scans": "KI-Prüfung für geplante Scans",

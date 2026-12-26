@@ -42,6 +42,20 @@ function server(match: RegExp, weight: number, minComponents?: number): Rule {
   };
 }
 
+/** A Server banner rule taken from webappanalyzer. */
+function known(
+  technology: string,
+  match: RegExp,
+  minComponents?: number,
+): Rule {
+  return {
+    ...server(match, 99, minComponents),
+    provenance: "wappalyzer",
+    source: { upstream: "webappanalyzer", technology },
+  };
+}
+
+const JAVA = [{ name: "Java", category: "language" }] as const;
 const PYTHON = [{ name: "Python", category: "runtime" }] as const;
 
 export const SERVER_FINGERPRINTS: readonly Fingerprint[] = [
@@ -131,6 +145,124 @@ export const SERVER_FINGERPRINTS: readonly Fingerprint[] = [
     category: "framework",
     implies: PYTHON,
     rules: [server(banner("Werkzeug"), 99)],
+  },
+  {
+    name: "lighttpd",
+    category: "server",
+    rules: [known("lighttpd", banner("lighttpd"))],
+  },
+  {
+    name: "Apache Traffic Server",
+    category: "server",
+    // The banner is only "ATS", so it counts as the whole value or not at all.
+    rules: [known("Apache Traffic Server", /^ATS(?:\/(\d+(?:\.\d+)*))?$/)],
+  },
+  {
+    name: "Cherokee",
+    category: "server",
+    rules: [known("Cherokee", banner("Cherokee"))],
+  },
+  {
+    name: "H2O",
+    category: "server",
+    rules: [known("H2O", new RegExp(String.raw`^h2o(?:/${VERSION})?$`))],
+  },
+  {
+    name: "IBM HTTP Server",
+    category: "server",
+    rules: [known("IBM HTTP Server", banner("IBM_HTTP_Server"))],
+  },
+  {
+    name: "Squid",
+    category: "server",
+    // `4.10` is a whole Squid version. A reverse proxy names itself in Via.
+    rules: [
+      server(banner("squid"), 99, 2),
+      {
+        in: "header",
+        name: "via",
+        match: /\(squid\/(\d+(?:\.\d+)+)/,
+        version: { group: 1, minComponents: 2 },
+        weight: 97,
+        provenance: "fixture",
+      },
+    ],
+  },
+  {
+    name: "RomPager",
+    category: "server",
+    // The web server inside many routers. It prints two components.
+    rules: [server(banner("RomPager"), 99, 2)],
+  },
+  {
+    name: "GlassFish",
+    category: "server",
+    implies: JAVA,
+    rules: [
+      known(
+        "GlassFish",
+        /GlassFish(?: Server)?(?: Open Source Edition)?(?:\s{1,4}(\d+(?:\.\d+)*))?/,
+      ),
+    ],
+  },
+  {
+    name: "Resin",
+    category: "server",
+    implies: JAVA,
+    rules: [known("Resin", new RegExp(String.raw`^Resin(?:/${VERSION})?`))],
+  },
+  {
+    name: "Apache CouchDB",
+    category: "application",
+    rules: [known("CouchDB", banner("CouchDB"))],
+  },
+  {
+    name: "Tornado",
+    category: "server",
+    implies: PYTHON,
+    // `6.1` is a whole Tornado version.
+    rules: [known("TornadoServer", banner("TornadoServer"), 2)],
+  },
+  {
+    name: "Twisted",
+    category: "server",
+    implies: PYTHON,
+    rules: [known("TwistedWeb", banner("TwistedWeb"))],
+  },
+  {
+    name: "aiohttp",
+    category: "server",
+    implies: PYTHON,
+    rules: [server(banner("aiohttp"), 99)],
+  },
+  {
+    name: "Zope",
+    category: "server",
+    implies: PYTHON,
+    rules: [known("Zope", /^Zope\/\((\d+(?:\.\d+)*)/)],
+  },
+  {
+    name: "mod_wsgi",
+    category: "server",
+    implies: PYTHON,
+    // `3.4` is a whole version of the 3.x line.
+    rules: [known("mod_wsgi", banner("mod_wsgi"), 2)],
+  },
+  {
+    name: "mod_perl",
+    category: "server",
+    rules: [known("mod_perl", banner("mod_perl"))],
+  },
+  {
+    name: "mod_jk",
+    category: "server",
+    rules: [known("mod_jk", banner("mod_jk"))],
+  },
+  {
+    name: "WEBrick",
+    category: "server",
+    implies: [{ name: "Ruby", category: "language" }],
+    rules: [known("WEBrick", banner("WEBrick"))],
   },
   {
     name: "Phusion Passenger",

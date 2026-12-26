@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Kibana",
+      "minConfidence": 90,
+      "version": "7.6.0",
+      "versionKind": "exact"
+    }
+  ]
+}

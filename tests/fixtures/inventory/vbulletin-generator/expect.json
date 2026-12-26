@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-26",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "vBulletin",
+      "minConfidence": 90,
+      "version": "5.5.4",
+      "versionKind": "exact"
+    }
+  ]
+}
