@@ -31,6 +31,7 @@ export const SECTION_WORDS = {
   admin: [
     "adminActivity",
     "adminContent",
+    "adminEvents",
     "adminPeople",
     "adminShell",
     "adminSystem",

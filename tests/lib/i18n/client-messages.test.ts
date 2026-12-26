@@ -10,6 +10,7 @@ import {
   type Section,
 } from "@/lib/i18n/client-messages";
 import { getMessages } from "@/lib/i18n/messages";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const files = new Map(
   ["app", "components", "lib"]
@@ -54,6 +55,10 @@ function namespacesBehind(entries: string[]): Map<string, string> {
       /useTranslations(?:<[^>]*>)?\(\s*["'`](\w+)/g,
     ))
       found.set(ns, file);
+    // Without a namespace, each key is written in full: t("adminEvents.none").
+    if (/useTranslations\(\)/.test(source))
+      for (const ns of captures(source, /["'`](\w+)\.\w/g))
+        if (ns in CATALOG.en) found.set(ns, file);
     for (const spec of captures(
       source,
       /(?:from|import\()\s*["']([^"']+)["']/g,
