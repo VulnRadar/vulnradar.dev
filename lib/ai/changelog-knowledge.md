@@ -110,7 +110,7 @@ Small fixes from the first days of 4.0: numbers that are easy to read, menus wit
 - [Sparkles] **[IMPROVED]** **A More Careful Assistant**
   Vera now looks up the facts on both sides before it says which release or plan is bigger or better, and checks its source again when you doubt an answer instead of defending it. The 4.0.0 notes also say plainly that it is the largest release so far.
 - [Table2] **[FIXED]** **Numbers With Thousands Separators**
-  Daily scans, history, page counts and the admin tables now write 1,131 instead of 1131, in the form your language uses.
+  Daily scans, history, page counts and the admin tables now write 12,345 instead of 12345, in the form your language uses.
 - [ScanSearch] **[IMPROVED]** **What Counts as a Daily Scan**
   The daily usage card now says that every page scanned counts as one, whether the scan came from the site, the API or a schedule. The counting itself has not changed.
 - [Eye] **[ADDED]** **Show Your Reason on a Shared Scan**

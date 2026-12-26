@@ -36,6 +36,7 @@
   "neighbours": "Versions voisines",
   "newer": "Plus récente : {version}",
   "older": "Plus ancienne : {version}",
+  "englishOnly": "Les entrées de cette version sont en anglais.",
   "inThisRelease": "Dans cette version",
   "whatsNew": "Nouveautés",
   "breakingChanges": "Changements incompatibles",

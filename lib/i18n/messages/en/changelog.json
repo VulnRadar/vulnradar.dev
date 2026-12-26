@@ -36,6 +36,7 @@
   "neighbours": "Neighbouring releases",
   "newer": "Newer: {version}",
   "older": "Older: {version}",
+  "englishOnly": "The entries of this release are in English.",
   "inThisRelease": "In this release",
   "whatsNew": "What's new",
   "breakingChanges": "Breaking changes",

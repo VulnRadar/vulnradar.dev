@@ -2,7 +2,7 @@ import { ChevronRight, Link2 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { APP_NAME } from "@/lib/config/client-constants";
 import { useFormatters } from "@/lib/i18n/hooks";
@@ -19,6 +19,8 @@ import {
   type ChangeCategory,
   type Release,
 } from "@/lib/changelog/data";
+import { entriesInEnglishOnly, releaseText } from "@/lib/changelog/words";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 
 /**
  * A solid version of each category's colour, for the group marker and the
@@ -121,11 +123,14 @@ export function groupByCategory(changes: Change[]): CategoryGroup[] {
 }
 
 function ChangeRow({ change }: { change: Change }) {
+  const locale = useLocale();
   return (
     <li className="py-3">
-      <h4 className="text-sm font-semibold text-foreground">{change.label}</h4>
+      <h4 className="text-sm font-semibold text-foreground">
+        {releaseText(locale, change.label)}
+      </h4>
       <p className="mt-1 max-w-[76ch] text-[13.5px] leading-relaxed text-muted-foreground">
-        {change.desc}
+        {releaseText(locale, change.desc)}
       </p>
     </li>
   );
@@ -309,6 +314,7 @@ export function ChangelogRelease({
 }) {
   const t = useTranslations("changelog");
   const fmt = useFormatters({ timeZone: "UTC" });
+  const locale = useLocale();
   const slug = releaseSlug(release.version);
   const groups = groupByCategory(release.changes);
   const total = release.changes.length;
@@ -376,7 +382,7 @@ export function ChangelogRelease({
         <span className="sr-only">
           {APP_NAME} {release.version}:{" "}
         </span>
-        {release.title}
+        {releaseText(locale, release.title)}
       </h2>
       {release.summary && (
         <p
@@ -385,8 +391,11 @@ export function ChangelogRelease({
             !full && "line-clamp-5 sm:line-clamp-none",
           )}
         >
-          {release.summary}
+          {releaseText(locale, release.summary)}
         </p>
+      )}
+      {locale !== DEFAULT_LOCALE && entriesInEnglishOnly(release) && (
+        <p className="mt-3 text-xs text-muted-foreground">{t("englishOnly")}</p>
       )}
 
       {/* The shape of the release. In a list the counts are outlined chips;

@@ -36,6 +36,7 @@
   "neighbours": "前後のリリース",
   "newer": "新しい版: {version}",
   "older": "以前の版: {version}",
+  "englishOnly": "このリリースの項目は英語のみです。",
   "inThisRelease": "このリリースの内容",
   "whatsNew": "新着情報",
   "breakingChanges": "互換性のない変更",

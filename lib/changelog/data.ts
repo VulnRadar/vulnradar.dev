@@ -431,7 +431,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Table2,
         label: "Numbers With Thousands Separators",
-        desc: "Daily scans, history, page counts and the admin tables now write 1,131 instead of 1131, in the form your language uses.",
+        desc: "Daily scans, history, page counts and the admin tables now write 12,345 instead of 12345, in the form your language uses.",
         category: "fixed",
       },
       {
