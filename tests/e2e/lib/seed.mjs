@@ -740,8 +740,8 @@ export async function seed({ databaseUrl, encryptionKey, client: given }) {
       [refJoined, code],
     );
     await q(
-      `INSERT INTO referral_codes (user_id, code, terms_version, joined_at, left_at)
-       VALUES ($1, 'LEFTME1', '1.1', NOW() - INTERVAL '90 days', NOW() - INTERVAL '10 days')`,
+      `INSERT INTO referral_codes (user_id, code, terms_version, joined_at, left_at, disabled_at, disabled_reason)
+       VALUES ($1, 'LEFTME1', '1.1', NOW() - INTERVAL '90 days', NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days', 'left')`,
       [refLeft],
     );
     for (let d = 0; d < 6; d++) {

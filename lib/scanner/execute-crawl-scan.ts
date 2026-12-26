@@ -808,7 +808,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       // /landing/ are the same page, and scanning both charged the quota
       // twice and listed the page twice in the result.
       const seenPages = new Set<string>();
-      for (const u of selectedUrls.slice(0, maxPages)) {
+      const named = [...new Set(selectedUrls)];
+      pageLimitHit = named.length > maxPages;
+      for (const u of named.slice(0, maxPages)) {
         try {
           const parsed = new URL(u);
           // Restrict to same origin as the main URL to prevent cross-origin abuse

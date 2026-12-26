@@ -57,14 +57,17 @@
   },
   "leave": {
     "title": "Sair do programa de indicações",
-    "description": "Seu link deixa de funcionar e o código não é emitido de novo.",
+    "description": "Seu link deixa de funcionar. Você pode voltar depois e recuperar o mesmo link.",
     "button": "Sair do programa",
     "confirmTitle": "Sair do programa de indicações?",
-    "confirmBody": "Seu link deixa de funcionar e o código não é emitido de novo. O crédito que já está pendente continua sendo pago.",
+    "confirmBody": "Seu link deixa de funcionar. Você pode voltar depois e recuperar o mesmo link. O crédito que já está pendente continua sendo pago.",
     "confirmLabel": "Sair do programa"
   },
   "left": {
-    "body": "Você saiu do programa de indicações em {date}. Seu link não funciona mais. O crédito que já estava pendente continua sendo pago."
+    "body": "Você saiu do programa de indicações em {date}. Seu link não funciona mais. O crédito que já estava pendente continua sendo pago.",
+    "rejoinTitle": "Mudou de ideia?",
+    "rejoinBody": "Participe de novo e o link que você compartilhou volta a funcionar. Seu código continua o mesmo.",
+    "rejoinButton": "Participar de novo"
   },
   "codeDisabled": {
     "body": "A equipe desativou seu link de indicação em {date}, então ele não conta mais cadastros. O crédito já pendente continua sendo pago. Fale com o suporte se achar que isso é um erro."

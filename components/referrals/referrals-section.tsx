@@ -335,6 +335,24 @@ export function ReferralsSection({
           <InlineAlert tone="info" live="off">
             {t("left.body", { date: fmt.date(data.leftAt) ?? "" })}
           </InlineAlert>
+          {data.eligible ? (
+            <SettingsPanel>
+              <SettingRow
+                title={t("left.rejoinTitle")}
+                description={t("left.rejoinBody")}
+              >
+                <Button
+                  data-primary-action
+                  className="max-sm:h-11"
+                  onClick={() => setJoining(true)}
+                >
+                  {t("left.rejoinButton")}
+                </Button>
+              </SettingRow>
+            </SettingsPanel>
+          ) : (
+            <NotEligible data={data} onGoToGeneral={onGoToGeneral} />
+          )}
           <Results data={data} />
         </>
       );

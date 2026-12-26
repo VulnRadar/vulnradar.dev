@@ -154,8 +154,8 @@ export const GET = withErrorHandling(async (request: Request) => {
 /**
  * POST /api/internal/referrals { action: "join", termsVersion } or
  * { action: "leave" }. Joining records the terms version the member read;
- * leaving disables the code for good (links stop working, it is never issued
- * again) and keeps the rewards already on their way.
+ * leaving disables the code (links stop working, nobody else ever gets it) and
+ * keeps the rewards already on their way. Joining again turns it back on.
  */
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
@@ -200,7 +200,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     const result = await joinWithNewCode(session.userId, termsVersion);
     if (!result.joined) {
       return ApiResponse.conflict(
-        "You left the referral program, and a code is never issued twice. Contact support to join again.",
+        "Staff turned off your referral code, so you cannot join again yourself. Contact support if you think this is a mistake.",
       );
     }
     return ApiResponse.success({

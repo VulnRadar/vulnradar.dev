@@ -544,6 +544,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 - A schedule can be given to a team so a co-member can manage it and the team's webhooks fire for its runs. Each row on the Scheduled Scans page carries the same picker the webhooks have: pick a team, or none to stop sharing. Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. The list shows your own schedules plus every schedule on a team you belong to.
 - When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro, not unlimited.
+- Everything on this page works from a script too. A key needs schedule:read to list schedules and schedule:write to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the API reference .
 - Adding a schedule does not run a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
 - The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on Scanning a Site .
 
@@ -987,7 +988,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.1.0",
+          "version": "4.1.1",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1495,7 +1496,7 @@ for finding in job["result"]["findings"]:
 - Open Profile > Developer > API keys, name the key after where it will live, and press Create key. It is shown once, so copy it now. Each plan holds a set number of active keys: 1 on Free. Check: the new key is listed under its name.
 - POST the target to /api/v4/scan with the key as a Bearer token. A bare hostname works. The answer is a 202 that comes straight back, with the scan carrying on in the background. Check: the response holds a 32 character id and the status pending. The Location header is the URL to poll.
 - GET /api/v4/scan/status/<id> with the same key every 2 to 5 seconds, until status is completed or failed. Polling costs nothing from your daily scans or the key's request budget. This is the whole flow in one script, with a deadline and a pause on a 429. Swap in your key and run it. Check: it prints one line per finding.
-- The curl script needs bash and jq. The Python one uses plain requests: the vulnradar package on PyPI is not a working client yet.
+- The curl script needs bash and jq. The Python one uses plain requests. The vulnradar package does the same in fewer lines.
 - A completed status carries result. Each entry in result.findings has an id, a severity, the evidence the scanner saw, and fix steps.
 - A finished scan answers the status call with completed and the findings under result. An empty list means the checks that ran found nothing, and the outcome field says whether they all ran. A scan that could not run is not an error response: it is a 200 whose status is failed, with the reason in errorMessage.
 - Every error has the same body shape, and the codes are a closed list: API Errors . Branch on the code, not on the message.
@@ -1579,9 +1580,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.1.0^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.1.1^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.1.0
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.1.1
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1689,7 +1690,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.1 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1699,7 +1700,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1730,7 +1731,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.1 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -2209,10 +2210,6 @@ Write a client library for the VulnRadar API in the language your team uses. Thi
 - **The Python package** (`#python`)
 - **Next** (`#next`)
 
-### Callouts
-> **INFO: The PyPI package is not a working client**
-> The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4. Use plain requests until it is rebuilt, as in the API quickstart . The source is at github.com/VulnRadar/Python-SDK .
-
 ### Tables
 **Table: The calls an SDK is built around**
 
@@ -2246,7 +2243,8 @@ Write a client library for the VulnRadar API in the language your team uses. Thi
 - A finding in a scan has an id of the form <checkId>--<hash>. The hash follows the scanned URL, so the same check on the same URL gives the same id on every scan, and the same check on another URL gives another one.
 - A scan is two calls, and a client library should hide that. Start it, then poll the status every 2 to 5 seconds until it is completed or failed. A failed scan is a 200 whose status says so, with the reason in errorMessage.
 - Every request carries the key as Authorization: Bearer vr_live_.... A failed call answers with { error, code, requestId }. Raise a typed error from the code, never from the message, and map a code you do not know to the generic one for its status. The statuses in use are 400, 401, 402, 403, 404, 405, 409, 410, 413, 422, 429, 500, 503, and the codes are listed on API Errors . On a 429 or 503, wait the Retry-After.
-- The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4. Use plain requests until it is rebuilt, as in the API quickstart . The source is at github.com/VulnRadar/Python-SDK .
+- The vulnradar package on PyPI is our own client. It needs Python 3.11 or newer and a server on VulnRadar 4.0 or later.
+- Without api_key it reads the key from VULNRADAR_TOKEN. For your own server, pass base_url, ending in /api/v4. A server still on 3.9 needs the older release: pip install "vulnradar<4". Everything else it does is in the README at github.com/VulnRadar/Python-SDK .
 - Built one in another language? Open an issue on GitHub with a link and it can be listed here. It needs a GPL-3.0 compatible license, typed models, and tests that run against a live instance.
 
 ### Code examples
@@ -2257,6 +2255,20 @@ curl https://app-url.invalid/api/v4/finding-types
 ```text
 hsts-missing--9f2c1a
 └── check id ──┘  └ hash ┘
+```
+
+```bash
+pip install vulnradar
+```
+
+```python
+from vulnradar import VulnRadar
+
+client = VulnRadar(api_key="vr_live_...")
+result = client.scan("https://example.com")
+
+for finding in result.findings:
+    print(finding.severity.value, finding.title)
 ```
 
 ## API Reference
@@ -3463,7 +3475,7 @@ Your own schedules and the ones your teams share with you, newest first. owned t
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `POST /schedules`: Make a scheduled scan
-A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.
+A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when mode is deep. The plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.
 
 - **Auth:** An API key with schedule:write, or a signed-in session
 - **Request body:**
@@ -3913,7 +3925,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
   "clients": {
     "python-sdk": {
       "minimum": "3.0.0b1",
-      "latest": "4.0.0"
+      "latest": "4.1.0"
     },
     "cli": {
       "minimum": "0.3.0",
@@ -4169,7 +4181,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 
 ### Code examples
 ```text
-{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"4.0.0"},"cli":{"minimum":"0.3.0","latest":"0.4.0"},"extension":{"minimum":"0.2.5","latest":"0.3.0"}}}
+{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"4.1.0"},"cli":{"minimum":"0.3.0","latest":"0.4.0"},"extension":{"minimum":"0.2.5","latest":"0.3.0"}}}
 ```
 
 ## Migrating to API v4
@@ -4457,8 +4469,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/.env.example
 ```
 
 ```bash
@@ -4466,7 +4478,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.1.0
+git switch -c local-config v4.1.1
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

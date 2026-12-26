@@ -57,14 +57,17 @@
   },
   "leave": {
     "title": "Empfehlungsprogramm verlassen",
-    "description": "Dein Link funktioniert nicht mehr und der Code wird nicht noch einmal vergeben.",
+    "description": "Dein Link funktioniert dann nicht mehr. Du kannst später wieder teilnehmen und bekommst denselben Link zurück.",
     "button": "Programm verlassen",
     "confirmTitle": "Empfehlungsprogramm verlassen?",
-    "confirmBody": "Dein Link funktioniert nicht mehr und der Code wird nicht noch einmal vergeben. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
+    "confirmBody": "Dein Link funktioniert dann nicht mehr. Du kannst später wieder teilnehmen und bekommst denselben Link zurück. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
     "confirmLabel": "Programm verlassen"
   },
   "left": {
-    "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt."
+    "body": "Du hast das Empfehlungsprogramm am {date} verlassen. Dein Link funktioniert nicht mehr. Bereits ausstehendes Guthaben wird trotzdem ausgezahlt.",
+    "rejoinTitle": "Hast du es dir anders überlegt?",
+    "rejoinBody": "Nimm wieder teil, dann funktioniert dein geteilter Link wieder. Dein Code bleibt derselbe.",
+    "rejoinButton": "Wieder teilnehmen"
   },
   "codeDisabled": {
     "body": "Das Team hat deinen Empfehlungslink am {date} ausgeschaltet, deshalb zählt er keine Anmeldungen mehr. Bereits ausstehendes Guthaben wird weiterhin ausgezahlt. Wende dich an den Support, wenn du das für einen Fehler hältst."

@@ -12,7 +12,6 @@ import { DocsTocSpy } from "../docs-toc-spy";
 import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
-  DocsCallout,
   DocsHero,
   DocsNextSteps,
   DocsRelated,
@@ -154,6 +153,14 @@ const SDK_CHECKLIST = [
   "Verifies the X-VulnRadar-Signature header on a webhook, in constant time, on the raw body",
   "Has an example in its README and tests that run against mocked responses",
 ];
+
+const PYTHON_EXAMPLE = `from vulnradar import VulnRadar
+
+client = VulnRadar(api_key="vr_live_...")
+result = client.scan("https://example.com")
+
+for finding in result.findings:
+    print(finding.severity.value, finding.title)`;
 
 export default function SdkDocsPage() {
   return (
@@ -301,29 +308,31 @@ export default function SdkDocsPage() {
       </DocsSection>
 
       <DocsSection id="python" title="The Python package">
-        <DocsCallout
-          variant="info"
-          title="The PyPI package is not a working client"
-        >
-          <p>
-            The <InlineCode>vulnradar</InlineCode> package on PyPI targets the
-            retired v2 API and does not work against v3 or v4. Use plain{" "}
-            <InlineCode>requests</InlineCode> until it is rebuilt, as in the{" "}
-            <Link href="/docs/api/quickstart" className={LINK}>
-              API quickstart
-            </Link>
-            . The source is at{" "}
-            <a
-              href="https://github.com/VulnRadar/Python-SDK"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK}
-            >
-              github.com/VulnRadar/Python-SDK
-            </a>
-            .
-          </p>
-        </DocsCallout>
+        <p>
+          The <InlineCode>vulnradar</InlineCode> package on PyPI is our own
+          client. It needs Python 3.11 or newer and a server on {APP_NAME} 4.0
+          or later.
+        </p>
+        <CodeBlock code="pip install vulnradar" language="bash" />
+        <CodeBlock code={PYTHON_EXAMPLE} language="python" />
+        <p>
+          Without <InlineCode>api_key</InlineCode> it reads the key from{" "}
+          <InlineCode>VULNRADAR_TOKEN</InlineCode>. For your own server, pass{" "}
+          <InlineCode>base_url</InlineCode>, ending in{" "}
+          <InlineCode>{apiPath("")}</InlineCode>. A server still on 3.9 needs
+          the older release:{" "}
+          <InlineCode>pip install &quot;vulnradar&lt;4&quot;</InlineCode>.
+          Everything else it does is in the README at{" "}
+          <a
+            href="https://github.com/VulnRadar/Python-SDK"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={LINK}
+          >
+            github.com/VulnRadar/Python-SDK
+          </a>
+          .
+        </p>
         <p>
           Built one in another language? Open an issue on GitHub with a link and
           it can be listed here. It needs a GPL-3.0 compatible license, typed

@@ -368,9 +368,11 @@ export default function ApiQuickstartPage() {
             />
             <p>
               The curl script needs bash and <InlineCode>jq</InlineCode>. The
-              Python one uses plain <InlineCode>requests</InlineCode>: the{" "}
-              <InlineCode>vulnradar</InlineCode> package on PyPI is not a
-              working client yet.
+              Python one uses plain <InlineCode>requests</InlineCode>. The{" "}
+              <Link href="/docs/sdk#python" className={LINK}>
+                vulnradar package
+              </Link>{" "}
+              does the same in fewer lines.
             </p>
           </DocsStep>
           <DocsStep title="Read the findings">

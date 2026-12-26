@@ -37,7 +37,7 @@ const custom = () =>
     .slice(0, 16);
 
 describeIntegration("joining the referral program", () => {
-  it("issues a code once, and says so after the member left", async () => {
+  it("issues a code once, and gives it back after the member left", async () => {
     const user = await createUser();
     const first = await joinWithNewCode(user.id, "1");
     expect(first).toMatchObject({ joined: true, created: true });
@@ -46,13 +46,39 @@ describeIntegration("joining the referral program", () => {
       created: false,
     });
 
-    await pool.query(
-      "UPDATE referral_codes SET left_at = now() WHERE user_id = $1",
+    const leave = (reason: string) =>
+      pool.query(
+        `UPDATE referral_codes
+            SET left_at = now(), disabled_at = now(), disabled_reason = $2
+          WHERE user_id = $1`,
+        [user.id, reason],
+      );
+    await leave("left");
+    await pool.query("DELETE FROM user_badges WHERE user_id = $1", [user.id]);
+    // Two tabs at once: both get the same code, neither fails.
+    const again = await Promise.all([
+      joinWithNewCode(user.id, "2"),
+      joinWithNewCode(user.id, "2"),
+    ]);
+    for (const result of again) {
+      expect(result).toEqual({ ...first, created: false });
+    }
+    const { rows } = await pool.query(
+      "SELECT terms_version, left_at, disabled_at, disabled_reason FROM referral_codes WHERE user_id = $1",
       [user.id],
     );
-    expect(await joinWithNewCode(user.id, "1")).toMatchObject({
-      joined: false,
-    });
+    expect(rows).toEqual([
+      {
+        terms_version: "2",
+        left_at: null,
+        disabled_at: null,
+        disabled_reason: null,
+      },
+    ]);
+    expect(await hasBadge(user.id)).toBe(true);
+
+    await leave("staff");
+    expect(await joinWithNewCode(user.id, "2")).toEqual({ joined: false });
   });
 
   it("gives the badge to who already joined, then to each new member", async () => {
