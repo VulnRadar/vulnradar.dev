@@ -54,6 +54,7 @@ export const PUBLIC_PATHS = [
   // entry of its own. It is a tool a logged-out visitor can open; the calls it
   // makes still require the caller's own API key.
   ROUTES.CHANGELOG,
+  ROUTES.ROADMAP,
   ROUTES.CONTACT,
   // ROUTES.GDPR_REQUEST used to be listed here and could never match:
   // it is "/legal/privacy#gdpr", and middleware compares against

@@ -42,6 +42,11 @@ export interface V4Quota {
   requests: V4QuotaWindow | null;
 }
 
+/** Each plan's limits by plan id. Null means unlimited. */
+export interface V4PlanLimits {
+  plans: Record<string, Record<string, number | null>>;
+}
+
 /**
  * Whether the scan looked at what it was asked to. "blocked" and
  * "unreachable" mean the page itself was never read, so a clean result is

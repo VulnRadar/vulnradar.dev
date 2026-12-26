@@ -1,8 +1,6 @@
 /**
- * The maintenance screen lays its two links out with a gap, not a separator
- * glyph. It joined "Sign in" and "Changelog" with an aria-hidden middle dot,
- * one of the separators the copy rules ban (CLAUDE.md "Copy voice"), and the
- * other two failure pages already used a gap.
+ * The maintenance screen carries one way out, the staff sign-in, and the
+ * failure pages use no separator glyph (CLAUDE.md "Copy voice").
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,10 +22,11 @@ describe("MaintenanceScreen", () => {
     <MaintenanceScreen message="Back in a few minutes." />,
   );
 
-  it("shows the message and both links", () => {
+  // This screen replaces every page but /login, so any other link reloads it.
+  it("shows the message and links only to sign-in", () => {
     expect(html).toContain("Back in a few minutes.");
     expect(html).toContain("Staff sign in");
-    expect(html).toContain("Changelog");
+    expect(html.match(/<a /g)).toHaveLength(1);
   });
 
   // The layout renders this screen in place of its children, and a Link keeps
@@ -40,11 +39,6 @@ describe("MaintenanceScreen", () => {
     );
     expect(source).not.toMatch(/from "next\/link"/);
     expect(html).toMatch(/<a href="\/login"/);
-  });
-
-  it("separates the links with spacing, not a glyph", () => {
-    expect(html).not.toMatch(/[\u00b7\u2014\u2013]/);
-    expect(html).toContain('class="flex gap-6 text-xs"');
   });
 });
 

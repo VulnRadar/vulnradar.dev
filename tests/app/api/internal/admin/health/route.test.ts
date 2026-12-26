@@ -605,13 +605,16 @@ describe("GET /api/internal/admin/health: proxy trust", () => {
     const front = await import("@/lib/server/http-front.mjs");
     delete (globalThis as Record<symbol, unknown>)[front.FORWARDING_PEERS_SLOT];
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    front.noteForwardingPeer(
-      {
-        headers: { "x-forwarded-for": "198.51.100.66" },
-        socket: { remoteAddress: "203.0.113.7" },
-      } as never,
-      {},
-    );
+    // One stray request is not a proxy: it takes as many as the warning asks for.
+    for (let i = 0; i < 20; i++) {
+      front.noteForwardingPeer(
+        {
+          headers: { "x-forwarded-for": "198.51.100.66" },
+          socket: { remoteAddress: "203.0.113.7" },
+        } as never,
+        {},
+      );
+    }
     warn.mockRestore();
     return front;
   };

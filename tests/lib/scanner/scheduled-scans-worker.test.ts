@@ -614,6 +614,37 @@ describe("processSchedule", () => {
     );
   });
 
+  it.each([
+    [
+      "deletes the results it replaces once the new one is in",
+      true,
+      "completed",
+      1,
+    ],
+    ["deletes nothing when the option is off", false, "completed", 0],
+    ["deletes nothing when the run failed", true, "failed", 0],
+  ])("keep only the newest: %s", async (_, keep, status, purges) => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 557 }], rowCount: 1 };
+      if (sql.includes("SELECT summary, duration, status"))
+        return { rows: [{ summary: "{}", duration: 900, status }] };
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(makeSchedule({ id: 27, keep_latest_only: keep }));
+
+    const purge = mockPoolQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes("DELETE FROM scan_history"),
+    );
+    expect(purge).toHaveLength(purges);
+    if (purges > 0) {
+      const [userId, urls, keptId] = purge[0][1];
+      expect([userId, keptId]).toEqual([42, 557]);
+      expect(urls).toContain("https://example.com/");
+    }
+  });
+
   it("sends no report email for a watched site, and still runs the scan with the alert path open", async () => {
     const schedule = makeSchedule({ id: 26, frequency: "weekly", watch: true });
     mockPoolQuery.mockImplementation(async (sql: string) => {

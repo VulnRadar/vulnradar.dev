@@ -26,4 +26,7 @@ export const detectors: Record<string, DetectFn> = {
   "server-side-template-injection": () => null,
   "os-command-injection": () => null,
   "confirmed-open-redirect": () => null,
+  "path-traversal-file-read": () => null,
+  "sql-injection-boolean": () => null,
+  "crlf-header-injection": () => null,
 };

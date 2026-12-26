@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.0.3";
+export const CONFIG_APP_VERSION = "4.1.0";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
@@ -191,7 +191,11 @@ export const CONFIG_KNOWN_SCHEMA_VERSIONS = ["1.0.0", "2.0.0", "3.0.0"];
 // leaked reads only the scanned host's links, article paths are not signed-in
 // pages, and a crawl decodes its links, skips /cdn-cgi/ and gives the site-wide
 // file check time to finish. Scan results change, so a patch bump.
-export const CONFIG_ENGINE_VERSION = "3.5.1";
+// 3.6.0: three opt-in parameter probes (path traversal, blind SQL injection,
+// header injection), a grade held at B by a confirmed high finding or by no
+// main security header, and a crawl that names what it left out. New checks,
+// so a minor bump.
+export const CONFIG_ENGINE_VERSION = "3.6.0";
 // The most syndicated sentence in the product: it is the root meta
 // description, the OpenGraph and Twitter description, the PWA manifest
 // description, all three JSON-LD description fields, and the opening line of
@@ -862,7 +866,9 @@ export const CONFIG_RATE_LIMIT_AUTH_ME_WINDOW_MINUTES = 1;
 // SCANNING CONFIGURATION - UPDATE IF NEEDED
 
 export const CONFIG_MAX_URL_LENGTH = 2048;
-export const CONFIG_MAX_URLS_BULK = 100;
+// Checked before the plan's own bulkScanUrls, so never below the largest one
+// (tests/lib/billing/plan-limits-drift.test.ts).
+export const CONFIG_MAX_URLS_BULK = 250;
 export const CONFIG_SCAN_TIMEOUT_SECONDS = 300;
 export const CONFIG_BULK_SCAN_TIMEOUT_SECONDS = 1800;
 // Watchdog ceiling for a background crawl scan job (discovery + up to
@@ -1005,6 +1011,12 @@ export const CONFIG_BULK_SCAN_CLIENT_URL_LIMIT = 10;
 // submit real writes to the target, and raising it directly increases live
 // traffic sent to someone else's site.
 export const CONFIG_SCANNER_ACTIVE_PROBE_MAX_FORMS = 10;
+
+// Requests the GET-parameter probes (lib/scanner/active-probes/context.ts) may
+// send: one probe on one page, and all of them together in one scan, a crawl's
+// pages included. NOT admin-configurable, for the reason above.
+export const CONFIG_SCANNER_ACTIVE_PROBE_MAX_REQUESTS = 40;
+export const CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS = 300;
 
 // SCORING THRESHOLDS - UPDATE IF NEEDED
 //

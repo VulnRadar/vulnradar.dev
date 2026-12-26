@@ -19,6 +19,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
   extractScriptContents,
+  stripArticleProse,
 } from "../_helpers";
 import { isSessionLikeName } from "../cookie-names";
 import { openTags, hasTagWith } from "./_tag-scan";
@@ -942,8 +943,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "path-traversal-indicators": (_url, _headers, body) => {
+    // The value ends where the address does: a quote, a space or a tag. Without
+    // that, any ?path= link reached the next "../" anywhere down the page.
     const pattern =
-      /[?&](?:file|path|dir|folder|include)=[^&]*(?:\.\.\/|\.\.%2F)/gi;
+      /[?&](?:file|path|dir|folder|include)=[^&\s"'<>]*(?:\.\.\/|\.\.%2F)/gi;
     const match = body.match(pattern);
     if (!match) return null;
     const idx = body.indexOf(match[0]);
@@ -1076,7 +1079,9 @@ const rawDetectors: Record<string, DetectFn> = {
       : null;
   },
 
-  "default-credentials": (_url, _headers, body) => {
+  "default-credentials": (_url, _headers, page) => {
+    // An article about default logins names them in its text.
+    const body = stripArticleProse(page);
     const defaults = [
       "admin/admin",
       "root/root",

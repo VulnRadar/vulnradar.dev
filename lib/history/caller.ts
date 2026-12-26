@@ -2,7 +2,11 @@ import type { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { ApiResponse } from "@/lib/api/api-utils";
 import { authenticateApiKey } from "@/lib/api/api-key-auth";
-import type { ApiKeyScope } from "@/lib/api/api-key-scopes";
+import {
+  apiKeyScopeErrorMessage,
+  hasApiKeyScope,
+  type ApiKeyScope,
+} from "@/lib/api/api-key-scopes";
 import {
   UNLIMITED_API_KEY_DAILY_LIMIT,
   checkRateLimit,
@@ -26,6 +30,12 @@ import { ERROR_MESSAGES } from "@/lib/config/constants";
  */
 export interface HistoryCaller {
   userId: number;
+  /** The account's address, for the mails an action sends its owner. */
+  email: string;
+  /** What the key may do. Null for a session, which needs no scope. */
+  scopes: readonly ApiKeyScope[] | null;
+  /** Staff looking at the account as its owner. */
+  impersonated: boolean;
   /** Null for a session caller. */
   apiKeyId: number | null;
   /** What the key's budget looked like after this request was charged. */
@@ -56,6 +66,9 @@ export async function authenticateHistoryCaller(
       ok: true,
       caller: {
         userId: auth.auth.userId,
+        email: auth.auth.email,
+        scopes: auth.auth.scopes,
+        impersonated: false,
         apiKeyId: auth.auth.keyId,
         budget,
       },
@@ -66,8 +79,35 @@ export async function authenticateHistoryCaller(
   if (!session) return { ok: false, response: unauthenticated(request) };
   return {
     ok: true,
-    caller: { userId: session.userId, apiKeyId: null, budget: null },
+    caller: {
+      userId: session.userId,
+      email: session.email,
+      scopes: null,
+      impersonated: Boolean(session.impersonatedBy),
+      apiKeyId: null,
+      budget: null,
+    },
   };
+}
+
+/**
+ * The refusal for a request that needs a second scope because of what it asks
+ * for, or null when the caller has it.
+ */
+export function missingScope(
+  caller: HistoryCaller,
+  scope: ApiKeyScope,
+  request: Request,
+): NextResponse | null {
+  if (caller.scopes === null || hasApiKeyScope(caller.scopes, scope)) {
+    return null;
+  }
+  return ApiResponse.fail({
+    code: "SCOPE_MISSING",
+    message: apiKeyScopeErrorMessage(scope),
+    status: 403,
+    request,
+  });
 }
 
 export function unauthenticated(request: Request): NextResponse {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import { projectScan } from "@/lib/api/v4/adapters/scan";
 import { versioned } from "@/lib/api/v4/wrap";
+import { apiVersionOf } from "@/lib/api/versions";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { authenticateHistoryCaller, completeCall } from "@/lib/history/caller";
@@ -262,6 +264,12 @@ async function handleReport(
     renderReport({
       format,
       result,
+      // v4 sends the scan it documents: its public id, and none of what the
+      // engine stores for itself. v3 keeps the file it always sent.
+      json:
+        apiVersionOf(request) === "v4"
+          ? { ...projectScan({ ...result }, scan.public_id), ...excluded }
+          : result,
       base: fileBase(scan.url),
       sarifOptions: { applySuppressions: applyTriage, ...excluded },
     }),
@@ -271,11 +279,13 @@ async function handleReport(
 function renderReport({
   format,
   result,
+  json,
   base,
   sarifOptions,
 }: {
   format: string;
   result: ScanResult;
+  json: object;
   base: string;
   sarifOptions: SarifReportOptions;
 }): NextResponse {
@@ -320,7 +330,7 @@ function renderReport({
         },
       });
     default:
-      return new NextResponse(JSON.stringify(result, null, 2), {
+      return new NextResponse(JSON.stringify(json, null, 2), {
         headers: {
           "Content-Type": "application/json",
           "Content-Disposition": `attachment; filename="${base}.json"`,

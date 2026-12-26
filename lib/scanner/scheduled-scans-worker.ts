@@ -75,6 +75,7 @@ import {
   type ScheduleFrequency,
 } from "./schedule-timing";
 import { parseScannerSelection } from "./scanner-selection";
+import { urlForms } from "./previous-scan";
 import { requestsActiveProbing } from "./active-probe-catalog";
 import { DAILY_LIMIT_MESSAGE } from "./failure-messages";
 import { getUserPlanLimits } from "@/lib/billing/plan-limits";
@@ -103,6 +104,7 @@ import {
 import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { APP_NAME, DEFAULT_SCAN_NOTE } from "@/lib/config/constants";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { purgeReplacedScheduledScans } from "@/lib/admin/purge-user-scans";
 import { emitAuditEvent } from "@/lib/audit/record";
 import { scanningPausedReason } from "@/lib/admin/service-state";
 import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
@@ -193,6 +195,7 @@ export interface DueSchedule {
   scanners?: unknown;
   port_scan?: boolean | null;
   capture_screenshot?: boolean | null;
+  keep_latest_only?: boolean | null;
   /** Made by the one-click watch: no per-run report email. */
   watch?: boolean | null;
 }
@@ -250,7 +253,8 @@ export async function claimDueSchedules(
     // row would also move its next_run_at for nothing.
     const { rows } = await client.query<DueSchedule>(
       `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public,
-              mode, scanners, port_scan, capture_screenshot, watch
+              mode, scanners, port_scan, capture_screenshot, watch,
+              keep_latest_only
        FROM scheduled_scans s
        WHERE active = true AND next_run_at <= NOW()
          AND EXISTS (SELECT 1 FROM users u
@@ -949,6 +953,24 @@ export async function processSchedule(
         ranScan: true,
       },
     );
+
+    // Only after a run that read the site: a failed one must never cost the
+    // owner the last result they had. The comparison with the previous run is
+    // already stored on this one, so nothing still needs the old row.
+    if (succeeded && schedule.keep_latest_only === true) {
+      try {
+        await purgeReplacedScheduledScans(
+          schedule.user_id,
+          urlForms(normalizedUrl),
+          scanHistoryId,
+        );
+      } catch (err) {
+        logError("schedules", "could not delete the replaced results", err, {
+          scheduleId: schedule.id,
+          scanId: scanHistoryId,
+        });
+      }
+    }
 
     // "Scheduled Scans Completed" (email_schedules) is its own preference,
     // separate from the routine "scan complete" email that

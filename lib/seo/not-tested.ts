@@ -35,7 +35,7 @@ export const NOT_TESTED: readonly NotTestedItem[] = [
   },
   {
     name: "Blind and out-of-band classes",
-    fact: "Blind or time-based SQL injection, blind SSRF and XXE, and injection that answers on another channel. The hosted service runs no out-of-band listener, and the active probes judge only the immediate response.",
+    fact: "Time-based SQL injection, blind SSRF and XXE, and injection that answers on another channel. The hosted service runs no out-of-band listener, and the active probes judge only the responses to their own requests.",
   },
   {
     name: "Deep manual testing",

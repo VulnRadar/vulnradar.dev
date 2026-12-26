@@ -31,6 +31,10 @@ import {
 } from "@testing-library/react";
 import "../../_helpers/dom";
 import { Intl } from "@/tests/_helpers/intl";
+import {
+  AccountShapeProvider,
+  type AccountShape,
+} from "@/components/profile/account-shape";
 
 // One router for the whole run, as Next hands out: fetchData depends on it,
 // so a fresh object per render would refetch the page on every render.
@@ -378,6 +382,24 @@ describe("the section frame (ledger 6k13)", () => {
     const selected = [...first.querySelectorAll('[aria-current="true"]')];
     expect(selected.map((el) => el.textContent)).toEqual(["Billing"]);
   });
+
+  it.each([
+    ["on", { discountPercent: 10 }, true],
+    ["off", null, false],
+  ])(
+    "knows whether Referrals is listed in the server's own HTML: program %s",
+    (_name, referral, listed) => {
+      window.history.replaceState(null, "", "/profile?tab=security");
+      const html = renderToString(
+        <Intl>
+          <AccountShapeProvider value={{ referral } as AccountShape}>
+            <ProfilePage />
+          </AccountShapeProvider>
+        </Intl>,
+      );
+      expect(html.includes("Referrals")).toBe(listed);
+    },
+  );
 
   it("lands an old ?tab= alias on the section that holds it now", async () => {
     at("?tab=delete");

@@ -87,7 +87,7 @@ export interface CardLayout {
 
 export interface ReferenceEndpoint extends Endpoint {
   operationId: string;
-  /** Set for the 23 operations v4 owns, so the "differs from v3" note has a row to read. */
+  /** Set for the operations v4 owns, so the "differs from v3" note has a row to read. */
   op?: OpName;
 }
 
@@ -102,6 +102,61 @@ const QUOTA = `{
   }`;
 
 /** A trimmed finding as a scan returns it: see "The finding object" for all of them. */
+const DOMAIN_EXAMPLE = `{
+  "id": 7,
+  "domain": "example.com",
+  "status": "pending",
+  "owned": true,
+  "usableForScanning": false,
+  "verificationRecordName": "_vulnradar-verify.example.com",
+  "verificationRecordValue": "vulnradar-verify=4f1c...",
+  "verifiedAt": null,
+  "lastCheckedAt": null,
+  "lastCheckError": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}`;
+
+const SCHEDULE_EXAMPLE = `{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}`;
+
+const BADGE_EXAMPLE = `{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}`;
+
 const FINDING = `{
         "id": "${FINDING_EXAMPLE_ID}",
         "title": "Missing HTTP Strict Transport Security (HSTS)",
@@ -160,6 +215,11 @@ interface Overlay {
   response: string;
   /** Capped at five by the card. */
   notes?: EndpointNote[];
+}
+
+function planLimitsExample(): string {
+  const pro = PLANS.find((plan) => plan.id === "pro")!;
+  return JSON.stringify({ plans: { pro: pro.limits } }, null, 2);
 }
 
 function findingTypesExample(): string {
@@ -798,6 +858,101 @@ function buildOverlays(): Record<string, Overlay> {
         ),
       ],
     },
+    "history.share": {
+      response: `{
+  "url": "https://vulnradar.dev/shared/<token>",
+  "token": "<token>",
+  "expiresAt": "2027-01-24T09:00:00.000Z",
+  "publiclyListed": false
+}`,
+    },
+    "history.unshare": {
+      response: `{
+  "success": true,
+  "message": "Share link removed."
+}`,
+    },
+    "history.addTag": {
+      response: `{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}`,
+    },
+    "history.removeTag": {
+      response: `{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}`,
+    },
+    "schedules.list": {
+      response: `{
+  "schedules": [
+    ${SCHEDULE_EXAMPLE}
+  ]
+}`,
+    },
+    "schedules.create": { response: SCHEDULE_EXAMPLE },
+    "schedules.update": { response: SCHEDULE_EXAMPLE },
+    "schedules.delete": {
+      response: `{
+  "success": true,
+  "message": "Schedule deleted."
+}`,
+    },
+    "domains.list": {
+      response: `{
+  "domains": [
+    ${DOMAIN_EXAMPLE}
+  ]
+}`,
+    },
+    "domains.create": { response: DOMAIN_EXAMPLE },
+    "domains.verify": {
+      response: `{
+  "verified": true,
+  "status": "verified",
+  "error": null
+}`,
+    },
+    "badges.list": {
+      response: `{
+  "badges": [
+    ${BADGE_EXAMPLE}
+  ],
+  "limit": 200,
+  "truncated": false
+}`,
+    },
+    "badges.create": {
+      response: BADGE_EXAMPLE,
+      notes: [
+        info(
+          <>
+            Embed <InlineCode>imageUrl</InlineCode> and link it to{" "}
+            <InlineCode>reportUrl</InlineCode>. The badge follows your newest
+            public scan of the site: with only private scans it has nothing to
+            show.
+          </>,
+        ),
+      ],
+    },
+    "badges.update": { response: BADGE_EXAMPLE },
+    "badges.revoke": {
+      response: `{
+  "success": true,
+  "message": "Badge turned off."
+}`,
+      notes: [
+        warning(
+          <>
+            Every page that embeds it shows an expired badge from then on, and
+            making the badge again gives it a new address.
+          </>,
+        ),
+      ],
+    },
     "history.report": {
       response: `{
   "url": "https://example.com",
@@ -884,6 +1039,20 @@ function buildOverlays(): Record<string, Overlay> {
             read, and the figures can lag a moment behind. This call is limited
             per key, and a 429 here is that limit, never a sign the key stopped
             working.
+          </>,
+        ),
+      ],
+    },
+    "planLimits.list": {
+      response: planLimitsExample(),
+      notes: [
+        info(
+          <>
+            No key needed. The example is cut to one plan.{" "}
+            <InlineCode>null</InlineCode> means unlimited and{" "}
+            <InlineCode>0</InlineCode> means the plan does not include it. For
+            what your own account has left, read <InlineCode>quota</InlineCode>{" "}
+            from <InlineCode>GET /auth/me</InlineCode>.
           </>,
         ),
       ],

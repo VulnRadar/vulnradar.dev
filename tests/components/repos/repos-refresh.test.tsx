@@ -141,7 +141,7 @@ describe("the repos surfaces", () => {
   it("puts the picker, the result dialog and the issue dialog in a bottom sheet on phones", () => {
     expect(modalPhoneSheet).toContain("max-sm:self-end");
     expect(modalPhoneSheet).toContain("max-sm:rounded-t-xl");
-    expect(modalPhoneSheet).toContain("max-sm:max-h-[85dvh]");
+    expect(modalPhoneSheet).toContain("max-sm:max-h-[min(85dvh,");
     expect(modalPhoneSheet).toContain("env(safe-area-inset-bottom)");
     expect(
       existsSync(

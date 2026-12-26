@@ -241,7 +241,7 @@
     },
     "active-probes": {
       "label": "Sondagem ativa",
-      "blurb": "Somente se você ativar: envia valores reais pelos formulários descobertos e sinaliza XSS, injeção de SQL e de template, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção cega ou baseada em tempo."
+      "blurb": "Somente se você ativar: envia valores reais pelos formulários e parâmetros de página descobertos e sinaliza XSS, injeção de SQL e de template, path traversal, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção baseada em tempo ou fora de banda."
     }
   },
   "siScanningHost": "Escaneando <h>{host}</h>",
@@ -353,7 +353,7 @@
   "amFiling": "Criando...",
   "amCreateIssue": "Criar issue",
   "amDeleteTitle": "Excluir este escaneamento?",
-  "amDeleteBody": "Isto remove o escaneamento, seus achados e as notas anexadas. Não é possível desfazer.",
+  "amDeleteBody": "Isto remove o escaneamento, seus achados e as notas anexadas. Se ele escaneou um site inteiro, os resultados das páginas também são removidos. Não é possível desfazer.",
   "amDeleteConfirm": "Excluir",
   "heroAria": "Scanner"
 }

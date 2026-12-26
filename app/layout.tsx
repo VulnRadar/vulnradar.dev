@@ -21,6 +21,7 @@ import {
 } from "@/components/shared/cookie-notice-storage";
 import { Ipv4Capture } from "@/components/shared/ipv4-capture";
 import { OfflineBanner } from "@/components/shared/offline-banner";
+import { LeavingNoticeMount } from "@/components/shared/leaving-notice-mount";
 import { CommandPaletteMount } from "@/components/shared/command-palette-mount";
 import { MaintenanceScreen } from "@/components/shared/maintenance-screen";
 import { maintenanceGate } from "@/lib/admin/service-state";
@@ -371,6 +372,7 @@ export default async function RootLayout({
               <ChatWidgetMount />
               <CookieNotice />
               <OfflineBanner />
+              <LeavingNoticeMount />
               <CommandPaletteMount />
               <Toaster />
             </AuthProvider>

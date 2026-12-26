@@ -42,6 +42,12 @@ const EXPLOIT_HIGH = () =>
   finding("high", "open-redirect-location-confirmed", 95);
 const EXPLOIT_CRITICAL = () => finding("critical", "sql-injection-error-based");
 const GAP = (severity: string) => () => finding(severity, "csp-missing");
+const MAIN_HEADERS = [
+  "csp-missing",
+  "hsts-missing",
+  "clickjack-missing",
+  "xcto-missing",
+];
 const UNCLASSIFIED = (severity: string) => () =>
   finding(severity, "zz-unlisted-check");
 
@@ -84,10 +90,10 @@ const golden: {
     grade: "A",
   },
   {
-    row: "two high hardening gaps",
-    findings: many(2, GAP("high")),
+    row: "one high hardening gap the scanner is only fairly sure of",
+    findings: [finding("high", "csp-missing", 70)],
     rating: "safe",
-    score: 2,
+    score: 1,
     grade: "A",
   },
   {
@@ -97,7 +103,56 @@ const golden: {
     score: 2,
     grade: "A",
   },
-  // B: a sure exploitable medium (one or two), or hardening weight 3 or 4.
+  {
+    row: "three of the four main security headers missing",
+    findings: MAIN_HEADERS.slice(1).map((id) => finding("medium", id)),
+    rating: "safe",
+    score: 1,
+    grade: "A",
+  },
+  {
+    row: "all four missing, one the scanner is only fairly sure of",
+    findings: MAIN_HEADERS.map((id, i) =>
+      finding("medium", id, i === 0 ? 70 : 97),
+    ),
+    rating: "safe",
+    score: 2,
+    grade: "A",
+  },
+  // B: a sure high finding, a sure exploitable medium (one or two), or hardening
+  // weight 3 or 4.
+  {
+    row: "all four main security headers missing",
+    findings: MAIN_HEADERS.map((id) => finding("medium", id)),
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "one high hardening gap (the floor of 3)",
+    findings: [GAP("high")()],
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "a session cookie without its flags: one high, one medium, one low",
+    findings: [
+      finding("high", "cookie-secure-missing"),
+      finding("medium", "cookie-httponly-missing"),
+      finding("low", "cookie-samesite-missing"),
+    ],
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "one unclassified high finding",
+    findings: [UNCLASSIFIED("high")()],
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
   {
     row: "one sure exploitable medium (the floor of 3)",
     findings: [EXPLOIT_MEDIUM()],

@@ -167,5 +167,15 @@
   "paginationNext": "次のページ",
   "paginationLast": "最後のページ",
   "paginationPage": "{page}ページ",
-  "paginationOf": "全{total, number}ページ"
+  "paginationOf": "全{total, number}ページ",
+  "leavingTitle": "{app} から移動します",
+  "leavingBody": "このリンクは {app} とは別のウェブサイトを開きます。",
+  "leavingUntrusted": "このアドレスはスキャンまたは AI の回答に含まれていたものです。{app} の管理外にあり、安全でない可能性があります。信頼できる場合を除き、ログインや入力はしないでください。",
+  "leavingLookalike": "この名前には、別のウェブサイトに見せかけることができる特殊な文字が使われています。進む前に確認してください。",
+  "leavingRemember": "{host} では今後確認しない",
+  "leavingStay": "ここにとどまる",
+  "leavingCopy": "リンクをコピー",
+  "leavingCopied": "コピーしました",
+  "leavingLinkNoun": "リンク",
+  "leavingGo": "サイトへ移動"
 }

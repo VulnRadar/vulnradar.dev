@@ -245,7 +245,7 @@ export function ScanForm({
     // switched off", so with no params the fallback already is the answer.
     new Set(CHECK_FAMILIES.map((f) => f.id)),
   );
-  // Which of the nine active probes are selected. Opt-in and off by default,
+  // Which of the active probes are selected. Opt-in and off by default,
   // so the seed is empty unless the URL names some.
   const [selectedActiveProbes, setSelectedActiveProbes] = useQuerySeededState<
     Set<ActiveProbeId>

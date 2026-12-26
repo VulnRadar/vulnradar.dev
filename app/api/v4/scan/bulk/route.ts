@@ -283,7 +283,7 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
       );
     }
   }
-  // scanner: enforce the configured MAX_URLS_BULK (default 100)
+  // scanner: enforce the configured MAX_URLS_BULK
   // instead of the hardcoded 10. Self-hosters configuring
   // MAX_URLS_BULK get the cap they expect.
   if (urls.length > MAX_URLS_BULK) {

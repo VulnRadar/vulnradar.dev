@@ -1,10 +1,10 @@
 /**
- * The nine opt-in active probes, modeled as an independent selection group
+ * The opt-in active probes, modeled as an independent selection group
  * (id / label / description) the same way service probes are, rather than as
- * nine new `Category` taxonomy values. Every probe still emits findings under
+ * new `Category` taxonomy values. Every probe still emits findings under
  * the single `active-probes` category and stays behind the same opt-in +
  * verified-domain-ownership gate -- this module only splits the SELECTION so
- * a caller can ask for one probe without triggering the other eight.
+ * a caller can ask for one probe without triggering the others.
  *
  * Pure data + string helpers, no server imports, so both the scan form
  * (client) and the scan engine / API routes (server) share one source of
@@ -13,13 +13,13 @@
  *
  * Wire format: each selected probe rides in the existing `scanners` array as
  * `active-probes:<id>` (e.g. "active-probes:xss"). The bare, un-suffixed
- * `active-probes` is retained as a LEGACY umbrella meaning "all nine" so that
- * scans, bookmarked URLs, and API clients created before this split -- which
- * only ever sent `active-probes` -- keep running all nine probes unchanged.
+ * `active-probes` is retained as a LEGACY umbrella meaning the original nine, so
+ * that scans, bookmarked URLs, and API clients created before this split, which
+ * only ever sent `active-probes`, keep running what they agreed to.
  */
 
 /** The category id every active-probe finding is filed under, and the legacy
- *  umbrella selector that means "run all nine". */
+ *  umbrella selector that means the original nine. */
 export const ACTIVE_PROBES_CATEGORY = "active-probes";
 
 export type ActiveProbeId =
@@ -32,6 +32,9 @@ export type ActiveProbeId =
   | "cors"
   | "http-methods"
   | "x-forwarded-host"
+  | "path-traversal"
+  | "sqli-boolean"
+  | "crlf-injection"
   | "api-methods"
   | "graphql-depth";
 
@@ -48,18 +51,18 @@ export interface ActiveProbeOption {
  * surfaces that render the probe list (the scan-options panel and
  * app/checks/category/active-probes).
  *
- * Every one of the nine probes below decides from the immediate response body
- * or status. There is no out-of-band interaction server in this codebase and
- * no second request-cycle verification, so blind and time-based SQL injection,
- * blind SSRF, blind XXE, out-of-band command injection and stored XSS are not
- * merely unimplemented, they are undetectable by construction. Someone who
+ * Every probe below decides from the responses to its own requests. There is
+ * no out-of-band interaction server in this codebase, so blind SSRF, blind XXE,
+ * out-of-band command injection and stored XSS are not merely unimplemented,
+ * they are undetectable by construction, and nothing here waits on a database
+ * delay. Someone who
  * reads "active probing" as ZAP-equivalent coverage will otherwise conclude
  * the scanner missed something it never looked for. Saying so is the honest
  * position for a scanner whose pitch is determinism, and it is cheaper and
  * more useful than operating an OAST server. ref: AUDIT-014#comp-11
  */
 export const ACTIVE_PROBE_LIMITS_NOTE =
-  "These probes confirm what the response itself proves. They do not attempt blind, time-based, or out-of-band detection, so a flaw whose only evidence arrives on a separate channel or on a later request is out of scope.";
+  "These probes confirm what the responses themselves prove, including a page that changes with a true or false database comparison. They do not attempt time-based or out-of-band detection, so a blind flaw whose only evidence is a delay or arrives on a separate channel is out of scope.";
 
 /** Rendered in the scan-options panel, in run order. Descriptions say what
  *  each probe actually submits to the target and what it looks for. */
@@ -118,6 +121,24 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
     description:
       "Sends a spoofed X-Forwarded-Host header and flags responses that reflect it into links or redirects.",
   },
+  {
+    id: "path-traversal",
+    label: "Path traversal",
+    description:
+      "Asks parameters that name a file for a known system file and flags one only when that file's contents come back.",
+  },
+  {
+    id: "sqli-boolean",
+    label: "Blind SQL injection",
+    description:
+      "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
+  },
+  {
+    id: "crlf-injection",
+    label: "Header injection (CRLF)",
+    description:
+      "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
+  },
 ];
 
 /**
@@ -142,9 +163,19 @@ export const API_QUALITY_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
   },
 ];
 
-/** What the bare `active-probes` selector has always meant. */
-const LEGACY_UMBRELLA_PROBE_IDS: readonly ActiveProbeId[] =
-  ACTIVE_PROBE_OPTIONS.map((o) => o.id);
+/** What the bare `active-probes` selector has always meant. Frozen: a probe
+ *  added later must not start on a schedule or a script that never named it. */
+export const LEGACY_UMBRELLA_PROBE_IDS: readonly ActiveProbeId[] = [
+  "xss",
+  "sqli",
+  "ssti",
+  "command-injection",
+  "open-redirect",
+  "graphql",
+  "cors",
+  "http-methods",
+  "x-forwarded-host",
+];
 
 export const ACTIVE_PROBE_IDS: readonly ActiveProbeId[] = [
   ...ACTIVE_PROBE_OPTIONS,
@@ -179,9 +210,9 @@ export function requestsActiveProbing(
 }
 
 /**
- * Which of the nine probes a `scanners` array asks for, in canonical run
+ * Which of the probes a `scanners` array asks for, in canonical run
  * order. The legacy bare `active-probes` selector (old persisted scans, old
- * bookmarked URLs, older API/extension clients) expands to all nine; a
+ * bookmarked URLs, older API/extension clients) expands to those nine; a
  * caller that lists explicit `active-probes:<id>` selectors gets exactly
  * those. Returns an empty array when nothing active was requested.
  */

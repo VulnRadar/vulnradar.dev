@@ -1,0 +1,103 @@
+{
+  "title": "Woran wir als Nächstes arbeiten",
+  "intro": "Der Plan für die nächsten Versionen von {app}, in der Reihenfolge, in der wir sie veröffentlichen wollen. Termine gibt es nicht: Eine Version erscheint, wenn sie fertig ist, und der Plan ändert sich, wenn wir etwas dazulernen. Was schon erschienen ist, steht unter <changelog>Änderungen</changelog>.",
+  "status": {
+    "building": "In Arbeit",
+    "next": "Als Nächstes",
+    "after": "Danach"
+  },
+  "releases": {
+    "scanner": {
+      "title": "Ein genauerer Scanner",
+      "summary": "Mehr von deiner Website wird getestet, und du kannst nachprüfen, wie genau wir sind.",
+      "items": {
+        "singlePage": {
+          "title": "Single-Page-Apps",
+          "body": "Ein echter Browser geht durch die App, damit auch Seiten gescannt werden, die es nur in JavaScript gibt."
+        },
+        "probes": {
+          "title": "Tiefere aktive Tests",
+          "body": "Mehr Arten von Injection- und Zugriffstests, an mehr Stellen, an denen eine Anfrage Daten tragen kann. Nur auf Domains, die du verifiziert hast."
+        },
+        "versions": {
+          "title": "Fünfzig Produkte nach Version",
+          "body": "Die meistgenutzten Server, Content-Systeme und Frameworks, abgeglichen mit ihren bekannten Schwachstellen."
+        },
+        "benchmark": {
+          "title": "Veröffentlichte Genauigkeit",
+          "body": "Jede Version läuft gegen absichtlich unsichere Apps und gegen eine saubere. Wir veröffentlichen, was wir gefunden, übersehen und falsch gemeldet haben."
+        }
+      }
+    },
+    "monitoring": {
+      "title": "Sag mir, wenn sich etwas ändert",
+      "summary": "Ein Scan zeigt dir den Stand von heute. Diese Version behält die Tage dazwischen im Blick.",
+      "items": {
+        "cve": {
+          "title": "Warnungen bei neuen Schwachstellen",
+          "body": "Passt eine neue CVE zu Software, die wir auf deiner Website gefunden haben, erfährst du es ohne neuen Scan."
+        },
+        "changes": {
+          "title": "Warnungen bei Änderungen",
+          "body": "Eine neue Subdomain, ein neuer offener Port oder ein neues Zertifikat, ein geänderter DNS- oder Mail-Eintrag oder ein Header, der vorher in Ordnung war."
+        },
+        "inventory": {
+          "title": "Eine Softwareliste pro Website",
+          "body": "Jedes erkannte Produkt mit Version, was dagegen bekannt ist, und das am häufigsten Ausgenutzte zuerst. Was wir nicht sehen können, ergänzt du von Hand oder aus einem Lockfile."
+        },
+        "verify": {
+          "title": "Eine Korrektur prüfen",
+          "body": "Teste einen einzelnen Fund erneut und schließe ihn, wenn er weg ist, ohne vollständigen Scan."
+        },
+        "trackers": {
+          "title": "GitHub-Issues, Jira und Linear",
+          "body": "Schicke einen Fund mit Nachweis und Lösungsschritten an deinen Tracker."
+        },
+        "assistants": {
+          "title": "Dein Coding-Assistent",
+          "body": "Ein MCP-Server, damit KI-Coding-Tools mit deinem API-Schlüssel einen Scan starten und die Funde lesen können."
+        },
+        "badges": {
+          "title": "Abzeichen, die du dir verdienst",
+          "body": "Für deinen ersten Scan, eine verifizierte Website, einen behobenen Fund und mehr. Manche gibt es nur für Leute, die während einer bestimmten Version dazukommen."
+        }
+      }
+    },
+    "agencies": {
+      "title": "Für Agenturen und für deinen Namen",
+      "summary": "Viele Kunden in einem Konto und ein Auge auf alle, die sich als du ausgeben.",
+      "items": {
+        "clients": {
+          "title": "Ein Arbeitsbereich pro Kunde",
+          "body": "Websites, Funde, Warnungen und Berichte bleiben getrennt, mit einem Nur-Lese-Zugang für den Kunden."
+        },
+        "reports": {
+          "title": "Berichte nach Zeitplan",
+          "body": "Ein PDF mit deinem eigenen Logo, jede Woche oder jeden Monat verschickt."
+        },
+        "lookalikes": {
+          "title": "Ähnliche Domains",
+          "body": "Eine Warnung, wenn jemand einen Namen registriert, der deinem ähnelt, oder wenn ein Zertifikat für deine Domain ausgestellt wird."
+        },
+        "pullRequests": {
+          "title": "Kommentare in Pull Requests",
+          "body": "Scannt das Preview-Deployment und listet nur auf, was die Änderung hinzugefügt hat."
+        },
+        "apis": {
+          "title": "API- und CMS-Scans",
+          "body": "Testet jede Operation aus einem OpenAPI- oder GraphQL-Schema und prüft Erweiterungen für WordPress, Drupal und Joomla auf bekannte Lücken."
+        }
+      }
+    }
+  },
+  "promises": {
+    "heading": "Was gleich bleibt",
+    "checks": "Jede Sicherheitsprüfung ist in jedem Tarif kostenlos. Tarife bezahlen Überwachung, Automatisierung und Teamfunktionen.",
+    "outside": "Wir scannen von außen. Kein Agent auf deinen Servern und kein Zugriff auf dein Cloud-Konto.",
+    "honest": "Ein Bericht sagt, was er nicht prüfen konnte. Wir werden eine Website nie als zertifiziert oder konform bezeichnen."
+  },
+  "feedback": {
+    "heading": "Fehlt etwas?",
+    "body": "Anfragen entscheiden, was auf dieser Liste nach oben rückt. <issue>Eröffne ein Issue auf GitHub</issue> oder <contact>schreib uns</contact>."
+  }
+}

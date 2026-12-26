@@ -152,7 +152,7 @@
       },
       "active-probes": {
         "label": "Sondage actif",
-        "blurb": "Sur option uniquement : soumet de vraies valeurs via les formulaires découverts et signale XSS, injections SQL et de modèle, redirections ouvertes et CORS à partir de la seule réponse. Pas de détection aveugle ni temporelle."
+        "blurb": "Sur option uniquement : soumet de vraies valeurs via les formulaires et paramètres de page découverts et signale XSS, injections SQL et de modèle, traversée de chemin, redirections ouvertes et CORS à partir de la seule réponse. Pas de détection temporelle ni hors bande."
       }
     }
   },
@@ -281,5 +281,8 @@
     "title": "De nouvelles vérifications presque chaque semaine",
     "body": "Chaque version est racontée en anglais courant, y compris les bugs que nous avons trouvés dans notre propre analyseur. Suivez-nous là où vous lisez déjà.",
     "changelog": "Lire le journal des modifications"
+  },
+  "roadmap": {
+    "cta": "Voir la feuille de route"
   }
 }

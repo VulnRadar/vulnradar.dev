@@ -3452,7 +3452,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_CHECK_RESEARCH_DAILY_TOKEN_CAP,
     group: "AI",
     label: "Check research daily token cap",
-    help: "Tokens check research may spend on this server's AI provider in any 24 hours, manual and scheduled runs together. Drafting stops before the call that would cross it; the advisories left over stay listed for the next run. Counted on the server, never against an account.",
+    help: "Tokens check research may spend on this server's AI provider in any 24 hours, manual and scheduled runs and AI reviews of drafts together. Drafting stops before the call that would cross it; the advisories left over stay listed for the next run. Counted on the server, never against an account.",
     min: 1000,
     max: 10000000,
   },
@@ -3472,7 +3472,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_CHECK_RESEARCH_MAX_DRAFTS_PER_RUN,
     group: "AI",
     label: "Check research drafts per run",
-    help: "Version checks one run may ask the AI to draft. Each draft is one call, and every draft still needs an admin to approve and enable it before a scan runs it.",
+    help: "Version checks one run may ask the AI to draft. Each draft is one call, and no scan runs a draft until an admin approves and enables it, or asks AI to review the drafts.",
     min: 1,
     max: 100,
   },
@@ -4130,6 +4130,10 @@ export const NEVER_CONFIGURABLE = {
     "Only the floor for the claim's soft lock. The scheduled-scans worker now derives the real lock length from the live SCAN_TIMEOUT_SECONDS setting on every claim, so raising that setting raises the lock in step; exposing this as a second, independently editable number would only give an admin a way to set a lock shorter than the scan it has to cover.",
   STALE_SCAN_SWEEP_INTERVAL_MS:
     "Read once when the stale-scan sweep timer is registered, so a runtime change would not take effect.",
+  SCANNER_ACTIVE_PROBE_MAX_REQUESTS:
+    "Same as SCANNER_ACTIVE_PROBE_MAX_FORMS: raising it sends more attack traffic to someone else's site.",
+  SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS:
+    "Same as SCANNER_ACTIVE_PROBE_MAX_FORMS: raising it sends more attack traffic to someone else's site.",
   SCANNER_ACTIVE_PROBE_MAX_FORMS:
     "The only check that submits real writes to a scanned target; raising it directly increases live traffic sent to someone else's site, so it warrants a deliberate code change and review rather than a runtime toggle.",
   DISCORD_OAUTH_STATE_TTL_SECONDS:

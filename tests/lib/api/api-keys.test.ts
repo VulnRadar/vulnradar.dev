@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { ALL_API_KEY_SCOPES } from "@/lib/config/client-constants";
+import { LEGACY_KEY_SCOPES } from "@/lib/config/client-constants";
 import { hashApiKey } from "@/lib/api/api-key-digest";
 
 /**
@@ -448,12 +448,12 @@ describe("validateApiKey (integration: scoping migration -- a pre-existing key w
     };
   }
 
-  it("grandfathers a key created before scoping existed (scopes column is NULL) in with every scope", async () => {
+  it("grandfathers a key created before scoping existed (scopes column is NULL) in with the scopes of the time", async () => {
     keyRow = keyRowWithScopes(null);
     currentIp = "unknown";
 
     const result = await validateApiKey(RAW_KEY);
-    expect(result?.scopes).toEqual(ALL_API_KEY_SCOPES);
+    expect(result?.scopes).toEqual(LEGACY_KEY_SCOPES);
   });
 
   it("also grandfathers a row where the scopes key is entirely absent, not just NULL", async () => {
@@ -463,7 +463,7 @@ describe("validateApiKey (integration: scoping migration -- a pre-existing key w
     currentIp = "unknown";
 
     const result = await validateApiKey(RAW_KEY);
-    expect(result?.scopes).toEqual(ALL_API_KEY_SCOPES);
+    expect(result?.scopes).toEqual(LEGACY_KEY_SCOPES);
   });
 
   it("honors an explicit, narrower scopes array from the database instead of widening it", async () => {

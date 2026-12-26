@@ -167,5 +167,15 @@
   "paginationNext": "Page suivante",
   "paginationLast": "Dernière page",
   "paginationPage": "Page {page}",
-  "paginationOf": "sur {total, number}"
+  "paginationOf": "sur {total, number}",
+  "leavingTitle": "Vous quittez {app}",
+  "leavingBody": "Ce lien ouvre un site web qui ne fait pas partie de {app}.",
+  "leavingUntrusted": "Cette adresse provient d'un scan ou d'une réponse de l'IA. {app} ne la contrôle pas et elle peut être dangereuse. N'y saisissez rien et ne vous y connectez pas si vous ne lui faites pas confiance.",
+  "leavingLookalike": "Ce nom utilise des lettres spéciales qui peuvent imiter un autre site web. Vérifiez-le avant de continuer.",
+  "leavingRemember": "Ne plus demander pour {host}",
+  "leavingStay": "Rester ici",
+  "leavingCopy": "Copier le lien",
+  "leavingCopied": "Copié",
+  "leavingLinkNoun": "lien",
+  "leavingGo": "Aller sur le site"
 }

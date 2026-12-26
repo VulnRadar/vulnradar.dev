@@ -21,7 +21,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/ui/utils";
+import { cn, safeHref } from "@/lib/ui/utils";
+import { openLink } from "@/components/shared/outside-link";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { useFormatters, useSeverityWord } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
@@ -385,7 +386,7 @@ export function HistoryScanRow({
               />
               {rescanning ? th("rescanning") : th("rescan")}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.open(scan.url, "_blank")}>
+            <DropdownMenuItem onClick={() => openLink(safeHref(scan.url))}>
               <ExternalLink className="h-3.5 w-3.5 mr-2" />
               {th("rowOpenUrl")}
             </DropdownMenuItem>

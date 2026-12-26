@@ -47,7 +47,7 @@ export interface ApiKey {
   last_used_at: string | null;
   revoked_at: string | null;
   usage_today: number;
-  /** null for a key created before scoping existed -- treat as full access
+  /** null for a key created before scoping existed -- treat as LEGACY_KEY_SCOPES
    * (see resolveApiKeyScopes in lib/config/client-constants.ts). */
   scopes?: string[] | null;
 }

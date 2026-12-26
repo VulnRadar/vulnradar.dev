@@ -73,24 +73,6 @@ export const MOVED_ROWS: readonly MovedRow[] = [
     where: "profile.developer.apiKeys",
   },
   {
-    id: "get-domains",
-    method: "GET",
-    path: "/domains",
-    where: "profile.developer.domains",
-  },
-  {
-    id: "post-domains",
-    method: "POST",
-    path: "/domains",
-    where: "profile.developer.domains",
-  },
-  {
-    id: "post-domains-verify",
-    method: "POST",
-    path: "/domains/{id}/verify",
-    where: "profile.developer.domains",
-  },
-  {
     id: "delete-domains",
     method: "DELETE",
     path: "/domains",

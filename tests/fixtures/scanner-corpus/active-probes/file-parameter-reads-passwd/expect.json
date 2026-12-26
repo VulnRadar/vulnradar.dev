@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A download address opens whatever path it is given, so eight steps up reaches the server's own password file.",
+  "mustFire": ["path-traversal-file-read"],
+  "mustNotFire": []
+}

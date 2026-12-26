@@ -135,5 +135,11 @@
   "probeHttpMethodsLabel": "Métodos HTTP peligrosos",
   "probeHttpMethodsDescription": "Envía solicitudes OPTIONS y TRACE y señala los métodos HTTP de riesgo que el servidor aún acepta.",
   "probeXForwardedHostLabel": "Inyección de X-Forwarded-Host",
-  "probeXForwardedHostDescription": "Envía una cabecera X-Forwarded-Host falsificada y señala las respuestas que la reflejan en enlaces o redirecciones."
+  "probeXForwardedHostDescription": "Envía una cabecera X-Forwarded-Host falsificada y señala las respuestas que la reflejan en enlaces o redirecciones.",
+  "probePathTraversalLabel": "Path traversal",
+  "probePathTraversalDescription": "Pide un archivo de sistema conocido a los parámetros que nombran un archivo y solo avisa cuando vuelve su contenido.",
+  "probeSqliBooleanLabel": "Inyección SQL ciega",
+  "probeSqliBooleanDescription": "Añade a los parámetros de página una comparación verdadera y otra falsa, dos veces cada una, y avisa cuando la página cambia solo con la falsa.",
+  "probeCrlfInjectionLabel": "Inyección de cabeceras (CRLF)",
+  "probeCrlfInjectionDescription": "Añade un salto de línea y una cabecera de prueba a los parámetros de página y avisa cuando vuelve como cabecera real de la respuesta."
 }

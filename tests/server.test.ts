@@ -148,6 +148,11 @@ describe("a forwarding header from an untrusted peer", () => {
   const forwarded = (peer: string, header = "x-forwarded-for") =>
     requestFrom(peer, { [header]: FORGED });
   let warn: ReturnType<typeof vi.spyOn>;
+  /** Enough requests for the health view to take the peer for a proxy. */
+  const traffic = (peer: string, header?: string) => {
+    for (let i = 0; i < 20; i++)
+      noteForwardingPeer(forwarded(peer, header), {});
+  };
   const logged = () => warn.mock.calls.map((c: unknown[]) => String(c[0]));
 
   beforeEach(() => {
@@ -165,8 +170,13 @@ describe("a forwarding header from an untrusted peer", () => {
     expect(logged()[0]).toMatch(/do not recognise it, change nothing/);
   });
 
-  it("reaches the health view with the same line", () => {
+  it("does not reach the health view for one stray request", () => {
     noteForwardingPeer(forwarded(PROXY), {});
+    expect(untrustedProxyWarning({})).toBeNull();
+  });
+
+  it("reaches the health view with the same line", () => {
+    traffic(PROXY);
     expect(untrustedProxyWarning({})).toContain(
       `TRUSTED_PROXY_CIDR=${PROXY}/32`,
     );
@@ -175,9 +185,10 @@ describe("a forwarding header from an untrusted peer", () => {
   it.each(["x-forwarded-for", "x-real-ip", "cf-connecting-ip"])(
     "never repeats what the client put in %s",
     (header) => {
-      noteForwardingPeer(forwarded(PROXY, header), {});
+      traffic(PROXY, header);
       expect(logged()).toHaveLength(1);
       expect(logged()[0]).not.toContain(FORGED);
+      expect(untrustedProxyWarning({})).toContain(PROXY);
       expect(untrustedProxyWarning({})).not.toContain(FORGED);
     },
   );
@@ -221,12 +232,12 @@ describe("a forwarding header from an untrusted peer", () => {
   });
 
   it("says how much of the traffic the peer carried, and that others sent one", () => {
-    for (let i = 0; i < 9; i++) noteForwardingPeer(forwarded(PROXY), {});
+    traffic(PROXY);
     noteForwardingPeer(requestFrom("198.51.100.1"), {});
     noteForwardingPeer(forwarded("198.51.100.2"), {});
     const warning = untrustedProxyWarning({});
     expect(warning).toContain(`${PROXY}/32`);
-    expect(warning).toContain("9 of the 11");
+    expect(warning).toContain("20 of the 22");
     expect(warning).toMatch(/Other addresses sent one too/);
   });
 

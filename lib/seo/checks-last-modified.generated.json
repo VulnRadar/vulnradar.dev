@@ -32,12 +32,12 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "627af1f620e26a1c",
-    "lastModified": "2026-12-21"
+    "hash": "f994dd90749fd973",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/active-probes": {
-    "hash": "3689549e45558acb",
-    "lastModified": "2026-12-21"
+    "hash": "249a8cd799005f72",
+    "lastModified": "2026-12-25"
   },
   "/checks/category/api": {
     "hash": "0cff5fe48d211a24",
@@ -56,8 +56,8 @@
     "lastModified": "2026-12-21"
   },
   "/checks/category/content": {
-    "hash": "ca2942c543681b63",
-    "lastModified": "2026-12-21"
+    "hash": "64204f2bfa588ab0",
+    "lastModified": "2026-12-24"
   },
   "/checks/category/cookies": {
     "hash": "cbec8d0061c5d9ea",
@@ -1330,6 +1330,10 @@
   "credit-card-pattern": {
     "hash": "35b3a9745711e9d9",
     "lastModified": "2026-12-09"
+  },
+  "crlf-header-injection": {
+    "hash": "62f45ecdf7df4bd0",
+    "lastModified": "2026-12-25"
   },
   "cross-origin-resource-policy-report-only-missing": {
     "hash": "1efe2e2bd7ceac46",
@@ -2759,6 +2763,10 @@
     "hash": "b63f5d981c060a54",
     "lastModified": "2026-12-09"
   },
+  "path-traversal-file-read": {
+    "hash": "6cba15ea7e9d06fa",
+    "lastModified": "2026-12-25"
+  },
   "path-traversal-indicators": {
     "hash": "9159af43129cb07f",
     "lastModified": "2026-12-09"
@@ -3467,6 +3475,10 @@
     "hash": "0a8c822ea29bbce4",
     "lastModified": "2026-12-09"
   },
+  "sql-injection-boolean": {
+    "hash": "aff88a8dd5819ca2",
+    "lastModified": "2026-12-25"
+  },
   "sql-injection-error-based": {
     "hash": "fb811b2200804c78",
     "lastModified": "2026-12-09"
@@ -3776,8 +3788,8 @@
     "lastModified": "2026-12-09"
   },
   "swagger-docs-exposed": {
-    "hash": "d0be256280e051ed",
-    "lastModified": "2026-12-09"
+    "hash": "8d07f038597f634a",
+    "lastModified": "2026-12-24"
   },
   "symfony-debug-token": {
     "hash": "c86b07c05b1d435e",

@@ -13,14 +13,14 @@ import {
   MigrationText,
   changeAnchor,
 } from "@/components/docs/api-differs-note";
-import { V3_TO_V4 } from "@/lib/api/migration";
+import { OPS_IN_V3, V3_TO_V4 } from "@/lib/api/migration";
 import { OP_NAMES, type OpName } from "@/lib/api/v4/types";
 
 const render = (op: OpName) =>
   renderToStaticMarkup(createElement(DiffersFromV3, { op }));
 
 describe("DiffersFromV3", () => {
-  it.each(OP_NAMES.map((op) => [op] as const))(
+  it.each(OPS_IN_V3.map((op) => [op] as const))(
     "renders exactly the rows that list %s",
     (op) => {
       const html = render(op);
@@ -45,8 +45,14 @@ describe("DiffersFromV3", () => {
     );
   });
 
-  it("gives every operation at least the error-shape note", () => {
-    for (const op of OP_NAMES) expect(render(op)).toContain("One error shape");
+  it("gives every operation v3 had at least the error-shape note", () => {
+    for (const op of OPS_IN_V3) expect(render(op)).toContain("One error shape");
+  });
+
+  it("says nothing about v3 on an operation v3 never had", () => {
+    const added = OP_NAMES.filter((op) => !OPS_IN_V3.includes(op));
+    expect(added).toContain("badges.create");
+    for (const op of added) expect(render(op), op).toBe("");
   });
 
   it("renders nothing for an operation no row mentions", () => {

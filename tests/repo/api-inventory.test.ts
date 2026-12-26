@@ -131,17 +131,19 @@ describe("the fixture against the registry", () => {
     expect(rest.filter((r) => !isMoved(r.file)).map((r) => r.file)).toEqual([]);
   });
 
-  it("finds 18 existing routes behind the v4 rows (the 19th, openapi.json, is new) and 140 internal ones", () => {
+  it("finds 19 existing routes behind the v4 rows (the 20th, openapi.json, is new) and 139 internal ones", () => {
     const rest = v3.filter((r) => !v3PermalinkTemplates.has(r.template));
     const tails = new Set(rest.map((r) => tailOf(r.template)));
-    const existing = V4_ROUTES.filter((r) => r.template !== "/openapi.json");
-    expect(existing).toHaveLength(18);
+    const existing = V4_ROUTES.filter(
+      (r) => r.template !== "/openapi.json" && !r.v4Only,
+    );
+    expect(existing).toHaveLength(19);
     for (const route of existing) {
       expect(tails.has(route.template), route.template).toBe(true);
     }
     const v4Templates = new Set(existing.map((r) => r.template));
     const internal = rest.filter((r) => !v4Templates.has(tailOf(r.template)));
-    expect(internal).toHaveLength(140);
+    expect(internal).toHaveLength(139);
     // A moved file lands in the space its class names, under its old tail.
     for (const row of rest.filter((r) => isMoved(r.file))) {
       const space = v4Templates.has(tailOf(row.template)) ? "v4" : "internal";
@@ -152,7 +154,8 @@ describe("the fixture against the registry", () => {
   });
 
   it("gives each v4 row the methods its route file exported", () => {
-    for (const route of V4_ROUTES) {
+    // A v4Only row shares its tail with an internal route, not its handler.
+    for (const route of V4_ROUTES.filter((r) => !r.v4Only)) {
       const row = v3.find((r) => tailOf(r.template) === route.template);
       if (!row) continue;
       expect(Object.keys(route.operations).sort(), route.template).toEqual(

@@ -28,7 +28,8 @@ const SCANNER_DIR = path.join(ROOT, "lib/scanner");
 const EM_DASH = "—";
 
 const DEBT: Record<string, number> = {
-  "lib/scanner/async-checks.ts": 4,
+  "lib/scanner/async/buckets.ts": 1,
+  "lib/scanner/async/mail.ts": 3,
   "lib/scanner/checks/code.ts": 7,
   "lib/scanner/checks/cookies.ts": 6,
   "lib/scanner/protocols/index.ts": 9,

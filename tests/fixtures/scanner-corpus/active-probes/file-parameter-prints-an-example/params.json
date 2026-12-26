@@ -1,0 +1,4 @@
+[
+  ["^users\\.txt$", "lesson.json"],
+  ["", "start.json"]
+]

@@ -52,20 +52,12 @@ export function MaintenanceScreen({ message }: { message: string }) {
           </p>
         </div>
 
-        <div className="flex gap-6 text-xs">
-          <a
-            href={ROUTES.LOGIN}
-            className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
-          >
-            {t("staffSignIn")}
-          </a>
-          <a
-            href={ROUTES.CHANGELOG}
-            className={`-my-1.5 block py-1.5 text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
-          >
-            {t("changelog")}
-          </a>
-        </div>
+        <a
+          href={ROUTES.LOGIN}
+          className={`-my-1.5 block py-1.5 text-xs text-primary hover:underline underline-offset-4 rounded-sm ${transitions.default} ${focus.ring}`}
+        >
+          {t("staffSignIn")}
+        </a>
       </div>
     </div>
   );

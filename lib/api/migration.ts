@@ -1,3 +1,4 @@
+import { V4_ROUTES } from "./route-registry";
 import { OP_NAMES, type OpName } from "./v4/types";
 
 export type MigrationArea =
@@ -31,6 +32,15 @@ const SCAN_ID_PATHS: OpName[] = [
   "scan.cancel",
 ];
 
+const V4_ONLY = V4_ROUTES.filter((route) => route.v4Only).flatMap((route) =>
+  Object.values(route.operations),
+);
+
+/** Every operation v3 has too: a new one cannot differ from what never was. */
+export const OPS_IN_V3: readonly OpName[] = OP_NAMES.filter(
+  (op) => !V4_ONLY.includes(op),
+);
+
 const CREATES: OpName[] = ["scan.create", "scan.createCrawl"];
 
 /**
@@ -61,7 +71,7 @@ export const V3_TO_V4: readonly MigrationChange[] = [
   {
     id: "B2",
     area: "errors",
-    ops: OP_NAMES,
+    ops: OPS_IN_V3,
     v3: "Errors carry `error` and, on some routes, `statusCode`, `code`, `paused: true`, `success: false`, `details` as a sentence, or quota figures beside `error`.",
     v4: "Every error is `{ error, code, requestId, details? }`. `code` comes from one closed list, `details` is always an object (a refusal's sentence is `details.reason`), maintenance is code SERVICE_PAUSED, and every 401 carries WWW-Authenticate.",
     why: "A client should branch on a code, not on which of five keys a route happened to send.",

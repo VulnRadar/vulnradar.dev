@@ -679,6 +679,23 @@ describe("matching advisories and the run log", () => {
     expect(table.getAllByText("Known exploited").length).toBeGreaterThan(0);
   });
 
+  it("exports the advisories as JSON", async () => {
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:x");
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }),
+    );
+    await mountWith(
+      makeWorld({ advisories: [advisory({ advisoryId: "nvd:CVE-1" })] }),
+    );
+    await screen.findByRole("button", { name: "Draft now" });
+    fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(blob.type).toBe("application/json");
+    expect(JSON.parse(await blob.text())[0].advisoryId).toBe("nvd:CVE-1");
+  });
+
   it("names a source advisory that is no longer in the list instead of hiding it", async () => {
     await mountWith(
       makeWorld({
@@ -797,5 +814,92 @@ describe("when the panel cannot load", () => {
     render(<CheckResearchManager />);
     expect(await screen.findByText("Not allowed.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+it("shows what a draft says to settle before approving it", async () => {
+  await mountWith(
+    makeWorld({
+      checks: [check({ notice: "The severity is a placeholder." })],
+    }),
+  );
+  expect(screen.getByText("The severity is a placeholder.")).toBeTruthy();
+});
+
+describe("asking AI to review the drafts", () => {
+  const button = () =>
+    screen.queryByRole("button", { name: "Ask AI to review" });
+
+  it("asks first, says it turns checks on, then starts the review and shows it running", async () => {
+    const world = makeWorld({
+      checks: [check(), check({ id: 2, gateCurrent: false })],
+    });
+    const { calls } = await mountWith(world);
+    fireEvent.click(button()!);
+    const dialog = await screen.findByRole("alertdialog");
+    // The one whose gate is out of date is not the AI's to decide.
+    expect(within(dialog).getByText("Ask AI to review 1 draft?")).toBeTruthy();
+    expect(
+      within(dialog).getByText(/start running in every scan/),
+    ).toBeTruthy();
+    expect(calls.some((c) => c.url.endsWith("/review"))).toBe(false);
+
+    world.status = status({ running: true });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Review and turn on" }),
+    );
+    const running = await screen.findByRole("button", { name: "Reviewing" });
+    expect((running as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual([
+      expect.stringMatching(/\/check-research\/review$/),
+    ]);
+  });
+
+  it("keeps the dialog open with the server's reason when it cannot start", async () => {
+    await mountWith(
+      makeWorld({
+        checks: [check()],
+        replies: {
+          "POST /review": () => json({ error: "A run is going." }, 409),
+        },
+      }),
+    );
+    fireEvent.click(button()!);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Review and turn on" }),
+    );
+    expect(await within(dialog).findByText(/A run is going/)).toBeTruthy();
+  });
+
+  it("is not offered without a provider or without a draft it may read", async () => {
+    await mountWith(
+      makeWorld({
+        checks: [check()],
+        status: status({ provider: { configured: false, name: null } }),
+      }),
+    );
+    expect(button()).toBeNull();
+    cleanup();
+    await mountWith(makeWorld({ checks: [check({ gateCurrent: false })] }));
+    expect(button()).toBeNull();
+  });
+
+  it("shows the reason on a draft it left", async () => {
+    await mountWith(
+      makeWorld({
+        checks: [
+          check({
+            aiReview: {
+              decision: "leave",
+              reason: "It needs a CGI setup.",
+              model: "test-model",
+            },
+          }),
+        ],
+      }),
+    );
+    expect(screen.getByText("It needs a CGI setup.")).toBeTruthy();
+    expect(screen.getByText(/left this for you/)).toBeTruthy();
   });
 });

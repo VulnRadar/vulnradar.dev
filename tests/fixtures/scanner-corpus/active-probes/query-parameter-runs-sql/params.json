@@ -1,0 +1,5 @@
+[
+  ["^7( AND (\\d+)=\\2| AND NOT (\\d+)=(?!\\3$)\\d+)?$", "item.json"],
+  ["^7 AND ", "empty.json"],
+  ["", "empty.json"]
+]

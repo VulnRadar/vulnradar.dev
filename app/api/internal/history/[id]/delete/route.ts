@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
+import { purgeScan } from "@/lib/admin/purge-user-scans";
 import { resolveScanRow } from "@/lib/history/resolve-scan";
 
 export async function DELETE(
@@ -32,22 +32,12 @@ export async function DELETE(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Delete the scan from the database. The WHERE clause re-checks ownership
-  // itself (not just the earlier if-check above) so a future refactor of the
-  // guard above can't turn this into a delete-any-scan-by-id endpoint.
+  // The host report the scan sourced goes in the same statement: deleting the
+  // scan first would null its source and leave the findings copy on /host.
+  // purgeScan checks the owner in SQL too, so a change to the guard above
+  // cannot turn this into delete-any-scan-by-id.
   try {
-    // Purge the public reputation cache this scan populated BEFORE deleting the
-    // scan row -- deleting scan_history first nulls host_reputation.source_scan_id
-    // via cascade, orphaning the findings copy so it keeps serving on the
-    // unauthenticated /host and reputation endpoints. Mirrors the private-toggle
-    // purge in ../route.ts. No-op when this scan didn't source a reputation row.
-    await pool.query(`DELETE FROM host_reputation WHERE source_scan_id = $1`, [
-      scan.id,
-    ]);
-    await pool.query(
-      `DELETE FROM scan_history WHERE id = $1 AND user_id = $2`,
-      [scan.id, session.userId],
-    );
+    await purgeScan(scan.id, session.userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Failed to delete scan:", error);

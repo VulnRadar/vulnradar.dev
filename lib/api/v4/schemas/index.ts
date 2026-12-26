@@ -16,6 +16,7 @@
  * alone; the document builder may swap an inlined copy for a $ref.
  */
 import { ERROR_CODE_NAMES } from "@/lib/api/error-codes";
+import { PLAN_LIMIT_FIELDS } from "@/lib/api/v4/adapters/plan-limits";
 import { ACCESS_REFUSAL_CODES } from "@/lib/scanner/access-refusal-codes";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
@@ -695,7 +696,27 @@ export const VerifyRequestSchema: Schema = {
 };
 
 /** Every v4 schema by the name the OpenAPI document gives it. */
+const PLAN_LIMITS: Schema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["plans"],
+  properties: {
+    plans: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        additionalProperties: false,
+        required: PLAN_LIMIT_FIELDS,
+        properties: Object.fromEntries(
+          PLAN_LIMIT_FIELDS.map((field) => [field, UNLIMITED_OR_COUNT]),
+        ),
+      },
+    },
+  },
+};
+
 export const V4_SCHEMAS = {
+  PlanLimits: PLAN_LIMITS,
   Error: ErrorSchema,
   ErrorCode: ErrorCodeSchema,
   Quota: QuotaSchema,

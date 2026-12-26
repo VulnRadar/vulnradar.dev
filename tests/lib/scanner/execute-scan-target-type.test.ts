@@ -95,7 +95,7 @@ function install(previous?: {
                 findings: previous.findings,
                 scanned_at: "2026-11-12T10:00:00.000Z",
                 result_meta: {
-                  scoreVersion: 2,
+                  scoreVersion: 3,
                   ...(previous.notApplicable
                     ? { notApplicable: previous.notApplicable }
                     : {}),
@@ -109,7 +109,7 @@ function install(previous?: {
       return {
         rows: [
           {
-            result_meta: { scoreVersion: 2 },
+            result_meta: { scoreVersion: 3 },
             categories_total: previous!.total,
           },
         ],

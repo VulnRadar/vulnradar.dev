@@ -597,7 +597,7 @@ describe("executeCrawlScan", () => {
     expect(failedCall![1][2]).toBe("not_run");
   });
 
-  it("drops a pre-selected same-origin page the access rules refuse, and scans the rest", async () => {
+  it("scans what it may of the pre-selected pages, and says which it left out", async () => {
     mockCheckAccessRules.mockImplementation(async (u: string) => ({
       allowed: !u.endsWith("/blocked"),
     }));
@@ -605,7 +605,14 @@ describe("executeCrawlScan", () => {
     await executeCrawlScan(
       baseParams({
         scanId: 13,
-        selectedUrls: ["https://example.com/", "https://example.com/blocked"],
+        selectedUrls: [
+          "https://example.com/",
+          "https://example.com/blocked",
+          "https://user:secret@not-example.com/page?token=1",
+          "https://not-example.com/page?token=2",
+          "not an address",
+          "https://user:secret@example.com:bad/page?token=3",
+        ],
       }),
     );
 
@@ -615,6 +622,24 @@ describe("executeCrawlScan", () => {
     expect(cells).toContain("https://example.com/");
     expect(cells.some((c) => String(c).includes("/blocked"))).toBe(false);
     expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
+
+    const { crawl, incomplete } = completedMeta(13);
+    expect(crawl.pagesUnreachable).toEqual([
+      {
+        url: "https://example.com/blocked",
+        reason: "This server's access rules do not allow scanning it.",
+      },
+      {
+        url: "https://not-example.com/page",
+        reason: "Not on https://example.com, so not part of this scan.",
+      },
+      { url: "not an address", reason: "Not a valid web address." },
+      { url: "(address not shown)", reason: "Not a valid web address." },
+    ]);
+    expect(incomplete).toContain("crawl-named-pages");
+    expect(crawl.pagesDiscovered).toBe(5);
+    expect(crawl.pagesScanned).toBe(1);
+    expect(crawl.pagesSkipped).toBe(0);
   });
 
   it("caps pre-selected pages to the plan's crawlPageLimit", async () => {
@@ -1725,6 +1750,35 @@ describe("executeCrawlScan: a crawl the quota cuts short", () => {
     await executeCrawlScan(baseParams({ scanId: 86 }));
     expect(completedMeta(86).incomplete).toBeUndefined();
   });
+
+  it.each([
+    { scanId: 87, crawlPageLimit: 2, scanned: 2, capped: true },
+    { scanId: 88, crawlPageLimit: 3, scanned: 3, capped: false },
+  ])(
+    "a three-page site under a cap of $crawlPageLimit: capped is $capped",
+    async ({ scanId, crawlPageLimit, scanned, capped }) => {
+      const usual = mockSafeFetch.getMockImplementation();
+      mockSafeFetch.mockImplementation(async (url: string) => {
+        const missing = /robots|sitemap/.test(String(url));
+        const res = new Response('<a href="/one">1</a><a href="/two">2</a>', {
+          status: missing ? 404 : 200,
+          headers: { "content-type": "text/html" },
+        });
+        return Object.defineProperty(res, "url", { value: String(url) });
+      });
+      try {
+        await executeCrawlScan(
+          baseParams({ scanId, crawlPageLimit, selectedUrls: undefined }),
+        );
+      } finally {
+        mockSafeFetch.mockImplementation(usual!);
+      }
+
+      const meta = completedMeta(scanId);
+      expect(meta.crawl.pagesScanned).toBe(scanned);
+      expect((meta.incomplete ?? []).includes("crawl-page-limit")).toBe(capped);
+    },
+  );
 });
 
 describe("executeCrawlScan: failure kinds and logging", () => {

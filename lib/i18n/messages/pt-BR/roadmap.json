@@ -1,0 +1,103 @@
+{
+  "title": "O que vamos criar a seguir",
+  "intro": "O plano para as próximas versões do {app}, na ordem em que esperamos lançá-las. Não há datas: uma versão sai quando está pronta, e o plano muda quando aprendemos algo. O que já foi lançado está em <changelog>Novidades</changelog>.",
+  "status": {
+    "building": "Em desenvolvimento",
+    "next": "A seguir",
+    "after": "Depois"
+  },
+  "releases": {
+    "scanner": {
+      "title": "Um scanner mais preciso",
+      "summary": "Uma parte maior do seu site é testada, e você pode conferir a nossa precisão.",
+      "items": {
+        "singlePage": {
+          "title": "Aplicativos de página única",
+          "body": "Um navegador de verdade percorre o aplicativo, então as páginas que só existem em JavaScript também são escaneadas."
+        },
+        "probes": {
+          "title": "Testes ativos mais profundos",
+          "body": "Mais tipos de testes de injeção e de acesso, em mais lugares onde uma requisição pode levar dados. Somente em domínios que você verificou."
+        },
+        "versions": {
+          "title": "Cinquenta produtos por versão",
+          "body": "Os servidores, sistemas de conteúdo e frameworks mais usados, comparados com suas vulnerabilidades conhecidas."
+        },
+        "benchmark": {
+          "title": "Precisão publicada",
+          "body": "Cada versão é testada em aplicativos inseguros de propósito e em um limpo. Publicamos o que encontramos, o que deixamos passar e onde erramos."
+        }
+      }
+    },
+    "monitoring": {
+      "title": "Me avise quando algo mudar",
+      "summary": "Um escaneamento mostra como está hoje. Esta versão acompanha os dias entre um e outro.",
+      "items": {
+        "cve": {
+          "title": "Alertas de novas vulnerabilidades",
+          "body": "Quando uma nova CVE corresponde a um software que encontramos no seu site, você fica sabendo sem escanear de novo."
+        },
+        "changes": {
+          "title": "Alertas de mudanças",
+          "body": "Um novo subdomínio, porta aberta ou certificado, um registro de DNS ou de e-mail alterado, ou um cabeçalho que antes estava certo."
+        },
+        "inventory": {
+          "title": "Uma lista de software por site",
+          "body": "Cada produto e versão que detectamos, o que se sabe contra eles e primeiro o que é mais explorado. O que não conseguimos ver, você adiciona manualmente ou por um lockfile."
+        },
+        "verify": {
+          "title": "Confira uma correção",
+          "body": "Teste de novo um único achado e feche-o quando ele sumir, sem um escaneamento completo."
+        },
+        "trackers": {
+          "title": "Issues do GitHub, Jira e Linear",
+          "body": "Envie um achado para o seu gerenciador de tarefas com a evidência e os passos de correção."
+        },
+        "assistants": {
+          "title": "Seu assistente de programação",
+          "body": "Um servidor MCP, para que ferramentas de programação com IA possam iniciar um escaneamento e ler os achados com a sua chave de API."
+        },
+        "badges": {
+          "title": "Emblemas que você conquista",
+          "body": "Pelo primeiro escaneamento, um site verificado, um achado corrigido e mais. Alguns são só para quem entrar durante uma versão específica."
+        }
+      }
+    },
+    "agencies": {
+      "title": "Para agências, e para o seu nome",
+      "summary": "Muitos clientes em uma só conta, e atenção a quem se passa por você.",
+      "items": {
+        "clients": {
+          "title": "Um espaço de trabalho por cliente",
+          "body": "Sites, achados, alertas e relatórios separados, com um acesso somente leitura para o cliente."
+        },
+        "reports": {
+          "title": "Relatórios programados",
+          "body": "Um PDF com o seu próprio logotipo, enviado toda semana ou todo mês."
+        },
+        "lookalikes": {
+          "title": "Domínios parecidos",
+          "body": "Um alerta quando alguém registra um nome parecido com o seu ou quando um certificado é emitido para o seu domínio."
+        },
+        "pullRequests": {
+          "title": "Comentários em pull requests",
+          "body": "Escaneia a implantação de pré-visualização e lista apenas o que a mudança acrescentou."
+        },
+        "apis": {
+          "title": "Escaneamento de APIs e CMS",
+          "body": "Testa cada operação de um esquema OpenAPI ou GraphQL e verifica falhas conhecidas nas extensões de WordPress, Drupal e Joomla."
+        }
+      }
+    }
+  },
+  "promises": {
+    "heading": "O que não muda",
+    "checks": "Toda verificação de segurança é gratuita em todos os planos. Os planos pagam por monitoramento, automação e recursos de equipe.",
+    "outside": "Escaneamos de fora. Sem agente nos seus servidores e sem acesso à sua conta de nuvem.",
+    "honest": "Um relatório diz o que não conseguiu verificar. Nunca chamaremos um site de certificado ou em conformidade."
+  },
+  "feedback": {
+    "heading": "Falta alguma coisa?",
+    "body": "Os pedidos decidem o que sobe nesta lista. <issue>Abra uma issue no GitHub</issue> ou <contact>escreva para nós</contact>."
+  }
+}

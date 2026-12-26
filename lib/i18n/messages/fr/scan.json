@@ -241,7 +241,7 @@
     },
     "active-probes": {
       "label": "Sondage actif",
-      "blurb": "Sur option uniquement : envoie de vraies valeurs via les formulaires découverts et signale XSS, injection SQL et de modèles, redirections ouvertes et CORS d'après la réponse elle-même. Pas de détection aveugle ni temporelle."
+      "blurb": "Sur option uniquement : envoie de vraies valeurs via les formulaires et paramètres de page découverts et signale XSS, injection SQL et de modèles, traversée de chemin, redirections ouvertes et CORS d'après la réponse elle-même. Pas de détection temporelle ni hors bande."
     }
   },
   "siScanningHost": "Analyse de <h>{host}</h>",
@@ -353,7 +353,7 @@
   "amFiling": "Création...",
   "amCreateIssue": "Créer l'issue",
   "amDeleteTitle": "Supprimer cette analyse ?",
-  "amDeleteBody": "Cela supprime l'analyse, ses résultats et les notes associées. Cette action est irréversible.",
+  "amDeleteBody": "Cela supprime l'analyse, ses résultats et les notes associées. Si elle portait sur un site entier, les résultats de ses pages sont aussi supprimés. Cette action est irréversible.",
   "amDeleteConfirm": "Supprimer",
   "heroAria": "Scanner"
 }

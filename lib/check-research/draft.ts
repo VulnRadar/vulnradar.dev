@@ -19,6 +19,7 @@ import { z } from "zod";
 import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 import { visibleText } from "@/lib/ai/think-parser";
 import { CALL_FRAMING_TOKENS, maxInputTokens } from "@/lib/ai/token-ceiling";
+import type { ReasoningPurpose } from "@/lib/ai/reasoning";
 import { postChatCompletion, type AiEndpoint } from "@/lib/ai/transport";
 import type { CveIndex } from "@/lib/scanner/builtin-cve-index";
 import type { VersionPackCheck } from "@/lib/scanner/packs/types";
@@ -61,6 +62,18 @@ const CALL_TIMEOUT_MS = 120_000;
 export const PLACEHOLDER_SEVERITY: Severity = "medium";
 export const PLACEHOLDER_SEVERITY_NOTICE =
   "No CVSS score or database rating: the severity is a placeholder. Set it before approving.";
+
+export const PARTIAL_RANGES_NOTICE =
+  "The advisory also names versions that cannot be read exactly, such as betas or a distribution's own builds. They are left out, so this check reports fewer versions than the advisory, never a wrong one.";
+
+/** What a person should know before approving a draft of this advisory, or null. */
+function draftNotice(advisory: Advisory): string | null {
+  const notes = [
+    advisorySeverity(advisory) ? null : PLACEHOLDER_SEVERITY_NOTICE,
+    advisory.publishedRanges ? PARTIAL_RANGES_NOTICE : null,
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join(" ") : null;
+}
 
 export const NO_PROVIDER_NOTE = "No AI provider configured";
 export const CAP_REACHED_NOTE = "Daily AI token cap reached";
@@ -391,7 +404,13 @@ export type ChatCall = typeof postChatCompletion;
  */
 export async function askModel(
   endpoint: AiEndpoint,
-  input: { system: string; prompt: string; maxTokens: number },
+  input: {
+    system: string;
+    prompt: string;
+    maxTokens: number;
+    /** Left out, the call does not think: writing prose needs none. */
+    reasoning?: ReasoningPurpose;
+  },
   meter: TokenMeter,
   call: ChatCall = postChatCompletion,
 ): Promise<ModelReply> {
@@ -406,7 +425,7 @@ export async function askModel(
       system: input.system,
       prompt: input.prompt,
       maxTokens: input.maxTokens,
-      reasoning: false,
+      reasoning: input.reasoning ?? false,
       scope: "AI-CHECK-RESEARCH",
       signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
@@ -557,7 +576,7 @@ export async function draftAdvisory(
     runId: ctx.runId,
     model: ctx.endpoint.model,
     createdBy: ctx.actorId,
-    notice: advisorySeverity(advisory) ? null : PLACEHOLDER_SEVERITY_NOTICE,
+    notice: draftNotice(advisory),
   });
   return { kind: "drafted", row, gate };
 }

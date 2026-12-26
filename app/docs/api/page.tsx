@@ -68,8 +68,24 @@ const CARD_LAYOUT = [
   { id: "delete-history", operationId: "history.clear" },
   { id: "get-history-id-report", operationId: "history.report" },
   { id: "post-history-summary", operationId: "history.summarize" },
+  { id: "post-history-id-share", operationId: "history.share" },
+  { id: "delete-history-id-share", operationId: "history.unshare" },
+  { id: "post-history-id-tags", operationId: "history.addTag" },
+  { id: "delete-history-id-tags-tag", operationId: "history.removeTag" },
+  { id: "get-badges", operationId: "badges.list" },
+  { id: "post-badges", operationId: "badges.create" },
+  { id: "patch-badges-token", operationId: "badges.update" },
+  { id: "delete-badges-token", operationId: "badges.revoke" },
+  { id: "get-schedules", operationId: "schedules.list" },
+  { id: "post-schedules", operationId: "schedules.create" },
+  { id: "patch-schedules", operationId: "schedules.update" },
+  { id: "delete-schedules", operationId: "schedules.delete" },
+  { id: "get-domains", operationId: "domains.list" },
+  { id: "post-domains", operationId: "domains.create" },
+  { id: "post-domains-verify", operationId: "domains.verify" },
   { id: "get-auth-me", operationId: "auth.me" },
   { id: "get-finding-types", operationId: "findingTypes.list" },
+  { id: "get-billing-plan-limits", operationId: "planLimits.list" },
   { id: "post-demo-scan", operationId: "demoScan.create" },
   { id: "get-openapi.json", operationId: "openapi.get" },
   { id: "get-api-health-ready", operationId: "health.ready" },
@@ -249,9 +265,19 @@ export default function APIDocsPage() {
               <p>
                 <InlineCode>scan:write</InlineCode> starts and cancels scans,{" "}
                 <InlineCode>scan:read</InlineCode> reads history, status and
-                reports, and <InlineCode>scan:delete</InlineCode> deletes scans.
-                Each card names the one it needs. A call without it is a 403
-                with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                reports, and <InlineCode>scan:delete</InlineCode> deletes scans.{" "}
+                <InlineCode>badge:read</InlineCode> lists your badges and{" "}
+                <InlineCode>badge:write</InlineCode> makes, changes and turns
+                them off, and <InlineCode>schedule:read</InlineCode> and{" "}
+                <InlineCode>schedule:write</InlineCode> do the same for
+                scheduled scans. <InlineCode>share:write</InlineCode> makes and
+                removes share links, and <InlineCode>tag:write</InlineCode> adds
+                and removes tags. <InlineCode>domain:read</InlineCode> lists
+                your domains and <InlineCode>domain:write</InlineCode> adds one
+                and checks its DNS record. A new key has only the first two
+                until you tick more, and a key you already have never gains one
+                by itself. Each card names the one it needs. A call without it
+                is a 403 with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>
@@ -421,9 +447,10 @@ export default function APIDocsPage() {
           <InlineCode>{internalPath("")}</InlineCode>. Those routes carry no
           contract: they can change shape or disappear in any release without
           notice, and nothing on this page covers them. Do the same things in
-          the app. If you need one as a public operation, ask on the issue
-          tracker. A link to one of these routes still lands on its line below,
-          and the list goes when the internal aliases do.
+          the app, or with an operation above where one exists: badges,
+          schedules and domains have their own. If you need another, ask on the
+          issue tracker. A link to one of these routes still lands on its line
+          below, and the list goes when the internal aliases do.
         </p>
         <ul className="max-w-[80ch] list-none divide-y divide-border/50 border-y border-border/50 pl-0 text-sm">
           {MOVED_ROWS.map((row) => (

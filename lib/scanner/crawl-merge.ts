@@ -19,7 +19,9 @@ import { generateId } from "./_helpers";
  * own URL is taken out of it. A header missing everywhere has identical
  * evidence on every page and collapses to one entry. A script that differs
  * page to page has different evidence and stays separate, because those are
- * genuinely different findings. Nothing is lost either way: each merged entry
+ * genuinely different findings. How many times one page has the problem is not
+ * a difference, so a leading count ("30 elements have ...") is ignored: it
+ * listed one problem once per page. Nothing is lost either way: each merged entry
  * records every page it was seen on in `affectedPages`.
  *
  * A merged finding's id is derived from what it is, not from which page was
@@ -60,6 +62,11 @@ function evidenceKey(evidence: string | undefined, pageUrl: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
+/** The same evidence without the count it opens with. */
+function withoutCount(evidence: string): string {
+  return evidence.replace(/^\d+ (?=[a-z])/i, "<n> ");
+}
+
 export function mergeFindingsAcrossPages(
   groups: PageFindings[],
   mainUrl: string,
@@ -69,13 +76,17 @@ export function mergeFindingsAcrossPages(
   // confidence and that page's reasons, whichever instance is shown.
   const surestByKey = new Map<string, Vulnerability>();
   const pagesByKey = new Map<string, string[]>();
+  // Each group's evidence as its first page gave it, or null once another
+  // page counted differently.
+  const evidenceByKey = new Map<string, string | null>();
   const order: string[] = [];
 
   for (const { url, findings } of groups) {
     for (const finding of findings) {
+      const evidence = evidenceKey(finding.evidence, url);
       const key = JSON.stringify([
         checkIdOf(finding.id),
-        evidenceKey(finding.evidence, url),
+        withoutCount(evidence),
       ]);
       const seen = byKey.get(key);
       const surest = surestByKey.get(key);
@@ -85,9 +96,11 @@ export function mergeFindingsAcrossPages(
       if (!seen) {
         byKey.set(key, finding);
         pagesByKey.set(key, [url]);
+        evidenceByKey.set(key, evidence);
         order.push(key);
         continue;
       }
+      if (evidenceByKey.get(key) !== evidence) evidenceByKey.set(key, null);
       const pages = pagesByKey.get(key)!;
       if (!pages.includes(url)) pages.push(url);
       // Keep the most severe instance as the one shown.
@@ -104,7 +117,9 @@ export function mergeFindingsAcrossPages(
     const finding = byKey.get(key)!;
     const surest = surestByKey.get(key);
     const pages = pagesByKey.get(key)!;
-    const [checkId, evidence] = JSON.parse(key) as [string, string];
+    const [checkId, uncounted] = JSON.parse(key) as [string, string];
+    // Pages that agree keep the id they always had, and the marks on it.
+    const evidence = evidenceByKey.get(key) ?? uncounted;
     const merged: Vulnerability = {
       ...finding,
       id: generateId(checkId, mainUrl, evidence),

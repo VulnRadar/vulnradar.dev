@@ -183,12 +183,14 @@ function buildOsvFinding(
  * unreachable target, or no recognisable library. When libraries were found
  * but OSV.dev answered none of the lookups it throws, so the async branch is
  * recorded in ScanResult.incomplete as not checked rather than as checked and
- * clean. Offline, the known-advisory snapshot in page-checks/libraries.ts
+ * clean. When it answered only some, `onPartial` is called and the findings it
+ * has are returned. Offline, the known-advisory snapshot in page-checks/libraries.ts
  * still covers most of these libraries, but not Vue, React, Alpine or GSAP.
  */
 export async function checkOsvVulnerableLibraries(
   url: string,
   cancelSignal?: AbortSignal,
+  onPartial?: () => void,
 ): Promise<Vulnerability[]> {
   if (cancelSignal?.aborted) return [];
 
@@ -225,6 +227,7 @@ export async function checkOsvVulnerableLibraries(
       `OSV.dev answered none of the ${libraries.length} library lookups`,
     );
   }
+  if (answered.length < libraries.length) onPartial?.();
 
   const findings: Vulnerability[] = [];
   for (const result of results) {

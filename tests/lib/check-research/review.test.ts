@@ -67,6 +67,19 @@ describe("instance checks", () => {
     expect(plan.changes[0]).toContain("The affected range changed");
   });
 
+  it("does not narrow a check to the part of an advisory that could be read", () => {
+    const part = baseAdvisory({
+      ranges: [{ introduced: "1.0.0", fixed: "1.20.1" }],
+      publishedRanges: [
+        { introduced: "0.6.18-custom", fixed: "1.0.0" },
+        { introduced: "1.0.0", fixed: "1.20.1" },
+      ],
+    });
+    expect(review({ checks: [live()], advisories: [part] })).toEqual([]);
+    const { publishedRanges: _all, ...whole } = part;
+    expect(review({ checks: [live()], advisories: [whole] })).toHaveLength(1);
+  });
+
   it("gives an update proposal for a new KEV listing, raising the severity", () => {
     const fresh = baseAdvisory({
       cvss: { version: "3.1", vector: "CVSS:3.1/AV:N", score: 5.0 },

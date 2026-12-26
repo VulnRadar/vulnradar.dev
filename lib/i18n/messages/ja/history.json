@@ -148,7 +148,7 @@
   "bulkRescanTitle": "{count, plural, other {# 件のサイトをもう一度スキャンしますか?}}",
   "bulkRescanBody": "それぞれを新しくスキャンし、本日のスキャン回数を 1 回ずつ使います。すでにある結果はそのまま残ります。",
   "bulkDeleteTitle": "{count, plural, other {# 件のスキャンを削除しますか?}}",
-  "bulkDeleteBody": "検出とメモも一緒に削除されます。この操作は元に戻せません。",
+  "bulkDeleteBody": "検出とメモも一緒に削除されます。サイト全体のスキャンの場合は、各ページの結果も削除されます。この操作は元に戻せません。",
   "toastRescanStarted": "再スキャンを開始しました",
   "toastRescanStartedBody": "{domain} をスキャン中です。この一覧の先頭に表示され、1 分ほどで完了すると内容が入ります。",
   "toastRescanFailed": "再スキャンを開始できませんでした",

@@ -168,11 +168,15 @@ describe("the modal grammar stays in one place", () => {
     expect(grammar.modalPositioner).toContain(
       "pb-[calc(1rem+var(--vr-cookie-h,0px))]",
     );
-    expect(grammar.modalPanel).toContain(
-      "max-h-[calc(100dvh-2rem-var(--vr-cookie-h,0px))]",
+    // The banners are z-60 at the top edge: they covered a tall modal's title.
+    expect(grammar.modalPositioner).toContain(
+      "pt-[calc(1rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))]",
     );
     expect(grammar.modalPanel).toContain(
-      "sm:max-h-[min(85vh,calc(100dvh-2rem-var(--vr-cookie-h,0px)))]",
+      "max-h-[calc(100dvh-2rem-var(--vr-cookie-h,0px)-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))]",
+    );
+    expect(grammar.modalPanel).toContain(
+      "sm:max-h-[min(85vh,calc(100dvh-2rem-var(--vr-cookie-h,0px)-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px)))]",
     );
   });
 });

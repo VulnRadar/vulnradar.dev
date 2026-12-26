@@ -5,9 +5,14 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (...args: unknown[]) => mockGetSetting(...args),
 }));
 
-import { fixedVersionFor, queryOsv } from "@/lib/scanner/osv-lookup";
+import {
+  __resetOsvAnswersForTests,
+  fixedVersionFor,
+  queryOsv,
+} from "@/lib/scanner/osv-lookup";
 
 beforeEach(() => {
+  __resetOsvAnswersForTests();
   vi.stubGlobal("fetch", vi.fn());
   mockGetSetting.mockReset();
   mockGetSetting.mockResolvedValue(5000);
@@ -18,6 +23,23 @@ afterEach(() => {
 });
 
 describe("queryOsv", () => {
+  it("asks once for the same version, and asks again after a failure", async () => {
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValueOnce({ ok: false });
+    expect(await queryOsv("npm", "jquery", "1.8.2")).toBeNull();
+
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+    await Promise.all([
+      queryOsv("npm", "jquery", "1.8.2"),
+      queryOsv("npm", "jquery", "1.8.2"),
+    ]);
+    expect(await queryOsv("npm", "jquery", "1.8.2")).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await queryOsv("npm", "jquery", "1.8.3");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("names the scanner in its User-Agent", async () => {
     vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,

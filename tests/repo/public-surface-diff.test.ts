@@ -250,9 +250,15 @@ describe("the frozen 3.9.1 copies", () => {
     expect(rows).toHaveLength(170);
   });
 
-  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit, the About page, the sitemap stylesheet and referral links", () => {
+  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit, the About page, the roadmap, the sitemap stylesheet and referral links", () => {
     const pages391 = PUBLIC_PATHS_3_9_1.filter((p) => !p.startsWith("/api/"));
-    const added = new Set(["/brand", "/about", "/sitemap.css", "/r/"]);
+    const added = new Set([
+      "/brand",
+      "/about",
+      "/roadmap",
+      "/sitemap.css",
+      "/r/",
+    ]);
     expect([...PUBLIC_PATHS].filter((p) => !added.has(p))).toEqual(pages391);
   });
 });

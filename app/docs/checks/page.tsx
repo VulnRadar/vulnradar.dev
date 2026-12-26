@@ -12,6 +12,7 @@ import {
   EXACT_DETERMINISTIC_CHECK_COUNT,
   EXACT_HEURISTIC_CHECK_COUNT,
 } from "@/lib/config/check-stats.generated";
+import { CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS } from "@/lib/config/config-values";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { categoryRows } from "./checks-data";
@@ -132,10 +133,16 @@ export default function ChecksDocsPage() {
           The opt-in active probes number {ACTIVE_PROBE_COUNT}: reflected XSS,
           error-based SQL injection, template injection, command injection, open
           redirect, GraphQL introspection, CORS reflection, dangerous HTTP
-          methods, X-Forwarded-Host, and for API scans the API methods check
-          (one OPTIONS and one TRACE request) and GraphQL query depth. They need
-          a verified domain and judge only the immediate response. What a scan
-          does not test is listed on{" "}
+          methods, X-Forwarded-Host, path traversal, blind SQL injection, header
+          injection, and for API scans the API methods check (one OPTIONS and
+          one TRACE request) and GraphQL query depth. They need a verified
+          domain and judge only the responses to their own requests. Path
+          traversal, blind SQL injection and header injection send only GET
+          requests, to parameters the page itself shows, at most{" "}
+          {CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS} in one scan; a scan
+          that reaches the limit is marked not complete. The bare{" "}
+          <InlineCode>active-probes</InlineCode> selector never starts them:
+          name each one. What a scan does not test is listed on{" "}
           <Link href="/docs/scanning#not-tested" className={LINK}>
             Scanning a site
           </Link>

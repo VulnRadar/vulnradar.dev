@@ -171,7 +171,7 @@ function ScopeCheckbox({
   );
 }
 
-/** What a key can do, as tags. A key from before scopes has full access. */
+/** What a key can do, as tags. A key from before scopes has the first three. */
 function ScopeTags({ scopes }: { scopes: string[] | null | undefined }) {
   const t = useTranslations("profileDeveloper");
   if (scopes == null) {

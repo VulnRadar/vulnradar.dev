@@ -56,7 +56,7 @@ export function StatusSection({
       <AdminPanelHeader
         icon={FlaskConical}
         title="Check Research"
-        subtitle="Version checks drafted from public advisories. A person approves each one."
+        subtitle="Version checks drafted from public advisories. None runs until you approve it or ask AI to."
         hint={
           <InfoHint label="About check research" size="lg">
             A run reads public advisories (OSV including GitHub advisories, NVD
@@ -66,7 +66,8 @@ export function StatusSection({
             this server, never anything about a scan or a user. The AI provider
             sees one advisory&apos;s text at a time and writes the wording. Code
             sets the product, CVEs, ranges and severity. Nothing runs in a scan
-            until a person approves it and enables it.
+            until a person turns it on, or asks AI to review the drafts and turn
+            on the ones it is sure about.
           </InfoHint>
         }
         actions={

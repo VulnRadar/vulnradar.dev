@@ -45,7 +45,7 @@ import {
   MAX_MATCHED_OPERATIONS,
   OPENAPI_WELL_KNOWN_PATHS,
 } from "@/lib/scanner/api-quality/openapi-match";
-import { ACTIVE_PROBE_OPTIONS } from "@/lib/scanner/active-probe-catalog";
+import { LEGACY_UMBRELLA_PROBE_IDS } from "@/lib/scanner/active-probe-catalog";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -268,10 +268,13 @@ export default function ResultsDocsPage() {
           never reads as low as a clean one.
         </p>
         <p>
-          The curve changed in 4.0. A scan from before 4.0 keeps the score it
-          was given on the old curve until it is scanned or recomputed again, so
-          do not read a 4.0 score against an older one as if the site had
-          changed.
+          The curve changed in 4.0, and again in 4.1, which stopped giving an A
+          to a site with a high-severity finding the scanner is sure of, or to
+          one that sends none of the four main security headers (CSP, HSTS,
+          clickjacking protection and nosniff). A scan from before 4.0 keeps the
+          score it was given on the old curve until it is scanned or recomputed
+          again, and so does a 4.0 scan, so do not read scores from different
+          curves against each other as if the site had changed.
         </p>
         <DocsTable
           caption="Scans of different shapes and the verdict, score and grade each one produces"
@@ -315,9 +318,11 @@ export default function ResultsDocsPage() {
         />
         <p>
           Because the score is held inside the verdict&rsquo;s band, a Clean
-          site can only grade A+, A or B. A Caution site lands in C or D, and an
-          Exploitable one in D or F. A finding the scanner is less sure of
-          weighs less in all of this, as the next section sets out.
+          site can only grade A+, A or B, and no better than B while a
+          high-severity finding the scanner is sure of is open. A Caution site
+          lands in C or D, and an Exploitable one in D or F. A finding the
+          scanner is less sure of weighs less in all of this, as the next
+          section sets out.
         </p>
       </DocsSection>
 
@@ -656,11 +661,12 @@ export default function ResultsDocsPage() {
           </p>
           <p>
             The bare <InlineCode>active-probes</InlineCode> selector runs the
-            original {ACTIVE_PROBE_OPTIONS.length} probes, the introspection one
-            among them, but not the probes for Allowed methods and GraphQL query
-            depth limit: a schedule saved before those existed does not start
-            sending them. On the result, a Not checked row opens the scan form
-            with its probe already named; through the API, add the selector to{" "}
+            original {LEGACY_UMBRELLA_PROBE_IDS.length} probes, the
+            introspection one among them, but not the ones added since, Allowed
+            methods and GraphQL query depth limit included: a schedule saved
+            before those existed does not start sending them. On the result, a
+            Not checked row opens the scan form with its probe already named;
+            through the API, add the selector to{" "}
             <InlineCode>scanners</InlineCode>.
           </p>
         </DocsSubSection>

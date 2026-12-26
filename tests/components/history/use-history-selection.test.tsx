@@ -30,11 +30,11 @@ const scan = (id: string): ScanRecord => ({
 });
 const ROWS = ["a", "b", "c"].map(scan);
 
-function setup() {
+function setup(rows: ScanRecord[] = ROWS) {
   const addTag = vi.fn(async (_id: string | number, _tag: string) => null);
   const fetchHistory = vi.fn(async () => {});
   return renderHook(() => {
-    const [scans, setScans] = useState(ROWS);
+    const [scans, setScans] = useState(rows);
     const [total, setTotal] = useState(3);
     const [matched, setMatched] = useState(3);
     const selection = useHistorySelection({
@@ -98,6 +98,24 @@ describe("select mode", () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ variant: "success" }),
     );
+  });
+
+  it("deletes a site scan's pages before it, and reloads for pages left on screen", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    const [site, page, unticked] = ["a", "b", "c"].map(scan);
+    const hook = setup([
+      site,
+      { ...page, crawlPage: true },
+      { ...unticked, crawlPage: true },
+    ]);
+    pick(hook, "a", "b");
+    await act(() => hook.result.current.selection.deleteSelected());
+
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      API.HISTORY_DELETE("b"),
+      API.HISTORY_DELETE("a"),
+    ]);
+    expect(hook.result.current.fetchHistory).toHaveBeenCalledOnce();
   });
 
   it("keeps the rows that were refused and warns, instead of claiming success", async () => {

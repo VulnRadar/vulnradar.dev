@@ -50,6 +50,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 2,
     why: "WHERE from parseAuditFilters (fixed clauses, values bound as $n) plus a keyset of placeholders",
   },
+  "app/api/internal/admin/content/route.ts": {
+    sites: 4,
+    why: "each picks between a fixed ILIKE clause on a placeholder and nothing; the search text is a bound LIKE pattern",
+  },
   "app/api/internal/admin/email-logs/route.ts": {
     sites: 3,
     why: "conditions are fixed strings with $n placeholders; the search text is a bound LIKE pattern",
@@ -82,7 +86,7 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "picks between two fixed scope clauses by whether a session exists",
   },
-  "app/api/internal/schedules/route.ts": {
+  "lib/scanner/schedule-service.ts": {
     sites: 1,
     why: "SET list built by set() with column names written in the handler",
   },

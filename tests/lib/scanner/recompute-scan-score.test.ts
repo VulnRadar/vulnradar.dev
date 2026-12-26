@@ -150,7 +150,7 @@ describe("recomputeScanScore", () => {
       siteGrade: expected.siteGrade,
       safetyRating: expected.safetyRating,
       engineConfidence: expected.engineConfidence,
-      scoreVersion: 2,
+      scoreVersion: 3,
     });
     expect(expected.siteGrade).not.toBe("F");
   });

@@ -1,6 +1,10 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
-import { purgeUserScans } from "@/lib/admin/purge-user-scans";
+import {
+  purgeReplacedScheduledScans,
+  purgeScan,
+  purgeUserScans,
+} from "@/lib/admin/purge-user-scans";
 import { describeIntegration, createUser, unique } from "./_db";
 
 /**
@@ -108,5 +112,150 @@ describeIntegration("purging every scan a user owns", () => {
 
     await pool.query("DELETE FROM host_reputation WHERE host = $1", [host]);
     await pool.query("DELETE FROM scan_history WHERE id = $1", [secondScan]);
+  });
+});
+
+describeIntegration("deleting one scan", () => {
+  it("takes a whole-site scan's pages and their host reports, and no other scan", async () => {
+    const owner = await createUser();
+    const crawl = await seedScan(owner.id);
+    const pages = [await seedScan(owner.id), await seedScan(owner.id)];
+    const other = await seedScan(owner.id);
+    await pool.query(
+      "UPDATE scan_history SET crawl_parent_id = $1 WHERE id = ANY($2)",
+      [crawl, pages],
+    );
+    const report = await seedReport(pages[0]);
+
+    // One page alone leaves the crawl and the other page.
+    expect(await purgeScan(pages[1], owner.id)).toEqual({
+      scans: 1,
+      hostReports: 0,
+    });
+    expect(await scanExists(crawl)).toBe(true);
+
+    expect(await purgeScan(crawl, owner.id)).toEqual({
+      scans: 2,
+      hostReports: 1,
+    });
+    expect(await scanExists(pages[0])).toBe(false);
+    expect(await reportExists(report)).toBe(false);
+    expect(await scanExists(other)).toBe(true);
+
+    await purgeUserScans(owner.id);
+  });
+
+  it("does nothing for an account that does not own the scan", async () => {
+    const owner = await createUser();
+    const stranger = await createUser();
+    const scan = await seedScan(owner.id);
+    expect((await purgeScan(scan, stranger.id)).scans).toBe(0);
+    expect(await scanExists(scan)).toBe(true);
+    await purgeUserScans(owner.id);
+  });
+});
+
+describeIntegration("a schedule that keeps only its newest result", () => {
+  /** A completed private scheduled scan of `url`, unless told otherwise. */
+  async function seedRun(
+    userId: number,
+    url: string,
+    columns: Record<string, unknown> = {},
+  ): Promise<number> {
+    const row = {
+      user_id: userId,
+      url,
+      status: "completed",
+      source: "scheduled",
+      is_public: false,
+      ...columns,
+    };
+    const names = Object.keys(row);
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO scan_history (${names.join(", ")}, started_at, scanned_at)
+       VALUES (${names.map((_, i) => `$${i + 1}`).join(", ")}, NOW(), NOW())
+       RETURNING id`,
+      Object.values(row),
+    );
+    return rows[0].id;
+  }
+  const site = () => `https://${unique("keep")}.example.test/`;
+
+  it("deletes the earlier scheduled results of that site, crawl pages included", async () => {
+    const owner = await createUser();
+    const url = site();
+    const old = await seedRun(owner.id, url);
+    const page = await seedRun(owner.id, `${url}about`, {
+      crawl_parent_id: old,
+    });
+    const failed = await seedRun(owner.id, url, { status: "failed" });
+    const kept = await seedRun(owner.id, url);
+    const keptPage = await seedRun(owner.id, `${url}about`, {
+      crawl_parent_id: kept,
+    });
+
+    const { scans } = await purgeReplacedScheduledScans(owner.id, [url], kept);
+
+    expect(scans).toBe(3);
+    for (const id of [old, page, failed])
+      expect(await scanExists(id)).toBe(false);
+    for (const id of [kept, keptPage]) expect(await scanExists(id)).toBe(true);
+  });
+
+  it("keeps a scan somebody started, shared, or that belongs elsewhere", async () => {
+    const owner = await createUser();
+    const stranger = await createUser();
+    const url = site();
+    const link = () => unique("link");
+    const crawl = await seedRun(owner.id, url);
+    const stay = [
+      await seedRun(owner.id, url, { source: "web" }),
+      await seedRun(owner.id, url, { source: "api" }),
+      await seedRun(owner.id, url, { share_token: link() }),
+      await seedRun(owner.id, url, { status: "running" }),
+      await seedRun(owner.id, site()),
+      await seedRun(stranger.id, url),
+      // One shared page keeps its whole crawl.
+      crawl,
+      await seedRun(owner.id, `${url}a`, {
+        crawl_parent_id: crawl,
+        share_token: link(),
+      }),
+    ];
+    const kept = await seedRun(owner.id, url);
+    const later = await seedRun(owner.id, url);
+
+    const { scans } = await purgeReplacedScheduledScans(owner.id, [url], kept);
+
+    expect(scans).toBe(0);
+    for (const id of [...stay, kept, later])
+      expect(await scanExists(id)).toBe(true);
+  });
+
+  it("never swaps a public result for a private one, which would empty the badge", async () => {
+    const owner = await createUser();
+    const url = site();
+    const published = await seedRun(owner.id, url, { is_public: true });
+    const quiet = await seedRun(owner.id, url);
+    const hidden = await seedRun(owner.id, url);
+
+    await purgeReplacedScheduledScans(owner.id, [url], hidden);
+    expect(await scanExists(published)).toBe(true);
+    expect(await scanExists(quiet)).toBe(false);
+
+    const newest = await seedRun(owner.id, url, { is_public: true });
+    await purgeReplacedScheduledScans(owner.id, [url], newest);
+    expect(await scanExists(published)).toBe(false);
+    expect(await scanExists(hidden)).toBe(false);
+  });
+
+  it("deletes nothing for a run that did not complete", async () => {
+    const owner = await createUser();
+    const url = site();
+    const old = await seedRun(owner.id, url);
+    const failed = await seedRun(owner.id, url, { status: "failed" });
+
+    await purgeReplacedScheduledScans(owner.id, [url], failed);
+    expect(await scanExists(old)).toBe(true);
   });
 });

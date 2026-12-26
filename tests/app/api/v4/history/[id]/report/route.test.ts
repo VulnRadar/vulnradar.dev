@@ -540,13 +540,41 @@ describe("GET /api/v4/history/:id/report - the v4 contract", () => {
     },
   );
 
-  it("hands the JSON report over byte for byte as well", async () => {
+  it("sends the documented scan as JSON, and nothing the engine keeps for itself", async () => {
+    mockResolveScanRow.mockResolvedValue({
+      ...SCAN,
+      public_id: SCAN_ID,
+      result_meta: {
+        dangerScore: 5,
+        checkOverrides: { "csp-missing": "hidden" },
+        erroredChecks: ["some-check"],
+        aKeyWrittenTomorrow: 1,
+      },
+    });
     const v4 = await GET(await inSpace(req("json"), "v4"), idParams(SCAN_ID));
+    expect(v4.headers.get("content-disposition")).toContain(".json");
+    const body = await v4.json();
+    expect(body).toMatchObject({
+      id: SCAN_ID,
+      url: SCAN.url,
+      dangerScore: 5,
+      outcome: "complete",
+      summary: { high: 1, total: 1 },
+    });
+    expect(body.findings).toHaveLength(1);
+    for (const key of [
+      "checkOverrides",
+      "erroredChecks",
+      "aKeyWrittenTomorrow",
+      "excludedLowConfidence",
+    ])
+      expect(body).not.toHaveProperty(key);
+
     const v3 = await GET(
       await inSpace(req("json"), "v3 alias"),
       idParams(SCAN_ID),
     );
-    expect(await v4.text()).toBe(await v3.text());
+    expect(await v3.json()).toMatchObject({ id: 1, aKeyWrittenTomorrow: 1 });
   });
 
   it("refuses the old number with INVALID_ID before looking the scan up", async () => {

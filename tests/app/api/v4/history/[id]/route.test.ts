@@ -797,8 +797,7 @@ describe("DELETE /api/v3/history/[id]", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, user_id: 7, team_id: null }],
     }); // SELECT
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // host_reputation purge
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: 55 }] }); // scan_history DELETE
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const res = await DELETE(deleteRequest(), params());
     const json = await res.json();
@@ -810,13 +809,11 @@ describe("DELETE /api/v3/history/[id]", () => {
       expect.objectContaining({ id: 55, user_id: 7, team_id: null }),
     );
 
-    // The reputation cache is purged first, then the scan row is deleted.
-    const [repSql] = mockQuery.mock.calls[1];
-    expect(repSql).toContain("DELETE FROM host_reputation");
-    const [sql, sqlParams] = mockQuery.mock.calls[2];
+    // One statement: the scan, its crawl pages and the host reports.
+    const [sql, sqlParams] = mockQuery.mock.calls[1];
+    expect(sql).toContain("DELETE FROM host_reputation");
     expect(sql).toContain("DELETE FROM scan_history");
-    expect(sql).toContain("WHERE id = $1");
-    expect(sqlParams).toEqual([55]);
+    expect(sqlParams).toEqual([55, 7]);
   });
 
   it("returns 404 when the scan doesn't exist at all", async () => {
@@ -872,8 +869,7 @@ describe("DELETE /api/v3/history/[id]", () => {
       canRead: true,
       canWrite: true,
     });
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // host_reputation purge
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: 55 }] }); // scan_history DELETE
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const res = await DELETE(deleteRequest(), params());
 
@@ -909,8 +905,7 @@ describe("DELETE /api/v3/history/[id]", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, user_id: 7, team_id: null }],
     });
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // host_reputation purge
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: 55 }] }); // scan_history DELETE
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const res = await DELETE(
       deleteRequest({ authorization: "Bearer vr_live_testkey" }),
@@ -952,8 +947,7 @@ describe("DELETE /api/v3/history/[id]", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, user_id: 7, team_id: null }],
     });
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // host_reputation purge
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: 55 }] }); // scan_history DELETE
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const res = await DELETE(
       deleteRequest({ authorization: "Bearer vr_live_testkey" }),
@@ -1076,8 +1070,7 @@ describe("the public id, the error envelope and the key budget", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, user_id: 7, team_id: null }],
     });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: 55 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ scans: 1, host_reports: 0 }] });
 
     const json = await (await DELETE(deleteRequest(), params())).json();
 

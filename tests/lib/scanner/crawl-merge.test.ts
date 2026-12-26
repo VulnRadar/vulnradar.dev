@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mergeFindingsAcrossPages, checkIdOf } from "@/lib/scanner/crawl-merge";
+import { generateId } from "@/lib/scanner/_helpers";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 /**
@@ -118,6 +119,41 @@ describe("mergeFindingsAcrossPages", () => {
     expect(idOf(reversed, "x")).toBe(idOf(forward, "x"));
     expect(idOf(reversed, "y")).toBe(idOf(forward, "y"));
     expect(idOf(forward, "x")).not.toBe(idOf(forward, "y"));
+  });
+
+  it("reports one problem once when pages only have it a different number of times", () => {
+    const crawl = (counts: number[], order = counts.map((_c, i) => i)) =>
+      mergeFindingsAcrossPages(
+        order.map((i) => ({
+          url: PAGES[i],
+          findings: [
+            finding("inline", PAGES[i], `${counts[i]} elements have a style.`),
+          ],
+        })),
+        MAIN,
+      );
+    const mixed = crawl([12, 3, 40]);
+    expect(mixed).toHaveLength(1);
+    expect(mixed[0].affectedPages).toEqual(PAGES.slice(0, 3));
+    expect(crawl([12, 3, 40], [2, 0, 1])[0].id).toBe(mixed[0].id);
+
+    // Pages that agree keep the id made from the whole text, so marks stay.
+    expect(crawl([3, 3])[0].id).toBe(
+      generateId("inline", MAIN, "3 elements have a style."),
+    );
+  });
+
+  it("still keeps apart findings that name different things after the count", () => {
+    const merged = mergeFindingsAcrossPages(
+      ["session", "cart"].map((name, i) => ({
+        url: PAGES[i],
+        findings: [
+          finding("cookie", PAGES[i], `1 cookie(s) missing Secure: ${name}`),
+        ],
+      })),
+      MAIN,
+    );
+    expect(merged).toHaveLength(2);
   });
 
   it("derives the id from the main URL, so another site cannot share it", () => {

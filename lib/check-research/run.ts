@@ -46,7 +46,13 @@ import {
   type TokenMeter,
 } from "./draft";
 import { indexWithout } from "./export";
-import { type Match, matchAdvisories, toAdvisoryRow } from "./match";
+import {
+  type Match,
+  matchAdvisories,
+  readableRanges,
+  toAdvisoryRow,
+  UNREADABLE_RANGE_NOTE,
+} from "./match";
 import { listProducts, type ResearchableProduct } from "./products";
 import type { OfferedProduct } from "./prompt";
 import {
@@ -121,7 +127,7 @@ export async function tokensUsedLast24h(): Promise<number> {
   return Number(rows[0]?.used ?? 0);
 }
 
-function meterFor(runId: number, cap: number) {
+export function meterFor(runId: number, cap: number) {
   const meter = {
     total: 0,
     async admit(ceiling: number) {
@@ -140,7 +146,7 @@ function meterFor(runId: number, cap: number) {
 }
 
 /** Holds the run lock on its own connection, or null when another run has it. */
-async function takeLock(): Promise<PoolClient | null> {
+export async function takeLock(): Promise<PoolClient | null> {
   const client = await pool.connect();
   try {
     const { rows } = await client.query<{ locked: boolean }>(
@@ -157,7 +163,7 @@ async function takeLock(): Promise<PoolClient | null> {
 }
 
 /** Destroyed rather than returned to the pool, so the session lock goes with it. */
-const dropLock = (client: PoolClient) => client.release(true);
+export const dropLock = (client: PoolClient) => client.release(true);
 
 interface InstanceRow {
   check_id: string;
@@ -326,9 +332,14 @@ export async function runResearch(
     });
     sources = collected.sources;
     advisoriesSeen = collected.advisories.length;
+    const advisories = collected.advisories.map(readableRanges);
 
     const index = (deps.index ?? builtinCveIndex)();
-    const matched = matchAdvisories(collected.advisories, {
+    const read = new Set(advisories.map(advisoryKey));
+    const again = (await unreadableAdvisories())
+      .map(readableRanges)
+      .filter((a) => a.publishedRanges && !read.has(advisoryKey(a)));
+    const matched = matchAdvisories([...advisories, ...again], {
       researchable: new Set(products.map((p) => p.key)),
       rangesParse: (ranges: readonly AdvisoryRange[]) =>
         ranges.every(rangeParses),
@@ -411,7 +422,7 @@ export async function runResearch(
     const plans = reviewChecks({
       checks: live,
       builtins: (deps.builtins ?? builtinEntries)(index),
-      advisories: collected.advisories,
+      advisories,
       existing,
       productName,
     });
@@ -559,6 +570,25 @@ interface AdvisoryRow {
   state_note: string | null;
 }
 
+const ADVISORY_COLUMNS = `source, advisory_id, cve_ids, ghsa_ids, product, ranges, cvss,
+              db_severity, kev_date::text AS kev_date, cwe,
+              published::text AS published, modified::text AS modified,
+              title, summary, reference_urls, state, state_note`;
+
+/**
+ * Advisories set aside because a range could not be read. A run asks the
+ * databases only for what changed, so these would never be looked at again by
+ * a release that reads more of them.
+ */
+async function unreadableAdvisories(): Promise<Advisory[]> {
+  const { rows } = await pool.query<AdvisoryRow>(
+    `SELECT ${ADVISORY_COLUMNS} FROM check_research_advisories
+      WHERE state = 'unprovable' AND state_note = $1`,
+    [UNREADABLE_RANGE_NOTE],
+  );
+  return rows.map(advisoryFromRow);
+}
+
 /** A stored advisory read back into the shape the drafter takes. */
 export function advisoryFromRow(r: AdvisoryRow): Advisory {
   return {
@@ -615,10 +645,7 @@ export async function draftAdvisoryNow(
     lock = await takeLock();
     if (!lock) return { ok: false, reason: ALREADY_RUNNING };
     const { rows } = await pool.query<AdvisoryRow>(
-      `SELECT source, advisory_id, cve_ids, ghsa_ids, product, ranges, cvss,
-              db_severity, kev_date::text AS kev_date, cwe,
-              published::text AS published, modified::text AS modified,
-              title, summary, reference_urls, state, state_note
+      `SELECT ${ADVISORY_COLUMNS}
          FROM check_research_advisories
         WHERE advisory_id = $1 AND ($2::text IS NULL OR source = $2)
         ORDER BY source = 'osv' DESC
@@ -642,7 +669,7 @@ export async function draftAdvisoryNow(
     const products = (deps.products ?? (() => listProducts().researchable))();
     let outcome: DraftOutcome;
     try {
-      outcome = await draftAdvisory(advisoryFromRow(row), {
+      outcome = await draftAdvisory(readableRanges(advisoryFromRow(row)), {
         endpoint,
         products: offeredProducts(products),
         index: (deps.index ?? builtinCveIndex)(),

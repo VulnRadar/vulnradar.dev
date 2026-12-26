@@ -194,18 +194,22 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
   // super-admin: a distinct color from admin's (not a reuse) so the badge
   // stands out at a glance in the users list, user detail panel, and the
   // active-staff panel.
-  super_admin: "bg-violet-500/10 text-violet-500 border-violet-500/20",
+  super_admin:
+    "bg-violet-500/10 text-violet-800 dark:text-violet-400 border-violet-500/20",
   admin: "bg-primary/10 text-primary border-primary/20",
   // The public label for every staff role. Same classes as admin, which are
   // built from --primary and used in scanned files, so no safelist entry.
   staff: "bg-primary/10 text-primary border-primary/20",
   moderator:
     "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))] border-[hsl(var(--severity-medium))]/20",
-  billing: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  security_analyst: "bg-rose-500/10 text-rose-500 border-rose-500/20",
-  content_manager: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20",
-  ops: "bg-orange-500/10 text-orange-500 border-orange-500/20",
-  support: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  billing:
+    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20",
+  security_analyst:
+    "bg-rose-500/10 text-rose-800 dark:text-rose-400 border-rose-500/20",
+  content_manager:
+    "bg-indigo-500/10 text-indigo-800 dark:text-indigo-400 border-indigo-500/20",
+  ops: "bg-orange-500/10 text-orange-800 dark:text-orange-400 border-orange-500/20",
+  support: "bg-blue-500/10 text-blue-800 dark:text-blue-400 border-blue-500/20",
   user: "bg-muted text-muted-foreground border-border",
 };
 
@@ -443,6 +447,8 @@ export const API = {
   /** Check research (MANAGE_CHECK_RESEARCH): GET the status, POST to start
    *  a run. */
   ADMIN_CHECK_RESEARCH: int("/admin/check-research"),
+  /** POST: the AI reviews the waiting drafts and turns on the ones it is sure of. */
+  ADMIN_CHECK_RESEARCH_REVIEW: int("/admin/check-research/review"),
   /** The run log, paged (GET). */
   ADMIN_CHECK_RESEARCH_RUNS: int("/admin/check-research/runs"),
   /** Advisories read, filtered and paged (GET); POST { advisoryId } drafts one. */
@@ -662,6 +668,8 @@ export const ROUTES = {
   REFERRAL_LINK: "/r",
   GDPR_REQUEST: "/legal/privacy#gdpr",
   CHANGELOG: "/changelog",
+  /** What the next releases bring (app/roadmap). */
+  ROADMAP: "/roadmap",
   DOCS: "/docs",
   CHECKS: "/checks",
   DOCS_API: "/docs/api",
@@ -698,9 +706,10 @@ export const SEVERITY_LEVELS = {
 
 // API KEY SCOPES
 //
-// Deliberately small: three scopes covering the real capability boundaries
-// that exist today (create work vs. read data vs. destroy data), not a
-// per-endpoint permission matrix. See lib/api/api-key-scopes.ts for the
+// Deliberately small: one read and one write half per thing a key can touch,
+// not a per-endpoint permission matrix. Keys, sign-in, billing, teams and the
+// account itself have none on purpose: a leaked key must never be able to take
+// over the account that made it. See lib/api/api-key-scopes.ts for the
 // server-side check and lib/api/api-keys.ts for where a key's scopes are
 // resolved from the database.
 
@@ -708,11 +717,28 @@ export const API_KEY_SCOPES = {
   SCAN_WRITE: "scan:write",
   SCAN_READ: "scan:read",
   SCAN_DELETE: "scan:delete",
+  BADGE_READ: "badge:read",
+  BADGE_WRITE: "badge:write",
+  SCHEDULE_READ: "schedule:read",
+  SCHEDULE_WRITE: "schedule:write",
+  SHARE_WRITE: "share:write",
+  TAG_WRITE: "tag:write",
+  DOMAIN_READ: "domain:read",
+  DOMAIN_WRITE: "domain:write",
 } as const;
 
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[keyof typeof API_KEY_SCOPES];
 
 export const ALL_API_KEY_SCOPES: ApiKeyScope[] = Object.values(API_KEY_SCOPES);
+
+// What a key from before scopes existed may do: everything a key could do
+// then. Frozen, so a scope added later is never handed to a key whose owner
+// did not tick it.
+export const LEGACY_KEY_SCOPES: ApiKeyScope[] = [
+  API_KEY_SCOPES.SCAN_WRITE,
+  API_KEY_SCOPES.SCAN_READ,
+  API_KEY_SCOPES.SCAN_DELETE,
+];
 
 // What a newly created key gets when the caller doesn't specify scopes
 // explicitly (e.g. the "Create key" button's default state). Write + read
@@ -728,6 +754,14 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = {
   "scan:write": "Trigger scans",
   "scan:read": "Read history & results",
   "scan:delete": "Delete scan history",
+  "badge:read": "List your badges",
+  "badge:write": "Make, change and turn off badges",
+  "schedule:read": "List your scheduled scans",
+  "schedule:write": "Make, change and delete scheduled scans",
+  "share:write": "Make and remove share links",
+  "tag:write": "Add and remove tags on your scans",
+  "domain:read": "List your domains",
+  "domain:write": "Add domains and check their DNS record",
 };
 
 export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
@@ -735,10 +769,22 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
     "Start scans -- POST /scan, /scan/bulk, /scan/crawl, and the discovery/verification endpoints that support them.",
   "scan:read": "Read scan history, individual results, and scan status.",
   "scan:delete": "Delete an individual scan or clear all scan history.",
+  "badge:read": "List your site badges and what each one shows.",
+  "badge:write":
+    "Make a badge for a site you have scanned, change it, or turn it off.",
+  "schedule:read": "List your scheduled scans and how each one last went.",
+  "schedule:write":
+    "Make a scheduled scan, change it, pause or resume it, or delete it.",
+  "share:write":
+    "Make a link anyone can open to one of your scans, or take it away.",
+  "tag:write": "Add a tag to one of your scans, or remove one.",
+  "domain:read":
+    "List your domains, whether each is verified, and the DNS record to publish.",
+  "domain:write": "Add a domain, and check its DNS record to verify it.",
 };
 
 // A key with no scopes column value (NULL) predates scoping entirely --
-// grandfathered in as full access so it keeps working exactly as it did
+// grandfathered in as LEGACY_KEY_SCOPES so it keeps working exactly as it did
 // before this column existed. Any other non-array shape is treated the
 // same way rather than as "zero scopes", so a malformed value fails open
 // to "no more than it already had" instead of breaking the key outright.
@@ -747,7 +793,7 @@ export const API_KEY_SCOPE_DESCRIPTIONS: Record<ApiKeyScope, string> = {
 // because it's pure and client-safe, matching every other constant in
 // this file.
 export function resolveApiKeyScopes(scopes: unknown): ApiKeyScope[] {
-  return Array.isArray(scopes) ? (scopes as ApiKeyScope[]) : ALL_API_KEY_SCOPES;
+  return Array.isArray(scopes) ? (scopes as ApiKeyScope[]) : LEGACY_KEY_SCOPES;
 }
 
 // EXTERNAL LINK-OUTS

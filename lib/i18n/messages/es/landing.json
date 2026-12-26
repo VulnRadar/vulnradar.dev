@@ -152,7 +152,7 @@
       },
       "active-probes": {
         "label": "Sondeo activo",
-        "blurb": "Solo si lo activas: envía valores reales por los formularios descubiertos y señala XSS, inyección SQL y de plantillas, redirecciones abiertas y CORS a partir de la propia respuesta. Sin detección ciega ni basada en tiempo."
+        "blurb": "Solo si lo activas: envía valores reales por los formularios y parámetros de página descubiertos y señala XSS, inyección SQL y de plantillas, path traversal, redirecciones abiertas y CORS a partir de la propia respuesta. Sin detección basada en tiempo ni fuera de banda."
       }
     }
   },
@@ -281,5 +281,8 @@
     "title": "Nuevas comprobaciones casi cada semana",
     "body": "Cada versión se cuenta en inglés llano, incluidos los fallos que encontramos en nuestro propio analizador. Síguenos donde ya lees estas cosas.",
     "changelog": "Leer el registro de cambios"
+  },
+  "roadmap": {
+    "cta": "Ver la hoja de ruta"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 302,
+  "headers": {
+    "location": "/home",
+    "x-vulnradar-probe": "{{1}}"
+  },
+  "body": ""
+}

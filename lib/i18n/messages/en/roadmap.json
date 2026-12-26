@@ -1,0 +1,103 @@
+{
+  "title": "What we're building next",
+  "intro": "The plan for the next releases of {app}, in the order we expect to ship them. There are no dates: a release goes out when it is ready, and the plan changes when we learn something. What has already shipped is in the <changelog>changelog</changelog>.",
+  "status": {
+    "building": "Building now",
+    "next": "Up next",
+    "after": "After that"
+  },
+  "releases": {
+    "scanner": {
+      "title": "A sharper scanner",
+      "summary": "More of your site gets tested, and you can check how accurate we are.",
+      "items": {
+        "singlePage": {
+          "title": "Single-page apps",
+          "body": "A real browser walks the app, so pages that only exist in JavaScript get scanned too."
+        },
+        "probes": {
+          "title": "Deeper active tests",
+          "body": "More kinds of injection and access tests, in more of the places a request can carry data. Only on domains you have verified."
+        },
+        "versions": {
+          "title": "Fifty products by version",
+          "body": "The most used servers, content systems and frameworks, matched to their known vulnerabilities."
+        },
+        "benchmark": {
+          "title": "Published accuracy",
+          "body": "Every release runs against apps that are broken on purpose and one that is clean. We publish what we caught, missed and got wrong."
+        }
+      }
+    },
+    "monitoring": {
+      "title": "Tell me when something changes",
+      "summary": "A scan tells you about today. This release watches the days in between.",
+      "items": {
+        "cve": {
+          "title": "New vulnerability alerts",
+          "body": "When a new CVE matches software we found on your site, you hear about it without scanning again."
+        },
+        "changes": {
+          "title": "Change alerts",
+          "body": "A new subdomain, open port or certificate, a changed DNS or mail record, or a header that used to pass."
+        },
+        "inventory": {
+          "title": "A software list per site",
+          "body": "Every product and version we detected, what is known against it, and the most exploited first. Add what we can't see by hand or from a lockfile."
+        },
+        "verify": {
+          "title": "Check one fix",
+          "body": "Test a single finding again and close it when it is gone, without a full scan."
+        },
+        "trackers": {
+          "title": "GitHub issues, Jira and Linear",
+          "body": "Send a finding to your tracker with its evidence and fix steps."
+        },
+        "assistants": {
+          "title": "Your coding assistant",
+          "body": "An MCP server, so AI coding tools can start a scan and read the findings with your API key."
+        },
+        "badges": {
+          "title": "Badges you earn",
+          "body": "For your first scan, a verified site, a fixed finding and more. Some are only for people who join during a certain release."
+        }
+      }
+    },
+    "agencies": {
+      "title": "For agencies, and for your name",
+      "summary": "Many clients under one account, and a watch on people pretending to be you.",
+      "items": {
+        "clients": {
+          "title": "A workspace per client",
+          "body": "Sites, findings, alerts and reports kept apart, with a view-only login for the client."
+        },
+        "reports": {
+          "title": "Reports on a schedule",
+          "body": "A PDF with your own logo, sent every week or month."
+        },
+        "lookalikes": {
+          "title": "Lookalike domains",
+          "body": "An alert when someone registers a name close to yours, or a certificate is issued for your domain."
+        },
+        "pullRequests": {
+          "title": "Comments on pull requests",
+          "body": "Scan the preview deployment and list only what the change added."
+        },
+        "apis": {
+          "title": "API and CMS scanning",
+          "body": "Test each operation from an OpenAPI or GraphQL schema, and check WordPress, Drupal and Joomla add-ons for known flaws."
+        }
+      }
+    }
+  },
+  "promises": {
+    "heading": "What stays the same",
+    "checks": "Every security check is free on every plan. Plans pay for monitoring, automation and team features.",
+    "outside": "We scan from the outside. No agent on your servers and no access to your cloud account.",
+    "honest": "A report says what it could not check. We will never call a site certified or compliant."
+  },
+  "feedback": {
+    "heading": "Missing something?",
+    "body": "Requests decide what moves up this list. <issue>Open an issue on GitHub</issue> or <contact>write to us</contact>."
+  }
+}

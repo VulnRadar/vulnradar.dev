@@ -1,12 +1,23 @@
 import { APP_NAME, APP_VERSION } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { WWW_AUTHENTICATE_BEARER } from "@/lib/api/error-envelope";
+import { ALL_API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { FROZEN, V3_ADDRESSES } from "@/lib/api/frozen-paths";
+import {
+  BADGE_DATE_FORMATS,
+  BADGE_LABELS,
+  BADGE_PARTS,
+  BADGE_PRESETS,
+  BADGE_SIZES,
+  BADGE_STYLES,
+  BADGE_THEMES,
+} from "@/lib/badge/options";
 import { PREFIX, V4_ROUTES } from "@/lib/api/route-registry";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
+import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import {
   API_QUALITY_STATUSES,
@@ -38,7 +49,7 @@ import {
  * The API contract revision, which is not the app release: an additive change
  * to v4 bumps its minor, and the app release travels as info["x-app-version"].
  */
-export const V4_CONTRACT_REVISION = "4.0.0";
+export const V4_CONTRACT_REVISION = "4.1.0";
 
 type Json = Record<string, unknown>;
 
@@ -236,6 +247,25 @@ function paths(): Record<string, Json> {
         errors: [],
       }),
     },
+    "/billing/plan-limits": {
+      get: operation("planLimits.list", {
+        tags: ["System"],
+        summary: "List plan limits",
+        description:
+          "What each plan includes, by plan id: daily scans, API requests, keys, teams, schedules and the rest. `null` means unlimited and 0 means the plan does not include it. These are the plans' own numbers, so read `quota` from GET /auth/me for what one account has left. A server with billing switched off applies none of them. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
+        success: {
+          "200": {
+            description: "Every plan's limits",
+            headers: {
+              "RateLimit-Policy": ref("headers", "RateLimit-Policy"),
+              RateLimit: ref("headers", "RateLimit"),
+            },
+            ...json(schemaRef("PlanLimits")),
+          },
+        },
+        errors: ["RateLimited"],
+      }),
+    },
     "/history": {
       get: operation("history.list", {
         tags: ["History"],
@@ -333,7 +363,8 @@ function paths(): Record<string, Json> {
       delete: operation("history.delete", {
         tags: ["History"],
         summary: "Delete one scan",
-        description: "Remove one past scan. Owner only. It cannot be undone.",
+        description:
+          "Remove one past scan. A whole-site scan goes with the page results it wrote. Owner only. It cannot be undone.",
         success: ok("The scan is deleted", schemaRef("Deleted")),
         errors: [
           "BadRequest",
@@ -396,7 +427,9 @@ function paths(): Record<string, Json> {
               "Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in `findings` or `summary`, and the JSON answer and the SARIF run's properties carry `excludedLowConfidence`, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400.",
           },
         ],
-        success: ok("The report in the requested format"),
+        success: ok(
+          "The report in the requested format. As JSON it is the scan `GET /history/{id}` returns, with `excludedLowConfidence` when `minConfidence` is set.",
+        ),
         errors: [
           "BadRequest",
           "Unauthorized",
@@ -409,6 +442,85 @@ function paths(): Record<string, Json> {
             "The scan has not completed (CONFLICT). Export it once it has.",
           ),
         },
+      }),
+    },
+    "/history/{id}/share": {
+      parameters: SCAN_ID_PATH,
+      post: operation("history.share", {
+        tags: ["History"],
+        summary: "Make a share link",
+        description:
+          "A link that shows one finished scan of yours to anyone who has it, without an account. A scan has one link: asking again returns it, with the fields you sent changed. Send `{}` for a private link that never expires.",
+        requestBody: schemaRef("ShareRequest"),
+        success: ok("The link", schemaRef("ShareLink")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+        otherErrors: {
+          "409": errorAnswer("The scan has not completed (CONFLICT)."),
+        },
+      }),
+      delete: operation("history.unshare", {
+        tags: ["History"],
+        summary: "Remove a share link",
+        description:
+          "The link stops working. Sharing the scan again makes a new one.",
+        success: ok("The link is gone", schemaRef("Deleted")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/tags": {
+      parameters: SCAN_ID_PATH,
+      post: operation("history.addTag", {
+        tags: ["History"],
+        summary: "Add a tag to a scan",
+        description:
+          "Stored trimmed and in lower case. A tag the scan already has changes nothing. `GET /history/{id}` lists a scan's tags.",
+        requestBody: schemaRef("TagRequest"),
+        success: ok("The scan's tags", schemaRef("ScanTags")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/tags/{tag}": {
+      parameters: [
+        ...SCAN_ID_PATH,
+        {
+          name: "tag",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The tag, URL encoded. Upper and lower case are equal.",
+        },
+      ],
+      delete: operation("history.removeTag", {
+        tags: ["History"],
+        summary: "Remove a tag from a scan",
+        description:
+          "Yours or one VulnRadar added. A tag the scan does not have changes nothing.",
+        success: ok("The scan's tags", schemaRef("ScanTags")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
       }),
     },
     "/history/{id}/summary": {
@@ -645,6 +757,173 @@ function paths(): Record<string, Json> {
           schemaRef("VerifyBatchResult"),
         ),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/badges": {
+      get: operation("badges.list", {
+        tags: ["Badges"],
+        summary: "List your badges",
+        description:
+          "The site badges that are switched on, newest first, with what each one shows and the address of its image.",
+        success: ok("Your badges", schemaRef("BadgePage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("badges.create", {
+        tags: ["Badges"],
+        summary: "Make a badge for a site",
+        description:
+          "A badge for a site you have a finished scan of. It follows that site's newest public scan, so the image never has to be replaced. Asking again for the same site answers 200 with the badge you already have, and making one that was turned off gives it a new token.",
+        requestBody: schemaRef("BadgeCreateRequest"),
+        success: {
+          ...ok("The site already had a badge", schemaRef("Badge")),
+          "201": {
+            description: "The badge is made",
+            ...json(schemaRef("Badge")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("You have no finished scan of this address."),
+        },
+      }),
+    },
+    "/badges/{token}": {
+      parameters: [
+        {
+          name: "token",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The badge's token, the last part of its image address.",
+        },
+      ],
+      patch: operation("badges.update", {
+        tags: ["Badges"],
+        summary: "Change a badge",
+        description:
+          "Send `scope` or `options`, one at a time. The embed does not change: the image shows the new look within five minutes. A look of your own needs a plan with the badge builder and is a 403 without it; `scope` and `options: null` work on every plan.",
+        requestBody: schemaRef("BadgeUpdateRequest"),
+        success: ok("The badge as it now is", schemaRef("Badge")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such badge, or it is not yours."),
+        },
+      }),
+      delete: operation("badges.revoke", {
+        tags: ["Badges"],
+        summary: "Turn a badge off",
+        description:
+          "The image stops showing a result everywhere it is embedded. No scan is deleted.",
+        success: ok("The badge is off", schemaRef("Deleted")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such badge, or it is not yours."),
+        },
+      }),
+    },
+    "/schedules": {
+      get: operation("schedules.list", {
+        tags: ["Schedules"],
+        summary: "List your scheduled scans",
+        description:
+          "Your own schedules and the ones your teams share with you, newest first. `owned` tells them apart.",
+        success: ok("Your schedules", schemaRef("SchedulePage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("schedules.create", {
+        tags: ["Schedules"],
+        summary: "Make a scheduled scan",
+        description:
+          "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. `keepLatestOnly` deletes scans, so it also needs scan:delete.",
+        requestBody: schemaRef("ScheduleCreateRequest"),
+        success: {
+          ...ok("The site already had a schedule", schemaRef("Schedule")),
+          "201": {
+            description: "The schedule is made",
+            ...json(schemaRef("Schedule")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/schedules/{scheduleId}": {
+      parameters: [
+        {
+          name: "scheduleId",
+          in: "path",
+          required: true,
+          schema: { type: "integer" },
+          description: "The schedule's id.",
+        },
+      ],
+      patch: operation("schedules.update", {
+        tags: ["Schedules"],
+        summary: "Change, pause or resume a schedule",
+        description:
+          "Send only the fields to change. `active: false` pauses it and `true` resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.",
+        requestBody: schemaRef("ScheduleUpdateRequest"),
+        success: ok("The schedule as it now is", schemaRef("Schedule")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such schedule, or not one you may see."),
+        },
+      }),
+      delete: operation("schedules.delete", {
+        tags: ["Schedules"],
+        summary: "Delete a schedule",
+        description: "It stops running. The scans it made stay.",
+        success: ok("The schedule is deleted", schemaRef("Deleted")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such schedule, or not one you may see."),
+        },
+      }),
+    },
+    "/domains": {
+      get: operation("domains.list", {
+        tags: ["Domains"],
+        summary: "List your domains",
+        description:
+          "Your own domains and the ones your teams share with you, newest first. `usableForScanning` says whether you may run active probes and port scans on it.",
+        success: ok("Your domains", schemaRef("DomainPage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("domains.create", {
+        tags: ["Domains"],
+        summary: "Add a domain",
+        description:
+          "It starts pending. Publish the TXT record in the answer, then check it. Asking again for a domain you have answers 200 with the one it has. Your plan caps how many domains you hold, and that cap is a 400. Removing a domain, sharing it with a team and blocking scans of it stay on the website.",
+        requestBody: schemaRef("DomainCreateRequest"),
+        success: {
+          ...ok("You already had this domain", schemaRef("Domain")),
+          "201": {
+            description: "The domain is added",
+            ...json(schemaRef("Domain")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/domains/{domainId}/verify": {
+      parameters: [
+        {
+          name: "domainId",
+          in: "path",
+          required: true,
+          schema: { type: "integer" },
+          description: "The domain's id.",
+        },
+      ],
+      post: operation("domains.verify", {
+        tags: ["Domains"],
+        summary: "Check a domain's DNS record",
+        description:
+          "Looks the TXT record up now and answers what it found. A record that is missing or wrong is a 200 with `verified: false` and the reason in `error`, and a domain that was verified stops being so. When DNS does not answer it is a 503 and nothing changes.",
+        success: ok("What the lookup found", schemaRef("DomainCheck")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such domain, or not one you may see."),
+        },
       }),
     },
     [FROZEN.HEALTH]: {
@@ -922,6 +1201,100 @@ export const FINDING_CONFIDENCE_PROPERTIES: Record<string, Json> = {
 };
 
 /** The bodies v4 passes through unchanged, which lib/api/v4/schemas leaves out. */
+const SCHEDULE_TIMING = {
+  frequency: {
+    type: "string",
+    enum: Object.keys(FREQUENCIES),
+    description: "How often it runs.",
+  },
+  preferredHourUtc: {
+    type: "integer",
+    minimum: 0,
+    maximum: 23,
+    description: "The hour it runs, in UTC. An hourly schedule ignores it.",
+  },
+  preferredDayOfWeek: {
+    type: "integer",
+    minimum: 0,
+    maximum: 6,
+    description: "For a weekly schedule: 0 is Sunday.",
+  },
+  preferredDayOfMonth: {
+    type: "integer",
+    minimum: 1,
+    maximum: 28,
+    description: "For a monthly schedule.",
+  },
+};
+
+const SCHEDULE_SCAN = {
+  isPublic: {
+    type: "boolean",
+    description:
+      "Whether its results are public. A badge only follows public ones.",
+  },
+  mode: {
+    type: "string",
+    enum: ["quick", "deep"],
+    description: "`quick` is the start page, `deep` crawls the site.",
+  },
+  scanners: {
+    type: ["array", "null"],
+    items: { type: "string" },
+    description: "The scanner categories to run. Null is all of them.",
+  },
+  portScan: {
+    type: "boolean",
+    description: "Only for a domain you have verified.",
+  },
+  captureScreenshot: { type: "boolean" },
+  keepLatestOnly: {
+    type: "boolean",
+    description:
+      "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.",
+  },
+};
+
+const DOMAIN_STATUS = {
+  type: "string",
+  enum: ["pending", "verified", "reverify_failed"],
+  description:
+    "`pending` until the first check, `reverify_failed` when the last check did not find the record.",
+};
+
+const SCHEDULE_URL = {
+  type: "string",
+  description: "An http or https URL.",
+  example: "https://example.com",
+};
+
+const BADGE_SCOPE = {
+  type: "string",
+  enum: ["user", "global"],
+  description:
+    "Whose scans it follows: `user` is only yours, `global` is anyone's newest public scan of the site.",
+};
+
+const choice = (values: readonly string[]) => ({
+  type: "string",
+  enum: [...values],
+});
+
+const BADGE_OPTIONS = {
+  type: "object",
+  additionalProperties: false,
+  required: ["v", "label", "parts", "date", "style", "size", "theme"],
+  properties: {
+    v: { type: "integer", const: 1 },
+    label: choice(BADGE_LABELS),
+    parts: { type: "array", items: choice(BADGE_PARTS) },
+    date: choice(BADGE_DATE_FORMATS),
+    style: choice(BADGE_STYLES),
+    size: choice(BADGE_SIZES),
+    theme: choice(BADGE_THEMES),
+  },
+};
+
 const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
   ScanAuth: SCAN_AUTH,
   Finding: {
@@ -1101,6 +1474,260 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
     properties: {
       success: { type: "boolean", const: true },
       message: { type: "string" },
+    },
+  },
+  ShareRequest: {
+    type: "object",
+    properties: {
+      expiresInDays: {
+        type: ["integer", "null"],
+        enum: [7, 30, 90, null],
+        description:
+          "Null never expires. Left out, an existing link keeps its date.",
+      },
+      publiclyListed: {
+        type: "boolean",
+        description: "List it on the Public Scans page. Off unless you say so.",
+      },
+    },
+  },
+  ShareLink: {
+    type: "object",
+    additionalProperties: false,
+    required: ["url", "token", "expiresAt", "publiclyListed"],
+    properties: {
+      url: { type: "string" },
+      token: { type: "string" },
+      expiresAt: { type: ["string", "null"], format: "date-time" },
+      publiclyListed: { type: "boolean" },
+    },
+  },
+  TagRequest: {
+    type: "object",
+    required: ["tag"],
+    properties: { tag: { type: "string", example: "production" } },
+  },
+  ScanTags: {
+    type: "object",
+    additionalProperties: false,
+    required: ["tags"],
+    properties: {
+      tags: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["tag", "source"],
+          properties: {
+            tag: { type: "string" },
+            source: {
+              type: "string",
+              enum: ["user", "auto", "ai"],
+              description: "`user` is one you added.",
+            },
+          },
+        },
+      },
+    },
+  },
+  Schedule: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "id",
+      "url",
+      "active",
+      ...Object.keys(SCHEDULE_TIMING),
+      ...Object.keys(SCHEDULE_SCAN),
+      "owned",
+      "lastRunAt",
+      "nextRunAt",
+      "lastOutcome",
+      "lastOutcomeReason",
+      "createdAt",
+    ],
+    properties: {
+      id: { type: "integer" },
+      url: { type: "string" },
+      active: { type: "boolean", description: "False while it is paused." },
+      ...SCHEDULE_TIMING,
+      ...SCHEDULE_SCAN,
+      owned: {
+        type: "boolean",
+        description: "False for one a teammate shares with you.",
+      },
+      lastRunAt: { type: ["string", "null"], format: "date-time" },
+      nextRunAt: { type: ["string", "null"], format: "date-time" },
+      lastOutcome: {
+        type: ["string", "null"],
+        description: "`scanned` when the last run worked, else why it did not.",
+      },
+      lastOutcomeReason: { type: ["string", "null"] },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  SchedulePage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["schedules"],
+    properties: {
+      schedules: { type: "array", items: schemaRef("Schedule") },
+    },
+  },
+  ScheduleCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: { url: SCHEDULE_URL, ...SCHEDULE_TIMING, ...SCHEDULE_SCAN },
+  },
+  ScheduleUpdateRequest: {
+    type: "object",
+    properties: {
+      active: { type: "boolean", description: "False pauses, true resumes." },
+      url: SCHEDULE_URL,
+      ...SCHEDULE_TIMING,
+      ...SCHEDULE_SCAN,
+    },
+  },
+  Domain: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "id",
+      "domain",
+      "status",
+      "owned",
+      "usableForScanning",
+      "verificationRecordName",
+      "verificationRecordValue",
+      "verifiedAt",
+      "lastCheckedAt",
+      "lastCheckError",
+      "createdAt",
+    ],
+    properties: {
+      id: { type: "integer" },
+      domain: { type: "string" },
+      status: DOMAIN_STATUS,
+      owned: {
+        type: "boolean",
+        description: "False for one a teammate shares with you.",
+      },
+      usableForScanning: {
+        type: "boolean",
+        description: "Whether you may run active probes and port scans on it.",
+      },
+      verificationRecordName: {
+        type: "string",
+        description: "The name of the TXT record to publish.",
+      },
+      verificationRecordValue: {
+        type: ["string", "null"],
+        description:
+          "The value of that record. Null once the domain is verified, and for a teammate's.",
+      },
+      verifiedAt: { type: ["string", "null"], format: "date-time" },
+      lastCheckedAt: { type: ["string", "null"], format: "date-time" },
+      lastCheckError: { type: ["string", "null"] },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  DomainPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["domains"],
+    properties: { domains: { type: "array", items: schemaRef("Domain") } },
+  },
+  DomainCreateRequest: {
+    type: "object",
+    required: ["domain"],
+    properties: {
+      domain: {
+        type: "string",
+        description:
+          "A domain or a subdomain. A URL is read as its host. A domain covers its subdomains.",
+        example: "example.com",
+      },
+    },
+  },
+  DomainCheck: {
+    type: "object",
+    additionalProperties: false,
+    required: ["verified", "status", "error"],
+    properties: {
+      verified: { type: "boolean" },
+      status: DOMAIN_STATUS,
+      error: {
+        type: ["string", "null"],
+        description: "Why it is not verified, or null when it is.",
+      },
+    },
+  },
+  BadgeOptions: BADGE_OPTIONS,
+  Badge: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "token",
+      "url",
+      "scope",
+      "options",
+      "preset",
+      "imageUrl",
+      "reportUrl",
+      "createdAt",
+    ],
+    properties: {
+      token: { type: "string" },
+      url: { type: "string", description: "The scanned address it follows." },
+      scope: BADGE_SCOPE,
+      options: {
+        oneOf: [schemaRef("BadgeOptions"), { type: "null" }],
+        description: "Null for the original badge look.",
+      },
+      preset: {
+        type: ["string", "null"],
+        enum: [...Object.keys(BADGE_PRESETS), "custom", null],
+        description:
+          "The ready-made look the options match, `custom` when they match none, or null for the original badge.",
+      },
+      imageUrl: { type: "string", description: "The image to embed." },
+      reportUrl: {
+        type: "string",
+        description: "The public report to link it to.",
+      },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  BadgePage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["badges", "limit", "truncated"],
+    properties: {
+      badges: { type: "array", items: schemaRef("Badge") },
+      limit: { type: "integer", description: "The most badges it lists." },
+      truncated: { type: "boolean", description: "There are more than that." },
+    },
+  },
+  BadgeCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: {
+      url: {
+        type: "string",
+        description: "The address of a site you have scanned.",
+        example: "https://example.com",
+      },
+    },
+  },
+  BadgeUpdateRequest: {
+    type: "object",
+    properties: {
+      scope: BADGE_SCOPE,
+      options: {
+        oneOf: [schemaRef("BadgeOptions"), { type: "null" }],
+        description:
+          "The whole look, not only what changes. Null goes back to the original badge.",
+      },
     },
   },
   DemoScanRequest: {
@@ -1400,7 +2027,9 @@ function components(sessionCookie: SessionCookieNames): Json {
         type: "http",
         scheme: "bearer",
         description:
-          "An API key from Profile > Developer > API Keys, sent as `Authorization: Bearer <key>`. A key carries scopes (scan:read, scan:write, scan:delete), and each operation names the one it needs. Only a SHA-256 digest of a key is stored, so the key is shown once, when it is created, and cannot be shown again.",
+          "An API key from Profile > Developer > API Keys, sent as `Authorization: Bearer <key>`. A key carries scopes (" +
+          ALL_API_KEY_SCOPES.join(", ") +
+          "), and each operation names the one it needs. Only a SHA-256 digest of a key is stored, so the key is shown once, when it is created, and cannot be shown again.",
       },
       cookieAuth: {
         type: "apiKey",

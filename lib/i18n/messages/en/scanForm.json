@@ -135,5 +135,11 @@
   "probeHttpMethodsLabel": "Dangerous HTTP methods",
   "probeHttpMethodsDescription": "Sends OPTIONS and TRACE requests and flags risky HTTP methods the server still accepts.",
   "probeXForwardedHostLabel": "X-Forwarded-Host injection",
-  "probeXForwardedHostDescription": "Sends a spoofed X-Forwarded-Host header and flags responses that reflect it into links or redirects."
+  "probeXForwardedHostDescription": "Sends a spoofed X-Forwarded-Host header and flags responses that reflect it into links or redirects.",
+  "probePathTraversalLabel": "Path traversal",
+  "probePathTraversalDescription": "Asks parameters that name a file for a known system file and flags one only when that file's contents come back.",
+  "probeSqliBooleanLabel": "Blind SQL injection",
+  "probeSqliBooleanDescription": "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
+  "probeCrlfInjectionLabel": "Header injection (CRLF)",
+  "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header."
 }

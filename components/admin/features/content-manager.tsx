@@ -36,6 +36,7 @@ import {
 import { formatDay, formatTimestamp } from "@/components/admin/utils";
 import { cn } from "@/lib/ui/utils";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { useConfirm } from "@/components/shared/use-confirm";
 
 /**
@@ -105,6 +106,10 @@ export function ContentManager() {
   const [pageSize, setPageSize] = useState(25);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  // What is typed, and what the list was last asked for. Kept across the two
+  // tabs, so one site can be looked up in both.
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [toast, setToast] = useState<{
     message: string;
     type: "success" | "error";
@@ -124,45 +129,63 @@ export function ContentManager() {
   // total/totalPages after a newer one (Shares) -- fast tab toggling otherwise
   // binds one tab's page count to the other.
   const fetchReqRef = useRef(0);
-  const fetchPage = useCallback(async (t: Tab, p: number, limit: number) => {
-    const reqId = ++fetchReqRef.current;
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `${API.ADMIN}/content?type=${t}&page=${p}&limit=${limit}`,
-      );
-      const data = await res.json().catch(() => null);
-      if (reqId !== fetchReqRef.current) return;
-      if (!res.ok || !data) {
-        setLoadError(
-          res.status === 403 || res.status === 401
-            ? "Your role cannot view public content."
-            : (data?.error ?? "Couldn't load this list."),
-        );
-        return;
+  const fetchPage = useCallback(
+    async (t: Tab, p: number, limit: number, q: string) => {
+      const reqId = ++fetchReqRef.current;
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({
+          type: t,
+          page: String(p),
+          limit: String(limit),
+        });
+        if (q) params.set("search", q);
+        const res = await fetch(`${API.ADMIN}/content?${params}`);
+        const data = await res.json().catch(() => null);
+        if (reqId !== fetchReqRef.current) return;
+        if (!res.ok || !data) {
+          setLoadError(
+            res.status === 403 || res.status === 401
+              ? "Your role cannot view public content."
+              : (data?.error ?? "Couldn't load this list."),
+          );
+          return;
+        }
+        setLoadError(null);
+        if (t === "hosts") {
+          setHosts(data.hosts || []);
+        } else {
+          setShares(data.shares || []);
+        }
+        setTotalPages(data.totalPages || 1);
+        setTotal(data.total || 0);
+      } catch (error) {
+        console.error("Error fetching admin content:", error);
+        if (reqId === fetchReqRef.current) {
+          setLoadError("Couldn't load this list.");
+        }
+      } finally {
+        if (reqId === fetchReqRef.current) setLoading(false);
       }
-      setLoadError(null);
-      if (t === "hosts") {
-        setHosts(data.hosts || []);
-      } else {
-        setShares(data.shares || []);
-      }
-      setTotalPages(data.totalPages || 1);
-      setTotal(data.total || 0);
-    } catch (error) {
-      console.error("Error fetching admin content:", error);
-      if (reqId === fetchReqRef.current) {
-        setLoadError("Couldn't load this list.");
-      }
-    } finally {
-      if (reqId === fetchReqRef.current) setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount/tab-or-page-change: fetchPage's setState calls only fire after its async request resolves, not synchronously in this effect
-    fetchPage(tab, page, pageSize);
-  }, [tab, page, pageSize, fetchPage]);
+    fetchPage(tab, page, pageSize, query);
+  }, [tab, page, pageSize, query, fetchPage]);
+
+  // Debounced, the 300ms the other admin lists use.
+  useEffect(() => {
+    const next = search.trim();
+    if (next === query) return;
+    const timeout = setTimeout(() => {
+      setQuery(next);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, query]);
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -187,7 +210,7 @@ export function ContentManager() {
     setBusyId(null);
     if (ok) {
       setPendingPurgeHost(null);
-      fetchPage("hosts", page, pageSize);
+      fetchPage("hosts", page, pageSize, query);
     }
     return { ok, error: data?.error };
   }
@@ -207,7 +230,7 @@ export function ContentManager() {
         : { message: data.error || "Failed to unlist share", type: "error" },
     );
     setBusyId(null);
-    if (ok) fetchPage("shares", page, pageSize);
+    if (ok) fetchPage("shares", page, pageSize, query);
   }
 
   async function handleRevokeShare() {
@@ -225,7 +248,7 @@ export function ContentManager() {
     setBusyId(null);
     if (ok) {
       setPendingRevokeShare(null);
-      fetchPage("shares", page, pageSize);
+      fetchPage("shares", page, pageSize, query);
     }
     return { ok, error: data?.error };
   }
@@ -309,7 +332,7 @@ export function ContentManager() {
                 variant="outline"
                 size="sm"
                 className="h-9 px-3 gap-2 border-border/40 shrink-0"
-                onClick={() => fetchPage(tab, page, pageSize)}
+                onClick={() => fetchPage(tab, page, pageSize, query)}
                 disabled={loading}
                 aria-label="Refresh"
               >
@@ -321,33 +344,45 @@ export function ContentManager() {
               </Button>
             }
           >
-            <div className="inline-flex rounded-lg border border-border/40 bg-muted/30 p-1">
-              {/* a11y (SC 4.1.2): which half of this switcher is active was
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-lg border border-border/40 bg-muted/30 p-1">
+                {/* a11y (SC 4.1.2): which half of this switcher is active was
                   carried in background and text colour only. */}
-              <button
-                onClick={() => switchTab("hosts")}
-                aria-pressed={tab === "hosts"}
-                className={cn(
-                  "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
-                  tab === "hosts"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Hosts
-              </button>
-              <button
-                onClick={() => switchTab("shares")}
-                aria-pressed={tab === "shares"}
-                className={cn(
-                  "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
-                  tab === "shares"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Public Shares
-              </button>
+                <button
+                  onClick={() => switchTab("hosts")}
+                  aria-pressed={tab === "hosts"}
+                  className={cn(
+                    "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                    tab === "hosts"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Hosts
+                </button>
+                <button
+                  onClick={() => switchTab("shares")}
+                  aria-pressed={tab === "shares"}
+                  className={cn(
+                    "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                    tab === "shares"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Public Shares
+                </button>
+              </div>
+              <ListSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={
+                  tab === "hosts" ? "Search hosts" : "Search URL or owner email"
+                }
+                label={
+                  tab === "hosts" ? "Search hosts" : "Search public shares"
+                }
+              />
             </div>
           </AdminPanelHeader>
 
@@ -367,7 +402,7 @@ export function ContentManager() {
                     variant="outline"
                     size="sm"
                     className="h-9 gap-2"
-                    onClick={() => fetchPage(tab, page, pageSize)}
+                    onClick={() => fetchPage(tab, page, pageSize, query)}
                   >
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     Try again
@@ -378,8 +413,12 @@ export function ContentManager() {
               hosts.length === 0 ? (
                 <EmptyState
                   icon={Globe}
-                  title="No hosts cached"
-                  description="Nothing has been scanned publicly yet."
+                  title={query ? "No matching hosts" : "No hosts cached"}
+                  description={
+                    query
+                      ? `No host contains "${query}".`
+                      : "Nothing has been scanned publicly yet."
+                  }
                 />
               ) : (
                 <>
@@ -523,8 +562,12 @@ export function ContentManager() {
             ) : shares.length === 0 ? (
               <EmptyState
                 icon={Share2}
-                title="No shared scans"
-                description="Nobody has created a share link yet."
+                title={query ? "No matching shares" : "No shared scans"}
+                description={
+                  query
+                    ? `No shared scan has "${query}" in its URL or owner email.`
+                    : "Nobody has created a share link yet."
+                }
               />
             ) : (
               <>

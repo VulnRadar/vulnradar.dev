@@ -112,7 +112,13 @@ describe("checkOsvVulnerableLibraries", () => {
           ]
         : null,
     );
-    const findings = await checkOsvVulnerableLibraries("https://example.com");
+    const onPartial = vi.fn();
+    const findings = await checkOsvVulnerableLibraries(
+      "https://example.com",
+      undefined,
+      onPartial,
+    );
+    expect(onPartial).toHaveBeenCalledTimes(1);
     expect(findings).toHaveLength(1);
     expect(findings[0].component).toBe("jquery@1.8.2");
   });

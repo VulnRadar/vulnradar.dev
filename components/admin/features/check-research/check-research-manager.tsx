@@ -43,7 +43,7 @@ export function groupChecks(checks: readonly CheckView[]) {
 }
 
 /**
- * Admin > Check Research. Drafts wait first, because they wait on a person;
+ * Admin > Check Research. Drafts come first, because they wait on a decision;
  * below them the checks already on this server, proposals for built-in
  * checks, the advisories behind all of it and the run log.
  */
@@ -54,6 +54,7 @@ export function CheckResearchManager() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [expecting, setExpecting] = useState(false);
+  const [reviewStarted, setReviewStarted] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const wasRunning = useRef(false);
@@ -112,22 +113,34 @@ export function CheckResearchManager() {
     return () => clearInterval(timer);
   }, [watching, take, reload]);
 
-  async function runNow() {
-    setStarting(true);
-    setRunError(null);
+  /** Starts something that runs on after the answer, and watches until it ends. */
+  async function start(url: string, fallback: string) {
+    expected.current = {
+      after: status?.lastRun?.id ?? 0,
+      polls: EXPECT_POLLS,
+    };
     try {
-      expected.current = {
-        after: status?.lastRun?.id ?? 0,
-        polls: EXPECT_POLLS,
-      };
-      await researchRequest(
-        API.ADMIN_CHECK_RESEARCH,
-        { method: "POST", body: {} },
-        "The run did not start.",
-      );
+      await researchRequest(url, { method: "POST", body: {} }, fallback);
       setExpecting(true);
     } catch (e) {
       expected.current.polls = 0;
+      throw e;
+    }
+  }
+
+  async function reviewDrafts() {
+    await start(API.ADMIN_CHECK_RESEARCH_REVIEW, "The review did not start.");
+    setReviewStarted(true);
+    await reload();
+  }
+
+  async function runNow() {
+    setStarting(true);
+    setReviewStarted(false);
+    setRunError(null);
+    try {
+      await start(API.ADMIN_CHECK_RESEARCH, "The run did not start.");
+    } catch (e) {
       setRunError(e instanceof Error ? e.message : "The run did not start.");
     } finally {
       setStarting(false);
@@ -171,7 +184,14 @@ export function CheckResearchManager() {
         runError={runError}
         onRun={() => void runNow()}
       />
-      <DraftsSection checks={drafts} onChanged={reload} />
+      <DraftsSection
+        checks={drafts}
+        onChanged={reload}
+        canAskAi={status.provider.configured}
+        busy={watching || starting}
+        reviewing={reviewStarted && watching}
+        onReview={reviewDrafts}
+      />
       <InstanceChecksSection checks={instance} onChanged={reload} />
       <ProposalsSection checks={proposals} onChanged={reload} />
       <AdvisoriesSection

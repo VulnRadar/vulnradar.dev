@@ -52,6 +52,8 @@ export interface Advisory {
    * A definition's `kev` is `{ dateAdded }` alone: copy that and leave
    * `ransomware` here, since the strict schema refuses an extra key.
    */
+  /** What the database published, when `ranges` is only the part of it that can be read. */
+  publishedRanges?: AdvisoryRange[];
   kev: { dateAdded: string; ransomware: boolean } | null;
   /** A definition has one `cwe`: the first of these. */
   cwe: string[];

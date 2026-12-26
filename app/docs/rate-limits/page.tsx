@@ -412,9 +412,10 @@ export default function RateLimitsPage() {
           carries all five and a <InlineCode>Retry-After</InlineCode>. The
           named, per-target and concurrency limits send only{" "}
           <InlineCode>Retry-After</InlineCode>: there is no counter to report.
-          The exception is{" "}
-          <InlineCode>GET {apiPath("/finding-types")}</InlineCode>, which needs
-          no key: every answer carries its limit per address in{" "}
+          The exceptions are{" "}
+          <InlineCode>GET {apiPath("/finding-types")}</InlineCode> and{" "}
+          <InlineCode>GET {apiPath("/billing/plan-limits")}</InlineCode>, which
+          need no key: every answer carries the limit per address in{" "}
           <InlineCode>RateLimit-Policy</InlineCode> and what is left of it in{" "}
           <InlineCode>RateLimit</InlineCode>, the fields of the IETF draft.
         </p>

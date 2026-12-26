@@ -604,3 +604,8 @@ describe("decideStaffTwoFactorDefault", () => {
     ).resolves.toBeUndefined();
   });
 });
+
+it("does not bring back a Staff badge: the role shows its own tag", () => {
+  expect(DEFAULT_BADGES_SQL).toContain("('founder',");
+  expect(DEFAULT_BADGES_SQL).not.toContain("('staff',");
+});

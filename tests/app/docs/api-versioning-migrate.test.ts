@@ -21,7 +21,7 @@ import {
 } from "@/components/docs/api-differs-note";
 import { retirementMessage } from "@/lib/api/deprecation";
 import { CONFIG_API_V3_SUNSET } from "@/lib/config/config-values";
-import { V3_TO_V4 } from "@/lib/api/migration";
+import { V3_TO_V4, OPS_IN_V3 } from "@/lib/api/migration";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { PREFIX, resolveApiPath } from "@/lib/api/route-registry";
 import MigrateV4Page from "@/app/docs/api/migrate-v4/page";
@@ -74,7 +74,7 @@ describe("/docs/api/migrate-v4 renders lib/api/migration.ts", () => {
 
 describe("the path table", () => {
   it("has a row per v4 operation with its v3 and v4 path", () => {
-    for (const entry of OPERATIONS) {
+    for (const entry of OPERATIONS.filter((o) => OPS_IN_V3.includes(o.op))) {
       expect(html, entry.op).toContain(`>${entry.op}</code>`);
       expect(text).toContain(`${PREFIX.V3}${entry.template}`);
       expect(text).toContain(`${PREFIX.V4}${entry.template}`);
@@ -82,7 +82,7 @@ describe("the path table", () => {
   });
 
   it("is true: each v3 path is an alias of the v4 path beside it", () => {
-    for (const entry of OPERATIONS) {
+    for (const entry of OPERATIONS.filter((o) => OPS_IN_V3.includes(o.op))) {
       const resolved = resolveApiPath(`${PREFIX.V3}${entry.template}`, true, [
         "v3",
         "v4",

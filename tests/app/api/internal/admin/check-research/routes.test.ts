@@ -69,6 +69,12 @@ vi.mock("@/lib/check-research/run", () => ({
   ...run,
 }));
 
+const startDraftReview = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/check-research/ai-review", () => ({
+  NOTHING_TO_REVIEW: "nothing to review",
+  startDraftReview,
+}));
+
 const store = vi.hoisted(() => ({
   transition: vi.fn(),
   approveProposal: vi.fn(),
@@ -88,6 +94,8 @@ vi.mock("@/lib/check-research/export", () => ({
 
 const statusRoute =
   await import("@/app/api/internal/admin/check-research/route");
+const reviewRoute =
+  await import("@/app/api/internal/admin/check-research/review/route");
 const runsRoute =
   await import("@/app/api/internal/admin/check-research/runs/route");
 const advisoriesRoute =
@@ -134,6 +142,7 @@ describe("every route", () => {
   const calls: [string, () => Promise<Response>][] = [
     ["GET status", () => statusRoute.GET()],
     ["POST run", () => statusRoute.POST()],
+    ["POST review", () => reviewRoute.POST()],
     ["GET runs", () => runsRoute.GET(new Request(`${BASE}/runs`))],
     [
       "GET advisories",
@@ -294,6 +303,46 @@ describe("POST status (start a run)", () => {
         spent: 5000,
       },
     });
+  });
+});
+
+describe("POST review (ask AI to review the drafts)", () => {
+  it("is 429 once the cap is spent, and asks nothing", async () => {
+    run.tokensUsedLast24h.mockResolvedValue(200_000);
+    const res = await reviewRoute.POST();
+    expect(res.status).toBe(429);
+    expect(startDraftReview).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["No AI provider configured", /no AI provider/],
+    ["already running", /run is going/],
+    ["nothing to review", /No draft is ready/],
+  ])("is 409 in words when it cannot start: %s", async (reason, words) => {
+    startDraftReview.mockResolvedValue({ ok: false, reason });
+    const res = await reviewRoute.POST();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(words);
+    expect(mockLogAction).not.toHaveBeenCalled();
+  });
+
+  it("answers 202 while the review goes on, in the admin's name", async () => {
+    startDraftReview.mockResolvedValue({
+      ok: true,
+      runId: 3,
+      drafts: 10,
+      finished: new Promise(() => {}),
+    });
+    const res = await reviewRoute.POST();
+    expect(res.status).toBe(202);
+    expect(startDraftReview).toHaveBeenCalledWith({
+      actor: { id: 7, ip: "203.0.113.9" },
+      dailyTokenCap: 200_000,
+    });
+    expect(mockLogAction.mock.calls[0].slice(2, 4)).toEqual([
+      "check_research.review_started",
+      "Asked AI to review 10 check drafts",
+    ]);
   });
 });
 

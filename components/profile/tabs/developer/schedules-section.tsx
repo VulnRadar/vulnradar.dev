@@ -362,6 +362,7 @@ function ScanOptionsFields({
   userPlan: string | null;
 }) {
   const t = useTranslations("profileDeveloper");
+  const { confirm, confirmDialog } = useConfirm();
   const crawlCap =
     BILLING_ENABLED && userPlan !== null
       ? getCrawlPageSelectionLimit(userPlan)
@@ -451,10 +452,33 @@ function ScanOptionsFields({
           />
           {t("schedules.ports")}
         </label>
+        <label className="flex min-h-6 items-center gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={value.keepLatestOnly}
+            onCheckedChange={(on) =>
+              on === true
+                ? confirm({
+                    title: t("schedules.keepLatestConfirm"),
+                    description: t("schedules.keepLatestNote"),
+                    confirmLabel: t("schedules.keepLatest"),
+                    danger: true,
+                    onConfirm: () =>
+                      onChange({ ...value, keepLatestOnly: true }),
+                  })
+                : onChange({ ...value, keepLatestOnly: false })
+            }
+          />
+          {t("schedules.keepLatest")}
+        </label>
       </div>
       {value.portScan && (
         <p className="text-xs text-muted-foreground">
           {t("schedules.portsNote")}
+        </p>
+      )}
+      {value.keepLatestOnly && (
+        <p className="text-xs text-muted-foreground">
+          {t("schedules.keepLatestNote")}
         </p>
       )}
       <ScannerCategories
@@ -463,6 +487,7 @@ function ScanOptionsFields({
         all={value.scanners === null}
         onToggle={toggleScanner}
       />
+      {confirmDialog}
     </div>
   );
 }

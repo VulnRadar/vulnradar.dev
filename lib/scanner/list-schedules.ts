@@ -8,7 +8,32 @@ export const SCHEDULE_COLUMNS =
   "id, url, frequency, active, last_run_at, next_run_at, created_at, user_id, team_id, " +
   "preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, " +
   "last_outcome, last_outcome_reason, consecutive_failures, is_public, " +
-  "mode, scanners, port_scan, capture_screenshot";
+  "mode, scanners, port_scan, capture_screenshot, keep_latest_only";
+
+/** A SCHEDULE_COLUMNS row as the driver returns it. */
+export interface ScheduleRow {
+  id: number;
+  url: string;
+  frequency: string;
+  active: boolean;
+  last_run_at: Date | string | null;
+  next_run_at: Date | string | null;
+  created_at: Date | string;
+  user_id: number;
+  team_id: number | null;
+  preferred_hour_utc: number;
+  preferred_day_of_week: number;
+  preferred_day_of_month: number;
+  last_outcome: string | null;
+  last_outcome_reason: string | null;
+  consecutive_failures: number;
+  is_public: boolean | null;
+  mode: string;
+  scanners: string[] | null;
+  port_scan: boolean;
+  capture_screenshot: boolean;
+  keep_latest_only: boolean;
+}
 
 /** What GET /schedules lists, also read for the dashboard's first paint. */
 export async function listSchedules(userId: number) {

@@ -1,0 +1,103 @@
+{
+  "title": "Ce que nous préparons",
+  "intro": "Le plan des prochaines versions de {app}, dans l'ordre où nous pensons les publier. Il n'y a pas de dates : une version sort quand elle est prête, et le plan change quand nous apprenons quelque chose. Ce qui est déjà sorti se trouve dans <changelog>Nouveautés</changelog>.",
+  "status": {
+    "building": "En cours",
+    "next": "À suivre",
+    "after": "Ensuite"
+  },
+  "releases": {
+    "scanner": {
+      "title": "Un scanner plus précis",
+      "summary": "Une plus grande partie de votre site est testée, et vous pouvez vérifier notre précision.",
+      "items": {
+        "singlePage": {
+          "title": "Applications monopages",
+          "body": "Un vrai navigateur parcourt l'application, pour analyser aussi les pages qui n'existent qu'en JavaScript."
+        },
+        "probes": {
+          "title": "Tests actifs plus poussés",
+          "body": "Davantage de types de tests d'injection et d'accès, à davantage d'endroits où une requête peut transporter des données. Uniquement sur les domaines que vous avez vérifiés."
+        },
+        "versions": {
+          "title": "Cinquante produits par version",
+          "body": "Les serveurs, systèmes de contenu et frameworks les plus utilisés, comparés à leurs vulnérabilités connues."
+        },
+        "benchmark": {
+          "title": "Une précision publiée",
+          "body": "Chaque version est testée sur des applications volontairement vulnérables et sur une application saine. Nous publions ce que nous avons trouvé, manqué et signalé à tort."
+        }
+      }
+    },
+    "monitoring": {
+      "title": "Prévenez-moi quand quelque chose change",
+      "summary": "Une analyse montre l'état d'aujourd'hui. Cette version surveille les jours entre deux analyses.",
+      "items": {
+        "cve": {
+          "title": "Alertes sur les nouvelles vulnérabilités",
+          "body": "Quand une nouvelle CVE correspond à un logiciel trouvé sur votre site, vous l'apprenez sans relancer d'analyse."
+        },
+        "changes": {
+          "title": "Alertes de changement",
+          "body": "Un nouveau sous-domaine, port ouvert ou certificat, un enregistrement DNS ou de messagerie modifié, ou un en-tête qui était correct auparavant."
+        },
+        "inventory": {
+          "title": "Une liste de logiciels par site",
+          "body": "Chaque produit et version détectés, ce qui est connu à leur sujet, et les failles les plus exploitées d'abord. Ajoutez ce que nous ne voyons pas à la main ou depuis un lockfile."
+        },
+        "verify": {
+          "title": "Vérifier une correction",
+          "body": "Testez de nouveau un seul résultat et fermez-le quand il a disparu, sans analyse complète."
+        },
+        "trackers": {
+          "title": "Issues GitHub, Jira et Linear",
+          "body": "Envoyez un résultat à votre outil de suivi avec sa preuve et les étapes de correction."
+        },
+        "assistants": {
+          "title": "Votre assistant de code",
+          "body": "Un serveur MCP, pour que les outils de code basés sur l'IA puissent lancer une analyse et lire les résultats avec votre clé API."
+        },
+        "badges": {
+          "title": "Des badges à gagner",
+          "body": "Pour votre première analyse, un site vérifié, un résultat corrigé et plus encore. Certains sont réservés aux personnes qui s'inscrivent pendant une version précise."
+        }
+      }
+    },
+    "agencies": {
+      "title": "Pour les agences, et pour votre nom",
+      "summary": "De nombreux clients dans un seul compte, et une surveillance de ceux qui se font passer pour vous.",
+      "items": {
+        "clients": {
+          "title": "Un espace de travail par client",
+          "body": "Sites, résultats, alertes et rapports séparés, avec un accès en lecture seule pour le client."
+        },
+        "reports": {
+          "title": "Des rapports planifiés",
+          "body": "Un PDF à votre logo, envoyé chaque semaine ou chaque mois."
+        },
+        "lookalikes": {
+          "title": "Domaines ressemblants",
+          "body": "Une alerte quand quelqu'un enregistre un nom proche du vôtre, ou quand un certificat est émis pour votre domaine."
+        },
+        "pullRequests": {
+          "title": "Commentaires sur les pull requests",
+          "body": "Analyse le déploiement de prévisualisation et liste uniquement ce que la modification a ajouté."
+        },
+        "apis": {
+          "title": "Analyse d'API et de CMS",
+          "body": "Teste chaque opération d'un schéma OpenAPI ou GraphQL, et recherche les failles connues dans les extensions WordPress, Drupal et Joomla."
+        }
+      }
+    }
+  },
+  "promises": {
+    "heading": "Ce qui ne change pas",
+    "checks": "Tous les contrôles de sécurité sont gratuits dans toutes les offres. Les offres financent la surveillance, l'automatisation et les fonctions d'équipe.",
+    "outside": "Nous analysons de l'extérieur. Aucun agent sur vos serveurs et aucun accès à votre compte cloud.",
+    "honest": "Un rapport indique ce qu'il n'a pas pu vérifier. Nous ne dirons jamais qu'un site est certifié ou conforme."
+  },
+  "feedback": {
+    "heading": "Il manque quelque chose ?",
+    "body": "Ce sont les demandes qui font monter un élément dans cette liste. <issue>Ouvrez une issue sur GitHub</issue> ou <contact>écrivez-nous</contact>."
+  }
+}

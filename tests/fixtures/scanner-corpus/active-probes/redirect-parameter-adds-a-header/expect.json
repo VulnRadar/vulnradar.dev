@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A redirect copies its parameter into the Location header with the line break in it, so the rest becomes a header of its own.",
+  "mustFire": ["crlf-header-injection"],
+  "mustNotFire": []
+}

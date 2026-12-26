@@ -1,5 +1,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import {
+  injectionPoints,
+  type ProbeContext,
+} from "@/lib/scanner/active-probes/context";
 import { extractCheckId } from "@/lib/scanner/check-id";
 import type { DnsRecords } from "@/lib/scanner/dns-records";
 import type { DnsLookup, ProbeFetch } from "@/lib/scanner/probe-runner";
@@ -150,6 +154,39 @@ export function storedFetch(
 export function storedProbeFetch(c: StoredCase): ProbeFetch {
   const fetch = storedFetch(c);
   return (spec) => fetch(spec.url);
+}
+
+/**
+ * The case's params.json as the active probes' request context: a list of
+ * [pattern, answer file], read against the value put in the parameter, first
+ * match wins. {{0}}, {{1}} and on, in a header or a body, become what the
+ * pattern matched, for a server that sends part of a value back.
+ */
+export function storedProbeContext(c: StoredCase): ProbeContext {
+  const rules = readJson<[string, string][]>(path.join(c.dir, "params.json"));
+  const points = injectionPoints(c.body, c.response.url);
+  return {
+    incomplete: false,
+    claim: (_probe, accepts = () => true) => points.filter(accepts),
+    send: async (_probe, _point, value) => {
+      for (const [pattern, file] of rules) {
+        const match = new RegExp(pattern, "s").exec(value);
+        if (!match) continue;
+        const stored = readJson<CorpusResponse>(path.join(c.dir, file));
+        const fill = (text: string) =>
+          text.replace(/\{\{(\d)\}\}/g, (_, n: string) => match[+n] ?? "");
+        const headers = new Headers();
+        for (const [name, sent] of toHeaders(stored.headers))
+          headers.append(name, fill(sent));
+        return {
+          status: stored.status,
+          headers,
+          body: fill(bodyOf(c.dir, stored)),
+        };
+      }
+      throw new Error(`${c.id}: params.json answers nothing for ${value}`);
+    },
+  };
 }
 
 type DnsFixture = Record<

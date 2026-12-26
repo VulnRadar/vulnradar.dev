@@ -203,7 +203,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 |---|---|---|
 | A+ | 0 | No findings above informational. |
 | A | 1 to 2 | Low-severity findings or a few hardening gaps only. |
-| B | 3 to 4 | One or two exploitable medium-severity issues, or many hardening gaps. |
+| B | 3 to 4 | A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps. |
 | C | 5 to 6 | Several exploitable medium-severity issues, or many high hardening gaps. |
 | D | 7 to 8 | Exploitable high-severity issues found. |
 | F | 9 to 10 | A critical exploitable vulnerability the scanner is sure of. |
@@ -268,10 +268,10 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
 - Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
 - The danger score runs from 0 to 10 and is always a whole number. The verdict picks a band and the findings pick the place inside it: exploitable findings count most, hardening gaps a fraction, everything else almost nothing, and each is weighed by how sure the scanner is of it (see Confidence below). That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
-- The curve changed in 4.0. A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, so do not read a 4.0 score against an older one as if the site had changed.
+- The curve changed in 4.0, and again in 4.1, which stopped giving an A to a site with a high-severity finding the scanner is sure of, or to one that sends none of the four main security headers (CSP, HSTS, clickjacking protection and nosniff). A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, and so does a 4.0 scan, so do not read scores from different curves against each other as if the site had changed.
 - Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
 - The grade is the danger score as a letter, from one table and nothing else, so a grade can never disagree with the score beside it.
-- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
+- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B, and no better than B while a high-severity finding the scanner is sure of is open. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
 - Every finding carries a confidence score from 1 to 99: how sure the scanner is that the finding is real. It is not how bad the finding is, which is its severity. The score starts from what the finding stands on, which is one of four kinds of evidence.
 - A check can sit a little off its kind's start when it is stronger or weaker than the rest of its kind. The reasons are on the finding: each step is listed with what it added or took away, from up to five sources.
 - The score maps to three labels, and the label is what the grade reads.
@@ -295,7 +295,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - A fail on Authentication, CORS policy, HTTPS only or Verbose errors caps the grade at C, however well the rest scored: an API anyone can read, or one that hands its stack traces out, is not well built. Fewer than 5 checked items give no grade, and the result says Not enough to grade instead of a letter built on a handful of answers.
 - The report never changes the security grade. It is kept apart as apiQuality, and the grade, the verdict, the danger score, the badge, the benchmark, alerts and a CI gate all read the security findings only. Change the scan's type to anything but an API and the report is hidden, not deleted: change it back and it returns.
 - Allowed methods (active-probes:api-methods ), GraphQL query depth limit ( active-probes:graphql-depth) and GraphQL introspection (active-probes:graphql) send requests that go further than a GET, so like every active probe they run only on a domain you have verified whose server also serves your token file , only at the address that served it, and only when the scan names their probe. Without that the item is Not checked and left out of the score.
-- The bare active-probes selector runs the original 9 probes, the introspection one among them, but not the probes for Allowed methods and GraphQL query depth limit: a schedule saved before those existed does not start sending them. On the result, a Not checked row opens the scan form with its probe already named; through the API, add the selector to scanners.
+- The bare active-probes selector runs the original 9 probes, the introspection one among them, but not the ones added since, Allowed methods and GraphQL query depth limit included: a schedule saved before those existed does not start sending them. On the result, a Not checked row opens the scan form with its probe already named; through the API, add the selector to scanners.
 - A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for Caution , and a sure high exploitable finding holds the score at 7, grade D. Fix the redirect and the same scan becomes Clean , score 2, grade A, because what is left is hardening only.
 - Now suppose the scanner is only fairly sure of the redirect, at 70. It then counts as a hardening gap in the verdict and at half weight in the score, and the scan reads Clean , score 4, grade B. The finding is still on the list, with its reasons.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
@@ -529,6 +529,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - Go to Schedules. The list of recurring scans is under the add form, and a new account starts with none.
 - Choose a cadence in the box beside the URL. The ones your plan does not include show a lock and an Upgrade link. For weekly and monthly pick the day, and for everything but hourly the time of day. The pickers are in your local time; the browser converts it to UTC once before saving.
 - Who can see the results starts at Private, only you and your team. How much of the site is Start page only or Crawl the site. You can also capture a screenshot, scan common ports (that needs a verified domain) and narrow the scanners.
+- Keep only the newest result stops a schedule from filling your history. After each run that works, the older scheduled results of that site are deleted for good. Scans you started yourself stay, and so does a scan with a share link. A public result stays while the newer one is private, so a badge always has a scan to show.
 - The URL is checked first, the same way a live scan checks it: a private, loopback or cloud-metadata address is refused. The new row shows the next run and, later, the last one.
 - To change a schedule afterwards, press the pencil on its row. Pause and resume are the pause button, and delete asks before it removes anything. A team picker sits on each row, for handing the schedule to a team.
 - Five cadences, and each plan has a fastest one: weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business. Faster cadences are gated by plan because an hourly schedule is up to 24 times the scan volume of a daily one. Every plan can also run the slower ones.
@@ -938,7 +939,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 | md | text/markdown | Paste into a pull request, an issue, a wiki, or a chat message. Renders as a readable severity-ordered report. |
 | compliance | text/markdown | The control crosswalk below, as a Markdown summary for an auditor or GRC reviewer to prioritise remediation. |
 | csv | text/csv | One row per finding for a spreadsheet: finding id, severity, affected target, triage status, CWE, OWASP, CVE, CVSS, KEV, EPSS, plus the prose fields. The finding id is what makes two weeks' exports diffable. |
-| json | application/json | The raw ScanResult (findings, summary, response headers, metadata) when you would rather parse it yourself. This is the default. |
+| json | application/json | The same scan object GET /history/{id} returns (findings, summary, grade, response headers) when you would rather parse it yourself. This is the default. |
 
 **Table: Compliance frameworks in the crosswalk and what a mapping to each means**
 
@@ -986,7 +987,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.0.3",
+          "version": "4.1.0",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1578,9 +1579,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.3^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.1.0^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.3
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.1.0
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1688,7 +1689,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.3 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1698,7 +1699,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1729,7 +1730,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.3 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -2281,7 +2282,7 @@ Route: /docs/api
 > Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
 **Table: Every field of a finding, and when it is present**
@@ -2567,7 +2568,7 @@ Queue a one-page scan for each URL, up to the plan's per-request cap. Each URL i
   - Every entry gets a row in results, in the order sent: queued with its scan id, or refused with a code. Poll each queued id as you would one from POST /scan. Each URL spends one daily scan.
   - Bulk ignores scanners, portScan and captureScreenshot. Use POST /scan per URL for those.
   - URLs not started within 1800 seconds fail with failureKind not_run. Their daily scan is already spent.
-  - One request takes up to 100 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.
+  - One request takes up to 250 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.
   - URLs are normalised before they run, so a queued row's url is the canonical address and can differ from the one you sent, while a refused row echoes yours. isPublic and teamIds apply to the whole batch, and skipped counts URLs your remaining daily scans did not cover.
 
 - **Errors:**
@@ -3013,7 +3014,7 @@ Send only the fields to change: a field left out is kept, and a body with none o
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `DELETE /history/{id}`: Delete one scan
-Remove one past scan. Owner only. It cannot be undone.
+Remove one past scan. A whole-site scan goes with the page results it wrote. Owner only. It cannot be undone.
 
 - **Auth:** An API key with scan:delete, or a signed-in session
 - **Response (200):**
@@ -3140,6 +3141,566 @@ An AI summary of a completed scan you own, saved onto the scan. Once one exists 
   - `502`: The AI provider returned nothing usable.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `POST /history/{id}/share`: Make a share link
+A link that shows one finished scan of yours to anyone who has it, without an account. A scan has one link: asking again returns it, with the fields you sent changed. Send {} for a private link that never expires.
+
+- **Auth:** An API key with share:write, or a signed-in session
+- **Request body:**
+```json
+{}
+```
+
+- **Response (200):**
+```json
+{
+  "url": "https://vulnradar.dev/shared/<token>",
+  "token": "<token>",
+  "expiresAt": "2027-01-24T09:00:00.000Z",
+  "publiclyListed": false
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Body parameters:**
+  - `expiresInDays` (7 | 30 | 90 | null): Null never expires. Left out, an existing link keeps its date.
+  - `publiclyListed` (boolean): List it on the Public Scans page. Off unless you say so.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: The scan has not completed (CONFLICT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history/{id}/share`: Remove a share link
+The link stops working. Sharing the scan again makes a new one.
+
+- **Auth:** An API key with share:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Share link removed."
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /history/{id}/tags`: Add a tag to a scan
+Stored trimmed and in lower case. A tag the scan already has changes nothing. GET /history/{id} lists a scan's tags.
+
+- **Auth:** An API key with tag:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "tag": "production"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Body parameters:**
+  - `tag` (string) required: 
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history/{id}/tags/{tag}`: Remove a tag from a scan
+Yours or one VulnRadar added. A tag the scan does not have changes nothing.
+
+- **Auth:** An API key with tag:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "tags": [
+    { "tag": "production", "source": "user" }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+  - `tag` (string) required: The tag, URL encoded. Upper and lower case are equal.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /badges`: List your badges
+The site badges that are switched on, newest first, with what each one shows and the address of its image.
+
+- **Auth:** An API key with badge:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "badges": [
+    {
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+  ],
+  "limit": 200,
+  "truncated": false
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /badges`: Make a badge for a site
+A badge for a site you have a finished scan of. It follows that site's newest public scan, so the image never has to be replaced. Asking again for the same site answers 200 with the badge you already have, and making one that was turned off gives it a new token.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: The address of a site you have scanned.
+
+- **Notes:**
+  - Embed imageUrl and link it to reportUrl. The badge follows your newest public scan of the site: with only private scans it has nothing to show.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: You have no finished scan of this address.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /badges/{token}`: Change a badge
+Send scope or options, one at a time. The embed does not change: the image shows the new look within five minutes. A look of your own needs a plan with the badge builder and is a 403 without it; scope and options: null work on every plan.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Request body:**
+```json
+{}
+```
+
+- **Response (200):**
+```json
+{
+  "token": "9d2f6b1c",
+  "url": "https://example.com/",
+  "scope": "user",
+  "options": {
+    "v": 1,
+    "label": "secured",
+    "parts": ["grade", "date"],
+    "date": "short",
+    "style": "classic",
+    "size": "default",
+    "theme": "dark"
+  },
+  "preset": "grade-date",
+  "imageUrl": "https://vulnradar.dev/api/badge/9d2f6b1c",
+  "reportUrl": "https://vulnradar.dev/shared/9d2f6b1c",
+  "createdAt": "2026-12-25T17:20:00.000Z"
+}
+```
+
+- **Path parameters:**
+  - `token` (string) required: The badge's token, the last part of its image address.
+
+- **Body parameters:**
+  - `scope` (user | global): Whose scans it follows: user is only yours, global is anyone's newest public scan of the site.
+  - `options` (object): The whole look, not only what changes. Null goes back to the original badge.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such badge, or it is not yours.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /badges/{token}`: Turn a badge off
+The image stops showing a result everywhere it is embedded. No scan is deleted.
+
+- **Auth:** An API key with badge:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Badge turned off."
+}
+```
+
+- **Path parameters:**
+  - `token` (string) required: The badge's token, the last part of its image address.
+
+- **Notes:**
+  - Every page that embeds it shows an expired badge from then on, and making the badge again gives it a new address.
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such badge, or it is not yours.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /schedules`: List your scheduled scans
+Your own schedules and the ones your teams share with you, newest first. owned tells them apart.
+
+- **Auth:** An API key with schedule:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "schedules": [
+    {
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+  ]
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /schedules`: Make a scheduled scan
+A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: An http or https URL.
+  - `frequency` (hourly | 6hourly | daily | weekly | monthly): How often it runs.
+  - `preferredHourUtc` (integer): The hour it runs, in UTC. An hourly schedule ignores it.
+  - `preferredDayOfWeek` (integer): For a weekly schedule: 0 is Sunday.
+  - `preferredDayOfMonth` (integer): For a monthly schedule.
+  - `isPublic` (boolean): Whether its results are public. A badge only follows public ones.
+  - `mode` (quick | deep): quick is the start page, deep crawls the site.
+  - `scanners` (string[]): The scanner categories to run. Null is all of them.
+  - `portScan` (boolean): Only for a domain you have verified.
+  - `captureScreenshot` (boolean): 
+  - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /schedules/{scheduleId}`: Change, pause or resume a schedule
+Send only the fields to change. active: false pauses it and true resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 42,
+  "url": "https://example.com",
+  "active": true,
+  "frequency": "daily",
+  "preferredHourUtc": 9,
+  "preferredDayOfWeek": 1,
+  "preferredDayOfMonth": 1,
+  "isPublic": true,
+  "mode": "quick",
+  "scanners": null,
+  "portScan": false,
+  "captureScreenshot": false,
+  "keepLatestOnly": true,
+  "owned": true,
+  "lastRunAt": "2026-12-25T09:00:12.000Z",
+  "nextRunAt": "2026-12-26T09:00:12.000Z",
+  "lastOutcome": "scanned",
+  "lastOutcomeReason": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+```
+
+- **Path parameters:**
+  - `scheduleId` (integer) required: The schedule's id.
+
+- **Body parameters:**
+  - `active` (boolean): False pauses, true resumes.
+  - `url` (string): An http or https URL.
+  - `frequency` (hourly | 6hourly | daily | weekly | monthly): How often it runs.
+  - `preferredHourUtc` (integer): The hour it runs, in UTC. An hourly schedule ignores it.
+  - `preferredDayOfWeek` (integer): For a weekly schedule: 0 is Sunday.
+  - `preferredDayOfMonth` (integer): For a monthly schedule.
+  - `isPublic` (boolean): Whether its results are public. A badge only follows public ones.
+  - `mode` (quick | deep): quick is the start page, deep crawls the site.
+  - `scanners` (string[]): The scanner categories to run. Null is all of them.
+  - `portScan` (boolean): Only for a domain you have verified.
+  - `captureScreenshot` (boolean): 
+  - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such schedule, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /schedules/{scheduleId}`: Delete a schedule
+It stops running. The scans it made stay.
+
+- **Auth:** An API key with schedule:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "Schedule deleted."
+}
+```
+
+- **Path parameters:**
+  - `scheduleId` (integer) required: The schedule's id.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such schedule, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /domains`: List your domains
+Your own domains and the ones your teams share with you, newest first. usableForScanning says whether you may run active probes and port scans on it.
+
+- **Auth:** An API key with domain:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "domains": [
+    {
+  "id": 7,
+  "domain": "example.com",
+  "status": "pending",
+  "owned": true,
+  "usableForScanning": false,
+  "verificationRecordName": "_vulnradar-verify.example.com",
+  "verificationRecordValue": "vulnradar-verify=4f1c...",
+  "verifiedAt": null,
+  "lastCheckedAt": null,
+  "lastCheckError": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+  ]
+}
+```
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /domains`: Add a domain
+It starts pending. Publish the TXT record in the answer, then check it. Asking again for a domain you have answers 200 with the one it has. Your plan caps how many domains you hold, and that cap is a 400. Removing a domain, sharing it with a team and blocking scans of it stay on the website.
+
+- **Auth:** An API key with domain:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "domain": "example.com"
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": 7,
+  "domain": "example.com",
+  "status": "pending",
+  "owned": true,
+  "usableForScanning": false,
+  "verificationRecordName": "_vulnradar-verify.example.com",
+  "verificationRecordValue": "vulnradar-verify=4f1c...",
+  "verifiedAt": null,
+  "lastCheckedAt": null,
+  "lastCheckError": null,
+  "createdAt": "2026-12-20T17:20:00.000Z"
+}
+```
+
+- **Body parameters:**
+  - `domain` (string) required: A domain or a subdomain. A URL is read as its host. A domain covers its subdomains.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /domains/{domainId}/verify`: Check a domain's DNS record
+Looks the TXT record up now and answers what it found. A record that is missing or wrong is a 200 with verified: false and the reason in error, and a domain that was verified stops being so. When DNS does not answer it is a 503 and nothing changes.
+
+- **Auth:** An API key with domain:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "verified": true,
+  "status": "verified",
+  "error": null
+}
+```
+
+- **Path parameters:**
+  - `domainId` (integer) required: The domain's id.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: No such domain, or not one you may see.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
 #### `GET /auth/me`: Identify the API key
 Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.
 
@@ -3183,7 +3744,7 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1112,
+  "count": 1115,
   "categories": {
     "headers": 155,
     "ssl": 14,
@@ -3213,6 +3774,44 @@ Every check the engine can report: id, type, title, category, severity and descr
 - **Notes:**
   - Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.
   - Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address until v3 is retired.
+
+- **Errors:**
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /billing/plan-limits`: List plan limits
+What each plan includes, by plan id: daily scans, API requests, keys, teams, schedules and the rest. null means unlimited and 0 means the plan does not include it. These are the plans' own numbers, so read quota from GET /auth/me for what one account has left. A server with billing switched off applies none of them. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.
+
+- **Auth:** None. Anyone can call it.
+- **Response (200):**
+```json
+{
+  "plans": {
+    "pro": {
+      "dailyScans": 200,
+      "apiKeys": 10,
+      "apiRequestsPerDay": 5000,
+      "teams": 0,
+      "teamMembers": 1,
+      "webhooks": 5,
+      "scheduledScans": 10,
+      "bulkScanUrls": 25,
+      "crawlPages": 100,
+      "githubReviewTokensPerWindow": 1000000,
+      "aiTokensPerWindow": 2000000,
+      "browserbaseMinutesPerMonth": 60,
+      "concurrentScans": 3,
+      "scheduleMinIntervalHours": 24,
+      "verifiedDomains": 10,
+      "historyRetentionDays": 730
+    }
+  }
+}
+```
+
+- **Notes:**
+  - No key needed. The example is cut to one plan. null means unlimited and 0 means the plan does not include it. For what your own account has left, read quota from GET /auth/me.
 
 - **Errors:**
   - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
@@ -3348,7 +3947,8 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
 - Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
-- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. badge:read lists your badges and badge:write makes, changes and turns them off, and schedule:read and schedule:write do the same for scheduled scans. share:write makes and removes share links, and tag:write adds and removes tags. domain:read lists your domains and domain:write adds one and checks its DNS record. A new key has only the first two until you tick more, and a key you already have never gains one by itself. Each card names the one it needs.
+- A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
 - critical , high , medium , low , info , most serious first. A summary counts one of each.
@@ -3356,7 +3956,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - A scan of an API also carries apiQuality beside its findings: the API quality report, with a grade of its own from A to F, a score out of 100, and one entry for each of its 14 items with a status, the evidence and the fix. It never changes siteGrade, dangerScore, the badge or a CI gate, and it is absent on any target that is not an API. How it is worked out is in API quality .
 - The API Playground loads the same document and sends real requests: pick an operation, paste a key, and read the live answer. Your key stays in the browser and is never stored.
 - Every error is the same object: { error, code, requestId, details? }. Branch on code, never on the sentence, and treat a code you do not know as the generic one for its status. The full list is on API Errors , and the numbers behind each limit are on Rate Limits .
-- Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under /api/internal. Those routes carry no contract: they can change shape or disappear in any release without notice, and nothing on this page covers them. Do the same things in the app. If you need one as a public operation, ask on the issue tracker. A link to one of these routes still lands on its line below, and the list goes when the internal aliases do.
+- Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under /api/internal. Those routes carry no contract: they can change shape or disappear in any release without notice, and nothing on this page covers them. Do the same things in the app, or with an operation above where one exists: badges, schedules and domains have their own. If you need another, ask on the issue tracker. A link to one of these routes still lands on its line below, and the list goes when the internal aliases do.
 
 ### Code examples
 ```http
@@ -3599,6 +4199,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 | demoScan.create | POST | /api/v3/demo-scan | /api/v4/demo-scan |
 | findingTypes.list | GET | /api/v3/finding-types | /api/v4/finding-types |
 | openapi.get | GET | /api/v3/openapi.json | /api/v4/openapi.json |
+| planLimits.list | GET | /api/v3/billing/plan-limits | /api/v4/billing/plan-limits |
 | history.list | GET | /api/v3/history | /api/v4/history |
 | history.clear | DELETE | /api/v3/history | /api/v4/history |
 | history.get | GET | /api/v3/history/:id | /api/v4/history/:id |
@@ -3856,8 +4457,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.3/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/.env.example
 ```
 
 ```bash
@@ -3865,7 +4466,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.0.3
+git switch -c local-config v4.1.0
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -4671,8 +5272,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,110+ checks: 580 deterministic, 532 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
-- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,110+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,115+ checks: 583 deterministic, 532 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,115+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects, staff SSO, referral links, security.txt and some notification emails. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else (pages, canonical and social tags, sitemap.xml, reports, other emails) reads the same two variables when the server starts, so set one and restart to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
 - `DISCORD_INVITE_URL` (build tier; url; default "https://discord.gg/Y7R6hdGbNe"; env NEXT_PUBLIC_DISCORD_INVITE_URL): Discord invite URL. Community link shown in the footer and support pages.
@@ -4719,7 +5320,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: SEO
 - `SEO_TAGLINE` (build tier; string; default "Web Vulnerability Scanner"; min 1; max 200): Tagline. Short pitch used as the default meta description and OpenGraph description.
 - `SEO_KEYWORDS` (build tier; string; default "vulnerability scanner, web security scanner, website security check, security headers scanner, SSL TLS scanner, open source security scanner, OWASP scanner, API security testing, self-hosted vulnerability scanner, CI security scanning, vulnerability assessment, vulnerability assessment pricing, vulnerability management pricing, vulnerability scanning service pricing, api scanner online, online vulnerability scanner"; max 1000): Keywords. Comma-separated terms to rank for. Keep them honest: stuffing unrelated terms is penalised.
-- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=9782d1ed"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
+- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=e74b2453"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
 - `SEO_OG_IMAGE_WIDTH` (build tier; int; default 1200; min 200; max 4096): Social card width. Pixel width declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_HEIGHT` (build tier; int; default 630; min 200; max 4096): Social card height. Pixel height declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_ALT` (build tier; string; default "VulnRadar wordmark and the headline Scan any website for security issues, beside a sample result card for example.com with grade A, the verdict Nothing exploitable found, a findings bar, a risk score of 2 out of 10 and an SSL grade of A+."; min 1; max 420): Social card alt text. One plain sentence saying what the social card image shows, for people who cannot see it. Keep it under 420 characters.
@@ -4891,7 +5492,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 
 ### Settings: Scanning
 - `MAX_URL_LENGTH` (runtime tier; int; default 2048; min 16; max 8192): Maximum URL length. Characters allowed in a submitted URL before it is rejected.
-- `MAX_URLS_BULK` (runtime tier; int; default 100; min 1; max 1000): Maximum URLs per bulk scan. URLs accepted in one bulk submission.
+- `MAX_URLS_BULK` (runtime tier; int; default 250; min 1; max 1000): Maximum URLs per bulk scan. URLs accepted in one bulk submission.
 - `SCHEDULE_WORKER_BATCH_CONCURRENCY` (runtime tier; int; default 5; min 1; max 25): Scheduled scan worker concurrency. How many due scheduled scans run at once per polling tick. Keeps a large backlog from launching hundreds of simultaneous scans.
 - `SCAN_TIMEOUT_SECONDS` (runtime tier; int; default 300; min 10; max 3600): Scan timeout (seconds). Hard ceiling for a single-URL scan.
 - `BULK_SCAN_TIMEOUT_SECONDS` (runtime tier; int; default 1800; min 30; max 21600): Bulk scan timeout (seconds). Hard ceiling for a whole bulk submission.
@@ -4975,9 +5576,9 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `AI_AUTOTAG_TOP_FINDINGS_LIMIT` (runtime tier; int; default 15; min 1; max 100): Auto-tag top findings limit. Findings included in the auto-tag prompt for a scan that matched none of the built-in tagging rules.
 - `AI_AUTOTAG_MAX_SUGGESTIONS` (runtime tier; int; default 2; min 1; max 10): Auto-tag max suggestions. Caps how many AI-suggested tags get saved per scan. Tied to the "1 to 2 tags" instruction in the model's system prompt, so raising this alone only changes the ceiling on what's kept, not model behavior.
 - `CHECK_RESEARCH_INTERVAL_HOURS` (runtime tier; int; default 0; min 0; max 720): Check research schedule (hours). How often the server researches new advisories on its own. 0 is off: research runs only when an admin starts it from Check research. Anything from 1 to 5 runs every 6 hours, since the advisory databases change about once a day.
-- `CHECK_RESEARCH_DAILY_TOKEN_CAP` (runtime tier; int; default 200000; min 1000; max 10000000): Check research daily token cap. Tokens check research may spend on this server's AI provider in any 24 hours, manual and scheduled runs together. Drafting stops before the call that would cross it; the advisories left over stay listed for the next run. Counted on the server, never against an account.
+- `CHECK_RESEARCH_DAILY_TOKEN_CAP` (runtime tier; int; default 200000; min 1000; max 10000000): Check research daily token cap. Tokens check research may spend on this server's AI provider in any 24 hours, manual and scheduled runs and AI reviews of drafts together. Drafting stops before the call that would cross it; the advisories left over stay listed for the next run. Counted on the server, never against an account.
 - `CHECK_RESEARCH_MAX_ADVISORIES_PER_RUN` (runtime tier; int; default 300; min 1; max 5000): Check research advisories per run. Advisories one research run reads from the sources before it stops. Reading costs no tokens, only requests to the advisory databases.
-- `CHECK_RESEARCH_MAX_DRAFTS_PER_RUN` (runtime tier; int; default 10; min 1; max 100): Check research drafts per run. Version checks one run may ask the AI to draft. Each draft is one call, and every draft still needs an admin to approve and enable it before a scan runs it.
+- `CHECK_RESEARCH_MAX_DRAFTS_PER_RUN` (runtime tier; int; default 10; min 1; max 100): Check research drafts per run. Version checks one run may ask the AI to draft. Each draft is one call, and no scan runs a draft until an admin approves and enables it, or asks AI to review the drafts.
 - `AI_USAGE_WINDOW_HOURS` (runtime tier; int; default 5; min 1; max 168): AI usage window (hours). Length of the fixed window the aiTokensPerWindow AND githubReviewTokensPerWindow plan limits both reset on -- shared by AI chat, AI finding verification, AI scan summaries, and GitHub repo AI code review. Windows are fixed-length buckets anchored to the Unix epoch, not a rolling window -- a value that evenly divides 24 (e.g. 1, 2, 4, 6, 8, 12, 24) resets at the same UTC clock time every day; the shipped default of 5 does not evenly divide a day, so its reset time drifts rather than landing on local midnight, but every call still lands in exactly one fixed, deterministic window.
 - `GITHUB_REVIEW_MAX_TOKENS_PER_RUN` (runtime tier; int; default 300000; min 10000; max 2000000): GitHub review per-run token ceiling. Hard cap on the input one GitHub repo AI code review run sends, regardless of plan, remaining allowance, or whether the user brings their own AI key. It is a conservative count, one token per UTF-8 byte of the prompt, so the default of 300,000 admits about 300 KB of code per run, though a provider usually bills that much code as far fewer tokens. The AI review stops at the batch that would cross it, skips and lists any file over it on its own, and the result says how many files it covered; the pattern-based secret scan still checks every file. Raise it here to AI-review larger repos in one run, up to 2,000,000.
 - `GITHUB_REVIEW_CALL_TIMEOUT_MS` (runtime tier; int; default 60000; min 1000; max 300000): GitHub review call timeout (ms). Per-batch HTTP timeout for each AI code-review call. Raise this if a provider is slow on large file batches.
@@ -5114,7 +5715,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Security Alerts | Trust & Safety | Alerts raised by suspicious activity: a session or API key used from a new network, repeated failed sign-ins, a sign-in from a new device, a staff invite or staff SSO sign-in refused because the address was never verified. Filter by severity and mark each one resolved. |
 | Access Rules | Trust & Safety | Whitelist and blacklist rules for IPs (CIDR ranges work) and URLs, with an optional expiry. They decide what can be scanned. One active whitelist rule switches on allowlist mode. |
 | Blocked Data | Trust & Safety | Look up any host or URL and delete the scans stored for it and its subdomains, for data that ended up public and should not have. Also purges the cached public host-reputation row. Admin only. |
-| Hosts & Shares | Trust & Safety | The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. |
+| Hosts & Shares | Trust & Safety | The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. Both can be searched. |
 | Broadcast | Messaging | Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since. |
 | Notifications | Messaging | Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse. |
 | API Versions | Messaging | Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only. |
@@ -5122,7 +5723,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Referrals | Billing | The referral program: sign-ups, conversions, credit pending, paid, clawed back and expired, for all time and the last 30 days, and every referral with its referrer, referee, reasons and history. Staff who can grant credits can hold, release, reject or reverse a referral and disable a code, each confirmed first and written to the audit log. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with a Customized badge on what you changed, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically. |
-| Check Research | Configuration | Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list) for products a scan can read a version for. Each draft shows its source advisories and the gate result, and reaches scans only after an admin approves and enables it. Also lists proposals for built-in checks, the advisories behind them and a run log. Admin only. |
+| Check Research | Configuration | Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list). A draft reaches scans only once it is approved and enabled: by hand, or with Ask AI to review, which turns on the ones the server's AI is sure about and leaves the rest with its reason. Also lists proposals for built-in checks, the advisories and a run log. Admin only. |
 
 **Table: The four incident switches, what each refuses and who it spares**
 
@@ -5563,6 +6164,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/public-scans/ | The public scans directory. | /docs/sharing |
 | components/referrals/ | The Referrals section in account settings and its entry lines. | /docs/billing#referrals |
 | components/repos/ | GitHub repository scans at /repos. | /docs/github |
+| components/roadmap/ | What the /roadmap page and the home page list. | /docs/architecture |
 | components/scanner/ | The scan form and the results view. | /docs/scanning |
 | components/seo/ | Structured data and the scan call-to-action on SEO pages. | /docs/architecture |
 | components/shared/ | Components more than one surface uses: dialogs, alerts, copy feedback, the tour. | /docs/architecture |
@@ -5704,15 +6306,16 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 | Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 63 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
-| Active probing | active-probes | Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection. | 5 |
+| Active probing | active-probes | Opt-in only: submits real values in discovered forms and page parameters and flags XSS, SQL and template injection, path traversal, open redirects and CORS from the responses themselves. No time-based or out-of-band detection. | 8 |
 
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
-- Of the 1,110+ checks, 580 are deterministic and 532 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- Of the 1,115+ checks, 583 are deterministic and 532 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
 - A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
-- The opt-in active probes number 11: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the immediate response. What a scan does not test is listed on Scanning a site .
+- The opt-in active probes number 14: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection, header injection, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
+- Path traversal, blind SQL injection and header injection send only GET requests, to parameters the page itself shows, at most 300 in one scan; a scan that reaches the limit is marked not complete. The bare active-probes selector never starts them: name each one. What a scan does not test is listed on Scanning a site .
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of 145 curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
 - Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids.
 
@@ -5801,7 +6404,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 | AI chat, its conversations and feedback | 60 | 60 | User, or IP when signed out |
 | GET /api/v4/auth/me with an API key | 60 | 1 | API key |
 | The public directory, a host report and a host trend | 60 | 1 | IP |
-| GET /api/v4/finding-types | 60 | 1 | IP, in a bucket of its own |
+| GET /api/v4/finding-types and GET /api/v4/billing/plan-limits | 60 | 1 | IP, each in a bucket of its own |
 | Export a report, list assets, reply to a support ticket, update a profile | 100 | 60 | User, one bucket per action |
 
 ### Headings
@@ -5831,7 +6434,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 - A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first (/api/v4/scan/crawl/discover) spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
 - These are frequency limits. A separate, optional setting can also bind a session or API key to the subnet it started on and end it on a mismatch. That is an identity check, off by default, documented on the Configuration page, not a rate limit.
 - One scan sends a few dozen requests to the site it scans, and a crawl many times that. So there is a limit on the site as well as on you: 120 scans per 60 minutes for one registrable domain , counted across every account together. It is not your allowance: other people scanning the same domain use it up, and you will be refused with TARGET_RATE_LIMIT through no fault of your own.
-- The two daily counters report themselves in X-RateLimit-* headers. A 429 from either one carries all five and a Retry-After. The named, per-target and concurrency limits send only Retry-After: there is no counter to report. The exception is GET /api/v4/finding-types, which needs no key: every answer carries its limit per address in RateLimit-Policy and what is left of it in RateLimit, the fields of the IETF draft.
+- The two daily counters report themselves in X-RateLimit-* headers. A 429 from either one carries all five and a Retry-After. The named, per-target and concurrency limits send only Retry-After: there is no counter to report. The exceptions are GET /api/v4/finding-types and GET /api/v4/billing/plan-limits, which need no key: every answer carries the limit per address in RateLimit-Policy and what is left of it in RateLimit, the fields of the IETF draft.
 - Coverage here is narrower than you might expect, so track your own count rather than wait for a header that will not arrive.
 - A 429 body says which limit you hit. Branch on the code where there is one, and always on Retry-After. These are the bodies the server sends, one per limit.
 - A wait of hours means a daily counter is spent. Stop the batch and resume after the reset: retrying every few seconds against a spent quota only makes noise. The samples below wait out a short Retry-After, never less than it says, and give up on a long one.

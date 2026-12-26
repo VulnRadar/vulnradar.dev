@@ -15,13 +15,13 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 
 describe("active-probe catalog", () => {
-  it("has nine form probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
-    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(9);
+  it("has the scan form's twelve probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
+    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(12);
     expect(API_QUALITY_PROBE_OPTIONS.map((o) => o.id)).toEqual([
       "api-methods",
       "graphql-depth",
     ]);
-    expect(ACTIVE_PROBE_IDS).toHaveLength(11);
+    expect(ACTIVE_PROBE_IDS).toHaveLength(14);
     for (const opt of [...ACTIVE_PROBE_OPTIONS, ...API_QUALITY_PROBE_OPTIONS]) {
       expect(opt.label.length).toBeGreaterThan(0);
       expect(opt.description.length).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ describe("active-probe catalog", () => {
   });
 
   describe("resolveSelectedActiveProbes", () => {
-    it("returns exactly the one probe named, not the other eight", () => {
+    it("returns exactly the one probe named, not the others", () => {
       expect(resolveSelectedActiveProbes(["active-probes:xss"])).toEqual([
         "xss",
       ]);
@@ -102,6 +102,13 @@ describe("active-probe catalog", () => {
       expect(
         resolveSelectedActiveProbes(["active-probes:api-methods"]),
       ).toEqual(["api-methods"]);
+      // These send requests to parameters no old selection agreed to.
+      for (const id of ["path-traversal", "sqli-boolean", "crlf-injection"]) {
+        expect(ORIGINAL_NINE).not.toContain(id);
+        expect(resolveSelectedActiveProbes([`active-probes:${id}`])).toEqual([
+          id,
+        ]);
+      }
       expect(isActiveProbeSelector("active-probes:api-methods")).toBe(true);
       expect(requestsActiveProbing(["active-probes:graphql-depth"])).toBe(true);
     });
@@ -133,9 +140,7 @@ describe("active-probe catalog", () => {
           activeProbeScanner("xss"),
         ]),
       ).toEqual(["xss"]);
-      expect(branchProbeIds([ACTIVE_PROBES_CATEGORY])).toHaveLength(
-        ACTIVE_PROBE_OPTIONS.length,
-      );
+      expect(branchProbeIds([ACTIVE_PROBES_CATEGORY])).toHaveLength(9);
     });
   });
 

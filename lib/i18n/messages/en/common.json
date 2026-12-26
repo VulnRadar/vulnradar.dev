@@ -167,5 +167,15 @@
   "paginationNext": "Next page",
   "paginationLast": "Last page",
   "paginationPage": "Page {page}",
-  "paginationOf": "of {total, number}"
+  "paginationOf": "of {total, number}",
+  "leavingTitle": "You are leaving {app}",
+  "leavingBody": "This link opens a website that is not part of {app}.",
+  "leavingUntrusted": "This address comes from a scan or an AI answer. {app} does not control it, and it may be unsafe. Do not sign in or enter anything there unless you trust it.",
+  "leavingLookalike": "This name uses special letters that can imitate another website. Check it before you go on.",
+  "leavingRemember": "Don't ask again for {host}",
+  "leavingStay": "Stay here",
+  "leavingCopy": "Copy link",
+  "leavingCopied": "Copied",
+  "leavingLinkNoun": "link",
+  "leavingGo": "Go to site"
 }

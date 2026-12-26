@@ -1232,7 +1232,7 @@
     "type": "body-pattern",
     "title": "API Documentation Publicly Accessible",
     "category": "content",
-    "severity": "low",
+    "severity": "info",
     "description": "The page references Swagger or OpenAPI documentation, which is often published intentionally.",
     "evidence": "API documentation references detected.",
     "riskImpact": "Published API documentation shortens reconnaissance by listing endpoints, parameters and models. That matters when the spec includes internal or admin operations that were never meant to be public; a spec for a public API is usually published on purpose.",

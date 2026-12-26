@@ -136,6 +136,8 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
   "app/api/v3/avatar/[userId]/route.ts": { GET: "public-read" },
   "app/api/v3/badge/[token]/route.ts": { GET: "signed-token" },
   "app/api/v3/billing/plan-limits/route.ts": { GET: "public-read" },
+  // The same numbers for the pricing page, split off when API v4 got them.
+  "app/api/internal/billing/plan-limits/route.ts": { GET: "public-read" },
   "app/api/v3/config/client/route.ts": { GET: "public-read" },
   "app/api/v3/contact/route.ts": { POST: "public-read" },
   "app/api/v3/demo-scan/route.ts": { POST: "public-read" },

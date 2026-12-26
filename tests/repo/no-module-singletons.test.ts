@@ -193,7 +193,7 @@ const BASELINE: ReadonlySet<string> = new Set([
   "lib/scanner/adaptive-confidence.ts::cache",
   "lib/scanner/async-check-catalog.ts::byCheckId",
   "lib/scanner/async-checks.ts::NO_FINDINGS",
-  "lib/scanner/async-checks.ts::dohInFlight",
+  "lib/scanner/async/dns.ts::dohInFlight",
   "lib/scanner/checks/page-checks/disclosure.ts::lastBody",
   "lib/scanner/checks/page-checks/disclosure.ts::lastStripped",
   "lib/scanner/checks/page-checks/index.ts::seen",

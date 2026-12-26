@@ -152,7 +152,7 @@
       },
       "active-probes": {
         "label": "Aktive Tests",
-        "blurb": "Nur auf Wunsch: sendet echte Werte über gefundene Formulare und meldet XSS, SQL- und Template-Injection, offene Weiterleitungen und CORS allein anhand der Antwort. Keine blinde oder zeitbasierte Erkennung."
+        "blurb": "Nur auf Wunsch: sendet echte Werte über gefundene Formulare und Seitenparameter und meldet XSS, SQL- und Template-Injection, Path Traversal, offene Weiterleitungen und CORS allein anhand der Antwort. Keine zeitbasierte oder Out-of-Band-Erkennung."
       }
     }
   },
@@ -281,5 +281,8 @@
     "title": "Neue Prüfungen fast jede Woche",
     "body": "Jedes Release wird auf Englisch in klaren Worten beschrieben, auch die Fehler, die wir in unserem eigenen Scanner gefunden haben. Folge uns dort, wo du ohnehin liest.",
     "changelog": "Änderungsprotokoll lesen"
+  },
+  "roadmap": {
+    "cta": "Zur Roadmap"
   }
 }

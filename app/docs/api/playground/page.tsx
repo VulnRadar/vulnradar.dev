@@ -65,8 +65,31 @@ interface Group {
   ops: Operation[];
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the OpenAPI doc is an untyped JSON document walked structurally.
-type Spec = any;
+/** The parts of our own OpenAPI document this page reads. */
+type SpecParam = Param & { $ref?: string };
+
+interface SpecOperation {
+  parameters?: SpecParam[];
+  requestBody?: { content?: Record<string, { schema?: unknown }> };
+  tags?: string[];
+  summary?: string;
+  description?: string;
+  security?: Record<string, string[]>[];
+}
+
+const METHODS = ["get", "post", "put", "patch", "delete"] as const;
+
+type SpecPath = Partial<Record<(typeof METHODS)[number], SpecOperation>> & {
+  parameters?: SpecParam[];
+  servers?: { url?: string }[];
+};
+
+interface Spec {
+  servers?: { url?: string }[];
+  paths?: Record<string, SpecPath>;
+  tags?: { name: string; description?: string }[];
+  security?: Record<string, string[]>[];
+}
 
 const AUTH_LABEL: Record<OperationAuth, string> = {
   key: "API key",
@@ -100,21 +123,18 @@ function flattenOperations(spec: Spec): {
   groups: Group[];
   ops: Operation[];
 } {
-  const rawBase: string = spec?.servers?.[0]?.url ?? "";
+  const rawBase: string = spec.servers?.[0]?.url ?? "";
   // The spec's own server is relative, which is right for fetch() and useless
   // in a snippet someone copies out of the page.
   const baseUrl = rawBase
     ? absoluteBaseUrl(rawBase, window.location.origin)
     : "";
   const ops: Operation[] = [];
-  const paths = (spec?.paths ?? {}) as Record<string, Spec>;
-  for (const [path, item] of Object.entries(paths)) {
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
     // A parameter may be a $ref to components.parameters, as the scan id is.
-    const resolveParam = (p: Spec): Param =>
-      p?.$ref ? ((resolveRef(spec, p.$ref) as Param) ?? p) : p;
-    const pathParams: Param[] = Array.isArray(item.parameters)
-      ? item.parameters.map(resolveParam)
-      : [];
+    const resolveParam = (p: SpecParam): Param =>
+      p.$ref ? ((resolveRef(spec, p.$ref) as Param) ?? p) : p;
+    const pathParams = (item.parameters ?? []).map(resolveParam);
     // The permanent URLs sit outside /api/v4, so their path item names the
     // server they answer on. Sending them to the document's own server asks
     // /api/v4 for a path it does not have.
@@ -122,12 +142,10 @@ function flattenOperations(spec: Spec): {
     const opBase = ownServer
       ? absoluteBaseUrl(ownServer, window.location.origin)
       : undefined;
-    for (const method of ["get", "post", "put", "patch", "delete"]) {
+    for (const method of METHODS) {
       const op = item[method];
       if (!op) continue;
-      const opParams: Param[] = Array.isArray(op.parameters)
-        ? op.parameters.map(resolveParam)
-        : [];
+      const opParams = (op.parameters ?? []).map(resolveParam);
       const declared = [...pathParams, ...opParams];
       const declaredNames = new Set(declared.map((p) => p.name));
       const params: Param[] = [...declared];
@@ -151,7 +169,7 @@ function flattenOperations(spec: Spec): {
         path,
         slug: operationSlug(method, path),
         tag: op.tags?.[0] ?? "Other",
-        auth: operationAuth(op, spec?.security),
+        auth: operationAuth(op, spec.security),
         summary: op.summary,
         description: op.description,
         params,
@@ -163,11 +181,7 @@ function flattenOperations(spec: Spec): {
 
   // The spec's tags are the groups, in the order the spec lists them, so this
   // page and the reference agree on what belongs together.
-  const declaredTags: { name: string; description?: string }[] = Array.isArray(
-    spec?.tags,
-  )
-    ? spec.tags
-    : [];
+  const declaredTags = spec.tags ?? [];
   const names = [
     ...declaredTags.map((t) => t.name),
     ...ops

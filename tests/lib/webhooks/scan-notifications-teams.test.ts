@@ -144,7 +144,9 @@ describe("the Teams card", () => {
       params({ incomplete: ["dns", "tls"] }),
       ENVELOPE,
     );
-    expect(body).toContain("Incomplete: dns, tls did not finish");
+    expect(body).toContain(
+      "Not fully checked: DNS records; TLS and certificate checks.",
+    );
   });
 
   it("caps the list at ten findings and counts the rest", () => {

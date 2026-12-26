@@ -148,7 +148,7 @@
   "bulkRescanTitle": "{count, plural, one {Scan # site again?} other {Scan # sites again?}}",
   "bulkRescanBody": "Each one is scanned fresh and spends one of today's scans. The results you already have are kept.",
   "bulkDeleteTitle": "{count, plural, one {Delete # scan?} other {Delete # scans?}}",
-  "bulkDeleteBody": "Their findings and notes are deleted with them. This cannot be undone.",
+  "bulkDeleteBody": "Their findings and notes are deleted with them, and so are the page results of any whole-site scan. This cannot be undone.",
   "toastRescanStarted": "Rescan started",
   "toastRescanStartedBody": "{domain} is scanning now. It shows at the top of this list and fills in when it finishes, in a minute or so.",
   "toastRescanFailed": "Rescan not started",

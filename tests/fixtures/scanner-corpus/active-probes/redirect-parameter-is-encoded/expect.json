@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The same redirect writes the line break as spaces and prints the value on the page, so the header's name and value come back, but never as a header.",
+  "mustFire": [],
+  "mustNotFire": ["crlf-header-injection"]
+}

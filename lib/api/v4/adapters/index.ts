@@ -5,6 +5,7 @@ import { authenticatedAdapter } from "./authenticated";
 import { bulkAdapter } from "./bulk";
 import { errorAdapter } from "./error";
 import { historyListAdapter } from "./history-list";
+import { planLimitsAdapter } from "./plan-limits";
 import { reputationAdapter } from "./reputation";
 import { historyUpdateAdapter, scanAdapter } from "./scan";
 import { scanCreateAdapter } from "./scan-create";
@@ -14,7 +15,8 @@ import { verifyAdapter } from "./verify";
 /**
  * The success projection of each operation. null means the success body is
  * already the v4 contract (demo scan, finding types, discovery, report
- * files, the summaries) and only its errors change. Exhaustive over OpName,
+ * files, the summaries, badges,
+ * schedules, share links, tags) and only its errors change. Exhaustive over OpName,
  * so a new operation does not compile until somebody decides.
  */
 const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
@@ -22,6 +24,7 @@ const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
   "demoScan.create": null,
   "findingTypes.list": null,
   "openapi.get": null,
+  "planLimits.list": planLimitsAdapter,
   "history.list": historyListAdapter,
   "history.clear": null,
   "history.get": scanAdapter,
@@ -41,6 +44,21 @@ const SUCCESS_ADAPTERS: Record<OpName, V4Adapter | null> = {
   "scan.cancel": scanCancelAdapter,
   "scan.verify": verifyAdapter,
   "scan.verifyBatch": null,
+  "badges.list": null,
+  "badges.create": null,
+  "badges.update": null,
+  "badges.revoke": null,
+  "schedules.list": null,
+  "schedules.create": null,
+  "schedules.update": null,
+  "schedules.delete": null,
+  "history.share": null,
+  "history.unshare": null,
+  "history.addTag": null,
+  "history.removeTag": null,
+  "domains.list": null,
+  "domains.create": null,
+  "domains.verify": null,
 };
 
 /**

@@ -356,11 +356,12 @@ export default function ArchitecturePage() {
               timer force-fails a job that runs past its time budget.
             </li>
             <li>
-              <InlineCode>lib/scanner/async-checks.ts</InlineCode>:
-              network-dependent checks run in parallel: DNS (SPF, DMARC, DKIM,
-              DNSSEC via Google + Cloudflare DoH), TLS handshake (self-signed /
-              expired / weak protocol), live-fetch (robots.txt sensitive paths,
-              security.txt presence)
+              <InlineCode>lib/scanner/async-checks.ts</InlineCode> and{" "}
+              <InlineCode>lib/scanner/async/</InlineCode>: network-dependent
+              checks run in parallel: DNS (SPF, DMARC, DKIM, DNSSEC via Google +
+              Cloudflare DoH), TLS handshake (self-signed / expired / weak
+              protocol), live-fetch (robots.txt sensitive paths, security.txt
+              presence)
             </li>
             <li>
               <InlineCode>lib/scanner/protocols/</InlineCode>: protocol-specific

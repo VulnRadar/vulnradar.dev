@@ -11,6 +11,7 @@ const db = {
   instanceRows: [] as Record<string, unknown>[],
   storedStates: [] as Record<string, unknown>[],
   advisoryRow: null as Record<string, unknown> | null,
+  unreadable: [] as Record<string, unknown>[],
   releases: [] as (boolean | undefined)[],
 };
 
@@ -25,6 +26,8 @@ async function query(sql: string, params: unknown[] = []) {
   if (sql.includes("FROM instance_checks")) return { rows: db.instanceRows };
   if (sql.includes("SELECT source, advisory_id, state,"))
     return { rows: db.storedStates };
+  if (sql.includes("WHERE state = 'unprovable'"))
+    return { rows: db.unreadable };
   if (sql.includes("FROM check_research_advisories"))
     return { rows: db.advisoryRow ? [db.advisoryRow] : [] };
   return { rows: [], rowCount: 1 };
@@ -130,6 +133,7 @@ beforeEach(() => {
     instanceRows: [],
     storedStates: [],
     advisoryRow: null,
+    unreadable: [],
     releases: [],
   });
   startRun.mockReset().mockResolvedValue(7);
@@ -143,6 +147,58 @@ beforeEach(() => {
 });
 
 describe("runResearch", () => {
+  it("looks again at stored advisories it once could not read, and drafts what it can now", async () => {
+    const published = [
+      { introduced: "1.25.0-beta1", lastAffected: "1.25.0-beta1" },
+      { introduced: "1.0.0", fixed: "1.24.1" },
+    ];
+    const stored = {
+      source: "nvd",
+      ghsa_ids: [],
+      product: "nginx",
+      cvss: { version: "3.1", vector: "CVSS:3.1/AV:N", score: 8.1 },
+      db_severity: null,
+      kev_date: null,
+      cwe: [],
+      published: "2024-05-01 00:00:00+00",
+      modified: "2024-05-02 00:00:00+00",
+      title: "nginx flaw",
+      summary: "A flaw in nginx.",
+      reference_urls: [],
+      state: "unprovable",
+      state_note: "A range bound",
+    };
+    db.unreadable = [
+      {
+        ...stored,
+        advisory_id: "CVE-2024-1111",
+        cve_ids: ["CVE-2024-1111"],
+        ranges: published,
+      },
+      // Still nothing to read: it is not stored again.
+      {
+        ...stored,
+        advisory_id: "CVE-2024-2222",
+        cve_ids: ["CVE-2024-2222"],
+        ranges: [{ introduced: "*" }],
+      },
+    ];
+    const none = { advisories: [], sources: {} };
+    const result = await run(deps({ collect: async () => none }));
+    expect(result).toMatchObject({ advisoriesSeen: 0, draftsCreated: 1 });
+    const draft = insertDraft.mock.calls[0][0];
+    expect(draft.definition.ranges).toEqual([published[1]]);
+    expect(draft.notice).toMatch(/left out/);
+    expect(upsertAdvisory.mock.calls.map((c) => c[0].advisoryId)).toEqual([
+      "CVE-2024-1111",
+      "CVE-2024-1111",
+    ]);
+    expect(upsertAdvisory.mock.calls.at(-1)![0]).toMatchObject({
+      state: "drafted",
+      ranges: published,
+    });
+  });
+
   it("refuses a second run while one holds the lock", async () => {
     db.locked = false;
     expect(await run()).toEqual({ ok: false, reason: "already running" });

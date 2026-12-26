@@ -25,8 +25,9 @@
  *     0     A+     Nothing above informational.
  *    1-2    A      Low, informational or unclassified findings, or a few
  *                  hardening gaps.
- *    3-4    B      One or two exploitable mediums the scanner is sure of, or
- *                  many hardening gaps.
+ *    3-4    B      A high finding or one or two exploitable mediums the
+ *                  scanner is sure of, or many hardening gaps, or none
+ *                  of the four main security headers.
  *    5-6    C      Caution without a sure high or critical exploitable
  *                  finding: several exploitable mediums, or the
  *                  high-hardening count.
@@ -83,7 +84,7 @@ export function getSiteGrade(findings: GradeableFinding[]): SiteGrade {
 export const SITE_GRADE_SUMMARY: Record<SiteGrade, string> = {
   "A+": "No findings above informational.",
   A: "Low-severity findings or a few hardening gaps only.",
-  B: "One or two exploitable medium-severity issues, or many hardening gaps.",
+  B: "A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps.",
   C: "Several exploitable medium-severity issues, or many high hardening gaps.",
   D: "Exploitable high-severity issues found.",
   F: "A critical exploitable vulnerability the scanner is sure of.",

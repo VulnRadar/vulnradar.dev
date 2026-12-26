@@ -93,7 +93,7 @@ test.beforeAll(async () => {
         FINDINGS.length,
         JSON.stringify({ "content-type": "application/json; charset=utf-8" }),
         JSON.stringify({
-          scoreVersion: 2,
+          scoreVersion: 3,
           target: {
             type: "rest-api",
             confidence: 0.94,

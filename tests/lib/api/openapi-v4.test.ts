@@ -46,7 +46,7 @@ describe("the v4 document: header", () => {
   it("is OpenAPI 3.1, versioned by the contract revision, with the app release beside it", () => {
     expect(doc.openapi).toBe("3.1.0");
     expect(doc.info.version).toBe(V4_CONTRACT_REVISION);
-    expect(V4_CONTRACT_REVISION).toBe("4.0.0");
+    expect(V4_CONTRACT_REVISION).toBe("4.1.0");
     expect(doc.info["x-app-version"]).toBe(APP_VERSION);
   });
 
@@ -58,12 +58,12 @@ describe("the v4 document: header", () => {
 });
 
 describe("the v4 document: operations", () => {
-  it("holds the 19 route files' 23 operations plus the two health URLs", () => {
+  it("holds the 29 route files' 39 operations plus the two health URLs", () => {
     const paths = Object.keys(doc.paths);
     expect(paths).toHaveLength(V4_ROUTES.length + PERMANENT.length);
-    expect(V4_ROUTES).toHaveLength(19);
+    expect(V4_ROUTES).toHaveLength(29);
     expect(operations()).toHaveLength(OP_NAMES.length + PERMANENT.length);
-    expect(OP_NAMES).toHaveLength(23);
+    expect(OP_NAMES).toHaveLength(39);
   });
 
   it("gives every operation a unique operationId, one per v4 operation", () => {
@@ -190,6 +190,10 @@ describe("the v4 document: operations", () => {
       const { path } = operationAt(entry.op);
       expect(doc.paths[path].parameters, entry.op).toEqual([
         { $ref: "#/components/parameters/ScanId" },
+        // The one path with a second name in it.
+        ...(entry.op === "history.removeTag"
+          ? [expect.objectContaining({ name: "tag", in: "path" })]
+          : []),
       ]);
     }
   });

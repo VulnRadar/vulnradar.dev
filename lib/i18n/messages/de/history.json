@@ -148,7 +148,7 @@
   "bulkRescanTitle": "{count, plural, one {# Seite erneut scannen?} other {# Seiten erneut scannen?}}",
   "bulkRescanBody": "Jede wird neu gescannt und verbraucht einen deiner heutigen Scans. Die vorhandenen Ergebnisse bleiben erhalten.",
   "bulkDeleteTitle": "{count, plural, one {# Scan löschen?} other {# Scans löschen?}}",
-  "bulkDeleteBody": "Ihre Funde und Notizen werden mitgelöscht. Das lässt sich nicht rückgängig machen.",
+  "bulkDeleteBody": "Ihre Funde und Notizen werden mitgelöscht, bei Scans ganzer Websites auch die Ergebnisse der einzelnen Seiten. Das lässt sich nicht rückgängig machen.",
   "toastRescanStarted": "Erneuter Scan gestartet",
   "toastRescanStartedBody": "{domain} wird jetzt gescannt. Der Scan erscheint oben in dieser Liste und füllt sich, wenn er fertig ist, in etwa einer Minute.",
   "toastRescanFailed": "Erneuter Scan nicht gestartet",

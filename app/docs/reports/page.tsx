@@ -99,7 +99,7 @@ const REPORT_FORMATS = [
     format: "json",
     contentType: "application/json",
     whenToUse:
-      "The raw ScanResult (findings, summary, response headers, metadata) when you would rather parse it yourself. This is the default.",
+      "The same scan object GET /history/{id} returns (findings, summary, grade, response headers) when you would rather parse it yourself. This is the default.",
   },
 ];
 

@@ -98,7 +98,9 @@ export function gateSummary(
   return {
     tone: "ok",
     label:
-      cases.length > 0 ? `Gate passed: ${cases.length} cases` : "Gate passed",
+      cases.length > 0
+        ? `Gate passed: ${pluralize(cases.length, "case")}`
+        : "Gate passed",
     lines: [],
   };
 }

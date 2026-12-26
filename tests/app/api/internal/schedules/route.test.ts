@@ -295,6 +295,27 @@ describe("POST /api/v3/schedules", () => {
     expect(mockValidateScanTarget).not.toHaveBeenCalled();
   });
 
+  it.each(["not-a-url", "javascript:alert(1)//a.b", "user@example.com"])(
+    "does not read %s as a site",
+    async (url) => {
+      mockValidateScanTarget.mockResolvedValue({ safe: false });
+      const res = await POST(postRequest({ url }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ reason: "url" });
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["example.com", "https://example.com"],
+    [" example.com:8443/a?b=c ", "https://example.com:8443/a?b=c"],
+    ["http://example.com", "http://example.com"],
+  ])("reads %s as %s", async (typed, url) => {
+    mockValidateScanTarget.mockResolvedValue({ safe: false });
+    await POST(postRequest({ url: typed }));
+    expect(mockValidateScanTarget).toHaveBeenCalledWith(url);
+  });
+
   it("rejects a malformed url before ever calling validateScanTarget", async () => {
     const res = await POST(postRequest({ url: "not-a-url" }));
 
@@ -1100,6 +1121,7 @@ describe("what a schedule reports and carries", () => {
       "scanners",
       "port_scan",
       "capture_screenshot",
+      "keep_latest_only",
     ]) {
       expect(sql).toContain(column);
     }
@@ -1115,6 +1137,7 @@ describe("what a schedule reports and carries", () => {
       isPublic: false,
       scanners: ["headers", "ssl"],
       captureScreenshot: true,
+      keepLatestOnly: true,
     });
 
     expect(res.status).toBe(201);
@@ -1128,6 +1151,7 @@ describe("what a schedule reports and carries", () => {
       false,
       true,
     ]);
+    expect(params[14]).toBe(true);
   });
 
   it("stores no visibility, a quick scan and the default scanners when the body names none", async () => {

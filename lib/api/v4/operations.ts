@@ -21,13 +21,26 @@ interface OperationFacts {
   creates202: boolean;
 }
 
-const { SCAN_READ, SCAN_WRITE, SCAN_DELETE } = API_KEY_SCOPES;
+const {
+  SCAN_READ,
+  SCAN_WRITE,
+  SCAN_DELETE,
+  BADGE_READ,
+  BADGE_WRITE,
+  SCHEDULE_READ,
+  SCHEDULE_WRITE,
+  SHARE_WRITE,
+  TAG_WRITE,
+  DOMAIN_READ,
+  DOMAIN_WRITE,
+} = API_KEY_SCOPES;
 
 const FACTS: Record<OpName, OperationFacts> = {
   "auth.me": { scope: null, projects: true, creates202: false },
   "demoScan.create": { scope: null, projects: false, creates202: false },
   "findingTypes.list": { scope: null, projects: false, creates202: false },
   "openapi.get": { scope: null, projects: false, creates202: false },
+  "planLimits.list": { scope: null, projects: true, creates202: false },
   "history.list": { scope: SCAN_READ, projects: true, creates202: false },
   "history.clear": { scope: SCAN_DELETE, projects: false, creates202: false },
   "history.get": { scope: SCAN_READ, projects: true, creates202: false },
@@ -63,6 +76,37 @@ const FACTS: Record<OpName, OperationFacts> = {
   "scan.cancel": { scope: SCAN_WRITE, projects: true, creates202: false },
   "scan.verify": { scope: SCAN_WRITE, projects: true, creates202: false },
   "scan.verifyBatch": { scope: SCAN_WRITE, projects: false, creates202: false },
+  "badges.list": { scope: BADGE_READ, projects: false, creates202: false },
+  "badges.create": { scope: BADGE_WRITE, projects: false, creates202: false },
+  "badges.update": { scope: BADGE_WRITE, projects: false, creates202: false },
+  "badges.revoke": { scope: BADGE_WRITE, projects: false, creates202: false },
+  "schedules.list": {
+    scope: SCHEDULE_READ,
+    projects: false,
+    creates202: false,
+  },
+  "schedules.create": {
+    scope: SCHEDULE_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "schedules.update": {
+    scope: SCHEDULE_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "schedules.delete": {
+    scope: SCHEDULE_WRITE,
+    projects: false,
+    creates202: false,
+  },
+  "history.share": { scope: SHARE_WRITE, projects: false, creates202: false },
+  "history.unshare": { scope: SHARE_WRITE, projects: false, creates202: false },
+  "history.addTag": { scope: TAG_WRITE, projects: false, creates202: false },
+  "history.removeTag": { scope: TAG_WRITE, projects: false, creates202: false },
+  "domains.list": { scope: DOMAIN_READ, projects: false, creates202: false },
+  "domains.create": { scope: DOMAIN_WRITE, projects: false, creates202: false },
+  "domains.verify": { scope: DOMAIN_WRITE, projects: false, creates202: false },
 };
 
 export interface Operation extends OperationFacts {
@@ -138,5 +182,9 @@ export const VERSION_MARKER_USES: Readonly<
   "history.list": {
     handlers: ["GET"],
     why: "v4 takes ?type=; v3 is frozen and ignores it, as 3.9.1 did, so an old client is never refused for it.",
+  },
+  "history.report": {
+    handlers: ["handleReport"],
+    why: "v4's JSON report carries the public scan id and leaves out the database row id (owner, 2026-12-24); v3 keeps its shape.",
   },
 };

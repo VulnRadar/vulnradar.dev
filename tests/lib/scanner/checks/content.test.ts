@@ -1039,6 +1039,17 @@ const fixtures: DetectorFixtures = {
   ],
   "hardcoded-ip-addresses": [
     {
+      // knowledge.wslatl.com, a TShock guide naming two game versions.
+      description: "regression: a version number in an article's text",
+      body: '<html><head><meta property="og:type" content="article"></head><body><p>It is for Terraria 1.4.4.9, not 1.4.5.8.</p></body></html>',
+      expect: "skip",
+    },
+    {
+      description: "an address in an article's own markup still fires",
+      body: '<html><head><meta property="og:type" content="article"></head><body><form action="http://45.33.32.156/x"></form></body></html>',
+      expect: "fire",
+    },
+    {
       // A four-part version number is a dotted quad. The web is full of
       // them, and every one was reported as a leaked public IP.
       description: "a four-part version number is not an IP address",

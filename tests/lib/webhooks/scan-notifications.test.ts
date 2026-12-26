@@ -1078,10 +1078,10 @@ describe("buildScanCompletedBody: reports what the path can actually report", ()
     const coverage = discord.embeds[0].fields.find(
       (f: { name: string }) => f.name === "Coverage",
     );
-    expect(coverage.value).toContain("dns, tls");
+    expect(coverage.value).toContain("DNS records; TLS and certificate checks");
 
     const slack = buildScanCompletedBody("slack", params, ENVELOPE);
-    expect(slack).toContain("dns, tls");
+    expect(slack).toContain("DNS records; TLS and certificate checks");
   });
 
   it("omits the incomplete key entirely when every branch finished", () => {

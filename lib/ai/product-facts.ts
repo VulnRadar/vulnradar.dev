@@ -1,6 +1,7 @@
 import {
   ACTIVE_PROBE_LIMITS_NOTE,
   ACTIVE_PROBE_OPTIONS,
+  LEGACY_UMBRELLA_PROBE_IDS,
   activeProbeScanner,
 } from "@/lib/scanner/active-probe-catalog";
 import { allCheckDefs, getCategoryCounts } from "@/lib/scanner/registry";
@@ -117,7 +118,7 @@ function activeProbes(): string {
     .filter((d) => d.category === "active-probes")
     .map((d) => d.id)
     .join(", ");
-  return `Active probing is ${ACTIVE_PROBE_OPTIONS.length} individually selectable probes. Each is OFF by default and needs a verified domain: you can only actively probe a site whose ownership you have proven. Request one in the scanners array by its token; the bare active-probes token means all of them. They are separate from the portScan boolean (the tcp banner sweep), which also needs a verified domain.
+  return `Active probing is ${ACTIVE_PROBE_OPTIONS.length} individually selectable probes. Each is OFF by default and needs a verified domain, one whose ownership you have proven. Request one in the scanners array by its token; the bare active-probes token means the original ${LEGACY_UMBRELLA_PROBE_IDS.length} (${LEGACY_UMBRELLA_PROBE_IDS.join(", ")}), and any other runs only when named. They are separate from the portScan boolean (the tcp banner sweep), which also needs a verified domain.
 
 ${probes}
 
