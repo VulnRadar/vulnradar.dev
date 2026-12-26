@@ -127,3 +127,12 @@ describe("the Staff tab's invite controls", () => {
     );
   });
 });
+
+describe("role names", () => {
+  it("has a message for every staff role, saying what the English table says", async () => {
+    const { STAFF_ROLE_LABELS } = await import("@/lib/config/client-constants");
+    const en = (await import("@/lib/i18n/messages/en/adminPeople.json"))
+      .default;
+    expect(en.staff.roles).toMatchObject(STAFF_ROLE_LABELS);
+  });
+});

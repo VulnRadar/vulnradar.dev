@@ -16,6 +16,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import en from "@/lib/i18n/messages/en/adminSystem.json";
 
 vi.mock("next-intl", async (original) =>
   (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
@@ -70,17 +71,20 @@ describe.each([
   {
     name: "Error Logs",
     file: ["components", "admin", "features", "error-logs-manager.tsx"],
+    messages: en.errorLogs,
     failed: "Could not load the error log",
-    empty: 'title="No errors captured"',
+    emptyTitle: "No errors captured",
   },
   {
     name: "Email Logs",
     file: ["components", "admin", "features", "email-logs-manager.tsx"],
+    messages: en.emailLogs,
     failed: "Could not load the email log",
-    empty: 'title="No emails logged"',
+    emptyTitle: "No emails logged",
   },
-])("$name", ({ file, failed, empty }) => {
+])("$name", ({ file, messages, failed, emptyTitle }) => {
   const source = read(...file);
+  const empty = 'title={t("emptyTitle")}';
 
   it("records a failed request, and clears the rows that belonged to another query", () => {
     expect(source).toMatch(/setLoadError\(null\)/);
@@ -92,8 +96,12 @@ describe.each([
   it("puts the error state ahead of the empty one, with a retry", () => {
     expect(source).toContain('view === "error"');
     expect(source).toContain('tone="error"');
-    expect(source).toContain(failed);
-    expect(source).toContain("Try again");
+    expect(source).toContain('title={t("loadFailedTitle")}');
+    expect(source).toContain('t("tryAgain")');
+    expect(messages.loadFailedTitle).toBe(failed);
+    expect(messages.tryAgain).toBe("Try again");
+    expect(messages.emptyTitle).toBe(emptyTitle);
+    expect(source).toContain(empty);
     expect(source.indexOf('view === "error"')).toBeLessThan(
       source.indexOf(empty),
     );

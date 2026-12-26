@@ -1,0 +1,16 @@
+{
+  "This instance of VulnRadar is run by its own operator (\"VulnRadar\", \"we\", \"us\").": "このVulnRadarインスタンスは、その運営者（以下「VulnRadar」または「当社」）が独自に運営しています。",
+  "Support Terms": "サポート規約",
+  "What to expect when you write to support.": "サポートに連絡した際の対応についてご案内します。",
+  "1. Reply Times": "1. 返信までの時間",
+  "2. Hours": "2. 対応時間",
+  "3. Security Reports": "3. セキュリティに関する報告",
+  "4. How to Reach Us": "4. 連絡方法",
+  "We reply within 2 business days, on the Free plan and on every paid plan.": "当社は、Freeプランでも、すべての有料プランでも、2営業日以内に返信します。",
+  "Monday to Friday, US Central Time.": "月曜日から金曜日まで、米国中部時間。",
+  "Reports of security vulnerabilities follow the timeline in the <1>disclosure policy</1>, not the reply times above.": "セキュリティ上の脆弱性の報告には、上記の返信までの時間ではなく、<1>開示ポリシー</1>に記載の日程が適用されます。",
+  "The <1>contact page</1> for anything.": "ご用件を問わず、<1>お問い合わせページ</1>。",
+  "A <1>support ticket</1> to follow a conversation in your account.": "アカウント内でやり取りを追跡するには、<1>サポートチケット</1>。",
+  "VulnRadar is operated by <1/> (\"VulnRadar\", \"we\", \"us\").": "VulnRadarは、<1/>（以下「VulnRadar」または「当社」）が運営しています。",
+  "VulnRadar is operated by <1/> (\"VulnRadar\", \"we\", \"us\"), <2/>.": "VulnRadarは、<1/>（以下「VulnRadar」または「当社」、所在地: <2/>）が運営しています。"
+}

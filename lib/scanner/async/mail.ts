@@ -1342,7 +1342,7 @@ export async function checkBackupMX(
       makeVuln(
         url,
         A.noBackupMxServer,
-        `Only a single MX server exists for ${domain} (${records[0].exchange}), with no higher-priority fallback.`,
+        `Only a single MX server exists for ${domain} (${records[0].exchange}), with no lower-priority fallback.`,
         `Single MX record found: priority ${records[0].priority} ${records[0].exchange}.`,
         "During a primary MX outage, inbound mail queues at the sending server and can be permanently lost if the outage outlasts the sender's retry window.",
         "Multiple MX records with different priorities let senders fall back to a secondary server when the primary is unreachable.",

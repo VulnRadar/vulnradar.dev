@@ -58,12 +58,12 @@ describe("the v4 document: header", () => {
 });
 
 describe("the v4 document: operations", () => {
-  it("holds the 29 route files' 39 operations plus the two health URLs", () => {
+  it("holds the 35 route files' 47 operations plus the two health URLs", () => {
     const paths = Object.keys(doc.paths);
     expect(paths).toHaveLength(V4_ROUTES.length + PERMANENT.length);
-    expect(V4_ROUTES).toHaveLength(29);
+    expect(V4_ROUTES).toHaveLength(35);
     expect(operations()).toHaveLength(OP_NAMES.length + PERMANENT.length);
-    expect(OP_NAMES).toHaveLength(39);
+    expect(OP_NAMES).toHaveLength(47);
   });
 
   it("gives every operation a unique operationId, one per v4 operation", () => {
@@ -190,9 +190,12 @@ describe("the v4 document: operations", () => {
       const { path } = operationAt(entry.op);
       expect(doc.paths[path].parameters, entry.op).toEqual([
         { $ref: "#/components/parameters/ScanId" },
-        // The one path with a second name in it.
+        // The paths with a second name in them.
         ...(entry.op === "history.removeTag"
           ? [expect.objectContaining({ name: "tag", in: "path" })]
+          : []),
+        ...(entry.op === "history.updateFinding"
+          ? [expect.objectContaining({ name: "findingId", in: "path" })]
           : []),
       ]);
     }

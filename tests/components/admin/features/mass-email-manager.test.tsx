@@ -16,6 +16,8 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   MassEmailManager,
   audienceFilterNote,
@@ -25,26 +27,32 @@ import {
   type Broadcast,
 } from "@/components/admin/features/mass-email-manager";
 
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.broadcast",
+}) as unknown as Parameters<typeof audienceLabel>[0];
+
 describe("audienceFilterNote", () => {
   it("names Product Updates for a segment sent with no category", () => {
     for (const segment of ["all", "premium", "free"]) {
-      expect(audienceFilterNote(segment, "none")).toBe(
+      expect(audienceFilterNote(t, segment, "none")).toBe(
         "Only users who have not turned off Product Updates.",
       );
     }
   });
 
   it("names the chosen category when there is one", () => {
-    expect(audienceFilterNote("all", "email_tips_guides")).toBe(
+    expect(audienceFilterNote(t, "all", "email_tips_guides")).toBe(
       "Only users opted into Tips & Guides.",
     );
-    expect(audienceFilterNote("specific", "email_tips_guides")).toBe(
+    expect(audienceFilterNote(t, "specific", "email_tips_guides")).toBe(
       "Only users opted into Tips & Guides.",
     );
   });
 
   it("says a single address is sent regardless of preferences, but not to a disabled account", () => {
-    const note = audienceFilterNote("specific", "none");
+    const note = audienceFilterNote(t, "specific", "none");
     expect(note).toMatch(/whatever this address's email preferences are/);
     expect(note).toMatch(/disabled account is still skipped/);
   });
@@ -81,13 +89,16 @@ describe("MassEmailManager composer", () => {
 
 describe("audienceLabel", () => {
   it("names a segment, a single address and a category the way the composer did", () => {
-    expect(audienceLabel(null)).toBe("All Users");
-    expect(audienceLabel({ segment: "premium" })).toBe("All Premium Users");
-    expect(audienceLabel({ segment: "email:a@example.com" })).toBe(
+    expect(audienceLabel(t, null)).toBe("All Users");
+    expect(audienceLabel(t, { segment: "premium" })).toBe("All Premium Users");
+    expect(audienceLabel(t, { segment: "email:a@example.com" })).toBe(
       "a@example.com",
     );
     expect(
-      audienceLabel({ segment: "free", preference_col: "email_tips_guides" }),
+      audienceLabel(t, {
+        segment: "free",
+        preference_col: "email_tips_guides",
+      }),
     ).toBe("Free Users, Tips & Guides opt-ins");
   });
 });
@@ -101,25 +112,25 @@ describe("deliverySummary", () => {
   };
 
   it("says nothing for a draft", () => {
-    expect(deliverySummary({ ...base, status: "draft" })).toBeNull();
+    expect(deliverySummary(t, { ...base, status: "draft" })).toBeNull();
   });
 
   it("names delivered and failed for a sent broadcast", () => {
-    expect(deliverySummary({ ...base, sent_count: 1, failed_count: 0 })).toBe(
-      "Delivered to 1 recipient",
-    );
-    expect(deliverySummary({ ...base, sent_count: 4, failed_count: 2 })).toBe(
-      "Delivered to 4 recipients, 2 failed",
-    );
-    expect(deliverySummary({ ...base, sent_count: 0 })).toBe(
+    expect(
+      deliverySummary(t, { ...base, sent_count: 1, failed_count: 0 }),
+    ).toBe("Delivered to 1 recipient");
+    expect(
+      deliverySummary(t, { ...base, sent_count: 4, failed_count: 2 }),
+    ).toBe("Delivered to 4 recipients, 2 failed");
+    expect(deliverySummary(t, { ...base, sent_count: 0 })).toBe(
       "Delivered to nobody",
     );
   });
 
   it("reports progress while sending", () => {
-    expect(deliverySummary({ ...base, state: "sending", sent_count: 3 })).toBe(
-      "Sending: 3 delivered so far",
-    );
+    expect(
+      deliverySummary(t, { ...base, state: "sending", sent_count: 3 }),
+    ).toBe("Sending: 3 delivered so far");
   });
 });
 
@@ -142,11 +153,11 @@ describe("sendConfirmCopy", () => {
   };
 
   it("offers nothing to confirm until the recipients are counted", () => {
-    expect(sendConfirmCopy(draft, null).changes).toEqual([]);
+    expect(sendConfirmCopy(t, draft, null).changes).toEqual([]);
   });
 
   it("names the number a send will reach", () => {
-    const copy = sendConfirmCopy(draft, counts);
+    const copy = sendConfirmCopy(t, draft, counts);
     expect(copy.description).toContain("emails 5 people");
     expect(copy.changes).toContainEqual(
       expect.objectContaining({
@@ -157,7 +168,7 @@ describe("sendConfirmCopy", () => {
   });
 
   it("has nothing to confirm for an empty audience", () => {
-    const copy = sendConfirmCopy(draft, {
+    const copy = sendConfirmCopy(t, draft, {
       ...counts,
       audience: 0,
       newRecipients: 0,
@@ -168,7 +179,7 @@ describe("sendConfirmCopy", () => {
   });
 
   it("describes a resend as a retry plus newcomers, never as everyone again", () => {
-    const copy = sendConfirmCopy(sentOne, {
+    const copy = sendConfirmCopy(t, sentOne, {
       ...counts,
       newRecipients: 1,
       failed: 1,
@@ -182,7 +193,7 @@ describe("sendConfirmCopy", () => {
   });
 
   it("has nothing to confirm when a resend would reach nobody", () => {
-    const copy = sendConfirmCopy(sentOne, {
+    const copy = sendConfirmCopy(t, sentOne, {
       ...counts,
       newRecipients: 0,
       alreadySent: 5,
@@ -193,6 +204,6 @@ describe("sendConfirmCopy", () => {
   });
 
   it("still lets an uncounted send through to the server's own check", () => {
-    expect(sendConfirmCopy(draft, "error").changes).toHaveLength(1);
+    expect(sendConfirmCopy(t, draft, "error").changes).toHaveLength(1);
   });
 });

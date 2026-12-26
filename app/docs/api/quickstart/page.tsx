@@ -4,6 +4,7 @@ import { APP_URL, SCANNING } from "@/lib/config/constants";
 import { apiPath } from "@/lib/api/api-path";
 import { PLANS } from "@/lib/billing/catalog";
 import { DocsTocSpy } from "../../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -275,7 +276,7 @@ const SHIP_ROWS = [
 
 export default function ApiQuickstartPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api-quickstart">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -457,6 +458,6 @@ export default function ApiQuickstartPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

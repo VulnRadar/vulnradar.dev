@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { pluralize } from "@/lib/ui/plural";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES, APP_VERSION } from "@/lib/config/constants";
@@ -104,7 +106,7 @@ async function runInBatches<T>(
   return out;
 }
 
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -177,9 +179,9 @@ export async function GET() {
       lastDownloadAt: null,
     });
   }
-}
+});
 
-export async function POST(_request: NextRequest) {
+export const POST = withErrorHandling(async (_request: NextRequest) => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -209,7 +211,7 @@ export async function POST(_request: NextRequest) {
       );
       return NextResponse.json(
         {
-          error: `You can request fresh data once every ${cooldownDays} days. Try again in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}.`,
+          error: `You can request fresh data once every ${cooldownDays} days. Try again in ${pluralize(daysRemaining, "day")}.`,
         },
         { status: 429 },
       );
@@ -1236,4 +1238,4 @@ export async function POST(_request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

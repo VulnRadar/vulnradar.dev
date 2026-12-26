@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -23,7 +24,7 @@ import {
 
 export default function CliPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="cli">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -425,6 +426,6 @@ exit $status`}
           .
         </p>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

@@ -1,13 +1,18 @@
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
-import { OPERATOR } from "@/lib/config/operator";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import {
+  LegalDate,
+  LegalValue,
+  OPERATOR,
+} from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
@@ -27,15 +32,6 @@ const SECTIONS = [
 export default async function AccessibilityPage() {
   const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
     await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
-  const createdAt = new Date(`${termsUpdatedAt}T00:00:00Z`).toLocaleDateString(
-    "en-US",
-    {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    },
-  );
   const supportEmail = await ownEmail("SUPPORT_EMAIL");
   const captchaContact = (
     <ContactBy address={supportEmail} subject="Accessibility CAPTCHA Issue">
@@ -55,7 +51,7 @@ export default async function AccessibilityPage() {
     "this instance lists no address, so please use the contact form."
   );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-accessibility" as="article" className="space-y-8">
       <LegalPageHeader
         title="Accessibility Statement"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -164,7 +160,9 @@ export default async function AccessibilityPage() {
             <>
               <strong>Contact Form:</strong>{" "}
               <InlineLink href="/contact">
-                {APP_URL.replace(/^https?:\/\//, "")}/contact
+                <LegalValue>
+                  {APP_URL.replace(/^https?:\/\//, "")}/contact
+                </LegalValue>
               </InlineLink>
             </>,
           ]}
@@ -222,11 +220,11 @@ export default async function AccessibilityPage() {
 
       <div className="max-w-prose border-t border-border/50 pt-6">
         <p className="text-xs text-muted-foreground">
-          This statement was created on {createdAt}. For more information,
-          please see our{" "}
+          This statement was created on <LegalDate date={termsUpdatedAt} />. For
+          more information, please see our{" "}
           <InlineLink href="/legal/terms">Terms of Service</InlineLink>.
         </p>
       </div>
-    </article>
+    </DocsBody>
   );
 }

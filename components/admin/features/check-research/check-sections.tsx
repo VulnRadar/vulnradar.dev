@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   ClipboardCheck,
@@ -12,8 +13,7 @@ import { AdminPanelHeader, EmptyState } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { CheckActions } from "./check-actions";
 import { CheckDetailDialog } from "./check-detail-dialog";
 import { gateSummary, rangesInWords, supersededText } from "./format";
@@ -27,26 +27,20 @@ import {
 } from "./parts";
 import type { CheckView } from "./types";
 
-const PROPOSAL_WORD: Record<CheckView["proposal"], string | null> = {
-  new: null,
-  update: "Update to an existing check",
-  retire: "Retires an existing check",
-  upstream: "For a built-in check",
-};
-
 /** What a person should know about a check, each kind in its own alert. */
 function Notices({ check }: { check: CheckView }) {
+  const t = useTranslations("adminContent.research");
   if (check.status === "superseded") {
     return (
       <InlineAlert tone="info" live="off">
-        {supersededText(check)}
+        {supersededText(check, t)}
       </InlineAlert>
     );
   }
   if (check.status === "needs_review") {
     return (
-      <InlineAlert tone="warning" title="Needs review" live="off">
-        {check.notice ?? "The last release could not carry this check over."}
+      <InlineAlert tone="warning" title={t("row.needsReview")} live="off">
+        {check.notice ?? t("row.notCarried")}
       </InlineAlert>
     );
   }
@@ -67,10 +61,13 @@ function CheckRow({
   check: CheckView;
   onChanged: () => void | Promise<void>;
 }) {
+  const t = useTranslations("adminContent.research");
+  const fmt = useFormatters();
   const [open, setOpen] = useState(false);
   const d = check.definition;
-  const gate = gateSummary(check.gate, check.gateCurrent);
-  const proposalWord = PROPOSAL_WORD[check.proposal];
+  const gate = gateSummary(check.gate, check.gateCurrent, t);
+  const proposalWord =
+    check.proposal === "new" ? null : t(`proposal.${check.proposal}`);
 
   return (
     <li className="space-y-3 px-4 py-4 sm:px-5">
@@ -83,8 +80,12 @@ function CheckRow({
             <GateChip check={check} />
             {proposalWord && (
               <span className="text-xs text-muted-foreground">
-                {proposalWord}
-                {check.targetCheckId ? `: ${check.targetCheckId}` : ""}
+                {check.targetCheckId
+                  ? t("row.proposalTarget", {
+                      kind: proposalWord,
+                      target: check.targetCheckId,
+                    })
+                  : proposalWord}
               </span>
             )}
           </div>
@@ -95,28 +96,37 @@ function CheckRow({
             {check.cveIds.join(", ")}
           </p>
           <p className="break-words text-xs text-muted-foreground">
-            {check.product}: {rangesInWords(d.ranges)}
+            {check.product}: {rangesInWords(d.ranges, t)}
           </p>
           {check.gate && !check.gate.passed && gate.lines.length > 0 && (
             <p className="break-words text-xs text-destructive">
-              {gate.lines[0]}
               {gate.lines.length > 1
-                ? ` and ${pluralize(gate.lines.length - 1, "more refusal")}`
-                : ""}
+                ? t("row.moreRefusals", {
+                    reason: gate.lines[0],
+                    count: gate.lines.length - 1,
+                  })
+                : gate.lines[0]}
             </p>
           )}
           {check.aiReview && (
             <p className="break-words text-xs text-foreground">
-              {check.aiReview.decision === "turn_on"
-                ? "AI review chose to turn this on: "
-                : "AI review left this for you: "}
-              <span className="text-muted-foreground">
-                {check.aiReview.reason}
-              </span>
+              {t.rich(
+                check.aiReview.decision === "turn_on"
+                  ? "row.aiTurnOn"
+                  : "row.aiLeft",
+                {
+                  reason: check.aiReview.reason,
+                  muted: (chunks) => (
+                    <span className="text-muted-foreground">{chunks}</span>
+                  ),
+                },
+              )}
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Created {formatDateTime(check.createdAt)}
+            {t("row.created", {
+              date: fmt.dateTime(check.createdAt) ?? "",
+            })}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
@@ -127,7 +137,7 @@ function CheckRow({
             className="h-9 px-3"
             onClick={() => setOpen(true)}
           >
-            Review
+            {t("row.review")}
           </Button>
           <CheckActions check={check} onChanged={onChanged} />
         </div>
@@ -180,6 +190,7 @@ export function DraftsSection({
   reviewing,
   onReview,
 }: DraftsProps) {
+  const t = useTranslations("adminContent.research");
   const { confirm, confirmDialog } = useConfirm();
   // What lib/check-research/ai-review.ts will take: the rest needs a person.
   const reviewable = checks.filter(
@@ -187,10 +198,9 @@ export function DraftsSection({
   ).length;
   const askAi = () =>
     confirm({
-      title: `Ask AI to review ${pluralize(reviewable, "draft")}?`,
-      description:
-        "The drafts it is sure about are approved and start running in every scan on this server. The rest stay here with its reason. It never edits, rejects or deletes a draft, and you can turn any check off again.",
-      confirmLabel: "Review and turn on",
+      title: t("drafts.askTitle", { count: reviewable }),
+      description: t("drafts.askBody"),
+      confirmLabel: t("drafts.askConfirm"),
       onConfirm: onReview,
     });
   return (
@@ -200,11 +210,11 @@ export function DraftsSection({
     >
       <AdminPanelHeader
         icon={ClipboardCheck}
-        title="Drafts to review"
+        title={t("drafts.title")}
         subtitle={
           checks.length > 0
-            ? `${pluralize(checks.length, "draft")} waiting for a decision.`
-            : "Nothing is waiting for a decision."
+            ? t("drafts.waiting", { count: checks.length })
+            : t("drafts.nothing")
         }
         hint={
           <>
@@ -227,7 +237,7 @@ export function DraftsSection({
               ) : (
                 <Sparkles aria-hidden="true" className="h-4 w-4" />
               )}
-              {reviewing ? "Reviewing" : "Ask AI to review"}
+              {reviewing ? t("drafts.reviewing") : t("drafts.ask")}
             </Button>
           ) : undefined
         }
@@ -235,8 +245,8 @@ export function DraftsSection({
       {checks.length === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
-          title="No drafts to review"
-          description="A run drafts a check for each advisory it can prove a version range for. They land here."
+          title={t("drafts.emptyTitle")}
+          description={t("drafts.emptyBody")}
         />
       ) : (
         <CheckList checks={checks} onChanged={onChanged} />
@@ -247,6 +257,7 @@ export function DraftsSection({
 }
 
 export function InstanceChecksSection({ checks, onChanged }: SectionProps) {
+  const t = useTranslations("adminContent.research");
   return (
     <section
       data-skeleton-section="checks"
@@ -254,14 +265,14 @@ export function InstanceChecksSection({ checks, onChanged }: SectionProps) {
     >
       <AdminPanelHeader
         icon={FlaskConical}
-        title="Instance checks"
-        subtitle="Checks added by this server's admins. Only enabled ones run."
+        title={t("instance.title")}
+        subtitle={t("instance.subtitle")}
       />
       {checks.length === 0 ? (
         <EmptyState
           icon={FlaskConical}
-          title="No instance checks yet"
-          description="Approve a draft and enable it, and it runs in every scan on this server."
+          title={t("instance.emptyTitle")}
+          description={t("instance.emptyBody")}
         />
       ) : (
         <CheckList checks={checks} onChanged={onChanged} />
@@ -271,6 +282,7 @@ export function InstanceChecksSection({ checks, onChanged }: SectionProps) {
 }
 
 export function ProposalsSection({ checks, onChanged }: SectionProps) {
+  const t = useTranslations("adminContent.research");
   return (
     <section
       data-skeleton-section="proposals"
@@ -278,14 +290,14 @@ export function ProposalsSection({ checks, onChanged }: SectionProps) {
     >
       <AdminPanelHeader
         icon={GitPullRequest}
-        title="Proposals for built-in checks"
-        subtitle="A built-in check cannot change from here. These are changes worth sending to VulnRadar."
+        title={t("proposals.title")}
+        subtitle={t("proposals.subtitle")}
       />
       {checks.length === 0 ? (
         <EmptyState
           icon={GitPullRequest}
-          title="No proposals"
-          description="When a new advisory changes what a built-in check should say, it is listed here."
+          title={t("proposals.emptyTitle")}
+          description={t("proposals.emptyBody")}
         />
       ) : (
         <CheckList checks={checks} onChanged={onChanged} />

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { visibleHistoryDays } from "@/lib/billing/plan-limits";
@@ -47,7 +48,7 @@ function aiReviewOf(resultMeta: unknown): Record<string, unknown> {
  * Session-only, same as POST /api/v3/scan/github -- no API-key path for
  * this feature yet.
  */
-export async function GET(request: NextRequest) {
+export const GET = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -140,4 +141,4 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

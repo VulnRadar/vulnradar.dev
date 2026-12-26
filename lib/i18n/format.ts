@@ -171,6 +171,16 @@ const instances = new Map<string, Formatters>();
  * The formatters for a language. The same object comes back for the same
  * language and zone, so a hook can hand it to a dependency array.
  */
+/**
+ * A text with its numbers grouped the way the language does: "1,115+" is one
+ * and a bit to a German reader.
+ */
+export function groupNumbers(text: string, locale: string): string {
+  return text.replace(/(?<![\d,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (number) =>
+    new Intl.NumberFormat(locale).format(Number(number.replaceAll(",", ""))),
+  );
+}
+
 export function createFormatters(
   locale: string,
   options: FormatterOptions = {},

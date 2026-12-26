@@ -1,0 +1,28 @@
+{
+  "missingToken": "Diesem Einladungslink fehlt das Token.",
+  "invalid": "Diese Einladung ist nicht mehr gültig. Bitte um eine neue.",
+  "unreachable": "Der Server war nicht erreichbar, um diese Einladung zu prüfen. Versuche es gleich noch einmal.",
+  "acceptFailed": "Diese Einladung konnte nicht angenommen werden.",
+  "oneMoment": "Einen Moment",
+  "checking": "Einladung wird geprüft",
+  "created": "Konto erstellt",
+  "roleUpdated": "Rolle aktualisiert",
+  "twoFactorNote": "Für Mitarbeiterkonten auf {app} kann die Zwei-Faktor-Authentifizierung vorgeschrieben sein. Wenn die Anmeldung dich zur Einrichtung auffordert, ist das der Grund.",
+  "acceptedBody": "{email} hat jetzt die Rolle {role}. Melde dich an, um zum Admin-Bereich zu gelangen.",
+  "unusable": "Diese Einladung kann nicht verwendet werden",
+  "goToSignIn": "Zur Anmeldung",
+  "expiryNote": "Einladungen laufen ab, und jede kann nur einmal angenommen werden. Auch ein Konto, das diese E-Mail-Adresse führt, ohne sie bestätigt zu haben, kann keine annehmen. Bitte die Person, die eingeladen hat, um eine neue oder darum, die Adresse zu prüfen.",
+  "acceptTitle": "Nimm deine Teameinladung an",
+  "invited": "Du wurdest zu {app} als <strong>{role}</strong> eingeladen, für <strong>{email}</strong>.",
+  "needsPassword": "Unter dieser Adresse gibt es noch kein Konto. Wähle ein Passwort, dann wird eines erstellt.",
+  "hasAccount": "Diese Adresse hat bereits ein Konto, das Annehmen fügt ihm nur die Rolle hinzu.",
+  "namePlaceholder": "Wird im Admin-Bereich neben deinen Aktionen angezeigt",
+  "accepting": "Einladung wird angenommen",
+  "createAccount": "Konto erstellen",
+  "accept": "Einladung annehmen",
+  "server": {
+    "alreadyAccepted": "Diese Einladung wurde bereits angenommen.",
+    "expired": "Diese Einladung ist abgelaufen.",
+    "invalidOrExpired": "Ungültige oder abgelaufene Einladung."
+  }
+}

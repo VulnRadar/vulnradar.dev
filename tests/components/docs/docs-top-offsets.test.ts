@@ -63,7 +63,7 @@ describe("docs mobile drawer is a bottom sheet that leaves the public nav alone"
   });
 
   it("puts search and the close button in one row, not over the tabs", () => {
-    expect(src).toContain('aria-label="Close navigation"');
+    expect(src).toContain('aria-label={t("Close navigation")}');
     expect(src).toContain("Search docs");
     expect(src).not.toContain("modalCloseChip");
   });

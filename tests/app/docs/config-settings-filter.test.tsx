@@ -19,6 +19,11 @@ import {
  * is all a reader without JavaScript, and the search index, ever get.
  */
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/headers", () => ({ headers: async () => new Map() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/config",

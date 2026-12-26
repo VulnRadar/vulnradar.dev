@@ -1,16 +1,17 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { StatusPill } from "@/components/admin/shared";
-import { formatDate } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
 import {
+  day,
   formatMoney,
   dunningHeadline,
   nextRetryLabel,
-  ordinalWord,
   planName,
   stripeDashboardUrl,
+  type RevenueT,
 } from "./revenue-format";
 import {
   AccountCell,
@@ -42,11 +43,22 @@ function extraItems(items: AttentionItem[]): Extra[] {
   );
 }
 
-function anomalyMessage(anomaly: Anomaly): string {
-  return anomaly.kind === "paid_plan_without_subscription"
-    ? `On ${planName(anomaly.plan)} with no live Stripe subscription`
-    : `Live Stripe subscription (${anomaly.subscriptionStatus ?? "unknown status"}) on ${planName(anomaly.plan)}`;
+function anomalyMessage(t: RevenueT, anomaly: Anomaly): string {
+  const plan = planName(t, anomaly.plan);
+  if (anomaly.kind === "paid_plan_without_subscription") {
+    return t("attention.onPlanNoSubscription", { plan });
+  }
+  return anomaly.subscriptionStatus
+    ? t("attention.liveSubscription", {
+        status: anomaly.subscriptionStatus,
+        plan,
+      })
+    : t("attention.liveSubscriptionUnknown", { plan });
 }
+
+const num = (chunks: ReactNode) => (
+  <span className="tabular-nums">{chunks}</span>
+);
 
 function DunningRow({
   account,
@@ -59,13 +71,15 @@ function DunningRow({
   mode: RevenueOverview["stripeMode"];
   currency: string;
 }) {
+  const t = useTranslations("adminContent.revenue");
+  const locale = useLocale();
   return (
     <RevenueRow tone={account.pastLimit ? "crit" : undefined}>
       <div className="min-w-0 space-y-1">
         <AccountCell account={account} />
         <p className="text-xs text-muted-foreground">
           <span className="font-medium text-foreground">
-            {planName(account.plan)}
+            {planName(t, account.plan)}
           </span>{" "}
           {account.amountDueCents !== null && (
             <span className="tabular-nums">
@@ -77,26 +91,30 @@ function DunningRow({
           )}
         </p>
         <p className="text-xs text-muted-foreground">
-          {dunningHeadline(account, policyAttempts)}.{" "}
-          {nextRetryLabel(account.nextAttemptAt)}.
+          {t("attention.statusSentences", {
+            headline: dunningHeadline(t, locale, account, policyAttempts),
+            retry: nextRetryLabel(t, locale, account.nextAttemptAt),
+          })}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {account.pastLimit ? (
           <StatusPill tone="crit" className="whitespace-normal">
-            Past the limit
+            {t("attention.pastLimit")}
           </StatusPill>
         ) : (
           account.cancelsOnNextFailure && (
             <StatusPill tone="warn" className="whitespace-normal">
-              A {ordinalWord(policyAttempts)} failure cancels this plan
+              {t("attention.nextFailureCancels", {
+                attempts: policyAttempts,
+              })}
             </StatusPill>
           )
         )}
         <StripeLink
           href={stripeDashboardUrl(mode, "invoices", account.stripeInvoiceId)}
         >
-          Invoice
+          {t("invoice")}
         </StripeLink>
       </div>
     </RevenueRow>
@@ -112,6 +130,8 @@ function ExtraRow({
   mode: RevenueOverview["stripeMode"];
   currency: string;
 }) {
+  const t = useTranslations("adminContent.revenue");
+  const locale = useLocale();
   switch (item.kind) {
     case "dispute_open": {
       const { dispute } = item;
@@ -121,27 +141,32 @@ function ExtraRow({
             {dispute.userId !== null || dispute.email ? (
               <AccountCell account={dispute} />
             ) : (
-              <p className="text-sm text-foreground">No matching account</p>
+              <p className="text-sm text-foreground">
+                {t("attention.noMatchingAccount")}
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
-              {dispute.amountCents !== null && (
-                <>
-                  <span className="tabular-nums">
-                    {formatMoney(
+              {dispute.amountCents !== null
+                ? t.rich("attention.disputed", {
+                    num,
+                    amount: formatMoney(
                       dispute.amountCents,
                       dispute.currency ?? currency,
-                    )}
-                  </span>{" "}
-                </>
-              )}
-              disputed {formatDate(dispute.openedAt)}.{" "}
+                    ),
+                    date: day(t, locale, dispute.openedAt),
+                  })
+                : t("attention.disputedNoAmount", {
+                    date: day(t, locale, dispute.openedAt),
+                  })}{" "}
               {dispute.dueBy
-                ? `Respond by ${formatDate(dispute.dueBy)}.`
-                : "No response deadline recorded."}
+                ? t("attention.respondBy", {
+                    date: day(t, locale, dispute.dueBy),
+                  })
+                : t("attention.noDeadline")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <StatusPill tone="crit">Dispute open</StatusPill>
+            <StatusPill tone="crit">{t("attention.disputeOpen")}</StatusPill>
             <StripeLink
               href={stripeDashboardUrl(
                 mode,
@@ -149,7 +174,7 @@ function ExtraRow({
                 dispute.stripeChargeId,
               )}
             >
-              Payment
+              {t("attention.payment")}
             </StripeLink>
           </div>
         </RevenueRow>
@@ -161,21 +186,18 @@ function ExtraRow({
         <RevenueRow tone="crit">
           <div className="min-w-0 space-y-1">
             <p className="text-sm text-foreground">
-              Paid{" "}
-              {payment.amountCents !== null && (
-                <>
-                  <span className="tabular-nums">
-                    {formatMoney(
+              {payment.amountCents !== null
+                ? t.rich("attention.paidNoAccount", {
+                    num,
+                    amount: formatMoney(
                       payment.amountCents,
                       payment.currency ?? currency,
-                    )}
-                  </span>{" "}
-                </>
-              )}
-              with no matching account
+                    ),
+                  })
+                : t("attention.paidNoAccountNoAmount")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatDate(payment.at)}
+              {day(t, locale, payment.at)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:justify-end">
@@ -186,7 +208,7 @@ function ExtraRow({
                 payment.stripeCustomerId,
               )}
             >
-              Customer
+              {t("attention.customer")}
             </StripeLink>
             <StripeLink
               href={stripeDashboardUrl(
@@ -195,7 +217,7 @@ function ExtraRow({
                 payment.stripeInvoiceId,
               )}
             >
-              Invoice
+              {t("invoice")}
             </StripeLink>
           </div>
         </RevenueRow>
@@ -207,10 +229,10 @@ function ExtraRow({
           <div className="min-w-0 space-y-1">
             <AccountCell account={item.anomaly} />
             <p className="text-xs text-muted-foreground">
-              {anomalyMessage(item.anomaly)}
+              {anomalyMessage(t, item.anomaly)}
             </p>
           </div>
-          <StatusPill tone="warn">Plan and Stripe disagree</StatusPill>
+          <StatusPill tone="warn">{t("attention.disagree")}</StatusPill>
         </RevenueRow>
       );
   }
@@ -223,33 +245,47 @@ function CancelledRow({
   account: CancelledAccount;
   currency: string;
 }) {
+  const t = useTranslations("adminContent.revenue");
+  const locale = useLocale();
+  const values = {
+    plan: planName(t, account.plan),
+    date: day(t, locale, account.at),
+  };
   return (
     <RevenueRow>
       <div className="min-w-0 space-y-1">
         <AccountCell account={account} />
         <p className="text-xs text-muted-foreground">
-          {planName(account.plan)}, cancelled {formatDate(account.at)}
-          {account.attempts !== null &&
-            `, ${pluralize(account.attempts, "failed attempt")}`}
+          {account.attempts !== null
+            ? t("attention.cancelledAttempts", {
+                ...values,
+                count: account.attempts,
+              })
+            : t("attention.cancelled", values)}
         </p>
       </div>
       <p className="text-sm font-medium tabular-nums text-foreground sm:text-right">
-        {formatMoney(Math.abs(account.mrrLostCents), currency)}
-        <span className="ml-1 text-xs font-normal text-muted-foreground">
-          MRR lost
-        </span>
+        {t.rich("attention.mrrLost", {
+          amount: formatMoney(Math.abs(account.mrrLostCents), currency),
+          muted: (chunks) => (
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              {chunks}
+            </span>
+          ),
+        })}
       </p>
     </RevenueRow>
   );
 }
 
 export function AttentionPanel({ data }: { data: RevenueOverview }) {
+  const t = useTranslations("adminContent.revenue");
   const { attention, dunning, stripeMode } = data;
 
   if (attention === null || dunning === null) {
     return (
-      <RevenuePanel section="attention" title="Needs attention">
-        <SectionError section="the attention list" />
+      <RevenuePanel section="attention" title={t("attention.title")}>
+        <SectionError section="attention" />
       </RevenuePanel>
     );
   }
@@ -261,17 +297,9 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
   return (
     <RevenuePanel
       section="attention"
-      title="Needs attention"
-      aside={total > 0 ? `${total} open` : undefined}
-      hint={
-        <>
-          Accounts whose renewal payment failed, open disputes, payments that
-          matched no account, and plans that do not agree with Stripe. A{" "}
-          {ordinalWord(dunning.policyAttempts)} failed attempt cancels the plan
-          automatically, so a row marked past the limit means that cancel did
-          not happen.
-        </>
-      }
+      title={t("attention.title")}
+      aside={total > 0 ? t("attention.open", { total }) : undefined}
+      hint={t("attention.hint", { attempts: dunning.policyAttempts })}
     >
       {total === 0 ? (
         <p
@@ -279,7 +307,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
           className="flex items-center gap-2 px-4 py-3 text-sm text-[hsl(var(--success))] sm:px-5"
         >
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Nothing needs attention.
+          {t("attention.nothing")}
         </p>
       ) : (
         <RevenueList>
@@ -305,7 +333,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
       {cancelled.length > 0 && (
         <div className="border-t border-border/50">
           <p className="px-4 pt-3 text-xs font-medium text-muted-foreground sm:px-5">
-            Cancelled for non-payment, last 30 days
+            {t("attention.cancelledHeading")}
           </p>
           <RevenueList>
             {cancelled.map((account, index) => (

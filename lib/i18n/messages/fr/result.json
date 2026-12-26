@@ -1,4 +1,5 @@
 {
+  "shareEmail": "E-mail",
   "findings": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
   "riskScore": "Score de risque",
   "siteGrade": "Note du site",
@@ -219,6 +220,8 @@
   "portsFinished": "Balayage des ports terminé : {open} ouverts sur {checked} vérifiés.",
   "portsFailed": "Impossible d'actualiser le balayage des ports.",
   "portsNotScanned": "Non analysés",
+  "portsDidNotRun": "Non exécuté",
+  "portsSkippedNote": "Cette analyse devait inclure le balayage des ports et l’a laissé de côté. L’adresse doit être joignable et servir le fichier de jeton de votre domaine. Un enregistrement DNS vérifié ne suffit pas.",
   "portsRunAction": "Lancer le balayage des ports",
   "portsNote": "Sonde une liste choisie de ports de service courants sur cet hôte. Cela ne consomme ni quota d'analyses ni minutes de navigateur en direct, mais le domaine doit d'abord être vérifié sur la page Surface d'attaque.",
   "portsOpenCount": "{open} ouverts / {checked} vérifiés",
@@ -404,6 +407,8 @@
   "crawlSkippedNote": "{count, plural, one {# page de plus a été trouvée mais n'a pas été analysée, car le crawl a atteint sa limite de pages, de temps ou de quota.} other {# pages de plus ont été trouvées mais n'ont pas été analysées, car le crawl a atteint sa limite de pages, de temps ou de quota.}}",
   "redirectLogin": "Cette page est derrière une connexion",
   "redirectOther": "La page analysée a redirigé",
+  "redirectLoginBody": "La page demandée a redirigé vers ce qui ressemble à une page de connexion : elle est donc probablement protégée par une connexion. Cette analyse porte sur la page de connexion, pas sur la page que vous vouliez.",
+  "redirectOtherBody": "La page demandée a redirigé ailleurs : cette analyse porte donc sur la page d'arrivée, pas sur l'URL exacte que vous avez saisie.",
   "emptyIncompleteTitle": "Aucun résultat, mais cette analyse ne s'est pas terminée",
   "emptyIncompleteBody": "{areas} ne s'est pas terminé, donc {count, plural, one {cette zone n'a pas été vérifiée} other {ces zones n'ont pas été vérifiées}}. Considérez-le comme un résultat incomplet et non comme un résultat sain, et relancez l'analyse.",
   "emptyCleanBody": "Chaque vérification activée a été exécutée sur cet hôte et aucune ne s'est déclenchée.",

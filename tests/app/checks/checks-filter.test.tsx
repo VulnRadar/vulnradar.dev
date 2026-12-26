@@ -4,11 +4,16 @@
  * The box was a hand-rolled <input> on rounded-lg and its clear button was a
  * bare `rounded`; the cards were border-border/60 over a solid card.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { ChecksFilter } from "@/app/checks/checks-filter";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -28,9 +33,11 @@ describe("ChecksFilter", () => {
     expect(input).toContain("bg-card");
   });
 
-  it("counts matches through plural()", () => {
+  it("counts matches through an ICU plural", () => {
     const source = read("app/checks/checks-filter.tsx");
-    expect(source).toContain('plural(rows.length, "check")');
+    expect(CATALOG.en.checks.filter.some).toContain(
+      "{all, plural, one {# check} other {# checks}}",
+    );
     expect(source).not.toMatch(/===? 1 \? "check"/);
     expect(source).not.toMatch(/(?:^|[\s"'`])rounded(?=[\s"'`])/m);
   });

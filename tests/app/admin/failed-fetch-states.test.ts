@@ -14,6 +14,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import en from "@/lib/i18n/messages/en/adminContent.json";
+import activity from "@/lib/i18n/messages/en/adminActivity.json";
 
 const ROOT = join(__dirname, "..", "..", "..");
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), "utf8");
@@ -39,9 +41,11 @@ describe("content manager", () => {
     expect(source).toContain('tone="error"');
     expect(source).toContain("loadError ? (");
     expect(source.indexOf("loadError ? (")).toBeLessThan(
-      source.indexOf(': "No hosts cached"}'),
+      source.indexOf(': t("noHosts")}'),
     );
-    expect(source).toContain("Try again");
+    expect(source).toContain('t("tryAgain")');
+    expect(en.content.noHosts).toBe("No hosts cached");
+    expect(en.content.tryAgain).toBe("Try again");
   });
 });
 
@@ -56,7 +60,8 @@ describe("AI conversation page", () => {
 
   it("offers a retry", () => {
     expect(source).toContain("setAttempt((n) => n + 1)");
-    expect(source).toContain("Try again");
+    expect(source).toContain('t("chats.tryAgain")');
+    expect(activity.chats.tryAgain).toBe("Try again");
   });
 
   it("clears the previous conversation before loading the next id", () => {

@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 /** The AI model row: the provider's list, a typed ID, and what Default means. */
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SettingField } from "@/components/admin/features/settings-field";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
 
 const choices = {
   provider: "OpenAI",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { History } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,10 +9,9 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ActionBadge } from "@/components/admin/shared";
 import { ActorGlyph } from "@/components/admin/audit/audit-actor";
 import { EmptyState } from "@/components/shared/empty-state";
-import {
-  formatRelativeTime,
-  getActionSentence,
-} from "@/components/admin/utils";
+import { useActionSentence } from "@/components/admin/audit/use-audit-words";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useDates } from "./panel-text";
 import type { AuditEntry } from "@/components/admin/types";
 import { API, ROUTES } from "@/lib/config/client-constants";
 
@@ -34,6 +34,10 @@ const HISTORY_ROWS = 8;
  * enforces.
  */
 export function AccountHistory({ userId }: { userId: number }) {
+  const t = useTranslations("adminPeople");
+  const actionSentence = useActionSentence();
+  const fmt = useFormatters();
+  const dates = useDates();
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [total, setTotal] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -73,9 +77,9 @@ export function AccountHistory({ userId }: { userId: number }) {
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-primary" aria-hidden="true" />
-          <p className="text-sm font-medium">Account history</p>
+          <p className="text-sm font-medium">{t("users.history.title")}</p>
           <Badge variant="secondary" className="text-[11px] h-5 ml-auto">
-            {total.toLocaleString()}
+            {fmt.number(total)}
           </Badge>
         </div>
       </CardHeader>
@@ -86,12 +90,12 @@ export function AccountHistory({ userId }: { userId: number }) {
             tone="error"
             variant="inline"
             size="sm"
-            title="Couldn't load the history"
+            title={t("users.history.loadFailed")}
           />
         ) : entries === null ? (
           // One row per entry the list asks for: a 20px action badge, the
           // sentence and the age, in a px-2 py-2.5 row with a hairline.
-          <SkeletonRegion label="Loading account history">
+          <SkeletonRegion label={t("users.history.loading")}>
             <div data-skeleton-section="list" className="flex flex-col">
               {Array.from({ length: HISTORY_ROWS }).map((_, i) => (
                 <div
@@ -110,7 +114,7 @@ export function AccountHistory({ userId }: { userId: number }) {
             icon={History}
             variant="inline"
             size="sm"
-            title="Nothing has happened on this account"
+            title={t("users.history.empty")}
           />
         ) : (
           <>
@@ -126,10 +130,10 @@ export function AccountHistory({ userId }: { userId: number }) {
                   )}
                   <ActionBadge action={entry.action} />
                   <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                    {getActionSentence(entry)}
+                    {actionSentence(entry)}
                   </p>
                   <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {formatRelativeTime(new Date(entry.created_at))}
+                    {dates.ago(entry.created_at)}
                   </span>
                 </li>
               ))}
@@ -141,7 +145,7 @@ export function AccountHistory({ userId }: { userId: number }) {
                 href={`${ROUTES.ADMIN}?tab=audit&userId=${userId}`}
                 className="mt-2 inline-block rounded-sm px-2 py-1.5 text-xs text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                See this account's full history in the audit log
+                {t("users.history.seeAll")}
               </a>
             )}
           </>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { isSuperAdminRole } from "@/lib/auth/authorization";
 import {
   cleanConfig,
@@ -27,7 +28,7 @@ export const dynamic = "force-dynamic";
  * config, secrets }). A failed test is an answer, not an error: 200 with
  * ok: false and the reason.
  */
-export async function POST(request: Request) {
+export const POST = withErrorHandling(async (request: Request) => {
   const gate = await backupTargetGate("admin");
   if (gate.response) return gate.response;
 
@@ -103,4 +104,4 @@ export async function POST(request: Request) {
   } catch (err) {
     return NextResponse.json({ ok: false, error: describeTargetError(err) });
   }
-}
+});

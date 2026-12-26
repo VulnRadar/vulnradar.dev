@@ -1,0 +1,28 @@
+{
+  "missingToken": "Este link de convite está sem o token.",
+  "invalid": "Este convite não é mais válido. Peça um novo.",
+  "unreachable": "Não foi possível contatar o servidor para verificar este convite. Tente de novo em instantes.",
+  "acceptFailed": "Não foi possível aceitar este convite.",
+  "oneMoment": "Um momento",
+  "checking": "Verificando o convite",
+  "created": "Conta criada",
+  "roleUpdated": "Função atualizada",
+  "twoFactorNote": "Contas de equipe no {app} podem ser obrigadas a ativar a autenticação em dois fatores. Se o login pedir para configurar, é por isso.",
+  "acceptedBody": "{email} agora tem a função {role}. Entre para acessar o painel de administração.",
+  "unusable": "Este convite não pode ser usado",
+  "goToSignIn": "Ir para o login",
+  "expiryNote": "Convites expiram, e cada um só pode ser aceito uma vez. Uma conta que tenha este endereço de e-mail sem tê-lo verificado também não pode aceitar. Peça a quem enviou para emitir um novo ou conferir o endereço.",
+  "acceptTitle": "Aceite seu convite de equipe",
+  "invited": "Você foi convidado para o {app} como <strong>{role}</strong>, para <strong>{email}</strong>.",
+  "needsPassword": "Ainda não há conta nesse endereço, então escolha uma senha e ela será criada.",
+  "hasAccount": "Esse endereço já tem uma conta, então aceitar só adiciona a função a ela.",
+  "namePlaceholder": "Aparece ao lado das suas ações no painel de administração",
+  "accepting": "Aceitando o convite",
+  "createAccount": "Criar a conta",
+  "accept": "Aceitar o convite",
+  "server": {
+    "alreadyAccepted": "Este convite já foi aceito.",
+    "expired": "Este convite expirou.",
+    "invalidOrExpired": "Convite inválido ou expirado."
+  }
+}

@@ -235,7 +235,7 @@ describe("no h-screen where mobile browser chrome would cut content", () => {
 const FIXED_LABELS: [rel: string, label: string][] = [
   // One header for every admin panel, so this one is worth ~20 tabs.
   ["components/admin/shared/panel-header.tsx", "{title}"],
-  ["components/admin/features/health-overview.tsx", "System Health"],
+  ["components/admin/features/health-overview.tsx", '{t("title")}'],
   ["components/admin/shared/admin-mobile-toc.tsx", "{item.label}"],
   ["components/scanner/panel-refresh.tsx", "{title}"],
   ["components/scanner/screenshot-panel.tsx", '{t("shotTitle")}'],
@@ -255,11 +255,11 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   // A check title comes out of the static catalogue, not from a user. Every
   // surface that ranks or lists findings prints one of these, and each was
   // clipping it to a few words on a phone.
-  ["app/checks/page.tsx", "{c.title}"],
-  ["app/checks/[id]/page.tsx", "{c.title}"],
-  ["components/scanner/dashboard.tsx", "{v.title}"],
-  ["components/scanner/crawl-pages-info.tsx", "{finding.title}"],
-  ["components/compare/compare-findings-list.tsx", "{title}"],
+  ["app/checks/page.tsx", "{title}"],
+  ["app/checks/[id]/page.tsx", "{checkText(words, c.title)}"],
+  ["components/scanner/dashboard.tsx", "{checkText(v.title)}"],
+  ["components/scanner/crawl-pages-info.tsx", "{checkText(finding.title)}"],
+  ["components/compare/compare-findings-list.tsx", "{checkText(title)}"],
   // A check-family name on the progress checklist ("Information disclosure").
   [
     "components/scanner/scanning-indicator.tsx",

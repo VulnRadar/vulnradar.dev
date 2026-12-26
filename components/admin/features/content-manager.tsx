@@ -20,6 +20,8 @@ import {
   Share2,
   EyeOff,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   SaveConfirmationModal,
   type ChangeItem,
@@ -33,7 +35,6 @@ import {
   DataTableSkeleton,
   Toast,
 } from "@/components/admin/shared";
-import { formatDay, formatTimestamp } from "@/components/admin/utils";
 import { cn } from "@/lib/ui/utils";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
@@ -97,6 +98,11 @@ async function postAction(body: Record<string, unknown>) {
 }
 
 export function ContentManager() {
+  const t = useTranslations("adminContent.content");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const day = (iso: string) => fmt.date(iso) ?? t("unknownDate");
+  const timestamp = (iso: string) => fmt.dateTime(iso) ?? t("unknownDate");
   const { confirm, confirmDialog } = useConfirm();
   const [tab, setTab] = useState<Tab>("hosts");
   const [hosts, setHosts] = useState<HostRow[]>([]);
@@ -123,7 +129,10 @@ export function ContentManager() {
   // Why the list is empty, when a failed request is the reason. An error body
   // has neither hosts nor shares, so it used to paint "No hosts cached" and
   // "Nobody has created a share link yet" over an outage.
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{
+    forbidden?: boolean;
+    message?: string;
+  } | null>(null);
 
   // Ticket so a slower earlier fetch (e.g. the Hosts tab) can't apply its
   // total/totalPages after a newer one (Shares) -- fast tab toggling otherwise
@@ -144,11 +153,10 @@ export function ContentManager() {
         const data = await res.json().catch(() => null);
         if (reqId !== fetchReqRef.current) return;
         if (!res.ok || !data) {
-          setLoadError(
-            res.status === 403 || res.status === 401
-              ? "Your role cannot view public content."
-              : (data?.error ?? "Couldn't load this list."),
-          );
+          setLoadError({
+            forbidden: res.status === 403 || res.status === 401,
+            message: data?.error,
+          });
           return;
         }
         setLoadError(null);
@@ -162,7 +170,7 @@ export function ContentManager() {
       } catch (error) {
         console.error("Error fetching admin content:", error);
         if (reqId === fetchReqRef.current) {
-          setLoadError("Couldn't load this list.");
+          setLoadError({});
         }
       } finally {
         if (reqId === fetchReqRef.current) setLoading(false);
@@ -202,10 +210,10 @@ export function ContentManager() {
     setToast(
       ok
         ? {
-            message: `Purged reputation for "${pendingPurgeHost}"`,
+            message: t("purged", { host: pendingPurgeHost }),
             type: "success",
           }
-        : { message: data.error || "Failed to purge host", type: "error" },
+        : { message: data.error || t("purgeFailed"), type: "error" },
     );
     setBusyId(null);
     if (ok) {
@@ -224,10 +232,10 @@ export function ContentManager() {
     setToast(
       ok
         ? {
-            message: "Removed from the public scans directory",
+            message: t("unlisted"),
             type: "success",
           }
-        : { message: data.error || "Failed to unlist share", type: "error" },
+        : { message: data.error || t("unlistFailed"), type: "error" },
     );
     setBusyId(null);
     if (ok) fetchPage("shares", page, pageSize, query);
@@ -242,8 +250,8 @@ export function ContentManager() {
     });
     setToast(
       ok
-        ? { message: "Share link revoked", type: "success" }
-        : { message: data.error || "Failed to revoke share", type: "error" },
+        ? { message: t("revoked"), type: "success" }
+        : { message: data.error || t("revokeFailed"), type: "error" },
     );
     setBusyId(null);
     if (ok) {
@@ -257,9 +265,9 @@ export function ContentManager() {
     ? [
         {
           field: "host",
-          label: "Host",
+          label: t("hostField"),
           oldValue: pendingPurgeHost,
-          newValue: "Removed from public host directory",
+          newValue: t("hostRemoved"),
         },
       ]
     : [];
@@ -268,9 +276,9 @@ export function ContentManager() {
     ? [
         {
           field: "share",
-          label: "Share link",
+          label: t("shareLinkField"),
           oldValue: pendingRevokeShare.url,
-          newValue: "Link revoked, no longer accessible",
+          newValue: t("linkRevoked"),
         },
       ]
     : [];
@@ -281,13 +289,13 @@ export function ContentManager() {
         isOpen={!!pendingPurgeHost}
         onClose={() => setPendingPurgeHost(null)}
         onConfirm={handlePurgeHost}
-        title="Purge Host Reputation"
+        title={t("purgeTitle")}
         description={
           pendingPurgeHost
-            ? `This removes "${pendingPurgeHost}" from the public host directory and reputation cache (/host/${pendingPurgeHost}). It does not delete the underlying scan history; a new scan will rebuild it. This action cannot be undone.`
+            ? t("purgeDescription", { host: pendingPurgeHost })
             : undefined
         }
-        confirmLabel="Purge Host"
+        confirmLabel={t("purgeConfirm")}
         changes={purgeChangeItems}
         loading={busyId === pendingPurgeHost}
         variant="destructive"
@@ -297,13 +305,9 @@ export function ContentManager() {
         isOpen={!!pendingRevokeShare}
         onClose={() => setPendingRevokeShare(null)}
         onConfirm={handleRevokeShare}
-        title="Revoke Share Link"
-        description={
-          pendingRevokeShare
-            ? `Anyone with this link will get a "not found" page immediately, the same as an expired share. This action cannot be undone: the owner would have to create a new share link.`
-            : undefined
-        }
-        confirmLabel="Revoke Link"
+        title={t("revokeTitle")}
+        description={pendingRevokeShare ? t("revokeDescription") : undefined}
+        confirmLabel={t("revokeConfirm")}
         changes={revokeChangeItems}
         loading={busyId === pendingRevokeShare?.id}
         variant="destructive"
@@ -321,11 +325,9 @@ export function ContentManager() {
         >
           <AdminPanelHeader
             icon={tab === "hosts" ? Globe : Share2}
-            title={tab === "hosts" ? "Public Host Directory" : "Public Shares"}
+            title={tab === "hosts" ? t("hostDirectoryTitle") : t("sharesTitle")}
             subtitle={
-              tab === "hosts"
-                ? "Every host cached at /host/[hostname]: purge one to pull it from the public directory."
-                : "Every scan that has ever had a share link. Unlisting hides it from the directory; revoking kills the link for everyone already holding it."
+              tab === "hosts" ? t("hostsSubtitle") : t("sharesSubtitle")
             }
             actions={
               <Button
@@ -334,13 +336,13 @@ export function ContentManager() {
                 className="h-9 px-3 gap-2 border-border/40 shrink-0"
                 onClick={() => fetchPage(tab, page, pageSize, query)}
                 disabled={loading}
-                aria-label="Refresh"
+                aria-label={tCommon("refresh")}
               >
                 <RefreshCw
                   aria-hidden="true"
                   className={cn("h-4 w-4", loading && "animate-spin")}
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             }
           >
@@ -358,7 +360,7 @@ export function ContentManager() {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Hosts
+                  {t("hostsTab")}
                 </button>
                 <button
                   onClick={() => switchTab("shares")}
@@ -370,33 +372,37 @@ export function ContentManager() {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Public Shares
+                  {t("sharesTitle")}
                 </button>
               </div>
               <ListSearchInput
                 value={search}
                 onChange={setSearch}
                 placeholder={
-                  tab === "hosts" ? "Search hosts" : "Search URL or owner email"
+                  tab === "hosts"
+                    ? t("searchHosts")
+                    : t("searchSharesPlaceholder")
                 }
-                label={
-                  tab === "hosts" ? "Search hosts" : "Search public shares"
-                }
+                label={tab === "hosts" ? t("searchHosts") : t("searchShares")}
               />
             </div>
           </AdminPanelHeader>
 
           <div>
             {loading ? (
-              <SkeletonRegion label="Loading hosts and shares">
+              <SkeletonRegion label={t("loading")}>
                 <DataTableSkeleton rows={6} />
               </SkeletonRegion>
             ) : loadError ? (
               <EmptyState
                 icon={tab === "hosts" ? Globe : Share2}
                 tone="error"
-                title="Couldn't load this list"
-                description={loadError}
+                title={t("loadFailedTitle")}
+                description={
+                  loadError.forbidden
+                    ? t("roleForbidden")
+                    : (loadError.message ?? t("loadFailed"))
+                }
                 action={
                   <Button
                     variant="outline"
@@ -405,7 +411,7 @@ export function ContentManager() {
                     onClick={() => fetchPage(tab, page, pageSize, query)}
                   >
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    Try again
+                    {t("tryAgain")}
                   </Button>
                 }
               />
@@ -413,11 +419,9 @@ export function ContentManager() {
               hosts.length === 0 ? (
                 <EmptyState
                   icon={Globe}
-                  title={query ? "No matching hosts" : "No hosts cached"}
+                  title={query ? t("noMatchingHosts") : t("noHosts")}
                   description={
-                    query
-                      ? `No host contains "${query}".`
-                      : "Nothing has been scanned publicly yet."
+                    query ? t("noHostContains", { query }) : t("nothingScanned")
                   }
                 />
               ) : (
@@ -432,13 +436,13 @@ export function ContentManager() {
                         <TableHeader className="sticky top-0 z-20 bg-muted">
                           <TableRow className="border-y border-border/50 hover:bg-transparent">
                             <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Host
+                              {t("hostField")}
                             </TableHead>
                             <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Danger
+                              {t("danger")}
                             </TableHead>
                             <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Last Scanned
+                              {t("lastScanned")}
                             </TableHead>
                             <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" />
                           </TableRow>
@@ -471,7 +475,7 @@ export function ContentManager() {
                                 </Badge>
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
-                                {formatDay(row.last_scanned_at)}
+                                {day(row.last_scanned_at)}
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-right">
                                 {/* Purging a host's reputation is the
@@ -496,7 +500,7 @@ export function ContentManager() {
                                       className="h-3.5 w-3.5"
                                     />
                                   )}
-                                  Purge
+                                  {t("purge")}
                                 </Button>
                               </TableCell>
                             </TableRow>
@@ -531,7 +535,7 @@ export function ContentManager() {
                         </div>
                         <div className="mt-2 flex items-center justify-between gap-3">
                           <span className="text-xs text-muted-foreground">
-                            {formatDay(row.last_scanned_at)}
+                            {day(row.last_scanned_at)}
                           </span>
                           <Button
                             variant="outline"
@@ -551,7 +555,7 @@ export function ContentManager() {
                                 className="h-3.5 w-3.5"
                               />
                             )}
-                            Purge
+                            {t("purge")}
                           </Button>
                         </div>
                       </div>
@@ -562,11 +566,9 @@ export function ContentManager() {
             ) : shares.length === 0 ? (
               <EmptyState
                 icon={Share2}
-                title={query ? "No matching shares" : "No shared scans"}
+                title={query ? t("noMatchingShares") : t("noShares")}
                 description={
-                  query
-                    ? `No shared scan has "${query}" in its URL or owner email.`
-                    : "Nobody has created a share link yet."
+                  query ? t("noShareContains", { query }) : t("nobodyShared")
                 }
               />
             ) : (
@@ -577,16 +579,16 @@ export function ContentManager() {
                       <TableHeader className="sticky top-0 z-20 bg-muted">
                         <TableRow className="border-y border-border/50 hover:bg-transparent">
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Share
+                            {t("share")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Owner
+                            {t("owner")}
                           </TableHead>
                           <TableHead className="px-4 h-9 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Findings
+                            {t("findings")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Status
+                            {tCommon("status")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" />
                         </TableRow>
@@ -609,12 +611,14 @@ export function ContentManager() {
                                   {row.url}
                                 </p>
                                 <p className="text-[11px] tabular-nums text-muted-foreground">
-                                  Scanned {formatTimestamp(row.scanned_at)}
+                                  {t("scanned", {
+                                    date: timestamp(row.scanned_at),
+                                  })}
                                 </p>
                               </TableCell>
                               <TableCell className="px-4 py-2.5">
                                 <p className="text-xs font-mono text-muted-foreground truncate max-w-[160px]">
-                                  {row.user_email || "Unknown owner"}
+                                  {row.user_email || t("unknownOwner")}
                                 </p>
                               </TableCell>
                               <TableCell
@@ -630,15 +634,17 @@ export function ContentManager() {
                               <TableCell className="px-4 py-2.5">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {row.share_publicly_listed ? (
-                                    <StatusPill tone="info">Listed</StatusPill>
+                                    <StatusPill tone="info">
+                                      {t("listed")}
+                                    </StatusPill>
                                   ) : (
                                     <StatusPill tone="neutral">
-                                      Unlisted
+                                      {t("unlistedPill")}
                                     </StatusPill>
                                   )}
                                   {expired && (
                                     <StatusPill tone="neutral">
-                                      Expired
+                                      {t("expired")}
                                     </StatusPill>
                                   )}
                                 </div>
@@ -659,21 +665,18 @@ export function ContentManager() {
                                       className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
                                       onClick={() =>
                                         confirm({
-                                          title:
-                                            "Take this scan out of the public directory?",
-                                          description: (
-                                            <>
-                                              The report for{" "}
-                                              <span className="font-medium text-foreground">
-                                                {row.url}
-                                              </span>{" "}
-                                              stops appearing in Public Scans.
-                                              The share link keeps working, and
-                                              nothing here puts it back: the
-                                              owner has to list it again.
-                                            </>
+                                          title: t("unlistTitle"),
+                                          description: t.rich(
+                                            "unlistDescription",
+                                            {
+                                              url: () => (
+                                                <span className="font-medium text-foreground">
+                                                  {row.url}
+                                                </span>
+                                              ),
+                                            },
                                           ),
-                                          confirmLabel: "Unlist",
+                                          confirmLabel: t("unlist"),
                                           danger: true,
                                           onConfirm: () =>
                                             handleUnlistShare(row),
@@ -692,7 +695,7 @@ export function ContentManager() {
                                           className="h-3.5 w-3.5"
                                         />
                                       )}
-                                      Unlist
+                                      {t("unlist")}
                                     </Button>
                                   )}
                                   <Button
@@ -716,7 +719,7 @@ export function ContentManager() {
                                         className="h-3.5 w-3.5"
                                       />
                                     )}
-                                    Revoke
+                                    {t("revoke")}
                                   </Button>
                                 </div>
                               </TableCell>
@@ -742,28 +745,28 @@ export function ContentManager() {
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           <p className="text-xs font-mono text-muted-foreground truncate min-w-0">
-                            {row.user_email || "Unknown owner"}
+                            {row.user_email || t("unknownOwner")}
                           </p>
                           {row.share_publicly_listed ? (
                             <StatusPill tone="info" className="shrink-0">
-                              Listed
+                              {t("listed")}
                             </StatusPill>
                           ) : (
                             <StatusPill tone="neutral" className="shrink-0">
-                              Unlisted
+                              {t("unlistedPill")}
                             </StatusPill>
                           )}
                           {expired && (
                             <StatusPill tone="neutral" className="shrink-0">
-                              Expired
+                              {t("expired")}
                             </StatusPill>
                           )}
                         </div>
                         <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
-                          {row.findings_count}{" "}
-                          {row.findings_count === 1 ? "finding" : "findings"}
-                          {", "}
-                          scanned {formatTimestamp(row.scanned_at)}
+                          {t("mobileSummary", {
+                            count: row.findings_count,
+                            date: timestamp(row.scanned_at),
+                          })}
                         </p>
                         <div className="mt-2 flex justify-end gap-1.5">
                           {row.share_publicly_listed && (
@@ -785,7 +788,7 @@ export function ContentManager() {
                                   className="h-3.5 w-3.5"
                                 />
                               )}
-                              Unlist
+                              {t("unlist")}
                             </Button>
                           )}
                           <Button
@@ -806,7 +809,7 @@ export function ContentManager() {
                                 className="h-3.5 w-3.5"
                               />
                             )}
-                            Revoke
+                            {t("revoke")}
                           </Button>
                         </div>
                       </div>

@@ -12,6 +12,7 @@ import {
   FIREFOX_ADDON_URL,
 } from "@/lib/config/constants";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -29,7 +30,7 @@ const LINK =
 
 export default function ExtensionPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="extension">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -502,6 +503,6 @@ export default function ExtensionPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

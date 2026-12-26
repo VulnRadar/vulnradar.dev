@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Area,
   AreaChart,
@@ -17,15 +18,6 @@ import {
 } from "@/components/ui/chart";
 import { formatMoney, type ChartPoint } from "./revenue-format";
 
-const mrrConfig = {
-  mrr: { label: "MRR", color: "hsl(var(--primary))" },
-} satisfies ChartConfig;
-
-const cashConfig = {
-  paid: { label: "Paid", color: "hsl(var(--primary))" },
-  refunded: { label: "Refunded", color: "hsl(var(--chart-2))" },
-} satisfies ChartConfig;
-
 /**
  * The two Revenue charts. Loaded with next/dynamic from the trend panel so the
  * charting library stays out of the admin chunk until someone opens this tab.
@@ -41,6 +33,14 @@ export function TrendChart({
   currency: string;
   data: ChartPoint[];
 }) {
+  const t = useTranslations("adminContent.revenue");
+  const mrrConfig = {
+    mrr: { label: t("trend.mrr"), color: "hsl(var(--primary))" },
+  } satisfies ChartConfig;
+  const cashConfig = {
+    paid: { label: t("trend.paid"), color: "hsl(var(--primary))" },
+    refunded: { label: t("trend.refunded"), color: "hsl(var(--chart-2))" },
+  } satisfies ChartConfig;
   const axes = (
     <>
       <CartesianGrid vertical={false} strokeDasharray="3 3" />

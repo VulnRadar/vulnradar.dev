@@ -7,6 +7,7 @@ import {
   refreshAuthCache,
 } from "@/components/providers/auth-provider";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { useTranslations } from "next-intl";
 
 /**
  * Fixed banner shown app-wide while the current session is an active
@@ -28,6 +29,7 @@ import { API, ROUTES } from "@/lib/config/client-constants";
  */
 export function ImpersonationBanner() {
   const { me } = useAuth();
+  const t = useTranslations("common");
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
@@ -101,10 +103,13 @@ export function ImpersonationBanner() {
     >
       <UserCog className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0">
-        Viewing as{" "}
-        <span className="font-semibold max-w-[45vw] inline-block align-bottom truncate">
-          {me.email}
-        </span>
+        {t.rich("impersonationViewingAs", {
+          email: () => (
+            <span className="font-semibold max-w-[45vw] inline-block align-bottom truncate">
+              {me.email}
+            </span>
+          ),
+        })}
       </span>
       <button
         type="button"
@@ -113,12 +118,12 @@ export function ImpersonationBanner() {
         className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-black/10 px-2.5 py-1 font-semibold hover:bg-black/20 disabled:opacity-60"
       >
         {stopping && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-        Stop impersonating
+        {t("impersonationStop")}
       </button>
       {stopError && (
         <span className="inline-flex items-center gap-1 opacity-80 shrink-0">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Couldn&apos;t stop, try again
+          {t("impersonationStopFailed")}
         </span>
       )}
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CloudUpload, Loader2, PlugZap, Plus, RefreshCw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,13 @@ import {
   StatusPill,
 } from "@/components/admin/shared";
 import { SkeletonBlock } from "@/components/shared/skeleton";
-import { formatRelativeTime } from "@/components/admin/utils";
+
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { useAuth } from "@/components/providers/auth-provider";
 import { API } from "@/lib/config/client-constants";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { plural } from "@/lib/ui/plural";
+
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { BackupTargetDialog } from "./backup-target-dialog";
 import { BackupRemoteList } from "./backup-remote-list";
@@ -29,6 +29,7 @@ import {
   type BackupTargetsAnswer,
   type BackupTargetTestResult,
 } from "./backup-target-types";
+import { useLogTime } from "./use-log-time";
 
 async function readError(res: Response, fallback: string): Promise<string> {
   const data = (await res.json().catch(() => null)) as {
@@ -57,15 +58,21 @@ interface SyncReport {
   lines: string[];
 }
 
-function reportFromResults(results: SyncResult[]): SyncReport {
+function reportFromResults(
+  t: ReturnType<typeof useTranslations>,
+  results: SyncResult[],
+): SyncReport {
   return {
     ok: results.every((r) => r.ok),
     lines:
       results.length === 0
-        ? ["No target was enabled, so nothing was uploaded."]
-        : results.map(
-            (r) => `${r.name}: ${r.ok ? "uploaded" : (r.error ?? "failed")}`,
-          ),
+        ? [t("targets.noneEnabled")]
+        : results.map(({ name, ok, error }) => {
+            if (ok) return t("targets.lineUploaded", { name });
+            return error
+              ? t("targets.lineError", { name, error })
+              : t("targets.lineFailed", { name });
+          }),
   };
 }
 
@@ -86,6 +93,9 @@ function reportFromJob(job: SyncJob): SyncReport {
  * else regardless, so the controls are simply not drawn for them.
  */
 export function BackupTargetsPanel() {
+  const t = useTranslations("adminSystem.backup");
+  const c = useTranslations("adminShell.common");
+  const time = useLogTime();
   const { me } = useAuth();
   const isSuperAdmin = me?.role === "super_admin";
 
@@ -148,13 +158,13 @@ export function BackupTargetsPanel() {
       if (!res.ok) {
         note(target.id, {
           tone: "error",
-          text: await readError(res, "Could not change this target."),
+          text: await readError(res, t("targets.changeFailed")),
         });
         return;
       }
       await load();
     } catch {
-      note(target.id, { tone: "error", text: "Could not change this target." });
+      note(target.id, { tone: "error", text: t("targets.changeFailed") });
     } finally {
       setBusyId(null);
     }
@@ -172,7 +182,7 @@ export function BackupTargetsPanel() {
       if (!res.ok) {
         note(target.id, {
           tone: "error",
-          text: await readError(res, "The test could not run."),
+          text: await readError(res, t("testCouldNotRun")),
         });
         return;
       }
@@ -180,16 +190,16 @@ export function BackupTargetsPanel() {
       if (result.ok) {
         note(target.id, {
           tone: "success",
-          text: "Connected. A small probe file was written, read back and deleted.",
+          text: t("connected"),
         });
       } else {
         note(target.id, {
           tone: "error",
-          text: result.error ?? "The test failed.",
+          text: result.error ?? t("targets.testFailed"),
         });
       }
     } catch {
-      note(target.id, { tone: "error", text: "The test could not run." });
+      note(target.id, { tone: "error", text: t("testCouldNotRun") });
     } finally {
       setBusyId(null);
     }
@@ -197,17 +207,16 @@ export function BackupTargetsPanel() {
 
   const remove = (target: BackupTarget) =>
     confirm({
-      title: `Delete ${target.name}?`,
-      description:
-        "Remote files stay where they are. This only removes the target here, so backups stop going to it.",
-      confirmLabel: "Delete target",
+      title: t("targets.deleteTitle", { name: target.name }),
+      description: t("targets.deleteDescription"),
+      confirmLabel: t("targets.deleteConfirm"),
       danger: true,
       onConfirm: async () => {
         const res = await fetch(API.ADMIN_BACKUP_TARGET(target.id), {
           method: "DELETE",
         });
         if (!res.ok) {
-          throw new Error(await readError(res, "Could not delete the target."));
+          throw new Error(await readError(res, t("targets.deleteFailed")));
         }
         if (open === target.id) setOpen(null);
         await load();
@@ -236,15 +245,12 @@ export function BackupTargetsPanel() {
       finishSync(
         job && job.id === syncJob
           ? reportFromJob(job)
-          : {
-              ok: true,
-              lines: ["The sync finished. Each target's row shows the result."],
-            },
+          : { ok: true, lines: [t("targets.syncFinishedSeeRows")] },
       );
     } catch {
       // Keep polling: a missed answer is not the end of the job.
     }
-  }, [syncJob, finishSync]);
+  }, [syncJob, finishSync, t]);
 
   useVisibleInterval(pollSync, syncJob ? 1500 : null, {
     hiddenDelayMs: 10_000,
@@ -257,7 +263,7 @@ export function BackupTargetsPanel() {
     try {
       const res = await fetch(API.ADMIN_BACKUP_TARGET_SYNC, { method: "POST" });
       if (!res.ok) {
-        setSyncError(await readError(res, "Could not start the sync."));
+        setSyncError(await readError(res, t("targets.syncStartFailed")));
         return;
       }
       const body = (await res.json().catch(() => null)) as {
@@ -265,9 +271,9 @@ export function BackupTargetsPanel() {
         results?: SyncResult[];
       } | null;
       if (typeof body?.jobId === "string") setSyncJob(body.jobId);
-      else finishSync(reportFromResults(body?.results ?? []));
+      else finishSync(reportFromResults(t, body?.results ?? []));
     } catch {
-      setSyncError("Could not start the sync.");
+      setSyncError(t("targets.syncStartFailed"));
     } finally {
       setStarting(false);
     }
@@ -280,19 +286,20 @@ export function BackupTargetsPanel() {
     <AdminPanelHeader
       icon={CloudUpload}
       tone="neutral"
-      title="Off-site copies"
-      subtitle="Each backup is also uploaded to every enabled target below."
+      title={t("targets.title")}
+      subtitle={t("targets.subtitle")}
       hint={
-        <InfoHint label="About off-site copies">
-          Only encrypted backups leave this server. The standalone backup script
-          keeps its own upload URL, which is separate from these targets.
+        <InfoHint label={t("targets.aboutLabel")}>
+          {t("targets.about")}
         </InfoHint>
       }
       status={
         count ? (
           <StatusPill tone="neutral">
-            <span className="tabular-nums">{count}</span>
-            {plural(count, "target")}
+            {t.rich("targets.countPill", {
+              count,
+              num: (chunks) => <span className="tabular-nums">{chunks}</span>,
+            })}
           </StatusPill>
         ) : null
       }
@@ -308,10 +315,7 @@ export function BackupTargetsPanel() {
           {loadFailed ? (
             <InlineAlert tone="error">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>
-                  Couldn&apos;t load the off-site targets. Nothing here is known
-                  to be on or off.
-                </span>
+                <span>{t("targets.loadFailed")}</span>
                 <Button
                   variant="outline"
                   size="sm"
@@ -319,12 +323,12 @@ export function BackupTargetsPanel() {
                   onClick={() => void load()}
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Try again
+                  {t("tryAgain")}
                 </Button>
               </div>
             </InlineAlert>
           ) : (
-            <SkeletonRegion label="Loading off-site targets">
+            <SkeletonRegion label={t("targets.loading")}>
               <SkeletonBlock width="100%" height={56} />
             </SkeletonRegion>
           )}
@@ -335,7 +339,7 @@ export function BackupTargetsPanel() {
 
   const { targets, providers, encryptionConfigured, fallbackKey, maxEnabled } =
     data;
-  const enabledCount = targets.filter((t) => t.enabled).length;
+  const enabledCount = targets.filter((row) => row.enabled).length;
 
   return (
     <>
@@ -354,7 +358,7 @@ export function BackupTargetsPanel() {
               ) : (
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               )}
-              Sync now
+              {t("targets.syncNow")}
             </Button>
             {isSuperAdmin && (
               <Button
@@ -363,7 +367,7 @@ export function BackupTargetsPanel() {
                 onClick={() => setDialog({ target: null })}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Add target
+                {t("addTarget")}
               </Button>
             )}
           </>,
@@ -377,24 +381,19 @@ export function BackupTargetsPanel() {
             <div className="space-y-3 border-b border-border/50 p-4 sm:px-5">
               {!encryptionConfigured && (
                 <InlineAlert tone="warning" live="off">
-                  Only encrypted backups are sent, and this server has no backup
-                  key it can use, so the switches stay off. Set
-                  BACKUP_ENCRYPTION_KEY to 64 hex characters, or leave it empty
-                  to use API_KEY_ENCRYPTION_KEY.
+                  {t("targets.noKey")}
                 </InlineAlert>
               )}
               {fallbackKey && (
                 <InlineAlert tone="warning" live="off">
-                  Backups are encrypted with API_KEY_ENCRYPTION_KEY, which also
-                  locks the saved target passwords. Set a separate
-                  BACKUP_ENCRYPTION_KEY so one leaked key cannot open both.
+                  {t("targets.fallbackKey")}
                 </InlineAlert>
               )}
               {syncError && <InlineAlert tone="error">{syncError}</InlineAlert>}
               {syncReport && (
                 <InlineAlert
                   tone={syncReport.ok ? "success" : "error"}
-                  title="Sync finished"
+                  title={t("targets.syncFinished")}
                 >
                   <ul className="space-y-0.5">
                     {syncReport.lines.map((line) => (
@@ -408,50 +407,56 @@ export function BackupTargetsPanel() {
 
           {targets.length === 0 ? (
             <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-              No off-site targets yet.{" "}
               {isSuperAdmin
-                ? "Add one to keep a copy of every backup away from this server."
-                : "A super admin can add one."}
+                ? t("targets.emptySuperAdmin")
+                : t("targets.emptyOther")}
             </div>
           ) : (
             <ul className="divide-y divide-border/40">
-              {targets.map((t) => {
-                const rowNote = rowNotes[t.id];
-                const busy = busyId === t.id;
+              {targets.map((row) => {
+                const rowNote = rowNotes[row.id];
+                const busy = busyId === row.id;
                 return (
-                  <li key={t.id}>
+                  <li key={row.id}>
                     <div className="space-y-3 px-4 py-4 sm:px-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-medium text-foreground wrap-break-word">
-                              {t.name}
+                              {row.name}
                             </p>
                             <StatusPill tone="neutral">
-                              {providerLabel(providers, t)}
+                              {providerLabel(providers, row)}
                             </StatusPill>
                             {!isSuperAdmin && (
-                              <StatusPill tone={t.enabled ? "ok" : "neutral"}>
-                                {t.enabled ? "On" : "Off"}
+                              <StatusPill tone={row.enabled ? "ok" : "neutral"}>
+                                {row.enabled
+                                  ? t("targets.on")
+                                  : t("targets.off")}
                               </StatusPill>
                             )}
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                            {t.lastUploadAt
-                              ? `Last upload ${formatRelativeTime(t.lastUploadAt)}, ${formatDateTime(t.lastUploadAt)}`
-                              : "Nothing uploaded yet"}
+                            {row.lastUploadAt
+                              ? t("targets.lastUpload", {
+                                  ago: time.ago(row.lastUploadAt),
+                                  date: time.at(row.lastUploadAt),
+                                })
+                              : t("targets.nothingUploaded")}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
                           {isSuperAdmin && (
                             <Switch
-                              checked={t.enabled}
+                              checked={row.enabled}
                               disabled={
-                                busy || (!t.enabled && !encryptionConfigured)
+                                busy || (!row.enabled && !encryptionConfigured)
                               }
-                              aria-label={`Send backups to ${t.name}`}
+                              aria-label={t("targets.sendLabel", {
+                                name: row.name,
+                              })}
                               onCheckedChange={(next) =>
-                                void setEnabled(t, next)
+                                void setEnabled(row, next)
                               }
                             />
                           )}
@@ -460,22 +465,26 @@ export function BackupTargetsPanel() {
                             size="sm"
                             className="h-8 gap-1.5"
                             disabled={busy}
-                            onClick={() => void testSaved(t)}
+                            onClick={() => void testSaved(row)}
                           >
                             <PlugZap
                               className="h-3.5 w-3.5"
                               aria-hidden="true"
                             />
-                            Test
+                            {t("targets.test")}
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             className="h-8"
-                            aria-expanded={open === t.id}
-                            onClick={() => setOpen(open === t.id ? null : t.id)}
+                            aria-expanded={open === row.id}
+                            onClick={() =>
+                              setOpen(open === row.id ? null : row.id)
+                            }
                           >
-                            {open === t.id ? "Hide backups" : "Backups"}
+                            {open === row.id
+                              ? t("targets.hideBackups")
+                              : t("targets.backups")}
                           </Button>
                           {isSuperAdmin && (
                             <>
@@ -483,44 +492,41 @@ export function BackupTargetsPanel() {
                                 variant="outline"
                                 size="sm"
                                 className="h-8"
-                                onClick={() => setDialog({ target: t })}
+                                onClick={() => setDialog({ target: row })}
                               >
-                                Edit
+                                {c("edit")}
                               </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
                                 className="h-8 text-destructive"
-                                onClick={() => remove(t)}
+                                onClick={() => remove(row)}
                               >
-                                Delete
+                                {c("delete")}
                               </Button>
                             </>
                           )}
                         </div>
                       </div>
 
-                      {t.lastError && (
+                      {row.lastError && (
                         <InlineAlert tone="error">
-                          <p className="wrap-break-word">{t.lastError}</p>
-                          {t.lastErrorAt && (
+                          <p className="wrap-break-word">{row.lastError}</p>
+                          {row.lastErrorAt && (
                             <p className="mt-0.5 text-xs tabular-nums">
-                              {formatDateTime(t.lastErrorAt)}
+                              {time.at(row.lastErrorAt)}
                             </p>
                           )}
                         </InlineAlert>
                       )}
-                      {t.secretUnreadable && (
+                      {row.secretUnreadable && (
                         <InlineAlert tone="warning" live="off">
-                          The saved secret cannot be opened with this
-                          server&apos;s key, so this target is skipped. Edit it
-                          and enter the secret again.
+                          {t("targets.secretUnreadable")}
                         </InlineAlert>
                       )}
-                      {t.allowPrivateNetwork && (
+                      {row.allowPrivateNetwork && (
                         <InlineAlert tone="warning" live="off">
-                          Private network allowed. This server connects to
-                          addresses on its own network for this target.
+                          {t("targets.privateAllowed")}
                         </InlineAlert>
                       )}
                       {rowNote && (
@@ -529,8 +535,11 @@ export function BackupTargetsPanel() {
                         </InlineAlert>
                       )}
                     </div>
-                    {open === t.id && (
-                      <BackupRemoteList target={t} canDownload={isSuperAdmin} />
+                    {open === row.id && (
+                      <BackupRemoteList
+                        target={row}
+                        canDownload={isSuperAdmin}
+                      />
                     )}
                   </li>
                 );
@@ -539,9 +548,10 @@ export function BackupTargetsPanel() {
           )}
           {targets.length > 0 && (
             <p className="border-t border-border/40 bg-muted/20 px-5 py-3 text-xs text-muted-foreground">
-              Up to <span className="tabular-nums">{maxEnabled}</span> targets
-              can be on at once. Deleting a target leaves its remote files where
-              they are.
+              {t.rich("targets.maxNote", {
+                max: maxEnabled,
+                n: (chunks) => <span className="tabular-nums">{chunks}</span>,
+              })}
             </p>
           )}
         </CardContent>

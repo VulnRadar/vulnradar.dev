@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { findOwnedScan, parseScanRef } from "@/lib/history/scan-ref";
 import { resolveBadge } from "@/lib/badge/resolve";
 import {
@@ -23,7 +23,7 @@ import { renderLegacyBadgeFor } from "@/lib/badge/svg";
  * original badge for that scan, drawn here with the image route's own call so
  * its date is in the server's zone like the embed's, not the browser's.
  */
-export async function GET(req: NextRequest) {
+export const GET = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) return ApiResponse.unauthorized();
 
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
           }
         : null,
   });
-}
+});
 
 /**
  * Create (or return the already-issued) auto-updating badge token for one
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
  * History lists, or the legacy numeric id. A page that only holds the public id
  * must not have to ask for the numeric one first.
  */
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
 
   const { token } = await issueSiteBadge(session.userId, url);
   return NextResponse.json({ token, url });
-}
+});
 
 // PATCH { url, options } saves what the badge shows (patchOptions below).
 // PATCH { url, scope } toggles a badge's scope. 'user' (the default) only ever resolves
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
 // lib/shared/publishable-scan-sql.ts, which every badge reader joins through.
 // Owner-toggleable at any time so someone who turns it on can turn it back
 // off without regenerating the token or touching their embed code.
-export async function PATCH(req: NextRequest) {
+export const PATCH = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -139,7 +139,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   return NextResponse.json({ scope });
-}
+});
 
 const OPTION_STATUS = { plan: 403, invalid: 400, missing: 404 } as const;
 
@@ -163,7 +163,7 @@ async function patchOptions(
 
 // DELETE to revoke an auto-updating badge (stops the token from resolving;
 // does not touch the underlying scan history).
-export async function DELETE(req: NextRequest) {
+export const DELETE = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -183,4 +183,4 @@ export async function DELETE(req: NextRequest) {
   await revokeSiteBadge(session.userId, scan.url);
 
   return NextResponse.json({ success: true });
-}
+});

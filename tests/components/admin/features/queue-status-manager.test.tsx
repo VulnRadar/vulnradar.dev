@@ -10,6 +10,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 let role = "admin";
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: { userId: 1, role }, isLoading: false }),

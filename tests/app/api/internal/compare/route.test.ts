@@ -290,7 +290,12 @@ describe("GET /api/v3/compare keyed by finding id", () => {
     const json = await (await GET(compareRequest("pub1", "pub2"))).json();
 
     expect(json.diff.changed).toEqual([
-      { title: "No HSTS", severity: "high", previousSeverity: "medium" },
+      {
+        id: "hsts--a",
+        title: "No HSTS",
+        severity: "high",
+        previousSeverity: "medium",
+      },
     ]);
     expect(json.diff.unchanged).toEqual([]);
     expect(json.diff.summary.changed).toBe(1);

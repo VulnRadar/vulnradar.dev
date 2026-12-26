@@ -1,0 +1,8 @@
+{
+  "title": "Security Hall of Fame",
+  "intro": "This page thanks people who report valid vulnerabilities in VulnRadar responsibly. There is no paid bug bounty: a credit here is the thanks.",
+  "credited": "Credited reporters",
+  "none": "No reports have been credited yet.",
+  "howTitle": "How to get listed",
+  "howBody": "Report the issue as described in the <link>disclosure policy</link>, follow its rules, and say in your report that you would like to be credited. If the report is valid, you are added here under the name you choose."
+}

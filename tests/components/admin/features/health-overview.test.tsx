@@ -7,6 +7,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const { HealthOverview } =
   await import("@/components/admin/features/health-overview");
 

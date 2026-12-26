@@ -74,6 +74,12 @@
     "reputation": "Reputación"
   },
   "keys": {
+    "rotated": "Clave rotada. La anterior ha dejado de funcionar, copia la nueva ahora.",
+    "rotateKeyFailed": "No se pudo rotar la clave.",
+    "generated": "¡Clave de API generada!",
+    "generateFailed": "No se pudo generar la clave.",
+    "selectScope": "Selecciona al menos un permiso para la clave nueva.",
+    "limitReached": "Tu plan permite hasta {max} claves activas. Rota una o revócala primero.",
     "heading": "Claves de API",
     "hintLabel": "Acerca de las claves de API",
     "hint": "Las claves se guardan con hash: la clave completa se muestra una vez, al crearla o rotarla. {slots}",
@@ -102,6 +108,9 @@
     "scopeBadgeWrite": "Crear, cambiar y desactivar insignias",
     "scopeScheduleRead": "Ver la lista de tus análisis programados",
     "scopeScheduleWrite": "Crear, cambiar y eliminar análisis programados",
+    "scopeFindingWrite": "Registrar qué hiciste con un hallazgo",
+    "scopeWebhookRead": "Listar tus webhooks",
+    "scopeWebhookWrite": "Crear, cambiar y eliminar webhooks",
     "scopeShareWrite": "Crear y quitar enlaces para compartir",
     "scopeTagWrite": "Añadir y quitar etiquetas en tus análisis",
     "scopeDomainRead": "Ver la lista de tus dominios",
@@ -332,6 +341,7 @@
   },
   "status": {
     "didNotFinish": "el análisis no terminó",
+    "portScanLeftOut": "El barrido de puertos no se ejecutó. La dirección tiene que ser accesible y servir el archivo de token de tu dominio.",
     "failed": "La última ejecución falló: {reason}",
     "failedStreak": "La última ejecución falló: {reason}, {streak} seguidas",
     "notRunning": "No se ejecuta: {reason}",

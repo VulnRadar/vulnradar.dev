@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown } from "lucide-react";
+
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
 
@@ -58,6 +60,7 @@ function useCurrentClause(items: LegalTocItem[]): string {
  * lock while it is open, which swallows a jump to a heading behind it.
  */
 export function LegalToc({ items }: { items: LegalTocItem[] }) {
+  const t = useTranslations("legal");
   const [open, setOpen] = useState(false);
   const current = useCurrentClause(items);
   if (items.length === 0) return null;
@@ -77,18 +80,18 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
         <BottomSheet
           open={open}
           onOpenChange={setOpen}
-          title="On this page"
+          title={t("onThisPage")}
           trigger={
             <button
               type="button"
               data-primary-action
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-3.5 py-2 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="shrink-0 font-semibold text-foreground">
-                  On this page
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold text-foreground">
+                  {t("onThisPage")}
                 </span>
-                <span className="min-w-0 truncate text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {selected.label}
                 </span>
               </span>
@@ -137,11 +140,11 @@ export function LegalToc({ items }: { items: LegalTocItem[] }) {
       </div>
 
       <nav
-        aria-label="On this page"
+        aria-label={t("onThisPage")}
         className="hidden text-[13.5px] lg:sticky lg:top-24 lg:block"
       >
         <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
-          On this page
+          {t("onThisPage")}
         </h2>
         <ol className="flex list-none flex-col">
           {items.map((item) => (

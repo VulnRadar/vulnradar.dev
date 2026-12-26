@@ -372,7 +372,7 @@ describe("the moved cards", () => {
     expect(MOVED_ROWS.map((row) => row.id)).toEqual(
       expect.arrayContaining([
         "post-keys",
-        "get-webhooks",
+        "patch-domains-id",
         "delete-domains",
         "post-browser-sessions",
         "post-webhooks-rotate-secret",

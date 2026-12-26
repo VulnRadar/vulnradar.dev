@@ -1,5 +1,7 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
-import { formatTimestamp } from "@/components/admin/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useDates } from "./panel-text";
 import type { UsageFigure, UserUsage } from "@/components/admin/types";
 
 /**
@@ -20,6 +22,8 @@ function Meter({
   figure: UsageFigure;
   note?: string;
 }) {
+  const t = useTranslations("adminPeople");
+  const fmt = useFormatters();
   const fraction = usageFraction(figure);
   const full = fraction !== null && fraction >= 1;
   const high = fraction !== null && fraction >= 0.8;
@@ -28,19 +32,24 @@ function Meter({
     <div className="rounded-lg border border-border/50 bg-card/50 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
-        {figure.used.toLocaleString()}
+        {fmt.number(figure.used)}
         <span className="font-normal text-muted-foreground">
           {figure.limit === null
-            ? " used, no cap"
+            ? t("users.usage.noCap")
             : figure.limit === 0
-              ? " used, not on this plan"
-              : ` of ${figure.limit.toLocaleString()}`}
+              ? t("users.usage.notOnPlan")
+              : t("users.usage.ofLimit", {
+                  limit: fmt.number(figure.limit) ?? "",
+                })}
         </span>
       </p>
       {fraction !== null && (
         <div
           role="progressbar"
-          aria-label={`${label}: ${Math.round(fraction * 100)} percent of the cap used`}
+          aria-label={t("users.usage.meterLabel", {
+            label,
+            percent: Math.round(fraction * 100),
+          })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(fraction * 100)}
@@ -70,29 +79,35 @@ function Meter({
  * was at 3% or at the cap.
  */
 export function UsageReadout({ usage }: { usage: UserUsage | null }) {
+  const t = useTranslations("adminPeople");
+  const dates = useDates();
   if (!usage) {
     return (
       <p className="mb-3 text-xs text-muted-foreground">
-        Current usage could not be read. The reset actions below still work.
+        {t("users.usage.unreadable")}
       </p>
     );
   }
   return (
     <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-      <Meter label="Scans today (UTC)" figure={usage.scans} />
+      <Meter label={t("users.usage.scansToday")} figure={usage.scans} />
       <Meter
-        label="AI tokens, this window"
+        label={t("users.usage.aiWindow")}
         figure={usage.ai}
         note={
           usage.ai.usingOwnKey
-            ? "Uses their own AI key, so the cap does not apply."
-            : `Window ends ${formatTimestamp(usage.ai.windowEndsAt)}`
+            ? t("users.usage.ownKey")
+            : t("users.usage.windowEnds", {
+                when: dates.dateTime(usage.ai.windowEndsAt),
+              })
         }
       />
       <Meter
-        label="GitHub review tokens, this window"
+        label={t("users.usage.githubWindow")}
         figure={usage.githubReview}
-        note={`Window ends ${formatTimestamp(usage.githubReview.windowEndsAt)}`}
+        note={t("users.usage.windowEnds", {
+          when: dates.dateTime(usage.githubReview.windowEndsAt),
+        })}
       />
     </div>
   );

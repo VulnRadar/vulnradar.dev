@@ -16,6 +16,7 @@ import {
   unreadSummary,
   type UnreadablePage,
 } from "./crawl-pages-utils";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 /** Canonical crawl result_meta shapes, imported everywhere a crawl result is
  *  rendered so a new per-page field only has to be added here once. */
@@ -59,6 +60,7 @@ export function CrawlPagesInfo({
   onSelectIssue,
 }: CrawlPagesInfoProps) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   const severityLabel = useSeverityLabel();
   const panelId = useId();
   const [open, setOpen] = useState(false);
@@ -175,7 +177,7 @@ export function CrawlPagesInfo({
                                   had under 150px and clipped titles to three
                                   or four words. It wraps instead. */}
                               <span className="min-w-0 flex-1 text-xs leading-snug text-foreground group-hover:text-primary">
-                                {finding.title}
+                                {checkText(finding.title)}
                               </span>
                               <span
                                 className={cn(

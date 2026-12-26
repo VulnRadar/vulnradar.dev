@@ -101,7 +101,7 @@ export interface BackupChoice {
 export const HOST_KEY_FIELD = "hostKeyFingerprint";
 
 /** The group heading the S3 presets sit under in the picker. */
-const S3_GROUP = "S3-compatible";
+export const S3_GROUP = "S3-compatible";
 
 /**
  * Every row the provider picker offers. The S3 presets are the choices (Custom

@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -40,5 +41,24 @@ export function intlHooks(original: Original) {
       }
       return translator;
     },
+  };
+}
+
+/**
+ * The same for an async server component, whose words come from
+ * getTranslations and getLocale:
+ *
+ *   vi.mock("next-intl/server", async () =>
+ *     (await import("../../_helpers/intl-hooks")).intlServer(),
+ *   );
+ */
+export async function intlServer() {
+  const original = await vi.importActual<Original>("next-intl");
+  const hooks = intlHooks(original);
+  return {
+    getLocale: async () => locale,
+    getTranslations: async (namespace?: string) =>
+      hooks.useTranslations(namespace),
+    getMessages: async () => CATALOG[locale],
   };
 }

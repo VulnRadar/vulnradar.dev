@@ -6,6 +6,9 @@ import {
   advisoryStateWords,
   canDraftNow,
   changedFields,
+  english,
+  SEVERITIES,
+  STATUS_TONE,
   gateSummary,
   rangeInWords,
   rangesInWords,
@@ -161,5 +164,22 @@ describe("advisoriesCsv", () => {
       /^CVE-2026-1,CVE-2026-1,nginx,every version before 1\.2\.3,high,yes,/,
     );
     expect(row).toContain("'=HYPERLINK(1)");
+  });
+});
+
+describe("messages built from a stored id", () => {
+  it("has one for every severity, status, run status and proposal", () => {
+    const keys = [
+      ...SEVERITIES.map((s) => `severity.${s}`),
+      ...Object.keys(STATUS_TONE).map((s) => `checkStatus.${s}`),
+      ...["running", "ok", "partial", "failed"].map((s) => `runStatus.${s}`),
+      ...["update", "retire", "upstream"].map((p) => `proposal.${p}`),
+      ...["fire", "quiet"].flatMap((e) =>
+        ["Fired", "Quiet"].map((f) => `gate.case.${e}${f}`),
+      ),
+    ];
+    // A missing message comes back as its own dotted key.
+    for (const key of keys)
+      expect(english(key), key).not.toContain(`research.${key}`);
   });
 });

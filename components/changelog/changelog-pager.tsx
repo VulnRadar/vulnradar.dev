@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { changelogPageHref } from "@/components/changelog/pagination";
@@ -41,22 +43,21 @@ export function ChangelogPager({
   page: number;
   pageCount: number;
 }) {
+  const t = useTranslations("changelog");
   if (pageCount <= 1) return null;
 
   return (
     <nav
-      aria-label="Changelog pages"
+      aria-label={t("pages")}
       className="mt-5 flex items-center justify-center gap-1.5"
     >
       {/* Read by a screen reader as the position; the numbers show it. */}
-      <p className="sr-only">
-        Page {page} of {pageCount}
-      </p>
+      <p className="sr-only">{t("position", { page, total: pageCount })}</p>
       {page > 1 ? (
         <Link
           href={changelogPageHref(page - 1)}
           rel="prev"
-          aria-label="Newer releases"
+          aria-label={t("newerReleases")}
           className={CELL}
         >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />
@@ -79,7 +80,7 @@ export function ChangelogPager({
           <Link
             key={entry}
             href={changelogPageHref(entry)}
-            aria-label={`Page ${entry}`}
+            aria-label={t("page", { page: entry })}
             aria-current={entry === page ? "page" : undefined}
             className={cn(
               CELL,
@@ -94,7 +95,7 @@ export function ChangelogPager({
         <Link
           href={changelogPageHref(page + 1)}
           rel="next"
-          aria-label="Older releases"
+          aria-label={t("olderReleases")}
           className={CELL}
         >
           <ChevronRight aria-hidden="true" className="h-4 w-4" />

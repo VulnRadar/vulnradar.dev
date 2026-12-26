@@ -293,7 +293,9 @@ export async function checkAccessRules(
         allowed: false,
         reason:
           rule.reason ||
-          `This ${rule.value_type === "ip" ? "IP address" : "URL/domain"} has been blocked.`,
+          (rule.value_type === "ip"
+            ? "This IP address has been blocked."
+            : "This URL/domain has been blocked."),
         ruleType: "blacklist",
         matchedValue: rule.value,
         refusal: String(rule.description ?? "").startsWith(

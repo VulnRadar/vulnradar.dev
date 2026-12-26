@@ -1,5 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 import { AttentionPanel } from "@/components/admin/features/revenue/attention-panel";
 import { PaymentsPanel } from "@/components/admin/features/revenue/payments-panel";
 import { PlanMixPanel } from "@/components/admin/features/revenue/plan-mix-panel";

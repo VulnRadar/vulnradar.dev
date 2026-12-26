@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import { getSession } from "@/lib/auth";
 import { logAuditAction, requirePermission } from "@/lib/auth/authorization";
@@ -31,7 +32,7 @@ const MAX_USER_ID = 2_147_483_647;
 // The widget is available to guests, so this intentionally accepts anonymous
 // writes -- but keyed rate limiting + a pre-parse size cap keep it from being
 // an unbounded, unauthenticated storage/CPU sink.
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   const userId = session?.userId ?? null;
 
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
     );
   }
   return NextResponse.json({ id: row.id, sessionId: row.session_id });
-}
+});
 
 // GET: list or read conversations, for the staff who moderate content.
 //
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
 // only shows the tab to holders of MODERATE_CONTENT. The route now asks for
 // the same grant the panel does, and reading a transcript is audited the way
 // opening an account record is: it is someone else's conversation.
-export async function GET(req: NextRequest) {
+export const GET = withErrorHandling(async (req: NextRequest) => {
   const staff = await requirePermission(STAFF_PERMISSIONS.MODERATE_CONTENT);
   if (!staff) {
     return NextResponse.json(
@@ -405,4 +406,4 @@ export async function GET(req: NextRequest) {
     page,
     limit,
   });
-}
+});

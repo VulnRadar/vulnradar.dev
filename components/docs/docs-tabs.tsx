@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import {
   DocsTabStrip,
   panelDomId,
@@ -34,9 +35,10 @@ export function DocsTabs({
   tabs,
   defaultTab,
   group,
-  label = "Ways to do this",
+  label,
   className,
 }: DocsTabsProps) {
+  const t = useDocsText();
   const [active, setActive] = useTabGroup(
     group,
     tabs.map((tab) => tab.id),
@@ -51,7 +53,7 @@ export function DocsTabs({
         active={active}
         onSelect={setActive}
         baseId={baseId}
-        label={label}
+        label={label ?? t("Ways to do this")}
       />
       {tabs.map((tab) => (
         <div

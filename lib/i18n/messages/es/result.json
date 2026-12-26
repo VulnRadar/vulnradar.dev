@@ -1,4 +1,5 @@
 {
+  "shareEmail": "Correo",
   "findings": "{count, plural, =0 {Sin hallazgos} one {# hallazgo} other {# hallazgos}}",
   "riskScore": "Puntuación de riesgo",
   "siteGrade": "Nota del sitio",
@@ -219,6 +220,8 @@
   "portsFinished": "Barrido de puertos terminado: {open} abiertos de {checked} comprobados.",
   "portsFailed": "No se pudo actualizar el barrido de puertos.",
   "portsNotScanned": "Sin analizar",
+  "portsDidNotRun": "No se ejecutó",
+  "portsSkippedNote": "Este análisis debía incluir el barrido de puertos y lo omitió. La dirección tiene que ser accesible y servir el archivo de token de tu dominio. Un registro DNS verificado no basta.",
   "portsRunAction": "Ejecutar barrido de puertos",
   "portsNote": "Sondea una lista seleccionada de puertos de servicio habituales en este host. No gasta cuota de análisis ni minutos de navegador en vivo, pero el dominio debe verificarse antes en la página Superficie de ataque.",
   "portsOpenCount": "{open} abiertos / {checked} comprobados",
@@ -404,6 +407,8 @@
   "crawlSkippedNote": "{count, plural, one {Se encontró # página más, pero no se analizó, porque el rastreo alcanzó su límite de páginas, tiempo o cuota.} other {Se encontraron # páginas más, pero no se analizaron, porque el rastreo alcanzó su límite de páginas, tiempo o cuota.}}",
   "redirectLogin": "Esta página está detrás de un inicio de sesión",
   "redirectOther": "La página analizada redirigió",
+  "redirectLoginBody": "La página que pediste redirigió a lo que parece una página de inicio de sesión, así que seguramente requiere iniciar sesión. Este análisis es de la página de inicio de sesión, no de la que querías.",
+  "redirectOtherBody": "La página que pediste redirigió a otra, así que este análisis es de la página de destino, no de la URL exacta que escribiste.",
   "emptyIncompleteTitle": "Sin hallazgos, pero este análisis no terminó",
   "emptyIncompleteBody": "{areas} no se completó, así que {count, plural, one {esa área no se comprobó} other {esas áreas no se comprobaron}}. Trátalo como un resultado incompleto y no como uno limpio, y vuelve a ejecutar el análisis.",
   "emptyCleanBody": "Se ejecutó cada comprobación activada contra este host y ninguna saltó.",

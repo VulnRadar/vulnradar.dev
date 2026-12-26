@@ -1,69 +1,28 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+
 import { APP_NAME } from "@/lib/config/constants";
 import { OPERATOR } from "@/lib/config/operator";
 import { getSettings } from "@/lib/config/runtime-config";
 import { LegalLanguageNotice } from "@/components/legal";
+import { useFormatters } from "@/lib/i18n/hooks";
+
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { InlineLink } from "@/components/shared/inline-link";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const legalPages = [
-  {
-    href: "/legal/terms",
-    title: "Terms of Service",
-    description:
-      "What you're agreeing to by using an account: authorized scanning only, account responsibilities, API limits, and liability.",
-  },
-  {
-    href: "/legal/privacy",
-    title: "Privacy Policy",
-    description:
-      "What we collect, how passwords and API keys are hashed and encrypted, retention windows, GDPR and CCPA rights.",
-  },
-  {
-    href: "/legal/acceptable-use",
-    title: "Acceptable Use Policy",
-    description:
-      "The authorization requirement in plain terms: what you may and may not scan, and what happens if you don't.",
-  },
-  {
-    href: "/legal/disclaimer",
-    title: "Disclaimer",
-    description:
-      "Scan results are informational, not a warranty or a penetration test. No warranty, liability caps, legal compliance.",
-  },
-  {
-    href: "/legal/accessibility",
-    title: "Accessibility Statement",
-    description:
-      "Conformance target, what's built in today, and how to report a barrier we missed.",
-  },
-  {
-    href: "/legal/dmca",
-    title: "DMCA & Copyright Policy",
-    description:
-      "How to file a copyright notice or a counter-notification, and where it goes.",
-  },
-  {
-    href: "/legal/refunds",
-    title: "Refund Policy",
-    description:
-      "14 days on your first paid purchase, how renewals and credit packs are treated, and how to cancel.",
-  },
-  {
-    href: "/legal/support",
-    title: "Support Terms",
-    description:
-      "How quickly support replies, which hours it covers, and where security reports go instead.",
-  },
-  {
-    href: "/legal/referral-program",
-    title: "Referral Program Terms",
-    description:
-      "Who can join, how a referral is counted, what each side gets and when, and when credit is taken back. Versioned and dated on its own.",
-  },
-];
+  { href: "/legal/terms", key: "terms" },
+  { href: "/legal/privacy", key: "privacy" },
+  { href: "/legal/acceptable-use", key: "acceptable-use" },
+  { href: "/legal/disclaimer", key: "disclaimer" },
+  { href: "/legal/accessibility", key: "accessibility" },
+  { href: "/legal/dmca", key: "dmca" },
+  { href: "/legal/refunds", key: "refunds" },
+  { href: "/legal/support", key: "support" },
+  { href: "/legal/referral-program", key: "referral-program" },
+] as const;
 
 export default async function LegalIndexPage() {
   const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
@@ -75,14 +34,12 @@ export default async function LegalIndexPage() {
     termsShownDate(termsUpdatedAt, termsRevisedAt),
     CONFIG_PRIVACY_UPDATED_AT,
   );
-  const lastUpdatedDisplay = new Date(
-    `${lastRevised}T00:00:00Z`,
-  ).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return <LegalIndex lastRevised={lastRevised} />;
+}
+
+function LegalIndex({ lastRevised }: { lastRevised: string }) {
+  const t = useTranslations("legal");
+  const fmt = useFormatters({ timeZone: "UTC" });
   return (
     <div className="space-y-8">
       <BreadcrumbStructuredData
@@ -93,12 +50,15 @@ export default async function LegalIndexPage() {
       />
       <div>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance text-foreground">
-          Legal
+          {t("title")}
         </h1>
         <p className="max-w-prose text-sm text-muted-foreground">
-          The documents that govern using {APP_NAME}, {OPERATOR.operatedBy}. The
-          most recent change was on{" "}
-          <time dateTime={lastRevised}>{lastUpdatedDisplay}</time>.
+          {t.rich(OPERATOR.name ? "introNamed" : "introUnnamed", {
+            app: APP_NAME,
+            operator: OPERATOR.legalParty,
+            date: fmt.longDate(lastRevised) ?? lastRevised,
+            time: (chunks) => <time dateTime={lastRevised}>{chunks}</time>,
+          })}
         </p>
         <LegalLanguageNotice className="mt-5" />
       </div>
@@ -117,21 +77,23 @@ export default async function LegalIndexPage() {
                 // under WCAG 2.2's 24px minimum. Same fix as the /docs index.
                 className="-my-1.5 block rounded-sm py-1.5 text-sm font-medium text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {page.title}
+                {t(`pages.${page.key}.title`)}
               </Link>
             </dt>
             <dd className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-              {page.description}
+              {t(`pages.${page.key}.description`)}
             </dd>
           </div>
         ))}
       </dl>
 
       <p className="max-w-prose text-xs text-muted-foreground">
-        Looking for the technical side instead? The{" "}
-        <InlineLink href="/docs">documentation</InlineLink> covers the API,
-        self-hosting, and rate limits. Questions about any of the above go
-        through <InlineLink href="/contact">contact</InlineLink>.
+        {t.rich("technical", {
+          docs: (chunks) => <InlineLink href="/docs">{chunks}</InlineLink>,
+          contact: (chunks) => (
+            <InlineLink href="/contact">{chunks}</InlineLink>
+          ),
+        })}
       </p>
     </div>
   );

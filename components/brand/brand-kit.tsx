@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ROUTES } from "@/lib/config/client-constants";
+import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import {
   BRAND_KIT_ZIP,
   CLEAR_SPACE,
@@ -31,6 +33,8 @@ import {
   BRAND_KIT_FILE_BYTES,
   BRAND_KIT_ZIP_BYTES,
 } from "@/lib/brand/kit.generated";
+import { fromEnglish } from "@/lib/i18n/from-english";
+import en from "@/lib/i18n/messages/en/brand.json";
 import { focus } from "@/lib/ui/animations";
 import { formatBytes } from "@/lib/ui/format-bytes";
 import { cn } from "@/lib/ui/utils";
@@ -105,6 +109,8 @@ export function BrandKit() {
 }
 
 function Hero() {
+  const t = useTranslations("brand.hero");
+  const word = fromEnglish(en.data, useTranslations("brand.data"));
   return (
     <section aria-labelledby="brand-title" className="tile-base">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
@@ -114,12 +120,14 @@ function Hero() {
               id="brand-title"
               className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance"
             >
-              VulnRadar brand kit
+              {t("title", { app: APP_NAME })}
             </h1>
             <p className="mb-8 max-w-xl text-base text-muted-foreground leading-relaxed text-pretty sm:text-lg">
-              The mark at {LOGO_SIZES.length} sizes, the lockup cut to{" "}
-              {LOCKUP_SLOTS.length} banner slots for light and dark backgrounds,
-              avatars and the SVG sources. {USE_TERMS} No sign-in.
+              {t("intro", {
+                sizes: LOGO_SIZES.length,
+                slots: LOCKUP_SLOTS.length,
+                terms: word(USE_TERMS),
+              })}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <Button
@@ -134,20 +142,24 @@ function Hero() {
                   className={cn("h-11", focus.ring)}
                 >
                   <Download className="h-4 w-4" aria-hidden />
-                  Download everything
+                  {t("downloadAll")}
                   <span className="sr-only">, ZIP, {ZIP_SIZE}</span>
                 </a>
               </Button>
               <p className="text-sm text-muted-foreground">
-                ZIP, {ZIP_SIZE}, {FILE_COUNT} files.{" "}
-                <a
-                  href={kitHref(README_FILE)}
-                  className={inlineLink}
-                  download={kitFileName(README_FILE)}
-                >
-                  README
-                </a>{" "}
-                says what each one is for.
+                {t.rich("zip", {
+                  size: ZIP_SIZE,
+                  count: FILE_COUNT,
+                  readme: (chunks) => (
+                    <a
+                      href={kitHref(README_FILE)}
+                      className={inlineLink}
+                      download={kitFileName(README_FILE)}
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
               </p>
             </div>
           </div>
@@ -164,6 +176,7 @@ function Hero() {
  * drawn over it from MARK_GRID and MARK_DISC_DIAMETER.
  */
 function ConstructionDrawing() {
+  const t = useTranslations("brand.drawing");
   const lines = Array.from({ length: MARK_GRID + 1 }, (_, i) => i);
   const inset = (MARK_GRID - MARK_DISC_DIAMETER) / 2;
   const c = MARK_GRID / 2;
@@ -178,7 +191,11 @@ function ConstructionDrawing() {
         className="h-auto w-full overflow-visible"
       >
         <title id="construction-title">
-          {`The VulnRadar mark on its ${MARK_GRID}-unit grid. The disc is ${MARK_DISC_DIAMETER} units across.`}
+          {t("title", {
+            app: APP_NAME,
+            grid: MARK_GRID,
+            disc: MARK_DISC_DIAMETER,
+          })}
         </title>
         <image
           href={kitHref(SOURCE_FILES.mark)}
@@ -279,15 +296,14 @@ function ConstructionDrawing() {
         </g>
       </svg>
       <figcaption className="mt-2 text-sm text-muted-foreground text-pretty">
-        favicon.svg, the master every file here is drawn from: a {MARK_GRID}
-        -unit square, the disc {MARK_DISC_DIAMETER} across, one unit of air on
-        each side.
+        {t("caption", { grid: MARK_GRID, disc: MARK_DISC_DIAMETER })}
       </figcaption>
     </figure>
   );
 }
 
 function TheLogo() {
+  const t = useTranslations("brand.logo");
   return (
     <section
       id="logo"
@@ -301,42 +317,34 @@ function TheLogo() {
               id="logo-title"
               className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance"
             >
-              The logo
+              {t("title")}
             </h2>
             <p className="mb-6 text-muted-foreground leading-relaxed text-pretty">
-              One mark and one wordmark. The mark is a navy disc with radar
-              arcs, a white sweep and two contacts. The wordmark is
-              &ldquo;VulnRadar&rdquo; in JetBrains Mono SemiBold, outlined, and
-              stands {WORDMARK_SHARE}% as tall as the disc beside it.
+              {t("intro", { share: WORDMARK_SHARE })}
             </p>
             <dl className="space-y-4 text-sm leading-relaxed">
               <div>
-                <dt className="font-medium text-foreground">The mark alone</dt>
-                <dd className="text-muted-foreground">
-                  Favicons, app icons, avatars, and anywhere narrower than{" "}
-                  {LOCKUP_MIN_WIDTH_PX} px.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-foreground">The lockup</dt>
-                <dd className="text-muted-foreground">
-                  Headers, READMEs, slides, social banners: anywhere with room
-                  for the name.
-                </dd>
-              </div>
-              <div>
                 <dt className="font-medium text-foreground">
-                  Not from the parts
+                  {t("markAlone")}
                 </dt>
                 <dd className="text-muted-foreground">
-                  Use the lockup file, not the mark beside
-                  &ldquo;VulnRadar&rdquo; typed in a font. The one exception is
-                  a header that has to carry the name as live text for screen
-                  readers and search engines, as ours does:{" "}
-                  <a href="#accessibility" className={inlineLink}>
-                    Accessibility
-                  </a>{" "}
-                  says how.
+                  {t("markAloneBody", { px: LOCKUP_MIN_WIDTH_PX })}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium text-foreground">{t("lockup")}</dt>
+                <dd className="text-muted-foreground">{t("lockupBody")}</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-foreground">{t("parts")}</dt>
+                <dd className="text-muted-foreground">
+                  {t.rich("partsBody", {
+                    link: (chunks) => (
+                      <a href="#accessibility" className={inlineLink}>
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </dd>
               </div>
             </dl>
@@ -353,23 +361,21 @@ function TheLogo() {
                 >
                   <KitImage
                     path={SOURCE_FILES.mark}
-                    alt="VulnRadar mark"
+                    alt={t("markAlt", { app: APP_NAME })}
                     width={64}
                     height={64}
                     className="h-16 w-16"
                   />
                   <KitImage
                     path={SOURCE_FILES.lockup.horizontal[variant]}
-                    alt="VulnRadar logo"
+                    alt={t("logoAlt", { app: APP_NAME })}
                     width={HORIZONTAL.width}
                     height={HORIZONTAL.height}
                     className="h-auto w-full"
                   />
                 </div>
                 <figcaption className="mt-2 text-sm text-muted-foreground">
-                  {variant === "on-light"
-                    ? "On a light surface: the navy wordmark."
-                    : "On a dark surface: the light wordmark."}
+                  {variant === "on-light" ? t("onLight") : t("onDark")}
                 </figcaption>
               </figure>
             ))}
@@ -387,6 +393,7 @@ function TheLogo() {
  * offset by the disc's one-unit inset.
  */
 function ClearSpaceDiagram({ kind }: { kind: "mark" | "lockup" }) {
+  const t = useTranslations("brand.clearSpace");
   const box =
     kind === "mark" ? { width: 1, height: 1 } : lockupBox("horizontal");
   const x = CLEAR_SPACE;
@@ -398,10 +405,7 @@ function ClearSpaceDiagram({ kind }: { kind: "mark" | "lockup" }) {
     [0, box.height + x],
     [box.width + x, box.height + x],
   ];
-  const label =
-    kind === "mark"
-      ? "The mark with X of clear space on every side"
-      : "The lockup with X of clear space on every side";
+  const label = kind === "mark" ? t("markLabel") : t("lockupLabel");
   return (
     <svg
       role="img"
@@ -475,19 +479,13 @@ function ClearSpaceDiagram({ kind }: { kind: "mark" | "lockup" }) {
 }
 
 function ClearSpace() {
+  const t = useTranslations("brand.clearSpace");
   return (
     <KitSection
       id="clear-space"
       tile="base"
-      title="Clear space and minimum size"
-      intro={
-        <p>
-          X is {CLEAR_SPACE * 100}% of the disc&apos;s diameter. Keep at least X
-          clear on every side of the mark and of the lockup: no text, no icon,
-          no edge of the page or of the card it sits on. Every banner file
-          already has it built in.
-        </p>
-      }
+      title={t("title")}
+      intro={<p>{t("intro", { percent: CLEAR_SPACE * 100 })}</p>}
     >
       <div className="mb-10 grid grid-cols-1 items-end gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
         <div className="max-w-[12rem]">
@@ -498,7 +496,7 @@ function ClearSpace() {
 
       <dl className="grid grid-cols-1 divide-y divide-border/50 border-y border-border/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="py-5 sm:px-6 sm:first:pl-0">
-          <dt className="text-sm text-muted-foreground">Mark, at least</dt>
+          <dt className="text-sm text-muted-foreground">{t("markMin")}</dt>
           <dd className="flex items-center gap-4 text-lg font-semibold tabular-nums text-foreground">
             <KitImage
               path={logoFile(MARK_MIN_PX)}
@@ -511,7 +509,7 @@ function ClearSpace() {
           </dd>
         </div>
         <div className="py-5 sm:px-6">
-          <dt className="text-sm text-muted-foreground">Lockup, at least</dt>
+          <dt className="text-sm text-muted-foreground">{t("lockupMin")}</dt>
           <dd className="flex flex-wrap items-center gap-x-4 gap-y-2 text-lg font-semibold tabular-nums text-foreground">
             <KitImage
               path={SOURCE_FILES.lockup.horizontal["on-light"]}
@@ -531,42 +529,34 @@ function ClearSpace() {
               )}
               className="hidden shrink-0 dark:block"
             />
-            {LOCKUP_MIN_WIDTH_PX} px wide
+            {t("pxWide", { px: LOCKUP_MIN_WIDTH_PX })}
           </dd>
         </div>
         <div className="py-5 sm:px-6">
-          <dt className="text-sm text-muted-foreground">
-            X at the header&apos;s 24 px mark
-          </dt>
+          <dt className="text-sm text-muted-foreground">{t("atHeader")}</dt>
           <dd className="text-lg font-semibold tabular-nums text-foreground">
-            {HEADER_X} px
+            {t("px", { px: HEADER_X })}
           </dd>
         </div>
       </dl>
       <p className="mt-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-        Both minimums are shown at their real size. Under {LOCKUP_MIN_WIDTH_PX}{" "}
-        px the mark inside the lockup falls below its own {MARK_MIN_PX} px and
-        the bowls of the a and the d close up, so use the mark alone.
+        {t("minNote", { lockup: LOCKUP_MIN_WIDTH_PX, mark: MARK_MIN_PX })}
       </p>
     </KitSection>
   );
 }
 
 function MarkDownloads() {
+  const t = useTranslations("brand.marks");
   return (
     <KitSection
       id="download-mark"
       tile="contrast"
-      title="Download the mark"
-      intro={
-        <p>
-          Transparent PNGs, the disc exactly as favicon.svg draws it. Take the
-          size at or above the one you need, or the SVG for anything else.
-        </p>
-      }
+      title={t("title")}
+      intro={<p>{t("intro")}</p>}
     >
       <ul
-        aria-label="Mark PNGs"
+        aria-label={t("list")}
         className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
       >
         {[...LOGO_SIZES].reverse().map((size) => (
@@ -575,16 +565,16 @@ function MarkDownloads() {
               path={logoFile(size)}
               label={`${size} × ${size}`}
               detail={`PNG, ${sizeOf(logoFile(size))}`}
-              context="the mark"
+              context={t("context")}
             />
           </li>
         ))}
         <li>
           <DownloadChip
             path={SOURCE_FILES.mark}
-            label="Any size"
+            label={t("anySize")}
             detail={`SVG, ${sizeOf(SOURCE_FILES.mark)}`}
-            context="the mark"
+            context={t("context")}
           />
         </li>
       </ul>
@@ -593,6 +583,7 @@ function MarkDownloads() {
 }
 
 function LockupSection() {
+  const t = useTranslations("brand.lockups");
   const slots: LockupSlotView[] = LOCKUP_SLOTS.map(([width, height]) => ({
     width,
     height,
@@ -605,40 +596,32 @@ function LockupSection() {
     ) as Record<LockupVariant, { path: string; size: string }>,
   }));
   const sources = [
-    ["Mark", SOURCE_FILES.mark],
-    ["Wordmark", SOURCE_FILES.wordmark],
-    ["Lockup, on dark", SOURCE_FILES.lockup.horizontal["on-dark"]],
-    ["Lockup, on light", SOURCE_FILES.lockup.horizontal["on-light"]],
-    ["Stacked, on dark", SOURCE_FILES.lockup.stacked["on-dark"]],
-    ["Stacked, on light", SOURCE_FILES.lockup.stacked["on-light"]],
+    [t("sources.mark"), SOURCE_FILES.mark],
+    [t("sources.wordmark"), SOURCE_FILES.wordmark],
+    [t("sources.lockupDark"), SOURCE_FILES.lockup.horizontal["on-dark"]],
+    [t("sources.lockupLight"), SOURCE_FILES.lockup.horizontal["on-light"]],
+    [t("sources.stackedDark"), SOURCE_FILES.lockup.stacked["on-dark"]],
+    [t("sources.stackedLight"), SOURCE_FILES.lockup.stacked["on-light"]],
   ] as const;
 
   return (
     <KitSection
       id="download-lockup"
       tile="contrast"
-      title="Download the lockup"
+      title={t("title")}
       className="pt-4 sm:pt-6"
-      intro={
-        <p>
-          Each file is the exact slot size, transparent, with the lockup centred
-          and at least X of clear space around it. {STACKED.join(" and ")} are
-          stacked, mark over the wordmark, because a horizontal lockup would
-          come out smaller in them.
-        </p>
-      }
+      intro={<p>{t("intro", { slots: STACKED.join(t("and")) })}</p>}
     >
       <LockupDownloads slots={slots} />
 
       <h3 className="mt-12 mb-3 text-base font-semibold tracking-tight text-foreground">
-        Vector files
+        {t("vector")}
       </h3>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-        For print, or any size that is not above. Each one is tight to its
-        artwork, so add the clear space yourself.
+        {t("vectorBody")}
       </p>
       <ul
-        aria-label="SVG sources"
+        aria-label={t("sourceList")}
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
       >
         {sources.map(([label, path]) => (
@@ -656,54 +639,45 @@ function LockupSection() {
 }
 
 function ProfilePictures() {
+  const t = useTranslations("brand.profile");
   const largest = PROFILE_SIZES[PROFILE_SIZES.length - 1];
   return (
-    <KitSection id="profile" tile="base" title="Profile pictures">
+    <KitSection id="profile" tile="base" title={t("title")}>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
         <div className="flex flex-wrap items-end gap-6 self-start">
           <figure>
             <KitImage
               path={profileFile(largest)}
-              alt="VulnRadar profile picture"
+              alt={t("alt", { app: APP_NAME })}
               width={128}
               height={128}
               className="h-28 w-28 rounded-full sm:h-32 sm:w-32"
             />
             <figcaption className="mt-2 text-sm text-muted-foreground">
-              Transparent
+              {t("transparent")}
             </figcaption>
           </figure>
           <figure>
             <KitImage
               path={profileFile(PROFILE_NAVY_SIZES[0], true)}
-              alt="VulnRadar profile picture on navy"
+              alt={t("altNavy", { app: APP_NAME })}
               width={128}
               height={128}
               className="h-28 w-28 rounded-lg sm:h-32 sm:w-32"
             />
             <figcaption className="mt-2 text-sm text-muted-foreground">
-              Navy, for slots that reject transparency
+              {t("navyCaption")}
             </figcaption>
           </figure>
         </div>
 
         <div>
           <div className="mb-6 space-y-3 text-muted-foreground leading-relaxed text-pretty">
-            <p>
-              The disc fills the whole square, so a platform that crops avatars
-              to a circle shows the mark and nothing around it. GitHub and
-              Discord keep transparency: use these there.
-            </p>
-            <p>
-              The navy ones are for a slot that flattens transparency. A JPEG
-              has none at all, and Apple rejects an App Store icon that has any.
-              They fill the square with the disc&apos;s navy and draw the radar
-              at {PROFILE_NAVY_SCALE * 100}%, so a circular crop still leaves
-              the arcs a margin.
-            </p>
+            <p>{t("first")}</p>
+            <p>{t("second", { percent: PROFILE_NAVY_SCALE * 100 })}</p>
           </div>
           <ul
-            aria-label="Profile pictures"
+            aria-label={t("title")}
             className="grid grid-cols-2 gap-2 sm:grid-cols-4"
           >
             {[...PROFILE_SIZES].reverse().map((size) => (
@@ -711,8 +685,10 @@ function ProfilePictures() {
                 <DownloadChip
                   path={profileFile(size)}
                   label={`${size} × ${size}`}
-                  detail={`Transparent PNG, ${sizeOf(profileFile(size))}`}
-                  context="transparent profile picture"
+                  detail={t("transparentDetail", {
+                    size: sizeOf(profileFile(size)),
+                  })}
+                  context={t("context")}
                 />
               </li>
             ))}
@@ -721,8 +697,10 @@ function ProfilePictures() {
                 <DownloadChip
                   path={profileFile(size, true)}
                   label={`${size} × ${size}`}
-                  detail={`Navy PNG, ${sizeOf(profileFile(size, true))}`}
-                  context="profile picture on navy"
+                  detail={t("navyDetail", {
+                    size: sizeOf(profileFile(size, true)),
+                  })}
+                  context={t("contextNavy")}
                 />
               </li>
             ))}
@@ -734,15 +712,18 @@ function ProfilePictures() {
 }
 
 function Questions() {
+  const t = useTranslations("brand.questions");
   return (
-    <section aria-label="Questions" className="tile-base">
+    <section aria-label={t("label")} className="tile-base">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
         <p className="text-muted-foreground">
-          A size or a format that is not here?{" "}
-          <Link href={ROUTES.CONTACT} className={inlineLink}>
-            Ask for it on the contact page
-          </Link>
-          .
+          {t.rich("body", {
+            link: (chunks: ReactNode) => (
+              <Link href={ROUTES.CONTACT} className={inlineLink}>
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     </section>

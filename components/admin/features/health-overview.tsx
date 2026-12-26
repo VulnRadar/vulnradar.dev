@@ -1,11 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Activity, RefreshCw, ServerCrash } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { HealthListSkeleton, SkeletonRegion } from "@/components/admin/shared";
-import { HealthRows } from "./health-rows";
+import { HealthRows, useHealthWords } from "./health-rows";
 import {
   buildHealthNotices,
   buildHealthRows,
@@ -45,14 +46,17 @@ export function HealthOverview({
   onRefresh: () => void;
   onNavigate: (tab: string) => void;
 }) {
-  const rows = buildHealthRows(metrics, { updateAvailable });
-  const notices = buildHealthNotices(metrics);
+  const t = useTranslations("adminSystem.health");
+  const tCommon = useTranslations("adminShell.common");
+  const words = useHealthWords();
+  const rows = buildHealthRows(metrics, { updateAvailable, words });
+  const notices = buildHealthNotices(metrics, words);
   const rowsWorst = rows.length > 0 ? rows[0].state : "ok";
   const worst = notices.length > 0 && rowsWorst !== "crit" ? "warn" : rowsWorst;
   const problems =
     rows.filter((r) => r.state === "crit" || r.state === "warn").length +
     notices.length;
-  const asOf = formatGeneratedAt(metrics?.generatedAt ?? null);
+  const asOf = formatGeneratedAt(metrics?.generatedAt ?? null, words.locale);
 
   return (
     <Card data-skeleton-section="health" className="overflow-hidden">
@@ -86,18 +90,20 @@ export function HealthOverview({
                   shrink-0, so the only thing an ellipsis could ever eat here
                   is the two words we wrote. */}
               <CardTitle className="text-base font-semibold">
-                System Health
+                {t("title")}
               </CardTitle>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {loading
-                  ? "Checking..."
+                  ? t("checking")
                   : problems === 0
-                    ? "Nothing needs attention right now."
-                    : `${problems} ${problems === 1 ? "check needs" : "checks need"} attention.`}
+                    ? t("nothing")
+                    : t("attention", { count: problems })}
                 {/* Its own line on a phone, held while loading: the count wrapping
                     after the data landed pushed the list down. */}
                 <span className="block sm:inline">
-                  {asOf && !loading ? ` Checked ${asOf}.` : "\u00a0"}
+                  {asOf && !loading
+                    ? ` ${t("checkedAt", { when: asOf })}`
+                    : "\u00a0"}
                 </span>
               </p>
             </div>
@@ -108,13 +114,13 @@ export function HealthOverview({
             className="h-9 px-3 gap-2 border-border/40 shrink-0"
             onClick={onRefresh}
             disabled={loading || refreshing}
-            aria-label="Refresh system health"
+            aria-label={t("refreshLabel")}
           >
             <RefreshCw
               className={cn("h-4 w-4", refreshing && "animate-spin")}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{tCommon("refresh")}</span>
           </Button>
         </div>
       </CardHeader>
@@ -125,7 +131,7 @@ export function HealthOverview({
           // list, and a strip here made the card change shape twice on load.
           // No row count either: it said six against the eight buildHealthRows
           // emits, so the card grew by two rows as the metrics landed.
-          <SkeletonRegion label="Loading health checks">
+          <SkeletonRegion label={t("loading")}>
             <HealthListSkeleton />
           </SkeletonRegion>
         ) : loadFailed && rows.length === 0 ? (
@@ -134,12 +140,9 @@ export function HealthOverview({
               className="h-6 w-6 text-destructive"
               aria-hidden="true"
             />
-            <p className="text-sm font-medium">
-              Couldn&apos;t read the health checks
-            </p>
+            <p className="text-sm font-medium">{t("loadFailedTitle")}</p>
             <p className="max-w-xs text-xs text-muted-foreground">
-              The request failed, so this screen cannot tell you whether
-              anything is wrong. Retry, then check the error logs.
+              {t("loadFailedText")}
             </p>
           </div>
         ) : (

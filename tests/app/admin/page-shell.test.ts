@@ -100,8 +100,7 @@ describe("a failed users request", () => {
     );
     expect(audit).toContain("setAuditLoadError(null)");
     expect(
-      (audit.match(/setAuditLoadError\("|setAuditLoadError\(\s*res/g) ?? [])
-        .length,
+      (audit.match(/setAuditLoadError\(\s*(?:res\b|t\()/g) ?? []).length,
     ).toBeGreaterThan(1);
     expect(PAGE).toContain("loadError={auditLoadError}");
   });

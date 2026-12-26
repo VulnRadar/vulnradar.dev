@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { getCategoryCounts } from "@/lib/scanner/registry";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import type { Category } from "@/lib/scanner/types";
@@ -15,6 +16,7 @@ const FLAGSHIP_CATEGORY: Category = "vibe-code";
 
 export function LandingCategories() {
   const t = useTranslations("landing");
+  const locale = useLocale();
   const counts = getCategoryCounts();
   // CATEGORY_META is the English source and also feeds the AI prompt; this
   // page reads the same keys from the catalog so each language gets its own.
@@ -40,7 +42,7 @@ export function LandingCategories() {
                 not the headline claim. */}
             <p className="mt-4 text-sm text-muted-foreground tabular-nums">
               {t.rich("categories.countLine", {
-                checks: TOTAL_CHECKS_LABEL,
+                checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
                 categories: keys.length,
                 n: (chunks) => (
                   <span className="font-mono font-semibold text-foreground">

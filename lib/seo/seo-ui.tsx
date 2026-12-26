@@ -43,8 +43,10 @@ export function SeverityPill({
   severity,
   size = "md",
   className,
+  label,
 }: {
   severity: Severity;
+  label?: string;
   /** sm = a pill sized for sitting beside a line of text; md (default) is the
    *  standalone size. Callers used to reach for `scale-90` instead, which
    *  shrinks the glyphs but not the box, so the pill and the mt-0.5 nudge it
@@ -71,7 +73,7 @@ export function SeverityPill({
         className,
       )}
     >
-      {SEVERITY_LABELS[severity]}
+      {label ?? SEVERITY_LABELS[severity]}
     </span>
   );
 }
@@ -82,11 +84,13 @@ export function SeverityPill({
  */
 export function Breadcrumbs({
   items,
+  label = "Breadcrumb",
 }: {
   items: { name: string; path?: string }[];
+  label?: string;
 }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-6">
+    <nav aria-label={label} className="mb-6">
       <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         {items.map((item, i) => {
           const last = i === items.length - 1;
@@ -187,20 +191,23 @@ export function SeoFaq({
  * rather than a card grid, and it links the prefilled template rather than a
  * generic "open an issue".
  */
-export function ContributeCheckCta({ className }: { className?: string }) {
+export function ContributeCheckCta({
+  className,
+  text,
+}: {
+  className?: string;
+  text: { heading: string; body: string; propose: string; howBuilt: string };
+}) {
   return (
     <section
       className={cn("border-t border-border/50 pt-6", className)}
       aria-labelledby="contribute"
     >
       <h2 id="contribute" className="text-sm font-semibold text-foreground">
-        Missing a check?
+        {text.heading}
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed max-w-2xl">
-        The detection set is open. If you know a misconfiguration this does not
-        catch, propose it: the issue template asks for the threat model, how to
-        detect it, the false-positive risk, and a test fixture, which is the
-        same thing a maintainer would have to work out anyway.
+        {text.body}
       </p>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <a
@@ -212,7 +219,7 @@ export function ContributeCheckCta({ className }: { className?: string }) {
             focus.ring,
           )}
         >
-          Propose a check
+          {text.propose}
         </a>
         <Link
           href="/docs/contributing"
@@ -221,7 +228,7 @@ export function ContributeCheckCta({ className }: { className?: string }) {
             focus.ring,
           )}
         >
-          How a check is built
+          {text.howBuilt}
         </Link>
       </p>
     </section>
@@ -243,7 +250,11 @@ export function ScanCta({
   heading,
   body,
   action,
+  demoLabel = "Or scan this site as a demo",
+  docsLabel = "Read the docs",
 }: {
+  demoLabel?: string;
+  docsLabel?: string;
   heading: string;
   body: string;
   /** In place of the paste-a-URL form, for a check that form cannot run. */
@@ -282,7 +293,7 @@ export function ScanCta({
                 focus.ring,
               )}
             >
-              Or scan this site as a demo
+              {demoLabel}
             </Link>
             <Link
               href={ROUTES.DOCS}
@@ -291,7 +302,7 @@ export function ScanCta({
                 focus.ring,
               )}
             >
-              Read the docs
+              {docsLabel}
             </Link>
           </p>
         </div>

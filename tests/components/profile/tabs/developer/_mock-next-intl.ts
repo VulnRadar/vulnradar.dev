@@ -23,14 +23,26 @@ export function mockNextIntl(
   actual: typeof import("next-intl"),
   locale: keyof typeof MESSAGES = "en",
 ) {
+  // The real hook returns the same function until the language changes, and a
+  // component may list it in a callback's dependencies, so this one does too.
+  const cache = new Map<
+    string | undefined,
+    ReturnType<typeof createTranslator>
+  >();
   return {
     ...actual,
     useLocale: () => locale,
-    useTranslations: (namespace?: string) =>
-      createTranslator({
-        locale,
-        messages: MESSAGES[locale],
-        namespace: namespace as never,
-      }),
+    useTranslations: (namespace?: string) => {
+      let translator = cache.get(namespace);
+      if (!translator) {
+        translator = createTranslator({
+          locale,
+          messages: MESSAGES[locale],
+          namespace: namespace as never,
+        });
+        cache.set(namespace, translator);
+      }
+      return translator;
+    },
   };
 }

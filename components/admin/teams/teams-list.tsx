@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   RefreshCw,
   UsersRound,
@@ -21,8 +23,6 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
-import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
 import { ROLE_COLORS } from "@/components/teams/teams-types";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import {
@@ -118,12 +118,13 @@ export function TeamMembersBody({
   members: TeamMember[];
   onRetry: () => void;
 }) {
+  const t = useTranslations("adminPeople.teams");
   return loading ? (
     // The modal lists members as separately bordered rows in a gap
     // stack: an avatar, a name over an address, and a role badge.
     // DataTableSkeleton drew one bordered block with a table header
     // bar across the top, which is not a shape this modal has.
-    <SkeletonRegion label="Loading team members">
+    <SkeletonRegion label={t("loadingTeamMembers")}>
       <RowListSkeleton rows={4} lead="avatar" lines={1} boxed />
     </SkeletonRegion>
   ) : error ? (
@@ -138,12 +139,12 @@ export function TeamMembersBody({
         onClick={() => onRetry()}
       >
         <RefreshCw className="h-4 w-4" aria-hidden="true" />
-        Try again
+        {t("tryAgain")}
       </Button>
     </div>
   ) : members.length === 0 ? (
     <p className="py-6 text-center text-sm text-muted-foreground">
-      This team has no members.
+      {t("noMembers")}
     </p>
   ) : (
     <div className="space-y-2">
@@ -180,7 +181,9 @@ export function TeamMembersBody({
                 "bg-muted text-muted-foreground border-border",
             )}
           >
-            {member.role}
+            {t.has(`role.${member.role}`)
+              ? t(`role.${member.role}`)
+              : member.role}
           </Badge>
         </div>
       ))}
@@ -210,6 +213,9 @@ export function TeamsList({
   actionLoading,
   callerRole,
 }: TeamsListProps) {
+  const t = useTranslations("adminPeople.teams");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
   const perms = useAdminPermissions(callerRole);
   const [renamingTeam, setRenamingTeam] = useState<{
     id: number;
@@ -279,10 +285,12 @@ export function TeamsList({
           title={modalTeam.name}
           description={
             teamMembersLoading
-              ? "Loading members..."
+              ? t("loadingMembers")
               : teamMembersError
-                ? "Members unavailable"
-                : pluralize(teamMembers?.members.length ?? 0, "member")
+                ? t("membersUnavailable")
+                : t("memberCount", {
+                    count: teamMembers?.members.length ?? 0,
+                  })
           }
           icon={
             <UsersRound
@@ -305,8 +313,8 @@ export function TeamsList({
         <Card data-skeleton-section="directory" className="overflow-hidden">
           <AdminPanelHeader
             icon={UsersRound}
-            title="Team Directory"
-            subtitle="Owner, member count and creation date for each team"
+            title={t("directoryTitle")}
+            subtitle={t("directorySubtitle")}
             status={
               <Badge
                 variant="secondary"
@@ -324,21 +332,21 @@ export function TeamsList({
                 size="sm"
                 className="h-9 px-3 gap-2 border-border/40 shrink-0"
                 onClick={() => fetchTeams(teamsPage, teamsSearch)}
-                aria-label="Refresh teams"
+                aria-label={t("refreshTeams")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", teamsLoading && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             }
           >
             <ListSearchInput
               value={teamsSearch}
               onChange={setTeamsSearch}
-              placeholder="Search teams by name"
-              label="Search teams by name"
+              placeholder={t("search")}
+              label={t("search")}
             />
           </AdminPanelHeader>
           <CardContent className="p-0">
@@ -346,23 +354,23 @@ export function TeamsList({
               // teamsPageSize, not a literal six: the page size is a control
               // the operator can set to 25, and the placeholder then drew six
               // rows on the way to twenty-five.
-              <SkeletonRegion label="Loading teams">
+              <SkeletonRegion label={t("loadingTeams")}>
                 <DataTableSkeleton rows={teamsPageSize} />
               </SkeletonRegion>
             ) : teamsError ? (
               <EmptyState
                 icon={UsersRound}
-                title="Couldn't load teams"
+                title={t("loadFailed")}
                 description={teamsError}
               />
             ) : teams.length === 0 ? (
               <EmptyState
                 icon={UsersRound}
-                title={teamsSearch ? "No teams found" : "No teams yet"}
+                title={teamsSearch ? t("noneFound") : t("noneYet")}
                 description={
                   teamsSearch
-                    ? `No results for "${teamsSearch}". Try a different search term.`
-                    : "Teams created by users will appear here."
+                    ? t("noResults", { query: teamsSearch })
+                    : t("emptyDescription")
                 }
               />
             ) : (
@@ -374,14 +382,14 @@ export function TeamsList({
                       <TableHeader className="sticky top-0 z-20 bg-muted">
                         <TableRow className="border-y border-border/50 hover:bg-transparent">
                           <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Team
+                            {t("colTeam")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Owner
+                            {t("colOwner")}
                           </TableHead>
                           <TableHead className="px-4 h-10 text-right">
                             <SortableHeader
-                              label="Members"
+                              label={t("colMembers")}
                               align="right"
                               active={teamSort.column === "members"}
                               direction={
@@ -394,7 +402,7 @@ export function TeamsList({
                           </TableHead>
                           <TableHead className="px-4 h-10">
                             <SortableHeader
-                              label="Created"
+                              label={t("colCreated")}
                               active={teamSort.column === "created"}
                               direction={
                                 teamSort.column === "created"
@@ -405,7 +413,7 @@ export function TeamsList({
                             />
                           </TableHead>
                           <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Actions
+                            {tCommon("actions")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
@@ -473,11 +481,13 @@ export function TeamsList({
                             </TableCell>
                             <TableCell className="px-4 py-4 text-right">
                               <Badge className="px-2 py-0.5 text-[11px] font-medium tabular-nums bg-primary/10 text-primary border-primary/20">
-                                {pluralize(team.member_count, "member")}
+                                {t("memberCount", {
+                                  count: Number(team.member_count),
+                                })}
                               </Badge>
                             </TableCell>
                             <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                              {formatDate(team.created_at)}
+                              {fmt.date(team.created_at) ?? "-"}
                             </TableCell>
                             <TableCell className="px-5 py-4">
                               <div className="flex items-center gap-1 justify-end">
@@ -486,13 +496,15 @@ export function TeamsList({
                                   size="sm"
                                   className="h-8 gap-1.5 text-muted-foreground group-hover:text-foreground group-focus-within:text-foreground transition-colors"
                                   onClick={() => openTeamModal(team)}
-                                  aria-label={`View members of ${team.name}`}
+                                  aria-label={t("viewMembersOf", {
+                                    name: team.name,
+                                  })}
                                 >
                                   <Eye
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
                                   />
-                                  <span className="text-xs">View</span>
+                                  <span className="text-xs">{t("view")}</span>
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -504,7 +516,9 @@ export function TeamsList({
                                       name: team.name,
                                     })
                                   }
-                                  aria-label={`Rename ${team.name}`}
+                                  aria-label={t("renameTeam", {
+                                    name: team.name,
+                                  })}
                                 >
                                   <Pencil
                                     className="h-3.5 w-3.5"
@@ -522,7 +536,9 @@ export function TeamsList({
                                         name: team.name,
                                       })
                                     }
-                                    aria-label={`Transfer ownership of ${team.name}`}
+                                    aria-label={t("transferOf", {
+                                      name: team.name,
+                                    })}
                                   >
                                     <Crown
                                       className="h-3.5 w-3.5"
@@ -544,9 +560,12 @@ export function TeamsList({
                                     className="h-8 w-8 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
                                     onClick={() =>
                                       setConfirmDialog({
-                                        title: "Delete Team",
-                                        description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone. Nobody in it is emailed.`,
-                                        confirmLabel: "Delete Team",
+                                        title: t("deleteTeam"),
+                                        description: t("deleteBody", {
+                                          name: team.name,
+                                          count: Number(team.member_count),
+                                        }),
+                                        confirmLabel: t("deleteTeam"),
                                         danger: true,
                                         onConfirm: () => {
                                           handleTeamDelete(team.id);
@@ -554,7 +573,9 @@ export function TeamsList({
                                         },
                                       })
                                     }
-                                    aria-label={`Delete ${team.name}`}
+                                    aria-label={t("deleteTeamNamed", {
+                                      name: team.name,
+                                    })}
                                   >
                                     <Trash2
                                       className="h-3.5 w-3.5"
@@ -602,7 +623,9 @@ export function TeamsList({
                           </div>
                         </div>
                         <Badge className="text-xs font-medium shrink-0 tabular-nums bg-primary/10 text-primary border-primary/20">
-                          {pluralize(team.member_count, "member")}
+                          {t("memberCount", {
+                            count: Number(team.member_count),
+                          })}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-3 mb-3">
@@ -631,7 +654,9 @@ export function TeamsList({
                       </div>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                         <span className="tabular-nums">
-                          Created {formatMonthDay(team.created_at)}
+                          {t("createdOn", {
+                            date: fmt.monthDay(team.created_at) ?? "-",
+                          })}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -640,10 +665,10 @@ export function TeamsList({
                           size="sm"
                           className="h-8 text-xs flex-1 border-border/40"
                           onClick={() => openTeamModal(team)}
-                          aria-label={`View members of ${team.name}`}
+                          aria-label={t("viewMembersOf", { name: team.name })}
                         >
                           <Eye className="h-3 w-3 mr-1.5" aria-hidden="true" />{" "}
-                          View Members
+                          {t("viewMembers")}
                         </Button>
                         <Button
                           variant="outline"
@@ -652,7 +677,7 @@ export function TeamsList({
                           onClick={() =>
                             setRenamingTeam({ id: team.id, name: team.name })
                           }
-                          aria-label={`Rename ${team.name}`}
+                          aria-label={t("renameTeam", { name: team.name })}
                         >
                           <Pencil className="h-3 w-3" aria-hidden="true" />
                         </Button>
@@ -667,7 +692,7 @@ export function TeamsList({
                                 name: team.name,
                               })
                             }
-                            aria-label={`Transfer ownership of ${team.name}`}
+                            aria-label={t("transferOf", { name: team.name })}
                           >
                             <Crown className="h-3 w-3" aria-hidden="true" />
                           </Button>
@@ -679,9 +704,12 @@ export function TeamsList({
                             className="h-11 w-11 sm:h-8 sm:w-8 p-0 border-destructive/30 text-destructive hover:bg-destructive/10"
                             onClick={() =>
                               setConfirmDialog({
-                                title: "Delete Team",
-                                description: `This will permanently delete "${team.name}" and remove all ${pluralize(team.member_count, "member")}. This cannot be undone. Nobody in it is emailed.`,
-                                confirmLabel: "Delete Team",
+                                title: t("deleteTeam"),
+                                description: t("deleteBody", {
+                                  name: team.name,
+                                  count: Number(team.member_count),
+                                }),
+                                confirmLabel: t("deleteTeam"),
                                 danger: true,
                                 onConfirm: () => {
                                   handleTeamDelete(team.id);
@@ -689,7 +717,9 @@ export function TeamsList({
                                 },
                               })
                             }
-                            aria-label={`Delete ${team.name}`}
+                            aria-label={t("deleteTeamNamed", {
+                              name: team.name,
+                            })}
                           >
                             <Trash2 className="h-3 w-3" aria-hidden="true" />
                           </Button>
@@ -727,7 +757,7 @@ export function TeamsList({
           open={!!confirmDialog}
           title={confirmDialog?.title || ""}
           description={confirmDialog?.description || ""}
-          confirmLabel={confirmDialog?.confirmLabel || "Confirm"}
+          confirmLabel={confirmDialog?.confirmLabel ?? ""}
           danger={confirmDialog?.danger}
           onConfirm={confirmDialog?.onConfirm || (() => {})}
           onCancel={() => setConfirmDialog(null)}

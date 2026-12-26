@@ -1,0 +1,374 @@
+{
+  "staff": "{actor}: {event}",
+  "staffOn": "{actor}: {event} ({target})",
+  "none": "none",
+  "unknown": "unknown",
+  "labels": {
+    "disable": "Disabled",
+    "enable": "Enabled",
+    "delete_user": "Deleted",
+    "delete": "Deleted",
+    "set_scan_limit": "Scan Limit Set",
+    "set_role": "Changed Role",
+    "make_admin": "Promoted to Admin",
+    "remove_admin": "Removed Admin Role",
+    "reset_password": "Reset Password",
+    "update_password": "Password Changed",
+    "update_email": "Email Changed",
+    "revoke_sessions": "Revoked Sessions",
+    "revoke_api_keys": "Revoked API Keys",
+    "revoke_api_key": "Revoked API Key",
+    "reset_2fa": "Reset 2FA",
+    "issue_2fa_recovery_code": "2FA Recovery Code Issued",
+    "force_logout_all": "Force Logout",
+    "verify_email": "Email Verified",
+    "unverify_email": "Email Unverified",
+    "resend_verification": "Verification Resent",
+    "view_user_detail": "Viewed Account",
+    "view_scan": "Viewed Scan",
+    "view_ai_conversation": "Viewed AI Chat",
+    "scan": {
+      "authenticated": "Authenticated Scan"
+    },
+    "staff_invite_sent": "Staff Invite Sent",
+    "staff_invite_revoked": "Staff Invite Revoked",
+    "staff_invite_accepted": "Staff Invite Accepted",
+    "staff_oidc_login": "Staff SSO Sign-in",
+    "impersonate": "Impersonation",
+    "stop_impersonate": "Impersonation Ended",
+    "ticket_status_changed": "Ticket Status Changed",
+    "ticket_assigned": "Ticket Assigned",
+    "disable_user": "Disabled",
+    "enable_user": "Enabled",
+    "delete_account": "Account Deleted",
+    "update_name": "Name Changed",
+    "toggle_ai_ban": "AI Chat Access Changed",
+    "clear_rate_limits": "Rate Limits Cleared",
+    "reset_daily_limit": "Daily Limit Reset",
+    "reset_ai_usage": "AI Usage Reset",
+    "reset_github_review_usage": "GitHub Review Usage Reset",
+    "reset_free_github_trial": "Free GitHub Trial Reset",
+    "award_badge": "Badge Awarded",
+    "revoke_badge": "Badge Revoked",
+    "create_badge": "Badge Created",
+    "delete_badge": "Badge Deleted",
+    "gift_subscription": "Gifted Plan",
+    "revoke_gift": "Revoked Gift",
+    "update_plan": "Plan Changed",
+    "grant_credits": "Granted Credits",
+    "adjust_credits": "Credits Adjusted",
+    "referral": {
+      "hold": "Referral Held",
+      "release": "Referral Released",
+      "reject": "Referral Rejected",
+      "reverse": "Referral Reversed",
+      "set_code": "Referral Code Changed",
+      "disable_code": "Referral Code Disabled",
+      "converted": "Referral Converted",
+      "rejected": "Referral Rejected",
+      "payout_paid": "Referral Credit Paid",
+      "reversed": "Referral Reversed",
+      "credit_expired": "Referral Credit Expired"
+    },
+    "trial": {
+      "extra_granted": "Extra Trial Allowed"
+    },
+    "send_notification": "Notification Sent",
+    "notification_created": "Notification Created",
+    "notification_updated": "Notification Updated",
+    "notification_deleted": "Notification Deleted",
+    "broadcast_created": "Broadcast Drafted",
+    "broadcast_sent": "Broadcast Sent",
+    "broadcast_resent": "Broadcast Resent",
+    "broadcast_deleted": "Broadcast Deleted",
+    "broadcast_tested": "Broadcast Test Sent",
+    "api_v3_sunset_notice_sent": "Sunset Notice Sent",
+    "broadcast_template_created": "Template Created",
+    "broadcast_template_updated": "Template Updated",
+    "broadcast_template_deleted": "Template Deleted",
+    "system_setting_changed": "Setting Changed",
+    "system_setting_reset": "Setting Reset",
+    "system_setting_refused": "Setting Change Refused",
+    "access_rule_created": "Access Rule Created",
+    "access_rule_updated": "Access Rule Updated",
+    "access_rule_deleted": "Access Rule Deleted",
+    "security_alert_resolved": "Alert Resolved",
+    "promote_ai_tag": "Auto-Tag Rule Promoted",
+    "demote_ai_tag": "Auto-Tag Rule Removed",
+    "engine_feedback": {
+      "override_set": "Check Override Set",
+      "override_cleared": "Check Override Cleared"
+    },
+    "check_research": {
+      "run_started": "Check Research Started",
+      "review_started": "Draft Review Started",
+      "draft_requested": "Check Draft Requested",
+      "approved": "Instance Check Approved",
+      "edited": "Instance Check Edited",
+      "enabled": "Instance Check Enabled",
+      "disabled": "Instance Check Disabled",
+      "rejected": "Instance Check Rejected",
+      "deleted": "Instance Check Deleted",
+      "exported": "Instance Check Exported",
+      "superseded": "Instance Check Superseded",
+      "needs_review": "Instance Check Needs Review",
+      "run_finished": "Check Research Finished"
+    },
+    "updater_apply_started": "Self-Update Started",
+    "sweep_stale_scans": "Stale Scans Closed",
+    "admin_cancel_scan": "Scan Cancelled",
+    "delete_scans": "Scans Deleted",
+    "delete_webhooks": "Webhooks Deleted",
+    "delete_schedules": "Schedules Deleted",
+    "export_data": "Data Exported",
+    "clear_avatar": "Avatar Cleared",
+    "add_note": "Note Added",
+    "edit_note": "Note Edited",
+    "delete_note": "Note Deleted",
+    "edit_team": "Team Renamed",
+    "delete_team": "Team Deleted",
+    "admin_transfer_team_ownership": "Team Owner Changed by Staff",
+    "team_invite": {
+      "sent": "Team Invite Sent",
+      "cancelled": "Team Invite Cancelled"
+    },
+    "team_member": {
+      "removed": "Team Member Removed",
+      "left": "Left Team",
+      "role_changed": "Team Role Changed"
+    },
+    "team": {
+      "renamed": "Team Renamed by Member",
+      "deleted": "Team Deleted by Owner",
+      "ownership_transferred": "Team Ownership Transferred"
+    },
+    "error_logs_cleared": "Error Logs Cleared",
+    "email_logs_cleared": "Email Logs Cleared",
+    "audit_log_exported": "Audit Log Exported",
+    "backup_started": "Backup Started",
+    "backup_target_created": "Backup Target Added",
+    "backup_target_updated": "Backup Target Changed",
+    "backup_target_deleted": "Backup Target Removed",
+    "backup_target_fetched": "Backup Fetched",
+    "backup_target_downloaded": "Backup Downloaded",
+    "database_cleanup_run": "Cleanup Run",
+    "data_integrity_repair": "Data Repaired",
+    "blocked_data_search": "Blocked Data Searched",
+    "blocked_data_delete": "Blocked Data Deleted",
+    "purge_host_reputation": "Host Report Purged",
+    "revoke_public_share": "Share Revoked",
+    "unlist_public_share": "Share Unlisted",
+    "boot": {
+      "started": "App Started",
+      "version_changed": "Version Changed",
+      "schema_changed": "Schema Changed",
+      "schema_step_failed": "Schema Step Failed",
+      "backfill_applied": "Backfill Applied",
+      "super_admin_bootstrapped": "Super Admin Bootstrapped",
+      "sequences_repaired": "Sequences Repaired"
+    },
+    "migrate": {
+      "applied": "Migration Applied"
+    },
+    "worker": {
+      "failing": "Worker Failing",
+      "recovered": "Worker Recovered"
+    },
+    "alert": {
+      "raised": "Alert Raised"
+    },
+    "schedule": {
+      "deactivated": "Schedule Turned Off",
+      "run_failed": "Scheduled Run Failed"
+    },
+    "retention": {
+      "pruned": "Expired Rows Removed"
+    },
+    "browser": {
+      "session_reclaimed": "Browser Sessions Reclaimed",
+      "session_started": "Browser Session Started",
+      "session_ended": "Browser Session Ended"
+    },
+    "domain": {
+      "reverify_downgraded": "Domain Verification Lapsed",
+      "verified": "Domain Verified",
+      "block_created": "Domain Blocked",
+      "block_lifted": "Domain Block Lifted",
+      "scans_unpublished": "Domain Scans Unpublished"
+    },
+    "backup": {
+      "completed": "Backup Completed",
+      "failed": "Backup Failed",
+      "restored": "Backup Restored"
+    },
+    "updater": {
+      "completed": "Update Completed",
+      "failed": "Update Failed",
+      "signature_skipped": "Signature Check Skipped",
+      "release_available": "Release Available"
+    },
+    "billing": {
+      "subscription_started": "Subscription Started",
+      "plan_changed": "Plan Changed",
+      "subscription_canceled": "Subscription Canceled",
+      "payment_failed": "Payment Failed",
+      "refunded": "Payment Refunded",
+      "dispute_opened": "Dispute Opened",
+      "webhook_signature_invalid": "Webhook Signature Invalid",
+      "webhook_failed": "Webhook Failed",
+      "trial_started": "Trial Started",
+      "trial_reminded": "Trial Reminder Sent",
+      "trial_converted": "Trial Converted",
+      "trial_canceled": "Trial Canceled",
+      "trial_ended": "Trial Ended",
+      "trial_refused": "Trial Refused"
+    },
+    "security": {
+      "login_locked": "Sign-In Locked",
+      "two_factor_locked": "Two-Factor Locked",
+      "reauth_failed": "Password Check Failed",
+      "rate_limit_burst": "Rate Limit Burst",
+      "alert_raised": "Security Alert Raised"
+    },
+    "badge": {
+      "options_changed": "Badge Options Changed"
+    },
+    "api_key": {
+      "created": "API Key Created",
+      "revoked": "API Key Revoked",
+      "rotated": "API Key Rotated",
+      "binding_reset": "API Key Binding Reset",
+      "bulk_revoked": "API Keys Revoked"
+    },
+    "config": {
+      "incident_switch_changed": "Incident Switch Changed"
+    },
+    "ai": {
+      "credentials_refused": "AI Credentials Refused",
+      "provider_failed": "AI Provider Failed"
+    },
+    "email": {
+      "relay_failing": "Email Relay Failing",
+      "relay_recovered": "Email Relay Recovered"
+    },
+    "account": {
+      "self_deleted": "Account Self-Deleted"
+    },
+    "audit": {
+      "dropped": "Audit Events Dropped"
+    }
+  },
+  "sentences": {
+    "boot": {
+      "started": "Started version {appVersion}",
+      "version_changed": "Upgraded from {from} to {to}",
+      "schema_changed": "Applied schema steps: {steps}",
+      "schema_step_failed": "Schema step {step} failed",
+      "backfill_applied": "Backfill {name} updated {count} rows",
+      "super_admin_bootstrapped": "Made the first account the super admin",
+      "sequences_repaired": "Repaired the id sequences of {tables}"
+    },
+    "migrate": {
+      "applied": "Migrated the database from {from} to {to}"
+    },
+    "worker": {
+      "failing": "The {worker} worker is failing",
+      "recovered": "The {worker} worker recovered after {failedRuns} failed runs"
+    },
+    "alert": {
+      "raised": "Raised the {alertEvent} alert"
+    },
+    "schedule": {
+      "deactivated": "Turned off scheduled scan {scheduleId}: {reason}",
+      "run_failed": "Scheduled scan {scheduleId} failed: {failureKind}"
+    },
+    "retention": {
+      "pruned": "Removed expired rows"
+    },
+    "browser": {
+      "session_reclaimed": "Reclaimed {count} browser sessions",
+      "session_started": "Started a browser session",
+      "session_ended": "Ended a browser session after {seconds} seconds"
+    },
+    "domain": {
+      "reverify_downgraded": "Verification of {domain} lapsed: {reason}",
+      "verified": "Verified {domain}",
+      "block_created": "Blocked scans of {domain}",
+      "block_lifted": "Lifted the scan block on {domain}",
+      "scans_unpublished": "Unpublished {count} scans of {domain}"
+    },
+    "backup": {
+      "completed": "Backup {jobId} completed",
+      "failed": "Backup {jobId} failed",
+      "restored": "Restored the backup {file}"
+    },
+    "updater": {
+      "completed": "Updated from {from} to {to}",
+      "failed": "The update failed at {step}",
+      "signature_skipped": "Installed {tag} without checking its signature: {reason}",
+      "release_available": "Version {version} is available"
+    },
+    "billing": {
+      "subscription_started": "Subscribed to {plan}",
+      "plan_changed": "Changed plan from {from} to {to}",
+      "subscription_canceled": "Canceled the {previousPlan} subscription",
+      "payment_failed": "A payment for {plan} failed",
+      "refunded": "Refunded {amountCents} cents in {currency}",
+      "dispute_opened": "A payment was disputed: {reason}",
+      "webhook_signature_invalid": "Refused a Stripe webhook with a bad signature",
+      "webhook_failed": "Failed to handle the Stripe event {eventType}",
+      "trial_started": "Started a free trial of {plan}",
+      "trial_reminded": "Sent the reminder that the {plan} trial is ending",
+      "trial_converted": "The {plan} trial became a paid subscription",
+      "trial_canceled": "Canceled the {plan} trial before it ends",
+      "trial_ended": "The {plan} trial ended without a payment",
+      "trial_refused": "Refused a free trial of {plan}: {reason}"
+    },
+    "referral": {
+      "converted": "Referral {referralId} converted on a {plan} payment",
+      "rejected": "Referral {referralId} did not qualify: {reason}",
+      "payout_paid": "Paid {amountCents} cents of referral credit for referral {referralId}",
+      "reversed": "Reversed referral {referralId} ({reason}) and clawed back {clawbackCents} cents",
+      "credit_expired": "Removed {amountCents} cents of unspent referral credit for referral {referralId}"
+    },
+    "security": {
+      "login_locked": "Locked sign-in after repeated failures for {window}",
+      "two_factor_locked": "Locked {method} two-factor after repeated failures",
+      "reauth_failed": "Failed the password check for {gate}",
+      "rate_limit_burst": "Blocked {blocked} requests in the {bucket} limit",
+      "alert_raised": "Raised a {alertType} security alert"
+    },
+    "badge": {
+      "options_changed": "Changed the badge for {host} from {before} to {after}"
+    },
+    "check_research": {
+      "superseded": "Turned off {checkId}: version {appVersion} ships {builtInId}",
+      "needs_review": "Turned off {checkId} for review: {reason}",
+      "run_finished": "Check research run {runId} finished {status}: {advisoriesSeen} advisories, {draftsCreated} drafts, {proposalsCreated} proposals"
+    },
+    "api_key": {
+      "created": "Created the API key {keyPrefix}",
+      "revoked": "Revoked the API key {keyPrefix}",
+      "rotated": "Rotated the API key {keyPrefix}",
+      "binding_reset": "Reset the binding of the API key {keyPrefix}",
+      "bulk_revoked": "Revoked {count} API keys: {reason}"
+    },
+    "config": {
+      "incident_switch_changed": "Changed {switch} from {from} to {to}"
+    },
+    "ai": {
+      "credentials_refused": "The AI provider refused the credentials for {feature}",
+      "provider_failed": "The AI provider failed for {feature}: {kind}"
+    },
+    "email": {
+      "relay_failing": "Email delivery is failing",
+      "relay_recovered": "Email delivery recovered after {failedSends} failed sends"
+    },
+    "account": {
+      "self_deleted": "Deleted their own account"
+    },
+    "audit": {
+      "dropped": "Dropped {count} audit events: {reason}"
+    }
+  }
+}

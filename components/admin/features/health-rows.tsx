@@ -1,4 +1,5 @@
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, HelpCircle } from "lucide-react";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { cn } from "@/lib/ui/utils";
@@ -7,6 +8,14 @@ import type {
   HealthRow,
   HealthState,
 } from "./health-overview-utils";
+import type { AdminWords } from "./queue-status-utils";
+
+/** What the health builders need to answer in the reader's language. */
+export function useHealthWords(): AdminWords {
+  const t = useTranslations("adminSystem") as unknown as AdminWords["t"];
+  const locale = useLocale();
+  return useMemo(() => ({ t, locale }), [t, locale]);
+}
 
 const STATE_STYLES: Record<
   HealthState,
@@ -34,13 +43,6 @@ const STATE_STYLES: Record<
   },
 };
 
-const STATE_WORD: Record<HealthState, string> = {
-  crit: "Critical",
-  warn: "Needs attention",
-  ok: "Healthy",
-  unknown: "Unknown",
-};
-
 /** The Overview's checks, worst first. The panel's loading picture draws the
  *  same list from what the server already read. */
 export function HealthRows({
@@ -52,6 +54,7 @@ export function HealthRows({
   notices: HealthNotice[];
   onNavigate: (tab: string) => void;
 }) {
+  const t = useTranslations("adminSystem.healthRows");
   // Worst first, like the rows: after any critical row, before the rest.
   const firstNonCrit = rows.findIndex((r) => r.state !== "crit");
   const noticesAt = firstNonCrit === -1 ? rows.length : firstNonCrit;
@@ -113,7 +116,7 @@ export function HealthRows({
                 </div>
                 {/* The state word carries the meaning for anyone who cannot
                     use the dot's colour. */}
-                <span className="sr-only">{STATE_WORD[row.state]}</span>
+                <span className="sr-only">{t(`state.${row.state}`)}</span>
               </a>
             </li>
           </Fragment>
@@ -122,7 +125,7 @@ export function HealthRows({
       {noticesAt === rows.length && noticeRows}
       {rows.length === 0 && notices.length === 0 && (
         <li className="px-5 py-10 text-center text-sm text-muted-foreground">
-          Your role does not grant any of the health checks.
+          {t("noChecks")}
         </li>
       )}
     </ul>

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { InfoHint } from "@/components/shared/info-hint";
 import type {
   ReferralTotals,
@@ -7,74 +9,33 @@ import type {
 import { formatCents, reasonText } from "./referral-format";
 
 interface TotalLine {
+  /** Also the message key under "totals.lines". */
   key: string;
-  label: string;
-  hint: ReactNode;
-  value: (w: ReferralTotalsWindow) => string;
+  value: (w: ReferralTotalsWindow, count: (n: number) => string) => string;
 }
 
-const count = (n: number) => n.toLocaleString("en-US");
 const notQualified = (w: ReferralTotalsWindow) =>
   w.notQualified.reduce((n, r) => n + r.count, 0);
 
-/** Each line says how it is counted, because "last 30 days" means a
+/** Each line's hint says how it is counted, because "last 30 days" means a
  *  different date for each one. */
 const LINES: TotalLine[] = [
-  {
-    key: "signups",
-    label: "Sign-ups",
-    hint: "Accounts created with a referral code, counted on the day the account was created. Link opens that never became an account are not here.",
-    value: (w) => count(w.signups),
-  },
-  {
-    key: "not-qualified",
-    label: "Did not qualify",
-    hint: "Referrals rejected by a program rule or by staff, counted on the day they signed up. The reasons are listed under this line.",
-    value: (w) => count(notQualified(w)),
-  },
-  {
-    key: "conversions",
-    label: "Paid conversions",
-    hint: "Referred accounts that paid a first invoice, counted on the day they paid.",
-    value: (w) => count(w.conversions),
-  },
-  {
-    key: "on-hold",
-    label: "On hold",
-    hint: "Referrals held for staff review right now. Nothing pays out while a row is held. The 30-day column counts the held ones that signed up in the last 30 days.",
-    value: (w) => count(w.onHold),
-  },
-  {
-    key: "discount",
-    label: "Discount given",
-    hint: "The referee discount taken off first invoices, counted on the day the invoice was paid.",
-    value: (w) => formatCents(w.discountCents),
-  },
-  {
-    key: "pending",
-    label: "Credit pending",
-    hint: "Credit waiting out the hold period before it is paid to the referrer, counted on the day the referral qualified.",
-    value: (w) => formatCents(w.pendingCents),
-  },
-  {
-    key: "paid",
-    label: "Credit paid",
-    hint: "Credit added to referrers' Stripe balances, counted on the payout day. Credit later clawed back or expired is still counted here, and again on its own line.",
-    value: (w) => formatCents(w.paidCents),
-  },
-  {
-    key: "clawed-back",
-    label: "Clawed back",
-    hint: "Paid credit taken back because the referee's payment was refunded or disputed, or because staff reversed the referral. Never more than the referrer still had unspent. Counted on the day of the reversal.",
-    value: (w) => formatCents(w.clawedBackCents),
-  },
-  {
-    key: "expired",
-    label: "Expired",
-    hint: "Paid credit removed because the referrer had no subscription invoice before it expired, counted on the expiry day.",
-    value: (w) => formatCents(w.expiredCents),
-  },
+  { key: "signups", value: (w, count) => count(w.signups) },
+  { key: "not-qualified", value: (w, count) => count(notQualified(w)) },
+  { key: "conversions", value: (w, count) => count(w.conversions) },
+  { key: "on-hold", value: (w, count) => count(w.onHold) },
+  { key: "discount", value: (w) => formatCents(w.discountCents) },
+  { key: "pending", value: (w) => formatCents(w.pendingCents) },
+  { key: "paid", value: (w) => formatCents(w.paidCents) },
+  { key: "clawed-back", value: (w) => formatCents(w.clawedBackCents) },
+  { key: "expired", value: (w) => formatCents(w.expiredCents) },
 ];
+
+/** A count in the reader's digits. */
+function useCount() {
+  const fmt = useFormatters();
+  return (n: number) => fmt.number(n) ?? "0";
+}
 
 /**
  * The program totals as one aligned list, all time beside the last 30 days:
@@ -82,6 +43,8 @@ const LINES: TotalLine[] = [
  * referral did not qualify sit under their own line, all time first.
  */
 export function ReferralTotalsList({ totals }: { totals: ReferralTotals }) {
+  const t = useTranslations("adminContent.referrals");
+  const count = useCount();
   const reasons = totals.allTime.notQualified;
   const recent = new Map(
     totals.last30Days.notQualified.map((r) => [r.reason, r.count]),
@@ -92,17 +55,17 @@ export function ReferralTotalsList({ totals }: { totals: ReferralTotals }) {
       className="relative overflow-x-auto rounded-xl border border-border bg-card"
     >
       <table className="w-full text-sm">
-        <caption className="sr-only">Referral program totals</caption>
+        <caption className="sr-only">{t("totals.caption")}</caption>
         <thead>
           <tr className="border-b border-border/50 text-xs text-muted-foreground">
             <th scope="col" className="px-4 py-2.5 text-left font-medium">
-              <span className="sr-only">Total</span>
+              <span className="sr-only">{t("totals.total")}</span>
             </th>
             <th scope="col" className="px-4 py-2.5 text-right font-medium">
-              All time
+              {t("totals.allTime")}
             </th>
             <th scope="col" className="px-4 py-2.5 text-right font-medium">
-              Last 30 days
+              {t("totals.last30Days")}
             </th>
           </tr>
         </thead>
@@ -123,7 +86,7 @@ export function ReferralTotalsList({ totals }: { totals: ReferralTotals }) {
                         scope="row"
                         className="py-1 pl-8 pr-4 text-left font-normal"
                       >
-                        {reasonText(r.reason)}
+                        {reasonText(r.reason, t)}
                       </th>
                       <td className="px-4 py-1 text-right tabular-nums">
                         {count(r.count)}
@@ -151,6 +114,8 @@ function TotalRow({
   totals: ReferralTotals;
   reasons: ReactNode;
 }) {
+  const t = useTranslations("adminContent.referrals.totals.lines");
+  const count = useCount();
   return (
     <>
       <tbody>
@@ -160,17 +125,17 @@ function TotalRow({
             className="px-4 py-2 text-left font-normal text-muted-foreground"
           >
             <span className="inline-flex items-center">
-              {line.label}
-              <InfoHint label={`About ${line.label.toLowerCase()}`}>
-                {line.hint}
+              {t(`${line.key}.label`)}
+              <InfoHint label={t(`${line.key}.about`)}>
+                {t(`${line.key}.hint`)}
               </InfoHint>
             </span>
           </th>
           <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
-            {line.value(totals.allTime)}
+            {line.value(totals.allTime, count)}
           </td>
           <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
-            {line.value(totals.last30Days)}
+            {line.value(totals.last30Days, count)}
           </td>
         </tr>
       </tbody>

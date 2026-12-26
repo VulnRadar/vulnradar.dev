@@ -22,7 +22,8 @@
   "privacyPrivate": "Omite la página pública del host.",
   "privacyLogin": "Este análisis inicia sesión, así que se mantiene privado salvo que lo desactives.",
   "errInvalidTarget": "Introduce un dominio o una dirección IPv4 válidos.",
-  "warnFallback": "Puede que este no sea un objetivo útil para analizar.",
+  "warnSearchResults": "Esto es una página de resultados de un buscador, no un sitio web. Al analizarla se comprueba el buscador, no lo que buscaste.",
+  "warnSearchEngine": "Esto es un buscador, probablemente no el sitio que quieres evaluar. Al analizarlo se comprueba el propio buscador.",
   "scanAnyway": "Analizar igualmente",
   "cancel": "Cancelar",
   "bulkHintLimit": "Hasta {limit, number} URL, una por línea",
@@ -141,5 +142,7 @@
   "probeSqliBooleanLabel": "Inyección SQL ciega",
   "probeSqliBooleanDescription": "Añade a los parámetros de página una comparación verdadera y otra falsa, dos veces cada una, y avisa cuando la página cambia solo con la falsa.",
   "probeCrlfInjectionLabel": "Inyección de cabeceras (CRLF)",
-  "probeCrlfInjectionDescription": "Añade un salto de línea y una cabecera de prueba a los parámetros de página y avisa cuando vuelve como cabecera real de la respuesta."
+  "probeCrlfInjectionDescription": "Añade un salto de línea y una cabecera de prueba a los parámetros de página y avisa cuando vuelve como cabecera real de la respuesta.",
+  "ctaLabel": "Sitio o URL que escanear",
+  "ctaButton": "Escanear"
 }

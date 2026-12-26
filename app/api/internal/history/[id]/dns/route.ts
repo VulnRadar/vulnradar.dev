@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import {
@@ -36,52 +37,54 @@ export const runtime = "nodejs";
  * written, so a transient failure can never wipe the records the panel already
  * shows.
  */
-export async function POST(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const { id } = await params;
+export const POST = withErrorHandling(
+  async (
+    _request: NextRequest,
+    { params }: { params: Promise<{ id: string }> },
+  ) => {
+    const { id } = await params;
 
-  const owned = await resolveOwnedScan(id);
-  if (!owned.ok) return owned.response;
-  const { scan, userId } = owned;
+    const owned = await resolveOwnedScan(id);
+    if (!owned.ok) return owned.response;
+    const { scan, userId } = owned;
 
-  const gate = await requireRefreshPlan(userId);
-  if (!gate.ok) return gate.response;
+    const gate = await requireRefreshPlan(userId);
+    if (!gate.ok) return gate.response;
 
-  const rl = await checkRateLimit({
-    key: `refresh-dns:${userId}`,
-    ...RATE_LIMITS.scan,
-  });
-  if (!rl.allowed) {
-    return burstLimitedResponse(
-      rl,
-      "Rate limit reached. Please wait before refreshing again.",
-    );
-  }
-
-  const hostname = scanHostname(scan.url);
-  if (!hostname) {
-    return NextResponse.json(
-      { error: "This scan's target has no resolvable hostname." },
-      { status: 400 },
-    );
-  }
-
-  // Reuse a fresh capture for this host if the short TTL cache still has one;
-  // otherwise re-resolve and record it for the next refresh within the window.
-  let dnsRecords = readDnsRecords(hostname);
-  if (!dnsRecords) {
-    dnsRecords = await resolveDnsRecords(hostname);
-    if (!hasAnyDnsRecords(dnsRecords)) {
-      return NextResponse.json(
-        { error: "No DNS records resolved for this host right now." },
-        { status: 404 },
+    const rl = await checkRateLimit({
+      key: `refresh-dns:${userId}`,
+      ...RATE_LIMITS.scan,
+    });
+    if (!rl.allowed) {
+      return burstLimitedResponse(
+        rl,
+        "Rate limit reached. Please wait before refreshing again.",
       );
     }
-    recordDnsRecords(hostname, dnsRecords);
-  }
 
-  await mergeResultMeta(scan.id, userId, { dnsRecords });
-  return NextResponse.json({ dnsRecords });
-}
+    const hostname = scanHostname(scan.url);
+    if (!hostname) {
+      return NextResponse.json(
+        { error: "This scan's target has no resolvable hostname." },
+        { status: 400 },
+      );
+    }
+
+    // Reuse a fresh capture for this host if the short TTL cache still has one;
+    // otherwise re-resolve and record it for the next refresh within the window.
+    let dnsRecords = readDnsRecords(hostname);
+    if (!dnsRecords) {
+      dnsRecords = await resolveDnsRecords(hostname);
+      if (!hasAnyDnsRecords(dnsRecords)) {
+        return NextResponse.json(
+          { error: "No DNS records resolved for this host right now." },
+          { status: 404 },
+        );
+      }
+      recordDnsRecords(hostname, dnsRecords);
+    }
+
+    await mergeResultMeta(scan.id, userId, { dnsRecords });
+    return NextResponse.json({ dnsRecords });
+  },
+);

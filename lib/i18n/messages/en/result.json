@@ -1,4 +1,5 @@
 {
+  "shareEmail": "Email",
   "findings": "{count, plural, =0 {No findings} one {# finding} other {# findings}}",
   "riskScore": "Risk score",
   "siteGrade": "Site grade",
@@ -219,6 +220,8 @@
   "portsFinished": "Port sweep finished: {open} open of {checked} checked.",
   "portsFailed": "Could not refresh the port sweep.",
   "portsNotScanned": "Not scanned",
+  "portsDidNotRun": "Did not run",
+  "portsSkippedNote": "This scan was asked for a port sweep and left it out. The address has to be reachable and serve your domain's token file. A verified DNS record alone is not enough.",
   "portsRunAction": "Run port sweep",
   "portsNote": "Probes a curated list of common service ports on this host. It spends no scan quota and no live-browser minutes, but the domain has to be verified on the Attack surface page first.",
   "portsOpenCount": "{open} open / {checked} checked",
@@ -404,6 +407,8 @@
   "crawlSkippedNote": "{count, plural, one {# more page was found but not scanned, because the crawl reached its page, time or quota limit.} other {# more pages were found but not scanned, because the crawl reached its page, time or quota limit.}}",
   "redirectLogin": "This page is behind a login",
   "redirectOther": "The scanned page redirected",
+  "redirectLoginBody": "The page you asked for redirected to what looks like a login page, so it's likely behind a sign-in. This scan is of the login page, not the page you wanted.",
+  "redirectOtherBody": "The page you asked for redirected elsewhere, so this scan is of the page it landed on, not the exact URL you entered.",
   "emptyIncompleteTitle": "No findings, but this scan did not finish",
   "emptyIncompleteBody": "{areas} did not complete, so {count, plural, one {that area was} other {those areas were}} not checked. Treat this as an incomplete result rather than a clean one, and run the scan again.",
   "emptyCleanBody": "Every enabled check ran against this host and none of them fired.",

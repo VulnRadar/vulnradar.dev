@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
@@ -19,61 +20,63 @@ import { getScanResourceAccess } from "@/lib/teams/scan-teams";
  * anyone without write access gets a generic 404, so scan existence is never
  * leaked to someone who could not already see it.
  */
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const session = await getSession();
-  if (!session) {
-    return NextResponse.json(
-      { error: ERROR_MESSAGES.UNAUTHORIZED },
-      { status: 401 },
-    );
-  }
+export const PUT = withErrorHandling(
+  async (
+    request: NextRequest,
+    { params }: { params: Promise<{ id: string }> },
+  ) => {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json(
+        { error: ERROR_MESSAGES.UNAUTHORIZED },
+        { status: 401 },
+      );
+    }
 
-  const { id } = await params;
-  const body = await request.json().catch(() => ({}));
-  const publiclyListed = (body as Record<string, unknown> | null)
-    ?.publiclyListed;
+    const { id } = await params;
+    const body = await request.json().catch(() => ({}));
+    const publiclyListed = (body as Record<string, unknown> | null)
+      ?.publiclyListed;
 
-  if (typeof publiclyListed !== "boolean") {
-    return NextResponse.json(
-      { error: "publiclyListed must be a boolean" },
-      { status: 400 },
-    );
-  }
+    if (typeof publiclyListed !== "boolean") {
+      return NextResponse.json(
+        { error: "publiclyListed must be a boolean" },
+        { status: 400 },
+      );
+    }
 
-  const scan = await resolveScanRow(id);
+    const scan = await resolveScanRow(id);
 
-  if (!scan) {
-    return NextResponse.json({ error: "Scan not found" }, { status: 404 });
-  }
-
-  // Listing a share publicly puts the scan in the directory under its owner's
-  // name, so it is the owner's call alone, the same as creating the share.
-  // See the share route's POST.
-  if (scan.user_id !== session.userId) {
-    const access = await getScanResourceAccess(session.userId, scan);
-    if (!access.canWrite) {
+    if (!scan) {
       return NextResponse.json({ error: "Scan not found" }, { status: 404 });
     }
-    return NextResponse.json(
-      { error: "Only the scan's owner can list or unlist it." },
-      { status: 403 },
+
+    // Listing a share publicly puts the scan in the directory under its owner's
+    // name, so it is the owner's call alone, the same as creating the share.
+    // See the share route's POST.
+    if (scan.user_id !== session.userId) {
+      const access = await getScanResourceAccess(session.userId, scan);
+      if (!access.canWrite) {
+        return NextResponse.json({ error: "Scan not found" }, { status: 404 });
+      }
+      return NextResponse.json(
+        { error: "Only the scan's owner can list or unlist it." },
+        { status: 403 },
+      );
+    }
+
+    if (!scan.share_token) {
+      return NextResponse.json(
+        { error: "This scan has no active share link to list or unlist." },
+        { status: 400 },
+      );
+    }
+
+    await pool.query(
+      "UPDATE scan_history SET share_publicly_listed = $1 WHERE id = $2",
+      [publiclyListed, scan.id],
     );
-  }
 
-  if (!scan.share_token) {
-    return NextResponse.json(
-      { error: "This scan has no active share link to list or unlist." },
-      { status: 400 },
-    );
-  }
-
-  await pool.query(
-    "UPDATE scan_history SET share_publicly_listed = $1 WHERE id = $2",
-    [publiclyListed, scan.id],
-  );
-
-  return NextResponse.json({ publiclyListed });
-}
+    return NextResponse.json({ publiclyListed });
+  },
+);

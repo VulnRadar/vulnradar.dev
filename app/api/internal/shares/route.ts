@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
@@ -9,7 +10,7 @@ import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
  */
 const SHARES_LIST_MAX = 500;
 
-export async function GET(_request: NextRequest) {
+export const GET = withErrorHandling(async (_request: NextRequest) => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -82,4 +83,4 @@ export async function GET(_request: NextRequest) {
     limit: SHARES_LIST_MAX,
     truncated: result.rows.length > SHARES_LIST_MAX,
   });
-}
+});

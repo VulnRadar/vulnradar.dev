@@ -14,6 +14,8 @@ import {
   UserMinus,
   XCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useRelativeAge } from "@/components/admin/features/use-relative-age";
 import { Button } from "@/components/ui/button";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,18 +29,15 @@ import { useViewScroll } from "@/lib/hooks/use-view-scroll";
 import { cn } from "@/lib/ui/utils";
 import { useMediaQuery } from "@/components/shared/use-media-query";
 import { focus } from "@/lib/ui/animations";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InfoHint } from "@/components/shared/info-hint";
 import {
-  TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,
   TICKET_STATUSES,
   type TicketCategory,
   type TicketStatus,
-  STAFF_TICKET_STATUS_LABELS,
 } from "@/lib/support/ticket-constants";
 import {
   NO_DRAFTS,
@@ -100,27 +99,24 @@ interface Thread {
   translationAvailable?: boolean;
 }
 
-const FILTERS: { key: string; label: string }[] = [
-  { key: "active", label: "Active" },
+const FILTERS = [
+  "active",
   // "Needs reply" filters on awaiting_staff, which is set when a user replies
   // to a thread that already has one. A brand new ticket is `open` and is just
   // as unanswered, so it needs a queue of its own or it is only ever visible
   // inside Active. The health row counts both together for the same reason.
-  { key: "open", label: "New" },
-  { key: "awaiting_staff", label: "Needs reply" },
-  { key: "awaiting_user", label: "Awaiting user" },
-  { key: "resolved", label: "Resolved" },
-  { key: "closed", label: "Closed" },
-  { key: "all", label: "All" },
-];
+  "open",
+  "awaiting_staff",
+  "awaiting_user",
+  "resolved",
+  "closed",
+  "all",
+] as const;
 
 /** How long the search box waits for a pause in typing before it asks. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-const VIEWS = [
-  { key: "tickets", label: "Tickets" },
-  { key: "contact", label: "Contact form" },
-] as const;
+const VIEWS = ["tickets", "contact"] as const;
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
   open: "bg-primary/10 text-primary border-primary/20",
@@ -145,9 +141,11 @@ const STATUS_RAIL: Record<TicketStatus, string> = {
  * TICKET_STATUS_LABELS is written from the requester's point of view, so
  * `awaiting_user` reads "Awaiting your reply" there. In the staff inbox that
  * is backwards: it is the one status where nothing is waiting on us. Staff get
- * their own wording, matching the filter names directly above the list.
+ * their own wording (STAFF_TICKET_STATUS_LABELS, translated here by status id),
+ * matching the filter names directly above the list.
  */
 function StatusBadge({ status }: { status: TicketStatus }) {
+  const t = useTranslations("adminContent.support");
   return (
     <span
       className={cn(
@@ -155,13 +153,14 @@ function StatusBadge({ status }: { status: TicketStatus }) {
         STATUS_STYLES[status],
       )}
     >
-      {STAFF_TICKET_STATUS_LABELS[status]}
+      {t(`status.${status}`)}
     </span>
   );
 }
 
 /** Tickets or the contact form's messages: both are "the support inbox". */
 export function SupportInbox() {
+  const t = useTranslations("adminContent.support");
   const [view, setView] = useQueryParam<"tickets" | "contact">(
     "view",
     "tickets",
@@ -173,19 +172,19 @@ export function SupportInbox() {
     <div className="space-y-4">
       <div
         role="group"
-        aria-label="Support inbox view"
+        aria-label={t("viewsLabel")}
         className="flex flex-wrap gap-1.5"
       >
-        {VIEWS.map((v) => {
-          const selected = activeView === v.key;
+        {VIEWS.map((key) => {
+          const selected = activeView === key;
           return (
             <button
-              key={v.key}
+              key={key}
               type="button"
               aria-pressed={selected}
               // The default view carries no query param, so the plain
               // /admin?tab=support-tickets URL stays the ticket queue.
-              onClick={() => setView(v.key === "tickets" ? null : v.key)}
+              onClick={() => setView(key === "tickets" ? null : key)}
               className={cn(
                 "rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ease-out",
                 focus.ring,
@@ -194,7 +193,7 @@ export function SupportInbox() {
                   : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
               )}
             >
-              {v.label}
+              {t(`views.${key}`)}
             </button>
           );
         })}
@@ -206,6 +205,9 @@ export function SupportInbox() {
 }
 
 function TicketInbox() {
+  const t = useTranslations("adminContent.support");
+  const tCommon = useTranslations("adminShell.common");
+  const ago = useRelativeAge();
   const { me } = useAuth();
   const myId = me?.userId ?? null;
   const { confirm, confirmDialog } = useConfirm();
@@ -278,7 +280,7 @@ function TicketInbox() {
       const res = await fetch(
         `${API.ADMIN_SUPPORT_TICKETS}${qs ? `?${qs}` : ""}`,
       );
-      if (!res.ok) throw new Error("Could not load the support inbox.");
+      if (!res.ok) throw new Error(t("loadFailed"));
       const data = await res.json();
       if (request !== inboxRequest.current) return;
       setTickets(data.tickets ?? []);
@@ -287,11 +289,11 @@ function TicketInbox() {
       setMineCount(typeof data.mine === "number" ? data.mine : 0);
     } catch (e) {
       if (request !== inboxRequest.current) return;
-      setError(e instanceof Error ? e.message : "Could not load the inbox.");
+      setError(e instanceof Error ? e.message : t("loadFailedShort"));
       setTickets([]);
       setNextCursor(null);
     }
-  }, [filterParams]);
+  }, [filterParams, t]);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loadingMore) return;
@@ -302,7 +304,7 @@ function TicketInbox() {
       const params = filterParams();
       params.set("before", nextCursor);
       const res = await fetch(`${API.ADMIN_SUPPORT_TICKETS}?${params}`);
-      if (!res.ok) throw new Error("Could not load more tickets.");
+      if (!res.ok) throw new Error(t("moreFailed"));
       const data = await res.json();
       // The filters changed while this was in flight: it belongs to a list
       // that is no longer on screen.
@@ -310,11 +312,11 @@ function TicketInbox() {
       setTickets((prev) => [...(prev ?? []), ...(data.tickets ?? [])]);
       setNextCursor(data.nextCursor ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load more tickets.");
+      setError(e instanceof Error ? e.message : t("moreFailed"));
     } finally {
       setLoadingMore(false);
     }
-  }, [filterParams, nextCursor, loadingMore]);
+  }, [filterParams, nextCursor, loadingMore, t]);
 
   const openThread = useCallback(
     async (
@@ -344,21 +346,18 @@ function TicketInbox() {
           focusOn(null);
           return;
         }
-        if (!res.ok) throw new Error("Could not open this ticket.");
+        if (!res.ok) throw new Error(t("openFailed"));
         setThread(await res.json());
       } catch (e) {
         if (opts.quiet) setOpenId(null);
-        else
-          setError(
-            e instanceof Error ? e.message : "Could not open this ticket.",
-          );
+        else setError(e instanceof Error ? e.message : t("openFailed"));
         setThread(null);
         focusOn(null);
       } finally {
         setThreadLoading(false);
       }
     },
-    [focusOn],
+    [focusOn, t],
   );
 
   useEffect(() => {
@@ -424,16 +423,16 @@ function TicketInbox() {
         body: JSON.stringify({ message }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Could not send the reply.");
+      if (!res.ok) throw new Error(data?.error || t("sendFailed"));
       setDrafts((d) => writeDraft(d, ticketId, ""));
       // The Send button was focused and is disabled while the thread reloads;
       // the composer is where they go on typing.
       focusOn("reply");
       await openThread(ticketId);
-      setAnnouncement("Reply sent.");
+      setAnnouncement(t("replySent"));
       void loadInbox();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send the reply.");
+      setError(e instanceof Error ? e.message : t("sendFailed"));
     } finally {
       setReplying(false);
     }
@@ -478,13 +477,13 @@ function TicketInbox() {
     return patchTicket(
       { status },
       {
-        fallback: "Could not update the ticket.",
+        fallback: t("updateFailed"),
         announce:
           status === "resolved"
-            ? "Ticket marked resolved."
+            ? t("resolvedAnnounce")
             : status === "closed"
-              ? "Ticket closed."
-              : "Ticket updated.",
+              ? t("closedAnnounce")
+              : t("updatedAnnounce"),
         focus: "thread-heading",
       },
     );
@@ -497,9 +496,11 @@ function TicketInbox() {
       await patchTicket(
         { assign: target },
         {
-          fallback: "Could not assign the ticket.",
+          fallback: t("assignFailed"),
           announce:
-            target === "me" ? "Ticket assigned to you." : "Ticket unassigned.",
+            target === "me"
+              ? t("assignedYouAnnounce")
+              : t("unassignedAnnounce"),
           // Assign to me and Unassign swap in the same place.
           focus: "assign-toggle",
         },
@@ -546,18 +547,18 @@ function TicketInbox() {
   }
 
   /** Who a list row says holds the ticket, or null for the shared queue. */
-  function assigneeOf(t: InboxTicket): string | null {
-    if (t.assigned_to === null) return null;
-    if (t.assigned_to === myId) return "You";
-    return t.assigned_to_name ?? "Staff";
+  function assigneeOf(row: InboxTicket): string | null {
+    if (row.assigned_to === null) return null;
+    if (row.assigned_to === myId) return t("you");
+    return row.assigned_to_name ?? t("staff");
   }
 
   const assignedTo = thread?.ticket.assignedTo ?? null;
   const emptyDescription = query
-    ? "Nothing matches that search. Subject, email address and #ticket number are searched."
+    ? t("emptySearch")
     : mine
-      ? "No ticket in this view is assigned to you."
-      : "Try another filter to see tickets in other states.";
+      ? t("emptyMine")
+      : t("emptyOther");
 
   return (
     <div ref={rootRef} className="space-y-4">
@@ -573,17 +574,14 @@ function TicketInbox() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Support tickets
+              {t("heading")}
             </h2>
-            <InfoHint label="About replying to tickets">
-              Replying moves a ticket to &ldquo;awaiting user&rdquo;; the
-              requester is emailed and notified in-app.
-            </InfoHint>
+            <InfoHint label={t("aboutLabel")}>{t("about")}</InfoHint>
           </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {needsReply > 0
-              ? `${needsReply} ${needsReply === 1 ? "ticket is" : "tickets are"} waiting on a staff reply.`
-              : "Nothing is waiting on a staff reply right now."}
+              ? t("waiting", { count: needsReply })
+              : t("nothingWaiting")}
           </p>
         </div>
         <Button
@@ -592,13 +590,13 @@ function TicketInbox() {
           className="h-9 shrink-0 gap-2 px-3"
           onClick={refresh}
           disabled={refreshing}
-          aria-label="Refresh support inbox"
+          aria-label={t("refreshLabel")}
         >
           <RefreshCw
             className={cn("h-4 w-4", refreshing && "animate-spin")}
             aria-hidden="true"
           />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{tCommon("refresh")}</span>
         </Button>
       </div>
 
@@ -608,8 +606,8 @@ function TicketInbox() {
           setSearch(next);
           resetSelection();
         }}
-        placeholder="Search subject, email or #ticket number"
-        label="Search support tickets"
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
         className="flex-none sm:max-w-sm"
       />
 
@@ -617,19 +615,18 @@ function TicketInbox() {
           without selecting it. The two unanswered queues stay amber while they
           are non-empty, even when another filter is selected. */}
       <div className="-mx-1 flex gap-1.5 scroll-x-only px-1 pb-1">
-        {FILTERS.map((f) => {
-          const selected = filter === f.key;
-          const count = filterCount(f.key);
+        {FILTERS.map((key) => {
+          const selected = filter === key;
+          const count = filterCount(key);
           const urgent =
-            (f.key === "awaiting_staff" || f.key === "open") &&
-            (count ?? 0) > 0;
+            (key === "awaiting_staff" || key === "open") && (count ?? 0) > 0;
           return (
             <button
-              key={f.key}
+              key={key}
               type="button"
               aria-pressed={selected}
               onClick={() => {
-                setFilter(f.key);
+                setFilter(key);
                 resetSelection();
               }}
               className={cn(
@@ -642,7 +639,7 @@ function TicketInbox() {
                     : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
               )}
             >
-              {f.label}
+              {key === "all" ? tCommon("all") : t(`filters.${key}`)}
               {count !== null && (
                 <span className="font-mono text-[11px] tabular-nums opacity-70">
                   {count}
@@ -668,7 +665,7 @@ function TicketInbox() {
               : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
           )}
         >
-          Mine
+          {t("mine")}
           <span className="font-mono text-[11px] tabular-nums opacity-70">
             {mineCount}
           </span>
@@ -706,7 +703,7 @@ function TicketInbox() {
               // Four bands, in the order a real row draws them: subject and
               // time, requester, the clamped two-line last message, then the
               // meta line. The rows are their own dividers.
-              <SkeletonRegion label="Loading tickets">
+              <SkeletonRegion label={t("loadingList")}>
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
@@ -728,7 +725,7 @@ function TicketInbox() {
                 variant="inline"
                 size="sm"
                 icon={Inbox}
-                title={query ? "No matching tickets" : "Nothing in this view"}
+                title={query ? t("noMatch") : t("emptyView")}
                 // The awaiting_staff wording used to be "No ticket is waiting
                 // on a staff reply", which is the sentence the header above
                 // already writes when that queue is clear.
@@ -736,61 +733,67 @@ function TicketInbox() {
               />
             ) : (
               <>
-                {tickets.map((t) => {
-                  const holder = assigneeOf(t);
+                {tickets.map((row) => {
+                  const holder = assigneeOf(row);
                   return (
                     <button
-                      key={t.id}
+                      key={row.id}
                       type="button"
-                      data-focus-id={`ticket-row-${t.id}`}
-                      onClick={() => openThread(t.id, { moveFocus: true })}
-                      aria-current={openId === t.id ? "true" : undefined}
+                      data-focus-id={`ticket-row-${row.id}`}
+                      onClick={() => openThread(row.id, { moveFocus: true })}
+                      aria-current={openId === row.id ? "true" : undefined}
                       className={cn(
                         "relative flex w-full flex-col gap-1 border-b border-border/40 px-4 py-3 pl-5 text-left transition-colors duration-200 ease-out last:border-b-0",
                         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                        openId === t.id ? "bg-primary/5" : "hover:bg-muted/30",
+                        openId === row.id
+                          ? "bg-primary/5"
+                          : "hover:bg-muted/30",
                       )}
                     >
                       <span
                         className={cn(
                           "absolute inset-y-0 left-0 w-0.5",
-                          STATUS_RAIL[t.status],
+                          STATUS_RAIL[row.status],
                         )}
                         aria-hidden="true"
                       />
                       <span className="flex items-baseline justify-between gap-2">
                         <span
-                          title={t.subject}
+                          title={row.subject}
                           className={cn(
                             "truncate text-sm text-foreground",
-                            openId === t.id ? "font-semibold" : "font-medium",
+                            openId === row.id ? "font-semibold" : "font-medium",
                           )}
                         >
-                          {t.subject}
+                          {row.subject}
                         </span>
                         <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-                          {formatRelativeTime(t.last_message_at)}
+                          {ago(row.last_message_at)}
                         </span>
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {t.owner_name ? `${t.owner_name}, ` : ""}
-                        {t.owner_email}
+                        {row.owner_name ? `${row.owner_name}, ` : ""}
+                        {row.owner_email}
                       </span>
                       {/* The list query already selects the newest message body.
                       It was fetched and thrown away, so triaging the queue
                       meant opening every thread to find out what it said. */}
-                      {t.last_message && (
+                      {row.last_message && (
                         <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {t.last_message}
+                          {row.last_message}
                         </span>
                       )}
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {!filterPinsStatus && <StatusBadge status={t.status} />}
+                        {!filterPinsStatus && (
+                          <StatusBadge status={row.status} />
+                        )}
                         <span className="text-[11px] text-muted-foreground">
-                          {TICKET_CATEGORY_LABELS[t.category]},{" "}
-                          {t.message_count}{" "}
-                          {t.message_count === 1 ? "message" : "messages"}
-                          {holder ? `, ${holder}` : ""}
+                          {t("rowMeta", {
+                            category: t(`category.${row.category}`),
+                            count: Number(row.message_count),
+                            hasHolder: holder ? "yes" : "no",
+                            holder: holder ?? "",
+                          })}
                         </span>
                       </span>
                     </button>
@@ -805,7 +808,7 @@ function TicketInbox() {
                       onClick={loadMore}
                       disabled={loadingMore}
                     >
-                      {loadingMore ? "Loading..." : "Load older tickets"}
+                      {loadingMore ? t("loadingMore") : t("loadOlder")}
                     </Button>
                   </div>
                 )}
@@ -826,8 +829,8 @@ function TicketInbox() {
             <EmptyState
               variant="inline"
               icon={MessageSquare}
-              title="No ticket selected"
-              description="Pick a ticket on the left to read the conversation and reply."
+              title={t("noneSelected")}
+              description={t("noneSelectedHint")}
               className="my-auto"
             />
           ) : thread ? (
@@ -850,7 +853,7 @@ function TicketInbox() {
                   }}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Back to inbox
+                  {t("back")}
                 </Button>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -894,18 +897,20 @@ function TicketInbox() {
                         thread.ticket.ownerEmail
                       )}
                       {", "}
-                      {TICKET_CATEGORY_LABELS[thread.ticket.category]}
+                      {t(`category.${thread.ticket.category}`)}
                       {thread.ticket.createdAt
-                        ? `, opened ${formatRelativeTime(thread.ticket.createdAt)}`
+                        ? `, ${t("opened", { time: ago(thread.ticket.createdAt) })}`
                         : ""}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span>
                         {assignedTo
                           ? assignedTo.mine
-                            ? "Assigned to you"
-                            : `Assigned to ${assignedTo.name ?? "another staff member"}`
-                          : "Unassigned"}
+                            ? t("assignedYou")
+                            : t("assignedTo", {
+                                name: assignedTo.name ?? t("anotherStaff"),
+                              })
+                          : t("unassigned")}
                       </span>
                       {assignedTo?.mine ? (
                         <Button
@@ -920,7 +925,7 @@ function TicketInbox() {
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
-                          Unassign
+                          {t("unassign")}
                         </Button>
                       ) : (
                         <Button
@@ -935,7 +940,7 @@ function TicketInbox() {
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
-                          Assign to me
+                          {t("assignToMe")}
                         </Button>
                       )}
                     </div>
@@ -952,7 +957,7 @@ function TicketInbox() {
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
                         />
-                        Resolve
+                        {t("resolve")}
                       </Button>
                     )}
                     {thread.ticket.status !== "closed" && (
@@ -962,16 +967,15 @@ function TicketInbox() {
                         className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                         onClick={() =>
                           confirm({
-                            title: "Close this ticket?",
-                            description:
-                              "The person who opened it can no longer add to the conversation. If they still need help they have to open a new ticket, so close it once the answer has actually gone out. They get an email saying it is closed.",
-                            confirmLabel: "Close ticket",
+                            title: t("closeTitle"),
+                            description: t("closeBody"),
+                            confirmLabel: t("closeConfirm"),
                             onConfirm: () => setStatus("closed"),
                           })
                         }
                       >
                         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        Close
+                        {tCommon("close")}
                       </Button>
                     )}
                   </div>
@@ -984,7 +988,7 @@ function TicketInbox() {
                 // appended here, and nothing announced it.
                 role="log"
                 aria-live="polite"
-                aria-label="Ticket messages"
+                aria-label={t("messagesLabel")}
                 // The pane has no fixed height below lg, so the history needs
                 // its own cap there or a long thread pushes the reply box off
                 // the bottom of the phone screen.
@@ -1000,10 +1004,10 @@ function TicketInbox() {
                   >
                     <span className="px-1 text-[11px] text-muted-foreground">
                       {m.isStaff
-                        ? (m.authorName ?? "Staff")
-                        : (m.authorName ?? "User")}
+                        ? (m.authorName ?? t("staff"))
+                        : (m.authorName ?? t("user"))}
                       {", "}
-                      {formatRelativeTime(m.createdAt)}
+                      {ago(m.createdAt)}
                     </span>
                     {/* Tinted rather than a solid primary block: a saturated
                         fill behind a five-paragraph reply is hard to read, and
@@ -1037,7 +1041,7 @@ function TicketInbox() {
                 // top of this same pane already names it, and this line used
                 // to open by repeating the word.
                 <p className="shrink-0 border-t border-border/60 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                  Nobody can add to this ticket. Resolve it to reply again.
+                  {t("closedNotice")}
                 </p>
               ) : (
                 <form
@@ -1052,8 +1056,8 @@ function TicketInbox() {
                       const text = e.target.value;
                       setDrafts((d) => writeDraft(d, thread.ticket.id, text));
                     }}
-                    placeholder="Reply to the user..."
-                    aria-label="Reply"
+                    placeholder={t("replyPlaceholder")}
+                    aria-label={t("replyLabel")}
                     rows={3}
                     required
                     className="resize-none bg-background"
@@ -1066,7 +1070,7 @@ function TicketInbox() {
                       disabled={replying || reply.trim().length === 0}
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      {replying ? "Sending..." : "Send reply"}
+                      {replying ? t("sending") : t("sendReply")}
                     </Button>
                     <span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground">
                       {reply.length > 0
@@ -1083,7 +1087,7 @@ function TicketInbox() {
             // where a header and a transcript arrive, and on a phone (where
             // this pane is not the fixed 38rem it is on desktop) the pane grew
             // to several screens the moment the fetch landed.
-            <SkeletonRegion label="Loading conversation">
+            <SkeletonRegion label={t("loadingThread")}>
               <div className="flex flex-col gap-2 border-b border-border/60 px-4 py-3">
                 <SkeletonBlock width="50%" height={20} />
                 <SkeletonBlock width="66%" height={16} />
@@ -1107,8 +1111,8 @@ function TicketInbox() {
             <EmptyState
               variant="inline"
               icon={XCircle}
-              title="Could not load this ticket"
-              description="The request failed. Refresh the inbox and try again."
+              title={t("threadErrorTitle")}
+              description={t("threadErrorBody")}
               className="my-auto"
             />
           )}

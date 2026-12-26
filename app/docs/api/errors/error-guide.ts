@@ -89,12 +89,12 @@ export const ERROR_GUIDE: Record<ErrorCode, ErrorGuide> = {
   UPGRADE_REQUIRED: {
     retry: "no",
     where: "Registered; no v4 route returns it yet",
-    action: "The feature needs a paid plan.",
+    action: "Move to a plan that has it, or leave it out.",
   },
   BROWSER_QUOTA_EXHAUSTED: {
     retry: "no",
     where: "Registered; no v4 route returns it yet",
-    action: "The browser session quota is used up.",
+    action: "Wait for next month, or buy more minutes.",
   },
   NOT_FOUND: {
     retry: "no",

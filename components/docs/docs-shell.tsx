@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Footer } from "@/components/scanner/footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { resolveMovedAnchor } from "@/lib/docs/moved-anchors";
+import type { DocsWords } from "@/lib/docs/translations/lookup";
 import { DocsContext, useDocsContext } from "./docs-context";
 import { DocsSidebar } from "./docs-sidebar";
 import { DocsToc } from "./docs-toc";
@@ -30,7 +31,13 @@ export type { TocItem };
 
 const NO_TOC: TocItem[] = [];
 
-export function DocsShell({ children }: { children: React.ReactNode }) {
+export function DocsShell({
+  words,
+  children,
+}: {
+  words?: DocsWords;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   // During render, from the registry: usePathname works in SSR, so the rail is
@@ -68,6 +75,7 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
         setActiveSection,
         tocItems,
         openSearch,
+        words,
       }}
     >
       <div className="min-h-screen flex flex-col bg-background">

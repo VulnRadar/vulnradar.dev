@@ -1552,6 +1552,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(subdomains ? { subdomains } : {}),
         ...(screenshot ? { screenshot } : {}),
         ...(portScanResult ? { portScan: portScanResult } : {}),
+        ...(portScan && !portScanResult ? { portScanSkipped: true } : {}),
         ...(threatIntel ? { threatIntel } : {}),
         ...(softwareInventory?.inventory
           ? { softwareInventory: softwareInventory.inventory }

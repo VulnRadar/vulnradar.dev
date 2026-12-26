@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Info, ExternalLink } from "lucide-react";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { AiUsagePanel } from "./ai-usage-panel";
@@ -18,6 +19,7 @@ import type { RevenueOverview } from "./types";
  * (components/admin/panel-skeletons.tsx).
  */
 export function RevenuePanels({ data }: { data: RevenueOverview }) {
+  const t = useTranslations("adminContent.revenue");
   if (!data.billingEnabled) {
     return (
       <div className="flex items-start gap-3 rounded-lg border border-border/50 bg-muted/20 p-4">
@@ -26,12 +28,9 @@ export function RevenuePanels({ data }: { data: RevenueOverview }) {
         </div>
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium text-foreground">
-            Billing is off on this deployment
+            {t("off.title")}
           </p>
-          <p className="text-sm text-muted-foreground">
-            Every account is unlimited whatever plan is stored on it, so there
-            is no revenue to report here.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("off.body")}</p>
         </div>
       </div>
     );
@@ -41,8 +40,7 @@ export function RevenuePanels({ data }: { data: RevenueOverview }) {
       {!data.hasWebhookHistory && (
         <>
           <InlineAlert tone="info" live="off">
-            No Stripe webhook events have been received on this deployment, so
-            these figures come from the plan columns and catalog prices.
+            {t("noWebhooks")}
           </InlineAlert>
           <StripeSetupPanel />
         </>
@@ -56,17 +54,20 @@ export function RevenuePanels({ data }: { data: RevenueOverview }) {
       <AiUsagePanel report={data.aiUsage} />
       {data.stripeMode !== "unknown" && (
         <p className="text-xs text-muted-foreground">
-          <a
-            href={`https://dashboard.stripe.com/${data.stripeMode === "test" ? "test/" : ""}subscriptions`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="-my-1 inline-flex items-center gap-1 rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Open subscriptions in Stripe
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>{" "}
-          for cohort retention, lifetime value and forecasts.
+          {t.rich("stripeFooter", {
+            link: (chunks) => (
+              <a
+                href={`https://dashboard.stripe.com/${data.stripeMode === "test" ? "test/" : ""}subscriptions`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-1 inline-flex items-center gap-1 rounded-sm py-1 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {chunks}
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span className="sr-only">{t("opensInNewTab")}</span>
+              </a>
+            ),
+          })}
         </p>
       )}
     </>

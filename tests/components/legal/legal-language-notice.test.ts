@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { LOCALES, DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { showsLegalLanguageNotice } from "@/components/legal/legal-language";
 import { LEGAL_NAV_PAGES } from "@/components/legal/legal-pages";
 
@@ -85,24 +86,27 @@ describe("where the notice renders", () => {
 });
 
 describe("LegalNav labels", () => {
+  const words = CATALOG.en.legal.pages;
+
   it("writes the short label out instead of taking the first word", () => {
     expect(code("components/legal/legal-nav.tsx")).not.toContain("split(");
-    expect(code("components/legal/legal-nav.tsx")).toContain("page.shortLabel");
+    expect(code("components/legal/legal-nav.tsx")).toContain(
+      "t(`pages.${page.key}.short`)",
+    );
   });
 
   it("no short label is a bare 'Acceptable'", () => {
-    const acceptable = LEGAL_NAV_PAGES.find(
-      (p) => p.href === "/legal/acceptable-use",
-    );
-    expect(acceptable?.shortLabel).toBe("Acceptable use");
+    expect(words["acceptable-use"].short).toBe("Acceptable use");
   });
 
-  it("short labels are non-empty, distinct, and never longer than the full label", () => {
-    const shorts = LEGAL_NAV_PAGES.map((p) => p.shortLabel);
+  it("short labels are non-empty, distinct, and never longer than the full title", () => {
+    const shorts = LEGAL_NAV_PAGES.map((p) => words[p.key].short);
     expect(new Set(shorts).size).toBe(shorts.length);
     for (const page of LEGAL_NAV_PAGES) {
-      expect(page.shortLabel.trim().length).toBeGreaterThan(0);
-      expect(page.shortLabel.length).toBeLessThanOrEqual(page.label.length);
+      expect(words[page.key].short.trim().length).toBeGreaterThan(0);
+      expect(words[page.key].short.length).toBeLessThanOrEqual(
+        words[page.key].title.length,
+      );
     }
   });
 

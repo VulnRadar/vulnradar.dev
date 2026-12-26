@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ArrowLeft, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,8 +14,12 @@ import { UserAvatar } from "@/components/admin/shared";
  *  own header over the strip and security row. A screen tall, as the panel's
  *  wrapper is, so the footer is not in view to be pushed out. */
 export function UserDetailFallback() {
+  const t = useTranslations("adminPeople");
   return (
-    <SkeletonRegion label="Loading account" className="min-h-dvh">
+    <SkeletonRegion
+      label={t("users.card.loadingAccount")}
+      className="min-h-dvh"
+    >
       <Card className="overflow-hidden">
         <CardContent className="p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
@@ -42,11 +47,13 @@ export function UserDetailFallback() {
               <SkeletonGhost>
                 <Button variant="outline" size="sm" className="h-8 gap-1.5">
                   <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="text-xs">Disable account</span>
+                  <span className="text-xs">
+                    {t("users.card.disableAccount")}
+                  </span>
                 </Button>
               </SkeletonGhost>
               <span className="text-[11px] text-muted-foreground">
-                Danger zone
+                {t("users.card.dangerZone")}
               </span>
             </div>
           </div>

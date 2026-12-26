@@ -138,6 +138,21 @@ const SCHEDULE_EXAMPLE = `{
   "createdAt": "2026-12-20T17:20:00.000Z"
 }`;
 
+const WEBHOOK_EXAMPLE = `{
+  "id": 7,
+  "type": "generic",
+  "urlHost": "example.com",
+  "active": true,
+  "name": "Deploy bot",
+  "events": ["scan.completed", "scan.regressed"],
+  "minSeverity": "high",
+  "owned": true,
+  "consecutiveFailures": 0,
+  "lastFailureAt": null,
+  "pausedBySystem": false,
+  "createdAt": "2026-12-26T09:00:00.000Z"
+}`;
+
 const BADGE_EXAMPLE = `{
   "token": "9d2f6b1c",
   "url": "https://example.com/",
@@ -866,6 +881,44 @@ function buildOverlays(): Record<string, Overlay> {
   "publiclyListed": false
 }`,
     },
+    "history.compare": {
+      response: `{
+  "before": {
+    "id": "9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-01T09:00:00.000Z",
+    "findingsCount": 2,
+    "incomplete": false
+  },
+  "after": {
+    "id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-08T10:14:03.000Z",
+    "findingsCount": 1,
+    "incomplete": false
+  },
+  "counts": { "added": 0, "removed": 1, "changed": 0, "unchanged": 1 },
+  "added": [],
+  "removed": [
+    { "id": "hsts-missing--1a2b3c4d", "title": "Missing HSTS header", "severity": "medium" }
+  ],
+  "changed": [],
+  "unchanged": [
+    { "id": "csp-missing--1a2b3c4d", "title": "Missing Content-Security-Policy header", "severity": "medium" }
+  ]
+}`,
+    },
+    "history.screenshot": { response: '"The image itself, not JSON."' },
+    "history.updateFinding": {
+      response: `{
+  "findingId": "hsts-missing--1a2b3c4d",
+  "status": "fixed",
+  "note": "Set in nginx on Monday",
+  "assignee": null,
+  "dueAt": null,
+  "updatedAt": "2026-12-08T11:02:40.000Z"
+}`,
+    },
     "history.unshare": {
       response: `{
   "success": true,
@@ -914,6 +967,49 @@ function buildOverlays(): Record<string, Overlay> {
   "verified": true,
   "status": "verified",
   "error": null
+}`,
+    },
+    "webhooks.list": {
+      response: `{
+  "webhooks": [
+    ${WEBHOOK_EXAMPLE}
+  ]
+}`,
+    },
+    "webhooks.create": {
+      response: `{
+  "id": 7,
+  "type": "generic",
+  "urlHost": "example.com",
+  "active": true,
+  "name": "Deploy bot",
+  "events": ["scan.completed", "scan.regressed"],
+  "minSeverity": "high",
+  "owned": true,
+  "consecutiveFailures": 0,
+  "lastFailureAt": null,
+  "pausedBySystem": false,
+  "createdAt": "2026-12-26T09:00:00.000Z",
+  "secret": "shown once, 64 characters"
+}`,
+    },
+    "webhooks.update": { response: WEBHOOK_EXAMPLE },
+    "webhooks.delete": {
+      response: `{
+  "success": true,
+  "message": "Webhook deleted."
+}`,
+    },
+    "webhooks.deliveries": {
+      response: `{
+  "deliveries": [
+    {
+      "id": 912,
+      "event": "scan.completed",
+      "httpStatus": 200,
+      "attemptedAt": "2026-12-26T09:01:12.000Z"
+    }
+  ]
 }`,
     },
     "badges.list": {

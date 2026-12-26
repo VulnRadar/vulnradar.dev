@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useId } from "react";
+import { useTranslations } from "next-intl";
 import { CrownIcon, Loader2, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { getPaidPlans } from "@/lib/billing/catalog";
 import { useNow } from "@/lib/ui/clock";
-import { formatDate } from "@/lib/ui/format-date";
+import { useDates } from "./panel-text";
 import {
   giftEndDateInputValue,
   giftEndDateIsPast,
@@ -59,6 +60,9 @@ export function GiftSubscriptionModal({
   isLoading,
   existingGift,
 }: GiftSubscriptionModalProps) {
+  const t = useTranslations("adminPeople");
+  const tCommon = useTranslations("adminShell.common");
+  const dates = useDates();
   const [giftPlan, setGiftPlan] = useState(existingGift?.plan || "pro");
   const [giftEndDate, setGiftEndDate] = useState(
     giftEndDateInputValue(existingGift?.end_date),
@@ -90,13 +94,15 @@ export function GiftSubscriptionModal({
             <div className="min-w-0">
               <DialogTitle>
                 {existingGift
-                  ? "Manage Gift Subscription"
-                  : "Gift a Subscription"}
+                  ? t("users.gift.manageTitle")
+                  : t("users.gift.giftTitle")}
               </DialogTitle>
               <DialogDescription>
                 {existingGift
-                  ? `Active until ${formatDate(existingGift.end_date)}`
-                  : "Grant temporary premium access"}
+                  ? t("users.gift.activeUntil", {
+                      date: dates.date(existingGift.end_date),
+                    })
+                  : t("users.gift.grantAccess")}
               </DialogDescription>
             </div>
           </div>
@@ -107,7 +113,7 @@ export function GiftSubscriptionModal({
           {existingGift && (
             <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border bg-primary/5 border-primary/20 text-primary text-xs font-medium">
               <CrownIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Currently gifted:
+              {t("users.gift.currently")}
               <span className="font-semibold ml-1">
                 {PLAN_LABELS[existingGift.plan] || existingGift.plan}
               </span>
@@ -125,7 +131,7 @@ export function GiftSubscriptionModal({
                 htmlFor={planId}
                 className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider"
               >
-                Plan
+                {t("users.gift.plan")}
               </label>
               <select
                 id={planId}
@@ -145,7 +151,7 @@ export function GiftSubscriptionModal({
                 htmlFor={endDateId}
                 className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider"
               >
-                Expires
+                {t("users.gift.expires")}
               </label>
               <input
                 id={endDateId}
@@ -166,15 +172,14 @@ export function GiftSubscriptionModal({
               role="alert"
               className="text-xs text-destructive"
             >
-              Pick a time in the future. A gift that has already ended would
-              replace the running one with nothing.
+              {t("users.gift.pastError")}
             </p>
           )}
 
           <p className="text-[11px] text-muted-foreground leading-relaxed">
             {existingGift
-              ? "Saving will overwrite the existing gift. User reverts to their base plan when it expires."
-              : "User reverts to free plan when the gift expires. This is logged in the audit trail."}
+              ? t("users.gift.overwriteNote")
+              : t("users.gift.freeNote")}
           </p>
 
           {/* Revoke stays in the body rather than joining the footer band:
@@ -190,7 +195,7 @@ export function GiftSubscriptionModal({
                 disabled={isLoading}
               >
                 <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                Revoke Active Gift
+                {t("users.gift.revokeActive")}
               </Button>
             </div>
           )}
@@ -198,7 +203,7 @@ export function GiftSubscriptionModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
+            {tCommon("cancel")}
           </Button>
           <Button
             className="gap-1.5"
@@ -211,12 +216,14 @@ export function GiftSubscriptionModal({
                   className="h-3.5 w-3.5 animate-spin"
                   aria-hidden="true"
                 />{" "}
-                Saving...
+                {t("users.gift.saving")}
               </>
             ) : (
               <>
                 <CrownIcon className="h-3.5 w-3.5" aria-hidden="true" />{" "}
-                {existingGift ? "Update Gift" : "Gift Plan"}
+                {existingGift
+                  ? t("users.gift.update")
+                  : t("users.gift.giftPlan")}
               </>
             )}
           </Button>

@@ -225,10 +225,10 @@ export function ProfileDeveloperTab({
    *  dialog shows the reason and stays open with what was typed. */
   async function handleGenerateKey(): Promise<string | null> {
     if (atKeyLimit) {
-      return `Your plan allows up to ${apiKeyLimit} active keys. Rotate one, or revoke it first.`;
+      return devT("keys.limitReached", { max: apiKeyLimit });
     }
     if (newKeyScopes.length === 0) {
-      return "Select at least one scope for the new key.";
+      return devT("keys.selectScope");
     }
     setGeneratingKey(true);
     setError(null);
@@ -248,7 +248,7 @@ export function ProfileDeveloperTab({
       const data = await res.json();
 
       if (!res.ok) {
-        return data.error || "Failed to generate key.";
+        return data.error || devT("keys.generateFailed");
       }
       // API returns { key: { id, key_prefix, name, daily_limit, created_at, scopes, raw_key } }
       const keyRecord = data.key;
@@ -257,10 +257,10 @@ export function ProfileDeveloperTab({
       setNewKeyScopes(DEFAULT_NEW_KEY_SCOPES);
       setApiKeys((prev) => [keyRecord, ...prev]);
       setNewKeyName("");
-      setSuccess("API key generated successfully!");
+      setSuccess(devT("keys.generated"));
       return null;
     } catch {
-      return "Failed to generate key.";
+      return devT("keys.generateFailed");
     } finally {
       setGeneratingKey(false);
     }
@@ -278,7 +278,7 @@ export function ProfileDeveloperTab({
       });
       const data = await res.json();
       if (!res.ok) {
-        setConfirmError(data.error || "Failed to rotate key.");
+        setConfirmError(data.error || devT("keys.rotateKeyFailed"));
         return false;
       }
       const newKey = data.key;
@@ -287,12 +287,10 @@ export function ProfileDeveloperTab({
       // as a freshly generated key, so rotating doesn't reshuffle the list
       // out from under whoever is scanning it for a name.
       setApiKeys((prev) => [newKey, ...prev.filter((k) => k.id !== keyId)]);
-      setSuccess(
-        "Key rotated. The old key stopped working, copy the new one now.",
-      );
+      setSuccess(devT("keys.rotated"));
       return true;
     } catch {
-      setConfirmError("Failed to rotate key.");
+      setConfirmError(devT("keys.rotateKeyFailed"));
       return false;
     } finally {
       setKeyActionPending(null);

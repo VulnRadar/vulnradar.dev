@@ -307,7 +307,9 @@ export function ScanResultDetail({
                 : t("redirectOther")}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {result.redirect.reason}
+              {result.redirect.kind === "login"
+                ? t("redirectLoginBody")
+                : t("redirectOtherBody")}
             </p>
             <p className="wrap-anywhere font-mono text-[11px] text-muted-foreground">
               {result.redirect.requestedUrl} &rarr; {result.redirect.finalUrl}
@@ -528,6 +530,7 @@ export function ScanResultDetail({
           <HostGroup title={t("hostGroupPorts")}>
             <PortScanPanel
               portScan={result.portScan}
+              skipped={result.portScanSkipped}
               scanId={refreshScanId}
               onRefreshed={onPortRefreshed}
             />

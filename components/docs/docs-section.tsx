@@ -2,6 +2,7 @@
 
 import { Link as LinkIcon } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import { DOCS_ANCHOR_OFFSET, DOCS_PROSE, slugifyHeading } from "./docs-prose";
 
 /**
@@ -13,10 +14,11 @@ import { DOCS_ANCHOR_OFFSET, DOCS_PROSE, slugifyHeading } from "./docs-prose";
  * screen has no hover, so there it stays faintly visible.
  */
 function AnchorLink({ id, label }: { id: string; label: string }) {
+  const t = useDocsText();
   return (
     <a
       href={`#${id}`}
-      aria-label={`Link to ${label}`}
+      aria-label={t("Link to {title}", { title: label })}
       className={cn(
         // h-6 w-6: the icon alone is 14px, under the 24px target minimum.
         "ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center align-middle text-muted-foreground opacity-0 transition-opacity [@media(hover:none)]:opacity-40",

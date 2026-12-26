@@ -35,6 +35,7 @@ import { fetchSchedules } from "@/components/scanner/watch-site-card";
 import { useDashboardSeed } from "@/components/dashboard/dashboard-seed";
 import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
+import { useCheckText } from "@/components/scanner/use-check-text";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
 import {
@@ -381,6 +382,7 @@ function FirstRunPanel({ checklist }: { checklist: Extras["checklist"] }) {
 }
 
 export function Dashboard() {
+  const checkText = useCheckText();
   const t = useTranslations("dashboard");
   const tResult = useTranslations("result");
   const tCommon = useTranslations("common");
@@ -867,7 +869,7 @@ export function Dashboard() {
                           finding's name in half on the one screen that is
                           meant to tell you what keeps going wrong. */}
                       <span className="min-w-0 flex-1 text-sm leading-snug text-foreground">
-                        {v.title}
+                        {checkText(v.title)}
                       </span>
                       <span className="w-8 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
                         {fmt.number(v.count)}

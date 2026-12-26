@@ -25,11 +25,12 @@ import { ROOT, countByFile, ratchet } from "./_source-files";
  *
  *   UPDATE_I18N_BASELINE=1 npx vitest run tests/repo/no-hardcoded-ui-english.test.ts
  *
- * Not counted on purpose (see lib/i18n/README.md, "What stays English in 4.0"):
- * the admin and staff pages, /docs, the brand kit, the /checks pages, /alternatives, the
- * changelog entries, the legal texts, the dev pages, the social card renderer
- * (a URL's head and image never change with the reader's language) and the
- * root error boundary (it cannot assume the providers loaded).
+ * Not counted on purpose (see lib/i18n/README.md, "What is still English"):
+ * the admin pages, /docs and its components (covered by their own test,
+ * tests/components/docs/docs-translate.test.tsx), the legal texts, the dev
+ * pages, the social card renderer (a URL's head and image never change with the
+ * reader's language) and the root error boundary (it cannot assume the
+ * providers loaded).
  */
 const BASELINE_FILE = path.join(
   ROOT,
@@ -51,17 +52,11 @@ const COUNTED_INSIDE_EXCLUDED = new Set([
 const EXCLUDED = [
   "app/admin/",
   "components/admin/",
-  "app/staff-invite/",
   "app/dev/",
   "app/docs/",
   "components/docs/",
-  "app/checks/",
   "app/legal/",
   "app/_og/",
-  "app/alternatives/",
-  "app/changelog/",
-  "components/brand/",
-  "components/changelog/",
   "app/global-error.tsx",
 ];
 
@@ -312,12 +307,12 @@ describe("hard-coded English on translated surfaces", () => {
   it("finds English where there is some", () => {
     // Guards the walk: a moved folder or a broken parser would count nothing
     // and the ratchet below would pass for the wrong reason. It is measured on
-    // the admin panel, which stays English on purpose, so the sample does not
-    // shrink as the translated surfaces reach zero.
-    const admin = countByFile(["components/admin"], (src, file) =>
+    // the docs pages, which stay written in English and are translated as they
+    // render, so the sample does not shrink.
+    const docs = countByFile(["app/docs"], (src, file) =>
       countEnglish(src, file),
     );
-    expect(Object.keys(admin).length).toBeGreaterThan(50);
+    expect(Object.keys(docs).length).toBeGreaterThan(30);
   });
 
   it("holds every file to zero unless the baseline records it", () => {

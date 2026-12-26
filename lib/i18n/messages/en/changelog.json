@@ -1,0 +1,132 @@
+{
+  "title": "Changelog",
+  "pageTitle": "Changelog, page {page} of {total}",
+  "intro": "Every release in order, including the security fixes, not just the features. Each release is grouped by what kind of change it is, so you can read only the part you came for. <feed>Atom feed</feed>.",
+  "feed": "Atom feed",
+  "current": "Current",
+  "released": "Released",
+  "published": "Releases published",
+  "releasesOnPage": "Releases on this page",
+  "releases": "Releases",
+  "olderPage": "Page {page} of {total}, older releases",
+  "newIn": "New in {version}: <link>what changed, what breaks and how to move off API v3</link>.",
+  "none": "No releases have been published yet.",
+  "beginning": "The beginning of {app}",
+  "loading": "Loading...",
+  "loadMore": "Load more releases",
+  "loadFailed": "Those releases could not be loaded. Try again.",
+  "showing": "Showing {offset} of {total}",
+  "pages": "Changelog pages",
+  "position": "Page {page} of {total}",
+  "page": "Page {page}",
+  "newerReleases": "Newer releases",
+  "olderReleases": "Older releases",
+  "latest": "Latest",
+  "highlights": "Highlights",
+  "unreleased": "Unreleased",
+  "openVersion": "Open version {version} on its own page",
+  "linkVersion": "Link to version {version}",
+  "changes": "{count, plural, one {# change} other {# changes}}",
+  "orderNote": "{changes, plural, one {# change} other {# changes}} in {groups, plural, one {# group} other {# groups}}. Breaking changes first, then security, then the rest by type.",
+  "byType": "Changes in {version} by type",
+  "readAll": "Read all {total, plural, one {# change} other {# changes}}",
+  "permalink": "Permalink",
+  "allReleases": "All releases",
+  "releaseNotes": "{app} {version} release notes",
+  "neighbours": "Neighbouring releases",
+  "newer": "Newer: {version}",
+  "older": "Older: {version}",
+  "englishOnly": "The entries of this release are in English.",
+  "inThisRelease": "In this release",
+  "whatsNew": "What's new",
+  "breakingChanges": "Breaking changes",
+  "upgrading": "Upgrading from API v3",
+  "migration": "<link>The full v3 to v4 migration guide</link> lists every difference and what to change in each client. Everything else in this release is below.",
+  "category": {
+    "security": {
+      "label": "Security",
+      "showMore": "{count, plural, one {Show # more security change} other {Show # more security changes}}",
+      "hide": "{count, plural, one {Hide # security change} other {Hide # security changes}}"
+    },
+    "added": {
+      "label": "Added",
+      "showMore": "{count, plural, one {Show # more addition} other {Show # more additions}}",
+      "hide": "{count, plural, one {Hide # addition} other {Hide # additions}}"
+    },
+    "fixed": {
+      "label": "Fixed",
+      "showMore": "{count, plural, one {Show # more fix} other {Show # more fixes}}",
+      "hide": "{count, plural, one {Hide # fix} other {Hide # fixes}}"
+    },
+    "changed": {
+      "label": "Changed",
+      "showMore": "{count, plural, one {Show # more change} other {Show # more changes}}",
+      "hide": "{count, plural, one {Hide # change} other {Hide # changes}}"
+    },
+    "performance": {
+      "label": "Performance",
+      "showMore": "{count, plural, one {Show # more performance change} other {Show # more performance changes}}",
+      "hide": "{count, plural, one {Hide # performance change} other {Hide # performance changes}}"
+    },
+    "deprecated": {
+      "label": "Deprecated",
+      "showMore": "{count, plural, one {Show # more deprecation} other {Show # more deprecations}}",
+      "hide": "{count, plural, one {Hide # deprecation} other {Hide # deprecations}}"
+    },
+    "breaking": {
+      "label": "Breaking Changes",
+      "showMore": "{count, plural, one {Show # more breaking change} other {Show # more breaking changes}}",
+      "hide": "{count, plural, one {Hide # breaking change} other {Hide # breaking changes}}"
+    },
+    "improved": {
+      "label": "Improved",
+      "showMore": "{count, plural, one {Show # more improvement} other {Show # more improvements}}",
+      "hide": "{count, plural, one {Hide # improvement} other {Hide # improvements}}"
+    },
+    "removed": {
+      "label": "Removed",
+      "showMore": "{count, plural, one {Show # more removal} other {Show # more removals}}",
+      "hide": "{count, plural, one {Hide # removal} other {Hide # removals}}"
+    },
+    "engine": {
+      "label": "Engine & Checks",
+      "showMore": "{count, plural, one {Show # more engine change} other {Show # more engine changes}}",
+      "hide": "{count, plural, one {Hide # engine change} other {Hide # engine changes}}"
+    },
+    "api": {
+      "label": "API",
+      "showMore": "{count, plural, one {Show # more API change} other {Show # more API changes}}",
+      "hide": "{count, plural, one {Hide # API change} other {Hide # API changes}}"
+    },
+    "admin": {
+      "label": "Admin",
+      "showMore": "{count, plural, one {Show # more admin change} other {Show # more admin changes}}",
+      "hide": "{count, plural, one {Hide # admin change} other {Hide # admin changes}}"
+    },
+    "cli": {
+      "label": "CLI",
+      "showMore": "{count, plural, one {Show # more CLI change} other {Show # more CLI changes}}",
+      "hide": "{count, plural, one {Hide # CLI change} other {Hide # CLI changes}}"
+    },
+    "extension": {
+      "label": "Extensions",
+      "showMore": "{count, plural, one {Show # more extension change} other {Show # more extension changes}}",
+      "hide": "{count, plural, one {Hide # extension change} other {Hide # extension changes}}"
+    },
+    "accessibility": {
+      "label": "Accessibility",
+      "showMore": "{count, plural, one {Show # more accessibility change} other {Show # more accessibility changes}}",
+      "hide": "{count, plural, one {Hide # accessibility change} other {Hide # accessibility changes}}"
+    },
+    "selfhost": {
+      "label": "Developers & Self-Hosting",
+      "showMore": "{count, plural, one {Show # more developer and self-hosting change} other {Show # more developer and self-hosting changes}}",
+      "hide": "{count, plural, one {Hide # developer and self-hosting change} other {Hide # developer and self-hosting changes}}"
+    },
+    "other": {
+      "label": "Other",
+      "showMore": "{count, plural, one {Show # more entry} other {Show # more entries}}",
+      "hide": "{count, plural, one {Hide # entry} other {Hide # entries}}"
+    }
+  }
+}

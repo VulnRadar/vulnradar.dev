@@ -1,3 +1,4 @@
+import { REMEDIATION_STATUSES } from "@/lib/scanner/remediation";
 import { APP_NAME, APP_VERSION } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { WWW_AUTHENTICATE_BEARER } from "@/lib/api/error-envelope";
@@ -19,6 +20,9 @@ import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { SEVERITY_ORDER } from "@/lib/config/client-constants";
+import { WEBHOOK_NAME_MAX, WEBHOOK_TYPES } from "@/lib/webhooks/detect-type";
+import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import {
   API_QUALITY_STATUSES,
   API_QUALITY_VERSION,
@@ -442,6 +446,83 @@ function paths(): Record<string, Json> {
             "The scan has not completed (CONFLICT). Export it once it has.",
           ),
         },
+      }),
+    },
+    "/history/{id}/compare": {
+      parameters: SCAN_ID_PATH,
+      get: operation("history.compare", {
+        tags: ["History"],
+        summary: "Compare two scans",
+        description:
+          "What changed between two finished scans of yours, the older one as `before` whichever way round you name them. A finding that is only in the older scan is in `removed`, one at a new severity in `changed`. Look at `incomplete` first: a scan that could not read everything may miss a finding that is still there.",
+        parameters: [
+          {
+            name: "with",
+            in: "query",
+            required: false,
+            schema: { type: "string" },
+            description:
+              "The other scan's id. Left out, it is the finished scan of the same address before this one.",
+          },
+        ],
+        success: ok("What changed", schemaRef("ScanComparison")),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+        otherErrors: {
+          "409": errorAnswer("One of the scans did not finish (CONFLICT)."),
+        },
+      }),
+    },
+    "/history/{id}/screenshot": {
+      parameters: SCAN_ID_PATH,
+      get: operation("history.screenshot", {
+        tags: ["History"],
+        summary: "Get a scan's screenshot",
+        description:
+          "The picture of the page taken with the scan. The image is the answer, in its own media type. A scan has one only when it was asked for one.",
+        success: ok("The image."),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
+      }),
+    },
+    "/history/{id}/findings/{findingId}": {
+      parameters: [
+        ...SCAN_ID_PATH,
+        {
+          name: "findingId",
+          in: "path",
+          required: true,
+          schema: { type: "string" },
+          description: "The finding's `id`, as the scan lists it.",
+        },
+      ],
+      patch: operation("history.updateFinding", {
+        tags: ["History"],
+        summary: "Set what you did about a finding",
+        description:
+          "Your own tracking of one finding. It holds on every scan of the same address, before and after this one, and does not change the grade. `accepted_risk` and `wont_fix` also stop its alerts for this address. `open` clears it, with its note and date. A new note is private: showing one on shared pages is done on the website.",
+        requestBody: schemaRef("FindingUpdateRequest"),
+        success: ok(
+          "The finding's tracking as it now is",
+          schemaRef("FindingTracking"),
+        ),
+        errors: [
+          "BadRequest",
+          "Unauthorized",
+          "Forbidden",
+          "NotFound",
+          "RateLimited",
+        ],
       }),
     },
     "/history/{id}/share": {
@@ -879,6 +960,70 @@ function paths(): Record<string, Json> {
         },
       }),
     },
+    "/webhooks": {
+      get: operation("webhooks.list", {
+        tags: ["Webhooks"],
+        summary: "List your webhooks",
+        description:
+          "Your own webhooks and the ones your teams share with you, newest first. The address is never in an answer, only its host: on Discord and Slack the address is what lets anyone post there.",
+        success: ok("Your webhooks", schemaRef("WebhookPage")),
+        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+      }),
+      post: operation("webhooks.create", {
+        tags: ["Webhooks"],
+        summary: "Make a webhook",
+        description:
+          "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. `secret` signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail. Its deliveries say what your scans found, so it also needs scan:read.",
+        requestBody: schemaRef("WebhookCreateRequest"),
+        success: {
+          "201": {
+            description: "The webhook is made",
+            ...json(schemaRef("WebhookCreated")),
+          },
+        },
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+      }),
+    },
+    "/webhooks/{webhookId}": {
+      parameters: [WEBHOOK_ID],
+      patch: operation("webhooks.update", {
+        tags: ["Webhooks"],
+        summary: "Change, pause or resume a webhook",
+        description:
+          "Send only the fields to change. `active: false` pauses it, and `true` resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner, and a new address also needs scan:read.",
+        requestBody: schemaRef("WebhookUpdateRequest"),
+        success: ok("The webhook as it now is", schemaRef("Webhook")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+      delete: operation("webhooks.delete", {
+        tags: ["Webhooks"],
+        summary: "Delete a webhook",
+        description:
+          "Nothing more is sent to it, and its delivery log goes with it.",
+        success: ok("The webhook is deleted", schemaRef("Deleted")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+    },
+    "/webhooks/{webhookId}/deliveries": {
+      parameters: [WEBHOOK_ID],
+      get: operation("webhooks.deliveries", {
+        tags: ["Webhooks"],
+        summary: "See what a webhook sent",
+        description:
+          "Its last 50 attempts, newest first, with the status the address answered. What was sent, and the text of the answer, are not in it.",
+        success: ok("The attempts", schemaRef("WebhookDeliveryPage")),
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "404": errorAnswer("No such webhook, or not one you may see."),
+        },
+      }),
+    },
     "/domains": {
       get: operation("domains.list", {
         tags: ["Domains"],
@@ -1268,6 +1413,73 @@ const SCHEDULE_URL = {
   example: "https://example.com",
 };
 
+const WEBHOOK_ID = {
+  name: "webhookId",
+  in: "path",
+  required: true,
+  schema: { type: "integer" },
+  description: "The webhook's id.",
+};
+
+const WEBHOOK_FIELDS = {
+  name: {
+    type: "string",
+    maxLength: WEBHOOK_NAME_MAX,
+    description: "What it is called in your list.",
+  },
+  events: {
+    type: "array",
+    minItems: 1,
+    items: { type: "string", enum: WEBHOOK_EVENTS },
+    description: "What it is told about.",
+  },
+  minSeverity: {
+    type: ["string", "null"],
+    enum: [...SEVERITY_ORDER, null],
+    description:
+      "Only scans with a finding this severe or worse. Null is every scan.",
+  },
+};
+
+const WEBHOOK_REQUEST = {
+  url: {
+    type: "string",
+    description: "A public https address.",
+    example: "https://example.com/hooks/vulnradar",
+  },
+  type: {
+    type: "string",
+    enum: ["auto", ...WEBHOOK_TYPES],
+    description: "`auto`, or left out, reads it from the `url` sent with it.",
+  },
+  ...WEBHOOK_FIELDS,
+};
+
+const WEBHOOK_ANSWER = {
+  id: { type: "integer" },
+  type: { type: "string", enum: WEBHOOK_TYPES },
+  urlHost: {
+    type: ["string", "null"],
+    description: "The host of the address, never the whole address.",
+  },
+  active: { type: "boolean", description: "False while it is paused." },
+  ...WEBHOOK_FIELDS,
+  owned: {
+    type: "boolean",
+    description: "False for one a teammate shares with you.",
+  },
+  consecutiveFailures: {
+    type: "integer",
+    description: "Failed events in a row. It pauses by itself after too many.",
+  },
+  lastFailureAt: { type: ["string", "null"], format: "date-time" },
+  pausedBySystem: {
+    type: "boolean",
+    description: "True when it was paused for failing, not by a person.",
+  },
+  createdAt: { type: "string", format: "date-time" },
+};
+
 const BADGE_SCOPE = {
   type: "string",
   enum: ["user", "global"],
@@ -1562,7 +1774,11 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
         type: ["string", "null"],
         description: "`scanned` when the last run worked, else why it did not.",
       },
-      lastOutcomeReason: { type: ["string", "null"] },
+      lastOutcomeReason: {
+        type: ["string", "null"],
+        description:
+          "Why it did not run, or what a run that worked had to leave out.",
+      },
       createdAt: { type: "string", format: "date-time" },
     },
   },
@@ -1660,6 +1876,168 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
         type: ["string", "null"],
         description: "Why it is not verified, or null when it is.",
       },
+    },
+  },
+  Webhook: {
+    type: "object",
+    additionalProperties: false,
+    required: Object.keys(WEBHOOK_ANSWER),
+    properties: WEBHOOK_ANSWER,
+  },
+  WebhookCreated: {
+    type: "object",
+    additionalProperties: false,
+    required: [...Object.keys(WEBHOOK_ANSWER), "secret"],
+    properties: {
+      ...WEBHOOK_ANSWER,
+      secret: {
+        type: "string",
+        description: "Signs every delivery. Shown this once.",
+      },
+    },
+  },
+  WebhookPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["webhooks"],
+    properties: {
+      webhooks: { type: "array", items: schemaRef("Webhook") },
+    },
+  },
+  WebhookCreateRequest: {
+    type: "object",
+    required: ["url"],
+    properties: WEBHOOK_REQUEST,
+  },
+  WebhookUpdateRequest: {
+    type: "object",
+    properties: {
+      active: { type: "boolean", description: "False pauses, true resumes." },
+      ...WEBHOOK_REQUEST,
+    },
+  },
+  ScanComparison: {
+    type: "object",
+    additionalProperties: false,
+    required: [
+      "before",
+      "after",
+      "counts",
+      "added",
+      "removed",
+      "changed",
+      "unchanged",
+    ],
+    properties: {
+      before: schemaRef("ComparedScan"),
+      after: schemaRef("ComparedScan"),
+      counts: {
+        type: "object",
+        additionalProperties: false,
+        required: ["added", "removed", "changed", "unchanged"],
+        properties: {
+          added: { type: "integer" },
+          removed: { type: "integer" },
+          changed: { type: "integer" },
+          unchanged: { type: "integer" },
+        },
+      },
+      added: { type: "array", items: schemaRef("ComparedFinding") },
+      removed: { type: "array", items: schemaRef("ComparedFinding") },
+      changed: { type: "array", items: schemaRef("ComparedFinding") },
+      unchanged: { type: "array", items: schemaRef("ComparedFinding") },
+    },
+  },
+  ComparedScan: {
+    type: "object",
+    additionalProperties: false,
+    required: ["id", "url", "scannedAt", "findingsCount", "incomplete"],
+    properties: {
+      id: { type: "string" },
+      url: { type: "string" },
+      scannedAt: { type: "string", format: "date-time" },
+      findingsCount: { type: "integer" },
+      incomplete: {
+        type: "boolean",
+        description: "The scan could not read everything it set out to.",
+      },
+    },
+  },
+  ComparedFinding: {
+    type: "object",
+    additionalProperties: false,
+    required: ["title", "severity"],
+    properties: {
+      id: {
+        type: "string",
+        description: "Left out for scans from before findings had ids.",
+      },
+      title: { type: "string" },
+      severity: { type: "string", enum: SEVERITY_ORDER },
+      previousSeverity: {
+        type: "string",
+        enum: SEVERITY_ORDER,
+        description: "Only in `changed`: what it was in the older scan.",
+      },
+    },
+  },
+  FindingUpdateRequest: {
+    type: "object",
+    additionalProperties: false,
+    required: ["status"],
+    properties: {
+      status: { type: "string", enum: REMEDIATION_STATUSES },
+      note: {
+        type: ["string", "null"],
+        maxLength: 2000,
+        description: "Left out keeps the stored one, null clears it.",
+      },
+      assignee: {
+        type: ["string", "null"],
+        maxLength: 120,
+        description: "Left out keeps the stored one, null clears it.",
+      },
+      dueAt: {
+        type: ["string", "null"],
+        description:
+          "A date, or a date and time with its offset. Left out keeps the stored one, null clears it.",
+        example: "2027-01-31",
+      },
+    },
+  },
+  FindingTracking: {
+    type: "object",
+    additionalProperties: false,
+    required: ["findingId", "status", "note", "assignee", "dueAt", "updatedAt"],
+    properties: {
+      findingId: { type: "string" },
+      status: { type: "string", enum: REMEDIATION_STATUSES },
+      note: { type: ["string", "null"] },
+      assignee: { type: ["string", "null"] },
+      dueAt: { type: ["string", "null"], format: "date-time" },
+      updatedAt: { type: ["string", "null"], format: "date-time" },
+    },
+  },
+  WebhookDeliveryPage: {
+    type: "object",
+    additionalProperties: false,
+    required: ["deliveries"],
+    properties: {
+      deliveries: { type: "array", items: schemaRef("WebhookDelivery") },
+    },
+  },
+  WebhookDelivery: {
+    type: "object",
+    additionalProperties: false,
+    required: ["id", "event", "httpStatus", "attemptedAt"],
+    properties: {
+      id: { type: "integer" },
+      event: { type: "string" },
+      httpStatus: {
+        type: ["integer", "null"],
+        description: "Null when no answer came.",
+      },
+      attemptedAt: { type: "string", format: "date-time" },
     },
   },
   BadgeOptions: BADGE_OPTIONS,

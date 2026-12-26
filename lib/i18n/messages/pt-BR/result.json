@@ -1,4 +1,5 @@
 {
+  "shareEmail": "E-mail",
   "findings": "{count, plural, =0 {Nenhum resultado} one {# resultado} other {# resultados}}",
   "riskScore": "Pontuação de risco",
   "siteGrade": "Nota do site",
@@ -219,6 +220,8 @@
   "portsFinished": "Varredura de portas concluída: {open} abertas de {checked} verificadas.",
   "portsFailed": "Não foi possível atualizar a varredura de portas.",
   "portsNotScanned": "Não escaneadas",
+  "portsDidNotRun": "Não executada",
+  "portsSkippedNote": "Este escaneamento deveria incluir a varredura de portas e a deixou de fora. O endereço precisa estar acessível e servir o arquivo de token do seu domínio. Um registro DNS verificado não basta.",
   "portsRunAction": "Executar varredura de portas",
   "portsNote": "Sonda uma lista selecionada de portas de serviço comuns neste host. Não gasta cota de escaneamento nem minutos de navegador ao vivo, mas o domínio precisa ser verificado antes na página Superfície de ataque.",
   "portsOpenCount": "{open} abertas / {checked} verificadas",
@@ -404,6 +407,8 @@
   "crawlSkippedNote": "{count, plural, one {Mais # página foi encontrada, mas não escaneada, porque o rastreamento atingiu seu limite de páginas, tempo ou cota.} other {Mais # páginas foram encontradas, mas não escaneadas, porque o rastreamento atingiu seu limite de páginas, tempo ou cota.}}",
   "redirectLogin": "Esta página está atrás de um login",
   "redirectOther": "A página escaneada redirecionou",
+  "redirectLoginBody": "A página que você pediu redirecionou para o que parece ser uma página de login, então provavelmente exige login. Este escaneamento é da página de login, não da página que você queria.",
+  "redirectOtherBody": "A página que você pediu redirecionou para outro lugar, então este escaneamento é da página de destino, não da URL exata que você digitou.",
   "emptyIncompleteTitle": "Nenhum achado, mas este escaneamento não terminou",
   "emptyIncompleteBody": "{areas} não terminou, então {count, plural, one {essa área não foi verificada} other {essas áreas não foram verificadas}}. Trate isto como um resultado incompleto, não como limpo, e execute o escaneamento de novo.",
   "emptyCleanBody": "Todas as verificações ativadas rodaram neste host e nenhuma disparou.",

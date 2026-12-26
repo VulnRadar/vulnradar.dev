@@ -26,8 +26,21 @@ import "../../../_helpers/dom";
 
 const { CheckOverrideControls, CheckOverrideBadge } =
   await import("@/components/admin/features/check-override-controls");
-const { describeOverride } =
+const { describeOverride: describeWith } =
   await import("@/components/admin/features/engine-feedback-utils");
+const { VERDICT_LABEL } =
+  await import("@/components/admin/features/engine-feedback-manager");
+const { CATALOG } = await import("@/lib/i18n/messages/catalog");
+const { createTranslator } = await import("next-intl");
+const { createFormatters } = await import("@/lib/i18n/format");
+
+const feedback = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.feedback",
+});
+const describeOverride = (override: Parameters<typeof describeWith>[0]) =>
+  describeWith(override, feedback as never, createFormatters("en"));
 
 const fetchMock = vi.fn();
 
@@ -213,6 +226,14 @@ describe("CheckOverrideControls", () => {
   it("offers no clear button when there is no override", () => {
     renderControls();
     expect(screen.queryByRole("button", { name: "Clear override" })).toBeNull();
+  });
+});
+
+describe("verdict words", () => {
+  it("has an English message for every verdict, matching the CSV's", () => {
+    for (const [id, label] of Object.entries(VERDICT_LABEL)) {
+      expect(feedback(`verdict.${id}` as never)).toBe(label);
+    }
   });
 });
 

@@ -58,7 +58,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/checks/supply-chain.ts": 3,
   "lib/scanner/ssl-grade.ts": 1,
   "lib/scanner/stale-scan-sweep.ts": 2,
-  "lib/reports/pdf-report.ts": 1,
 };
 
 function countParenPlurals(src: string): number {

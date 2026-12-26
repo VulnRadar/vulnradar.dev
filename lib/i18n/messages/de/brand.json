@@ -1,0 +1,249 @@
+{
+  "hero": {
+    "title": "{app} Brand Kit",
+    "intro": "Die Bildmarke in {sizes} Größen, das Lockup zugeschnitten auf {slots} Bannerformate für helle und dunkle Hintergründe, Avatare und die SVG-Quellen. {terms} Ohne Anmeldung.",
+    "downloadAll": "Alles herunterladen",
+    "zip": "ZIP, {size}, {count} Dateien. Die <readme>README</readme> erklärt, wofür jede gedacht ist."
+  },
+  "drawing": {
+    "title": "Die {app}-Bildmarke auf ihrem Raster mit {grid} Einheiten. Die Scheibe misst {disc} Einheiten im Durchmesser.",
+    "caption": "favicon.svg ist die Vorlage, aus der jede Datei hier gezeichnet wird: ein Quadrat mit {grid} Einheiten, die Scheibe {disc} breit, eine Einheit Luft auf jeder Seite."
+  },
+  "logo": {
+    "title": "Das Logo",
+    "intro": "Eine Bildmarke und eine Wortmarke. Die Bildmarke ist eine marineblaue Scheibe mit Radarbögen, einem weißen Suchstrahl und zwei Kontakten. Die Wortmarke ist „VulnRadar“ in JetBrains Mono SemiBold, in Pfade umgewandelt, und {share}% so hoch wie die Scheibe daneben.",
+    "markAlone": "Nur die Bildmarke",
+    "markAloneBody": "Favicons, App-Icons, Avatare und überall, wo weniger als {px} px Breite sind.",
+    "lockup": "Das Lockup",
+    "lockupBody": "Kopfzeilen, READMEs, Folien, Social-Banner: überall, wo Platz für den Namen ist.",
+    "parts": "Nicht selbst zusammensetzen",
+    "partsBody": "Nimm die Lockup-Datei, nicht die Bildmarke neben einem in einer Schrift getippten „VulnRadar“. Die einzige Ausnahme ist eine Kopfzeile, die den Namen als echten Text für Screenreader und Suchmaschinen tragen muss, so wie unsere: wie das geht, steht unter <link>Barrierefreiheit</link>.",
+    "markAlt": "{app}-Bildmarke",
+    "logoAlt": "{app}-Logo",
+    "onLight": "Auf heller Fläche: die marineblaue Wortmarke.",
+    "onDark": "Auf dunkler Fläche: die helle Wortmarke."
+  },
+  "clearSpace": {
+    "title": "Schutzraum und Mindestgröße",
+    "intro": "X entspricht {percent}% des Scheibendurchmessers. Halte auf jeder Seite der Bildmarke und des Lockups mindestens X frei: kein Text, kein Icon, kein Rand der Seite oder der Karte darunter. Jede Banner-Datei hat diesen Abstand schon eingebaut.",
+    "markLabel": "Die Bildmarke mit X Schutzraum auf jeder Seite",
+    "lockupLabel": "Das Lockup mit X Schutzraum auf jeder Seite",
+    "markMin": "Bildmarke, mindestens",
+    "lockupMin": "Lockup, mindestens",
+    "pxWide": "{px} px breit",
+    "atHeader": "X bei der 24-px-Bildmarke der Kopfzeile",
+    "px": "{px, number} px",
+    "minNote": "Beide Mindestgrößen sind in echter Größe gezeigt. Unter {lockup} px fällt die Bildmarke im Lockup unter ihre eigenen {mark} px und die Bäuche von a und d laufen zu, also nimm dann nur die Bildmarke."
+  },
+  "marks": {
+    "title": "Bildmarke herunterladen",
+    "intro": "Transparente PNGs, die Scheibe genau so, wie favicon.svg sie zeichnet. Nimm die Größe, die du brauchst, oder die nächstgrößere, und für alles andere das SVG.",
+    "list": "Bildmarke als PNG",
+    "context": "die Bildmarke",
+    "anySize": "Jede Größe"
+  },
+  "lockups": {
+    "title": "Lockup herunterladen",
+    "intro": "Jede Datei hat exakt die Formatgröße, ist transparent, mit zentriertem Lockup und mindestens X Schutzraum rundherum. {slots} sind gestapelt, Bildmarke über Wortmarke, weil ein horizontales Lockup darin kleiner ausfallen würde.",
+    "and": " und ",
+    "vector": "Vektordateien",
+    "vectorBody": "Für Druck oder jede Größe, die oben fehlt. Jede Datei ist eng am Motiv beschnitten, den Schutzraum fügst du selbst hinzu.",
+    "sourceList": "SVG-Quellen",
+    "sources": {
+      "mark": "Bildmarke",
+      "wordmark": "Wortmarke",
+      "lockupDark": "Lockup, für dunkel",
+      "lockupLight": "Lockup, für hell",
+      "stackedDark": "Gestapelt, für dunkel",
+      "stackedLight": "Gestapelt, für hell"
+    },
+    "variant": "Lockup-Variante",
+    "showing": "Angezeigt: Lockups {audience}",
+    "dark": {
+      "label": "Für dunkle Hintergründe",
+      "audience": "für dunkle Hintergründe",
+      "caption": "Für dunkle Hintergründe: Die Wortmarke ist <mono>{hex}</mono>, gezeigt auf der dunklen Seitenfarbe der App. Die Bildmarke ist in beiden gleich."
+    },
+    "light": {
+      "label": "Für helle Hintergründe",
+      "audience": "für helle Hintergründe",
+      "caption": "Für helle Hintergründe: Die Wortmarke ist <mono>{hex}</mono>, gezeigt auf Weiß. Die Bildmarke ist in beiden gleich."
+    },
+    "altHorizontal": "{app}-Logo, horizontal",
+    "altStacked": "{app}-Logo, gestapelt",
+    "list": "Lockup-PNGs, {audience}",
+    "stackedDetail": "PNG gestapelt, {size}",
+    "horizontalDetail": "PNG horizontal, {size}",
+    "context": "Lockup {audience}"
+  },
+  "profile": {
+    "title": "Profilbilder",
+    "alt": "{app}-Profilbild",
+    "altNavy": "{app}-Profilbild auf Marineblau",
+    "transparent": "Transparent",
+    "navyCaption": "Marineblau, für Plätze ohne Transparenz",
+    "first": "Die Scheibe füllt das ganze Quadrat, eine Plattform mit runden Avataren zeigt also die Bildmarke und nichts drumherum. GitHub und Discord behalten die Transparenz: nimm dort diese.",
+    "second": "Die marineblauen sind für Plätze, die Transparenz plattrechnen. JPEG hat gar keine, und Apple lehnt ein App-Store-Icon mit Transparenz ab. Sie füllen das Quadrat mit dem Marineblau der Scheibe und zeichnen das Radar mit {percent}%, damit ein runder Zuschnitt den Bögen noch Rand lässt.",
+    "context": "transparentes Profilbild",
+    "contextNavy": "Profilbild auf Marineblau",
+    "transparentDetail": "Transparentes PNG, {size}",
+    "navyDetail": "Marineblaues PNG, {size}"
+  },
+  "questions": {
+    "label": "Fragen",
+    "body": "Eine Größe oder ein Format fehlt? <link>Frag auf der Kontaktseite danach</link>."
+  },
+  "copy": {
+    "label": "{name} kopieren, "
+  },
+  "colour": {
+    "title": "Farbe",
+    "intro": "Die Bildmarke hat fünf Farben und ändert sie nie; nur die Wortmarke wechselt zwischen zweien. Die Oberfläche hat eigene Tokens, die sich zwischen hellem und dunklem Theme ändern. Nimm im Code das Token (<code>text-primary</code>, <code>bg-card</code>), nicht den Hex-Wert.",
+    "inLogo": "Im Logo",
+    "inLogoBody": "Direkt aus favicon.svg ausgelesen, nicht nach Augenmaß angepasst.",
+    "inInterface": "In der Oberfläche",
+    "inInterfaceBody": "Die Tokens aus app/globals.css, so wie jedes Theme sie darstellt. Primary ist das <mono>{arcs}</mono> des Logos als HSL geschrieben; zurückgerechnet ergibt es gerundet <mono>{primary}</mono>, dasselbe Blau.",
+    "token": "Token",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "severity": "Schweregrade, nur für Funde",
+    "themeLight": "{name}, helles Theme",
+    "themeDark": "{name}, dunkles Theme"
+  },
+  "type": {
+    "title": "Schrift",
+    "sizeFromSm": "{base} px, {sm} px ab sm",
+    "wordmark": "Die Wortmarke",
+    "face": "Schriftart",
+    "faceValue": "{family} SemiBold, Version {version}",
+    "licence": "Lizenz",
+    "tracking": "Laufweite",
+    "trackingValue": "<mono>{value}</mono>, das tracking-tight der Kopfzeile",
+    "deliveredAs": "Ausgeliefert als",
+    "deliveredValue": "Pfade. Niemand braucht die Schrift, um das Logo zu verwenden, und es kann nicht in einer Ersatzschrift erscheinen.",
+    "interface": "Die Oberfläche",
+    "interfaceBody": "Keine Webfont. Die App nutzt die Schriften, die das System der Besucher schon hat, über die unveränderten Standard-Stacks von Tailwind. Diese zwei Zeilen sind echter Text in diesen Stacks, auf deinem Rechner.",
+    "sansSample": "Füge eine URL ein und sieh, was zurückkommt.",
+    "sansNote": "Sans für alles: Überschriften, Fließtext, Bedienelemente.",
+    "monoNote": "Mono für Code, Header, Dateinamen und IDs.",
+    "hierarchy": "Hierarchie",
+    "hierarchyBody": "Gewählt danach, was die Seite ist, nicht wie laut sie sein soll. Alles halbfett, alles eng gesetzt, normale Satzschreibung.",
+    "shape": "Form und Fokus",
+    "shapeBody": "Der Eckenradius richtet sich nach der Größe des Elements. Marketing-Buttons sind Pillen; alle anderen Bedienelemente sind abgerundete Rechtecke. Bedienelemente bewegen sich beim Überfahren nicht: Zustände zeigt die Farbe.",
+    "marketingAction": "Marketing-Aktion",
+    "otherAction": "Alles andere",
+    "focusNote": "Der Tastaturfokus ist ein 2 px breiter neutralgrauer Ring auf Buttons, Links und Schaltern. Ein Textfeld zeichnet nie einen Ring: es hellt seinen eigenen Rand auf."
+  },
+  "voice": {
+    "title": "Tonalität",
+    "first": "Schreib wie ein Entwickler, der einem anderen ein Ergebnis erklärt: was passiert ist, was es bedeutet, was zu tun ist. Sag, was etwas tut, nicht dass es schnell oder sicher ist.",
+    "second": "Nenne die Zahl, wenn es eine gibt, und nimm sie aus dem Code. Normale Satzschreibung. Keine Gedankenstriche: ein Doppelpunkt, ein Komma oder ein neuer Satz reicht. Direkt sein ist in Ordnung.",
+    "caption": "Floskeln, die wir vermeiden, und was das Produkt stattdessen sagt",
+    "instead": "Statt",
+    "write": "Schreib",
+    "note": "Jede Zeile rechts stammt aus Texten, die das Produkt heute ausliefert.",
+    "rows": {
+      "fast": {
+        "instead": "Blitzschnelle, zuverlässige Ergebnisse",
+        "write": "Gleiche URL, gleiche Finding-IDs, gleiche Schweregrade, gleiche Belege."
+      },
+      "developer": {
+        "instead": "Developer first",
+        "write": "Kein Agent, kein Sidecar-Container, kein YAML."
+      },
+      "privacy": {
+        "instead": "Datenschutz im Fokus",
+        "write": "GPL-3.0, selbst hostbar, keine Telemetrie."
+      },
+      "coverage": {
+        "instead": "Umfassende Sicherheitsabdeckung",
+        "write": "Füge eine URL ein und du bekommst {checks} Sicherheitsprüfungen zurück, von Headern, CSP, TLS und Cookies bis zu offenen .env-Dateien und geleakten API-Schlüsseln, jede mit Beleg und Fix."
+      },
+      "start": {
+        "instead": "Jetzt loslegen",
+        "write": "Konto erstellen"
+      },
+      "seriously": {
+        "instead": "Wir nehmen Sicherheit ernst",
+        "write": "Wenn du eine Schwachstelle gefunden hast, wollen wir davon erfahren, bevor es jemand anderes tut."
+      }
+    }
+  },
+  "doDont": {
+    "title": "So ja, so nicht",
+    "intro": "Live auf der echten Bildmarke gezeichnet, jedes Beispiel ist also genau der genannte Fehler. Skalieren ist in Ordnung. Alles andere hier nicht, mit einer Ausnahme beim letzten: eine Kopfzeile, die den Namen als echten Text setzt, wie unter Barrierefreiheit beschrieben.",
+    "do": "So ja:",
+    "dont": "So nicht:",
+    "examples": {
+      "asShipped": "so verwenden, wie geliefert",
+      "darkSurface": "auf eine dunkle Fläche setzen",
+      "lockupWhole": "das Lockup als Ganzes lassen",
+      "stretch": "sie strecken oder stauchen",
+      "recolour": "sie umfärben",
+      "shadow": "Schatten oder Kontur hinzufügen",
+      "busy": "sie auf unruhigen oder beißenden Hintergrund setzen",
+      "retype": "die Wortmarke in anderer Schrift neu tippen"
+    }
+  },
+  "accessibility": {
+    "title": "Barrierefreiheit",
+    "altText": "Alternativtext",
+    "altName": "Die Bildmarke oder das Lockup allein steht für den Namen, also nenne den Namen:",
+    "altEmpty": "Überall sonst nimm die Lockup-Datei. Die einzige Ausnahme ist eine Kopfzeile, die den Namen als echten Text tragen muss, wie die Kopfzeile der Website. Dort ist die Bildmarke Dekoration, und ein leeres alt verhindert, dass ein Screenreader den Namen zweimal vorliest:",
+    "which": "Welche Wortmarke worauf",
+    "wordmark": "Wortmarke",
+    "on": "Auf",
+    "contrast": "Kontrast",
+    "white": "Weiß",
+    "lightPage": "Seite im hellen Theme",
+    "darkPage": "Seite im dunklen Theme",
+    "discNavy": "Das Marineblau der Scheibe",
+    "note": "Jedes Paar erreicht die 4.5:1, die WCAG AA für Fließtext verlangt. Andersherum fällt es durch, deshalb gibt es zwei Varianten. Auf einer fast schwarzen Seite hat die marineblaue Scheibe selbst {ratio} zum Hintergrund, ihr Rand verblasst also und die blauen Bögen tragen die Form. Das ist so gewollt; füge keinen Ring hinzu."
+  },
+  "data": {
+    "terms": "Frei verwendbar, wenn du über VulnRadar schreibst, darauf verlinkst oder zeigst, dass etwas damit funktioniert.",
+    "disc": "Scheibe",
+    "discPart": "Die Scheibe, auf der alles sitzt",
+    "sweep": "Sektoren",
+    "sweepPart": "Die zwei gefüllten Sektoren mit 20% und 40% Deckkraft",
+    "arcs": "Bögen",
+    "arcsPart": "Die Radarbögen und der Mittelpunkt",
+    "beam": "Strahl",
+    "beamPart": "Die Suchlinie",
+    "contacts": "Kontakte",
+    "contactsPart": "Die zwei Punkte auf dem Schirm",
+    "primary": "Primary (Hauptfarbe)",
+    "primaryUse": "Hauptbuttons, Links, der eine Akzent",
+    "background": "Hintergrund",
+    "backgroundUse": "Die Seite",
+    "card": "Karte",
+    "cardUse": "Panels und Karten auf der Seite",
+    "foreground": "Vordergrund",
+    "foregroundUse": "Fließtext und Überschriften",
+    "muted": "Gedämpfter Vordergrund",
+    "mutedUse": "Sekundärtext, Bildunterschriften, Metadaten",
+    "border": "Rahmen",
+    "borderUse": "Haarlinien, Panelkanten, Trenner",
+    "ring": "Fokusring",
+    "ringUse": "Tastaturfokus. Ein neutrales Grau, nie das Markenblau",
+    "critical": "Kritisch",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig",
+    "info": "Info",
+    "pageTitle": "Seitentitel (Stufe A)",
+    "pageTitleSample": "Sicherheitsproblem melden",
+    "marketingTitle": "Titel eines Marketingabschnitts",
+    "marketingTitleSample": "Zweimal laufen lassen, zweimal dieselbe Antwort",
+    "subTitle": "Unterseitentitel (Stufe B)",
+    "subTitleSample": "Angriffsfläche",
+    "groupHeading": "Überschrift einer Panelgruppe",
+    "groupHeadingSample": "Abrechnungsübersicht",
+    "panelHeading": "Panelüberschrift",
+    "panelHeadingSample": "Verifizierte Domains",
+    "radiusPanel": "Panel",
+    "radiusCard": "Karte, Dialog",
+    "radiusControl": "Bedienelement, Chip",
+    "radiusPill": "Pille, Avatar"
+  }
+}

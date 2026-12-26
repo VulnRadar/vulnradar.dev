@@ -26,6 +26,10 @@
         "benchmark": {
           "title": "Une précision publiée",
           "body": "Chaque version est testée sur des applications volontairement vulnérables et sur une application saine. Nous publions ce que nous avons trouvé, manqué et signalé à tort."
+        },
+        "languages": {
+          "title": "Tout dans votre langue",
+          "body": "La documentation, les pages des vérifications et tous les menus en allemand, espagnol, français, japonais et portugais du Brésil."
         }
       }
     },

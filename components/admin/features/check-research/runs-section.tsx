@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { History } from "lucide-react";
 import {
@@ -9,11 +10,9 @@ import {
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { formatDateTime } from "@/lib/ui/format-date";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { fetchRuns } from "./api";
 import {
-  RUN_STATUS_WORD,
   advisoriesLeft,
   runStatusTone,
   sourceLabel,
@@ -22,26 +21,30 @@ import {
 import type { RunView } from "./types";
 
 function RunRow({ run }: { run: RunView }) {
+  const t = useTranslations("adminContent.research");
+  const fmt = useFormatters();
   const sources = Object.entries(run.sources);
   const left = advisoriesLeft(run);
   return (
     <li className="space-y-2 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusPill tone={left ? "info" : runStatusTone(run.status)}>
-          {left ? "Finished, more to read" : RUN_STATUS_WORD[run.status]}
+          {left ? t("runs.moreToRead") : t(`runStatus.${run.status}`)}
         </StatusPill>
         <span className="text-sm font-medium">
-          {formatDateTime(run.startedAt)}
+          {fmt.dateTime(run.startedAt)}
         </span>
         <span className="text-xs text-muted-foreground">
-          {run.trigger === "schedule" ? "Scheduled" : "Started by an admin"}
+          {run.trigger === "schedule" ? t("runs.scheduled") : t("runs.manual")}
         </span>
       </div>
       <p className="text-sm text-muted-foreground">
-        {pluralize(run.advisoriesSeen, "advisory", "advisories")} read,{" "}
-        {pluralize(run.draftsCreated, "draft")},{" "}
-        {pluralize(run.proposalsCreated, "proposal")},{" "}
-        {pluralize(run.tokensUsed, "token")} used.
+        {t("runs.counts", {
+          advisories: run.advisoriesSeen,
+          drafts: run.draftsCreated,
+          proposals: run.proposalsCreated,
+          tokens: run.tokensUsed,
+        })}
       </p>
       {sources.length > 0 && (
         <ul className="flex flex-wrap gap-2">
@@ -51,8 +54,11 @@ function RunRow({ run }: { run: RunView }) {
                 tone={sourceStatusTone(source.status)}
                 className="whitespace-normal"
               >
-                {sourceLabel(key)}: {source.status},{" "}
-                {source.count.toLocaleString()}
+                {t("runs.source", {
+                  source: sourceLabel(key, t),
+                  status: source.status,
+                  count: source.count,
+                })}
               </StatusPill>
               {source.error && (
                 <span className="ml-2 break-words text-xs text-destructive">
@@ -65,9 +71,7 @@ function RunRow({ run }: { run: RunView }) {
       )}
       {left ? (
         <p className="text-xs text-muted-foreground">
-          One run stores a limited number at a time.{" "}
-          {pluralize(left, "advisory", "advisories")} left: press Run now again,
-          or the next scheduled run reads them.
+          {t("runs.left", { count: left })}
         </p>
       ) : (
         run.error && (
@@ -80,6 +84,7 @@ function RunRow({ run }: { run: RunView }) {
 
 /** The last runs and what each source said. Reloads when a run ends. */
 export function RunsSection({ reloadToken }: { reloadToken: number }) {
+  const t = useTranslations("adminContent.research");
   const [runs, setRuns] = useState<RunView[] | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -87,26 +92,29 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
 
-  const load = useCallback(async (which: number) => {
-    const request = ++latest.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await fetchRuns(which);
-      if (request !== latest.current) return;
-      setRuns((prev) =>
-        which > 1 && prev ? [...prev, ...next.runs] : next.runs,
-      );
-      setHasMore(next.hasMore);
-      setPage(which);
-    } catch (e) {
-      if (request === latest.current) {
-        setError(e instanceof Error ? e.message : "Couldn't load the run log");
+  const load = useCallback(
+    async (which: number) => {
+      const request = ++latest.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const next = await fetchRuns(which, t);
+        if (request !== latest.current) return;
+        setRuns((prev) =>
+          which > 1 && prev ? [...prev, ...next.runs] : next.runs,
+        );
+        setHasMore(next.hasMore);
+        setPage(which);
+      } catch (e) {
+        if (request === latest.current) {
+          setError(e instanceof Error ? e.message : t("api.loadRuns"));
+        }
+      } finally {
+        if (request === latest.current) setLoading(false);
       }
-    } finally {
-      if (request === latest.current) setLoading(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: the request is the point of this effect
@@ -120,8 +128,8 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
     >
       <AdminPanelHeader
         icon={History}
-        title="Run log"
-        subtitle="Each run, and what every source answered."
+        title={t("runs.title")}
+        subtitle={t("runs.subtitle")}
       />
       {error ? (
         <div className="p-4 sm:p-5">
@@ -134,7 +142,7 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
                 variant="outline"
                 onClick={() => void load(1)}
               >
-                Try again
+                {t("tryAgain")}
               </Button>
             }
           >
@@ -146,13 +154,13 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
           role="status"
           className="px-5 py-10 text-center text-sm text-muted-foreground"
         >
-          Loading the run log
+          {t("runs.loading")}
         </p>
       ) : runs.length === 0 ? (
         <EmptyState
           icon={History}
-          title="No runs yet"
-          description="Press Run now at the top, or switch the schedule on in Settings."
+          title={t("runs.emptyTitle")}
+          description={t("runs.emptyBody")}
         />
       ) : (
         <>
@@ -171,7 +179,7 @@ export function RunsSection({ reloadToken }: { reloadToken: number }) {
                 disabled={loading}
                 onClick={() => void load(page + 1)}
               >
-                Show older runs
+                {t("runs.older")}
               </Button>
             </div>
           )}

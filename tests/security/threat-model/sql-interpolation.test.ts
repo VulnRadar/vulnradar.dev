@@ -90,9 +90,9 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "SET list built by set() with column names written in the handler",
   },
-  "app/api/internal/webhooks/[id]/route.ts": {
+  "lib/webhooks/webhook-service.ts": {
     sites: 1,
-    why: "SET list of fixed `column = $n` strings pushed by the handler",
+    why: "SET list of fixed `column = $n` strings pushed by updateWebhook",
   },
   "app/api/account/unsubscribe/route.ts": {
     sites: 3,

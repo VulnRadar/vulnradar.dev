@@ -1,0 +1,8 @@
+{
+  "title": "Hall da fama de segurança",
+  "intro": "Esta página agradece a quem relata de forma responsável vulnerabilidades válidas no VulnRadar. Não há recompensa paga: o crédito aqui é o agradecimento.",
+  "credited": "Relatores reconhecidos",
+  "none": "Nenhum relato foi creditado até agora.",
+  "howTitle": "Como entrar na lista",
+  "howBody": "Relate o problema como descrito na <link>política de divulgação</link>, siga as regras dela e diga no relato que quer ser creditado. Se o relato for válido, você é incluído aqui com o nome que escolher."
+}

@@ -12,6 +12,7 @@ import {
   type BulkItem,
 } from "@/app/dashboard/use-bulk-progress";
 import { cn } from "@/lib/ui/utils";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 const OPEN_LINK =
   "inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-[hsl(var(--primary-text))] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6";
@@ -37,6 +38,7 @@ export function DashboardBulkResult({
   onDismiss,
 }: DashboardBulkResultProps) {
   const t = useTranslations("dashboard");
+  const checkText = useCheckText();
   if (!items) {
     return error ? (
       <InlineAlert tone="error" className="mt-4" onDismiss={onDismiss}>
@@ -100,7 +102,7 @@ export function DashboardBulkResult({
                   <li key={i} className="flex items-start gap-2.5 text-sm">
                     <SeverityBadge severity={finding.severity} />
                     <span className="min-w-0 text-foreground">
-                      {finding.title}
+                      {checkText(finding.title)}
                     </span>
                   </li>
                 ))}

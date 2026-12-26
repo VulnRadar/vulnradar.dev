@@ -10,6 +10,11 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  useAreaLabel,
+  useEventLabel,
+} from "@/components/admin/audit/use-audit-words";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,46 +43,87 @@ import {
   ListSearchInput,
 } from "@/components/shared/list-filter-bar";
 import { focusRing } from "@/components/admin/audit/audit-row";
-import { AUDIT_SUBSYSTEM_LABELS } from "@/components/admin/config";
 import {
   AUDIT_AREA_GROUPS,
   AUDIT_RANGE_LABELS,
-  AUDIT_SEVERITY_LABELS,
   AUDIT_WHO_LABELS,
   EMPTY_AUDIT_FILTERS,
   NEEDS_ATTENTION_SEVERITIES,
   auditEventOptions,
   auditFilterChips,
+  type AuditFilterChip,
   type AuditFilters,
+  type AuditPerson,
   type AuditRange,
   type AuditWho,
 } from "@/components/admin/audit/audit-filters";
 import { AUDIT_SEVERITIES, type AuditSeverity } from "@/lib/audit/events";
 import { getAuditEventDef } from "@/lib/audit/registry";
 
-const WHO_OPTIONS = (Object.keys(AUDIT_WHO_LABELS) as AuditWho[]).map((id) => ({
-  id,
-  label: AUDIT_WHO_LABELS[id],
-}));
+const WHO_IDS = Object.keys(AUDIT_WHO_LABELS) as AuditWho[];
 
 const RANGES = Object.keys(AUDIT_RANGE_LABELS) as AuditRange[];
-
-function areaLabel(id: string): string {
-  return (
-    AUDIT_SUBSYSTEM_LABELS[id as keyof typeof AUDIT_SUBSYSTEM_LABELS] ?? id
-  );
-}
 
 function sameSeverities(a: AuditSeverity[], b: AuditSeverity[]): boolean {
   return a.length === b.length && a.every((s) => b.includes(s));
 }
 
-function severityTriggerLabel(severity: AuditSeverity[]): string {
-  if (severity.length === 0) return "Any severity";
-  if (sameSeverities(severity, NEEDS_ATTENTION_SEVERITIES)) {
-    return "Needs attention";
-  }
-  return severity.map((s) => AUDIT_SEVERITY_LABELS[s]).join(", ");
+function useSeverityTriggerLabel() {
+  const t = useTranslations("adminActivity");
+  return (severity: AuditSeverity[]) => {
+    if (severity.length === 0) return t("filter.anySeverity");
+    if (sameSeverities(severity, NEEDS_ATTENTION_SEVERITIES)) {
+      return t("filter.needsAttention");
+    }
+    return severity.map((s) => t(`severity.${s}`)).join(", ");
+  };
+}
+
+/** The words of one chip, by the key auditFilterChips gives it. */
+function useChipLabel() {
+  const t = useTranslations("adminActivity");
+  const areaLabel = useAreaLabel();
+  const eventLabel = useEventLabel();
+  return (chip: AuditFilterChip, filters: AuditFilters): string => {
+    const person = (p: AuditPerson) =>
+      p.label === `user #${p.id}`
+        ? t("userNumber", { id: String(p.id) })
+        : p.label;
+    switch (chip.key) {
+      case "who":
+        return t("chip.who", { value: t(`who.${filters.who}`) });
+      case "area":
+        return t("chip.area", { value: areaLabel(filters.category) });
+      case "severity":
+        return t("chip.severity", {
+          value: filters.severity.map((s) => t(`severity.${s}`)).join(", "),
+        });
+      case "event":
+        return t("chip.event", {
+          value: eventLabel(filters.event),
+        });
+      case "range": {
+        const { range, from, to } = filters;
+        if (range !== "custom") return t(`range.${range}`);
+        if (from && to) return t("chip.between", { from, to });
+        return from
+          ? t("chip.from", { date: from })
+          : t("chip.until", { date: to });
+      }
+      case "person":
+        return t("chip.involving", { name: person(filters.person!) });
+      case "admin":
+        return t("chip.by", { name: person(filters.admin!) });
+      case "target":
+        return t("chip.on", { name: person(filters.target!) });
+      case "requestId":
+        return t("chip.request", { id: filters.requestId.trim() });
+      case "ip":
+        return t("chip.ip", { ip: filters.ip.trim() });
+      default:
+        return chip.label;
+    }
+  };
 }
 
 interface ControlsProps {
@@ -106,10 +152,12 @@ function Field({
 }
 
 function AreaPicker({ value, onChange, stacked }: ControlsProps) {
+  const t = useTranslations("adminActivity");
+  const areaLabel = useAreaLabel();
   return (
     <FilterSelect
       icon={Layers}
-      label="Filter by area"
+      label={t("filter.byArea")}
       value={value.category}
       active={value.category !== "all"}
       className={stacked ? "w-full" : undefined}
@@ -122,9 +170,9 @@ function AreaPicker({ value, onChange, stacked }: ControlsProps) {
         onChange({ category, ...(keep ? {} : { event: "" }) });
       }}
     >
-      <option value="all">Any area</option>
+      <option value="all">{t("filter.anyArea")}</option>
       {AUDIT_AREA_GROUPS.map((group) => (
-        <optgroup key={group.label} label={group.label}>
+        <optgroup key={group.id} label={t(`areaGroups.${group.id}`)}>
           {group.areas.map((id) => (
             <option key={id} value={id}>
               {areaLabel(id)}
@@ -137,6 +185,8 @@ function AreaPicker({ value, onChange, stacked }: ControlsProps) {
 }
 
 function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
+  const t = useTranslations("adminActivity");
+  const severityTriggerLabel = useSeverityTriggerLabel();
   const active = value.severity.length > 0;
   const toggle = (severity: AuditSeverity, on: boolean) => {
     const next = on
@@ -158,7 +208,7 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
         >
           <span className="flex items-center gap-2">
             <ShieldAlert aria-hidden className="h-4 w-4" />
-            <span className="sr-only">Filter by severity: </span>
+            <span className="sr-only">{t("filter.bySeverity")} </span>
             <span>{severityTriggerLabel(value.severity)}</span>
           </span>
           <ChevronDown aria-hidden className="h-4 w-4 opacity-60" />
@@ -168,10 +218,10 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
         <DropdownMenuItem
           onSelect={() => onChange({ severity: NEEDS_ATTENTION_SEVERITIES })}
         >
-          Needs attention
+          {t("filter.needsAttention")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onChange({ severity: [] })}>
-          Any severity
+          {t("filter.anySeverity")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {AUDIT_SEVERITIES.map((severity) => (
@@ -182,7 +232,7 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
             onSelect={(e) => e.preventDefault()}
             onCheckedChange={(on) => toggle(severity, on === true)}
           >
-            {AUDIT_SEVERITY_LABELS[severity]}
+            {t(`severity.${severity}`)}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
@@ -191,24 +241,27 @@ function SeverityPicker({ value, onChange, stacked }: ControlsProps) {
 }
 
 function EventPicker({ value, onChange, stacked }: ControlsProps) {
-  const options = auditEventOptions(value.category);
+  const t = useTranslations("adminActivity");
+  const eventLabel = useEventLabel();
+  const locale = useLocale();
+  const options = auditEventOptions(value.category)
+    .map((option) => ({ ...option, label: eventLabel(option.name) }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
   // An event outside the current area still has to show, or the select would
   // read as "Any event" while filtering on it.
   const known = options.some((o) => o.name === value.event);
   return (
     <FilterSelect
       icon={Tag}
-      label="Filter by event"
+      label={t("filter.byEvent")}
       value={value.event}
       active={value.event !== ""}
       className={cn("max-w-full", stacked && "w-full")}
       onChange={(event) => onChange({ event })}
     >
-      <option value="">Any event</option>
+      <option value="">{t("filter.anyEvent")}</option>
       {value.event !== "" && !known && (
-        <option value={value.event}>
-          {getAuditEventDef(value.event)?.label ?? value.event}
-        </option>
+        <option value={value.event}>{eventLabel(value.event)}</option>
       )}
       {options.map((option) => (
         <option key={option.name} value={option.name}>
@@ -220,10 +273,11 @@ function EventPicker({ value, onChange, stacked }: ControlsProps) {
 }
 
 function RangePicker({ value, onChange, stacked }: ControlsProps) {
+  const t = useTranslations("adminActivity");
   return (
     <FilterSelect
       icon={CalendarDays}
-      label="Filter by date"
+      label={t("filter.byDate")}
       value={value.range}
       active={value.range !== "all"}
       className={stacked ? "w-full" : undefined}
@@ -238,7 +292,7 @@ function RangePicker({ value, onChange, stacked }: ControlsProps) {
     >
       {RANGES.map((range) => (
         <option key={range} value={range}>
-          {AUDIT_RANGE_LABELS[range]}
+          {t(`range.${range}`)}
         </option>
       ))}
     </FilterSelect>
@@ -248,6 +302,7 @@ function RangePicker({ value, onChange, stacked }: ControlsProps) {
 /** Two day pickers, shown once the range is custom. Days are UTC, which the labels say. */
 function CustomRange({ value, onChange, stacked }: ControlsProps) {
   const id = useId();
+  const t = useTranslations("adminActivity");
   if (value.range !== "custom") return null;
   return (
     <div
@@ -258,7 +313,7 @@ function CustomRange({ value, onChange, stacked }: ControlsProps) {
     >
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-from`} className="text-xs text-muted-foreground">
-          From (UTC day)
+          {t("filter.fromDay")}
         </Label>
         <Input
           id={`${id}-from`}
@@ -271,7 +326,7 @@ function CustomRange({ value, onChange, stacked }: ControlsProps) {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-to`} className="text-xs text-muted-foreground">
-          To (UTC day)
+          {t("filter.toDay")}
         </Label>
         <Input
           id={`${id}-to`}
@@ -295,15 +350,16 @@ export function AuditFilterControls({
   onChange,
   stacked = false,
 }: ControlsProps) {
+  const t = useTranslations("adminActivity");
   const props = { value, onChange, stacked };
   return (
     <div className={cn(stacked ? "space-y-4" : "flex flex-col gap-3")}>
-      <Field label="Who" stacked={stacked}>
+      <Field label={t("filter.who")} stacked={stacked}>
         <FilterChips
-          options={WHO_OPTIONS}
+          options={WHO_IDS.map((id) => ({ id, label: t(`who.${id}`) }))}
           value={value.who}
           onChange={(who) => onChange({ who })}
-          label="Filter the audit log by who acted"
+          label={t("filter.whoLabel")}
         />
       </Field>
       <div
@@ -311,16 +367,16 @@ export function AuditFilterControls({
           stacked ? "space-y-4" : "flex flex-wrap items-center gap-2",
         )}
       >
-        <Field label="Area" stacked={stacked}>
+        <Field label={t("filter.area")} stacked={stacked}>
           <AreaPicker {...props} />
         </Field>
-        <Field label="Severity" stacked={stacked}>
+        <Field label={t("filter.severity")} stacked={stacked}>
           <SeverityPicker {...props} />
         </Field>
-        <Field label="Event" stacked={stacked}>
+        <Field label={t("filter.event")} stacked={stacked}>
           <EventPicker {...props} />
         </Field>
-        <Field label="Date" stacked={stacked}>
+        <Field label={t("filter.date")} stacked={stacked}>
           <RangePicker {...props} />
         </Field>
       </div>
@@ -336,13 +392,14 @@ function FilterChip({
   label: string;
   onClear: () => void;
 }) {
+  const t = useTranslations("adminActivity");
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 py-1 pl-3 pr-1 text-xs font-medium text-primary">
       <span className="break-words">{label}</span>
       <button
         type="button"
         onClick={onClear}
-        aria-label={`Remove the filter: ${label}`}
+        aria-label={t("filter.remove", { label })}
         className={cn(
           "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-primary/15",
           focusRing,
@@ -365,13 +422,12 @@ function FilterSheetBody({
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
+  const t = useTranslations("adminActivity");
   return (
     <>
       <SheetHeader>
-        <SheetTitle>Filters</SheetTitle>
-        <SheetDescription>
-          Choose what the audit log shows, then apply.
-        </SheetDescription>
+        <SheetTitle>{t("filter.title")}</SheetTitle>
+        <SheetDescription>{t("filter.sheetDescription")}</SheetDescription>
       </SheetHeader>
       <SheetBody className="overflow-y-auto">
         <AuditFilterControls
@@ -387,7 +443,7 @@ function FilterSheetBody({
           className="h-11"
           onClick={() => setDraft((d) => ({ ...EMPTY_AUDIT_FILTERS, q: d.q }))}
         >
-          Clear filters
+          {t("filter.clear")}
         </Button>
         <Button
           type="button"
@@ -397,7 +453,7 @@ function FilterSheetBody({
             onClose();
           }}
         >
-          Apply
+          {t("filter.apply")}
         </Button>
       </SheetFooter>
     </>
@@ -416,6 +472,8 @@ export function AuditFilterBar({
   filters: AuditFilters;
   onChange: (next: AuditFilters) => void;
 }) {
+  const t = useTranslations("adminActivity");
+  const chipLabel = useChipLabel();
   const [searchInput, setSearchInput] = useState(filters.q);
   const [appliedQ, setAppliedQ] = useState(filters.q);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -463,8 +521,8 @@ export function AuditFilterBar({
         <ListSearchInput
           value={searchInput}
           onChange={onSearch}
-          placeholder="Search details, event, IP, staff or user"
-          label="Search the audit log by details, event, IP, staff or user"
+          placeholder={t("filter.searchPlaceholder")}
+          label={t("filter.searchLabel")}
           className="min-w-0"
         />
         <Button
@@ -474,13 +532,14 @@ export function AuditFilterBar({
           onClick={() => setSheetOpen(true)}
         >
           <ListFilter aria-hidden className="h-4 w-4" />
-          Filters{chips.length > 0 ? ` (${chips.length})` : ""}
+          {chips.length > 0
+            ? t("filter.titleCount", { count: String(chips.length) })
+            : t("filter.title")}
         </Button>
       </div>
       {searchNote && (
         <p className="text-xs text-muted-foreground">
-          Search reads recent entries only. Pick a date range to look further
-          back.
+          {t("filter.searchNote")}
         </p>
       )}
 
@@ -493,7 +552,7 @@ export function AuditFilterBar({
           {chips.map((chip) => (
             <FilterChip
               key={chip.key}
-              label={chip.label}
+              label={chipLabel(chip, filters)}
               onClear={() => commit(chip.clear)}
             />
           ))}
@@ -504,7 +563,7 @@ export function AuditFilterBar({
             className="h-8"
             onClick={clearAll}
           >
-            Clear filters
+            {t("filter.clear")}
           </Button>
         </div>
       )}

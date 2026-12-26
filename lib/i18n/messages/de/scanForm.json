@@ -22,7 +22,8 @@
   "privacyPrivate": "Überspringt die öffentliche Host-Seite.",
   "privacyLogin": "Dieser Scan meldet sich an und bleibt deshalb privat, solange du das nicht ausschaltest.",
   "errInvalidTarget": "Gib eine gültige Domain oder IPv4-Adresse ein.",
-  "warnFallback": "Das ist womöglich kein sinnvolles Scanziel.",
+  "warnSearchResults": "Das ist die Ergebnisseite einer Suchmaschine, keine Website. Ein Scan prüft die Suchmaschine, nicht das, wonach du gesucht hast.",
+  "warnSearchEngine": "Das ist eine Suchmaschine und wohl nicht die Website, die du prüfen möchtest. Ein Scan prüft die Suchmaschine selbst.",
   "scanAnyway": "Trotzdem scannen",
   "cancel": "Abbrechen",
   "bulkHintLimit": "Bis zu {limit, number} URLs, eine pro Zeile",
@@ -141,5 +142,7 @@
   "probeSqliBooleanLabel": "Blinde SQL-Injection",
   "probeSqliBooleanDescription": "Hängt an Seitenparameter je zweimal einen wahren und einen falschen Vergleich an und meldet, wenn sich die Seite nur beim falschen ändert.",
   "probeCrlfInjectionLabel": "Header-Injection (CRLF)",
-  "probeCrlfInjectionDescription": "Fügt Seitenparametern einen Zeilenumbruch und einen Test-Header hinzu und meldet, wenn dieser als echter Antwort-Header zurückkommt."
+  "probeCrlfInjectionDescription": "Fügt Seitenparametern einen Zeilenumbruch und einen Test-Header hinzu und meldet, wenn dieser als echter Antwort-Header zurückkommt.",
+  "ctaLabel": "Zu scannende Website oder URL",
+  "ctaButton": "Scannen"
 }

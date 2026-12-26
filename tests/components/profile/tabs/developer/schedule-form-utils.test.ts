@@ -39,6 +39,13 @@ describe("scheduleStatus", () => {
     expect(statusOf(row({ last_outcome: "scanned" }))).toBeNull();
   });
 
+  it("says a run that worked left its port scan out", () => {
+    const status = statusOf(
+      row({ last_outcome: "scanned", last_outcome_reason: "No sweep." }),
+    );
+    expect(status?.text).toMatch(/^The port scan did not run\./);
+  });
+
   it("shows the worker's sentence for a plan-gated run", () => {
     expect(
       statusOf(

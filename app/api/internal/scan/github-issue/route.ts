@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import {
   planFeatureMessage,
   userHasPlanFeature,
@@ -124,7 +125,7 @@ function buildIssueBody(
   return lines.join("\n");
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -206,10 +207,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ url: created.htmlUrl, number: created.number });
   } catch (err) {
-    console.error(
-      `[${APP_NAME}] GitHub issue creation failed:`,
-      err instanceof Error ? err.message : err,
-    );
+    console.error(`[${APP_NAME}] GitHub issue creation failed:`, err);
     // The POST reached GitHub before the clock ran out, so unlike every other
     // failure here the issue may exist. "Try again" would file it twice.
     if (isGithubTimeout(err)) {
@@ -229,4 +227,4 @@ export async function POST(request: NextRequest) {
       { status: 502 },
     );
   }
-}
+});

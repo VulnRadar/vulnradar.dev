@@ -12,7 +12,7 @@
   "tosReview": "Veuillez lire et accepter les conditions mises à jour",
   "tosWhatChanged": "Ce qui a changé",
   "tosLegalTitle": "Accords juridiques",
-  "tosLegalLabel": "J'ai lu et j'accepte les <terms>Conditions d'utilisation</terms>, la <privacy>Politique de confidentialité</privacy>, la <aup>Politique d'utilisation acceptable</aup> et la <disclaimer>Clause de non-responsabilité</disclaimer>.",
+  "tosLegalLabel": "J'ai lu et j'accepte les <terms>Conditions d'utilisation</terms>, la <privacy>Politique de confidentialité</privacy>, la <aup>Politique d'utilisation acceptable</aup> et l'<disclaimer>Avertissement</disclaimer>.",
   "tosAuthTitle": "Usage autorisé uniquement",
   "tosAuthLabel": "Je n'analyserai que des systèmes <strong>qui m'appartiennent ou pour lesquels j'ai une autorisation écrite explicite</strong> de les tester. Je comprends qu'une analyse non autorisée peut constituer une infraction pénale selon la loi applicable (y compris le CFAA).",
   "tosPurposeTitle": "Finalité légitime",

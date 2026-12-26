@@ -14,6 +14,7 @@ import {
   FactGridBones,
   PanelHeaderBones,
 } from "@/components/admin/shared/skeleton-parts";
+import { useTranslations } from "next-intl";
 
 /**
  * Loading pictures for the admin panels that draw their own, kept apart from
@@ -34,8 +35,9 @@ import {
  * placeholder to the finished panel does not change shape.
  */
 export function BackupSkeleton() {
+  const t = useTranslations("adminShell");
   return (
-    <SkeletonRegion label="Loading backup status">
+    <SkeletonRegion label={t("loading.backup")}>
       <div className="space-y-6">
         <CardBones section="status">
           <PanelHeaderBones actionWidth={104} />
@@ -79,8 +81,9 @@ export function BackupSkeleton() {
  * for some installs, so they are not reserved.
  */
 export function UpdaterSkeleton() {
+  const t = useTranslations("adminShell");
   return (
-    <SkeletonRegion label="Loading updater status">
+    <SkeletonRegion label={t("loading.updater")}>
       <div className="space-y-6">
         <CardBones section="status">
           <PanelHeaderBones actionWidth={104} />
@@ -103,8 +106,9 @@ export function UpdaterSkeleton() {
  * three row buttons).
  */
 export function NotificationsSkeleton() {
+  const t = useTranslations("adminShell");
   return (
-    <SkeletonRegion label="Loading notifications">
+    <SkeletonRegion label={t("loading.notifications")}>
       <div className="space-y-4">
         <div data-skeleton-section="stats">
           <StatStripSkeleton cells={4} />
@@ -183,6 +187,7 @@ function RevenueRowsBones({ rows }: { rows: number }) {
 /** The seven regions the loaded Revenue page stacks under its heading. */
 function RevenueBones() {
   const { revenue } = useAdminSeed();
+  const t = useTranslations("adminContent.revenue.headline");
   if (revenue) {
     return (
       <div className={cn("space-y-4", SKELETON_BLANK)}>
@@ -194,18 +199,14 @@ function RevenueBones() {
     <div className="space-y-4">
       <div data-skeleton-section="headline" className="space-y-2">
         <StatStripSkeleton
-          items={[
-            "MRR",
-            "Subscribers",
-            "At risk",
-            "Net, 30 days",
-            "Leaving",
-          ].map((label) => ({ label }))}
+          items={(
+            ["mrr", "subscribers", "atRisk", "net30", "leaving"] as const
+          ).map((key) => ({ label: t(key) }))}
         />
         {/* The footnote's fixed words and hint buttons: they set its height
             and where it wraps. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {["What counts as MRR", "At risk", "Leaving"].map((label) => (
+          {[t("countsAsMrr"), t("atRisk"), t("leaving")].map((label) => (
             <span key={label} className="inline-flex items-center">
               {label}
               <InfoHint label={label} size="lg" align="start">
@@ -244,8 +245,9 @@ function RevenueBones() {
  * renewals lists, the plan mix and the collapsed AI usage band.
  */
 export function RevenueSkeleton() {
+  const t = useTranslations("adminShell");
   return (
-    <SkeletonRegion label="Loading revenue">
+    <SkeletonRegion label={t("loading.revenue")}>
       <RevenueBones />
     </SkeletonRegion>
   );
@@ -253,12 +255,8 @@ export function RevenueSkeleton() {
 
 /** The line under the Revenue heading, wrapped as the loaded one wraps. */
 export function RevenueSubtitleBone() {
-  return (
-    <SkeletonText>
-      As of 00:00 AM. Read from this app&apos;s own records, with no Stripe
-      call.
-    </SkeletonText>
-  );
+  const t = useTranslations("adminContent.revenue");
+  return <SkeletonText>{t("asOf", { time: "00:00 AM" })}</SkeletonText>;
 }
 
 /**
@@ -267,8 +265,9 @@ export function RevenueSubtitleBone() {
  * regions, as one busy region.
  */
 export function RevenuePanelSkeleton() {
+  const t = useTranslations("adminShell");
   return (
-    <SkeletonRegion label="Loading revenue">
+    <SkeletonRegion label={t("loading.revenue")}>
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">

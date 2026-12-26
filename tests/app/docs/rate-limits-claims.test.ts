@@ -10,6 +10,11 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("@/lib/database/db", () => ({
   default: { query: vi.fn(), connect: vi.fn() },
 }));

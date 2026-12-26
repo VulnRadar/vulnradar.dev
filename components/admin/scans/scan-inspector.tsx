@@ -1,49 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { ScanSearch, ShieldOff } from "lucide-react";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { StatusPill } from "@/components/admin/shared";
-import { formatTimestamp } from "@/components/admin/utils";
-import { scanStatusPill } from "@/components/admin/scans/scan-status";
+import { useScanStatusPill } from "@/components/admin/scans/use-scan-status";
 import {
   ScanInspectorHeader,
   ScanInspectorSkeleton,
 } from "@/components/admin/scans/scan-inspector-skeleton";
 import { SeverityBadge, toSeverity } from "@/components/scanner/severity-badge";
 import type { AdminScanDetail } from "@/components/admin/types";
-import {
-  isEngineFailure,
-  isFailureKind,
-  type FailureKind,
-} from "@/lib/scanner/failure-kinds";
-import { pluralize } from "@/lib/ui/plural";
+import { isEngineFailure, isFailureKind } from "@/lib/scanner/failure-kinds";
 import { API, ROUTES } from "@/lib/config/client-constants";
-
-/** What each failure kind means, in the operator's terms. The short labels
- *  live beside the kinds in lib/scanner/failure-kinds.ts. */
-const FAILURE_EXPLANATIONS: Record<FailureKind, string> = {
-  cancelled: "The owner pressed Cancel.",
-  admin_cancelled: "Staff cancelled it from the scanner queue.",
-  quota_refused:
-    "A daily or API key limit refused it before anything was attempted.",
-  not_run: "It was part of a bulk batch that stopped before reaching this URL.",
-  interrupted: "The server restarted while it was running.",
-  stale:
-    "It stopped reporting progress and the periodic sweep closed it as stuck.",
-  timeout: "It ran past its time budget and the watchdog ended it.",
-  target_unreachable:
-    "The target refused or reset the connection, or its name did not resolve.",
-  target_timeout:
-    "The target accepted the connection and then never answered in time.",
-  target_tls: "The target's TLS certificate or handshake failed.",
-  target_redirect_offhost:
-    "The target redirected to a different host, which the scanner does not follow.",
-  target_blocked: "The target resolved to an address the SSRF guard refuses.",
-  internal: "The engine failed on something it should have handled.",
-};
 
 function formatMs(ms: number): string {
   if (ms < 1000) return `${ms} ms`;
@@ -81,11 +54,14 @@ function metaStrings(
 /** result_meta can carry a whole crawl's page list; the view stops here. */
 const RAW_META_CHARS = 20_000;
 
-function rawMeta(meta: Record<string, unknown> | null): string {
+function rawMeta(
+  meta: Record<string, unknown> | null,
+  cut: (count: string) => string,
+): string {
   if (!meta) return "";
   const text = JSON.stringify(meta, null, 2);
   return text.length > RAW_META_CHARS
-    ? `${text.slice(0, RAW_META_CHARS)}\n... cut at ${RAW_META_CHARS.toLocaleString()} characters`
+    ? `${text.slice(0, RAW_META_CHARS)}\n${cut(RAW_META_CHARS.toLocaleString())}`
     : text;
 }
 
@@ -107,7 +83,9 @@ function Fact({
 }
 
 function Outcome({ scan }: { scan: AdminScanDetail }) {
-  const pill = scanStatusPill({
+  const t = useTranslations("adminActivity");
+  const statusPill = useScanStatusPill();
+  const pill = statusPill({
     status: scan.status,
     failure_kind: scan.failureKind,
   });
@@ -126,7 +104,7 @@ function Outcome({ scan }: { scan: AdminScanDetail }) {
           id="scan-outcome"
           className="text-base font-semibold tracking-tight text-foreground"
         >
-          What happened
+          {t("scan.whatHappened")}
         </h2>
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
       </div>
@@ -134,24 +112,24 @@ function Outcome({ scan }: { scan: AdminScanDetail }) {
       {scan.status === "failed" && (
         <div className="mt-3 space-y-3">
           <p className="text-sm text-foreground leading-relaxed">
-            {kind
-              ? FAILURE_EXPLANATIONS[kind]
-              : "No failure reason was recorded for this row, so it is counted as an engine failure."}{" "}
+            {kind ? t(`failureExplanations.${kind}`) : t("scan.noReason")}{" "}
             <span className="text-muted-foreground">
               {isEngineFailure(scan.failureKind)
-                ? "It counts toward engine health."
-                : "It does not count toward engine health: the owner, a limit or the target ended it."}
+                ? t("scan.countsHealth")
+                : t("scan.notHealth")}
             </span>
           </p>
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Stored error</p>
+            <p className="mb-1 text-xs text-muted-foreground">
+              {t("scan.storedError")}
+            </p>
             {scan.errorMessage ? (
               <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">
                 {scan.errorMessage}
               </pre>
             ) : (
               <p className="text-sm text-muted-foreground">
-                The row has no error text.
+                {t("scan.noErrorText")}
               </p>
             )}
           </div>
@@ -160,30 +138,30 @@ function Outcome({ scan }: { scan: AdminScanDetail }) {
 
       {scan.status === "completed" && (
         <p className="mt-3 text-sm text-foreground leading-relaxed">
-          Finished with {pluralize(scan.findingsCount, "finding")}
-          {wall !== null ? ` in ${formatMs(wall)} on the clock` : ""}
-          {scan.durationMs > 0
-            ? `, ${formatMs(scan.durationMs)} of engine time`
-            : ""}
-          .
+          {t("scan.finished", {
+            count: scan.findingsCount,
+            hasWall: wall !== null ? "yes" : "no",
+            wall: wall !== null ? formatMs(wall) : "",
+            hasEngine: scan.durationMs > 0 ? "yes" : "no",
+            engine: formatMs(scan.durationMs),
+          })}
         </p>
       )}
 
       {scan.progress && (
         <p className="mt-3 text-sm text-foreground leading-relaxed">
-          {scan.progress.total > 0
-            ? `${scan.progress.completed} of ${pluralize(scan.progress.total, "category", "categories")} done`
-            : "No category has started yet"}
-          {scan.progress.currentCategory
-            ? `, working on ${scan.progress.currentCategory}`
-            : ""}
-          .
+          {t(scan.progress.total > 0 ? "scan.progress" : "scan.notStarted", {
+            completed: String(scan.progress.completed),
+            total: scan.progress.total,
+            hasCurrent: scan.progress.currentCategory ? "yes" : "no",
+            current: scan.progress.currentCategory ?? "",
+          })}
         </p>
       )}
 
       {incomplete.length > 0 && (
         <div className="mt-3">
-          <InlineAlert tone="warning" title="Parts of this scan did not run">
+          <InlineAlert tone="warning" title={t("scan.incomplete")}>
             <p className="font-mono text-xs break-words">
               {incomplete.join(", ")}
             </p>
@@ -195,6 +173,7 @@ function Outcome({ scan }: { scan: AdminScanDetail }) {
 }
 
 function Findings({ scan }: { scan: AdminScanDetail }) {
+  const t = useTranslations("adminActivity.scan");
   return (
     <section
       aria-labelledby="scan-findings"
@@ -206,19 +185,22 @@ function Findings({ scan }: { scan: AdminScanDetail }) {
           id="scan-findings"
           className="text-base font-semibold tracking-tight text-foreground"
         >
-          Findings
+          {t("findings")}
         </h2>
         <p className="text-xs text-muted-foreground tabular-nums">
           {scan.findingsTruncated
-            ? `First ${scan.findings.length} of ${scan.findingsCount}`
-            : pluralize(scan.findingsCount, "finding")}
+            ? t("firstOf", {
+                shown: String(scan.findings.length),
+                total: String(scan.findingsCount),
+              })
+            : t("findingCount", { count: scan.findingsCount })}
         </p>
       </div>
       {scan.findings.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground sm:px-5">
           {scan.status === "completed"
-            ? "This scan reported nothing."
-            : "No findings are stored on this row."}
+            ? t("nothingReported")
+            : t("noFindingsStored")}
         </p>
       ) : (
         <ul className="divide-y divide-border/50">
@@ -231,17 +213,17 @@ function Findings({ scan }: { scan: AdminScanDetail }) {
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                <span className="font-mono">{finding.id || "no id"}</span>
+                <span className="font-mono">{finding.id || t("noId")}</span>
                 {finding.category ? `, ${finding.category}` : ""}
                 {finding.cwe ? `, ${finding.cwe}` : ""}
                 {finding.confidence !== null
-                  ? `, ${finding.confidence}% confidence`
+                  ? `, ${t("confidence", { value: String(finding.confidence) })}`
                   : ""}
               </p>
               {finding.evidence && (
                 <details className="mt-1.5">
                   <summary className="inline-block cursor-pointer py-1 text-xs text-primary rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-                    Evidence
+                    {t("evidence")}
                   </summary>
                   <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/40 p-3 font-mono text-xs text-foreground">
                     {finding.evidence}
@@ -257,6 +239,10 @@ function Findings({ scan }: { scan: AdminScanDetail }) {
 }
 
 function Facts({ scan }: { scan: AdminScanDetail }) {
+  const t = useTranslations("adminActivity");
+  const fmt = useFormatters();
+  const stamp = (iso: string) =>
+    fmt.dateTime(iso, { seconds: true }) ?? t("unknownDate");
   const wall = wallTimeMs(scan);
   return (
     <section
@@ -268,13 +254,13 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
         id="scan-facts"
         className="text-base font-semibold tracking-tight text-foreground"
       >
-        The row
+        {t("scan.theRow")}
       </h2>
       <dl className="mt-1 divide-y divide-border/50">
-        <Fact label="Target">
+        <Fact label={t("scan.target")}>
           <span className="font-mono text-xs wrap-anywhere">{scan.url}</span>
         </Fact>
-        <Fact label="Owner">
+        <Fact label={t("scan.owner")}>
           {scan.user.email ? (
             <a
               href={`${ROUTES.ADMIN}?tab=users&user=${scan.user.id}`}
@@ -283,7 +269,9 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
               {scan.user.name || scan.user.email}
             </a>
           ) : (
-            <span className="font-mono text-xs">user #{scan.user.id}</span>
+            <span className="font-mono text-xs">
+              {t("userNumber", { id: String(scan.user.id) })}
+            </span>
           )}
           {scan.user.email && scan.user.name && (
             <span className="block wrap-anywhere font-mono text-xs text-muted-foreground">
@@ -291,32 +279,35 @@ function Facts({ scan }: { scan: AdminScanDetail }) {
             </span>
           )}
         </Fact>
-        <Fact label="Source">
-          {scan.source}, {scan.scanType} scan
-          {scan.authenticated ? ", authenticated" : ""}
+        <Fact label={t("scan.source")}>
+          {t("scan.sourceValue", {
+            source: scan.source,
+            type: scan.scanType,
+            authenticated: scan.authenticated ? "yes" : "no",
+          })}
         </Fact>
-        <Fact label="Started">
-          {scan.startedAt
-            ? formatTimestamp(scan.startedAt, true)
-            : "Not recorded"}
+        <Fact label={t("scan.started")}>
+          {scan.startedAt ? stamp(scan.startedAt) : t("scan.notRecorded")}
         </Fact>
-        <Fact label="Finished">
+        <Fact label={t("scan.finishedAt")}>
           {scan.status === "pending" || scan.status === "running"
-            ? "Still in flight"
+            ? t("scan.inFlight")
             : scan.scannedAt
-              ? formatTimestamp(scan.scannedAt, true)
-              : "Not recorded"}
+              ? stamp(scan.scannedAt)
+              : t("scan.notRecorded")}
         </Fact>
-        <Fact label="Wall time">
-          {wall !== null ? formatMs(wall) : "Not available"}
+        <Fact label={t("scan.wallTime")}>
+          {wall !== null ? formatMs(wall) : t("scan.notAvailable")}
         </Fact>
-        <Fact label="Engine time">
-          {scan.durationMs > 0 ? formatMs(scan.durationMs) : "Not recorded"}
+        <Fact label={t("scan.engineTime")}>
+          {scan.durationMs > 0
+            ? formatMs(scan.durationMs)
+            : t("scan.notRecorded")}
         </Fact>
-        <Fact label="Visibility">
-          {scan.isPublic === false ? "Private" : "Public"}
+        <Fact label={t("scan.visibility")}>
+          {scan.isPublic === false ? t("scan.private") : t("scan.public")}
         </Fact>
-        <Fact label="Ids">
+        <Fact label={t("scan.ids")}>
           <span className="block font-mono text-xs">#{scan.id}</span>
           {scan.publicId && (
             <span className="block wrap-anywhere font-mono text-xs text-muted-foreground">
@@ -333,7 +324,9 @@ function Meta({ scan }: { scan: AdminScanDetail }) {
   const checksRun = metaNumber(scan.resultMeta, "checksRun");
   const dangerScore = metaNumber(scan.resultMeta, "dangerScore");
   const confidence = metaNumber(scan.resultMeta, "engineConfidence");
-  const raw = rawMeta(scan.resultMeta);
+  const t = useTranslations("adminActivity.scan");
+  const raw = rawMeta(scan.resultMeta, (count) => t("rawCut", { count }));
+  const none = t("notRecorded");
 
   return (
     <section
@@ -345,24 +338,22 @@ function Meta({ scan }: { scan: AdminScanDetail }) {
         id="scan-meta"
         className="text-base font-semibold tracking-tight text-foreground"
       >
-        Result metadata
+        {t("meta")}
       </h2>
       {scan.resultMeta === null ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Nothing is stored here. A scan that never finished writes none.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("metaEmpty")}</p>
       ) : (
         <>
           <dl className="mt-1 divide-y divide-border/50">
-            <Fact label="Checks run">{checksRun ?? "Not recorded"}</Fact>
-            <Fact label="Danger score">{dangerScore ?? "Not recorded"}</Fact>
-            <Fact label="Engine confidence">
-              {confidence !== null ? `${confidence}%` : "Not recorded"}
+            <Fact label={t("checksRun")}>{checksRun ?? none}</Fact>
+            <Fact label={t("dangerScore")}>{dangerScore ?? none}</Fact>
+            <Fact label={t("engineConfidence")}>
+              {confidence !== null ? `${confidence}%` : none}
             </Fact>
           </dl>
           <details className="mt-2">
             <summary className="inline-block cursor-pointer py-1 text-xs text-primary rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-              Raw result_meta
+              {t("rawMeta")}
             </summary>
             <pre className="mt-1 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/40 p-3 font-mono text-xs text-foreground">
               {raw}
@@ -383,6 +374,7 @@ type LoadState =
 
 export function ScanInspector({ id }: { id: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const t = useTranslations("adminActivity.scan");
 
   useEffect(() => {
     let cancelled = false;
@@ -425,8 +417,8 @@ export function ScanInspector({ id }: { id: string }) {
         <EmptyState
           icon={ShieldOff}
           tone="error"
-          title="Access denied"
-          description="Your role cannot look at other accounts' scans."
+          title={t("deniedTitle")}
+          description={t("deniedHelp")}
           className="py-24"
         />
       )}
@@ -434,16 +426,14 @@ export function ScanInspector({ id }: { id: string }) {
       {state.kind === "missing" && (
         <EmptyState
           icon={ScanSearch}
-          title="Scan not found"
-          description="The id is wrong, or the scan was deleted. A deleted scan leaves nothing to inspect."
+          title={t("missingTitle")}
+          description={t("missingHelp")}
           className="py-24"
         />
       )}
 
       {state.kind === "failed" && (
-        <InlineAlert title="Couldn't load this scan">
-          The request failed. Reload the page to try again.
-        </InlineAlert>
+        <InlineAlert title={t("failedTitle")}>{t("failedHelp")}</InlineAlert>
       )}
 
       {state.kind === "ready" && (

@@ -2,9 +2,9 @@ import type { ScanResult, Severity, Vulnerability } from "@/lib/scanner/types";
 import { severityCounts } from "./severity-counts";
 import { mdText } from "./md-escape";
 import { formatReportDateTime } from "./format-instant";
+import { ENGLISH_REPORT, type ReportLanguage } from "./language";
 import { APP_NAME, APP_URL, SEVERITY_PRIORITY } from "@/lib/config/constants";
 import {
-  FRAMEWORK_NOTE,
   FRAMEWORKS,
   getControlsForFinding,
   type ControlRef,
@@ -29,14 +29,6 @@ import {
  * the other text exports. The mapping tables live in compliance-mappings.ts.
  */
 
-const SEVERITY_LABEL: Record<Severity, string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Info",
-};
-
 function severityRank(severity: Severity): number {
   return SEVERITY_PRIORITY[severity] ?? 0;
 }
@@ -50,21 +42,27 @@ function findingTags(finding: Vulnerability): string | null {
 }
 
 /** The remediation text for a finding, guarded so it never throws on a minimal shape. */
-function findingFix(finding: Vulnerability): string {
+function findingFix(finding: Vulnerability, { t }: ReportLanguage): string {
   if (finding.fixSteps && finding.fixSteps.length > 0) {
     return finding.fixSteps.join(" ");
   }
-  return "See the finding detail in " + APP_NAME + " for remediation steps.";
+  return t("compliance.fixElsewhere", { app: APP_NAME });
 }
 
 /** One finding rendered under a control: title, severity, tags, and the fix. */
-function findingLines(finding: Vulnerability): string[] {
+function findingLines(
+  finding: Vulnerability,
+  language: ReportLanguage,
+): string[] {
+  const { t, check } = language;
   const lines: string[] = [
-    `- ${mdText(finding.title)} (${SEVERITY_LABEL[finding.severity] ?? finding.severity})`,
+    `- ${mdText(check(finding.title))} (${t(`severity.${finding.severity}`)})`,
   ];
   const tags = findingTags(finding);
-  if (tags) lines.push(`  - Tags: ${tags}`);
-  lines.push(`  - Fix: ${mdText(findingFix(finding))}`);
+  if (tags) lines.push(`  - ${t("compliance.tags", { tags })}`);
+  lines.push(
+    `  - ${t("compliance.fix", { text: mdText(findingFix(finding, language)) })}`,
+  );
   return lines;
 }
 
@@ -124,37 +122,30 @@ function frameworkSection(
   findings: Vulnerability[],
   framework: FrameworkKey,
   name: string,
-  blurb: string,
+  language: ReportLanguage,
 ): string[] {
+  const { t } = language;
   const buckets = bucketByControl(findings, framework);
   const lines: string[] = [
     `## ${name}`,
     "",
-    blurb,
+    t(`compliance.blurb.${framework}`),
     "",
-    `_${FRAMEWORK_NOTE}_`,
+    `_${t("compliance.note")}_`,
     "",
   ];
 
   if (buckets.length === 0) {
-    lines.push(
-      `No findings from this scan mapped to ${name} controls.`,
-      "",
-      "---",
-      "",
-    );
+    lines.push(t("compliance.none", { name }), "", "---", "");
     return lines;
   }
 
-  lines.push(
-    `${buckets.length} control${buckets.length === 1 ? "" : "s"} touched by this scan's findings.`,
-    "",
-  );
+  lines.push(t("compliance.touched", { count: buckets.length }), "");
 
   for (const bucket of buckets) {
     lines.push(`### ${bucket.id}: ${bucket.title}`, "");
     for (const finding of sortBySeverity(bucket.findings)) {
-      lines.push(...findingLines(finding));
+      lines.push(...findingLines(finding, language));
     }
     lines.push("");
   }
@@ -163,25 +154,29 @@ function frameworkSection(
   return lines;
 }
 
-export function generateComplianceReport(result: ScanResult): string {
+export function generateComplianceReport(
+  result: ScanResult,
+  language: ReportLanguage = ENGLISH_REPORT,
+): string {
+  const { t, locale } = language;
   const findings = result.findings ?? [];
   const frameworkNames = FRAMEWORKS.map((f) => f.name).join(", ");
 
   const lines: string[] = [
-    `# Compliance mapping report for ${mdText(result.url)}`,
+    `# ${t("compliance.title", { url: mdText(result.url) })}`,
     "",
   ];
 
   // Disclaimer, at the very top, in its own section. This framing is mandatory:
   // the report is guidance, never a certification or a statement of compliance.
   lines.push(
-    "## Read this first",
+    `## ${t("compliance.readFirst")}`,
     "",
-    `This is automated security guidance generated from ${APP_NAME}'s scan findings. It is NOT an official audit, certification, attestation, or statement of compliance, and it does not make this site or its operator PCI DSS, SOC 2, ISO 27001, or ASVS compliant.`,
+    t("compliance.disclaimer", { app: APP_NAME }),
     "",
-    `${APP_NAME} is a scanner: it observes a target from the outside and maps what it finds to control themes. It cannot see your policies, processes, evidence, or audit scope, and those are what a real assessment evaluates. Treat this report as a way to prioritize remediation and brief engineers, not as proof of anything.`,
+    t("compliance.outside", { app: APP_NAME }),
     "",
-    "Any certification or attestation must come from a qualified assessor: a PCI QSA, a licensed CPA firm for SOC 2, or an accredited ISO 27001 certification body. The control references below are indicative of where a finding is relevant, not a pass or fail judgement against any requirement.",
+    t("compliance.assessor"),
     "",
     "---",
     "",
@@ -195,13 +190,13 @@ export function generateComplianceReport(result: ScanResult): string {
   const unmapped = findings.length - mapped;
 
   lines.push(
-    "## Overview",
+    `## ${t("compliance.overview")}`,
     "",
-    `- Target: ${mdText(result.url)}`,
-    `- Scanned: ${formatReportDateTime(result.scannedAt)}`,
-    `- Findings: ${counts.critical} critical, ${counts.high} high, ${counts.medium} medium, ${counts.low} low, ${counts.info} info (${findings.length} total)`,
-    `- Mapped to at least one control: ${mapped}; not mapped: ${unmapped}`,
-    `- Frameworks covered: ${frameworkNames}`,
+    `- ${t("compliance.target", { url: mdText(result.url) })}`,
+    `- ${t("scanned", { date: formatReportDateTime(result.scannedAt, locale) })}`,
+    `- ${t("countsTotal", { counts: t("counts", counts), total: findings.length })}`,
+    `- ${t("compliance.mapped", { mapped, unmapped })}`,
+    `- ${t("compliance.frameworks", { names: frameworkNames })}`,
     "",
     "---",
     "",
@@ -209,13 +204,13 @@ export function generateComplianceReport(result: ScanResult): string {
 
   if (findings.length === 0) {
     lines.push(
-      "## No findings",
+      `## ${t("compliance.noFindings")}`,
       "",
-      "This scan reported no findings, so there are no control gaps to map. That is a clean scan result, not an assessment of compliance.",
+      t("compliance.noFindingsBody"),
       "",
       "---",
       "",
-      `Generated by ${APP_NAME} (${APP_URL}).`,
+      t("generatedBy", { app: APP_NAME, url: APP_URL }),
       "",
     );
     return lines.join("\n");
@@ -223,12 +218,7 @@ export function generateComplianceReport(result: ScanResult): string {
 
   for (const framework of FRAMEWORKS) {
     lines.push(
-      ...frameworkSection(
-        findings,
-        framework.key,
-        framework.name,
-        framework.blurb,
-      ),
+      ...frameworkSection(findings, framework.key, framework.name, language),
     );
   }
 
@@ -238,19 +228,16 @@ export function generateComplianceReport(result: ScanResult): string {
     findings.filter((f) => getControlsForFinding(f).length === 0),
   );
 
-  lines.push("## Unmapped findings", "");
+  lines.push(`## ${t("compliance.unmapped")}`, "");
   if (unmappedFindings.length === 0) {
-    lines.push(
-      "Every finding in this scan mapped to at least one framework control.",
-      "",
-    );
+    lines.push(t("compliance.allMapped"), "");
   } else {
     lines.push(
-      `${unmappedFindings.length} finding${unmappedFindings.length === 1 ? "" : "s"} did not map to any of the frameworks above. That does not mean they are low risk: it means the mapping tables do not have a defensible control for them (for example DNS, email, or reputation findings that these web-application frameworks do not directly govern). Review them on their own merits.`,
+      t("compliance.unmappedBody", { count: unmappedFindings.length }),
       "",
     );
     for (const finding of unmappedFindings) {
-      lines.push(...findingLines(finding));
+      lines.push(...findingLines(finding, language));
     }
     lines.push("");
   }
@@ -258,15 +245,15 @@ export function generateComplianceReport(result: ScanResult): string {
   lines.push(
     "---",
     "",
-    "## How this mapping works",
+    `## ${t("compliance.how")}`,
     "",
-    "Each finding is routed through its OWASP Top 10 (2021) category, either from the tag the check assigned it or from a CWE-to-category crosswalk, then to the controls each framework uses to govern that class of weakness. Findings with no defensible mapping are listed under Unmapped findings above rather than force-fit. The mappings are indicative and are not a substitute for a qualified assessor's judgement.",
+    t("compliance.howBody"),
     "",
-    `_${FRAMEWORK_NOTE}_`,
+    `_${t("compliance.note")}_`,
     "",
     "---",
     "",
-    `Generated by ${APP_NAME} (${APP_URL}).`,
+    t("generatedBy", { app: APP_NAME, url: APP_URL }),
     "",
   );
 

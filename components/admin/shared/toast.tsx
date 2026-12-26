@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { CheckCircle2, XCircle, X } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import type { ToastState } from "../types";
+import { useTranslations } from "next-intl";
 
 interface ToastProps {
   toast: ToastState;
@@ -15,6 +16,7 @@ interface ToastProps {
  * Toast notification component for admin panel
  */
 export function Toast({ toast, onClose, duration = 5000 }: ToastProps) {
+  const t = useTranslations("adminShell");
   useEffect(() => {
     const timer = setTimeout(onClose, duration);
     return () => clearTimeout(timer);
@@ -56,7 +58,7 @@ export function Toast({ toast, onClose, duration = 5000 }: ToastProps) {
       </span>
       <button
         onClick={onClose}
-        aria-label="Dismiss notification"
+        aria-label={t("dismissNotification")}
         className={cn(
           // p-1.5 around the 14px mark: a 26px target, where it was 14px.
           "ml-auto -mr-1.5 shrink-0 p-1.5 opacity-60 hover:opacity-100 transition-opacity rounded-sm",

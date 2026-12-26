@@ -6,10 +6,16 @@
  * telling an operator to change a constant and redeploy would be wrong.
  */
 import { readFileSync } from "node:fs";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { SettingField } from "@/components/admin/features/settings-field";
 import type { SettingKey } from "@/lib/config/registry";
+
+// The component reads its words from the provider; no provider here, so the
+// hooks answer from the English catalog.
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../shared/_intl")).englishIntl(await importOriginal()),
+);
 
 const state = {
   value: "",

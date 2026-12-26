@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 
-export async function POST() {
+export const POST = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -18,9 +19,9 @@ export async function POST() {
   );
 
   return NextResponse.json({ success: true });
-}
+});
 
-export async function DELETE() {
+export const DELETE = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -35,4 +36,4 @@ export async function DELETE() {
   );
 
   return NextResponse.json({ success: true });
-}
+});

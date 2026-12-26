@@ -43,6 +43,13 @@ import ChangelogReleasePage, {
   generateMetadata as releaseMetadata,
 } from "@/app/changelog/[version]/page";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+vi.mock("next-intl/server", async () =>
+  (await import("../../_helpers/intl-hooks")).intlServer(),
+);
+
 const signup = await signupMetadata();
 const login = await loginMetadata();
 

@@ -205,6 +205,7 @@ const SCAN_PROPERTIES = {
   dnsRecords: DATA_OBJECT,
   subdomains: DATA_OBJECT,
   portScan: DATA_OBJECT,
+  portScanSkipped: { type: "boolean" },
   threatIntel: DATA_OBJECT,
   softwareInventory: DATA_OBJECT,
   screenshot: {

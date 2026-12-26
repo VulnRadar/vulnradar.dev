@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { RouteError } from "@/components/shared/route-error";
+import { useTranslations } from "next-intl";
 
 /**
  * This was a hand-rolled copy of RouteError, and it had drifted from it three
@@ -21,19 +22,20 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("adminShell");
   return (
     <RouteError
       area="Admin"
-      title="Admin panel error"
+      title={t("error.title")}
       // Says what to do next. It used to say only that the error had been
       // logged, which tells an operator nothing they can act on: the digest
       // RouteError prints is the string that finds it in Error Logs.
-      description="Something in this panel threw. It has been captured in Error Logs, so retry first, and if it happens again search that tab for the reference below."
+      description={t("error.description")}
       error={error}
       reset={reset}
       action={
         <Button asChild variant="outline">
-          <a href="/admin?tab=error-logs">Open error logs</a>
+          <a href="/admin?tab=error-logs">{t("error.openLogs")}</a>
         </Button>
       }
     />

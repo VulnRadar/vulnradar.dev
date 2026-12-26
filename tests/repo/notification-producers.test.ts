@@ -127,7 +127,9 @@ describe("notification producers", () => {
     );
     for (const [type, column] of Object.entries(BROADCAST_ONLY)) {
       expect(NOTIFICATION_COLUMNS[type as NotificationType]).toBe(column);
-      expect(composer).toContain(`value: "${column}"`);
+      expect(composer).toMatch(
+        new RegExp(`CATEGORY_VALUES = \\[[^\\]]*"${column}"`),
+      );
     }
   });
 

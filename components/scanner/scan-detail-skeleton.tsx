@@ -11,6 +11,7 @@ import type { ScanShape } from "@/lib/history/scan-shape";
 import { cn } from "@/lib/ui/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { fixFirstLine } from "./fix-first";
+import { useCheckText } from "./use-check-text";
 
 /** One grey block of the loading picture. */
 function Bone({ className }: { className: string }) {
@@ -64,7 +65,8 @@ export function ScanDetailBlocks({
   const t = useTranslations("result");
   const severityLabel = useSeverityLabel();
   const [headline, detail] = VERDICT_KEYS[shape.rating];
-  const fixFirst = fixFirstLine(shape.fixFirst, t);
+  const checkText = useCheckText();
+  const fixFirst = fixFirstLine(shape.fixFirst.map(checkText), t);
   const { readings } = shape;
   // Spread after the literal markers, which stay readable in the source.
   const unnamed = standIn ? { "data-skeleton-section": undefined } : {};

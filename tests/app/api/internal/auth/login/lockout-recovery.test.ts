@@ -559,7 +559,7 @@ describe("the account bucket is spent before the password is weighed", () => {
         targetUserId: 1,
         ip: "203.0.113.7",
         // Four login windows of 15 minutes.
-        metadata: { window: "60 minutes" },
+        metadata: { window: "60 min" },
       });
     });
 

@@ -1,7 +1,7 @@
-import { APP_NAME, APP_URL, ROUTES } from "@/lib/config/constants";
-import { OPERATOR, TERMS_GOVERNING_LAW } from "@/lib/config/operator";
+import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalChangeNote,
@@ -9,6 +9,12 @@ import {
   LegalList,
   LegalToc,
 } from "@/components/legal";
+import {
+  APP_URL,
+  LegalValue,
+  OPERATOR,
+  TERMS_GOVERNING_LAW,
+} from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { InlineLink } from "@/components/shared/inline-link";
 import { termsShownDate } from "@/lib/auth/terms-revision";
@@ -49,16 +55,21 @@ export default async function TermsPage() {
     "CLEANUP_API_USAGE_RETENTION_DAYS",
     "CLEANUP_DATA_REQUESTS_RETENTION_DAYS",
   ] as const);
-  const postalAddress =
-    OPERATOR.addressLine && ` Our postal address is ${OPERATOR.addressLine}.`;
+  const { postalAddress } = OPERATOR;
   const legalEmail = await ownEmail("LEGAL_EMAIL");
   const legalContact = (
     <ContactBy address={legalEmail}>our legal team</ContactBy>
   );
   // Plain text, as the clause has always printed it.
-  const disputeContact = legalEmail ? `at ${legalEmail}` : legalContact;
+  const disputeContact = legalEmail ? (
+    <>
+      at <LegalValue>{legalEmail}</LegalValue>
+    </>
+  ) : (
+    legalContact
+  );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-terms" as="article" className="space-y-8">
       <LegalPageHeader
         title="Terms of Service"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -70,7 +81,15 @@ export default async function TermsPage() {
         items={[
           ...(OPERATOR.name
             ? [
-                `VulnRadar is operated by ${[OPERATOR.name, OPERATOR.description].filter(Boolean).join(", ")}, and the Terms now name it as the party you agree with.`,
+                <>
+                  VulnRadar is operated by{" "}
+                  <LegalValue>
+                    {[OPERATOR.name, OPERATOR.description]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </LegalValue>
+                  , and the Terms now name it as the party you agree with.
+                </>,
               ]
             : []),
           <>
@@ -340,7 +359,7 @@ export default async function TermsPage() {
 
       <LegalSection id="class-action-waiver" title="13. Class Action Waiver">
         <p className="text-xs font-medium text-foreground">
-          YOU AND {OPERATOR.legalParty.toUpperCase()} AGREE THAT EACH MAY BRING
+          YOU AND {OPERATOR.legalPartyInCapitals} AGREE THAT EACH MAY BRING
           CLAIMS ONLY IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF OR
           CLASS MEMBER IN ANY CLASS OR REPRESENTATIVE PROCEEDING.
         </p>
@@ -367,6 +386,6 @@ export default async function TermsPage() {
           the <InlineLink href={ROUTES.LEGAL_DMCA}>DMCA Policy</InlineLink>.
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

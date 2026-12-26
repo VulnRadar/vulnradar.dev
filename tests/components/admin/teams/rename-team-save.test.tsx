@@ -7,11 +7,9 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("next-intl", async () => {
-  const { translatorFor } = await import("../../teams/_translate");
-  const t = await translatorFor("teams");
-  return { useTranslations: () => t, useLocale: () => "en" };
-});
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 vi.mock("react", async (importOriginal) => {
   const { mockReact } = await import("../users/_hook-harness");

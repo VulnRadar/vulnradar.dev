@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomInt, randomBytes } from "node:crypto";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { billingVerificationCodeEmail, sendEmail } from "@/lib/email/email";
@@ -9,7 +9,7 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { hashOneTimeCode } from "@/lib/auth/one-time-code";
 
 // POST /api/v3/billing/verify/send - Send billing verification code
-export async function POST(_request: NextRequest) {
+export const POST = withErrorHandling(async (_request: NextRequest) => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -100,4 +100,4 @@ export async function POST(_request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

@@ -21,7 +21,7 @@
   "brand": "Brand-Kit",
   "terms": "Nutzungsbedingungen",
   "privacy": "Datenschutzerklärung",
-  "acceptableUse": "Nutzungsrichtlinie",
+  "acceptableUse": "Zulässige Nutzung",
   "disclaimer": "Haftungsausschluss",
   "dmca": "DMCA-Richtlinie",
   "accessibility": "Barrierefreiheit",
@@ -33,6 +33,6 @@
   "madeBy": "Von RejectModders, gehostet von <link>{provider}</link>",
   "madeByOnly": "Von RejectModders",
   "about": "Über uns",
-  "refunds": "Rückerstattungen",
+  "refunds": "Erstattungsrichtlinie",
   "supportTerms": "Support-Bedingungen"
 }

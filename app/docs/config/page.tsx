@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -89,7 +90,7 @@ const SETTINGS_GROUPS: SettingsGroup[] = SETTINGS_GROUP_IDS.map(
 
 export default function ConfigPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="config">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -1412,14 +1413,12 @@ export default function ConfigPage() {
           </p>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Two independent limits apply on top of the per-session cap: a
-            monthly minute allowance per plan (30/60/150/400 minutes for
-            free/core/pro/elite, purchasable top-ups available in Profile &gt;
-            Billing once the free allowance runs out), and an account-wide
-            concurrency cap on how many sessions can be open at once across
-            every user combined, matching this deployment&rsquo;s actual
-            BrowserBase plan. A request that arrives at the concurrency cap
-            queues automatically (paid plans admitted ahead of free) instead of
-            failing outright.
+            monthly minute allowance per plan (top-ups are available in Profile
+            &gt; Billing once it runs out), and an account-wide concurrency cap
+            on how many sessions can be open at once across every user combined,
+            matching this deployment&rsquo;s actual BrowserBase plan. A request
+            that arrives at the concurrency cap queues automatically (paid plans
+            admitted ahead of free) instead of failing outright.
           </p>
         </DocsSubSection>
 
@@ -1876,6 +1875,6 @@ export default function ConfigPage() {
           </li>
         </ol>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

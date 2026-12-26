@@ -1,0 +1,374 @@
+{
+  "staff": "{actor}：{event}",
+  "staffOn": "{actor}：{event}（{target}）",
+  "none": "なし",
+  "unknown": "不明",
+  "labels": {
+    "disable": "無効化",
+    "enable": "有効化",
+    "delete_user": "削除",
+    "delete": "削除",
+    "set_scan_limit": "スキャン上限を設定",
+    "set_role": "ロール変更",
+    "make_admin": "管理者に昇格",
+    "remove_admin": "管理者ロールを削除",
+    "reset_password": "パスワードをリセット",
+    "update_password": "パスワード変更",
+    "update_email": "メールアドレス変更",
+    "revoke_sessions": "セッションを失効",
+    "revoke_api_keys": "APIキーを一括失効",
+    "revoke_api_key": "APIキーを失効",
+    "reset_2fa": "2FAをリセット",
+    "issue_2fa_recovery_code": "2FA復旧コードを発行",
+    "force_logout_all": "強制ログアウト",
+    "verify_email": "メール確認済み",
+    "unverify_email": "メール確認を取り消し",
+    "resend_verification": "確認メールを再送",
+    "view_user_detail": "アカウントを閲覧",
+    "view_scan": "スキャンを閲覧",
+    "view_ai_conversation": "AIチャットを閲覧",
+    "scan": {
+      "authenticated": "認証付きスキャン"
+    },
+    "staff_invite_sent": "スタッフ招待を送信",
+    "staff_invite_revoked": "スタッフ招待を取り消し",
+    "staff_invite_accepted": "スタッフ招待を承諾",
+    "staff_oidc_login": "スタッフSSOサインイン",
+    "impersonate": "なりすまし",
+    "stop_impersonate": "なりすまし終了",
+    "ticket_status_changed": "チケットの状態を変更",
+    "ticket_assigned": "チケットを割り当て",
+    "disable_user": "無効化",
+    "enable_user": "有効化",
+    "delete_account": "アカウント削除",
+    "update_name": "名前を変更",
+    "toggle_ai_ban": "AIチャットの利用可否を変更",
+    "clear_rate_limits": "レート制限を解除",
+    "reset_daily_limit": "1日の上限をリセット",
+    "reset_ai_usage": "AI使用量をリセット",
+    "reset_github_review_usage": "GitHubレビュー使用量をリセット",
+    "reset_free_github_trial": "無料GitHubトライアルをリセット",
+    "award_badge": "バッジを付与",
+    "revoke_badge": "バッジを剥奪",
+    "create_badge": "バッジを作成",
+    "delete_badge": "バッジを削除",
+    "gift_subscription": "プランを贈呈",
+    "revoke_gift": "ギフトを取り消し",
+    "update_plan": "プラン変更",
+    "grant_credits": "クレジットを付与",
+    "adjust_credits": "クレジットを調整",
+    "referral": {
+      "hold": "紹介を保留",
+      "release": "紹介の保留を解除",
+      "reject": "紹介を却下",
+      "reverse": "紹介を取り消し",
+      "set_code": "紹介コードを変更",
+      "disable_code": "紹介コードを無効化",
+      "converted": "紹介が成約",
+      "rejected": "紹介を却下",
+      "payout_paid": "紹介クレジットを支払い",
+      "reversed": "紹介を取り消し",
+      "credit_expired": "紹介クレジットが失効"
+    },
+    "trial": {
+      "extra_granted": "追加トライアルを許可"
+    },
+    "send_notification": "通知を送信",
+    "notification_created": "通知を作成",
+    "notification_updated": "通知を更新",
+    "notification_deleted": "通知を削除",
+    "broadcast_created": "一斉配信の下書きを作成",
+    "broadcast_sent": "一斉配信を送信",
+    "broadcast_resent": "一斉配信を再送",
+    "broadcast_deleted": "一斉配信を削除",
+    "broadcast_tested": "一斉配信のテストを送信",
+    "api_v3_sunset_notice_sent": "終了のお知らせを送信",
+    "broadcast_template_created": "テンプレートを作成",
+    "broadcast_template_updated": "テンプレートを更新",
+    "broadcast_template_deleted": "テンプレートを削除",
+    "system_setting_changed": "設定を変更",
+    "system_setting_reset": "設定をリセット",
+    "system_setting_refused": "設定変更を拒否",
+    "access_rule_created": "アクセスルールを作成",
+    "access_rule_updated": "アクセスルールを更新",
+    "access_rule_deleted": "アクセスルールを削除",
+    "security_alert_resolved": "アラートを解決",
+    "promote_ai_tag": "自動タグルールに昇格",
+    "demote_ai_tag": "自動タグルールを削除",
+    "engine_feedback": {
+      "override_set": "チェックの上書きを設定",
+      "override_cleared": "チェックの上書きを解除"
+    },
+    "check_research": {
+      "run_started": "チェック調査を開始",
+      "review_started": "下書きのレビューを開始",
+      "draft_requested": "チェックの下書きを依頼",
+      "approved": "インスタンスチェックを承認",
+      "edited": "インスタンスチェックを編集",
+      "enabled": "インスタンスチェックを有効化",
+      "disabled": "インスタンスチェックを無効化",
+      "rejected": "インスタンスチェックを却下",
+      "deleted": "インスタンスチェックを削除",
+      "exported": "インスタンスチェックを出力",
+      "superseded": "インスタンスチェックを置き換え",
+      "needs_review": "インスタンスチェックは要レビュー",
+      "run_finished": "チェック調査が終了"
+    },
+    "updater_apply_started": "自己更新を開始",
+    "sweep_stale_scans": "停滞スキャンを終了",
+    "admin_cancel_scan": "スキャンをキャンセル",
+    "delete_scans": "スキャンを削除",
+    "delete_webhooks": "Webhookを削除",
+    "delete_schedules": "スケジュールを削除",
+    "export_data": "データをエクスポート",
+    "clear_avatar": "アバターを消去",
+    "add_note": "メモを追加",
+    "edit_note": "メモを編集",
+    "delete_note": "メモを削除",
+    "edit_team": "チーム名を変更",
+    "delete_team": "チームを削除",
+    "admin_transfer_team_ownership": "スタッフがチーム所有者を変更",
+    "team_invite": {
+      "sent": "チーム招待を送信",
+      "cancelled": "チーム招待をキャンセル"
+    },
+    "team_member": {
+      "removed": "チームメンバーを削除",
+      "left": "チームを脱退",
+      "role_changed": "チーム内ロールを変更"
+    },
+    "team": {
+      "renamed": "メンバーがチーム名を変更",
+      "deleted": "所有者がチームを削除",
+      "ownership_transferred": "チームの所有権を移譲"
+    },
+    "error_logs_cleared": "エラーログを消去",
+    "email_logs_cleared": "メールログを消去",
+    "audit_log_exported": "監査ログをエクスポート",
+    "backup_started": "バックアップを開始",
+    "backup_target_created": "バックアップ先を追加",
+    "backup_target_updated": "バックアップ先を変更",
+    "backup_target_deleted": "バックアップ先を削除",
+    "backup_target_fetched": "バックアップを取得",
+    "backup_target_downloaded": "バックアップをダウンロード",
+    "database_cleanup_run": "クリーンアップを実行",
+    "data_integrity_repair": "データを修復",
+    "blocked_data_search": "ブロック済みデータを検索",
+    "blocked_data_delete": "ブロック済みデータを削除",
+    "purge_host_reputation": "ホストレポートを消去",
+    "revoke_public_share": "共有を取り消し",
+    "unlist_public_share": "共有を一覧から除外",
+    "boot": {
+      "started": "アプリを起動",
+      "version_changed": "バージョン変更",
+      "schema_changed": "スキーマ変更",
+      "schema_step_failed": "スキーマ手順が失敗",
+      "backfill_applied": "バックフィルを適用",
+      "super_admin_bootstrapped": "スーパー管理者を初期設定",
+      "sequences_repaired": "シーケンスを修復"
+    },
+    "migrate": {
+      "applied": "移行を適用"
+    },
+    "worker": {
+      "failing": "ワーカーが失敗中",
+      "recovered": "ワーカーが復旧"
+    },
+    "alert": {
+      "raised": "アラートを発報"
+    },
+    "schedule": {
+      "deactivated": "スケジュールを停止",
+      "run_failed": "定期実行に失敗"
+    },
+    "retention": {
+      "pruned": "期限切れの行を削除"
+    },
+    "browser": {
+      "session_reclaimed": "ブラウザセッションを回収",
+      "session_started": "ブラウザセッションを開始",
+      "session_ended": "ブラウザセッションを終了"
+    },
+    "domain": {
+      "reverify_downgraded": "ドメイン認証が失効",
+      "verified": "ドメインを認証",
+      "block_created": "ドメインをブロック",
+      "block_lifted": "ドメインのブロックを解除",
+      "scans_unpublished": "ドメインのスキャンを非公開化"
+    },
+    "backup": {
+      "completed": "バックアップが完了",
+      "failed": "バックアップに失敗",
+      "restored": "バックアップを復元"
+    },
+    "updater": {
+      "completed": "更新が完了",
+      "failed": "更新に失敗",
+      "signature_skipped": "署名検証をスキップ",
+      "release_available": "新リリースあり"
+    },
+    "billing": {
+      "subscription_started": "サブスクリプション開始",
+      "plan_changed": "プラン変更",
+      "subscription_canceled": "サブスクリプション解約",
+      "payment_failed": "支払いに失敗",
+      "refunded": "支払いを返金",
+      "dispute_opened": "異議申し立てが発生",
+      "webhook_signature_invalid": "Webhook署名が無効",
+      "webhook_failed": "Webhook処理に失敗",
+      "trial_started": "トライアル開始",
+      "trial_reminded": "トライアルの通知を送信",
+      "trial_converted": "トライアルが有料化",
+      "trial_canceled": "トライアルを解約",
+      "trial_ended": "トライアル終了",
+      "trial_refused": "トライアルを拒否"
+    },
+    "security": {
+      "login_locked": "サインインをロック",
+      "two_factor_locked": "2要素認証をロック",
+      "reauth_failed": "パスワード確認に失敗",
+      "rate_limit_burst": "レート制限の超過が急増",
+      "alert_raised": "セキュリティアラートを発報"
+    },
+    "badge": {
+      "options_changed": "バッジのオプションを変更"
+    },
+    "api_key": {
+      "created": "APIキーを作成",
+      "revoked": "APIキーを失効",
+      "rotated": "APIキーをローテーション",
+      "binding_reset": "APIキーの紐付けをリセット",
+      "bulk_revoked": "APIキーを一括失効"
+    },
+    "config": {
+      "incident_switch_changed": "インシデントスイッチを変更"
+    },
+    "ai": {
+      "credentials_refused": "AIの認証情報が拒否された",
+      "provider_failed": "AIプロバイダーでエラー"
+    },
+    "email": {
+      "relay_failing": "メールリレーが失敗中",
+      "relay_recovered": "メールリレーが復旧"
+    },
+    "account": {
+      "self_deleted": "本人がアカウントを削除"
+    },
+    "audit": {
+      "dropped": "監査イベントを破棄"
+    }
+  },
+  "sentences": {
+    "boot": {
+      "started": "バージョン{appVersion}を起動しました",
+      "version_changed": "{from}から{to}にアップグレードしました",
+      "schema_changed": "スキーマ手順を適用しました: {steps}",
+      "schema_step_failed": "スキーマ手順 {step} が失敗しました",
+      "backfill_applied": "バックフィル {name} が {count} 行を更新しました",
+      "super_admin_bootstrapped": "最初のアカウントをスーパー管理者にしました",
+      "sequences_repaired": "{tables} のIDシーケンスを修復しました"
+    },
+    "migrate": {
+      "applied": "データベースを{from}から{to}に移行しました"
+    },
+    "worker": {
+      "failing": "ワーカー {worker} が失敗しています",
+      "recovered": "ワーカー {worker} が復旧しました（失敗した実行: {failedRuns}）"
+    },
+    "alert": {
+      "raised": "アラート {alertEvent} を発報しました"
+    },
+    "schedule": {
+      "deactivated": "定期スキャン {scheduleId} を停止しました: {reason}",
+      "run_failed": "定期スキャン {scheduleId} が失敗しました: {failureKind}"
+    },
+    "retention": {
+      "pruned": "期限切れの行を削除しました"
+    },
+    "browser": {
+      "session_reclaimed": "ブラウザセッションを回収しました: {count}件",
+      "session_started": "ブラウザセッションを開始しました",
+      "session_ended": "{seconds}秒後にブラウザセッションを終了しました"
+    },
+    "domain": {
+      "reverify_downgraded": "{domain} の認証が失効しました: {reason}",
+      "verified": "{domain} を認証しました",
+      "block_created": "{domain} のスキャンをブロックしました",
+      "block_lifted": "{domain} のスキャンブロックを解除しました",
+      "scans_unpublished": "{domain} のスキャン {count} 件を非公開にしました"
+    },
+    "backup": {
+      "completed": "バックアップ {jobId} が完了しました",
+      "failed": "バックアップ {jobId} が失敗しました",
+      "restored": "バックアップ {file} を復元しました"
+    },
+    "updater": {
+      "completed": "{from}から{to}に更新しました",
+      "failed": "更新が {step} で失敗しました",
+      "signature_skipped": "署名を検証せずに {tag} をインストールしました: {reason}",
+      "release_available": "バージョン {version} が利用可能です"
+    },
+    "billing": {
+      "subscription_started": "{plan} に登録しました",
+      "plan_changed": "プランを{from}から{to}に変更しました",
+      "subscription_canceled": "{previousPlan} のサブスクリプションを解約しました",
+      "payment_failed": "{plan} の支払いに失敗しました",
+      "refunded": "返金しました: {amountCents}セント（{currency}）",
+      "dispute_opened": "支払いに異議が申し立てられました: {reason}",
+      "webhook_signature_invalid": "署名が不正なStripe Webhookを拒否しました",
+      "webhook_failed": "Stripeイベント {eventType} を処理できませんでした",
+      "trial_started": "{plan} の無料トライアルを開始しました",
+      "trial_reminded": "{plan} のトライアル終了が近いことを通知しました",
+      "trial_converted": "{plan} のトライアルが有料サブスクリプションになりました",
+      "trial_canceled": "{plan} のトライアルを終了前に解約しました",
+      "trial_ended": "{plan} のトライアルは支払いなしで終了しました",
+      "trial_refused": "{plan} の無料トライアルを拒否しました: {reason}"
+    },
+    "referral": {
+      "converted": "紹介 {referralId} が {plan} の支払いで成約しました",
+      "rejected": "紹介 {referralId} は条件を満たしませんでした: {reason}",
+      "payout_paid": "紹介 {referralId} の紹介クレジット {amountCents}セントを支払いました",
+      "reversed": "紹介 {referralId} を取り消し（{reason}）、{clawbackCents}セントを回収しました",
+      "credit_expired": "紹介 {referralId} の未使用紹介クレジット {amountCents}セントを削除しました"
+    },
+    "security": {
+      "login_locked": "失敗が繰り返されたためサインインをロックしました（期間: {window}）",
+      "two_factor_locked": "失敗が繰り返されたため2要素認証（{method}）をロックしました",
+      "reauth_failed": "{gate} のパスワード確認に失敗しました",
+      "rate_limit_burst": "{bucket} の制限で {blocked} 件のリクエストをブロックしました",
+      "alert_raised": "セキュリティアラートを発報しました: {alertType}"
+    },
+    "badge": {
+      "options_changed": "{host} のバッジを{before}から{after}に変更しました"
+    },
+    "check_research": {
+      "superseded": "{checkId} を無効化しました: バージョン {appVersion} に {builtInId} が含まれています",
+      "needs_review": "{checkId} をレビューのため無効化しました: {reason}",
+      "run_finished": "チェック調査 {runId} が終了しました（{status}）。アドバイザリ: {advisoriesSeen}、下書き: {draftsCreated}、提案: {proposalsCreated}"
+    },
+    "api_key": {
+      "created": "APIキー {keyPrefix} を作成しました",
+      "revoked": "APIキー {keyPrefix} を失効させました",
+      "rotated": "APIキー {keyPrefix} をローテーションしました",
+      "binding_reset": "APIキー {keyPrefix} の紐付けをリセットしました",
+      "bulk_revoked": "APIキー {count} 件を失効させました: {reason}"
+    },
+    "config": {
+      "incident_switch_changed": "{switch} を{from}から{to}に変更しました"
+    },
+    "ai": {
+      "credentials_refused": "AIプロバイダーが {feature} の認証情報を拒否しました",
+      "provider_failed": "AIプロバイダーが {feature} で失敗しました: {kind}"
+    },
+    "email": {
+      "relay_failing": "メール配信が失敗しています",
+      "relay_recovered": "メール配信が復旧しました（失敗した送信: {failedSends}）"
+    },
+    "account": {
+      "self_deleted": "本人がアカウントを削除しました"
+    },
+    "audit": {
+      "dropped": "監査イベント {count} 件を破棄しました: {reason}"
+    }
+  }
+}

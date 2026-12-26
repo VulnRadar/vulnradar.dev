@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { inlineMessages } from "../../scripts/knowledge/page-messages.mjs";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -211,7 +212,10 @@ describe("nav labels equal page titles", () => {
   const pages = DOCS_PAGES.filter((page) => page.href !== "/docs");
 
   it.each(pages.map((page) => [page.href, page]))("%s", (href, page) => {
-    const title = read(page.source).match(/<DocsHero[\s\S]*?title="([^"]+)"/);
+    // A client page keeps its words in a message file: read it in English.
+    const title = inlineMessages(read(page.source), process.cwd()).match(
+      /<DocsHero[\s\S]*?title=(?:"|\{`)([^"`]+)/,
+    );
     expect(title, `${href} has no literal DocsHero title`).not.toBeNull();
     expect(title![1], href as string).toBe(page.label);
   });

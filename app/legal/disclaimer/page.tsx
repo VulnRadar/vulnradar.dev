@@ -1,7 +1,7 @@
 import { TOTAL_CHECKS_LABEL, APP_NAME } from "@/lib/config/constants";
-import { DISCLAIMER_GOVERNING_LAW, OPERATOR } from "@/lib/config/operator";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
@@ -9,6 +9,11 @@ import {
   LegalCallout,
   LegalToc,
 } from "@/components/legal";
+import {
+  DISCLAIMER_GOVERNING_LAW,
+  LegalValue,
+  OPERATOR,
+} from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { termsShownDate } from "@/lib/auth/terms-revision";
 
@@ -33,7 +38,11 @@ export default async function DisclaimerPage() {
   const operatorLine = OPERATOR.name && (
     <p className="mt-2">
       {APP_NAME} is operated by{" "}
-      {[OPERATOR.legalParty, OPERATOR.addressLine].filter(Boolean).join(", ")}.
+      <LegalValue>
+        {OPERATOR.legalParty}
+        {OPERATOR.addressLine && `, ${OPERATOR.addressLine}`}
+      </LegalValue>
+      .
     </p>
   );
   const legalEmail = await ownEmail("LEGAL_EMAIL");
@@ -41,7 +50,7 @@ export default async function DisclaimerPage() {
     <ContactBy address={legalEmail}>our legal team</ContactBy>
   );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-disclaimer" as="article" className="space-y-8">
       <LegalPageHeader
         title="Disclaimer"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -55,9 +64,13 @@ export default async function DisclaimerPage() {
             authorized security testing, research, and educational purposes
           </strong>
           . The operators of{" "}
-          {OPERATOR.name
-            ? `${APP_NAME}, ${OPERATOR.legalParty},`
-            : "this instance"}{" "}
+          {OPERATOR.name ? (
+            <>
+              {APP_NAME}, {OPERATOR.legalParty},
+            </>
+          ) : (
+            "this instance"
+          )}{" "}
           are <strong>NOT responsible</strong> for any misuse, damages, legal
           consequences, or any other outcome resulting from the use of this
           tool. You use {APP_NAME} entirely at your own risk.
@@ -142,7 +155,7 @@ export default async function DisclaimerPage() {
         title="5. Limitation of Liability"
       >
         <p className="uppercase text-xs font-medium text-foreground">
-          IN NO EVENT SHALL {OPERATOR.legalParty.toUpperCase()}, ITS OPERATORS,
+          IN NO EVENT SHALL {OPERATOR.legalPartyInCapitals}, ITS OPERATORS,
           CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT,
           INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES.
         </p>
@@ -214,6 +227,6 @@ export default async function DisclaimerPage() {
         </p>
         {operatorLine}
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

@@ -1,0 +1,249 @@
+{
+  "hero": {
+    "title": "Kit de marca do {app}",
+    "intro": "A marca em {sizes} tamanhos, o lockup recortado em {slots} formatos de banner para fundos claros e escuros, avatares e os SVGs originais. {terms} Sem login.",
+    "downloadAll": "Baixar tudo",
+    "zip": "ZIP, {size}, {count} arquivos. O <readme>README</readme> explica para que serve cada um."
+  },
+  "drawing": {
+    "title": "A marca do {app} na grade de {grid} unidades. O disco tem {disc} unidades de diâmetro.",
+    "caption": "favicon.svg, o original do qual todos os arquivos aqui são desenhados: um quadrado de {grid} unidades, o disco com {disc}, uma unidade de respiro de cada lado."
+  },
+  "logo": {
+    "title": "O logo",
+    "intro": "Uma marca e um logotipo em texto. A marca é um disco azul-marinho com arcos de radar, uma varredura branca e dois contatos. O logotipo é “VulnRadar” em JetBrains Mono SemiBold, convertido em curvas, com {share}% da altura do disco ao lado.",
+    "markAlone": "Só a marca",
+    "markAloneBody": "Favicons, ícones de app, avatares e qualquer lugar com menos de {px} px de largura.",
+    "lockup": "O lockup",
+    "lockupBody": "Cabeçalhos, READMEs, slides, banners sociais: onde houver espaço para o nome.",
+    "parts": "Não monte a partir das partes",
+    "partsBody": "Use o arquivo do lockup, não a marca ao lado de “VulnRadar” digitado em uma fonte. A única exceção é um cabeçalho que precisa trazer o nome como texto real para leitores de tela e buscadores, como o nosso: <link>Acessibilidade</link> explica como.",
+    "markAlt": "Marca do {app}",
+    "logoAlt": "Logo do {app}",
+    "onLight": "Em superfície clara: o logotipo azul-marinho.",
+    "onDark": "Em superfície escura: o logotipo claro."
+  },
+  "clearSpace": {
+    "title": "Área de proteção e tamanho mínimo",
+    "intro": "X equivale a {percent}% do diâmetro do disco. Deixe pelo menos X livre em cada lado da marca e do lockup: sem texto, sem ícone, sem a borda da página ou do cartão. Todos os arquivos de banner já trazem isso.",
+    "markLabel": "A marca com X de área livre em cada lado",
+    "lockupLabel": "O lockup com X de área livre em cada lado",
+    "markMin": "Marca, no mínimo",
+    "lockupMin": "Lockup, no mínimo",
+    "pxWide": "{px} px de largura",
+    "atHeader": "X na marca de 24 px do cabeçalho",
+    "px": "{px, number} px",
+    "minNote": "Os dois mínimos aparecem em tamanho real. Abaixo de {lockup} px, a marca dentro do lockup fica menor que seus próprios {mark} px e os bojos do a e do d se fecham, então use só a marca."
+  },
+  "marks": {
+    "title": "Baixar a marca",
+    "intro": "PNGs transparentes, com o disco exatamente como o favicon.svg desenha. Pegue o tamanho que precisa ou o próximo maior, ou o SVG para o resto.",
+    "list": "PNGs da marca",
+    "context": "a marca",
+    "anySize": "Qualquer tamanho"
+  },
+  "lockups": {
+    "title": "Baixar o lockup",
+    "intro": "Cada arquivo tem o tamanho exato do formato, é transparente, com o lockup centralizado e pelo menos X de área livre ao redor. {slots} são empilhados, marca sobre o texto, porque um lockup horizontal ficaria menor neles.",
+    "and": " e ",
+    "vector": "Arquivos vetoriais",
+    "vectorBody": "Para impressão ou qualquer tamanho que não esteja acima. Cada um é justo ao desenho, então adicione a área de proteção você mesmo.",
+    "sourceList": "SVGs originais",
+    "sources": {
+      "mark": "Marca",
+      "wordmark": "Logotipo",
+      "lockupDark": "Lockup, sobre escuro",
+      "lockupLight": "Lockup, sobre claro",
+      "stackedDark": "Empilhado, sobre escuro",
+      "stackedLight": "Empilhado, sobre claro"
+    },
+    "variant": "Variante do lockup",
+    "showing": "Mostrando lockups {audience}",
+    "dark": {
+      "label": "Para fundos escuros",
+      "audience": "para fundos escuros",
+      "caption": "Para fundos escuros: o logotipo é <mono>{hex}</mono>, mostrado na cor escura de página do app. A marca é igual nos dois."
+    },
+    "light": {
+      "label": "Para fundos claros",
+      "audience": "para fundos claros",
+      "caption": "Para fundos claros: o logotipo é <mono>{hex}</mono>, mostrado sobre branco. A marca é igual nos dois."
+    },
+    "altHorizontal": "Logo do {app}, horizontal",
+    "altStacked": "Logo do {app}, empilhado",
+    "list": "PNGs do lockup, {audience}",
+    "stackedDetail": "PNG empilhado, {size}",
+    "horizontalDetail": "PNG horizontal, {size}",
+    "context": "lockup {audience}"
+  },
+  "profile": {
+    "title": "Fotos de perfil",
+    "alt": "Foto de perfil do {app}",
+    "altNavy": "Foto de perfil do {app} sobre azul-marinho",
+    "transparent": "Transparente",
+    "navyCaption": "Azul-marinho, para espaços que não aceitam transparência",
+    "first": "O disco preenche o quadrado inteiro, então uma plataforma que recorta avatares em círculo mostra a marca e nada ao redor. GitHub e Discord mantêm a transparência: use estes lá.",
+    "second": "As azul-marinho são para espaços que achatam a transparência. JPEG não tem nenhuma, e a Apple rejeita ícone de App Store que tenha. Elas preenchem o quadrado com o azul do disco e desenham o radar a {percent}%, para que um recorte circular ainda deixe margem aos arcos.",
+    "context": "foto de perfil transparente",
+    "contextNavy": "foto de perfil sobre azul-marinho",
+    "transparentDetail": "PNG transparente, {size}",
+    "navyDetail": "PNG azul-marinho, {size}"
+  },
+  "questions": {
+    "label": "Perguntas",
+    "body": "Falta um tamanho ou formato? <link>Peça na página de contato</link>."
+  },
+  "copy": {
+    "label": "Copiar {name}, "
+  },
+  "colour": {
+    "title": "Cor",
+    "intro": "A marca tem cinco cores e nunca as muda; só o logotipo alterna entre duas. A interface tem seus próprios tokens, que mudam entre o tema claro e o escuro. No código, use o token (<code>text-primary</code>, <code>bg-card</code>), não o hex.",
+    "inLogo": "No logo",
+    "inLogoBody": "Lidas do próprio favicon.svg, não escolhidas para combinar.",
+    "inInterface": "Na interface",
+    "inInterfaceBody": "Os tokens de app/globals.css, como cada tema os exibe. A primária é o <mono>{arcs}</mono> do logo escrito em HSL; convertido de volta, arredonda para <mono>{primary}</mono>, o mesmo azul.",
+    "token": "Token",
+    "light": "Claro",
+    "dark": "Escuro",
+    "severity": "Gravidade, só para achados",
+    "themeLight": "{name}, tema claro",
+    "themeDark": "{name}, tema escuro"
+  },
+  "type": {
+    "title": "Tipografia",
+    "sizeFromSm": "{base} px, {sm} px a partir de sm",
+    "wordmark": "O logotipo em texto",
+    "face": "Fonte",
+    "faceValue": "{family} SemiBold, versão {version}",
+    "licence": "Licença",
+    "tracking": "Espaçamento",
+    "trackingValue": "<mono>{value}</mono>, o tracking-tight do cabeçalho",
+    "deliveredAs": "Entregue como",
+    "deliveredValue": "Curvas vetoriais. Ninguém precisa da fonte para usar o logo, e ele não tem como aparecer em uma fonte substituta.",
+    "interface": "A interface",
+    "interfaceBody": "Sem fontes web. O app usa as fontes que o sistema do visitante já tem, pelas pilhas padrão do Tailwind, sem alterações. Estas duas linhas são texto real nessas pilhas, na sua máquina.",
+    "sansSample": "Cole uma URL e veja o que volta.",
+    "sansNote": "Sans para tudo: títulos, texto e controles.",
+    "monoNote": "Mono para código, cabeçalhos, nomes de arquivo e IDs.",
+    "hierarchy": "Hierarquia",
+    "hierarchyBody": "Escolhida pelo que a página é, não por quão chamativa deve ser. Tudo em seminegrito, espaçamento apertado, maiúscula só no início.",
+    "shape": "Forma e foco",
+    "shapeBody": "O raio dos cantos acompanha o tamanho do elemento. Chamadas de marketing são pílulas; todos os outros controles são retângulos arredondados. Controles não se movem no hover: o estado é mostrado com cor.",
+    "marketingAction": "Ação de marketing",
+    "otherAction": "Todo o resto",
+    "focusNote": "O foco de teclado é um anel cinza neutro de 2px em botões, links e chaves. Um campo de texto nunca desenha anel: ele realça a própria borda."
+  },
+  "voice": {
+    "title": "Voz",
+    "first": "Escreva como um desenvolvedor explicando um resultado a outro: o que aconteceu, o que significa, o que fazer. Diga o que algo faz, não que é rápido ou seguro.",
+    "second": "Dê o número quando houver, e tire-o do código. Maiúscula só no início. Sem travessões: dois-pontos, vírgula ou uma nova frase resolvem. Pode ser direto.",
+    "caption": "Frases a evitar e o que o produto diz no lugar",
+    "instead": "Em vez de",
+    "write": "Escreva",
+    "note": "Cada linha à direita vem de textos que o produto publica hoje.",
+    "rows": {
+      "fast": {
+        "instead": "Resultados ultrarrápidos e confiáveis",
+        "write": "Mesma URL, mesmos IDs de achados, mesmas gravidades, mesmas evidências."
+      },
+      "developer": {
+        "instead": "Feito para desenvolvedores",
+        "write": "Sem agente, sem contêiner sidecar, sem YAML."
+      },
+      "privacy": {
+        "instead": "Foco em privacidade",
+        "write": "GPL-3.0, auto-hospedável, sem telemetria."
+      },
+      "coverage": {
+        "instead": "Cobertura de segurança completa",
+        "write": "Cole uma URL e receba {checks} verificações de segurança, de cabeçalhos, CSP, TLS e cookies a arquivos .env expostos e chaves de API vazadas, cada uma com evidência e correção."
+      },
+      "start": {
+        "instead": "Comece agora",
+        "write": "Criar uma conta"
+      },
+      "seriously": {
+        "instead": "Levamos a segurança a sério",
+        "write": "Se você encontrou uma vulnerabilidade, queremos saber antes de qualquer outra pessoa."
+      }
+    }
+  },
+  "doDont": {
+    "title": "O que fazer e o que evitar",
+    "intro": "Desenhados ao vivo sobre a marca real, então cada um é exatamente o erro que nomeia. Redimensionar pode. Todo o resto não, com uma exceção no último: um cabeçalho que escreve o nome como texto real, como descrito em Acessibilidade.",
+    "do": "Faça:",
+    "dont": "Evite:",
+    "examples": {
+      "asShipped": "usar como foi entregue",
+      "darkSurface": "colocar sobre uma superfície escura",
+      "lockupWhole": "manter o lockup inteiro",
+      "stretch": "esticar ou achatar",
+      "recolour": "mudar as cores",
+      "shadow": "adicionar sombra ou contorno",
+      "busy": "colocar sobre um fundo poluído ou conflitante",
+      "retype": "redigitar o logotipo em outra fonte"
+    }
+  },
+  "accessibility": {
+    "title": "Acessibilidade",
+    "altText": "Texto alternativo",
+    "altName": "A marca ou o lockup sozinhos são o nome, então diga o nome:",
+    "altEmpty": "Em todo o resto, use o arquivo do lockup. A única exceção é um cabeçalho que precisa trazer o nome como texto real, como o do site. Ali a marca é decoração, e um alt vazio impede o leitor de tela de dizer o nome duas vezes:",
+    "which": "Qual logotipo, sobre o quê",
+    "wordmark": "Logotipo",
+    "on": "Sobre",
+    "contrast": "Contraste",
+    "white": "Branco",
+    "lightPage": "A página do tema claro",
+    "darkPage": "A página do tema escuro",
+    "discNavy": "O azul-marinho do disco",
+    "note": "Todos os pares superam o 4.5:1 que o WCAG AA pede para texto corrido. Ao contrário falha, por isso há duas variantes. Em uma página quase preta, o próprio disco azul-marinho fica em {ratio} contra o fundo, então a borda some e os arcos azuis sustentam a forma. Isso é esperado; não adicione um anel para corrigir."
+  },
+  "data": {
+    "terms": "Uso livre quando você escrever sobre o VulnRadar, criar um link para ele ou mostrar que algo funciona com ele.",
+    "disc": "Disco",
+    "discPart": "O disco onde tudo se apoia",
+    "sweep": "Varredura",
+    "sweepPart": "Os dois setores preenchidos, com 20% e 40% de opacidade",
+    "arcs": "Arcos",
+    "arcsPart": "Os arcos do radar e o ponto central",
+    "beam": "Feixe",
+    "beamPart": "A linha de varredura",
+    "contacts": "Contatos",
+    "contactsPart": "Os dois pontos na tela",
+    "primary": "Primária",
+    "primaryUse": "Botões principais, links, o único destaque",
+    "background": "Fundo",
+    "backgroundUse": "A página",
+    "card": "Cartão",
+    "cardUse": "Painéis e cartões na página",
+    "foreground": "Primeiro plano",
+    "foregroundUse": "Texto e títulos",
+    "muted": "Primeiro plano suave",
+    "mutedUse": "Texto secundário, legendas, metadados",
+    "border": "Borda",
+    "borderUse": "Linhas finas, bordas de painéis, divisores",
+    "ring": "Anel de foco",
+    "ringUse": "Foco de teclado. Um cinza neutro, nunca o azul da marca",
+    "critical": "Crítica",
+    "high": "Alta",
+    "medium": "Média",
+    "low": "Baixa",
+    "info": "Info",
+    "pageTitle": "Título de página (nível A)",
+    "pageTitleSample": "Relatar um problema de segurança",
+    "marketingTitle": "Título de seção de marketing",
+    "marketingTitleSample": "Rode duas vezes, receba a mesma resposta duas vezes",
+    "subTitle": "Título de subpágina (nível B)",
+    "subTitleSample": "Superfície de ataque",
+    "groupHeading": "Título de grupo de painéis",
+    "groupHeadingSample": "Visão geral de cobrança",
+    "panelHeading": "Título de painel",
+    "panelHeadingSample": "Domínios verificados",
+    "radiusPanel": "Painel",
+    "radiusCard": "Cartão, diálogo",
+    "radiusControl": "Controle, chip",
+    "radiusPill": "Pílula, avatar"
+  }
+}

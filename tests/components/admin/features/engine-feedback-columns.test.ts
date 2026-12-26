@@ -9,7 +9,9 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
+const en = CATALOG.en;
 const src = readFileSync(
   join(
     __dirname,
@@ -41,8 +43,14 @@ describe("engine feedback check table columns", () => {
 
   it("has a header for each column and widens the expanded row to match", () => {
     expect(src).toMatch(
-      /\[\s*"AI hosts",\s*"AI FP hosts",\s*"Human rows",\s*"AI rows",?\s*\]/,
+      /\[\s*"aiHosts",\s*"aiFpHosts",\s*"humanRows",\s*"aiRows",?\s*\]/,
     );
+    expect(en.adminContent.feedback.columns).toMatchObject({
+      aiHosts: "AI hosts",
+      aiFpHosts: "AI FP hosts",
+      humanRows: "Human rows",
+      aiRows: "AI rows",
+    });
     // 8 original columns plus the 4 new ones.
     expect(src).toContain("colSpan={12}");
   });

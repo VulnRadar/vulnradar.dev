@@ -17,6 +17,13 @@ import {
   type SeoCheck,
 } from "@/lib/seo/checks-content";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+vi.mock("next-intl/server", async () =>
+  (await import("../../_helpers/intl-hooks")).intlServer(),
+);
+
 // No checks or comparison page reads request headers to render: a spy rather
 // than a plain stub, so the "request-free" tests below can say so.
 const readHeaders = vi.hoisted(() =>

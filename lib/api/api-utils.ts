@@ -8,6 +8,7 @@ import {
   MAX_REQUEST_BODY_BYTES,
   readBodyBounded,
 } from "@/lib/api/request-limits";
+import { inReadersLanguage } from "@/lib/i18n/server-text/translate";
 import { logError } from "@/lib/logging/log";
 import { redactPathTokens } from "@/lib/logging/redact-path";
 import {
@@ -468,7 +469,7 @@ export function withErrorHandling<TArgs extends unknown[]>(
         : null) ?? randomUUID();
     return runWithRequestId(requestId, async () => {
       try {
-        return await handler(...args);
+        return await inReadersLanguage(first, await handler(...args));
       } catch (error) {
         // Name the route. This used to log "[API Error]" and the error, so a
         // row said that something threw and the stack was the only clue to
@@ -481,7 +482,10 @@ export function withErrorHandling<TArgs extends unknown[]>(
           `${first instanceof Request ? describeRequest(first) : "an unknown route"} threw`,
           error,
         );
-        return ApiResponse.serverError("An unexpected error occurred");
+        return inReadersLanguage(
+          first,
+          ApiResponse.serverError("An unexpected error occurred"),
+        );
       }
     });
   };

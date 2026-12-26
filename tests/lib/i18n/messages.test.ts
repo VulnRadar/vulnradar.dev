@@ -14,15 +14,32 @@ import { describe, it, expect } from "vitest";
 import { LOCALES, DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { flatten, loadLocale as load } from "./_messages";
 
-/** The {placeholders} a string interpolates, ignoring plural machinery. */
+/**
+ * The {placeholders} a string interpolates, ignoring plural machinery: in
+ * "one {scan} other {scans}" the braces hold a branch's words, not a name.
+ */
 function placeholders(value: string): Set<string> {
   return new Set(
-    [...value.matchAll(/\{\s*([a-zA-Z0-9_]+)\s*[,}]/g)].map((m) => m[1]),
+    [
+      ...value.matchAll(
+        /(?<!(?:\b(?:zero|one|two|few|many|other)|=\d+)\s*)\{\s*([a-zA-Z0-9_]+)\s*[,}]/g,
+      ),
+    ].map((m) => m[1]),
   );
 }
 
 const english = flatten(load(DEFAULT_LOCALE));
 const translations = LOCALES.filter((l) => l !== DEFAULT_LOCALE);
+
+describe("placeholders", () => {
+  it("are the names a sentence fills in, not the words of a plural branch", () => {
+    expect([
+      ...placeholders(
+        "{host}: {n, plural, =0 {none} one {scan} other {{n} scans by {who}}}",
+      ),
+    ]).toEqual(["host", "n", "who"]);
+  });
+});
 
 describe("every translation", () => {
   it.each(translations)("%s keeps every placeholder", (locale) => {

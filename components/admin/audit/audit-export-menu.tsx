@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +44,7 @@ export function AuditExportMenu({
   onNotify: (message: string, type: "success" | "error") => void;
 }) {
   const [busy, setBusy] = useState<`${Scope}-${Format}` | null>(null);
+  const t = useTranslations("adminActivity");
   if (!canExport) return null;
 
   const filtered = hasActiveAuditFilters(filters);
@@ -61,9 +63,7 @@ export function AuditExportMenu({
         const body = await res.json().catch(() => null);
         onNotify(
           body?.error ||
-            (res.status === 403
-              ? "Your role cannot export the audit log."
-              : "Couldn't export the audit log."),
+            (res.status === 403 ? t("export.forbidden") : t("export.failed")),
           "error",
         );
         return;
@@ -73,7 +73,7 @@ export function AuditExportMenu({
         `${APP_SLUG}-audit-log-${new Date().toISOString().split("T")[0]}.${format}`,
       );
     } catch {
-      onNotify("Couldn't export the audit log.", "error");
+      onNotify(t("export.failed"), "error");
     } finally {
       setBusy(null);
     }
@@ -88,9 +88,7 @@ export function AuditExportMenu({
           className="h-9 gap-2 border-border/40 px-3"
           disabled={busy !== null}
           aria-label={
-            filtered
-              ? "Export the filtered audit log"
-              : "Export the full audit log"
+            filtered ? t("export.ariaFiltered") : t("export.ariaFull")
           }
         >
           {busy !== null ? (
@@ -98,32 +96,32 @@ export function AuditExportMenu({
           ) : (
             <Download className="h-4 w-4" aria-hidden="true" />
           )}
-          <span className="hidden sm:inline">Export</span>
+          <span className="hidden sm:inline">{t("export.button")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         {filtered && (
           <>
             <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-              This view
+              {t("export.thisView")}
             </DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => run("filtered", "csv")}>
-              CSV, matching these filters ({count.toLocaleString()})
+              {t("export.csvFiltered", { count })}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => run("filtered", "json")}>
-              JSON, matching these filters
+              {t("export.jsonFiltered")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-          Everything
+          {t("export.everything")}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => run("all", "csv")}>
-          CSV, the whole log
+          {t("export.csvAll")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run("all", "json")}>
-          JSON, the whole log
+          {t("export.jsonAll")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

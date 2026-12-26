@@ -13,6 +13,11 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 import { renderToStaticMarkup as renderStatic } from "react-dom/server";
 import { Intl } from "../../../_helpers/intl";
 

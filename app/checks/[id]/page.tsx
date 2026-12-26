@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { CheckGuideTranslate } from "@/components/scanner/check-guide-translate";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
+import { checkText, loadCheckWords } from "@/lib/i18n/check-text/load";
+import { getCheckDef } from "@/lib/scanner/registry";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
 import {
   buildCheckTitle,
@@ -34,7 +39,8 @@ import {
   type CheckEmission,
 } from "@/lib/scanner/check-emission";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
-import { SEVERITY_LABELS } from "@/lib/config/client-constants";
+import { getSeverityLabel } from "@/lib/i18n/server";
+
 import { cweRef, owaspRef } from "@/lib/scanner/finding-display";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
@@ -107,33 +113,41 @@ export async function generateMetadata({
 // that "the check id stays the same" for those named an id no scan reports, so
 // the answer names the ids a finding really carries, and an entry that matches
 // nothing a scan reports gets no answer at all.
-function buildFaq(check: SeoCheck, label: string, emission: CheckEmission) {
+function buildFaq(
+  check: SeoCheck,
+  title: string,
+  emission: CheckEmission,
+  t: Awaited<ReturnType<typeof getTranslations<"checks">>>,
+  words: { category: string; severity: string },
+) {
   const items: { question: string; answer: string }[] = [
     {
-      question: `How severe is ${check.title}?`,
-      answer: `${APP_NAME} rates this ${check.severity} severity in the ${label.toLowerCase()} category. The severity is fixed per check, not scored per site, so the same finding is the same severity every time it fires.`,
+      question: t("detail.severityQ", { title }),
+      answer: t("detail.severityA", { app: APP_NAME, ...words }),
     },
   ];
   if (!emission.documentationOnly) {
     items.push({
-      question: `Does ${APP_NAME} check for this automatically?`,
+      question: t("detail.autoQ", { app: APP_NAME }),
       // These submit real payloads, so the scan route refuses them without a
       // verified domain. "Yes, on every scan" was wrong on exactly the pages
       // people reach by searching for SQL injection and XSS.
       answer: isActiveProbe(check)
-        ? `Only when active probing is switched on, and only for a domain you have verified you own. A standard scan does not submit these payloads. When it does run, the finding carries the check id ${check.id}, which stays the same between runs so you can filter, diff, or gate CI on it.`
+        ? t("detail.autoProbe", { id: check.id })
         : emission.emitted
-          ? `Yes. It runs as part of every scan under the check id ${check.id}, which stays the same between runs so you can filter, diff, or gate CI on it.`
-          : `Yes. It runs as part of every scan. A finding from it carries an id starting ${emission.emittedAs.join(" or ")}, followed by a hash of the scanned URL, so you can filter, diff, or gate CI on that prefix.`,
+          ? t("detail.autoId", { id: check.id })
+          : t("detail.autoPrefix", {
+              prefixes: emission.emittedAs.join(t("detail.listOr")),
+            }),
     });
   }
   if (check.cwe || check.owasp) {
     const parts = [
-      check.cwe ? `It maps to ${check.cwe}.` : "",
-      check.owasp ? `In the OWASP Top 10 it falls under ${check.owasp}.` : "",
+      check.cwe ? t("detail.mapsCwe", { cwe: check.cwe }) : "",
+      check.owasp ? t("detail.mapsOwasp", { owasp: check.owasp }) : "",
     ].filter(Boolean);
     items.push({
-      question: `Which standards does ${check.title} map to?`,
+      question: t("detail.standardsQ", { title }),
       answer: parts.join(" "),
     });
   }
@@ -186,10 +200,38 @@ export default async function CheckPage({
   const check = getCheckById(id);
   if (!check) notFound();
 
-  const label = getCategoryLabel(check.category);
+  const [t, tTranslation, tCategory, severityLabel, locale] = await Promise.all(
+    [
+      getTranslations("checks"),
+      getTranslations("findingTranslation"),
+      getTranslations("landing.categories.items"),
+      getSeverityLabel(),
+      getLocale(),
+    ],
+  );
+  const words = await loadCheckWords(locale);
+  const title = checkText(words, check.title);
+  // The guide itself is translated once somebody asks for it, and then kept.
+  // Imported here so that an English page never opens the database.
+  const def = getCheckDef(check.id);
+  const stored =
+    def && isLocale(locale) && locale !== DEFAULT_LOCALE
+      ? await (
+          await import("@/lib/i18n/finding-translation")
+        ).storedCheckGuide(def, locale)
+      : null;
+  const guide = stored ?? check;
+  const label = tCategory(`${check.category}.label`);
+  // English lowercases these inside a sentence; other languages quote them.
+  const inSentence = (value: string) =>
+    locale === "en" ? value.toLowerCase() : value;
+  const category = inSentence(label);
   const categoryPath = `/checks/category/${check.category}`;
   const emission = getCheckEmission(check.id);
-  const faq = buildFaq(check, label, emission);
+  const faq = buildFaq(check, title, emission, t, {
+    category,
+    severity: locale === "en" ? check.severity : severityLabel(check.severity),
+  });
 
   const siblings = getRelatedChecks(check, 8);
   const seeAlso = getCheckSeeAlso(check);
@@ -204,10 +246,14 @@ export default async function CheckPage({
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Checks", path: "/checks" },
-    { name: label, path: categoryPath },
+    { name: getCategoryLabel(check.category), path: categoryPath },
     { name: check.title, path: checkPath(check.id) },
   ];
-  const visibleTrail = breadcrumb.slice(0, -1);
+  const visibleTrail = [
+    { name: t("home"), path: "/" },
+    { name: t("checks"), path: "/checks" },
+    { name: label, path: categoryPath },
+  ];
   const owasp = check.owasp ? owaspRef(check.owasp) : null;
   const cwe = check.cwe ? cweRef(check.cwe) : null;
 
@@ -223,7 +269,7 @@ export default async function CheckPage({
       <BreadcrumbStructuredData items={breadcrumb} />
 
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <nav aria-label="Breadcrumb" className="mb-6">
+        <nav aria-label={t("breadcrumb")} className="mb-6">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             {visibleTrail.map((item, i) => {
               const last = i === visibleTrail.length - 1;
@@ -266,7 +312,7 @@ export default async function CheckPage({
                 backgroundColor: `hsl(var(--severity-${check.severity}))`,
               }}
             />
-            {SEVERITY_LABELS[check.severity]}
+            {severityLabel(check.severity)}
           </span>
           <Link
             href={categoryPath}
@@ -298,21 +344,30 @@ export default async function CheckPage({
             text-balance only rebalances where lines fall, it cannot break a
             word. */}
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance wrap-break-word">
-          How to fix: {check.title}
+          {t("detail.howToFix", { title })}
         </h1>
         <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-          {check.description}
+          {checkText(words, check.description)}
         </p>
+        {stored ? (
+          <p className="mt-4 text-xs text-muted-foreground">
+            {tTranslation("translated")}
+          </p>
+        ) : (
+          locale !== DEFAULT_LOCALE && (
+            <CheckGuideTranslate checkId={check.id} />
+          )
+        )}
 
         <section className="mt-10 space-y-4" aria-labelledby="why">
           <h2
             id="why"
             className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
           >
-            Why it matters
+            {t("detail.why")}
           </h2>
           <p className="text-sm sm:text-base text-foreground/90 leading-relaxed">
-            {check.riskImpact}
+            {guide.riskImpact}
           </p>
           {/* Not when it repeats a paragraph already shown: 117 checks have
               an explanation identical to their description, and printed it
@@ -323,7 +378,7 @@ export default async function CheckPage({
             check.explanation !== check.description &&
             !isGeneratedFiller(check.explanation) && (
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                {check.explanation}
+                {guide.explanation}
               </p>
             )}
         </section>
@@ -334,14 +389,14 @@ export default async function CheckPage({
               id="fix"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              How to fix it
+              {t("detail.fix")}
             </h2>
             {/* A plain numbered list, the way DocsSteps draws a procedure in
                 the docs: the number is text on the step's own line, not a
                 badge beside it. The <ol> is what tells assistive tech the
                 steps are ordered, so the visible numeral is hidden from it. */}
             <ol className="space-y-3">
-              {check.fixSteps.map((step, i) => (
+              {guide.fixSteps.map((step, i) => (
                 <li
                   key={i}
                   className="flex gap-3 text-sm sm:text-base leading-relaxed"
@@ -365,7 +420,7 @@ export default async function CheckPage({
               id="examples"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              Code examples
+              {t("detail.code")}
             </h2>
             <div className="space-y-5">
               {check.codeExamples.map((ex, i) => (
@@ -386,7 +441,7 @@ export default async function CheckPage({
               id="refs"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              References
+              {t("detail.references")}
             </h2>
             <ul className="space-y-2 text-sm">
               {references.map((ref, i) => (
@@ -418,7 +473,7 @@ export default async function CheckPage({
                     rel="noopener noreferrer nofollow"
                     className="-my-1.5 block rounded-sm py-1.5 text-primary hover:underline wrap-break-word focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {check.cwe} at MITRE
+                    {t("detail.atMitre", { cwe: check.cwe ?? "" })}
                   </a>
                 </li>
               )}
@@ -427,47 +482,48 @@ export default async function CheckPage({
         )}
 
         <p className="mt-10 text-sm text-muted-foreground">
-          {isActiveProbe(check) ? (
-            <>
-              Runs only when active probing is switched on, against a domain you
-              have verified on the{" "}
-              <Link
-                href={ROUTES.ATTACK_SURFACE}
-                // Inline box: the padding grows the target without moving a
-                // line of the sentence.
-                className="rounded-sm py-1.5 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Attack surface
-              </Link>{" "}
-              page. The check id is <InlineCode>{check.id}</InlineCode>, the
-              same between runs so you can filter or diff on it.
-            </>
-          ) : emission.emitted ? (
-            <>
-              Detected automatically by {APP_NAME}. The check id is{" "}
-              <InlineCode>{check.id}</InlineCode>, stable across every scan so
-              you can filter or diff on it.
-            </>
-          ) : emission.emittedAs.length > 0 ? (
-            <>
-              Detected automatically by {APP_NAME}. A finding from this check
-              carries an id starting{" "}
-              {emission.emittedAs.map((prefix, i) => (
-                <span key={prefix}>
-                  {i > 0 &&
-                    (i === emission.emittedAs.length - 1 ? " or " : ", ")}
-                  <InlineCode>{prefix}</InlineCode>
-                </span>
-              ))}
-              , followed by a hash of the scanned URL. Filter or diff on the
-              prefix.
-            </>
-          ) : (
-            <>
-              This page is reference material. No scan reports a finding under
-              the id <InlineCode>{check.id}</InlineCode>.
-            </>
-          )}
+          {isActiveProbe(check)
+            ? t.rich("detail.probeNote", {
+                id: check.id,
+                link: (chunks) => (
+                  <Link
+                    href={ROUTES.ATTACK_SURFACE}
+                    // Inline box: the padding grows the target without moving
+                    // a line of the sentence.
+                    className="rounded-sm py-1.5 text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+                code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+              })
+            : emission.emitted
+              ? t.rich("detail.detected", {
+                  app: APP_NAME,
+                  id: check.id,
+                  code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+                })
+              : emission.emittedAs.length > 0
+                ? t.rich("detail.detectedPrefix", {
+                    app: APP_NAME,
+                    prefixes: () => (
+                      <>
+                        {emission.emittedAs.map((prefix, i) => (
+                          <span key={prefix}>
+                            {i > 0 &&
+                              (i === emission.emittedAs.length - 1
+                                ? t("detail.listOr")
+                                : t("detail.listComma"))}
+                            <InlineCode>{prefix}</InlineCode>
+                          </span>
+                        ))}
+                      </>
+                    ),
+                  })
+                : t.rich("detail.referenceOnly", {
+                    id: check.id,
+                    code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+                  })}
         </p>
 
         {seeAlso.merged.length > 0 && (
@@ -476,12 +532,10 @@ export default async function CheckPage({
               id="merged"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              Reported as one finding
+              {t("detail.merged")}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              These detect the same issue. When more than one fires on it, a
-              scan keeps one finding and lists the others under it, so you fix
-              it once.
+              {t("detail.mergedBody")}
             </p>
             <ul className="space-y-2 text-sm">
               {seeAlso.merged.map((sibling) => (
@@ -491,7 +545,7 @@ export default async function CheckPage({
                       href={checkPath(sibling.id)}
                       className="-my-1.5 block rounded-sm py-1.5 text-primary hover:underline wrap-break-word focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {sibling.check.title}
+                      {checkText(words, sibling.check.title)}
                     </Link>
                   ) : (
                     <InlineCode>{sibling.id}</InlineCode>
@@ -508,11 +562,10 @@ export default async function CheckPage({
               id="separate"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              Related, reported separately
+              {t("detail.related")}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Close to this check but a different problem, so a scan can report
-              both and each needs its own fix.
+              {t("detail.relatedBody")}
             </p>
             <ul className="space-y-2 text-sm">
               {seeAlso.related.map((c) => (
@@ -521,7 +574,7 @@ export default async function CheckPage({
                     href={checkPath(c.id)}
                     className="-my-1.5 block rounded-sm py-1.5 text-primary hover:underline wrap-break-word focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {c.title}
+                    {checkText(words, c.title)}
                   </Link>
                 </li>
               ))}
@@ -535,7 +588,7 @@ export default async function CheckPage({
               id="related"
               className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
             >
-              More {label.toLowerCase()} checks
+              {t("detail.more", { category })}
             </h2>
             <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
               {siblings.map((c) => (
@@ -551,6 +604,7 @@ export default async function CheckPage({
                     severity={c.severity}
                     size="sm"
                     className="shrink-0"
+                    label={severityLabel(c.severity)}
                   />
                   <Link
                     href={checkPath(c.id)}
@@ -559,7 +613,7 @@ export default async function CheckPage({
                     // target from 20px to 32px.
                     className="-my-1.5 block rounded-sm py-1.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {c.title}
+                    {checkText(words, c.title)}
                   </Link>
                 </li>
               ))}
@@ -569,7 +623,7 @@ export default async function CheckPage({
                 href={categoryPath}
                 className="-my-1.5 inline-block rounded-sm py-1.5 text-sm text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                See every {label.toLowerCase()} check
+                {t("detail.seeEvery", { category })}
               </Link>
             </p>
           </section>
@@ -579,21 +633,33 @@ export default async function CheckPage({
             questions whose answers are NOT elsewhere on the page, which is
             what makes this section worth reading and what made publishing it
             as invisible FAQPage markup wrong. */}
-        <SeoFaq items={faq} />
+        <SeoFaq items={faq} heading={t("detail.questions")} />
 
-        <ContributeCheckCta className="mt-12" />
+        <ContributeCheckCta
+          className="mt-12"
+          text={{
+            heading: t("missing"),
+            body: t("missingBody"),
+            propose: t("propose"),
+            howBuilt: t("howBuilt"),
+          }}
+        />
       </article>
 
       {isActiveProbe(check) ? (
         <ScanCta
-          heading={`Test a domain you own for ${check.title.toLowerCase()}`}
-          body="Active probing is opt-in and only runs against a domain you have verified. Verify yours on the Attack surface page, then switch this probe on in the scan form."
-          action={{ href: ROUTES.ATTACK_SURFACE, label: "Verify a domain" }}
+          heading={t("detail.probeTitle", { title: inSentence(title) })}
+          body={t("detail.probeBody")}
+          action={{ href: ROUTES.ATTACK_SURFACE, label: t("verify") }}
+          demoLabel={t("ctaDemo")}
+          docsLabel={t("ctaDocs")}
         />
       ) : (
         <ScanCta
-          heading={`Scan your own site for ${check.title.toLowerCase()}`}
-          body={`${APP_NAME} runs this check and hundreds more against a URL. A quick scan of one page typically finishes in seconds; deep crawls take longer, depending on how many pages they cover. No agent to install, just paste a URL.`}
+          heading={t("detail.scanTitle", { title: inSentence(title) })}
+          body={t("detail.scanBody", { app: APP_NAME })}
+          demoLabel={t("ctaDemo")}
+          docsLabel={t("ctaDocs")}
         />
       )}
     </SeoPageShell>

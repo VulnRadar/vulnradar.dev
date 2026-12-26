@@ -7,7 +7,13 @@ import {
 } from "@/lib/config/constants";
 import { BRAND } from "@/lib/config/brand";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
-import { formatReportDate, formatReportTime } from "./format-instant";
+import { groupNumbers } from "@/lib/i18n/format";
+import {
+  formatReportDate,
+  formatReportDateTime,
+  formatReportTime,
+} from "./format-instant";
+import { ENGLISH_REPORT, type ReportLanguage } from "./language";
 
 // ---------------------------------------------------------------------------
 // Colour
@@ -276,7 +282,13 @@ const HELVETICA_RATIO = 0.5;
 const COURIER_RATIO = 0.6;
 
 // Lightweight multi-page PDF generation using raw PDF syntax (no external deps)
-export function generatePdfReport(result: ScanResult): Uint8Array {
+export function generatePdfReport(
+  result: ScanResult,
+  { t, check, category, locale }: ReportLanguage = ENGLISH_REPORT,
+): Uint8Array {
+  const upper = (text: string) => text.toLocaleUpperCase(locale);
+  const checks = groupNumbers(TOTAL_CHECKS_LABEL, locale);
+
   const pageWidth = 595.28; // A4 width in points
   const pageHeight = 841.89;
   const margin = 50;
@@ -416,7 +428,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
   // Running header on each findings page.
   function addPageHeader() {
-    addTextRight(`${APP_NAME} Security Report`, 7, false, TEXT_MUTED);
+    addTextRight(t("pdf.header", { app: APP_NAME }), 7, false, TEXT_MUTED);
     addSpacer(4);
     addColorLine(BRAND_COLOR, 0.5);
     addSpacer(8);
@@ -434,14 +446,14 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
   // Logo area: text-based brand mark
   addText(APP_NAME.toUpperCase(), 28, true, BRAND_COLOR);
   addSpacer(2);
-  addText("Security Vulnerability Report", 14, false, TEXT_SECONDARY);
+  addText(t("pdf.title"), 14, false, TEXT_SECONDARY);
 
   addSpacer(20);
   addColorLine(BRAND_COLOR, 2);
   addSpacer(20);
 
   // Target info block
-  addText("TARGET", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.target")), 9, true, TEXT_MUTED);
   addSpacer(2);
   addText(result.url, 16, true, TEXT_PRIMARY);
 
@@ -449,16 +461,16 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
   // Scan metadata in a grid-like layout
   const scanDate = new Date(result.scannedAt);
-  addText("SCAN DATE", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.date")), 9, true, TEXT_MUTED);
   addSpacer(2);
   addText(
-    formatReportDate(scanDate, { weekday: true }),
+    formatReportDate(scanDate, { weekday: true }, locale),
     11,
     false,
     TEXT_PRIMARY,
   );
   addText(
-    formatReportTime(scanDate, { seconds: true }),
+    formatReportTime(scanDate, { seconds: true }, locale),
     10,
     false,
     TEXT_SECONDARY,
@@ -466,10 +478,16 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
   addSpacer(14);
 
-  addText("DURATION", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.duration")), 9, true, TEXT_MUTED);
   addSpacer(2);
   addText(
-    `${(result.duration / 1000).toFixed(1)} seconds`,
+    t("pdf.seconds", {
+      seconds: (result.duration / 1000).toLocaleString(locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+        useGrouping: false,
+      }),
+    }),
     11,
     false,
     TEXT_PRIMARY,
@@ -477,21 +495,16 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
   addSpacer(14);
 
-  addText("CHECKS PERFORMED", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.checks")), 9, true, TEXT_MUTED);
   addSpacer(2);
-  addText(
-    `${TOTAL_CHECKS_LABEL} security checks across headers, SSL, content, cookies, DNS, and configuration`,
-    11,
-    false,
-    TEXT_PRIMARY,
-  );
+  addText(t("pdf.checksBody", { checks }), 11, false, TEXT_PRIMARY);
 
   addSpacer(14);
 
-  addText("TOTAL FINDINGS", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.total")), 9, true, TEXT_MUTED);
   addSpacer(2);
   addText(
-    `${result.findings.length} issue${result.findings.length !== 1 ? "s" : ""} detected`,
+    t("pdf.totalBody", { count: result.findings.length }),
     11,
     false,
     TEXT_PRIMARY,
@@ -505,24 +518,24 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
   const rating = getSafetyRating(result.findings);
   const ratingConfig = {
     safe: {
-      label: "SAFE TO VIEW",
+      label: upper(t("safety.safe")),
       color: RATING_COLORS.safe,
-      desc: "No critical or actively exploitable vulnerabilities were detected.",
+      desc: t("pdf.safeBody"),
     },
     caution: {
-      label: "VIEW WITH CAUTION",
+      label: upper(t("safety.caution")),
       color: RATING_COLORS.caution,
-      desc: "Some security issues were detected that may require attention.",
+      desc: t("pdf.cautionBody"),
     },
     unsafe: {
-      label: "NOT SAFE TO VIEW",
+      label: upper(t("safety.unsafe")),
       color: RATING_COLORS.unsafe,
-      desc: "Critical exploitable vulnerabilities were detected.",
+      desc: t("pdf.unsafeBody"),
     },
   };
   const rc = ratingConfig[rating];
 
-  addText("SAFETY RATING", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.rating")), 9, true, TEXT_MUTED);
   addSpacer(4);
   addText(rc.label, 20, true, rc.color);
   addSpacer(2);
@@ -537,7 +550,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
   // severity chip row in the emails. It used to be five rows of "#" repeated
   // and capped at 30, so a target with 40 criticals and 3 lows drew a 30-hash
   // bar next to a 3-hash bar and understated the ratio by more than 4x.
-  addText("SEVERITY BREAKDOWN", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.breakdown")), 9, true, TEXT_MUTED);
   addSpacer(8);
   const severities: Severity[] = [
     SEVERITY_LEVELS.CRITICAL,
@@ -569,7 +582,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
     for (const sev of severities) {
       const count = result.summary[sev] || 0;
       if (count <= 0) continue;
-      const label = `${count} ${sev}`;
+      const label = `${t(`severity.${sev}`)} ${count}`;
       addRect(legendX, y + 1, 6, 6, SEVERITY_COLORS[sev]);
       addTextAt(label, legendX + 10, 9, false, TEXT_SECONDARY);
       legendX += 10 + label.length * 9 * HELVETICA_RATIO + 16;
@@ -577,22 +590,22 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
     y -= 12;
   } else {
     y -= 18;
-    addTextAt("No findings recorded.", margin, 9, false, TEXT_MUTED);
+    addTextAt(t("pdf.none"), margin, 9, false, TEXT_MUTED);
     y -= 12;
   }
 
   addSpacer(30);
 
   // Footer on cover page
-  addText(`Generated by ${APP_NAME} (${APP_URL})`, 8, false, TEXT_MUTED);
   addText(
-    "This report is intended for authorized security testing purposes only.",
+    t("pdf.generatedBy", { app: APP_NAME, url: APP_URL }),
     8,
     false,
     TEXT_MUTED,
   );
+  addText(t("pdf.authorized"), 8, false, TEXT_MUTED);
   addText(
-    `Report generated: ${new Date().toISOString()}`,
+    t("pdf.generatedAt", { date: formatReportDateTime(new Date(), locale) }),
     8,
     false,
     TEXT_MUTED,
@@ -611,7 +624,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
   addPageHeader();
 
   if (result.findings.length > 0) {
-    addText("DETAILED FINDINGS", 16, true, BRAND_DARK);
+    addText(upper(t("pdf.findings")), 16, true, BRAND_DARK);
     addSpacer(12);
 
     for (let i = 0; i < result.findings.length; i++) {
@@ -622,7 +635,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
       // Finding number and severity
       addText(
-        `${i + 1}. [${f.severity.toUpperCase()}] ${f.title}`,
+        `${i + 1}. [${upper(t(`severity.${f.severity}`))}] ${check(f.title)}`,
         11,
         true,
         SEVERITY_COLORS[f.severity],
@@ -631,7 +644,9 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
       // Category tag
       addText(
-        `Category: ${f.category.replace("-", " ").toUpperCase()}`,
+        t("category", {
+          category: upper(category(f.category).replace("-", " ")),
+        }),
         7,
         true,
         TEXT_MUTED,
@@ -639,26 +654,31 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
       addSpacer(4);
 
       // Description
-      addText(f.description, 9, false, TEXT_PRIMARY);
+      addText(check(f.description), 9, false, TEXT_PRIMARY);
       addSpacer(3);
 
       // Evidence
-      addMono(`Evidence: ${f.evidence}`, 8, TEXT_SECONDARY);
+      addMono(`${t("evidence")} ${f.evidence}`, 8, TEXT_SECONDARY);
       addSpacer(3);
 
       // Risk impact
-      addText(`Risk: ${f.riskImpact}`, 8, false, TEXT_SECONDARY);
+      addText(t("pdf.risk", { text: f.riskImpact }), 8, false, TEXT_SECONDARY);
       addSpacer(3);
 
       // Explanation
       if (f.explanation) {
-        addText(`Analysis: ${f.explanation}`, 8, false, [0.3, 0.3, 0.35]);
+        addText(
+          t("pdf.analysis", { text: f.explanation }),
+          8,
+          false,
+          [0.3, 0.3, 0.35],
+        );
         addSpacer(3);
       }
 
       // Fix steps
       if (f.fixSteps.length > 0) {
-        addText("Remediation Steps:", 8, true, BRAND_DARK);
+        addText(t("pdf.steps"), 8, true, BRAND_DARK);
         for (let s = 0; s < f.fixSteps.length; s++) {
           addText(`  ${s + 1}. ${f.fixSteps[s]}`, 8, false, TEXT_PRIMARY);
         }
@@ -667,7 +687,7 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
 
       // Code examples
       if (f.codeExamples && f.codeExamples.length > 0) {
-        addText("Code Examples:", 8, true, BRAND_DARK);
+        addText(t("pdf.code"), 8, true, BRAND_DARK);
         for (const example of f.codeExamples) {
           if (example.label) {
             addText(`  ${example.label}:`, 8, true, TEXT_SECONDARY);
@@ -685,30 +705,30 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
       addSpacer(6);
     }
   } else {
-    addText("No vulnerabilities were detected.", 12, false, RATING_COLORS.safe);
+    addText(t("pdf.clean"), 12, false, RATING_COLORS.safe);
     addSpacer(8);
-    addText(
-      "All security checks passed successfully. The target appears to be well-configured.",
-      10,
-      false,
-      TEXT_SECONDARY,
-    );
+    addText(t("pdf.cleanBody"), 10, false, TEXT_SECONDARY);
   }
 
   // Final page: summary footer
   addSpacer(16);
   addColorLine(BRAND_COLOR, 0.5);
   addSpacer(8);
-  addText("END OF REPORT", 9, true, TEXT_MUTED);
+  addText(upper(t("pdf.end")), 9, true, TEXT_MUTED);
   addSpacer(4);
   addText(
-    `${APP_NAME} scanned ${result.url} with ${TOTAL_CHECKS_LABEL} checks on ${formatReportDate(scanDate)}.`,
+    t("pdf.summary", {
+      app: APP_NAME,
+      url: result.url,
+      checks,
+      date: formatReportDate(scanDate, {}, locale),
+    }),
     8,
     false,
     TEXT_MUTED,
   );
   addText(
-    `This report contains ${result.findings.length} finding(s). For the latest results, re-scan at ${APP_URL}.`,
+    t("pdf.contains", { count: result.findings.length, url: APP_URL }),
     8,
     false,
     TEXT_MUTED,
@@ -763,9 +783,13 @@ export function generatePdfReport(result: ScanResult): Uint8Array {
     // Footer with page number and brand
     const pageLabel =
       i === 0
-        ? `${APP_NAME} Security Report`
-        : `${APP_NAME} - Page ${i + 1} of ${pages.length}`;
-    const footer = `0.55 0.55 0.6 rg\nBT /F1 7 Tf ${margin} 25 Td (${escPdf(toWinAnsi(pageLabel))}) Tj ET\nBT /F1 7 Tf ${(pageWidth - margin - 60).toFixed(2)} 25 Td (${escPdf(toWinAnsi(`Page ${i + 1} / ${pages.length}`))}) Tj ET\n`;
+        ? t("pdf.header", { app: APP_NAME })
+        : t("pdf.page", {
+            app: APP_NAME,
+            page: i + 1,
+            total: pages.length,
+          });
+    const footer = `0.55 0.55 0.6 rg\nBT /F1 7 Tf ${margin} 25 Td (${escPdf(toWinAnsi(pageLabel))}) Tj ET\nBT /F1 7 Tf ${(pageWidth - margin - 60).toFixed(2)} 25 Td (${escPdf(toWinAnsi(`${i + 1} / ${pages.length}`))}) Tj ET\n`;
     const footerId = addObj(
       `<< /Length ${new TextEncoder().encode(footer).length} >>\nstream\n${footer}\nendstream`,
     );

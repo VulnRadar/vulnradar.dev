@@ -7,6 +7,7 @@ import {
   type ErrorCode,
 } from "@/lib/api/error-codes";
 import { DocsTocSpy } from "../../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -40,7 +41,7 @@ const rows = [...ERROR_CODE_NAMES]
 
 export default function ApiErrorsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api-errors">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -177,6 +178,6 @@ X-Request-Id: 7f3c9a1e2b4d
           data={rows}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

@@ -123,7 +123,7 @@
     },
     "securityNote": "Sicherheitsmeldungen werden vorgezogen. Wir bestätigen den Eingang in der Regel innerhalb von {hours, plural, one {# Stunde} other {# Stunden}} und sagen dir, was wir unternommen haben.",
     "staffNote": "Team-Rollen sind freiwillig und unbezahlt. Es gibt keine festen Zeiten, und du kannst jederzeit aufhören. Mit dem Absenden bestätigst du, dass es ein Beitrag zur Community ist und kein Arbeitsverhältnis.",
-    "enterpriseNote": "Enterprise umfasst dedizierten Support, individuelle Integrationen, SSO und Mengenrabatte. Du bekommst innerhalb eines Werktags eine Antwort.",
+    "enterpriseNote": "Enterprise umfasst dedizierten Support, individuelle Integrationen, SSO und Mengenrabatte. Du bekommst innerhalb eines Arbeitstags eine Antwort.",
     "privacy": "Beim Absenden dieses Formulars speichern wir deinen Namen, deine E-Mail-Adresse und deine Nachricht, damit wir antworten können. Nichts davon landet in einem Marketing-Verteiler. Die Einzelheiten stehen in der <link>Datenschutzerklärung</link>.",
     "send": "Nachricht senden",
     "sending": "Wird gesendet",

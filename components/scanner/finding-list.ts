@@ -54,6 +54,8 @@ export interface FindingFilters {
   severities: ReadonlySet<Severity>;
   category: Category | "all";
   query: string;
+  /** Puts a check's title into the reader's language, so search finds it. */
+  inWords?: (english: string) => string;
   /** Only findings whose id is in `newIds`. */
   newOnly: boolean;
   newIds: ReadonlySet<string>;
@@ -85,7 +87,9 @@ export function filterFindings(
   if (filters.query.trim()) {
     // The predicate (title, description, check id, category key and label)
     // lives in ./finding-search so it can be tested without a DOM.
-    result = result.filter((f) => findingMatchesQuery(f, filters.query));
+    result = result.filter((f) =>
+      findingMatchesQuery(f, filters.query, filters.inWords),
+    );
   }
   const { sortAsc } = filters;
   const byConfidence = filters.sortBy === "confidence";

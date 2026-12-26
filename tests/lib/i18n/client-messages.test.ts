@@ -3,8 +3,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  ADMIN_ONLY,
+  BRAND_ONLY,
+  CHANGELOG_ONLY,
+  CHECKS_ONLY,
+  PLAYGROUND_ONLY,
   PROFILE_ONLY,
-  profileMessages,
+  STAFF_INVITE_ONLY,
+  sectionMessages,
   sharedMessages,
 } from "@/lib/i18n/client-messages";
 import { getMessages } from "@/lib/i18n/messages";
@@ -65,38 +71,57 @@ const routeFiles = [...files.keys()].filter((file) =>
     file,
   ),
 );
-const inProfile = (file: string) => file.startsWith("app/profile/");
+const SECTIONS = {
+  profile: PROFILE_ONLY,
+  changelog: CHANGELOG_ONLY,
+  checks: CHECKS_ONLY,
+  brand: BRAND_ONLY,
+  "docs/api/playground": PLAYGROUND_ONLY,
+  "staff-invite": STAFF_INVITE_ONLY,
+  admin: ADMIN_ONLY,
+};
+const sectionOf = (file: string) =>
+  Object.keys(SECTIONS).find((section) => file.startsWith(`app/${section}/`));
 
 describe("the words a page is sent", () => {
   it("are all the words its components read", async () => {
     const all = await getMessages("en");
-    const outside = namespacesBehind(routeFiles.filter((f) => !inProfile(f)));
-    const inside = namespacesBehind(routeFiles.filter(inProfile));
-    // The walk itself works: these two are read far from any route file.
+    const outside = namespacesBehind(routeFiles.filter((f) => !sectionOf(f)));
+    // The walk itself works: this one is read far from any route file.
     expect(outside.has("result")).toBe(true);
-    expect(inside.has("profile")).toBe(true);
 
     const missing = (used: Map<string, string>, sent: object) =>
       [...used].filter(([ns]) => !(ns in sent));
     expect(missing(outside, sharedMessages(all))).toEqual([]);
-    expect(missing(inside, profileMessages(all))).toEqual([]);
+    for (const [section, own] of Object.entries(SECTIONS)) {
+      const inside = namespacesBehind(
+        routeFiles.filter((f) => sectionOf(f) === section),
+      );
+      expect(inside.has(own[0]!), section).toBe(true);
+      expect(missing(inside, sectionMessages(all, own))).toEqual([]);
+    }
   });
 
   it("are named, since a namespace picked at run time could not be checked", () => {
     const unnamed = [...files].filter(([, source]) =>
       /useTranslations(?:<[^>]*>)?\(\s*[^"'`\s]/.test(source),
     );
-    // On the settings page, which is sent every word but the emails.
+    // On the settings page and in the admin panel. Each names its section's own
+    // words in full (`adminShell.nav.${tab}`), and is sent all of them.
     expect(unnamed.map(([file]) => file)).toEqual([
+      "app/admin/page.tsx",
+      "components/admin/audit/audit-row.tsx",
+      "components/admin/audit/use-audit-words.ts",
+      "components/admin/shared/panel-skeleton.tsx",
       "components/profile/tabs/profile-social-tab.tsx",
     ]);
   });
 
-  it("leave out the emails, and the settings outside the settings page", async () => {
+  it("leave out the emails, and a section's words outside that section", async () => {
     const all = await getMessages("en");
     const shared = Object.keys(sharedMessages(all));
     expect(shared.filter((ns) => ns.startsWith("email"))).toEqual([]);
-    for (const ns of PROFILE_ONLY) {
+    for (const ns of Object.values(SECTIONS).flat()) {
       expect(ns in all).toBe(true);
       expect(shared).not.toContain(ns);
     }

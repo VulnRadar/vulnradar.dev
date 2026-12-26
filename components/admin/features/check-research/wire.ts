@@ -135,6 +135,7 @@ function toGate(raw: WireGate | null): GateResult | null {
           {
             name: c.name,
             passed: c.fired === c.expected,
+            expected: c.expected === true,
             detail: `${c.expected ? "Should fire" : "Should stay quiet"}, and it ${c.fired ? "fired" : "did not fire"}.`,
           },
         ]

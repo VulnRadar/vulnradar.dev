@@ -205,6 +205,7 @@ describe("POST /api/v3/auth/verify-email", () => {
     expect(json.error).toBe(
       "This verification link has expired. Please request a new one.",
     );
+    expect(json.expired).toBe(true);
     expect(verifiedUserCalls).toHaveLength(0);
   });
 

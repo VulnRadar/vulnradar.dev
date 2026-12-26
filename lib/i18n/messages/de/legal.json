@@ -1,4 +1,62 @@
 {
   "languageTitle": "Es gilt die englische Fassung",
-  "languageNotice": "Andere Sprachen werden hier angeboten, damit mehr Menschen diese Bedingungen verstehen können. Rechtlich verbindlich ist die englische Fassung: Weichen eine Übersetzung und der englische Text voneinander ab oder ist eine Übersetzung unklar, gilt der englische Text. Stelle die Sprache oben auf der Seite auf English, um ihn zu lesen."
+  "languageNotice": "Andere Sprachen werden hier angeboten, damit mehr Menschen diese Bedingungen verstehen können. Rechtlich verbindlich ist die englische Fassung: Weichen eine Übersetzung und der englische Text voneinander ab oder ist eine Übersetzung unklar, gilt der englische Text. Stelle die Sprache oben auf der Seite auf English, um ihn zu lesen.",
+  "title": "Rechtliches",
+  "documents": "Rechtliche Dokumente",
+  "onThisPage": "Auf dieser Seite",
+  "lastUpdated": "Zuletzt aktualisiert am <time>{date}</time>",
+  "whatChanged": "Was sich geändert hat",
+  "effectiveDate": "<b>Gültig ab:</b> <time>{date}</time>",
+  "clauseLink": "Link zu Abschnitt {number}, {label}",
+  "sectionLink": "Link zum Abschnitt: {title}",
+  "introNamed": "Die Dokumente, die für die Nutzung von {app} gelten, betrieben von {operator}. Die letzte Änderung erfolgte am <time>{date}</time>.",
+  "introUnnamed": "Die Dokumente, die für die Nutzung von {app} gelten, betrieben vom Betreiber dieser Instanz. Die letzte Änderung erfolgte am <time>{date}</time>.",
+  "technical": "Suchst du eher die technische Seite? Die <docs>Dokumentation</docs> behandelt die API, Self-Hosting und Rate-Limits. Fragen zu all dem gehen über <contact>Kontakt</contact>.",
+  "pages": {
+    "terms": {
+      "short": "Bedingungen",
+      "title": "Nutzungsbedingungen",
+      "description": "Womit du dich einverstanden erklärst, wenn du ein Konto nutzt: nur autorisierte Scans, Pflichten rund ums Konto, API-Limits und Haftung."
+    },
+    "privacy": {
+      "short": "Datenschutz",
+      "title": "Datenschutzerklärung",
+      "description": "Was wir erfassen, wie Passwörter und API-Schlüssel gehasht und verschlüsselt werden, Aufbewahrungsfristen, Rechte nach DSGVO und CCPA."
+    },
+    "acceptable-use": {
+      "short": "Zulässige Nutzung",
+      "title": "Richtlinie zur zulässigen Nutzung",
+      "description": "Die Autorisierungspflicht in klaren Worten: was du scannen darfst und was nicht, und was passiert, wenn du dich nicht daran hältst."
+    },
+    "disclaimer": {
+      "short": "Haftungsausschluss",
+      "title": "Haftungsausschluss",
+      "description": "Scan-Ergebnisse dienen der Information, sie sind weder eine Garantie noch ein Penetrationstest. Keine Gewährleistung, Haftungsgrenzen, Rechtskonformität."
+    },
+    "accessibility": {
+      "short": "Barrierefreiheit",
+      "title": "Erklärung zur Barrierefreiheit",
+      "description": "Konformitätsziel, was heute schon eingebaut ist und wie du eine übersehene Barriere meldest."
+    },
+    "dmca": {
+      "short": "DMCA",
+      "title": "DMCA- und Urheberrechtsrichtlinie",
+      "description": "Wie du eine Urheberrechtsmeldung oder eine Gegendarstellung einreichst und wohin sie geht."
+    },
+    "refunds": {
+      "short": "Erstattungen",
+      "title": "Erstattungsrichtlinie",
+      "description": "14 Tage beim ersten kostenpflichtigen Kauf, wie Verlängerungen und Guthabenpakete behandelt werden und wie du kündigst."
+    },
+    "support": {
+      "short": "Support",
+      "title": "Support-Bedingungen",
+      "description": "Wie schnell der Support antwortet, welche Zeiten er abdeckt und wohin Sicherheitsmeldungen stattdessen gehen."
+    },
+    "referral-program": {
+      "short": "Empfehlungen",
+      "title": "Bedingungen des Empfehlungsprogramms",
+      "description": "Wer teilnehmen kann, wie eine Empfehlung zählt, was beide Seiten wann bekommen und wann Guthaben zurückgenommen wird. Eigene Versionierung und eigenes Datum."
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import { ROUTES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
@@ -20,7 +21,7 @@ export default async function SupportTermsPage() {
   const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
     await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-support" as="article" className="space-y-8">
       <LegalPageHeader
         title="Support Terms"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -66,6 +67,6 @@ export default async function SupportTermsPage() {
           ]}
         />
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

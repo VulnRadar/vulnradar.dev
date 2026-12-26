@@ -66,7 +66,11 @@
     {
       "natural": "how do I get a refund",
       "keywords": "refund billing",
-      "expectGroups": ["docs/Plans and Billing", "legal/Terms of Service"]
+      "expectGroups": [
+        "legal/Refund Policy",
+        "docs/Plans and Billing",
+        "legal/Terms of Service"
+      ]
     },
     {
       "natural": "what is the rate limit for the api",

@@ -24,6 +24,14 @@ import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 const RELINK_MESSAGE =
   "This verification link has expired. Please request a new one.";
 
+/** The page offers a new link when it sees `expired`. */
+const relink = () =>
+  ApiResponse.fail({
+    status: 400,
+    message: RELINK_MESSAGE,
+    legacy: { expired: true },
+  });
+
 const ADDRESS_TAKEN_MESSAGE =
   "That address now belongs to another account, so your email address was not changed.";
 
@@ -108,7 +116,7 @@ async function swapInPendingAddress(
   }
   if (swapped.rowCount !== 1) {
     await client.query("ROLLBACK");
-    return ApiResponse.badRequest(RELINK_MESSAGE);
+    return relink();
   }
 
   await client.query(
@@ -187,7 +195,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
           "This verification link has already been used.",
         );
       }
-      return ApiResponse.badRequest(RELINK_MESSAGE);
+      return relink();
     }
 
     const verificationToken = tokenRes.rows[0];
@@ -214,7 +222,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         [verificationToken.id],
       );
       await client.query("COMMIT");
-      return ApiResponse.badRequest(RELINK_MESSAGE);
+      return relink();
     }
 
     // Already verified says something only about the address the account
@@ -235,7 +243,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         [verificationToken.id],
       );
       await client.query("COMMIT");
-      return ApiResponse.badRequest(RELINK_MESSAGE);
+      return relink();
     }
 
     if (forPending) {
@@ -256,7 +264,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
     if (verified.rowCount !== 1) {
       await client.query("ROLLBACK");
-      return ApiResponse.badRequest(RELINK_MESSAGE);
+      return relink();
     }
 
     // Mark token as used

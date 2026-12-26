@@ -15,6 +15,7 @@ vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   const { getMessages } = await import("@/lib/i18n/messages");
   return {
+    getLocale: async () => server.locale,
     getTranslations: async (namespace: string) =>
       createTranslator({
         locale: server.locale,
@@ -124,6 +125,9 @@ describe("the free tools in German", () => {
     expect(out).toContain(de.api.title);
     expect(out).toContain(de.api.faqHeading);
     expect(out).not.toContain(en.api.title);
+    // The listed checks by their German names too.
+    expect(out).toContain("GraphQL Introspection in Produktion aktiviert");
+    expect(out).not.toContain("GraphQL introspection enabled in production");
   });
 
   it("/tools/link-checker", async () => {

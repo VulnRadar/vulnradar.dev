@@ -24,6 +24,7 @@
     "elsewhereLink": "Auf vulnradar.dev spenden"
   },
   "security": {
+    "hallOfFame": "Genannte Forschende stehen in der <link>Security Hall of Fame</link>.",
     "kicker": "Sicherheit: verantwortungsvolle Offenlegung",
     "title": "Ein Sicherheitsproblem melden",
     "intro": "{app} ist ein Sicherheitsscanner, also messen wir unseren eigenen Code am selben Maßstab. Wenn du eine Schwachstelle gefunden hast, wollen wir das vor allen anderen erfahren. Diese Seite ist die eine Stelle, die dir sagt, wie du uns erreichst, was wir als relevant ansehen und was dich nach dem Absenden erwartet.",
@@ -66,7 +67,7 @@
       "ack": "Wir bestätigen den Eingang deines Berichts",
       "ackTime": "Innerhalb von {count, plural, one {# Stunde} other {# Stunden}}",
       "assess": "Wir senden eine erste Einschätzung",
-      "assessTime": "Innerhalb von 5 Werktagen",
+      "assessTime": "Innerhalb von 5 Arbeitstagen",
       "fix": "Wir liefern einen Fix",
       "fixTime": "Hängt vom Schweregrad ab",
       "disclose": "Wir stimmen die öffentliche Offenlegung ab",

@@ -26,6 +26,8 @@ const REFRESH_COOLDOWN_MS = CONFIG_PORT_SCAN_CACHE_TTL_MS;
 
 interface PortScanPanelProps {
   portScan?: PortScanResult | null;
+  /** The scan was asked for a sweep and could not run it. */
+  skipped?: boolean;
   /**
    * Owner-only: the scan id whose sweep this panel can re-run. When set (and
    * not the shared/read-only view), a small refresh control re-runs the
@@ -74,6 +76,7 @@ export function PortScanStatus({
  */
 export function PortScanPanel({
   portScan,
+  skipped,
   scanId,
   onRefreshed,
 }: PortScanPanelProps) {
@@ -134,10 +137,10 @@ export function PortScanPanel({
         <PanelNotRunRow
           icon={Server}
           title={t("portsTitle")}
-          status={t("portsNotScanned")}
+          status={t(skipped ? "portsDidNotRun" : "portsNotScanned")}
           actionLabel={t("portsRunAction")}
           proLabel="Pro"
-          note={t("portsNote")}
+          note={t(skipped ? "portsSkippedNote" : "portsNote")}
           state={refresh}
         />
       </>

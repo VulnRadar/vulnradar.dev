@@ -11,6 +11,11 @@
  * No DOM: renderToStaticMarkup, and a stubbed fetch for the settings read.
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
+
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/components/providers/auth-provider", () => ({

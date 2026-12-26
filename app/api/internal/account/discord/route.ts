@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
-import { ApiResponse } from "@/lib/api/api-utils";
+import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { deleteAvatarFilesIfLocal } from "@/lib/uploads/avatar-storage";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
@@ -237,7 +237,7 @@ async function joinGuild(
 }
 
 // GET /api/v3/account/discord - Get Discord connection status
-export async function GET() {
+export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -297,10 +297,10 @@ export async function GET() {
       { status: 500 },
     );
   }
-}
+});
 
 // POST /api/v3/account/discord - Join the server, on the member's explicit ask
-export async function POST() {
+export const POST = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -364,10 +364,10 @@ export async function POST() {
       { status: 500 },
     );
   }
-}
+});
 
 // PATCH /api/v3/account/discord - Sync avatar/name from connected Discord account
-export async function PATCH(req: Request) {
+export const PATCH = withErrorHandling(async (req: Request) => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -444,10 +444,10 @@ export async function PATCH(req: Request) {
       { status: 500 },
     );
   }
-}
+});
 
 // DELETE /api/v3/account/discord - Disconnect Discord account
-export async function DELETE() {
+export const DELETE = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
     return ApiResponse.unauthorized();
@@ -530,4 +530,4 @@ export async function DELETE() {
       { status: 500 },
     );
   }
-}
+});

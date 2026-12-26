@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 let pathname = "/docs/results";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),

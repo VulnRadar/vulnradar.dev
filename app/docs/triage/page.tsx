@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -38,7 +39,7 @@ const STATUS_NOTES: Record<RemediationStatus, string> = {
 
 export default function TriageDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="triage">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -429,6 +430,6 @@ export default function TriageDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

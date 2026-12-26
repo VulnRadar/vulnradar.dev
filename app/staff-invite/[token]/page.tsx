@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Check, Loader2, X } from "lucide-react";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 import { AuthLayout } from "@/components/auth/auth-layout";
@@ -22,6 +23,9 @@ import {
   checkPasswordRequirements,
   passwordRequirementsMet,
 } from "@/lib/auth/password-strength";
+import { passwordHint } from "@/components/auth/password-copy";
+import { fromEnglish } from "@/lib/i18n/from-english";
+import en from "@/lib/i18n/messages/en/staffInvite.json";
 import {
   API,
   APP_NAME,
@@ -61,6 +65,9 @@ interface InviteDetails {
 }
 
 export default function StaffInvitePage() {
+  const t = useTranslations("staffInvite");
+  const tAuth = useTranslations("auth");
+  const tServer = useTranslations("staffInvite.server");
   const params = useParams();
   const token = typeof params.token === "string" ? params.token : "";
 
@@ -85,7 +92,7 @@ export default function StaffInvitePage() {
   useEffect(() => {
     if (!token) {
       // oxlint-disable-next-line react/set-state-in-effect -- terminal state for a route that cannot be reached without a token segment
-      setLoadError("This invite link is missing its token.");
+      setLoadError(t("missingToken"));
       setLoading(false);
       return;
     }
@@ -97,16 +104,16 @@ export default function StaffInvitePage() {
         if (cancelled) return;
         if (!res.ok) {
           setLoadError(
-            data.error || "This invite is no longer valid. Ask for a new one.",
+            data.error
+              ? fromEnglish(en.server, tServer)(data.error)
+              : t("invalid"),
           );
           return;
         }
         setInvite(data as InviteDetails);
       } catch {
         if (!cancelled) {
-          setLoadError(
-            "Could not reach the server to check this invite. Try again in a moment.",
-          );
+          setLoadError(t("unreachable"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -116,7 +123,7 @@ export default function StaffInvitePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, acceptUrl]);
+  }, [token, acceptUrl, t, tServer]);
 
   const needsPassword = !!invite && !invite.hasAccount;
 
@@ -128,7 +135,10 @@ export default function StaffInvitePage() {
   const analysis = analyzePassword(password);
   const weakHint =
     password && analysis.score < 3
-      ? analysis.feedback.warnings[0] || analysis.feedback.suggestions[0]
+      ? passwordHint(
+          analysis.feedback.warnings[0] || analysis.feedback.suggestions[0],
+          tAuth,
+        )
       : undefined;
   const requirementsMet = passwordRequirementsMet(
     checkPasswordRequirements(password, passwordContext),
@@ -141,15 +151,11 @@ export default function StaffInvitePage() {
       setSubmitError("");
       if (needsPassword) {
         if (password !== confirm) {
-          setSubmitError(
-            "The two passwords are different. Retype the second one.",
-          );
+          setSubmitError(tAuth("passwordsDiffer"));
           return;
         }
         if (!requirementsMet) {
-          setSubmitError(
-            "That password does not meet every requirement below yet. Check the list under the password field.",
-          );
+          setSubmitError(tAuth("requirementsUnmet"));
           return;
         }
       }
@@ -164,19 +170,31 @@ export default function StaffInvitePage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setSubmitError(data.error || "This invite could not be accepted.");
+          setSubmitError(
+            data.error
+              ? fromEnglish(en.server, tServer)(data.error)
+              : t("acceptFailed"),
+          );
           return;
         }
         setAccepted({ createdAccount: !!data.createdAccount });
       } catch {
-        setSubmitError(
-          "Could not reach the server. Check your connection, then retry.",
-        );
+        setSubmitError(tAuth("errOffline"));
       } finally {
         setSubmitting(false);
       }
     },
-    [acceptUrl, confirm, name, needsPassword, password, requirementsMet],
+    [
+      acceptUrl,
+      confirm,
+      name,
+      needsPassword,
+      password,
+      requirementsMet,
+      t,
+      tAuth,
+      tServer,
+    ],
   );
 
   if (loading) {
@@ -188,10 +206,10 @@ export default function StaffInvitePage() {
               className="h-4 w-4 animate-spin text-muted-foreground shrink-0"
               aria-hidden="true"
             />
-            <h1 className={AUTH_HEADING_CLASS}>One moment</h1>
+            <h1 className={AUTH_HEADING_CLASS}>{t("oneMoment")}</h1>
           </div>
           <p className="text-sm text-muted-foreground mt-2" role="status">
-            Checking this invite
+            {t("checking")}
           </p>
         </div>
       </AuthLayout>
@@ -203,21 +221,23 @@ export default function StaffInvitePage() {
       <AuthLayout>
         <AuthOutcome
           tone="positive"
-          title={accepted.createdAccount ? "Account created" : "Role updated"}
+          title={accepted.createdAccount ? t("created") : t("roleUpdated")}
           actions={
             <Button
               asChild
               size="lg"
               className={cn("h-11 w-full", authFocusRing)}
             >
-              <Link href={ROUTES.LOGIN}>Sign in</Link>
+              <Link href={ROUTES.LOGIN}>{tAuth("signIn")}</Link>
             </Button>
           }
-          footnote={`Staff accounts on ${APP_NAME} can be required to have two-factor authentication switched on. If sign-in asks you to set it up, that is why.`}
+          footnote={t("twoFactorNote", { app: APP_NAME })}
         >
           <p>
-            {invite?.email} now has the {invite?.roleLabel} role. Sign in to
-            reach the admin panel.
+            {t("acceptedBody", {
+              email: invite?.email ?? "",
+              role: invite?.roleLabel ?? "",
+            })}
           </p>
         </AuthOutcome>
       </AuthLayout>
@@ -229,7 +249,7 @@ export default function StaffInvitePage() {
       <AuthLayout>
         <AuthOutcome
           tone="negative"
-          title="This invite cannot be used"
+          title={t("unusable")}
           actions={
             <Button
               asChild
@@ -237,10 +257,10 @@ export default function StaffInvitePage() {
               variant="outline"
               className={cn("h-11 w-full border-border/60", authFocusRing)}
             >
-              <Link href={ROUTES.LOGIN}>Go to sign in</Link>
+              <Link href={ROUTES.LOGIN}>{t("goToSignIn")}</Link>
             </Button>
           }
-          footnote="Invites expire, and each one can be accepted only once. An account that lists this email address without having verified it cannot accept one either. Ask whoever sent it to issue a fresh one, or to check the address."
+          footnote={t("expiryNote")}
         >
           <p>{loadError}</p>
         </AuthOutcome>
@@ -251,18 +271,18 @@ export default function StaffInvitePage() {
   return (
     <AuthLayout>
       <AuthHeading
-        title="Accept your staff invite"
+        title={t("acceptTitle")}
         description={
           <>
-            You have been invited to {APP_NAME} as{" "}
-            <span className="font-medium text-foreground">
-              {invite.roleLabel}
-            </span>
-            , for{" "}
-            <span className="font-medium text-foreground">{invite.email}</span>.{" "}
-            {needsPassword
-              ? "There is no account on that address yet, so pick a password and one gets created."
-              : "That address already has an account, so accepting just adds the role to it."}
+            {t.rich("invited", {
+              app: APP_NAME,
+              role: invite.roleLabel,
+              email: invite.email,
+              strong: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              ),
+            })}{" "}
+            {needsPassword ? t("needsPassword") : t("hasAccount")}
           </>
         }
       />
@@ -271,13 +291,13 @@ export default function StaffInvitePage() {
         {needsPassword && (
           <>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Your name</Label>
+              <Label htmlFor="name">{tAuth("nameLabel")}</Label>
               <Input
                 id="name"
                 name="name"
                 type="text"
                 autoComplete="name"
-                placeholder="Shown beside your actions in the admin panel"
+                placeholder={t("namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoFocus
@@ -286,14 +306,16 @@ export default function StaffInvitePage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{tAuth("passwordLabel")}</Label>
               <div className="relative">
                 <Input
                   id="password"
                   name="password"
                   type={showPass ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
+                  placeholder={tAuth("reqLength", {
+                    count: PASSWORD_MIN_LENGTH,
+                  })}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -311,7 +333,6 @@ export default function StaffInvitePage() {
                   id="password-strength"
                   password={password}
                   level={analysis.strength.level}
-                  label={analysis.strength.label}
                   hint={weakHint}
                   context={passwordContext}
                 />
@@ -319,13 +340,13 @@ export default function StaffInvitePage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="confirm">Retype password</Label>
+              <Label htmlFor="confirm">{tAuth("retypeLabel")}</Label>
               <Input
                 id="confirm"
                 name="confirm"
                 type={showPass ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="The same password again"
+                placeholder={tAuth("retypePlaceholder")}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 required
@@ -343,12 +364,12 @@ export default function StaffInvitePage() {
                 {confirm.length === 0 ? null : confirmMatches ? (
                   <>
                     <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    Both passwords match.
+                    {tAuth("confirmMatch")}
                   </>
                 ) : (
                   <>
                     <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    Not the same yet.
+                    {tAuth("confirmMismatch")}
                   </>
                 )}
               </p>
@@ -374,12 +395,12 @@ export default function StaffInvitePage() {
           {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Accepting the invite
+              {t("accepting")}
             </>
           ) : needsPassword ? (
-            "Create the account"
+            t("createAccount")
           ) : (
-            "Accept the invite"
+            t("accept")
           )}
         </Button>
       </form>

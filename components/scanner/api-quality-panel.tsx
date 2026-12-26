@@ -15,6 +15,7 @@ import { ROUTES } from "@/lib/config/client-constants";
 import type { ActiveProbeId } from "@/lib/scanner/active-probe-catalog";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
+import { useCheckText } from "./use-check-text";
 import {
   API_QUALITY_PANEL_ID,
   needsActiveProbes,
@@ -72,6 +73,7 @@ const WHY_LINK = cn(
 
 function Why({ item, url }: { item: ApiQualityItem; url?: string }) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   if (item.state !== "not_checked" && item.state !== "not_applicable") {
     return null;
   }
@@ -107,7 +109,7 @@ function Why({ item, url }: { item: ApiQualityItem; url?: string }) {
   }
   return (
     <p data-api-item-why className="text-xs text-muted-foreground">
-      {item.reason ||
+      {(item.reason && checkText(item.reason)) ||
         (item.state === "not_checked"
           ? t("apiQualityNotCheckedNoReason")
           : t("apiQualityNotApplicableNoReason"))}
@@ -117,6 +119,7 @@ function Why({ item, url }: { item: ApiQualityItem; url?: string }) {
 
 function Fix({ item }: { item: ApiQualityItem }) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   if (item.state !== "warn" && item.state !== "fail") return null;
   if (!item.explanation && item.fixSteps.length === 0) return null;
   return (
@@ -134,11 +137,11 @@ function Fix({ item }: { item: ApiQualityItem }) {
         {t("apiQualityHowToFix")}
       </summary>
       <div className="mt-1.5 space-y-2 border-l border-border/50 pl-3 text-xs leading-relaxed text-muted-foreground">
-        {item.explanation && <p>{item.explanation}</p>}
+        {item.explanation && <p>{checkText(item.explanation)}</p>}
         {item.fixSteps.length > 0 && (
           <ol className="list-decimal space-y-1 pl-4">
             {item.fixSteps.map((step, i) => (
-              <li key={`${i}:${step}`}>{step}</li>
+              <li key={`${i}:${step}`}>{checkText(step)}</li>
             ))}
           </ol>
         )}
@@ -149,6 +152,7 @@ function Fix({ item }: { item: ApiQualityItem }) {
 
 function ItemRow({ item, url }: { item: ApiQualityItem; url?: string }) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   const state = STATE[item.state];
   const Icon = state.icon;
   return (
@@ -169,7 +173,7 @@ function ItemRow({ item, url }: { item: ApiQualityItem; url?: string }) {
           {t(state.word)}
         </span>
         <h3 className="min-w-0 text-balance text-sm font-medium text-foreground">
-          {item.title}
+          {checkText(item.title)}
         </h3>
       </div>
       {item.evidence.length > 0 && (
@@ -180,7 +184,7 @@ function ItemRow({ item, url }: { item: ApiQualityItem; url?: string }) {
         >
           {item.evidence.map((line, i) => (
             <li key={`${i}:${line}`} className="break-words">
-              {line}
+              {checkText(line)}
             </li>
           ))}
         </ul>

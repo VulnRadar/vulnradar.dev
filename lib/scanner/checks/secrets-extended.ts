@@ -648,12 +648,30 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-cloudflare-api-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (
-      /cloudflare[_-]?(?:api[_-]?key|api[_-]?token)[\s"'=:]+[a-f0-9]{37,40}/i.test(
-        body,
-      )
-    ) {
-      return "Response contains a Cloudflare API key/token (40-char hex).";
+    // Since 2026 each kind Cloudflare issues has its own prefix: cfk_ the
+    // global key, cfut_ a user token, cfat_ an account token. The digit keeps
+    // a placeholder out (cfut_your_token_here...).
+    for (const [, value] of body.matchAll(
+      /(?<![A-Za-z0-9_-])cf(?:k|ut|at)_([A-Za-z0-9_-]{40})/g,
+    )) {
+      if (/\d/.test(value) && /[A-Za-z]/.test(value)) {
+        return "Response contains a Cloudflare API key or token (cfk_*, cfut_* or cfat_*).";
+      }
+    }
+    // The older ones have no prefix and still work, so their name has to stand
+    // beside them: a hex global key, or a 40-character token.
+    for (const [, value] of body.matchAll(
+      /(?:cloudflare|(?<![A-Za-z0-9])cf)[_-]?api[_-]?(?:key|token)[\s"'=:]+([A-Za-z0-9_-]{37,45})(?![A-Za-z0-9_-])/gi,
+    )) {
+      const hex = /^[a-f0-9]+$/i.test(value);
+      const token =
+        value.length === 40 &&
+        /\d/.test(value) &&
+        /[a-z]/.test(value) &&
+        /[A-Z]/.test(value);
+      if (hex || token) {
+        return "Response contains a Cloudflare API key or token beside its name.";
+      }
     }
     return null;
   },

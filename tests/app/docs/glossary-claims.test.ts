@@ -8,6 +8,11 @@ import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { GLOSSARY } from "@/app/docs/glossary/glossary-data";
 import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 
+vi.mock("next-intl", async (importOriginal) =>
+  (await import("../../components/shared/_intl")).englishIntl(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/glossary",
   useRouter: () => ({}),

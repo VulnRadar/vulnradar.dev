@@ -1,0 +1,8 @@
+{
+  "title": "Ehrentafel für Sicherheitsforschung",
+  "intro": "Diese Seite dankt Menschen, die gültige Schwachstellen in VulnRadar verantwortungsvoll melden. Es gibt kein bezahltes Bug-Bounty: Die Nennung hier ist der Dank.",
+  "credited": "Genannte Melder",
+  "none": "Bisher wurde noch keine Meldung genannt.",
+  "howTitle": "So wirst du genannt",
+  "howBody": "Melde das Problem wie in der <link>Offenlegungsrichtlinie</link> beschrieben, halte dich an deren Regeln und schreib in deiner Meldung, dass du genannt werden möchtest. Ist die Meldung gültig, wirst du hier unter dem von dir gewählten Namen aufgeführt."
+}

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { getLocale } from "next-intl/server";
 import { DocsShell } from "@/components/docs/docs-shell";
+import { FRAME, loadDocsWords } from "@/lib/docs/translations/load";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { DOCS_HOME_DESCRIPTION, DOCS_HOME_TITLE } from "./docs-home-meta";
 
@@ -23,10 +26,13 @@ export const metadata: Metadata = pageMetadata({
 // rich-result eligibility the markup existed for. Each child layout emits its
 // own correct pair; nothing belongs here. The /docs home's own page node is
 // in app/docs/page.tsx for the same reason.
-export default function DocsLayout({
+export default async function DocsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <DocsShell>{children}</DocsShell>;
+  const locale = (await getLocale()) as Locale;
+  const words =
+    locale === DEFAULT_LOCALE ? undefined : await loadDocsWords(locale, FRAME);
+  return <DocsShell words={words}>{children}</DocsShell>;
 }

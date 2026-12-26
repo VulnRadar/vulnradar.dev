@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { PRODUCTS } from "@/lib/billing/catalog";
-import { parseBody } from "@/lib/api/api-utils";
+import { parseBody, withErrorHandling } from "@/lib/api/api-utils";
 import { getSetting } from "@/lib/config/runtime-config";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { refuseWithoutStaffStepUp } from "@/lib/auth/staff-step-up";
@@ -16,7 +16,7 @@ import { ERROR_MESSAGES } from "@/lib/config/constants";
  * middleware's Origin check applies: as a GET a link on any site could make a
  * signed-in admin's browser write to the live Stripe catalog.
  */
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   // requireAdmin, not a hand-rolled `session.role !== "admin"`: that skipped
   // ENFORCE_STAFF_2FA and excluded super_admin.
   const admin = await requireAdmin();
@@ -155,4 +155,4 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

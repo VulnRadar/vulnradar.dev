@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/config/constants";
-import { OPERATOR } from "@/lib/config/operator";
 import { ownEmail } from "@/lib/config/own-email";
 import { getSettings } from "@/lib/config/runtime-config";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   LegalPageHeader,
   LegalSection,
@@ -9,6 +9,7 @@ import {
   LegalCallout,
   LegalToc,
 } from "@/components/legal";
+import { OPERATOR } from "@/components/legal/legal-value";
 import { ContactBy } from "@/app/legal/contact-by";
 import { InlineLink } from "@/components/shared/inline-link";
 import { termsShownDate } from "@/lib/auth/terms-revision";
@@ -50,7 +51,7 @@ export default async function AcceptableUsePage() {
     </ContactBy>
   );
   return (
-    <article className="space-y-8">
+    <DocsBody page="legal-acceptable-use" as="article" className="space-y-8">
       <LegalPageHeader
         title="Acceptable Use Policy"
         lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
@@ -264,6 +265,6 @@ export default async function AcceptableUsePage() {
           {legalInquiries}.
         </p>
       </LegalSection>
-    </article>
+    </DocsBody>
   );
 }

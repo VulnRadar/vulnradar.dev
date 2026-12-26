@@ -181,12 +181,22 @@ export const ACTION_LABELS: Record<string, string> = {
 export function actionSuccessMessage(
   action: string,
   body: { message?: string; apiKeysRevoked?: boolean } | null | undefined,
+  /** `adminShell.toast`, keyed by action id; English without it. */
+  translate?: (key: string) => string,
 ): string {
   if (body?.message) return body.message;
-  if (action === "force_logout_all" && body?.apiKeysRevoked === false) {
+  const keysKept =
+    action === "force_logout_all" && body?.apiKeysRevoked === false;
+  const known = Object.hasOwn(ACTION_LABELS, action);
+  if (translate) {
+    return translate(
+      keysKept ? "forceLogoutKeysKept" : known ? action : "completed",
+    );
+  }
+  if (keysKept) {
     return "Every session ended. API keys were left in place: your role cannot revoke them.";
   }
-  return ACTION_LABELS[action] || "Action completed.";
+  return known ? ACTION_LABELS[action] : "Action completed.";
 }
 
 // Audit log filter categories: defined in components/admin/utils.ts

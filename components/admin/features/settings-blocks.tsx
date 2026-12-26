@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { InfoHint } from "@/components/shared/info-hint";
 import { Input } from "@/components/ui/input";
 import { PLANS } from "@/lib/billing/catalog";
@@ -26,6 +27,7 @@ import {
   type PlanKeyToken,
   type PlanMetric,
 } from "./settings-registry-utils";
+import { useSettingDef } from "./use-setting-words";
 
 /**
  * A rate limit and its window as one row: "[10] per [15] minutes".
@@ -47,8 +49,10 @@ export function SettingRateLimitRow({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
-  const limitDef = SETTINGS_REGISTRY[limitKey] as SettingDefinition;
-  const windowDef = SETTINGS_REGISTRY[windowKey] as SettingDefinition;
+  const t = useTranslations("adminSystem.settings");
+  const settingDef = useSettingDef();
+  const limitDef = settingDef(limitKey);
+  const windowDef = settingDef(windowKey);
   const limit = stateOf(limitKey);
   const windowState = stateOf(windowKey);
   const pending = limit.isPending || windowState.isPending;
@@ -72,7 +76,7 @@ export function SettingRateLimitRow({
             {title}
           </label>
           {hinted && (
-            <InfoHint label={`About ${title}`} size="lg">
+            <InfoHint label={t("about", { name: title })} size="lg">
               {limitDef.help}
             </InfoHint>
           )}
@@ -111,7 +115,7 @@ export function SettingRateLimitRow({
               limit.isPending && "border-primary/60",
             )}
           />
-          <span aria-hidden="true">per</span>
+          <span aria-hidden="true">{t("per")}</span>
           <Input
             id={windowId}
             type="number"
@@ -128,14 +132,14 @@ export function SettingRateLimitRow({
               windowState.isPending && "border-primary/60",
             )}
           />
-          <span aria-hidden="true">min</span>
+          <span aria-hidden="true">{t("minutesShort")}</span>
         </div>
       }
       reset={
         <ResetSlot
           show={overridden.length > 0}
           busy={limit.isResetting || windowState.isResetting}
-          label={`Reset ${title} to default`}
+          label={t("resetNamed", { name: title })}
           onReset={() => onResetRequest(overridden)}
         />
       }
@@ -170,13 +174,14 @@ export function SettingsPlanMatrix({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
   return (
     <div className="px-4 py-2 sm:px-5">
       <div
         aria-hidden="true"
         className="hidden gap-x-3 border-b border-border/40 pb-2 pt-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_repeat(4,7.5rem)]"
       >
-        <span>Limit</span>
+        <span>{t("limit")}</span>
         {PLAN_KEY_TOKENS.map((token) => (
           <span key={token} className="pl-1">
             {PLAN_NAMES[token]}
@@ -198,8 +203,22 @@ export function SettingsPlanMatrix({
   );
 }
 
+/**
+ * A row's words in the reader's language: the free plan's, less the plan's
+ * name in the label.
+ * shortcut: the translated help still says "Free" where the English is
+ * reworded for any plan, until the metrics have messages of their own.
+ */
+function usePlanMetric(metric: PlanMetric): PlanMetric {
+  const locale = useLocale();
+  const free = useSettingDef()(metric.keys.FREE);
+  if (locale === "en") return metric;
+  const label = free.label.replace(/^Free の ?| \(Free\)$| del plan Free$/, "");
+  return label === free.label ? metric : { ...metric, label, help: free.help };
+}
+
 function PlanMetricRow({
-  metric,
+  metric: english,
   stateOf,
   onChange,
   onResetRequest,
@@ -209,6 +228,8 @@ function PlanMetricRow({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
+  const t = useTranslations("adminSystem.settings");
+  const metric = usePlanMetric(english);
   const keys = PLAN_KEY_TOKENS.map((token) => metric.keys[token]);
   const pending = keys.some((k) => stateOf(k).isPending);
   const customized = keys.some((k) => stateOf(k).isCustomized);
@@ -231,7 +252,7 @@ function PlanMetricRow({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm font-medium text-foreground">{metric.label}</p>
           {hinted && (
-            <InfoHint label={`About ${metric.label}`} size="lg">
+            <InfoHint label={t("about", { name: metric.label })} size="lg">
               {metric.help}
             </InfoHint>
           )}
@@ -275,7 +296,8 @@ function PlanCell({
   onChange: SettingChangeHandler;
   onResetRequest: SettingResetHandler;
 }) {
-  const def = SETTINGS_REGISTRY[settingKey] as SettingDefinition;
+  const t = useTranslations("adminSystem.settings");
+  const def = useSettingDef()(settingKey);
   const state = stateOf(settingKey);
   const helpId = useId();
   const id = `setting-${settingKey}`;
@@ -315,7 +337,10 @@ function PlanCell({
             <ResetSlot
               show
               busy={state.isResetting}
-              label={`Reset ${planName} ${metricLabel} to default`}
+              label={t("resetPlanMetric", {
+                plan: planName,
+                metric: metricLabel,
+              })}
               onReset={() => onResetRequest([settingKey])}
             />
           </div>
@@ -328,7 +353,7 @@ function PlanCell({
       </span>
       {numeric === -1 && (
         <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-          Unlimited
+          {t("unlimited")}
         </p>
       )}
     </div>

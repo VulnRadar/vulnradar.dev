@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, MailQuestion, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useRelativeAge } from "@/components/admin/features/use-relative-age";
 import { Button } from "@/components/ui/button";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -11,7 +13,6 @@ import { StatusPill, type AdminStatusTone } from "@/components/admin/shared";
 import { CATEGORIES } from "@/components/contact/contact-types";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { API } from "@/lib/config/client-constants";
 import {
   contactEmailState,
@@ -26,14 +27,9 @@ import { InfoHint } from "@/components/shared/info-hint";
 
 type Filter = "all" | ContactEmailStatus;
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "All" },
-  // The reason this view exists: the staff email is only a pointer, so one
-  // that never arrived is a message nobody knows to come and read.
-  { key: "failed", label: "Email failed" },
-  { key: "pending", label: "Sending" },
-  { key: "sent", label: "Emailed" },
-];
+// "failed" is the reason this view exists: the staff email is only a pointer,
+// so one that never arrived is a message nobody knows to come and read.
+const FILTERS: Filter[] = ["all", "failed", "pending", "sent"];
 
 const TONE: Record<ContactEmailTone, AdminStatusTone> = {
   ok: "ok",
@@ -42,13 +38,7 @@ const TONE: Record<ContactEmailTone, AdminStatusTone> = {
   info: "info",
 };
 
-const CATEGORY_LABELS = new Map(CATEGORIES.map((c) => [c.id, c.label]));
-
-function categoryLabel(row: ContactSubmissionRow): string {
-  // Rows from the marketing-page form that no longer exists.
-  if (row.source === "landing") return "Landing form";
-  return CATEGORY_LABELS.get(row.category) ?? row.category;
-}
+const CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
 
 /**
  * The contact form's messages, read in the admin panel.
@@ -59,6 +49,9 @@ function categoryLabel(row: ContactSubmissionRow): string {
  * question the pointer email cannot: whether the pointer itself was delivered.
  */
 export function ContactSubmissionsView() {
+  const t = useTranslations("adminContent.contact");
+  const tCommon = useTranslations("adminShell.common");
+  const ago = useRelativeAge();
   const [filter, setFilter] = useState<Filter>("all");
   const [rows, setRows] = useState<ContactSubmissionRow[] | null>(null);
   const [counts, setCounts] = useState<Record<
@@ -82,7 +75,7 @@ export function ContactSubmissionsView() {
     try {
       const qs = filter === "all" ? "" : `?status=${filter}`;
       const res = await fetch(`${API.ADMIN_CONTACT_SUBMISSIONS}${qs}`);
-      if (!res.ok) throw new Error("Could not load contact messages.");
+      if (!res.ok) throw new Error(t("loadFailed"));
       const data = await res.json();
       if (request !== latest.current) return;
       setRows(data.submissions ?? []);
@@ -90,12 +83,10 @@ export function ContactSubmissionsView() {
       if (data.counts) setCounts(data.counts);
     } catch (e) {
       if (request !== latest.current) return;
-      setError(
-        e instanceof Error ? e.message : "Could not load contact messages.",
-      );
+      setError(e instanceof Error ? e.message : t("loadFailed"));
       setRows([]);
     }
-  }, [filter]);
+  }, [filter, t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState runs only in load's async continuation
@@ -120,7 +111,7 @@ export function ContactSubmissionsView() {
       const params = new URLSearchParams({ before: String(nextBefore) });
       if (filter !== "all") params.set("status", filter);
       const res = await fetch(`${API.ADMIN_CONTACT_SUBMISSIONS}?${params}`);
-      if (!res.ok) throw new Error("Could not load more messages.");
+      if (!res.ok) throw new Error(t("moreFailed"));
       const data = await res.json();
       // The filter changed while this was in flight: it belongs to a list that
       // is no longer on screen.
@@ -128,9 +119,7 @@ export function ContactSubmissionsView() {
       setRows((prev) => [...(prev ?? []), ...(data.submissions ?? [])]);
       setNextBefore(data.nextBefore ?? null);
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not load more messages.",
-      );
+      setError(e instanceof Error ? e.message : t("moreFailed"));
     } finally {
       setLoadingMore(false);
     }
@@ -146,22 +135,27 @@ export function ContactSubmissionsView() {
 
   const failed = counts?.failed ?? 0;
 
+  function categoryLabel(row: ContactSubmissionRow): string {
+    // Rows from the marketing-page form that no longer exists.
+    if (row.source === "landing") return t("landingForm");
+    return CATEGORY_IDS.has(row.category)
+      ? t(`category.${row.category}`)
+      : row.category;
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Contact form
+              {t("heading")}
             </h2>
-            <InfoHint label="About contact submissions">
-              The email to staff only says a message came in. Read it here, and
-              reply from your own mail client.
-            </InfoHint>
+            <InfoHint label={t("aboutLabel")}>{t("about")}</InfoHint>
           </div>
           {failed > 0 && (
             <p className="max-w-prose text-sm text-muted-foreground">
-              {`${failed} ${failed === 1 ? "message" : "messages"} arrived without its staff email going out.`}
+              {t("failedNote", { count: failed })}
             </p>
           )}
         </div>
@@ -171,28 +165,28 @@ export function ContactSubmissionsView() {
           className="h-9 shrink-0 gap-2 px-3"
           onClick={refresh}
           disabled={refreshing}
-          aria-label="Refresh contact messages"
+          aria-label={t("refreshLabel")}
         >
           <RefreshCw
             className={cn("h-4 w-4", refreshing && "animate-spin")}
             aria-hidden="true"
           />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{tCommon("refresh")}</span>
         </Button>
       </div>
 
       <div className="-mx-1 flex gap-1.5 scroll-x-only px-1 pb-1">
-        {FILTERS.map((f) => {
-          const selected = filter === f.key;
-          const count = filterCount(f.key);
-          const urgent = f.key === "failed" && (count ?? 0) > 0;
+        {FILTERS.map((key) => {
+          const selected = filter === key;
+          const count = filterCount(key);
+          const urgent = key === "failed" && (count ?? 0) > 0;
           return (
             <button
-              key={f.key}
+              key={key}
               type="button"
               aria-pressed={selected}
               onClick={() => {
-                setFilter(f.key);
+                setFilter(key);
                 setOpenId(null);
                 setRows(null);
               }}
@@ -206,7 +200,7 @@ export function ContactSubmissionsView() {
                     : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
               )}
             >
-              {f.label}
+              {key === "all" ? tCommon("all") : t(`filters.${key}`)}
               {count !== null && (
                 <span className="font-mono text-[11px] tabular-nums opacity-70">
                   {count}
@@ -224,7 +218,7 @@ export function ContactSubmissionsView() {
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         {rows === null ? (
-          <SkeletonRegion label="Loading contact messages">
+          <SkeletonRegion label={t("loadingList")}>
             {/* A collapsed row: subject and id on one line, who wrote it, and
                 the two-line message preview. */}
             {[0, 1, 2].map((i) => (
@@ -246,11 +240,9 @@ export function ContactSubmissionsView() {
             variant="inline"
             size="sm"
             icon={MailQuestion}
-            title="No messages in this view"
+            title={t("emptyTitle")}
             description={
-              filter === "failed"
-                ? "Every contact message so far has reached the staff inbox."
-                : "Messages from the contact form show up here."
+              filter === "failed" ? t("emptyFailed") : t("emptyOther")
             }
           />
         ) : (
@@ -281,10 +273,10 @@ export function ContactSubmissionsView() {
                           open ? "font-semibold" : "font-medium",
                         )}
                       >
-                        {row.subject || "(no subject)"}
+                        {row.subject || t("noSubject")}
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        #{row.id}, {formatRelativeTime(row.created_at)}
+                        #{row.id}, {ago(row.created_at)}
                         <ChevronDown
                           className={cn(
                             "h-3.5 w-3.5 transition-transform duration-200",
@@ -304,7 +296,7 @@ export function ContactSubmissionsView() {
                     )}
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <StatusPill tone={TONE[state.tone]}>
-                        {state.label}
+                        {t(`emailState.${state.tone}`)}
                       </StatusPill>
                       <span className="text-[11px] text-muted-foreground">
                         {categoryLabel(row)}
@@ -320,10 +312,7 @@ export function ContactSubmissionsView() {
                         {row.message}
                       </p>
                       {row.email_error && (
-                        <InlineAlert
-                          tone="error"
-                          title="Why the staff email failed"
-                        >
+                        <InlineAlert tone="error" title={t("whyFailed")}>
                           <p className="mt-0.5 wrap-anywhere font-mono text-[11px] leading-relaxed text-foreground">
                             {row.email_error}
                           </p>
@@ -342,13 +331,15 @@ export function ContactSubmissionsView() {
                             focus.ring,
                           )}
                         >
-                          Reply by email
+                          {t("replyByEmail")}
                         </EmailLink>
                       ) : (
                         <p className="wrap-anywhere text-xs text-muted-foreground">
-                          No reply link, because this address has characters
-                          that would change the draft:{" "}
-                          <span className="font-mono">{row.email}</span>
+                          {t.rich("noReplyLink", {
+                            email: () => (
+                              <span className="font-mono">{row.email}</span>
+                            ),
+                          })}
                         </p>
                       )}
                     </div>
@@ -369,7 +360,7 @@ export function ContactSubmissionsView() {
             onClick={loadMore}
             disabled={loadingMore}
           >
-            {loadingMore ? "Loading..." : "Load older messages"}
+            {loadingMore ? t("loadingMore") : t("loadOlder")}
           </Button>
         </div>
       )}

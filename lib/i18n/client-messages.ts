@@ -8,11 +8,43 @@ import type { AbstractIntlMessages } from "next-intl";
  * a namespace from a page that is not sent it.
  */
 
-/** Emails are written on the server. */
-const isServerOnly = (namespace: string) => namespace.startsWith("email");
+/** Read by server components only, so no browser needs them. */
+const SERVER_PAGES = ["about", "alternatives", "hallOfFame"];
+
+/** Fetched with the report writer (lib/reports/language.ts). */
+const DOWNLOADED = ["reports"];
+
+/** Emails and those pages are written on the server. */
+const isServerOnly = (namespace: string) =>
+  namespace.startsWith("email") ||
+  SERVER_PAGES.includes(namespace) ||
+  DOWNLOADED.includes(namespace);
 
 /** Shown by one section alone, whose layout sends them (app/profile). */
 export const PROFILE_ONLY = ["profile"];
+export const CHANGELOG_ONLY = ["changelog"];
+export const CHECKS_ONLY = ["checks"];
+export const BRAND_ONLY = ["brand"];
+export const PLAYGROUND_ONLY = ["playground"];
+export const STAFF_INVITE_ONLY = ["staffInvite"];
+export const ADMIN_ONLY = [
+  "adminShell",
+  "adminPeople",
+  "adminActivity",
+  "adminEvents",
+  "adminSystem",
+  "adminContent",
+];
+
+const SECTION_ONLY = [
+  ...PROFILE_ONLY,
+  ...CHANGELOG_ONLY,
+  ...CHECKS_ONLY,
+  ...BRAND_ONLY,
+  ...PLAYGROUND_ONLY,
+  ...STAFF_INVITE_ONLY,
+  ...ADMIN_ONLY,
+];
 
 function without(
   messages: AbstractIntlMessages,
@@ -25,8 +57,19 @@ function without(
 
 /** For the root layout: what every page may need. */
 export const sharedMessages = (messages: AbstractIntlMessages) =>
-  without(messages, (ns) => isServerOnly(ns) || PROFILE_ONLY.includes(ns));
+  without(messages, (ns) => isServerOnly(ns) || SECTION_ONLY.includes(ns));
+
+/** For a section's layout: the shared words and the section's own. */
+export const sectionMessages = (
+  messages: AbstractIntlMessages,
+  own: readonly string[],
+) =>
+  without(
+    messages,
+    (ns) =>
+      isServerOnly(ns) || (SECTION_ONLY.includes(ns) && !own.includes(ns)),
+  );
 
 /** For app/profile/layout.tsx. */
 export const profileMessages = (messages: AbstractIntlMessages) =>
-  without(messages, isServerOnly);
+  sectionMessages(messages, PROFILE_ONLY);

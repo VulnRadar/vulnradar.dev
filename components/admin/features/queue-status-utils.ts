@@ -8,6 +8,7 @@
 // from a test. Real decision logic lives here instead, in a plain .ts
 // file, so it's actually exercised by a test rather than left untested.
 
+import { createTranslator } from "next-intl";
 import { formatRelativeTime } from "@/components/admin/utils";
 import { canOpenUserRecords } from "@/components/admin/users/user-detail-fetch";
 import { CONFIG_BULK_SCAN_TIMEOUT_SECONDS } from "@/lib/config/config-values";
@@ -17,6 +18,26 @@ import {
   isFailureKind,
   type FailureKind,
 } from "@/lib/scanner/failure-kinds";
+import { createFormatters } from "@/lib/i18n/format";
+import messages from "@/lib/i18n/messages/en/adminSystem.json";
+
+/** The adminSystem translator and the reader's language. English without one. */
+export interface AdminWords {
+  t: (key: string, values?: Record<string, string | number>) => string;
+  locale: string;
+}
+
+export const ENGLISH_WORDS: AdminWords = {
+  locale: "en",
+  t: createTranslator({ locale: "en", messages }) as unknown as AdminWords["t"],
+};
+
+/** formatRelativeTime, in the reader's language. */
+export function relativeWords(date: Date, locale = "en"): string {
+  return locale === "en"
+    ? formatRelativeTime(date)
+    : (createFormatters(locale).relativeTime(date) ?? "");
+}
 
 // A healthy queue starts a 'pending' scan within seconds (see
 // app/api/v3/scan/route.ts: the background job kicks off immediately
@@ -118,21 +139,26 @@ export function endedWithoutResultCount(counts: QueueCounts): number {
  * rather than as four more tiles: they are context for the Failed number, and
  * a row of four zeros is the wrong amount of attention for a good day.
  */
-export function describeOtherEndings(counts: QueueCounts): string | null {
+export function describeOtherEndings(
+  counts: QueueCounts,
+  { t }: AdminWords = ENGLISH_WORDS,
+): string | null {
   const parts: string[] = [];
   if (counts.cancelledLast24h > 0) {
-    parts.push(`${counts.cancelledLast24h} cancelled`);
+    parts.push(t("queue.ending.cancelled", { count: counts.cancelledLast24h }));
   }
   if (counts.refusedLast24h > 0) {
-    parts.push(`${counts.refusedLast24h} refused by a limit`);
+    parts.push(t("queue.ending.refused", { count: counts.refusedLast24h }));
   }
   if (counts.notRunLast24h > 0) {
-    parts.push(`${counts.notRunLast24h} never ran`);
+    parts.push(t("queue.ending.notRun", { count: counts.notRunLast24h }));
   }
   if (counts.targetFailedLast24h > 0) {
-    parts.push(`${counts.targetFailedLast24h} stopped by the target`);
+    parts.push(
+      t("queue.ending.atTarget", { count: counts.targetFailedLast24h }),
+    );
   }
-  return parts.length > 0 ? parts.join(", ") : null;
+  return parts.length > 0 ? parts.join(t("queue.listSeparator")) : null;
 }
 
 export interface FailureTextGroup {
@@ -188,10 +214,13 @@ export function groupFailures(failures: FailedScan[]): FailureKindGroup[] {
     .sort((a, b) => Number(b.engine) - Number(a.engine) || b.count - a.count);
 }
 
+/** The group for a failure with no text; the panel words it on screen. */
+export const NO_ERROR_TEXT = "No error message recorded";
+
 function groupByText(scans: FailedScan[]): FailureTextGroup[] {
   const byError = new Map<string, FailedScan[]>();
   for (const scan of scans) {
-    const key = (scan.error ?? "").trim() || "No error message recorded";
+    const key = (scan.error ?? "").trim() || NO_ERROR_TEXT;
     const bucket = byError.get(key);
     if (bucket) bucket.push(scan);
     else byError.set(key, [scan]);
@@ -212,10 +241,22 @@ const NEVER_RAN: ReadonlySet<string> = new Set(["quota_refused", "not_run"]);
  * for a failed row, so every failure said "ran 0.0s". A scan that was refused
  * or never reached did not run at all, and its duration is queue time.
  */
-export function ranForLabel(scan: FailedScan): string | null {
+export function ranForLabel(
+  scan: FailedScan,
+  { t, locale }: AdminWords = ENGLISH_WORDS,
+): string | null {
   if (scan.kind && NEVER_RAN.has(scan.kind)) return null;
   if (!Number.isFinite(scan.durationMs) || scan.durationMs < 0) return null;
-  return `ran ${(scan.durationMs / 1000).toFixed(1)}s`;
+  const seconds = scan.durationMs / 1000;
+  return t("queue.ranFor", {
+    seconds:
+      locale === "en"
+        ? seconds.toFixed(1)
+        : new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }).format(seconds),
+  });
 }
 
 /** Where the queue links an operator to look at one user. */
@@ -243,9 +284,29 @@ export function userReferenceHref(
  * STRING. Two same-named helpers with different argument types were both
  * live in components/, which is a mis-import waiting to happen.
  */
-export function formatAgeMs(ageMs: number | null): string | null {
+export function formatAgeMs(
+  ageMs: number | null,
+  locale = "en",
+): string | null {
   if (ageMs === null) return null;
-  return formatRelativeTime(new Date(Date.now() - ageMs)).replace(/ ago$/, "");
+  const date = new Date(Date.now() - ageMs);
+  if (locale === "en") {
+    return formatRelativeTime(date).replace(/ ago$/, "");
+  }
+  const fmt = createFormatters(locale);
+  if (ageMs < 60_000) return fmt.relativeTime(date);
+  if (ageMs >= 7 * 86_400_000) return fmt.monthDay(date);
+  const [unit, size] =
+    ageMs < 3_600_000
+      ? ["minute", 60_000]
+      : ageMs < 86_400_000
+        ? ["hour", 3_600_000]
+        : ["day", 86_400_000];
+  return fmt.number(Math.floor(ageMs / Number(size)), {
+    style: "unit",
+    unit: String(unit),
+    unitDisplay: "short",
+  });
 }
 
 /**

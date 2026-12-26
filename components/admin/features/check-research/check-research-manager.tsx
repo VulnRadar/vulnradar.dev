@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminPanelSkeleton } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ export function groupChecks(checks: readonly CheckView[]) {
  * checks, the advisories behind all of it and the run log.
  */
 export function CheckResearchManager() {
+  const t = useTranslations("adminContent.research");
   const [status, setStatus] = useState<ResearchStatus | null>(null);
   const [checks, setChecks] = useState<CheckView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,18 +79,18 @@ export function CheckResearchManager() {
   const reload = useCallback(async () => {
     try {
       const [nextStatus, nextChecks] = await Promise.all([
-        fetchStatus(),
-        fetchChecks(),
+        fetchStatus(t),
+        fetchChecks(t),
       ]);
       if (take(nextStatus)) setReloadToken((n) => n + 1);
       setChecks(nextChecks);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't load check research");
+      setError(e instanceof Error ? e.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [take]);
+  }, [take, t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: the request is the point of this effect
@@ -101,7 +103,7 @@ export function CheckResearchManager() {
     const timer = setInterval(() => {
       void (async () => {
         try {
-          if (take(await fetchStatus())) {
+          if (take(await fetchStatus(t))) {
             setReloadToken((n) => n + 1);
             await reload();
           }
@@ -111,7 +113,7 @@ export function CheckResearchManager() {
       })();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [watching, take, reload]);
+  }, [watching, take, reload, t]);
 
   /** Starts something that runs on after the answer, and watches until it ends. */
   async function start(url: string, fallback: string) {
@@ -120,7 +122,7 @@ export function CheckResearchManager() {
       polls: EXPECT_POLLS,
     };
     try {
-      await researchRequest(url, { method: "POST", body: {} }, fallback);
+      await researchRequest(url, { method: "POST", body: {} }, fallback, t);
       setExpecting(true);
     } catch (e) {
       expected.current.polls = 0;
@@ -129,7 +131,7 @@ export function CheckResearchManager() {
   }
 
   async function reviewDrafts() {
-    await start(API.ADMIN_CHECK_RESEARCH_REVIEW, "The review did not start.");
+    await start(API.ADMIN_CHECK_RESEARCH_REVIEW, t("reviewNotStarted"));
     setReviewStarted(true);
     await reload();
   }
@@ -139,9 +141,9 @@ export function CheckResearchManager() {
     setReviewStarted(false);
     setRunError(null);
     try {
-      await start(API.ADMIN_CHECK_RESEARCH, "The run did not start.");
+      await start(API.ADMIN_CHECK_RESEARCH, t("runNotStarted"));
     } catch (e) {
-      setRunError(e instanceof Error ? e.message : "The run did not start.");
+      setRunError(e instanceof Error ? e.message : t("runNotStarted"));
     } finally {
       setStarting(false);
       await reload();
@@ -164,11 +166,11 @@ export function CheckResearchManager() {
               void reload();
             }}
           >
-            Try again
+            {t("tryAgain")}
           </Button>
         }
       >
-        {error ?? "Couldn't load check research"}
+        {error ?? t("loadFailed")}
       </InlineAlert>
     );
   }

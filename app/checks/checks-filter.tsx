@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { plural } from "@/lib/ui/plural";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
+
 import { cn } from "@/lib/ui/utils";
 import {
   APP_NAME,
@@ -19,9 +21,6 @@ import {
 // comparator copied between files silently inverted.
 const SEVERITIES = SEVERITY_ORDER;
 type Severity = SeverityName;
-
-/** Shown with no filter applied, and restored when the filter is cleared. */
-const IDLE_STATUS = "Expand a category to jump straight to any single check.";
 
 /**
  * Search and severity filter over the server-rendered check index.
@@ -42,6 +41,8 @@ const IDLE_STATUS = "Expand a category to jump straight to any single check.";
  * page behaves exactly as it did with JavaScript off.
  */
 export function ChecksFilter({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("checks");
+  const severityLabel = useSeverityLabel();
   const [query, setQuery] = useState("");
   const [severities, setSeverities] = useState<Severity[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
         const badge = group.querySelector<HTMLElement>("[data-count]");
         if (badge) badge.textContent = badge.dataset.count ?? "";
       });
-      if (statusRef.current) statusRef.current.textContent = IDLE_STATUS;
+      if (statusRef.current) statusRef.current.textContent = t("filter.idle");
       if (emptyRef.current) emptyRef.current.hidden = true;
       return;
     }
@@ -107,26 +108,33 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
     const openGroups = Array.from(groups).filter(
       (group) => !group.hidden && group.querySelector("[data-count]"),
     );
-    const label = needle ? ` "${query.trim()}"` : "";
-    const where =
+    const category =
       openGroups.length === 1
-        ? `, all in ${openGroups[0].querySelector("[data-label]")?.textContent ?? "one category"}`
+        ? (openGroups[0].querySelector("[data-label]")?.textContent ?? "")
         : "";
+    const values = {
+      total,
+      all: rows.length,
+      query: query.trim(),
+      category,
+    };
     if (statusRef.current) {
       statusRef.current.textContent =
         total === 0
-          ? `0 of ${rows.length} checks match${label}.`
-          : `${total} of ${rows.length} ${plural(rows.length, "check")} match${label}${where}.`;
+          ? t(needle ? "filter.noneQuery" : "filter.none", values)
+          : category
+            ? t(needle ? "filter.someQueryIn" : "filter.someIn", values)
+            : t(needle ? "filter.someQuery" : "filter.some", values);
     }
     // Nothing matched: a panel that says so and offers the way out, instead
     // of an accordion list that is simply empty.
     if (emptyRef.current) emptyRef.current.hidden = total !== 0;
     if (emptyTitleRef.current) {
       emptyTitleRef.current.textContent = needle
-        ? `No check matches "${query.trim()}"`
-        : "No check matches those severities";
+        ? t("filter.emptyQuery", { query: query.trim() })
+        : t("filter.emptySeverity");
     }
-  }, [query, severities, active]);
+  }, [query, severities, active, t]);
 
   const toggleSeverity = useCallback((severity: Severity) => {
     setSeverities((current) =>
@@ -145,21 +153,21 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
             aria-hidden="true"
           />
           <label htmlFor={inputId} className="sr-only">
-            Filter checks by name or id
+            {t("filter.label")}
           </label>
           <Input
             id={inputId}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter by name or check id"
+            placeholder={t("filter.placeholder")}
             className="h-10 bg-card pl-9 pr-8 text-foreground focus-visible:border-foreground/35"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="Clear filter"
+              aria-label={t("filter.clear")}
               // The after: overlay widens the tap area to 44px without growing
               // the 24px box, which has to stay inside the h-9 field. Same
               // pattern as components/scanner/inline-auth-form.tsx.
@@ -203,7 +211,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
                     : undefined
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 h-8 text-xs capitalize transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 h-8 text-xs transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   !on &&
                     "border-border text-muted-foreground hover:text-foreground",
@@ -214,7 +222,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: `hsl(${v})` }}
                 />
-                {severity}
+                {severityLabel(severity)}
               </button>
             );
           })}
@@ -226,7 +234,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
         className="mt-3 text-sm text-muted-foreground"
         aria-live="polite"
       >
-        {IDLE_STATUS}
+        {t("filter.idle")}
       </p>
 
       <div ref={rootRef} className="mt-4 space-y-2.5">
@@ -240,8 +248,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       >
         <p ref={emptyTitleRef} className="font-semibold text-foreground" />
         <p className="mx-auto mt-1.5 max-w-[46ch] text-sm text-muted-foreground">
-          {APP_NAME} scans web surfaces. Try a header, a cookie flag or an
-          exposed path, or pick a category.
+          {t("filter.emptyBody", { app: APP_NAME })}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button
@@ -252,7 +259,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
               setSeverities([]);
             }}
           >
-            Clear search
+            {t("filter.clearSearch")}
           </Button>
           <Button asChild variant="outline" size="sm">
             <a
@@ -260,7 +267,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Propose a check
+              {t("propose")}
             </a>
           </Button>
         </div>

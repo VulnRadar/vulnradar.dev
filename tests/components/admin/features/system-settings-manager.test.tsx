@@ -24,9 +24,26 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { createTranslator } from "next-intl";
+import en from "@/lib/i18n/messages/en/adminSystem.json";
+import { SETTINGS_TABS } from "@/components/admin/features/settings-registry-utils";
 
 const { SystemSettingsManager, saveSettingsOneByOne } =
   await import("@/components/admin/features/system-settings-manager");
+
+const t = createTranslator({
+  locale: "en",
+  messages: en,
+  namespace: "settings",
+}) as unknown as Parameters<typeof saveSettingsOneByOne>[3];
+
+describe("the tab names", () => {
+  it("has a message for every group in the registry", () => {
+    expect(Object.keys(en.settings.tabs).sort()).toEqual(
+      [...SETTINGS_TABS].sort(),
+    );
+  });
+});
 
 describe("saveSettingsOneByOne", () => {
   it("keeps going past a request that throws and reports what saved", async () => {
@@ -45,6 +62,7 @@ describe("saveSettingsOneByOne", () => {
       ],
       call,
       "save",
+      t,
     );
 
     expect(call).toHaveBeenCalledTimes(3);
@@ -57,7 +75,12 @@ describe("saveSettingsOneByOne", () => {
 
   it("sends the set action for each key with its value", async () => {
     const call = vi.fn(async () => ({ ok: true, data: {} }));
-    await saveSettingsOneByOne([["ENFORCE_STAFF_2FA", true]], call, "import");
+    await saveSettingsOneByOne(
+      [["ENFORCE_STAFF_2FA", true]],
+      call,
+      "import",
+      t,
+    );
     expect(call).toHaveBeenCalledWith({
       section: "system_settings",
       action: "set",

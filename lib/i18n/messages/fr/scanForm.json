@@ -22,7 +22,8 @@
   "privacyPrivate": "Ignore la page publique de l'hôte.",
   "privacyLogin": "Cette analyse se connecte, elle reste donc privée sauf si vous le désactivez.",
   "errInvalidTarget": "Saisissez un domaine ou une adresse IPv4 valide.",
-  "warnFallback": "Ce n'est peut-être pas une cible utile à analyser.",
+  "warnSearchResults": "Ceci est une page de résultats d'un moteur de recherche, pas un site web. L'analyser vérifie le moteur de recherche, pas ce que vous avez cherché.",
+  "warnSearchEngine": "Ceci est un moteur de recherche, sans doute pas le site que vous voulez évaluer. L'analyser vérifie le moteur de recherche lui-même.",
   "scanAnyway": "Analyser quand même",
   "cancel": "Annuler",
   "bulkHintLimit": "Jusqu'à {limit, number} URL, une par ligne",
@@ -141,5 +142,7 @@
   "probeSqliBooleanLabel": "Injection SQL aveugle",
   "probeSqliBooleanDescription": "Ajoute aux paramètres de page une comparaison vraie puis une fausse, deux fois chacune, et signale si la page ne change qu'avec la fausse.",
   "probeCrlfInjectionLabel": "Injection d'en-têtes (CRLF)",
-  "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse."
+  "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse.",
+  "ctaLabel": "Site ou URL à scanner",
+  "ctaButton": "Scanner"
 }

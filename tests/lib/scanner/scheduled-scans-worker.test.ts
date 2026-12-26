@@ -1991,6 +1991,25 @@ describe("failure handling (bug-messaging-2, bug-scan-14, bug-messaging-13)", ()
     },
   );
 
+  it("records that a run which worked left its port scan out", async () => {
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history"))
+        return { rows: [{ id: 702 }], rowCount: 1 };
+      if (sql.includes("SELECT summary, duration, status"))
+        return completedRow({ port_scan_skipped: true });
+      return { rows: [], rowCount: 1 };
+    });
+
+    mockIsUrlOwnedByUser.mockResolvedValueOnce(true);
+    await processSchedule(makeSchedule({ id: 624, port_scan: true }));
+
+    expect(outcomeWrites()[0]).toMatchObject({
+      outcome: "scanned",
+      failures: "reset",
+      reason: expect.stringMatching(/^The port scan did not run\./),
+    });
+  });
+
   it("clears the failure streak before the success email, so a mail error cannot leave it stuck", async () => {
     mockPoolQuery.mockImplementation(async (sql: string) => {
       if (sql.includes("INSERT INTO scan_history"))

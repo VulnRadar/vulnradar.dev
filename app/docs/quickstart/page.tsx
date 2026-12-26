@@ -4,6 +4,7 @@ import { APP_URL, DEMO_SCAN_LIMIT, ROUTES } from "@/lib/config/constants";
 import { CONFIG_DEMO_WINDOW_HOURS } from "@/lib/config/config-values";
 import { apiPath } from "@/lib/api/api-path";
 import { PLANS } from "@/lib/billing/catalog";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -207,7 +208,7 @@ const PROBLEM_ROWS = [
 
 export default function QuickstartDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="quickstart">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -313,6 +314,6 @@ export default function QuickstartDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

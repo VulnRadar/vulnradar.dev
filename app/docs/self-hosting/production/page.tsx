@@ -5,6 +5,7 @@ import { REQUIRED_EVENTS } from "@/lib/billing/stripe-webhook-events";
 import { internalPath } from "@/lib/api/api-path";
 import { FROZEN } from "@/lib/api/frozen-paths";
 import { DocsTocSpy } from "../../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -156,7 +157,7 @@ const CHECKLIST = [
 
 export default function ProductionPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="self-hosting-production">
       <DocsTocSpy />
       <DocsHero
         title="Going to production"
@@ -941,6 +942,6 @@ sudo systemctl enable --now vulnradar`}
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

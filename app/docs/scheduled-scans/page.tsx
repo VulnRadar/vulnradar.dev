@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/ui/utils";
 import { PLANS } from "@/lib/billing/catalog";
 import { limitLabel } from "@/lib/ui/plan-labels";
 import {
@@ -9,8 +10,8 @@ import {
   CONFIG_SCHEDULE_WORKER_BATCH_CONCURRENCY,
   CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
 } from "@/lib/config/config-values";
-import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -55,7 +56,7 @@ const FREQUENCY_NOTES: Record<keyof typeof FREQUENCIES, string> = {
 
 export default function ScheduledScansDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="scheduled-scans">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -65,9 +66,19 @@ export default function ScheduledScansDocsPage() {
 
       <DocsRelated
         app={<DocsUiPath to="profile.developer.schedules" />}
-        api="Manage this in the app. There is no public API for it yet."
+        api={
+          <Link
+            href="/docs/api#get-schedules"
+            className={cn(LINK, "-my-1.5 inline-block py-1.5")}
+          >
+            Schedules
+          </Link>
+        }
         settings={
-          <Link href="/docs/config#feature-flags" className={LINK}>
+          <Link
+            href="/docs/config#feature-flags"
+            className={cn(LINK, "-my-1.5 inline-block py-1.5")}
+          >
             Feature flags
           </Link>
         }
@@ -355,7 +366,17 @@ export default function ScheduledScansDocsPage() {
       </DocsSection>
 
       <DocsSection id="api" title="The schedules API">
-        <InternalOnlyNote />
+        <p>
+          Everything on this page works from a script too. A key needs{" "}
+          <InlineCode>schedule:read</InlineCode> to list schedules and{" "}
+          <InlineCode>schedule:write</InlineCode> to make, change, pause or
+          delete them, and no key has either until you turn it on. The calls are
+          in the{" "}
+          <Link href="/docs/api#get-schedules" className={LINK}>
+            API reference
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="worker" title="How runs are triggered">
@@ -426,6 +447,6 @@ export default function ScheduledScansDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

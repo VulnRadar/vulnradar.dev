@@ -22,6 +22,7 @@ import {
   SCANNER_UA_PRODUCT,
 } from "@/lib/scanner/user-agent";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -33,7 +34,7 @@ import {
 
 export default function TroubleshootingPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="troubleshooting">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -722,6 +723,6 @@ export default function TroubleshootingPage() {
           />
         </DocsSubSection>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

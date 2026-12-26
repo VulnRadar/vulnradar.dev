@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
@@ -14,24 +15,9 @@ import { RevenuePanel } from "./revenue-parts";
 
 type Step = "webhook" | "products";
 
-const STEPS: Record<
-  Step,
-  { url: string; title: string; description: string; failed: string }
-> = {
-  webhook: {
-    url: API.STRIPE_SETUP_WEBHOOK,
-    title: "Create the webhook endpoint",
-    description:
-      "Creates this deployment's webhook endpoint in your Stripe account, with every event the app listens for. If it already exists, it is reused.",
-    failed: "Couldn't set up the webhook endpoint.",
-  },
-  products: {
-    url: API.STRIPE_SETUP_PRODUCTS,
-    title: "Create products and prices",
-    description:
-      "Creates each plan's product and price in your Stripe account. Any that already exist are reused.",
-    failed: "Couldn't set up the products.",
-  },
+export const STRIPE_SETUP_URLS: Record<Step, string> = {
+  webhook: API.STRIPE_SETUP_WEBHOOK,
+  products: API.STRIPE_SETUP_PRODUCTS,
 };
 
 /**
@@ -41,6 +27,7 @@ const STEPS: Record<
  * never returned by the server, so this says where to read it instead.
  */
 export function StripeSetupPanel() {
+  const t = useTranslations("adminContent.revenue");
   const [pending, setPending] = useState<Step | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -50,8 +37,9 @@ export function StripeSetupPanel() {
     step: Step,
     { password, totpCode }: StaffSecondFactorCredentials,
   ): Promise<StaffSecondFactorResult> => {
+    const failed = t(`setup.${step}.failed`);
     try {
-      const res = await fetch(STEPS[step].url, {
+      const res = await fetch(STRIPE_SETUP_URLS[step], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -65,46 +53,41 @@ export function StripeSetupPanel() {
       if (res.status === 403 || res.status === 429) {
         return {
           ok: false,
-          error: data.error || STEPS[step].failed,
+          error: data.error || failed,
           secondFactor: data.secondFactor,
           stepUp: data.stepUp === true,
         };
       }
       setResult({
         ok: res.ok && data.success !== false,
-        text: data.message || data.error || STEPS[step].failed,
+        text: data.message || data.error || failed,
       });
       setPending(null);
       return { ok: true };
     } catch {
-      return { ok: false, error: STEPS[step].failed };
+      return { ok: false, error: failed };
     }
   };
 
   return (
-    <RevenuePanel title="Stripe setup">
+    <RevenuePanel title={t("setup.title")}>
       <div className="space-y-3 p-4 text-sm text-muted-foreground sm:p-5">
-        <p>
-          Run these once on a new deployment. Both are safe to run again:
-          anything already in Stripe is reused.
-        </p>
+        <p>{t("setup.intro")}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setPending("webhook")}>
-            Create webhook endpoint
+            {t("setup.webhook.button")}
           </Button>
           <Button variant="outline" onClick={() => setPending("products")}>
-            Create products and prices
+            {t("setup.products.button")}
           </Button>
         </div>
         <p>
-          The webhook signing secret is never shown here. In the Stripe
-          dashboard open Developers &gt; Webhooks, select the endpoint ending in{" "}
-          <code className="font-mono text-xs">{FROZEN.STRIPE_WEBHOOK}</code>,
-          and reveal its Signing secret. Set it as{" "}
-          <code className="font-mono text-xs">STRIPE_WEBHOOK_SECRET</code> in
-          this server&apos;s environment (the{" "}
-          <code className="font-mono text-xs">.env</code> file, or the
-          container&apos;s environment) and restart the server.
+          {t.rich("setup.secret", {
+            path: FROZEN.STRIPE_WEBHOOK,
+            code: (chunks) => (
+              <code className="font-mono text-xs">{chunks}</code>
+            ),
+          })}
         </p>
         {result && (
           <InlineAlert tone={result.ok ? "success" : "error"}>
@@ -115,9 +98,9 @@ export function StripeSetupPanel() {
       <StaffSecondFactorDialog
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
-        title={pending ? STEPS[pending].title : ""}
-        description={pending ? STEPS[pending].description : ""}
-        confirmLabel="Run in Stripe"
+        title={pending ? t(`setup.${pending}.title`) : ""}
+        description={pending ? t(`setup.${pending}.description`) : ""}
+        confirmLabel={t("setup.run")}
         onConfirm={(credentials) =>
           pending ? run(pending, credentials) : Promise.resolve({ ok: true })
         }

@@ -15,13 +15,34 @@ import {
   describeRuleMatch,
   describeRuleThreshold,
   removePromotedRule,
+  type FeedbackTranslator,
 } from "@/components/admin/features/engine-feedback-utils";
+import { createTranslator } from "next-intl";
 import { API } from "@/lib/config/client-constants";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+import { severityLabeller } from "@/lib/i18n/severity";
+
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.feedback",
+}) as unknown as FeedbackTranslator;
+const severity = severityLabeller(
+  createTranslator({
+    locale: "en",
+    messages: CATALOG.en,
+    namespace: "result",
+  }),
+);
+const match = (rule: Parameters<typeof describeRuleMatch>[0]) =>
+  describeRuleMatch(rule, t);
+const threshold = (rule: Parameters<typeof describeRuleThreshold>[0]) =>
+  describeRuleThreshold(rule, t, severity);
 
 describe("describeRuleMatch", () => {
   it("lists CWEs on their own", () => {
     expect(
-      describeRuleMatch({
+      match({
         cwes: ["CWE-79", "CWE-89"],
         categories: [],
         requireBoth: false,
@@ -30,11 +51,11 @@ describe("describeRuleMatch", () => {
   });
 
   it("names categories as categories, singular or plural", () => {
+    expect(match({ cwes: [], categories: ["dns"], requireBoth: false })).toBe(
+      "category dns",
+    );
     expect(
-      describeRuleMatch({ cwes: [], categories: ["dns"], requireBoth: false }),
-    ).toBe("category dns");
-    expect(
-      describeRuleMatch({
+      match({
         cwes: [],
         categories: ["dns", "email"],
         requireBoth: false,
@@ -44,16 +65,16 @@ describe("describeRuleMatch", () => {
 
   it("joins the two lists with or by default and and when both are required", () => {
     const rule = { cwes: ["CWE-350"], categories: ["dns"] };
-    expect(describeRuleMatch({ ...rule, requireBoth: false })).toBe(
+    expect(match({ ...rule, requireBoth: false })).toBe(
       "CWE-350 or category dns",
     );
-    expect(describeRuleMatch({ ...rule, requireBoth: true })).toBe(
+    expect(match({ ...rule, requireBoth: true })).toBe(
       "CWE-350 and category dns",
     );
   });
 
   it("says so when a both-required rule has only one list, since it can never match", () => {
-    const text = describeRuleMatch({
+    const text = match({
       cwes: ["CWE-79"],
       categories: [],
       requireBoth: true,
@@ -64,7 +85,7 @@ describe("describeRuleMatch", () => {
 
   it("does not claim a one-list rule is dead when either signal is enough", () => {
     expect(
-      describeRuleMatch({
+      match({
         cwes: ["CWE-79"],
         categories: [],
         requireBoth: false,
@@ -73,24 +94,24 @@ describe("describeRuleMatch", () => {
   });
 
   it("copes with an empty rule rather than printing nothing", () => {
-    expect(
-      describeRuleMatch({ cwes: [], categories: [], requireBoth: false }),
-    ).toMatch(/empty/);
+    expect(match({ cwes: [], categories: [], requireBoth: false })).toMatch(
+      /empty/,
+    );
   });
 });
 
 describe("describeRuleThreshold", () => {
   it("reads as a floor and a count, with the count's noun agreeing", () => {
-    expect(describeRuleThreshold({ minSeverity: "high", minCount: 2 })).toBe(
+    expect(threshold({ minSeverity: "high", minCount: 2 })).toBe(
       "High or above, at least 2 matching findings",
     );
-    expect(describeRuleThreshold({ minSeverity: "info", minCount: 1 })).toBe(
+    expect(threshold({ minSeverity: "info", minCount: 1 })).toBe(
       "Info or above, at least 1 matching finding",
     );
   });
 
   it("prints a severity it does not know rather than undefined", () => {
-    expect(describeRuleThreshold({ minSeverity: "weird", minCount: 1 })).toBe(
+    expect(threshold({ minSeverity: "weird", minCount: 1 })).toBe(
       "weird or above, at least 1 matching finding",
     );
   });

@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useRelativeTime } from "@/components/admin/audit/use-audit-words";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +28,6 @@ import {
 } from "@/components/ui/table";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import {
   SkeletonRegion,
   AdminPanelHeader,
@@ -41,7 +42,6 @@ import {
   nextSortDirection,
   type SortDirection,
 } from "@/components/admin/shared";
-import { formatRelativeTime } from "@/components/admin/utils";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -130,6 +130,9 @@ export function conversationListQuery(
  * the two quality filters all run on the server, over the whole table.
  */
 export function AIChatsManager() {
+  const t = useTranslations("adminActivity.chats");
+  const tCommon = useTranslations("adminShell.common");
+  const relative = useRelativeTime();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -161,14 +164,14 @@ export function AIChatsManager() {
       p: number,
       limit: number,
       q: QualityFilter,
-      t: string,
+      topic: string,
       view: ListView,
     ) => {
       const seq = ++requestSeq.current;
       setLoading(true);
       try {
         const res = await fetch(
-          `${API.AI_CONVERSATIONS}?${conversationListQuery(p, limit, q, t, view)}`,
+          `${API.AI_CONVERSATIONS}?${conversationListQuery(p, limit, q, topic, view)}`,
         );
         if (seq !== requestSeq.current) return;
         // A failed load used to leave the previous page on screen with no
@@ -178,7 +181,8 @@ export function AIChatsManager() {
             error?: string;
           } | null;
           setLoadError(
-            body?.error ?? `Conversations did not load (HTTP ${res.status}).`,
+            body?.error ??
+              t("loadFailedStatus", { status: String(res.status) }),
           );
           return;
         }
@@ -196,14 +200,12 @@ export function AIChatsManager() {
         setLoadError(null);
       } catch {
         if (seq !== requestSeq.current) return;
-        setLoadError(
-          "Conversations did not load. Check the connection and refresh.",
-        );
+        setLoadError(t("loadFailed"));
       } finally {
         if (seq === requestSeq.current) setLoading(false);
       }
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -252,11 +254,10 @@ export function AIChatsManager() {
     <div className="space-y-4">
       <div data-skeleton-section="heading">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          AI Conversations
+          {t("heading")}
         </h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Stored chat sessions from the support widget. Open one to read it
-          rendered the same way the widget shows it.
+          {t("headingHelp")}
         </p>
       </div>
 
@@ -271,7 +272,7 @@ export function AIChatsManager() {
               // (this page)" was tone "success", which said a raw count of
               // stored conversations was good news.
               {
-                label: "All",
+                label: t("all"),
                 icon: MessageCircle,
                 tone: "primary",
                 value: signals.allConversations,
@@ -279,7 +280,7 @@ export function AIChatsManager() {
                 active: identityFilter === "all",
               },
               {
-                label: "Signed-in",
+                label: t("signedIn"),
                 icon: User,
                 tone: "purple",
                 value: signals.signedInConversations,
@@ -294,7 +295,7 @@ export function AIChatsManager() {
               // counted ratings and failed replies, so one chat with four bad
               // replies read as 4 on a tile that opened one row.
               {
-                label: "Rated unhelpful (7 days)",
+                label: t("rated"),
                 icon: ThumbsDown,
                 tone: "orange",
                 value:
@@ -304,7 +305,7 @@ export function AIChatsManager() {
                 active: quality === "unhelpful",
               },
               {
-                label: "With a failed reply (7 days)",
+                label: t("failedReply"),
                 icon: AlertTriangle,
                 tone: "destructive",
                 value:
@@ -314,7 +315,7 @@ export function AIChatsManager() {
                 active: quality === "errored",
               },
               {
-                label: "Guests",
+                label: t("guests"),
                 icon: UserX,
                 tone: "muted",
                 value: signals.allConversations - signals.signedInConversations,
@@ -322,7 +323,7 @@ export function AIChatsManager() {
                 active: identityFilter === "guest",
               },
               {
-                label: "Messages (this page)",
+                label: t("messagesPage"),
                 icon: MessageSquare,
                 tone: "primary",
                 value: messageCountOnPage,
@@ -340,13 +341,13 @@ export function AIChatsManager() {
       >
         <AdminPanelHeader
           icon={MessageCircle}
-          title="Conversations"
+          title={t("listTitle")}
           // The subtitle used to be "{total} conversations stored" beside a
           // badge reading "{total.toLocaleString()} total": the same number,
           // twice, formatted two ways, so at 1234 one read 1234 and the other
           // 1,234. The badge keeps the number and the subtitle says the thing
           // the number does not.
-          subtitle="Search, sort and the filters cover every stored conversation."
+          subtitle={t("listSubtitle")}
           status={
             <Badge
               variant="secondary"
@@ -360,8 +361,8 @@ export function AIChatsManager() {
             <ListSearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search by name, email, session id or #user id"
-              label="Search conversations"
+              placeholder={t("searchPlaceholder")}
+              label={t("searchLabel")}
             />
             <Button
               variant="outline"
@@ -370,13 +371,13 @@ export function AIChatsManager() {
               onClick={() =>
                 fetchConversations(page, pageSize, quality, term, view)
               }
-              aria-label="Refresh conversations"
+              aria-label={t("refreshLabel")}
             >
               <RefreshCw
                 className={cn("h-4 w-4", loading && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tCommon("refresh")}</span>
             </Button>
           </div>
         </AdminPanelHeader>
@@ -386,31 +387,29 @@ export function AIChatsManager() {
             // Flush and unbordered: the table that arrives sits directly under
             // the header inside a p-0 body, so the padded, separately bordered
             // copy drew an inset and a second border the panel does not have.
-            <SkeletonRegion label="Loading conversations">
+            <SkeletonRegion label={t("loadingList")}>
               <DataTableSkeleton rows={6} />
             </SkeletonRegion>
           ) : conversations.length === 0 &&
             (term || identityFilter !== "all") ? (
             <EmptyState
               icon={Search}
-              title="No conversations match"
-              description="Nothing stored matches that search and filter."
+              title={t("noSearchTitle")}
+              description={t("noSearchHelp")}
             />
           ) : conversations.length === 0 && quality !== "all" ? (
             <EmptyState
               icon={Search}
-              title="Nothing matches this filter"
+              title={t("noFilterTitle")}
               description={
-                quality === "unhelpful"
-                  ? "No conversation had a reply rated unhelpful in the last 7 days."
-                  : "No conversation had a failed reply in the last 7 days."
+                quality === "unhelpful" ? t("noUnhelpful") : t("noErrored")
               }
             />
           ) : conversations.length === 0 ? (
             <EmptyState
               icon={MessageCircle}
-              title="No conversations yet"
-              description="AI chat sessions will appear here when users interact with the widget."
+              title={t("emptyTitle")}
+              description={t("emptyHelp")}
             />
           ) : (
             <>
@@ -421,7 +420,7 @@ export function AIChatsManager() {
                     <TableHeader className="sticky top-0 z-20 bg-muted">
                       <TableRow className="border-y border-border/50 hover:bg-transparent">
                         <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          User
+                          {t("user")}
                         </TableHead>
                         {/* The session id had a whole column of prime
                             horizontal space to itself. Nobody scans a UUID:
@@ -429,7 +428,7 @@ export function AIChatsManager() {
                             still is as a sub-line of the user cell. */}
                         <TableHead className="px-4 h-10 text-right">
                           <SortableHeader
-                            label="Messages"
+                            label={t("messages")}
                             align="right"
                             active={sortColumn === "messages"}
                             direction={
@@ -440,7 +439,7 @@ export function AIChatsManager() {
                         </TableHead>
                         <TableHead className="px-4 h-10">
                           <SortableHeader
-                            label="Last Active"
+                            label={t("lastActive")}
                             active={sortColumn === "activity"}
                             direction={
                               sortColumn === "activity" ? sortDirection : null
@@ -449,7 +448,7 @@ export function AIChatsManager() {
                           />
                         </TableHead>
                         <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Actions
+                          {tCommon("actions")}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -498,7 +497,7 @@ export function AIChatsManager() {
                                   </>
                                 ) : (
                                   <StatusPill tone="neutral" icon={UserX}>
-                                    Guest
+                                    {t("guest")}
                                   </StatusPill>
                                 )}
                                 <p
@@ -517,14 +516,17 @@ export function AIChatsManager() {
                                   {conv.downVotes}
                                   <span className="sr-only">
                                     {" "}
-                                    rated unhelpful
+                                    {t("srUnhelpful")}
                                   </span>
                                 </StatusPill>
                               )}
                               {conv.errors > 0 && (
                                 <StatusPill tone="crit" icon={AlertTriangle}>
                                   {conv.errors}
-                                  <span className="sr-only"> failed</span>
+                                  <span className="sr-only">
+                                    {" "}
+                                    {t("srFailed")}
+                                  </span>
                                 </StatusPill>
                               )}
                               <span className="text-sm font-medium tabular-nums text-foreground">
@@ -533,7 +535,7 @@ export function AIChatsManager() {
                             </div>
                           </TableCell>
                           <TableCell className="px-4 py-3 text-sm tabular-nums text-muted-foreground whitespace-nowrap">
-                            {formatRelativeTime(new Date(conv.lastMessageAt))}
+                            {relative(conv.lastMessageAt)}
                           </TableCell>
                           <TableCell className="px-5 py-3">
                             <div className="flex items-center justify-end">
@@ -544,7 +546,7 @@ export function AIChatsManager() {
                                 asChild
                               >
                                 <Link href={`/admin/ai-chats/${conv.id}`}>
-                                  <span className="text-xs">View</span>
+                                  <span className="text-xs">{t("view")}</span>
                                   <ArrowUpRight
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
@@ -587,17 +589,17 @@ export function AIChatsManager() {
                       <p className="text-sm font-medium truncate">
                         {conv.userId !== null
                           ? conv.userName || conv.userEmail
-                          : "Guest"}
+                          : t("guest")}
                       </p>
                       {/* The gap does the separating: a literal pipe painted
                           with a border token was unreadable, and a middle dot
                           is off the copy rules. */}
                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
                         <span className="tabular-nums">
-                          {pluralize(conv.messageCount, "message")}
+                          {t("messageCount", { count: conv.messageCount })}
                         </span>
                         <span className="tabular-nums">
-                          {formatRelativeTime(new Date(conv.lastMessageAt))}
+                          {relative(conv.lastMessageAt)}
                         </span>
                       </div>
                     </div>

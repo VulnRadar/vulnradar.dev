@@ -1,0 +1,132 @@
+{
+  "title": "変更履歴",
+  "pageTitle": "変更履歴 {page}/{total}ページ",
+  "intro": "新機能だけでなくセキュリティ修正も含め、すべてのリリースを順に掲載しています。各リリースは変更の種類ごとにまとめてあるので、必要な部分だけを読めます。<feed>Atomフィード</feed>。",
+  "feed": "Atomフィード",
+  "current": "現行版",
+  "released": "公開日",
+  "published": "公開リリース数",
+  "releasesOnPage": "このページのリリース",
+  "releases": "リリース",
+  "olderPage": "{page}/{total}ページ、過去のリリース",
+  "newIn": "{version}の新着情報: <link>変更点、互換性がなくなる点、API v3からの移行方法</link>。",
+  "none": "公開されたリリースはまだありません。",
+  "beginning": "{app}のはじまり",
+  "loading": "読み込み中...",
+  "loadMore": "リリースをさらに読み込む",
+  "loadFailed": "リリースを読み込めませんでした。もう一度お試しください。",
+  "showing": "{total}件中{offset}件を表示",
+  "pages": "変更履歴のページ",
+  "position": "{page}/{total}ページ",
+  "page": "{page}ページ",
+  "newerReleases": "新しいリリース",
+  "olderReleases": "過去のリリース",
+  "latest": "最新",
+  "highlights": "注目",
+  "unreleased": "未リリース",
+  "openVersion": "バージョン{version}を専用ページで開く",
+  "linkVersion": "バージョン{version}へのリンク",
+  "changes": "{count, plural, other {#件の変更}}",
+  "orderNote": "{groups, plural, other {#グループ}}に{changes, plural, other {#件の変更}}。互換性のない変更を最初に、次にセキュリティ、その後は種類順です。",
+  "byType": "{version}の変更（種類別）",
+  "readAll": "{total, plural, other {#件の変更}}をすべて読む",
+  "permalink": "固定リンク",
+  "allReleases": "すべてのリリース",
+  "releaseNotes": "{app} {version} リリースノート",
+  "neighbours": "前後のリリース",
+  "newer": "新しい版: {version}",
+  "older": "以前の版: {version}",
+  "englishOnly": "このリリースの項目は英語のみです。",
+  "inThisRelease": "このリリースの内容",
+  "whatsNew": "新着情報",
+  "breakingChanges": "互換性のない変更",
+  "upgrading": "API v3からのアップグレード",
+  "migration": "<link>v3からv4への移行ガイド（完全版）</link>に、すべての違いと各クライアントで変更すべき点をまとめています。このリリースのその他の内容は以下のとおりです。",
+  "category": {
+    "security": {
+      "label": "セキュリティ",
+      "showMore": "{count, plural, other {セキュリティ関連の変更をさらに#件表示}}",
+      "hide": "{count, plural, other {セキュリティ関連の変更#件を隠す}}"
+    },
+    "added": {
+      "label": "追加",
+      "showMore": "{count, plural, other {追加をさらに#件表示}}",
+      "hide": "{count, plural, other {追加#件を隠す}}"
+    },
+    "fixed": {
+      "label": "修正",
+      "showMore": "{count, plural, other {修正をさらに#件表示}}",
+      "hide": "{count, plural, other {修正#件を隠す}}"
+    },
+    "changed": {
+      "label": "変更",
+      "showMore": "{count, plural, other {変更をさらに#件表示}}",
+      "hide": "{count, plural, other {変更#件を隠す}}"
+    },
+    "performance": {
+      "label": "パフォーマンス",
+      "showMore": "{count, plural, other {パフォーマンス関連の変更をさらに#件表示}}",
+      "hide": "{count, plural, other {パフォーマンス関連の変更#件を隠す}}"
+    },
+    "deprecated": {
+      "label": "非推奨",
+      "showMore": "{count, plural, other {非推奨化をさらに#件表示}}",
+      "hide": "{count, plural, other {非推奨化#件を隠す}}"
+    },
+    "breaking": {
+      "label": "互換性のない変更",
+      "showMore": "{count, plural, other {互換性のない変更をさらに#件表示}}",
+      "hide": "{count, plural, other {互換性のない変更#件を隠す}}"
+    },
+    "improved": {
+      "label": "改善",
+      "showMore": "{count, plural, other {改善をさらに#件表示}}",
+      "hide": "{count, plural, other {改善#件を隠す}}"
+    },
+    "removed": {
+      "label": "削除",
+      "showMore": "{count, plural, other {削除をさらに#件表示}}",
+      "hide": "{count, plural, other {削除#件を隠す}}"
+    },
+    "engine": {
+      "label": "エンジンとチェック",
+      "showMore": "{count, plural, other {エンジンの変更をさらに#件表示}}",
+      "hide": "{count, plural, other {エンジンの変更#件を隠す}}"
+    },
+    "api": {
+      "label": "API",
+      "showMore": "{count, plural, other {APIの変更をさらに#件表示}}",
+      "hide": "{count, plural, other {APIの変更#件を隠す}}"
+    },
+    "admin": {
+      "label": "管理",
+      "showMore": "{count, plural, other {管理機能の変更をさらに#件表示}}",
+      "hide": "{count, plural, other {管理機能の変更#件を隠す}}"
+    },
+    "cli": {
+      "label": "CLI",
+      "showMore": "{count, plural, other {CLIの変更をさらに#件表示}}",
+      "hide": "{count, plural, other {CLIの変更#件を隠す}}"
+    },
+    "extension": {
+      "label": "拡張機能",
+      "showMore": "{count, plural, other {拡張機能の変更をさらに#件表示}}",
+      "hide": "{count, plural, other {拡張機能の変更#件を隠す}}"
+    },
+    "accessibility": {
+      "label": "アクセシビリティ",
+      "showMore": "{count, plural, other {アクセシビリティの変更をさらに#件表示}}",
+      "hide": "{count, plural, other {アクセシビリティの変更#件を隠す}}"
+    },
+    "selfhost": {
+      "label": "開発者とセルフホスト",
+      "showMore": "{count, plural, other {開発者・セルフホスト向けの変更をさらに#件表示}}",
+      "hide": "{count, plural, other {開発者・セルフホスト向けの変更#件を隠す}}"
+    },
+    "other": {
+      "label": "その他",
+      "showMore": "{count, plural, other {項目をさらに#件表示}}",
+      "hide": "{count, plural, other {項目#件を隠す}}"
+    }
+  }
+}

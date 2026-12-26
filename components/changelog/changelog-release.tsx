@@ -2,8 +2,11 @@ import { ChevronRight, Link2 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+
 import { APP_NAME } from "@/lib/config/client-constants";
-import { pluralize } from "@/lib/ui/plural";
+import { useFormatters } from "@/lib/i18n/hooks";
+
 import {
   isOversizeRelease,
   releaseIsoDate,
@@ -11,12 +14,13 @@ import {
 } from "@/components/changelog/release-meta";
 import { releaseHref } from "@/components/changelog/pagination";
 import {
-  CHANGE_CATEGORIES,
   CHANGE_CATEGORY_ORDER as CATEGORY_ORDER,
   type Change,
   type ChangeCategory,
   type Release,
 } from "@/lib/changelog/data";
+import { entriesInEnglishOnly, releaseText } from "@/lib/changelog/words";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 
 /**
  * A solid version of each category's colour, for the group marker and the
@@ -45,31 +49,6 @@ export const CATEGORY_ACCENT: Record<ChangeCategory, string> = {
   extension: "bg-muted-foreground",
   accessibility: "bg-muted-foreground",
   selfhost: "bg-muted-foreground",
-};
-
-/**
- * What one entry of each category is called, for the disclosure that reveals
- * the rest of a long group. "Show 278 more fixed" is not a sentence; the
- * category label is an adjective in half the cases and a noun in the other
- * half, so the noun is written out rather than derived from the label.
- */
-const CATEGORY_NOUN: Record<ChangeCategory, string> = {
-  security: "security changes",
-  added: "additions",
-  fixed: "fixes",
-  changed: "changes",
-  performance: "performance changes",
-  deprecated: "deprecations",
-  breaking: "breaking changes",
-  improved: "improvements",
-  removed: "removals",
-  engine: "engine changes",
-  api: "API changes",
-  admin: "admin changes",
-  cli: "CLI changes",
-  extension: "extension changes",
-  accessibility: "accessibility changes",
-  selfhost: "developer and self-hosting changes",
 };
 
 /**
@@ -106,9 +85,6 @@ const CHIP_BORDER: Partial<Record<ChangeCategory, string>> = {
 
 export interface CategoryGroup {
   category: ChangeCategory | "other";
-  label: string;
-  /** Plural noun for the entries, used in the "show the rest" disclosure. */
-  noun: string;
   accent: string;
   items: Change[];
 }
@@ -121,8 +97,7 @@ export function groupByCategory(changes: Change[]): CategoryGroup[] {
     if (items.length === 0) continue;
     groups.push({
       category,
-      label: CHANGE_CATEGORIES[category].label,
-      noun: CATEGORY_NOUN[category],
+
       accent: CATEGORY_ACCENT[category],
       items,
     });
@@ -138,8 +113,7 @@ export function groupByCategory(changes: Change[]): CategoryGroup[] {
   if (rest.length > 0) {
     groups.push({
       category: "other",
-      label: "Other",
-      noun: "entries",
+
       accent: "bg-muted-foreground",
       items: rest,
     });
@@ -149,17 +123,21 @@ export function groupByCategory(changes: Change[]): CategoryGroup[] {
 }
 
 function ChangeRow({ change }: { change: Change }) {
+  const locale = useLocale();
   return (
     <li className="py-3">
-      <h4 className="text-sm font-semibold text-foreground">{change.label}</h4>
+      <h4 className="text-sm font-semibold text-foreground">
+        {releaseText(locale, change.label)}
+      </h4>
       <p className="mt-1 max-w-[76ch] text-[13.5px] leading-relaxed text-muted-foreground">
-        {change.desc}
+        {releaseText(locale, change.desc)}
       </p>
     </li>
   );
 }
 
 function GroupHeading({ group, id }: { group: CategoryGroup; id?: string }) {
+  const t = useTranslations("changelog");
   return (
     <h3
       id={id}
@@ -172,7 +150,7 @@ function GroupHeading({ group, id }: { group: CategoryGroup; id?: string }) {
       {/* One notch above the entry titles below it (15 against 14), so the
           ladder inside a release card reads release title, group, entry. */}
       <span className="text-[15px] font-semibold tracking-tight text-foreground">
-        {group.label}
+        {t(`category.${group.category}.label`)}
       </span>
       <span className="text-xs tabular-nums text-muted-foreground">
         {group.items.length}
@@ -188,6 +166,7 @@ function CategorySection({
   group: CategoryGroup;
   slug: string;
 }) {
+  const t = useTranslations("changelog");
   const collapse = group.items.length >= GROUP_COLLAPSE_MIN;
   const shown = collapse ? group.items.slice(0, GROUP_PREVIEW) : group.items;
   const hidden = collapse ? group.items.slice(GROUP_PREVIEW) : [];
@@ -219,10 +198,14 @@ function CategorySection({
               className="h-3.5 w-3.5 shrink-0 transition-transform group-open/more:rotate-90"
             />
             <span className="group-open/more:hidden">
-              Show {hidden.length} more {group.noun}
+              {t(`category.${group.category}.showMore`, {
+                count: hidden.length,
+              })}
             </span>
             <span className="hidden group-open/more:inline">
-              Hide {hidden.length} {group.noun}
+              {t(`category.${group.category}.hide`, {
+                count: hidden.length,
+              })}
             </span>
           </summary>
           <ul className="divide-y divide-border/40 border-t border-border/40">
@@ -253,6 +236,7 @@ function CondensedBody({
   slug: string;
   permalink: string;
 }) {
+  const t = useTranslations("changelog");
   const more = group ? group.items.length - CONDENSED_PREVIEW_ITEMS : 0;
   return (
     <>
@@ -273,7 +257,7 @@ function CondensedBody({
                 aria-hidden="true"
                 className="h-3.5 w-3.5 shrink-0"
               />
-              Show {more} more {group.noun}
+              {t(`category.${group.category}.showMore`, { count: more })}
             </Link>
           )}
         </section>
@@ -281,14 +265,15 @@ function CondensedBody({
       <div className="mt-5 flex flex-wrap gap-2.5">
         <Button asChild className="max-sm:h-11">
           <Link href={permalink} data-primary-action>
-            Read all {total} changes
+            {t("readAll", { total })}
+
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </Button>
         <Button asChild variant="outline">
           <a href={`#${slug}`}>
             <Link2 aria-hidden="true" className="h-4 w-4" />
-            Permalink
+            {t("permalink")}
           </a>
         </Button>
       </div>
@@ -327,6 +312,9 @@ export function ChangelogRelease({
    */
   full?: boolean;
 }) {
+  const t = useTranslations("changelog");
+  const fmt = useFormatters({ timeZone: "UTC" });
+  const locale = useLocale();
   const slug = releaseSlug(release.version);
   const groups = groupByCategory(release.changes);
   const total = release.changes.length;
@@ -334,7 +322,14 @@ export function ChangelogRelease({
   const condensed = !full && isOversizeRelease(release);
   const permalink = releaseHref(release.version);
   const showTypes = groups.length > 1 && total >= GROUP_PREVIEW;
-  const tag = isLatest ? "Latest" : release.highlights ? "Highlights" : null;
+  const tag = isLatest
+    ? t("latest")
+    : release.highlights
+      ? t("highlights")
+      : null;
+  const shownDate =
+    fmt.longDate(machineDate) ??
+    (release.date === "Unreleased" ? t("unreleased") : release.date);
 
   return (
     <article
@@ -350,7 +345,7 @@ export function ChangelogRelease({
         ) : (
           <Link
             href={permalink}
-            aria-label={`Open version ${release.version} on its own page`}
+            aria-label={t("openVersion", { version: release.version })}
             className="-my-1.5 inline-block rounded-sm py-1.5 font-mono text-xl font-semibold tracking-tight text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:text-[22px]"
           >
             {release.version}
@@ -365,15 +360,15 @@ export function ChangelogRelease({
           className="text-[13.5px] text-muted-foreground"
           dateTime={machineDate}
         >
-          {release.date}
+          {shownDate}
         </time>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {pluralize(total, "change")}
+          {t("changes", { count: total })}
         </span>
         {full && (
           <a
             href={`#${slug}`}
-            aria-label={`Link to version ${release.version}`}
+            aria-label={t("linkVersion", { version: release.version })}
             className="-my-1 ml-auto inline-flex size-8 min-h-8 items-center justify-center self-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Link2 aria-hidden="true" className="h-4 w-4" />
@@ -387,7 +382,7 @@ export function ChangelogRelease({
         <span className="sr-only">
           {APP_NAME} {release.version}:{" "}
         </span>
-        {release.title}
+        {releaseText(locale, release.title)}
       </h2>
       {release.summary && (
         <p
@@ -396,8 +391,11 @@ export function ChangelogRelease({
             !full && "line-clamp-5 sm:line-clamp-none",
           )}
         >
-          {release.summary}
+          {releaseText(locale, release.summary)}
         </p>
+      )}
+      {locale !== DEFAULT_LOCALE && entriesInEnglishOnly(release) && (
+        <p className="mt-3 text-xs text-muted-foreground">{t("englishOnly")}</p>
       )}
 
       {/* The shape of the release. In a list the counts are outlined chips;
@@ -406,7 +404,7 @@ export function ChangelogRelease({
           group. */}
       {showTypes && !full && (
         <nav
-          aria-label={`Changes in ${release.version} by type`}
+          aria-label={t("byType", { version: release.version })}
           className="mt-4 flex flex-wrap gap-1.5"
         >
           {groups.map((group) => (
@@ -419,7 +417,7 @@ export function ChangelogRelease({
                 group.category !== "other" && CHIP_BORDER[group.category],
               )}
             >
-              {group.label}
+              {t(`category.${group.category}.label`)}
               <b className="font-semibold tabular-nums text-foreground">
                 {group.items.length}
               </b>
@@ -429,7 +427,7 @@ export function ChangelogRelease({
       )}
       {full && showTypes && (
         <nav
-          aria-label={`Changes in ${release.version} by type`}
+          aria-label={t("byType", { version: release.version })}
           className="mt-4 flex flex-wrap gap-x-5 gap-y-1 lg:hidden"
         >
           {groups.map((group) => (
@@ -446,7 +444,7 @@ export function ChangelogRelease({
                 {group.items.length}
               </b>
               <span className="text-muted-foreground group-hover/link:text-foreground">
-                {group.label}
+                {t(`category.${group.category}.label`)}
               </span>
             </a>
           ))}
@@ -454,8 +452,7 @@ export function ChangelogRelease({
       )}
       {full && (
         <p className="mt-4 text-xs text-muted-foreground">
-          {pluralize(total, "change")} in {pluralize(groups.length, "group")}.
-          Breaking changes first, then security, then the rest by type.
+          {t("orderNote", { changes: total, groups: groups.length })}
         </p>
       )}
 

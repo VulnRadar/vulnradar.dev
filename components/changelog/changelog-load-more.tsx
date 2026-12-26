@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+
 import { APP_NAME } from "@/lib/config/client-constants";
 import { loadMoreReleases } from "@/components/changelog/changelog-actions";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
@@ -63,6 +65,7 @@ export function ChangelogLoadMore({
   initialOffset: number;
   total: number;
 }) {
+  const t = useTranslations("changelog");
   const [batches, setBatches] = useState<{ id: number; nodes: ReactNode }[]>(
     [],
   );
@@ -109,17 +112,15 @@ export function ChangelogLoadMore({
             aria-disabled={isPending}
             className="inline-flex h-10 items-center rounded-md border border-border/60 px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-60"
           >
-            {isPending ? "Loading..." : "Load more releases"}
+            {isPending ? t("loading") : t("loadMore")}
           </button>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {failed
-              ? "Those releases could not be loaded. Try again."
-              : `Showing ${offset} of ${total}`}
+            {failed ? t("loadFailed") : t("showing", { offset, total })}
           </p>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground text-center mt-12 pt-8 border-t border-border/50">
-          The beginning of {APP_NAME}
+          {t("beginning", { app: APP_NAME })}
         </p>
       )}
     </>

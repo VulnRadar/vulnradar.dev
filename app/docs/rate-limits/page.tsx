@@ -11,6 +11,7 @@ import { STAFF_ROLES } from "@/lib/rate-limiting/daily-limits";
 import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -70,7 +71,7 @@ const budgetRows = BUDGET_ROWS.map((row) => ({ ...row }));
 
 export default function RateLimitsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="rate-limits">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -582,6 +583,6 @@ X-RateLimit-Reset: 2026-12-07T00:00:00.000Z`}
           </ol>
         </Card>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

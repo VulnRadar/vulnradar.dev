@@ -1,0 +1,249 @@
+{
+  "hero": {
+    "title": "Kit de marque {app}",
+    "intro": "La marque en {sizes} tailles, le lockup découpé en {slots} formats de bannière pour fonds clairs et sombres, des avatars et les sources SVG. {terms} Sans connexion.",
+    "downloadAll": "Tout télécharger",
+    "zip": "ZIP, {size}, {count} fichiers. Le <readme>README</readme> indique à quoi sert chacun."
+  },
+  "drawing": {
+    "title": "La marque {app} sur sa grille de {grid} unités. Le disque mesure {disc} unités de diamètre.",
+    "caption": "favicon.svg, le fichier maître dont tous les autres sont tirés : un carré de {grid} unités, un disque de {disc}, une unité d'air de chaque côté."
+  },
+  "logo": {
+    "title": "Le logo",
+    "intro": "Une marque et un logotype. La marque est un disque bleu marine avec des arcs radar, un faisceau blanc et deux contacts. Le logotype est « VulnRadar » en JetBrains Mono SemiBold, vectorisé, et sa hauteur fait {share}% de celle du disque voisin.",
+    "markAlone": "La marque seule",
+    "markAloneBody": "Favicons, icônes d'application, avatars et tout emplacement de moins de {px} px de large.",
+    "lockup": "Le lockup",
+    "lockupBody": "En-têtes, README, diapos, bannières sociales : partout où le nom a sa place.",
+    "parts": "Ne pas assembler soi-même",
+    "partsBody": "Utilisez le fichier du lockup, pas la marque à côté d'un « VulnRadar » tapé dans une police. Seule exception : un en-tête qui doit porter le nom en texte réel pour les lecteurs d'écran et les moteurs de recherche, comme le nôtre. La section <link>Accessibilité</link> explique comment.",
+    "markAlt": "Marque {app}",
+    "logoAlt": "Logo {app}",
+    "onLight": "Sur fond clair : le logotype bleu marine.",
+    "onDark": "Sur fond sombre : le logotype clair."
+  },
+  "clearSpace": {
+    "title": "Zone de protection et taille minimale",
+    "intro": "X vaut {percent}% du diamètre du disque. Laissez au moins X libre de chaque côté de la marque et du lockup : ni texte, ni icône, ni bord de page ou de carte. Chaque fichier bannière l'intègre déjà.",
+    "markLabel": "La marque avec X d'espace libre de chaque côté",
+    "lockupLabel": "Le lockup avec X d'espace libre de chaque côté",
+    "markMin": "Marque, au minimum",
+    "lockupMin": "Lockup, au minimum",
+    "pxWide": "{px} px de large",
+    "atHeader": "X pour la marque de 24 px de l'en-tête",
+    "px": "{px, number} px",
+    "minNote": "Les deux minimums sont affichés en taille réelle. Sous {lockup} px, la marque du lockup passe sous ses propres {mark} px et les panses du a et du d se bouchent : utilisez alors la marque seule."
+  },
+  "marks": {
+    "title": "Télécharger la marque",
+    "intro": "PNG transparents, le disque exactement tel que favicon.svg le dessine. Prenez la taille voulue ou celle du dessus, ou le SVG pour tout le reste.",
+    "list": "PNG de la marque",
+    "context": "la marque",
+    "anySize": "Toute taille"
+  },
+  "lockups": {
+    "title": "Télécharger le lockup",
+    "intro": "Chaque fichier a la taille exacte du format, transparent, avec le lockup centré et au moins X d'espace libre autour. Les formats {slots} sont empilés, marque au-dessus du logotype, car un lockup horizontal y serait plus petit.",
+    "and": " et ",
+    "vector": "Fichiers vectoriels",
+    "vectorBody": "Pour l'impression ou toute taille absente ci-dessus. Chaque fichier est cadré au plus près, ajoutez vous-même la zone de protection.",
+    "sourceList": "Sources SVG",
+    "sources": {
+      "mark": "Marque",
+      "wordmark": "Logotype",
+      "lockupDark": "Lockup, sur sombre",
+      "lockupLight": "Lockup, sur clair",
+      "stackedDark": "Empilé, sur sombre",
+      "stackedLight": "Empilé, sur clair"
+    },
+    "variant": "Variante du lockup",
+    "showing": "Lockups affichés {audience}",
+    "dark": {
+      "label": "Pour fonds sombres",
+      "audience": "pour fonds sombres",
+      "caption": "Pour fonds sombres : le logotype est en <mono>{hex}</mono>, affiché sur la couleur de page sombre de l'application. La marque est identique dans les deux."
+    },
+    "light": {
+      "label": "Pour fonds clairs",
+      "audience": "pour fonds clairs",
+      "caption": "Pour fonds clairs : le logotype est en <mono>{hex}</mono>, affiché sur blanc. La marque est identique dans les deux."
+    },
+    "altHorizontal": "Logo {app}, horizontal",
+    "altStacked": "Logo {app}, empilé",
+    "list": "PNG du lockup, {audience}",
+    "stackedDetail": "PNG empilé, {size}",
+    "horizontalDetail": "PNG horizontal, {size}",
+    "context": "lockup {audience}"
+  },
+  "profile": {
+    "title": "Photos de profil",
+    "alt": "Photo de profil {app}",
+    "altNavy": "Photo de profil {app} sur bleu marine",
+    "transparent": "Transparente",
+    "navyCaption": "Bleu marine, pour les emplacements qui refusent la transparence",
+    "first": "Le disque remplit tout le carré : une plateforme qui découpe les avatars en cercle affiche la marque et rien autour. GitHub et Discord gardent la transparence, utilisez ceux-ci là-bas.",
+    "second": "Les versions bleu marine servent aux emplacements qui aplatissent la transparence. Le JPEG n'en a aucune, et Apple refuse une icône App Store qui en contient. Elles remplissent le carré avec le bleu du disque et dessinent le radar à {percent}%, pour qu'un recadrage circulaire laisse de la marge aux arcs.",
+    "context": "photo de profil transparente",
+    "contextNavy": "photo de profil sur bleu marine",
+    "transparentDetail": "PNG transparent, {size}",
+    "navyDetail": "PNG bleu marine, {size}"
+  },
+  "questions": {
+    "label": "Questions",
+    "body": "Il manque une taille ou un format ? <link>Demandez-le sur la page de contact</link>."
+  },
+  "copy": {
+    "label": "Copier {name}, "
+  },
+  "colour": {
+    "title": "Couleur",
+    "intro": "La marque a cinq couleurs qui ne changent jamais ; seul le logotype alterne entre deux. L'interface a ses propres tokens, qui varient entre le thème clair et le thème sombre. Dans le code, utilisez le token (<code>text-primary</code>, <code>bg-card</code>), pas l'hexadécimal.",
+    "inLogo": "Dans le logo",
+    "inLogoBody": "Lues directement dans favicon.svg, pas choisies pour s'en approcher.",
+    "inInterface": "Dans l'interface",
+    "inInterfaceBody": "Les tokens de app/globals.css, tels que chaque thème les affiche. La primaire est le <mono>{arcs}</mono> du logo écrit en HSL ; reconverti, il s'arrondit à <mono>{primary}</mono>, le même bleu.",
+    "token": "Token",
+    "light": "Clair",
+    "dark": "Sombre",
+    "severity": "Gravité, réservée aux résultats",
+    "themeLight": "{name}, thème clair",
+    "themeDark": "{name}, thème sombre"
+  },
+  "type": {
+    "title": "Typographie",
+    "sizeFromSm": "{base} px, {sm} px à partir de sm",
+    "wordmark": "Le logotype",
+    "face": "Police",
+    "faceValue": "{family} SemiBold, version {version}",
+    "licence": "Licence",
+    "tracking": "Interlettrage",
+    "trackingValue": "<mono>{value}</mono>, le tracking-tight de l'en-tête",
+    "deliveredAs": "Livré sous forme de",
+    "deliveredValue": "Tracés vectorisés. Personne n'a besoin de la police pour utiliser le logo, et il ne peut pas s'afficher dans une police de repli.",
+    "interface": "L'interface",
+    "interfaceBody": "Aucune police web. L'application s'affiche avec les polices déjà présentes sur le système du visiteur, via les piles par défaut de Tailwind, sans modification. Ces deux lignes sont du texte réel dans ces piles, sur votre machine.",
+    "sansSample": "Collez une URL et regardez ce qui revient.",
+    "sansNote": "Sans pour tout : titres, texte, contrôles.",
+    "monoNote": "Mono pour le code, les en-têtes, les noms de fichiers et les ID.",
+    "hierarchy": "Hiérarchie",
+    "hierarchyBody": "Choisie selon la nature de la page, pas selon le volume voulu. Tout en demi-gras, interlettrage serré, majuscule en début de phrase seulement.",
+    "shape": "Forme et focus",
+    "shapeBody": "Le rayon des coins suit la taille de l'élément. Les appels à l'action marketing sont en pilule ; tous les autres contrôles sont des rectangles arrondis. Les contrôles ne bougent pas au survol : l'état se montre par la couleur.",
+    "marketingAction": "Action marketing",
+    "otherAction": "Tout le reste",
+    "focusNote": "Le focus clavier est un anneau gris neutre de 2px, affiché sur les boutons, les liens et les interrupteurs. Un champ de texte ne dessine jamais d'anneau : il accentue sa propre bordure."
+  },
+  "voice": {
+    "title": "Ton",
+    "first": "Écrivez comme un développeur qui explique un résultat à un autre : ce qui s'est passé, ce que ça veut dire, quoi faire. Dites ce que fait une chose, pas qu'elle est rapide ou sûre.",
+    "second": "Donnez le chiffre quand il existe, et tirez-le du code. Majuscule en début de phrase seulement. Pas de tiret long : deux-points, une virgule ou une nouvelle phrase suffisent. Le franc-parler est permis.",
+    "caption": "Formules à éviter et ce que le produit dit à la place",
+    "instead": "Au lieu de",
+    "write": "Écrivez",
+    "note": "Chaque ligne de droite vient de textes que le produit affiche aujourd'hui.",
+    "rows": {
+      "fast": {
+        "instead": "Des résultats ultra-rapides et fiables",
+        "write": "Même URL, mêmes ID de résultats, mêmes gravités, mêmes preuves."
+      },
+      "developer": {
+        "instead": "Pensé pour les développeurs",
+        "write": "Pas d'agent, pas de conteneur sidecar, pas de YAML."
+      },
+      "privacy": {
+        "instead": "Respectueux de la vie privée",
+        "write": "GPL-3.0, auto-hébergeable, aucune télémétrie."
+      },
+      "coverage": {
+        "instead": "Une couverture de sécurité complète",
+        "write": "Collez une URL et obtenez {checks} contrôles de sécurité, des en-têtes, CSP, TLS et cookies aux fichiers .env exposés et clés d'API divulguées, chacun avec sa preuve et son correctif."
+      },
+      "start": {
+        "instead": "Commencer",
+        "write": "Créer un compte"
+      },
+      "seriously": {
+        "instead": "Nous prenons la sécurité au sérieux",
+        "write": "Si vous avez trouvé une vulnérabilité, nous voulons l'apprendre avant tout le monde."
+      }
+    }
+  },
+  "doDont": {
+    "title": "À faire et à éviter",
+    "intro": "Dessinés en direct sur la vraie marque : chacun est exactement l'erreur qu'il nomme. Redimensionner est permis. Tout le reste ne l'est pas, avec une exception pour le dernier : un en-tête qui écrit le nom en texte réel, comme décrit dans Accessibilité.",
+    "do": "À faire :",
+    "dont": "À éviter :",
+    "examples": {
+      "asShipped": "l'utiliser telle quelle",
+      "darkSurface": "la poser sur un fond sombre",
+      "lockupWhole": "garder le lockup entier",
+      "stretch": "l'étirer ou l'écraser",
+      "recolour": "la recolorer",
+      "shadow": "ajouter une ombre ou un contour",
+      "busy": "la poser sur un fond chargé ou criard",
+      "retype": "retaper le logotype dans une autre police"
+    }
+  },
+  "accessibility": {
+    "title": "Accessibilité",
+    "altText": "Texte alternatif",
+    "altName": "La marque ou le lockup seuls valent pour le nom : donnez le nom.",
+    "altEmpty": "Partout ailleurs, utilisez le fichier du lockup. Seule exception : un en-tête qui doit porter le nom en texte réel, comme celui du site. La marque y est décorative, et un alt vide évite que le lecteur d'écran dise le nom deux fois :",
+    "which": "Quel logotype, sur quel fond",
+    "wordmark": "Logotype",
+    "on": "Sur",
+    "contrast": "Contraste",
+    "white": "Blanc",
+    "lightPage": "La page du thème clair",
+    "darkPage": "La page du thème sombre",
+    "discNavy": "Le bleu marine du disque",
+    "note": "Chaque paire dépasse le 4.5:1 que WCAG AA exige pour le texte courant. L'inverse échoue, d'où les deux variantes. Sur une page presque noire, le disque bleu marine est à {ratio} du fond : son bord s'estompe et les arcs bleus portent la forme. C'est voulu ; n'ajoutez pas d'anneau pour corriger."
+  },
+  "data": {
+    "terms": "Utilisation libre quand vous écrivez sur VulnRadar, créez un lien vers lui ou montrez que quelque chose fonctionne avec.",
+    "disc": "Disque",
+    "discPart": "Le disque qui porte tout le reste",
+    "sweep": "Balayage",
+    "sweepPart": "Les deux secteurs pleins, à 20% et 40% d'opacité",
+    "arcs": "Arcs",
+    "arcsPart": "Les arcs du radar et le point central",
+    "beam": "Faisceau",
+    "beamPart": "La ligne de balayage",
+    "contacts": "Contacts",
+    "contactsPart": "Les deux échos sur l'écran",
+    "primary": "Primaire",
+    "primaryUse": "Boutons principaux, liens, le seul accent",
+    "background": "Arrière-plan",
+    "backgroundUse": "La page",
+    "card": "Carte",
+    "cardUse": "Panneaux et cartes sur la page",
+    "foreground": "Premier plan",
+    "foregroundUse": "Texte courant et titres",
+    "muted": "Premier plan atténué",
+    "mutedUse": "Texte secondaire, légendes, métadonnées",
+    "border": "Bordure",
+    "borderUse": "Filets, bords de panneaux, séparateurs",
+    "ring": "Anneau de focus",
+    "ringUse": "Focus clavier. Un gris neutre, jamais le bleu de la marque",
+    "critical": "Critique",
+    "high": "Élevée",
+    "medium": "Moyenne",
+    "low": "Faible",
+    "info": "Info",
+    "pageTitle": "Titre de page (niveau A)",
+    "pageTitleSample": "Signaler un problème de sécurité",
+    "marketingTitle": "Titre de section marketing",
+    "marketingTitleSample": "Lancez-le deux fois, obtenez deux fois la même réponse",
+    "subTitle": "Titre de sous-page (niveau B)",
+    "subTitleSample": "Surface d'attaque",
+    "groupHeading": "Titre de groupe de panneaux",
+    "groupHeadingSample": "Aperçu de la facturation",
+    "panelHeading": "Titre de panneau",
+    "panelHeadingSample": "Domaines vérifiés",
+    "radiusPanel": "Panneau",
+    "radiusCard": "Carte, dialogue",
+    "radiusControl": "Contrôle, puce",
+    "radiusPill": "Pilule, avatar"
+  }
+}

@@ -1,9 +1,11 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 
 export function ScanHero() {
   const t = useTranslations("scan");
+  const locale = useLocale();
   return (
     <section
       aria-label={t("heroAria")}
@@ -21,7 +23,7 @@ export function ScanHero() {
             for the same idea. The generated count is what every other
             user-facing surface uses. */}
         {t("subheading", {
-          checks: TOTAL_CHECKS_LABEL,
+          checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
           categories: EXACT_CHECK_CATEGORY_COUNT,
         })}
       </p>

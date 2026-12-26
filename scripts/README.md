@@ -79,7 +79,11 @@ scripts/
 │   any diff.
 │
 ├── docs/                          # Generated data for the docs pages
+│   ├── extract-translations.mjs   # What the docs and legal pages still have to be translated
 │   └── generate-repo-dirs.mjs     # The directory list behind /docs/architecture
+│
+├── i18n/
+│   └── server-messages.mjs        # Every message a route can answer with, for lib/i18n/server-text
 │
 ├── assets/
 │   ├── build-brand-kit.mjs        # Draw the favicons, app icons and public/brand/ from public/favicon.svg (run by hand)

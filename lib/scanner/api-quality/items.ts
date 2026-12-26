@@ -274,7 +274,7 @@ const authentication: ApiQualityItem = {
   evidenceNote:
     "Read from the scanned answer, which the scanner asked for without any credential.",
   explanation:
-    "The scanner asks for the API's address with no credential. A 401 or 403 that names its scheme in WWW-Authenticate shows the API checks who is calling. A list of records handed to an anonymous caller is a fail, unless the API's own OpenAPI document describes it as public, which is a warning to confirm the data is meant to be public.",
+    "The scanner requests the API's address with no credential. A 401 or 403 that names its scheme in WWW-Authenticate shows the API checks who is calling. A list of records handed to an anonymous caller is a fail, unless the API's own OpenAPI document describes it as public, which is a warning to confirm the data is meant to be public.",
   fixSteps: [
     "Require a credential on every operation that returns data that is not public.",
     "Answer a missing or wrong credential with 401 and a WWW-Authenticate header naming the scheme, such as Bearer.",
@@ -394,7 +394,7 @@ const cors: ApiQualityItem = {
   evidenceNote:
     "Read from Access-Control-Allow-Origin on the answers the scanner received, and from the CORS findings by id.",
   explanation:
-    "CORS decides which other sites a browser lets read the API's answers. A wildcard origin without credentials suits a public API. An origin the API copies from the request, or a wildcard together with Access-Control-Allow-Credentials: true, lets any site act as a signed-in user, which is a fail.",
+    "CORS decides which other sites a browser lets read the API's answers. A wildcard origin without credentials suits a public API. An origin copied from the request together with Access-Control-Allow-Credentials: true lets any site read what a signed-in user would get, which is a fail. A wildcard with that header is a fail too: browsers refuse the pair, so it never does what was meant.",
   fixSteps: [
     "List the exact origins that may call the API with credentials, and check the request's Origin against that list.",
     "Use Access-Control-Allow-Origin: * only on answers that need no credential.",

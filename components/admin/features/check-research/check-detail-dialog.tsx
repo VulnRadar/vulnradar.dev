@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DIALOG_FOOTER_BUTTON } from "@/components/shared/confirm-dialog";
-import { formatDateTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { fetchSourceAdvisories } from "./api";
 import { changedFields, gateSummary, rangesInWords } from "./format";
 import {
@@ -55,6 +56,7 @@ function AdvisoryText({ children }: { children: string }) {
 
 /** The advisories a check was drafted from, read when the dialog opens. */
 function SourceAdvisories({ keys }: { keys: string[] }) {
+  const t = useTranslations("adminContent.research");
   const [found, setFound] = useState<AdvisoryView[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -66,6 +68,7 @@ function SourceAdvisories({ keys }: { keys: string[] }) {
       try {
         const next = await fetchSourceAdvisories(
           joined ? joined.split(",") : [],
+          t,
         );
         if (live) setFound(next);
       } catch {
@@ -75,26 +78,24 @@ function SourceAdvisories({ keys }: { keys: string[] }) {
     return () => {
       live = false;
     };
-  }, [joined]);
+  }, [joined, t]);
 
   if (keys.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No advisory is recorded for this check.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("detail.noAdvisory")}</p>
     );
   }
   if (failed) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        The advisories could not be loaded. They were: {keys.join(", ")}.
+        {t("detail.advisoriesFailed", { keys: keys.join(", ") })}
       </p>
     );
   }
   if (!found) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Loading the advisories
+        {t("detail.advisoriesLoading")}
       </p>
     );
   }
@@ -121,7 +122,7 @@ function SourceAdvisories({ keys }: { keys: string[] }) {
       </ul>
       {missing.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          No longer in the advisory list: {missing.join(", ")}.
+          {t("detail.advisoriesMissing", { keys: missing.join(", ") })}
         </p>
       )}
     </>
@@ -140,11 +141,14 @@ export function CheckDetailDialog({
   check: CheckView;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminContent.research");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
   const d = check.definition;
-  const gate = gateSummary(check.gate, check.gateCurrent);
+  const gate = gateSummary(check.gate, check.gateCurrent, t);
   const changes =
     check.before && check.proposal === "update"
-      ? changedFields(check.before, d)
+      ? changedFields(check.before, d, t)
       : [];
 
   return (
@@ -167,7 +171,7 @@ export function CheckDetailDialog({
 
           {changes.length > 0 && (
             <section className="space-y-2">
-              <Heading>What this update changes</Heading>
+              <Heading>{t("detail.changes")}</Heading>
               <ul className="space-y-3">
                 {changes.map((c) => (
                   <li
@@ -179,13 +183,17 @@ export function CheckDetailDialog({
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <div>
-                        <p className="text-xs text-muted-foreground">Before</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t("detail.before")}
+                        </p>
                         <p className="whitespace-pre-wrap break-words text-sm">
                           {c.before}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">After</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t("detail.after")}
+                        </p>
                         <p className="whitespace-pre-wrap break-words text-sm">
                           {c.after}
                         </p>
@@ -198,25 +206,25 @@ export function CheckDetailDialog({
           )}
 
           <section className="space-y-2">
-            <Heading>The finding</Heading>
+            <Heading>{t("detail.finding")}</Heading>
             <div className="space-y-3 rounded-lg border border-border/50 bg-card/50 p-4">
               <p className="text-sm font-medium text-foreground">{d.title}</p>
               <p className="text-sm text-muted-foreground">{d.description}</p>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Risk
+                  {t("field.riskImpact")}
                 </p>
                 <p className="text-sm">{d.riskImpact}</p>
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Explanation
+                  {t("field.explanation")}
                 </p>
                 <p className="text-sm">{d.explanation}</p>
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  How to fix it
+                  {t("detail.howToFix")}
                 </p>
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                   {d.fixSteps.map((step) => (
@@ -228,25 +236,25 @@ export function CheckDetailDialog({
           </section>
 
           <section className="space-y-2">
-            <Heading>Where it applies</Heading>
+            <Heading>{t("detail.applies")}</Heading>
             <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
-              <dt className="text-muted-foreground">Product</dt>
+              <dt className="text-muted-foreground">{t("detail.product")}</dt>
               <dd className="break-words">{check.product}</dd>
-              <dt className="text-muted-foreground">CVEs</dt>
+              <dt className="text-muted-foreground">{t("detail.cves")}</dt>
               <dd className="break-words">{check.cveIds.join(", ")}</dd>
-              <dt className="text-muted-foreground">Affected versions</dt>
-              <dd className="break-words">{rangesInWords(d.ranges)}</dd>
+              <dt className="text-muted-foreground">{t("field.ranges")}</dt>
+              <dd className="break-words">{rangesInWords(d.ranges, t)}</dd>
             </dl>
             <ReferenceList urls={d.references} />
           </section>
 
           <section className="space-y-2">
-            <Heading>Source advisories</Heading>
+            <Heading>{t("detail.sources")}</Heading>
             <SourceAdvisories keys={check.sourceKeys} />
           </section>
 
           <section className="space-y-2">
-            <Heading hint={<GateHint />}>The gate</Heading>
+            <Heading hint={<GateHint />}>{t("detail.theGate")}</Heading>
             <p className="text-sm text-muted-foreground">{gate.label}</p>
             {gate.lines.length > 0 && (
               <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -261,16 +269,19 @@ export function CheckDetailDialog({
           </section>
 
           <section className="space-y-1">
-            <Heading>Where the words came from</Heading>
+            <Heading>{t("detail.origin")}</Heading>
             <p className="text-sm text-muted-foreground">
-              {check.model
-                ? `Written by ${check.model}${
-                    check.promptVersion !== null
-                      ? `, prompt version ${check.promptVersion}`
-                      : ""
-                  }. Code set the product, CVEs, ranges and severity.`
-                : "Not written by a model."}{" "}
-              Created {formatDateTime(check.createdAt)}.
+              {!check.model
+                ? t("detail.noModel")
+                : check.promptVersion !== null
+                  ? t("detail.writtenByPrompt", {
+                      model: check.model,
+                      version: String(check.promptVersion),
+                    })
+                  : t("detail.writtenBy", { model: check.model })}{" "}
+              {t("detail.created", {
+                date: fmt.dateTime(check.createdAt) ?? "",
+              })}
             </p>
           </section>
         </DialogBody>
@@ -281,7 +292,7 @@ export function CheckDetailDialog({
             onClick={onClose}
             className={DIALOG_FOOTER_BUTTON}
           >
-            Close
+            {tCommon("close")}
           </Button>
         </DialogFooter>
       </DialogContent>

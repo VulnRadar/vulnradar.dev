@@ -24,6 +24,7 @@
     "elsewhereLink": "Donate on vulnradar.dev"
   },
   "security": {
+    "hallOfFame": "Researchers we credit are listed in the <link>security hall of fame</link>.",
     "kicker": "Security: responsible disclosure",
     "title": "Report a security issue",
     "intro": "{app} is a security scanner, so we hold our own code to the same bar. If you have found a vulnerability, we want to hear about it before anyone else does. This page is the one place that tells you how to reach us, what we treat as in scope, and what you can expect once you hit send.",

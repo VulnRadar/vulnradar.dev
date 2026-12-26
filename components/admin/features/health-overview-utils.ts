@@ -17,12 +17,15 @@
 // this repo's "jsx": "preserve" tsconfig, so decision logic in a .tsx is
 // logic that never gets a test.
 
-import { formatRelativeTime } from "@/components/admin/utils";
-import { pluralize } from "@/lib/ui/plural";
+import { fromEnglish } from "@/lib/i18n/from-english";
+import adminSystem from "@/lib/i18n/messages/en/adminSystem.json";
 import {
+  ENGLISH_WORDS,
   STALE_PENDING_MS,
   STALE_RUNNING_MS,
   formatAgeMs,
+  relativeWords,
+  type AdminWords,
 } from "./queue-status-utils";
 
 export type HealthState = "ok" | "warn" | "crit" | "unknown";
@@ -198,19 +201,20 @@ export interface HealthNotice {
 
 export function buildHealthNotices(
   report: HealthReport | null,
+  { t }: AdminWords = ENGLISH_WORDS,
 ): HealthNotice[] {
   const notices: HealthNotice[] = [];
   if (report?.databaseTls?.warning) {
     notices.push({
       key: "database-tls",
-      title: "Database connection is not encrypted",
+      title: t("health.notice.databaseTls"),
       text: report.databaseTls.warning,
     });
   }
   if (report?.proxyTrust?.warning) {
     notices.push({
       key: "proxy-trust",
-      title: "Client-address headers are being ignored",
+      title: t("health.notice.proxyTrust"),
       text: report.proxyTrust.warning,
     });
   }
@@ -255,11 +259,10 @@ function ageOf(iso: string | null): number | null {
   return Math.max(0, Date.now() - t);
 }
 
-function pluralScans(n: number): string {
-  return n === 1 ? "scan" : "scans";
-}
-
-function scanQueueRow(m: NonNullable<HealthMetrics["scanQueue"]>): HealthRow {
+function scanQueueRow(
+  m: NonNullable<HealthMetrics["scanQueue"]>,
+  { t, locale }: AdminWords,
+): HealthRow {
   // Same verdict computeBackedUp makes on the Scanner Queue tab, split into
   // two levels: a stuck 'running' row is a scan that will never finish, a
   // slow 'pending' row is a backlog that may still drain on its own.
@@ -272,18 +275,23 @@ function scanQueueRow(m: NonNullable<HealthMetrics["scanQueue"]>): HealthRow {
     : pendingStale
       ? "warn"
       : "ok";
-  const oldest = runningStuck
-    ? formatAgeMs(m.oldestRunningAgeMs)
-    : formatAgeMs(m.oldestPendingAgeMs);
+  const age =
+    formatAgeMs(
+      runningStuck ? m.oldestRunningAgeMs : m.oldestPendingAgeMs,
+      locale,
+    ) ?? "";
   return {
     key: "scan-queue",
-    label: "Scanner queue",
-    value: `${m.pending} pending, ${m.running} running`,
+    label: t("health.label.scanQueue"),
+    value: t("health.value.queue", {
+      pending: m.pending,
+      running: m.running,
+    }),
     detail: runningStuck
-      ? `A running scan has been going for ${oldest}, past every configured scan timeout. It is stuck, not slow.`
+      ? t("health.detail.runningStuck", { age })
       : pendingStale
-        ? `The oldest queued scan has been waiting ${oldest}. A healthy queue starts a scan within seconds.`
-        : "Nothing is waiting longer than it should.",
+        ? t("health.detail.pendingStale", { age })
+        : t("health.detail.queueFine"),
     state,
     tab: "queue-status",
   };
@@ -297,19 +305,28 @@ function scanQueueRow(m: NonNullable<HealthMetrics["scanQueue"]>): HealthRow {
  */
 function notCountedSentence(
   m: NonNullable<HealthMetrics["scanQueue"]>,
+  { t }: AdminWords,
 ): string {
   const parts: string[] = [];
-  if (m.cancelledLast24h > 0) parts.push(`${m.cancelledLast24h} cancelled`);
+  if (m.cancelledLast24h > 0) {
+    parts.push(t("health.detail.cancelled", { count: m.cancelledLast24h }));
+  }
   if (m.refusedLast24h > 0) {
-    parts.push(`${m.refusedLast24h} refused by a limit or never run`);
+    parts.push(t("health.detail.refused", { count: m.refusedLast24h }));
   }
   if (m.targetFailedLast24h > 0) {
-    parts.push(`${m.targetFailedLast24h} stopped at the target`);
+    parts.push(t("health.detail.atTarget", { count: m.targetFailedLast24h }));
   }
-  return parts.length > 0 ? ` Not counted: ${parts.join(", ")}.` : "";
+  if (parts.length === 0) return "";
+  const list = parts.join(t("queue.listSeparator"));
+  return ` ${t("health.detail.notCounted", { list })}`;
 }
 
-function failedScansRow(m: NonNullable<HealthMetrics["scanQueue"]>): HealthRow {
+function failedScansRow(
+  m: NonNullable<HealthMetrics["scanQueue"]>,
+  words: AdminWords,
+): HealthRow {
+  const { t } = words;
   // The denominator is what the engine either finished or broke on. A cancel,
   // a refusal and a down target are in neither, so they cannot dilute the
   // rate any more than they can inflate it.
@@ -324,14 +341,18 @@ function failedScansRow(m: NonNullable<HealthMetrics["scanQueue"]>): HealthRow {
   const headline =
     m.failedLast24h === 0
       ? total === 0
-        ? "No scan finished or broke in the last day."
-        : `All ${m.completedLast24h} ${pluralScans(m.completedLast24h)} the engine ran in the last day finished.`
-      : `${m.failedLast24h} of ${total} ${pluralScans(total)} in the last day failed inside the engine (${Math.round(rate * 100)}%).`;
+        ? t("health.detail.noScans")
+        : t("health.detail.allFinished", { count: m.completedLast24h })
+      : t("health.detail.engineFailed", {
+          failed: m.failedLast24h,
+          total,
+          percent: Math.round(rate * 100),
+        });
   return {
     key: "failed-scans",
-    label: "Engine failures (24h)",
+    label: t("health.label.failedScans"),
     value: String(m.failedLast24h),
-    detail: `${headline}${notCountedSentence(m)}`,
+    detail: `${headline}${notCountedSentence(m, words)}`,
     state,
     tab: "queue-status",
   };
@@ -358,12 +379,20 @@ function endWithPeriod(text: string): string {
  * worker that cannot arm at all is logged at boot, which the error-log row
  * already catches.
  */
-export function workerVerdict(w: WorkerHealth): WorkerVerdict {
+export function workerVerdict(
+  w: WorkerHealth,
+  { t, locale }: AdminWords = ENGLISH_WORDS,
+): WorkerVerdict {
   if (w.consecutiveFailures >= WORKER_FAILURE_CRIT) {
-    const reason = w.lastError ? `: ${endWithPeriod(w.lastError)}` : ".";
+    const values = { label: w.label, count: w.consecutiveFailures };
     return {
       state: "crit",
-      problem: `${w.label} has failed ${w.consecutiveFailures} times in a row${reason}`,
+      problem: w.lastError
+        ? t("health.detail.workerFailedWith", {
+            ...values,
+            error: endWithPeriod(w.lastError),
+          })
+        : t("health.detail.workerFailed", values),
     };
   }
   const silentFor = ageOf(w.updatedAt);
@@ -374,25 +403,39 @@ export function workerVerdict(w: WorkerHealth): WorkerVerdict {
   ) {
     return {
       state: "warn",
-      problem: `${w.label} last reported ${formatAgeMs(silentFor)} ago and should tick about every ${formatAgeMs(w.intervalMs)}.`,
+      problem: t("health.detail.workerSilent", {
+        label: w.label,
+        age: formatAgeMs(silentFor, locale) ?? "",
+        interval: formatAgeMs(w.intervalMs, locale) ?? "",
+      }),
     };
   }
   return { state: "ok", problem: null };
 }
 
-function workersRow(m: NonNullable<HealthMetrics["workers"]>): HealthRow {
+function workersRow(
+  m: NonNullable<HealthMetrics["workers"]>,
+  words: AdminWords,
+): HealthRow {
+  const { t } = words;
+  const base = {
+    key: "workers",
+    label: t("health.label.workers"),
+    tab: "error-logs",
+  };
   if (!m.workersRun) {
     return {
-      key: "workers",
-      label: "Background workers",
-      value: "not applicable",
-      detail:
-        "This host is serverless, so its processes do not live long enough for a worker to tick. Scheduled scans, digests and automatic backups need a long-running host.",
+      ...base,
+      value: t("health.value.notApplicable"),
+      detail: t("health.detail.serverlessWorkers"),
       state: "ok",
-      tab: "error-logs",
     };
   }
-  const verdicts = m.rows.map((w) => ({ w, v: workerVerdict(w) }));
+  const name = fromEnglish(adminSystem.health.workerNames, (key) =>
+    t(`health.workerNames.${key as string}`),
+  );
+  const rows = m.rows.map((w) => ({ ...w, label: name(w.label) }));
+  const verdicts = rows.map((w) => ({ w, v: workerVerdict(w, words) }));
   const crit = verdicts.filter((x) => x.v.state === "crit");
   const warn = verdicts.filter((x) => x.v.state === "warn");
   const reporting = m.rows.filter((w) => w.updatedAt !== null).length;
@@ -401,51 +444,56 @@ function workersRow(m: NonNullable<HealthMetrics["workers"]>): HealthRow {
   if (state !== "ok") {
     const problems = [...crit, ...warn].map((x) => x.v.problem);
     return {
-      key: "workers",
-      label: "Background workers",
-      value: `${problems.length} of ${m.rows.length} need attention`,
+      ...base,
+      value: t("health.value.workersAttention", {
+        count: problems.length,
+        total: m.rows.length,
+      }),
       detail: problems.join(" "),
       state,
-      tab: "error-logs",
     };
   }
-  const silent = m.rows.filter((w) => w.updatedAt === null);
+  const silent = rows.filter((w) => w.updatedAt === null);
   return {
-    key: "workers",
-    label: "Background workers",
-    value: `${reporting} of ${m.rows.length} reporting`,
+    ...base,
+    value: t("health.value.workersReporting", {
+      count: reporting,
+      total: m.rows.length,
+    }),
     detail:
       silent.length === 0
-        ? "Every worker has ticked inside its expected interval."
-        : `${silent.map((w) => w.label).join(", ")} ${silent.length === 1 ? "has" : "have"} not recorded a tick yet. That is normal on a new install; the slower workers take hours to tick.`,
+        ? t("health.detail.workersAllTicked")
+        : t("health.detail.workersNotYet", {
+            names: silent.map((w) => w.label).join(t("queue.listSeparator")),
+            count: silent.length,
+          }),
     state,
-    tab: "error-logs",
   };
 }
 
 function overdueSchedulesRow(
   m: NonNullable<HealthMetrics["overdueSchedules"]>,
+  { t, locale }: AdminWords,
 ): HealthRow {
+  const base = {
+    key: "overdue-schedules",
+    label: t("health.label.overdueSchedules"),
+    tab: "queue-status",
+  };
   if (!m.workersRun) {
     return {
-      key: "overdue-schedules",
-      label: "Overdue schedules",
-      value: "not applicable",
-      detail:
-        "This host is serverless, so the scheduled-scans worker never runs and schedules are not executed here.",
+      ...base,
+      value: t("health.value.notApplicable"),
+      detail: t("health.detail.serverlessSchedules"),
       state: "ok",
-      tab: "queue-status",
     };
   }
   if (m.scheduledScansEnabled === false) {
     return {
-      key: "overdue-schedules",
-      label: "Overdue schedules",
-      value: "switched off",
-      detail:
-        "Scheduled scans are switched off in Settings, so no schedule is being run and none counts as late.",
+      ...base,
+      value: t("health.value.switchedOff"),
+      detail: t("health.detail.schedulesOff"),
       state: "ok",
-      tab: "queue-status",
     };
   }
   const state: HealthState =
@@ -455,46 +503,52 @@ function overdueSchedulesRow(
         ? "crit"
         : "warn";
   return {
-    key: "overdue-schedules",
-    label: "Overdue schedules",
+    ...base,
     value: String(m.count),
     detail:
       m.count === 0
-        ? "Every active schedule is running on time."
-        : `${m.count} active ${m.count === 1 ? "schedule was" : "schedules were"} due more than 30 minutes ago and ${m.count === 1 ? "has" : "have"} not run${m.oldestOverdueMs !== null ? `; the oldest is ${formatAgeMs(m.oldestOverdueMs)} late` : ""}. The scheduled-scans worker is down or failing, or scanning is paused.`,
+        ? t("health.detail.schedulesOnTime")
+        : m.oldestOverdueMs !== null
+          ? t("health.detail.overdueOldest", {
+              count: m.count,
+              age: formatAgeMs(m.oldestOverdueMs, locale) ?? "",
+            })
+          : t("health.detail.overdue", { count: m.count }),
     state,
-    tab: "queue-status",
   };
 }
 
-function backupRow(m: NonNullable<HealthMetrics["backup"]>): HealthRow {
+function backupRow(
+  m: NonNullable<HealthMetrics["backup"]>,
+  { t, locale }: AdminWords,
+): HealthRow {
+  const base = {
+    key: "backup",
+    label: t("health.label.backup"),
+    tab: "backup",
+  };
   const ageMs = ageOf(m.lastBackupAt);
   if (ageMs === null) {
     return {
-      key: "backup",
-      label: "Last backup",
-      value: "never",
+      ...base,
+      value: t("health.value.never"),
       detail: m.scheduledEnabled
-        ? "Scheduled backups are on but nothing has been written to the backup directory."
-        : "No backup file exists yet. Scheduled backups are off on this deployment.",
+        ? t("health.detail.backupNoneScheduled")
+        : t("health.detail.backupNone"),
       state: m.scheduledEnabled ? "crit" : "warn",
-      tab: "backup",
     };
   }
-  const age = formatAgeMs(ageMs);
+  const age = formatAgeMs(ageMs, locale) ?? t("health.value.unknown");
   if (!m.scheduledEnabled) {
     // Nothing is promising a cadence, so an old file is a fact rather than a
     // fault. Printed as an age instead of a raw date so the operator is not
     // doing the staleness arithmetic themselves, which is the specific thing
     // the Backups tab made them do.
     return {
-      key: "backup",
-      label: "Last backup",
-      value: age ?? "unknown",
-      detail:
-        "Scheduled backups are off, so this is whenever someone last ran one by hand.",
+      ...base,
+      value: age,
+      detail: t("health.detail.backupManual"),
       state: "ok",
-      tab: "backup",
     };
   }
   const intervals = m.intervalMs > 0 ? ageMs / m.intervalMs : 0;
@@ -505,19 +559,20 @@ function backupRow(m: NonNullable<HealthMetrics["backup"]>): HealthRow {
         ? "warn"
         : "ok";
   return {
-    key: "backup",
-    label: "Last backup",
-    value: age ?? "unknown",
+    ...base,
+    value: age,
     detail:
       state === "ok"
-        ? "Within the configured backup interval."
-        : `Older than ${Math.floor(intervals)} backup ${Math.floor(intervals) === 1 ? "interval" : "intervals"}. The scheduled backup is not running, or it is running and failing.`,
+        ? t("health.detail.backupWithin")
+        : t("health.detail.backupOld", { count: Math.floor(intervals) }),
     state,
-    tab: "backup",
   };
 }
 
-function errorLogsRow(m: NonNullable<HealthMetrics["errorLogs"]>): HealthRow {
+function errorLogsRow(
+  m: NonNullable<HealthMetrics["errorLogs"]>,
+  { t }: AdminWords,
+): HealthRow {
   const state: HealthState =
     m.lastHour === 0
       ? "ok"
@@ -526,18 +581,21 @@ function errorLogsRow(m: NonNullable<HealthMetrics["errorLogs"]>): HealthRow {
         : "warn";
   return {
     key: "error-logs",
-    label: "Errors logged (1h)",
+    label: t("health.label.errorLogs"),
     value: String(m.lastHour),
     detail:
       m.lastHour === 0
-        ? "Nothing hit console.error in the last hour."
-        : `${m.lastHour} captured in the last hour.`,
+        ? t("health.detail.noErrors")
+        : t("health.detail.errorsCaptured", { count: m.lastHour }),
     state,
     tab: "error-logs",
   };
 }
 
-function emailRow(m: NonNullable<HealthMetrics["email"]>): HealthRow {
+function emailRow(
+  m: NonNullable<HealthMetrics["email"]>,
+  { t }: AdminWords,
+): HealthRow {
   const rate = m.totalLast24h > 0 ? m.failedLast24h / m.totalLast24h : 0;
   const state: HealthState =
     m.failedLast24h === 0
@@ -548,12 +606,15 @@ function emailRow(m: NonNullable<HealthMetrics["email"]>): HealthRow {
         : "warn";
   return {
     key: "email",
-    label: "Failed emails (24h)",
+    label: t("health.label.email"),
     value: String(m.failedLast24h),
     detail:
       m.failedLast24h === 0
-        ? `All ${m.totalLast24h} sent in the last day were accepted by the transport.`
-        : `${m.failedLast24h} of ${m.totalLast24h} sends failed. Verification and reset mail goes down the same path.`,
+        ? t("health.detail.emailAllSent", { count: m.totalLast24h })
+        : t("health.detail.emailFailed", {
+            failed: m.failedLast24h,
+            total: m.totalLast24h,
+          }),
     state,
     tab: "email-logs",
   };
@@ -561,23 +622,26 @@ function emailRow(m: NonNullable<HealthMetrics["email"]>): HealthRow {
 
 function securityAlertsRow(
   m: NonNullable<HealthMetrics["securityAlerts"]>,
+  { t }: AdminWords,
 ): HealthRow {
   const state: HealthState =
     m.unresolved === 0 ? "ok" : m.unresolvedSevere > 0 ? "crit" : "warn";
   return {
     key: "security-alerts",
-    label: "Unresolved alerts",
+    label: t("health.label.securityAlerts"),
     value: String(m.unresolved),
     detail:
       m.unresolved === 0
-        ? "Every security alert has been resolved."
+        ? t("health.detail.alertsAllResolved")
         : m.unresolvedSevere > 0
           ? m.unresolvedSevere === m.unresolved
             ? m.unresolved === 1
-              ? "It is high or critical."
-              : "All of them are high or critical."
-            : `${m.unresolvedSevere} of them ${m.unresolvedSevere === 1 ? "is" : "are"} high or critical.`
-          : "All low or medium severity.",
+              ? t("health.detail.alertsSevereOne")
+              : t("health.detail.alertsSevereAll")
+            : t("health.detail.alertsSevereSome", {
+                count: m.unresolvedSevere,
+              })
+          : t("health.detail.alertsLow"),
     state,
     tab: "security-alerts",
   };
@@ -585,15 +649,19 @@ function securityAlertsRow(
 
 function supportTicketsRow(
   m: NonNullable<HealthMetrics["supportTickets"]>,
+  { t }: AdminWords,
 ): HealthRow {
   return {
     key: "support-tickets",
-    label: "Tickets awaiting staff",
+    label: t("health.label.supportTickets"),
     value: String(m.awaitingStaff),
     detail:
       m.awaitingStaff === 0
-        ? `${m.open} open, none of them waiting on us.`
-        : `${m.awaitingStaff} of ${m.open} open tickets are waiting on a staff reply.`,
+        ? t("health.detail.ticketsNone", { open: m.open })
+        : t("health.detail.ticketsWaiting", {
+            waiting: m.awaitingStaff,
+            open: m.open,
+          }),
     state: m.awaitingStaff === 0 ? "ok" : "warn",
     tab: "support-tickets",
   };
@@ -601,18 +669,19 @@ function supportTicketsRow(
 
 function staffInvitesRow(
   m: NonNullable<HealthMetrics["staffInvites"]>,
+  { t }: AdminWords,
 ): HealthRow {
   const state: HealthState = m.expired > 0 ? "warn" : "ok";
   return {
     key: "staff-invites",
-    label: "Staff invites",
-    value: `${m.pending} pending`,
+    label: t("health.label.staffInvites"),
+    value: t("health.value.invitesPending", { count: m.pending }),
     detail:
       m.expired > 0
-        ? `${m.expired} expired without ever being accepted. Either the invitee never saw the mail or the accept flow did not work for them. ${m.expired === 1 ? "Revoke it on Staff, or send a new invite, which replaces it." : "Revoke them on Staff, or send new invites, which replace them."}`
+        ? t("health.detail.invitesExpired", { count: m.expired })
         : m.pending === 0
-          ? "No outstanding invites."
-          : "Outstanding invites are still inside their expiry window.",
+          ? t("health.detail.invitesNone")
+          : t("health.detail.invitesWaiting"),
     state,
     tab: "admins",
   };
@@ -624,53 +693,33 @@ function staffInvitesRow(
  * days, a payment that matched no account. Warn for ordinary dunning and an
  * open dispute with time left.
  */
-function paymentsRow(m: NonNullable<HealthMetrics["payments"]>): HealthRow {
+function paymentsRow(
+  m: NonNullable<HealthMetrics["payments"]>,
+  { t }: AdminWords,
+): HealthRow {
   const base = {
     key: "payments",
-    label: "Payments",
-    value: `${m.pastDue} past due`,
+    label: t("health.label.payments"),
+    value: t("health.value.pastDue", { count: m.pastDue }),
     tab: "billing-overview",
   };
-  if (m.pastLimit > 0) {
-    return {
-      ...base,
-      state: "crit",
-      detail: `${pluralize(m.pastLimit, "account")} still past due after the second failed attempt. The automatic cancel did not happen.`,
-    };
-  }
+  const say = (state: HealthState, key: string, count: number): HealthRow => ({
+    ...base,
+    state,
+    detail: t(`health.detail.${key}`, { count: Number(count) }),
+  });
+  if (m.pastLimit > 0) return say("crit", "paymentsPastLimit", m.pastLimit);
   if (m.disputesDueSoon > 0) {
-    return {
-      ...base,
-      state: "crit",
-      detail: `Response due within three days on ${pluralize(m.disputesDueSoon, "dispute")}.`,
-    };
+    return say("crit", "paymentsDueSoon", m.disputesDueSoon);
   }
   if (m.unmatched30d > 0) {
-    return {
-      ...base,
-      state: "crit",
-      detail: `${pluralize(m.unmatched30d, "payment")} in the last 30 days matched no account.`,
-    };
+    return say("crit", "paymentsUnmatched", m.unmatched30d);
   }
-  if (m.pastDue > 0) {
-    return {
-      ...base,
-      state: "warn",
-      detail: `${pluralize(m.pastDue, "account")} past due. A second failed attempt cancels the plan.`,
-    };
-  }
+  if (m.pastDue > 0) return say("warn", "paymentsPastDue", m.pastDue);
   if (m.openDisputes > 0) {
-    return {
-      ...base,
-      state: "warn",
-      detail: `${pluralize(m.openDisputes, "dispute")} open, none due within three days.`,
-    };
+    return say("warn", "paymentsDisputes", m.openDisputes);
   }
-  return {
-    ...base,
-    state: "ok",
-    detail: "No failed renewals, open disputes or unmatched payments.",
-  };
+  return { ...base, state: "ok", detail: t("health.detail.paymentsFine") };
 }
 
 /**
@@ -679,35 +728,47 @@ function paymentsRow(m: NonNullable<HealthMetrics["payments"]>): HealthRow {
  */
 function oldAddressesRow(
   m: NonNullable<HealthMetrics["oldAddresses"]>,
+  { t, locale }: AdminWords,
 ): HealthRow {
   const base = {
     key: "old-addresses",
-    label: "Old v3 addresses",
-    value: `${m.length} in use`,
+    label: t("health.label.oldAddresses"),
+    value: t("health.value.inUse", { count: m.length }),
     tab: "api-key-versions",
   };
   if (m.length === 0) {
-    return {
-      ...base,
-      state: "ok",
-      detail: "Nothing outside has called a moved v3 address in 30 days.",
-    };
+    return { ...base, state: "ok", detail: t("health.detail.oldNone") };
   }
   const [latest] = m;
   const others = m.length - 1;
+  const used = t("health.detail.oldUsed", {
+    who: latest.who,
+    from: latest.from,
+    when: relativeWords(new Date(latest.lastUsedAt), locale),
+    where: latest.where,
+    to: latest.to,
+  });
   return {
     ...base,
     state: "warn",
-    detail: `${latest.who} called ${latest.from} ${formatRelativeTime(new Date(latest.lastUsedAt))}. Change ${latest.where} to ${latest.to} before API v3 retires.${others > 0 ? ` ${pluralize(others, "other old address", "other old addresses")} too: the server log names each one.` : ""}`,
+    detail:
+      others > 0
+        ? `${used} ${t("health.detail.oldOthers", { count: others })}`
+        : used,
   };
 }
 
-function unknownRow(key: string, label: string, tab: string): HealthRow {
+function unknownRow(
+  key: string,
+  labelKey: string,
+  tab: string,
+  { t }: AdminWords,
+): HealthRow {
   return {
     key,
-    label,
-    value: "unavailable",
-    detail: "This check could not be read. See the error logs.",
+    label: t(`health.label.${labelKey}`),
+    value: t("health.value.unavailable"),
+    detail: t("health.detail.unreadable"),
     state: "unknown",
     tab,
   };
@@ -720,54 +781,60 @@ function unknownRow(key: string, label: string, tab: string): HealthRow {
  */
 export function buildHealthRows(
   metrics: HealthMetrics | null,
-  extra?: { updateAvailable?: boolean },
+  extra?: { updateAvailable?: boolean; words?: AdminWords },
 ): HealthRow[] {
+  const words = extra?.words ?? ENGLISH_WORDS;
   const rows: HealthRow[] = [];
   if (metrics) {
     if (metrics.scanQueue !== undefined) {
       if (metrics.scanQueue === null) {
-        rows.push(unknownRow("scan-queue", "Scanner queue", "queue-status"));
+        rows.push(unknownRow("scan-queue", "scanQueue", "queue-status", words));
         rows.push(
-          unknownRow("failed-scans", "Engine failures (24h)", "queue-status"),
+          unknownRow("failed-scans", "failedScans", "queue-status", words),
         );
       } else {
-        rows.push(scanQueueRow(metrics.scanQueue));
-        rows.push(failedScansRow(metrics.scanQueue));
+        rows.push(scanQueueRow(metrics.scanQueue, words));
+        rows.push(failedScansRow(metrics.scanQueue, words));
       }
     }
     if (metrics.workers !== undefined) {
       rows.push(
         metrics.workers === null
-          ? unknownRow("workers", "Background workers", "error-logs")
-          : workersRow(metrics.workers),
+          ? unknownRow("workers", "workers", "error-logs", words)
+          : workersRow(metrics.workers, words),
       );
     }
     if (metrics.overdueSchedules !== undefined) {
       rows.push(
         metrics.overdueSchedules === null
-          ? unknownRow("overdue-schedules", "Overdue schedules", "queue-status")
-          : overdueSchedulesRow(metrics.overdueSchedules),
+          ? unknownRow(
+              "overdue-schedules",
+              "overdueSchedules",
+              "queue-status",
+              words,
+            )
+          : overdueSchedulesRow(metrics.overdueSchedules, words),
       );
     }
     if (metrics.backup !== undefined) {
       rows.push(
         metrics.backup === null
-          ? unknownRow("backup", "Last backup", "backup")
-          : backupRow(metrics.backup),
+          ? unknownRow("backup", "backup", "backup", words)
+          : backupRow(metrics.backup, words),
       );
     }
     if (metrics.errorLogs !== undefined) {
       rows.push(
         metrics.errorLogs === null
-          ? unknownRow("error-logs", "Errors logged (1h)", "error-logs")
-          : errorLogsRow(metrics.errorLogs),
+          ? unknownRow("error-logs", "errorLogs", "error-logs", words)
+          : errorLogsRow(metrics.errorLogs, words),
       );
     }
     if (metrics.email !== undefined) {
       rows.push(
         metrics.email === null
-          ? unknownRow("email", "Failed emails (24h)", "email-logs")
-          : emailRow(metrics.email),
+          ? unknownRow("email", "email", "email-logs", words)
+          : emailRow(metrics.email, words),
       );
     }
     if (metrics.securityAlerts !== undefined) {
@@ -775,10 +842,11 @@ export function buildHealthRows(
         metrics.securityAlerts === null
           ? unknownRow(
               "security-alerts",
-              "Unresolved alerts",
+              "securityAlerts",
               "security-alerts",
+              words,
             )
-          : securityAlertsRow(metrics.securityAlerts),
+          : securityAlertsRow(metrics.securityAlerts, words),
       );
     }
     if (metrics.supportTickets !== undefined) {
@@ -786,40 +854,46 @@ export function buildHealthRows(
         metrics.supportTickets === null
           ? unknownRow(
               "support-tickets",
-              "Tickets awaiting staff",
+              "supportTickets",
               "support-tickets",
+              words,
             )
-          : supportTicketsRow(metrics.supportTickets),
+          : supportTicketsRow(metrics.supportTickets, words),
       );
     }
     if (metrics.staffInvites !== undefined) {
       rows.push(
         metrics.staffInvites === null
-          ? unknownRow("staff-invites", "Staff invites", "admins")
-          : staffInvitesRow(metrics.staffInvites),
+          ? unknownRow("staff-invites", "staffInvites", "admins", words)
+          : staffInvitesRow(metrics.staffInvites, words),
       );
     }
     if (metrics.payments !== undefined) {
       rows.push(
         metrics.payments === null
-          ? unknownRow("payments", "Payments", "billing-overview")
-          : paymentsRow(metrics.payments),
+          ? unknownRow("payments", "payments", "billing-overview", words)
+          : paymentsRow(metrics.payments, words),
       );
     }
     if (metrics.oldAddresses !== undefined) {
       rows.push(
         metrics.oldAddresses === null
-          ? unknownRow("old-addresses", "Old v3 addresses", "api-key-versions")
-          : oldAddressesRow(metrics.oldAddresses),
+          ? unknownRow(
+              "old-addresses",
+              "oldAddresses",
+              "api-key-versions",
+              words,
+            )
+          : oldAddressesRow(metrics.oldAddresses, words),
       );
     }
   }
   if (extra?.updateAvailable) {
     rows.push({
       key: "updater",
-      label: "Application version",
-      value: "update available",
-      detail: "A newer release is published. Review it before applying.",
+      label: words.t("health.label.updater"),
+      value: words.t("health.value.updateAvailable"),
+      detail: words.t("health.detail.updater"),
       state: "warn",
       tab: "updater",
     });
@@ -872,9 +946,9 @@ for (const key of HEALTH_CHECK_KEYS) ALL_CHECKS_UNKNOWN[key] = null;
 export const HEALTH_ROW_COUNT = buildHealthRows(ALL_CHECKS_UNKNOWN).length;
 
 /** "2 minutes ago" for the "as of" line under the list. */
-export function formatGeneratedAt(iso: string | null): string {
+export function formatGeneratedAt(iso: string | null, locale = "en"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return formatRelativeTime(d);
+  return relativeWords(d, locale);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, Gift, Tag } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +11,11 @@ import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { AdminReauthDialog } from "@/components/admin/shared/admin-reauth-dialog";
 import type { BadgeDef, UserDetail } from "@/components/admin/types";
-import { STAFF_ROLES, STAFF_ROLE_LABELS } from "@/lib/config/client-constants";
+import { STAFF_ROLES } from "@/lib/config/client-constants";
 import { PLANS, getPlanById } from "@/lib/billing/catalog";
 import { hasGodMode } from "@/lib/auth/permissions-client";
 import { isLiveSubscriptionStatus } from "@/lib/billing/subscription-status";
-import { formatDate } from "@/lib/ui/format-date";
+import { useDates, useRoleLabel } from "./panel-text";
 import { cn } from "@/lib/ui/utils";
 import { NATIVE_SELECT_CLASS } from "@/lib/ui/native-select";
 
@@ -183,6 +184,7 @@ function NotifyCheckbox({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const t = useTranslations("adminPeople");
   const id = useId();
   return (
     <div className="flex items-center gap-2">
@@ -194,7 +196,7 @@ function NotifyCheckbox({
       {/* The label is the target: the box itself is 16px, and the padding
           here takes the clickable row past the 24px floor. */}
       <Label htmlFor={id} className="py-1 text-sm font-normal">
-        Email them about the change
+        {t("users.dialog.notify")}
       </Label>
     </div>
   );
@@ -215,6 +217,8 @@ export function EditAccountDialog({
   onSave: SaveAccountChanges;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminPeople");
+  const dates = useDates();
   const [initial] = useState(() => accountDraftFrom(user));
   const [draft, setDraft] = useState(initial);
   const [confirming, setConfirming] = useState(false);
@@ -238,8 +242,8 @@ export function EditAccountDialog({
       <EditDialog
         open
         onOpenChange={(open) => !open && onClose()}
-        title="Edit account"
-        description={`Changes to ${who}'s account.`}
+        title={t("users.dialog.editAccountTitle")}
+        description={t("users.dialog.editAccountDescription", { name: who })}
         dirty={dirty}
         canSave={Object.keys(changes).length > 0 && !emailMissing}
         onSave={() => {
@@ -258,13 +262,13 @@ export function EditAccountDialog({
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor={nameId}>Display name</Label>
+            <Label htmlFor={nameId}>{t("users.dialog.displayName")}</Label>
             <Input
               id={nameId}
               name="name"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Not set"
+              placeholder={t("users.detail.notSet")}
               autoComplete="off"
               autoFocus
             />
@@ -272,7 +276,7 @@ export function EditAccountDialog({
 
           {canEditEmailAndPlan && (
             <div className="flex flex-col gap-2">
-              <Label htmlFor={emailId}>Email address</Label>
+              <Label htmlFor={emailId}>{t("users.dialog.emailAddress")}</Label>
               <Input
                 id={emailId}
                 name="email"
@@ -294,7 +298,7 @@ export function EditAccountDialog({
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  Email is required
+                  {t("users.dialog.emailRequired")}
                 </p>
               )}
             </div>
@@ -303,20 +307,22 @@ export function EditAccountDialog({
           {canEditEmailAndPlan &&
             (user.gifted_plan ? (
               <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Plan</p>
+                <p className="text-sm font-medium">{t("users.tab.plan")}</p>
                 <div className="flex h-9 items-center gap-2 rounded-md border border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 px-3 text-sm text-[hsl(var(--warning))]">
                   <Gift className="h-3.5 w-3.5" aria-hidden="true" />
                   {getPlanById(user.gifted_plan)?.name || user.gifted_plan}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Gifted until{" "}
-                  {user.gift_end_date ? formatDate(user.gift_end_date) : "N/A"}.
-                  Use the Gift button above to modify.
+                  {t("users.dialog.giftedUntil", {
+                    date: user.gift_end_date
+                      ? dates.date(user.gift_end_date)
+                      : t("users.dialog.notAvailable"),
+                  })}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                <Label htmlFor={planId}>Plan</Label>
+                <Label htmlFor={planId}>{t("users.tab.plan")}</Label>
                 <select
                   id={planId}
                   name="plan"
@@ -337,8 +343,7 @@ export function EditAccountDialog({
                     id={planLockedId}
                     className="text-xs text-muted-foreground"
                   >
-                    Stripe bills this plan. Change it in Stripe, or cancel the
-                    subscription first. To give them more, gift a plan instead.
+                    {t("users.dialog.stripeBills")}
                   </p>
                 )}
               </div>
@@ -352,13 +357,11 @@ export function EditAccountDialog({
               className="text-muted-foreground"
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Changes are logged in the audit log. An email change asks you to
-              confirm it is you first. Plan changes take effect immediately.
+              {t("users.dialog.auditNote")}
             </p>
           </div>
           <p className="text-xs text-muted-foreground">
-            Name and plan changes go out in one email. An email change sends its
-            own notice to the old and the new address.
+            {t("users.dialog.oneEmail")}
           </p>
         </div>
       </EditDialog>
@@ -366,9 +369,11 @@ export function EditAccountDialog({
       <AdminReauthDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Confirm Account Changes"
-        description={`Save these changes to ${who}'s account.`}
-        confirmLabel="Save Changes"
+        title={t("users.dialog.confirmAccountTitle")}
+        description={t("users.dialog.confirmAccountDescription", {
+          name: who,
+        })}
+        confirmLabel={t("users.dialog.saveChanges")}
         hasPassword={hasPassword}
         onConfirm={async (password) => {
           const result = await onSave(
@@ -398,6 +403,8 @@ export function ChangeStaffRoleDialog({
   onSave: SaveAccountChanges;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminPeople");
+  const roleLabel = useRoleLabel();
   const current = user.role || "user";
   const [role, setRole] = useState(current);
   const [notifyUser, setNotifyUser] = useState(true);
@@ -410,10 +417,10 @@ export function ChangeStaffRoleDialog({
       <EditDialog
         open
         onOpenChange={(open) => !open && onClose()}
-        title="Change staff role"
-        description={`What ${who} can see and do in the admin panel changes as soon as you save.`}
+        title={t("users.dialog.roleTitle")}
+        description={t("users.dialog.roleDescription", { name: who })}
         size="sm"
-        saveLabel="Change role"
+        saveLabel={t("users.detail.changeRole")}
         dirty={role !== current}
         canSave={role !== current}
         onSave={() => {
@@ -423,7 +430,7 @@ export function ChangeStaffRoleDialog({
         }}
       >
         <div className="flex flex-col gap-2">
-          <Label htmlFor={roleId}>Staff role</Label>
+          <Label htmlFor={roleId}>{t("users.dialog.staffRole")}</Label>
           <select
             id={roleId}
             name="role"
@@ -434,8 +441,9 @@ export function ChangeStaffRoleDialog({
           >
             {staffRoleOptions(user.role).map((option) => (
               <option key={option} value={option}>
-                {STAFF_ROLE_LABELS[option] || option}
-                {option === current ? " (current)" : ""}
+                {option === current
+                  ? t("users.dialog.currentRole", { role: roleLabel(option) })
+                  : roleLabel(option)}
               </option>
             ))}
           </select>
@@ -446,9 +454,12 @@ export function ChangeStaffRoleDialog({
       <AdminReauthDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Confirm Role Change"
-        description={`Make ${who} ${STAFF_ROLE_LABELS[role] || role}.`}
-        confirmLabel="Change role"
+        title={t("users.dialog.confirmRoleTitle")}
+        description={t("users.dialog.confirmRoleDescription", {
+          name: who,
+          role: roleLabel(role),
+        })}
+        confirmLabel={t("users.detail.changeRole")}
         hasPassword={hasPassword}
         onConfirm={async (password) => {
           const result = await onSave({ role }, { password, notifyUser });
@@ -521,6 +532,7 @@ export function EditBadgesDialog({
   ) => Promise<SaveResult>;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminPeople");
   const [toAward, setToAward] = useState<number[]>([]);
   const [toRevoke, setToRevoke] = useState<number[]>([]);
   const [notifyUser, setNotifyUser] = useState(true);
@@ -533,10 +545,12 @@ export function EditBadgesDialog({
     <EditDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Edit badges"
-      description={`Cosmetic badges shown on ${displayName(user)}'s profile.`}
+      title={t("users.detail.editBadges")}
+      description={t("users.dialog.badgesDescription", {
+        name: displayName(user),
+      })}
       size="lg"
-      saveLabel="Save badges"
+      saveLabel={t("users.dialog.saveBadges")}
       dirty={changed}
       canSave={changed}
       onSave={() => onSave(awards, revokes, notifyUser)}
@@ -544,7 +558,7 @@ export function EditBadgesDialog({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted-foreground">
-            Awarded: select one to remove it
+            {t("users.dialog.awardedHeading")}
           </p>
           {awarded.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -556,7 +570,12 @@ export function EditBadgesDialog({
                     badge={badge}
                     intent="remove"
                     pressed={queued}
-                    label={`${queued ? "Queued to remove" : "Remove badge"} ${badge.display_name}`}
+                    label={t(
+                      queued
+                        ? "users.dialog.queuedRemove"
+                        : "users.dialog.removeBadge",
+                      { name: badge.display_name },
+                    )}
                     onToggle={() => setToRevoke(toggleId(toRevoke, badge.id))}
                   />
                 );
@@ -564,14 +583,14 @@ export function EditBadgesDialog({
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">
-              No badges awarded yet.
+              {t("users.detail.noBadgesAwarded")}
             </p>
           )}
         </div>
 
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted-foreground">
-            Not awarded: select one to award it
+            {t("users.dialog.notAwardedHeading")}
           </p>
           {unawarded.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -581,7 +600,9 @@ export function EditBadgesDialog({
                   badge={badge}
                   intent="award"
                   pressed={awards.includes(badge.id)}
-                  label={`Award ${badge.display_name}`}
+                  label={t("users.dialog.awardBadge", {
+                    name: badge.display_name,
+                  })}
                   onToggle={() => setToAward(toggleId(toAward, badge.id))}
                 />
               ))}
@@ -589,8 +610,8 @@ export function EditBadgesDialog({
           ) : (
             <p className="text-xs text-muted-foreground">
               {allBadges.length > 0
-                ? "Every badge has been awarded."
-                : "The badge list has not loaded, so there is nothing to award here yet."}
+                ? t("users.dialog.allAwarded")
+                : t("users.dialog.listNotLoaded")}
             </p>
           )}
         </div>
@@ -610,21 +631,22 @@ export function EditNoteDialog({
   onSave: (text: string) => Promise<SaveResult>;
   onClose: () => void;
 }) {
+  const t = useTranslations("adminPeople");
   const [text, setText] = useState(note.text);
   const fieldId = useId();
   return (
     <EditDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Edit note"
-      description="Only staff see admin notes. The user sees them only in a data export."
-      saveLabel="Save note"
+      title={t("users.dialog.editNoteTitle")}
+      description={t("users.dialog.editNoteDescription")}
+      saveLabel={t("users.dialog.saveNote")}
       dirty={text !== note.text}
       canSave={noteCanSave(note.text, text)}
       onSave={() => onSave(text.trim())}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor={fieldId}>Note</Label>
+        <Label htmlFor={fieldId}>{t("users.dialog.note")}</Label>
         <Textarea
           id={fieldId}
           name="note"

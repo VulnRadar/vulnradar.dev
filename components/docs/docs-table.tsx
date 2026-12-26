@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/ui/utils";
+import { useDocsText } from "./docs-context";
 import { InlineCode } from "./docs-inline-code";
 import type { EndpointParam } from "./docs-types";
 
@@ -223,6 +224,7 @@ export function ParamTable({
   caption?: string;
   className?: string;
 }) {
+  const t = useDocsText();
   const showDefault = params.some((p) => p.default !== undefined);
 
   return (
@@ -238,12 +240,15 @@ export function ParamTable({
                 <span className={stackedMono}>{param.type}</span>
                 {param.required && (
                   <span className="rounded-full border border-border px-1.5 text-[11px] font-medium text-foreground">
-                    required
+                    {t("required")}
                   </span>
                 )}
               </dt>
               {param.default !== undefined && (
-                <dd className={stackedMono}>Default: {param.default}</dd>
+                <dd className={stackedMono}>
+                  {t("Default: ")}
+                  {param.default}
+                </dd>
               )}
               <dd className={stackedText}>{param.description}</dd>
             </div>
@@ -256,21 +261,21 @@ export function ParamTable({
           <thead className="bg-muted/40">
             <tr>
               <th scope="col" className={headCell}>
-                Parameter
+                {t("Parameter")}
               </th>
               <th scope="col" className={headCell}>
-                Type
+                {t("Type")}
               </th>
               <th scope="col" className={headCell}>
-                Required
+                {t("Required")}
               </th>
               {showDefault && (
                 <th scope="col" className={headCell}>
-                  Default
+                  {t("Default")}
                 </th>
               )}
               <th scope="col" className={cn(headCell, "w-full")}>
-                Description
+                {t("Description")}
               </th>
             </tr>
           </thead>
@@ -290,14 +295,16 @@ export function ParamTable({
                 </td>
                 <td className={cn(bodyCell, "whitespace-nowrap")}>
                   {param.required ? (
-                    <span className="font-medium text-foreground">Yes</span>
+                    <span className="font-medium text-foreground">
+                      {t("Yes")}
+                    </span>
                   ) : (
-                    "No"
+                    t("No")
                   )}
                 </td>
                 {showDefault && (
                   <td className={cn(bodyCell, "whitespace-nowrap font-mono")}>
-                    {param.default ?? "none"}
+                    {param.default ?? t("none")}
                   </td>
                 )}
                 <td className={bodyCell}>{param.description}</td>
@@ -353,6 +360,7 @@ export function EndpointTable({
   caption?: string;
   className?: string;
 }) {
+  const t = useDocsText();
   return (
     <>
       <StackedRows className={className}>
@@ -376,13 +384,13 @@ export function EndpointTable({
           <thead className="bg-muted/40">
             <tr>
               <th scope="col" className={headCell}>
-                Method
+                {t("Method")}
               </th>
               <th scope="col" className={headCell}>
-                Endpoint
+                {t("Endpoint")}
               </th>
               <th scope="col" className={cn(headCell, "w-full")}>
-                Description
+                {t("Description")}
               </th>
             </tr>
           </thead>
@@ -425,6 +433,7 @@ export function FieldTable({
   caption?: string;
   className?: string;
 }) {
+  const t = useDocsText();
   return (
     <>
       <StackedRows className={className}>
@@ -448,13 +457,13 @@ export function FieldTable({
           <thead className="bg-muted/40">
             <tr>
               <th scope="col" className={headCell}>
-                Field
+                {t("Field")}
               </th>
               <th scope="col" className={headCell}>
-                Type
+                {t("Type")}
               </th>
               <th scope="col" className={cn(headCell, "w-full")}>
-                Description
+                {t("Description")}
               </th>
             </tr>
           </thead>

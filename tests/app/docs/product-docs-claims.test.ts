@@ -103,8 +103,8 @@ describe("/docs/troubleshooting", () => {
 describe("/docs home", () => {
   const page = flat("app/docs/page.tsx");
 
-  it("says the docs are English only", () => {
-    expect(page).toContain("These docs are in English only.");
+  it("no longer says the docs are English only", () => {
+    expect(page).not.toContain("English only");
   });
 });
 

@@ -476,18 +476,20 @@ function buildSecurityHeaders(nonce: string): Record<string, string> {
 }
 
 /**
- * The two routes that answer with screenshot bytes declare
+ * The routes that answer with screenshot bytes declare
  * `default-src 'none'; sandbox` themselves. A header middleware sets on its
  * response wins over the handler's (the routing spike measured it for CSP and
  * for x-request-id), so without this the page policy, which allows scripts,
  * replaced the stricter one on a response that is never meant to run as a
  * document. Sending the same value here makes the handler's policy the one
- * that arrives. tests/middleware.test.ts checks it against both handlers.
+ * that arrives. tests/middleware.test.ts checks it against the handlers.
  */
 const SCREENSHOT_CSP = "default-src 'none'; sandbox";
 const SCREENSHOT_TAILS = ["/scan/screenshot/:id", "/shared/:token/screenshot"];
+const V4_SCREENSHOT = `${PREFIX.V4}/history/:id/screenshot`;
 
 function servesScreenshot(r: Resolved, decisionPath: string): boolean {
+  if (matchTemplate(V4_SCREENSHOT, decisionPath)) return true;
   if (!reachesInternal(r)) return false;
   const tail = decisionPath.slice(PREFIX.INTERNAL.length);
   return SCREENSHOT_TAILS.some((template) => matchTemplate(template, tail));

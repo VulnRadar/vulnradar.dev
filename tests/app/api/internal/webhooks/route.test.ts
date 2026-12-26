@@ -732,7 +732,7 @@ describe("DELETE /api/v3/webhooks", () => {
     const json = await res.json();
 
     expect(res.status).toBe(404);
-    expect(json.error).toMatch(/permission/i);
+    expect(json.error).toBe("Webhook not found.");
     // No DELETE query issued past the initial SELECT.
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });

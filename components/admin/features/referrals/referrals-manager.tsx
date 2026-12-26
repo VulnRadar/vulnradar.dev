@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Gift, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -13,7 +15,6 @@ import { AdminPanelSkeleton, StatusPill } from "@/components/admin/shared";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import { API } from "@/lib/config/client-constants";
 import { useQueryParam } from "@/lib/ui/url-state";
-import { formatDate } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import type {
@@ -32,24 +33,19 @@ import { ReferralTotalsList } from "./referral-totals";
 import { ReferralDrawer } from "./referral-drawer";
 import { ReferralMembers } from "./referral-members";
 
-const LOAD_FAILED = "Couldn't load referrals";
-
 const STATE_FILTERS = [
-  { id: "all", label: "All" },
-  { id: "signed_up", label: "Signed up" },
-  { id: "converted", label: "Converted" },
-  { id: "pending_payout", label: "Pending payout" },
-  { id: "paid", label: "Paid" },
-  { id: "reversed", label: "Reversed" },
-  { id: "rejected", label: "Rejected" },
+  "all",
+  "signed_up",
+  "converted",
+  "pending_payout",
+  "paid",
+  "reversed",
+  "rejected",
 ] as const;
-type StateFilter = (typeof STATE_FILTERS)[number]["id"];
+type StateFilter = (typeof STATE_FILTERS)[number];
 
-const HOLD_FILTERS = [
-  { id: "any", label: "Any" },
-  { id: "held", label: "On hold" },
-] as const;
-type HoldFilter = (typeof HOLD_FILTERS)[number]["id"];
+const HOLD_FILTERS = ["any", "held"] as const;
+type HoldFilter = (typeof HOLD_FILTERS)[number];
 
 /** The query the list is fetched with: the URL's filters, nothing else. */
 export function referralsQuery(f: {
@@ -79,6 +75,9 @@ async function errorText(res: Response, fallback: string): Promise<string> {
  * filters live in the URL, so a filtered list can be linked to.
  */
 export function ReferralsManager() {
+  const t = useTranslations("adminContent.referrals");
+  const tCommon = useTranslations("adminShell.common");
+  const loadFailed = t("manager.loadFailed");
   const [state, setState] = useQueryParam<StateFilter>("rstate", "all");
   const [hold, setHold] = useQueryParam<HoldFilter>("rhold", "any");
   const [code, setCode] = useQueryParam<string>("rcode", "");
@@ -104,13 +103,13 @@ export function ReferralsManager() {
     try {
       const res = await fetch(`${API.ADMIN_REFERRALS}${query}`);
       if (res.ok) setData(await res.json());
-      else setError(await errorText(res, LOAD_FAILED));
+      else setError(await errorText(res, loadFailed));
     } catch {
-      setError(LOAD_FAILED);
+      setError(loadFailed);
     }
     setLoading(false);
     setRefreshing(false);
-  }, [query]);
+  }, [query, loadFailed]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch on mount and on a filter change: the first setState is the refreshing flag of a request this effect starts
@@ -137,25 +136,25 @@ export function ReferralsManager() {
       });
       if (!res.ok) {
         // Thrown so the confirm dialog stays open with the reason.
-        throw new Error(await errorText(res, "That did not go through."));
+        throw new Error(await errorText(res, t("manager.actionFailed")));
       }
       const body = await res.json().catch(() => ({}));
       setNotice(
-        typeof body?.message === "string" ? body.message : "Referral updated.",
+        typeof body?.message === "string" ? body.message : t("manager.updated"),
       );
       await load();
     },
-    [load],
+    [load, t],
   );
 
   const askAction = useCallback(
     (action: ReferralStaffAction, row: ReferralRow) => {
       confirm({
-        ...confirmCopy(action, row),
+        ...confirmCopy(action, row, t),
         onConfirm: () => runAction(action, row),
       });
     },
-    [confirm, runAction],
+    [confirm, runAction, t],
   );
 
   const rows = data?.rows ?? [];
@@ -172,26 +171,16 @@ export function ReferralsManager() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Referrals
+              {t("manager.title")}
             </h2>
-            <InfoHint
-              label="About the referral program"
-              size="lg"
-              align="start"
-            >
-              A member shares a code. Whoever signs up with it gets a discount
-              on their first invoice, and once that payment has cleared the hold
-              period the member gets credit on their next invoice. The amounts,
-              hold period and caps are settings under Referrals in Settings.
+            <InfoHint label={t("manager.about")} size="lg" align="start">
+              {t("manager.aboutHint")}
             </InfoHint>
             {data && !data.programOn && (
-              <StatusPill tone="neutral">Program off</StatusPill>
+              <StatusPill tone="neutral">{t("manager.programOff")}</StatusPill>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Sign-ups, conversions and credit, who is in the program, and every
-            referral with its history.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("manager.intro")}</p>
         </div>
         <Button
           variant="outline"
@@ -204,7 +193,7 @@ export function ReferralsManager() {
             className={cn("h-4 w-4", refreshing && "animate-spin")}
             aria-hidden="true"
           />
-          Refresh
+          {tCommon("refresh")}
         </Button>
       </div>
 
@@ -220,8 +209,10 @@ export function ReferralsManager() {
         <EmptyState
           tone="error"
           icon={AlertTriangle}
-          title={LOAD_FAILED}
-          description={`${error ?? "The request failed"}. Nothing below would be true until it loads, so use Retry to ask again.`}
+          title={loadFailed}
+          description={t("manager.failedBody", {
+            error: error ?? t("manager.requestFailed"),
+          })}
           action={
             <Button
               variant="outline"
@@ -230,27 +221,25 @@ export function ReferralsManager() {
               onClick={() => load()}
               disabled={refreshing}
             >
-              Retry
+              {tCommon("retry")}
             </Button>
           }
         />
       ) : (
         <>
           {error && (
-            <InlineAlert tone="error" title="Couldn't refresh">
-              {error}. The figures below are from the last load.
+            <InlineAlert tone="error" title={t("manager.refreshFailed")}>
+              {t("manager.stale", { error })}
             </InlineAlert>
           )}
           {!data.programOn && (
             <InlineAlert tone="info" live="off">
-              The program is off, so nobody can join or use a code. Referrals
-              already recorded still convert, pay out and reverse as usual.
+              {t("manager.offNote")}
             </InlineAlert>
           )}
           {!data.canAct && (
             <InlineAlert tone="info" live="off">
-              You can read this page. Changing a referral needs the grant
-              credits permission.
+              {t("manager.readOnly")}
             </InlineAlert>
           )}
 
@@ -269,8 +258,11 @@ export function ReferralsManager() {
           >
             <div className="space-y-3 border-b border-border/50 p-4 sm:p-5">
               <FilterChips
-                label="Filter by state"
-                options={STATE_FILTERS}
+                label={t("manager.filterState")}
+                options={STATE_FILTERS.map((id) => ({
+                  id,
+                  label: id === "all" ? tCommon("all") : t(`state.${id}`),
+                }))}
                 value={state}
                 onChange={(next) => {
                   setState(next === "all" ? null : next);
@@ -279,8 +271,11 @@ export function ReferralsManager() {
               />
               <div className="flex flex-wrap items-center gap-3">
                 <FilterChips
-                  label="Filter by hold"
-                  options={HOLD_FILTERS}
+                  label={t("manager.filterHold")}
+                  options={HOLD_FILTERS.map((id) => ({
+                    id,
+                    label: id === "any" ? t("manager.any") : t("onHold"),
+                  }))}
                   value={hold}
                   onChange={(next) => {
                     setHold(next === "any" ? null : next);
@@ -290,8 +285,8 @@ export function ReferralsManager() {
                 <ListSearchInput
                   value={codeDraft}
                   onChange={setCodeDraft}
-                  placeholder="Code, for example ABCD2345"
-                  label="Filter by referral code"
+                  placeholder={t("manager.codePlaceholder")}
+                  label={t("manager.codeLabel")}
                   className="max-w-xs"
                 />
               </div>
@@ -302,11 +297,9 @@ export function ReferralsManager() {
                 icon={Gift}
                 variant="inline"
                 size="sm"
-                title={filtered ? "No referrals match" : "No referrals yet"}
+                title={filtered ? t("manager.noMatch") : t("manager.none")}
                 description={
-                  filtered
-                    ? "Nothing matches these filters. Clear one to see more."
-                    : "A row appears here when someone signs up with a referral code."
+                  filtered ? t("manager.noMatchHint") : t("manager.noneHint")
                 }
                 className="m-4 sm:m-5"
               />
@@ -362,8 +355,11 @@ function ReferralListRow({
   row: ReferralRow;
   onOpen: () => void;
 }) {
+  const t = useTranslations("adminContent.referrals");
+  const fmt = useFormatters();
   const reason = reasonText(
     row.rejectReason ?? (row.onHold ? row.holdReason : null),
+    t,
   );
   const amount = row.rewardCents !== null ? formatCents(row.rewardCents) : null;
   return (
@@ -386,19 +382,22 @@ function ReferralListRow({
               : "info"
           }
         >
-          {stateLabel(row.state)}
+          {stateLabel(row.state, t)}
         </StatusPill>
-        {row.onHold && <StatusPill tone="warn">On hold</StatusPill>}
+        {row.onHold && <StatusPill tone="warn">{t("onHold")}</StatusPill>}
         {amount && (
           <span className="tabular-nums text-foreground">{amount}</span>
         )}
         <span className="text-xs text-muted-foreground">
-          {formatDate(row.createdAt)}
+          {fmt.date(row.createdAt) ?? t("unknownDate")}
         </span>
       </span>
       <span className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
-        {personLabel(row.referrer)} referred {personLabel(row.referee)}
-        {reason ? `. ${reason}` : ""}
+        {t(reason ? "manager.referredReason" : "manager.referred", {
+          referrer: personLabel(row.referrer, t),
+          referee: personLabel(row.referee, t),
+          reason: reason ?? "",
+        })}
       </span>
     </button>
   );

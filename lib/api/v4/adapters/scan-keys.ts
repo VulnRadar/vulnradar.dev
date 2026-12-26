@@ -119,6 +119,7 @@ export const SCAN_KEYS = {
     readBy: "subdomain-discovery, /shared, /host, extension",
   },
   portScan: { v4: "kept", readBy: "port-scan-panel, /host, extension" },
+  portScanSkipped: { v4: "kept", readBy: "port-scan-panel, SDKs" },
   threatIntel: { v4: "kept", readBy: "threat-intel-panel, /host" },
   softwareInventory: {
     v4: "kept",

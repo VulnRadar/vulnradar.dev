@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { groupNumbers } from "@/lib/i18n/format";
 import { Button } from "@/components/ui/button";
 import { TOTAL_CHECKS_LABEL } from "@/lib/config/client-constants";
 
@@ -25,6 +26,7 @@ export function DemoScanning({
   onCancel: () => void;
 }) {
   const t = useTranslations("demo");
+  const locale = useLocale();
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -46,7 +48,9 @@ export function DemoScanning({
           className="mt-2.5 flex items-center gap-2 text-sm text-primary"
         >
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          {t("runningChecks", { checks: TOTAL_CHECKS_LABEL })}
+          {t("runningChecks", {
+            checks: groupNumbers(TOTAL_CHECKS_LABEL, locale),
+          })}
         </p>
         <div
           role="progressbar"

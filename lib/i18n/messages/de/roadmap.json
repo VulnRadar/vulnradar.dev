@@ -26,6 +26,10 @@
         "benchmark": {
           "title": "Veröffentlichte Genauigkeit",
           "body": "Jede Version läuft gegen absichtlich unsichere Apps und gegen eine saubere. Wir veröffentlichen, was wir gefunden, übersehen und falsch gemeldet haben."
+        },
+        "languages": {
+          "title": "Alles in deiner Sprache",
+          "body": "Die Dokumentation, die Seiten zu den Prüfungen und jedes Menü auf Deutsch, Spanisch, Französisch, Japanisch und brasilianischem Portugiesisch."
         }
       }
     },

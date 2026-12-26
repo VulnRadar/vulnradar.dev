@@ -3,6 +3,7 @@ import { TEAM_ROLE_PERMISSIONS } from "@/lib/config/client-constants";
 import { CONFIG_TEAM_INVITE_EXPIRY_DAYS } from "@/lib/config/config-values";
 import { InternalOnlyNote } from "../internal-only-note";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -40,7 +41,7 @@ const TEAM_ROLE_NAMES = Object.keys(TEAM_ROLE_PERMISSIONS);
 
 export default function TeamsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="teams">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -447,6 +448,6 @@ export default function TeamsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

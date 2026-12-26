@@ -24,6 +24,7 @@
     "elsewhereLink": "Faire un don sur vulnradar.dev"
   },
   "security": {
+    "hallOfFame": "Les chercheurs que nous créditons figurent au <link>tableau d'honneur sécurité</link>.",
     "kicker": "Sécurité : divulgation responsable",
     "title": "Signaler un problème de sécurité",
     "intro": "{app} est un scanner de sécurité : nous imposons donc à notre propre code le même niveau d'exigence. Si vous avez trouvé une vulnérabilité, nous voulons l'apprendre avant tout le monde. Cette page est le seul endroit qui vous dit comment nous joindre, ce que nous considérons dans le périmètre et à quoi vous attendre une fois votre message envoyé.",

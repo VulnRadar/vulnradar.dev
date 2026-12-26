@@ -1,4 +1,6 @@
+import { NextResponse } from "next/server";
 import pool from "@/lib/database/db";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
@@ -21,10 +23,10 @@ const MAX_COMMENT = 1_000;
  * back. Only the account that owns the conversation can rate it, and a
  * conversation it does not own reads as missing.
  */
-export async function POST(req: Request) {
+export const POST = withErrorHandling(async (req: Request) => {
   const session = await getSession();
   if (!session) {
-    return Response.json(
+    return NextResponse.json(
       { error: "Sign in to rate a reply." },
       { status: 401 },
     );
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
     ...RATE_LIMITS.aiChat,
   });
   if (!rl.allowed) {
-    return Response.json(
+    return NextResponse.json(
       { error: "Too many ratings. Try again in a few minutes." },
       { status: 429 },
     );
@@ -50,18 +52,21 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid request body." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 },
+    );
   }
 
   const { sessionId, messageIndex, rating } = body;
   if (!isSessionId(sessionId) || !isMessageIndex(messageIndex)) {
-    return Response.json(
+    return NextResponse.json(
       { error: "sessionId and messageIndex are required." },
       { status: 400 },
     );
   }
   if (rating !== 1 && rating !== -1 && rating !== 0) {
-    return Response.json(
+    return NextResponse.json(
       { error: "rating must be 1, -1 or 0." },
       { status: 400 },
     );
@@ -74,7 +79,7 @@ export async function POST(req: Request) {
   try {
     const conversationId = await ownedConversationId(sessionId, session.userId);
     if (conversationId === null) {
-      return Response.json(
+      return NextResponse.json(
         { error: "Conversation not found." },
         { status: 404 },
       );
@@ -86,7 +91,7 @@ export async function POST(req: Request) {
           WHERE conversation_id = $1 AND message_index = $2 AND user_id = $3`,
         [conversationId, messageIndex, session.userId],
       );
-      return Response.json({ ok: true, rating: 0 });
+      return NextResponse.json({ ok: true, rating: 0 });
     }
 
     await pool.query(
@@ -99,15 +104,15 @@ export async function POST(req: Request) {
              created_at = NOW()`,
       [conversationId, messageIndex, session.userId, rating, comment],
     );
-    return Response.json({ ok: true, rating });
+    return NextResponse.json({ ok: true, rating });
   } catch (err) {
     logError("ai-feedback", "could not save a rating", err, {
       userId: session.userId,
       messageIndex,
     });
-    return Response.json(
+    return NextResponse.json(
       { error: "That rating did not save. Try again." },
       { status: 500 },
     );
   }
-}
+});

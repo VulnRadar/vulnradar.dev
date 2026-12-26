@@ -429,7 +429,7 @@ export async function applyReferralAction(input: {
         action === "disable_code"
           ? `Code ${row.code} is already disabled.`
           : `This referral is ${row.state.replaceAll("_", " ")}${
-              row.on_hold ? " and on hold" : ""
+              row.on_hold ? ", on hold" : ""
             }, so it cannot be ${REFUSED_VERB[action]}.`,
     };
   }

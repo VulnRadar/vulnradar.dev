@@ -114,9 +114,8 @@ This route holds no content of its own: it redirects to /changelog.
 Route: /checks
 Access: public, no account needed
 Page title: Every Web Vulnerability Check, With Fixes
-Heading on the page: Every check VulnRadar runs
 
-The 1,115+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
+1,115+ checks across 18 categories. Most have a page here: what the check detects, why it matters and how to fix it.
 
 ### Compare scans
 Route: /compare
@@ -142,11 +141,10 @@ Bugs, false positives, feature ideas, security disclosures, or enterprise deploy
 Route: /dashboard
 Access: signed in (or a share token)
 Page title: Dashboard
-Heading on the page: Scan a host
 In-app navigation label: Scanner
 Also known as: scan new dashboard
 
-1,115+ checks across 18 categories. Paste a domain or an IPv4 address, choose what runs, and read the findings. Nothing to install.
+This page exists at /dashboard. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Live Demo: Scan Any URL Without an Account
 Route: /demo
@@ -330,9 +328,8 @@ Focused, single-purpose views of the VulnRadar scanner. Each one runs the same d
 Route: /tools/api-scanner
 Access: public, no account needed
 Page title: Online API Security Scanner, No Agent
-Heading on the page: API scanner, online
 
-Paste an API URL and VulnRadar checks it the way an attacker would probe it from the outside: CORS, rate limiting, GraphQL introspection, and any OpenAPI document you left reachable. No agent to install, just paste a URL.
+Scan an API online with VulnRadar: CORS policy, rate-limit headers, GraphQL introspection, and exposed OpenAPI docs. No agent, just paste the URL.
 
 ### Link & Redirect Checker: See Where It Goes
 Route: /tools/link-checker

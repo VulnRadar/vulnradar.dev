@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "next-intl/server";
 import { AdminSeed } from "@/components/admin/admin-seed";
 import { readHealth } from "@/lib/admin/health";
 import { loadRevenueShape } from "@/lib/admin/revenue/first-paint";
@@ -7,6 +9,7 @@ import { loadAuditShape } from "@/lib/audit/first-paint";
 import { requireStaff } from "@/lib/auth/authorization";
 import { requestSearch } from "@/lib/api/request-search";
 import { firstPaint } from "@/lib/database/first-paint";
+import { ADMIN_ONLY, sectionMessages } from "@/lib/i18n/client-messages";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex: this page requires a session, so a crawled copy is just the login
@@ -43,7 +46,12 @@ export default async function Layout({
     tab === "audit" && search.size === 1
       ? await firstPaint("audit", loadAuditShape, null)
       : null;
+  const messages = await getMessages();
   return (
-    <AdminSeed value={{ health, revenue, users, audit }}>{children}</AdminSeed>
+    <NextIntlClientProvider messages={sectionMessages(messages, ADMIN_ONLY)}>
+      <AdminSeed value={{ health, revenue, users, audit }}>
+        {children}
+      </AdminSeed>
+    </NextIntlClientProvider>
   );
 }

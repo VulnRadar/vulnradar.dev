@@ -1,6 +1,8 @@
+import { createTranslator } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
-  DELETED_ACCOUNT,
+  PAYMENT_STATUS_TONE,
   accountHref,
   accountLabel,
   axisLabel,
@@ -15,11 +17,20 @@ import {
   mrrTrendSummary,
   movementLabel,
   nextRetryLabel,
-  ordinalWord,
   planName,
   renewalLabel,
   stripeDashboardUrl,
+  type RevenueT,
 } from "@/components/admin/features/revenue/revenue-format";
+import { PLAN_MIX_COLUMNS } from "@/components/admin/features/revenue/plan-mix-panel";
+import { STRIPE_SETUP_URLS } from "@/components/admin/features/revenue/stripe-setup-panel";
+import { TREND_MODES } from "@/components/admin/features/revenue/trend-panel";
+
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.revenue",
+} as Parameters<typeof createTranslator>[0]) as unknown as RevenueT;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -71,16 +82,15 @@ describe("formatCount", () => {
 describe("accountLabel and accountHref", () => {
   it("names a deleted account and does not link it", () => {
     const row = { userId: null, email: null, name: null };
-    expect(accountLabel(row)).toBe(DELETED_ACCOUNT);
-    expect(accountLabel(row)).toBe("Deleted account");
+    expect(accountLabel(t, row)).toBe("Deleted account");
     expect(accountHref(row)).toBeNull();
   });
 
   it("prefers the name, then the email, and links to the Users tab", () => {
-    expect(accountLabel({ userId: 7, name: "Ada", email: "a@x.dev" })).toBe(
+    expect(accountLabel(t, { userId: 7, name: "Ada", email: "a@x.dev" })).toBe(
       "Ada",
     );
-    expect(accountLabel({ userId: 7, name: null, email: "a@x.dev" })).toBe(
+    expect(accountLabel(t, { userId: 7, name: null, email: "a@x.dev" })).toBe(
       "a@x.dev",
     );
     expect(accountHref({ userId: 7, name: "Ada", email: "a@x.dev" })).toBe(
@@ -89,7 +99,7 @@ describe("accountLabel and accountHref", () => {
   });
 
   it("keeps a stable label for a live account with no name or email", () => {
-    expect(accountLabel({ userId: 9, name: null, email: null })).toBe(
+    expect(accountLabel(t, { userId: 9, name: null, email: null })).toBe(
       "Unknown account",
     );
   });
@@ -97,9 +107,9 @@ describe("accountLabel and accountHref", () => {
 
 describe("planName", () => {
   it("reads the catalog name and falls back to the stored id", () => {
-    expect(planName("team")).not.toBe("team");
-    expect(planName("mystery_plan")).toBe("mystery_plan");
-    expect(planName(null)).toBe("No plan");
+    expect(planName(t, "team")).not.toBe("team");
+    expect(planName(t, "mystery_plan")).toBe("mystery_plan");
+    expect(planName(t, null)).toBe("No plan");
   });
 });
 
@@ -152,14 +162,14 @@ describe("movementLabel", () => {
   };
 
   it("signs the gap between the two snapshots", () => {
-    expect(movementLabel(base, "USD")).toBe("+$12 vs 30 days ago");
-    expect(movementLabel({ ...base, endCents: 4000 }, "USD")).toBe(
-      "-$10 vs 30 days ago",
+    expect(movementLabel(t, base, "USD")).toBe("MRR +$12 vs 30 days ago");
+    expect(movementLabel(t, { ...base, endCents: 4000 }, "USD")).toBe(
+      "MRR -$10 vs 30 days ago",
     );
   });
 
   it("is null when there is no movement block yet", () => {
-    expect(movementLabel(null, "USD")).toBeNull();
+    expect(movementLabel(t, null, "USD")).toBeNull();
   });
 });
 
@@ -169,6 +179,8 @@ describe("dunning copy", () => {
     vi.setSystemTime(new Date("2026-10-31T10:00:00Z"));
     expect(
       dunningHeadline(
+        t,
+        "en",
         { attemptCount: 1, lastFailedAt: "2026-10-28T10:00:00Z" },
         2,
       ),
@@ -176,14 +188,14 @@ describe("dunning copy", () => {
   });
 
   it("does not invent an attempt for a past-due account the ledger has no failure for", () => {
-    expect(dunningHeadline({ attemptCount: null, lastFailedAt: null }, 2)).toBe(
-      "Past due, no failed renewal recorded",
-    );
+    expect(
+      dunningHeadline(t, "en", { attemptCount: null, lastFailedAt: null }, 2),
+    ).toBe("Past due, no failed renewal recorded");
   });
 
   it("says plainly when Stripe has no retry booked", () => {
-    expect(nextRetryLabel(null)).toBe("No retry scheduled");
-    expect(nextRetryLabel("2026-10-31T12:00:00Z")).toBe(
+    expect(nextRetryLabel(t, "en", null)).toBe("No retry scheduled");
+    expect(nextRetryLabel(t, "en", "2026-10-31T12:00:00Z")).toBe(
       "Stripe retries Oct 31, 2026",
     );
   });
@@ -193,17 +205,21 @@ describe("dunning copy", () => {
     [2, "second"],
     [3, "third"],
     [9, "9th"],
-  ])("ordinalWord(%i) is %s", (n, word) => {
-    expect(ordinalWord(n)).toBe(word);
+  ])("the retry limit %i reads as %s", (attempts, word) => {
+    expect(t("attention.nextFailureCancels", { attempts })).toBe(
+      `A ${word} failure cancels this plan`,
+    );
   });
 });
 
 describe("renewalLabel", () => {
   it("says ends for a cancelling subscription and renews otherwise", () => {
-    expect(renewalLabel("2026-12-09T12:00:00Z", false)).toBe(
+    expect(renewalLabel(t, "en", "2026-12-09T12:00:00Z", false)).toBe(
       "Renews Dec 9, 2026",
     );
-    expect(renewalLabel("2026-12-09T12:00:00Z", true)).toBe("Ends Dec 9, 2026");
+    expect(renewalLabel(t, "en", "2026-12-09T12:00:00Z", true)).toBe(
+      "Ends Dec 9, 2026",
+    );
   });
 });
 
@@ -230,9 +246,13 @@ describe("chart data", () => {
   });
 
   it("summarises the series for the accessible name", () => {
-    expect(mrrTrendSummary([], "USD")).toBe("MRR chart has no trend yet.");
+    expect(mrrTrendSummary(t, "en", [], "USD")).toBe(
+      "MRR chart has no trend yet.",
+    );
     expect(
       mrrTrendSummary(
+        t,
+        "en",
         [
           { date: "2026-10-01", mrrCents: 5000 },
           { date: "2026-10-31", mrrCents: 6200 },
@@ -240,9 +260,12 @@ describe("chart data", () => {
         "USD",
       ),
     ).toBe("MRR from $50 on Oct 1, 2026 to $62 on Oct 31, 2026.");
-    expect(cashTrendSummary([], "USD")).toBe("Cash chart has no payments yet.");
+    expect(cashTrendSummary(t, [], "USD")).toBe(
+      "Cash chart has no payments yet.",
+    );
     expect(
       cashTrendSummary(
+        t,
         [
           { month: "2026-09-01", paidCents: 1000, refundedCents: 0 },
           { month: "2026-10-01", paidCents: 500, refundedCents: 250 },
@@ -250,6 +273,23 @@ describe("chart data", () => {
         "USD",
       ),
     ).toBe("Cash received over 2 months: $15 paid, $2.50 refunded.");
+  });
+});
+
+describe("every stable id has a message", () => {
+  const ids = [
+    ...Object.keys(PAYMENT_STATUS_TONE).map((k) => `payments.status.${k}`),
+    ...PLAN_MIX_COLUMNS.map((k) => `planMix.column.${k}`),
+    ...TREND_MODES.flatMap((k) => [`trend.${k}`, `trend.caption.${k}`]),
+    ...Object.keys(STRIPE_SETUP_URLS).flatMap((k) =>
+      ["button", "title", "description", "failed"].map(
+        (part) => `setup.${k}.${part}`,
+      ),
+    ),
+  ];
+
+  it.each(ids)("%s", (id) => {
+    expect(t.has(id)).toBe(true);
   });
 });
 

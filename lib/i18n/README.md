@@ -67,48 +67,44 @@ The AI answers in the reader's language and is told the same rule (see
 `lib/ai/system-prompt.ts`), so a finding ID or a header name in an answer
 stays what it is.
 
-## What stays English in 4.0
+## What is still English
 
-The rest of the interface is translated into all six languages. These surfaces
-are English on purpose (owner decision I1 records the docs, the check pages and
-the comparisons):
+Everything a person reads is to be translated (owner, 2026-12-25; this replaces
+decision I1, which kept the docs, the check pages and the comparisons English).
+Until each part lands, these are still English:
 
-- **Admin and staff pages** (`/admin`, the staff invite page). Staff work in
-  English.
-- **`/docs`**, the developer reference.
-- **The `/checks` pages and finding text.** A reader can translate a finding
-  on demand (the `findingTranslation` namespace), so the stored text stays one
-  English source.
-- **Changelog entries.**
-- **The comparison pages under `/alternatives`.**
-- **The brand kit** (`/brand`, `components/brand`). It is a reference page for
-  press and partners, with colour values, clear-space rules and download
-  names that are quoted from the brand guidelines, so it reads like `/docs`
-  and stays one English source (decided 2026-12-14).
-- **The legal texts** under `/legal`. The words of a legal document are one
-  reviewed English source. The /legal index, its layout and
-  `components/legal` are page chrome, not legal text, and are counted (they
-  sit in the baseline until translated).
+- **The PDF report in Japanese**: its built-in fonts have no Japanese, so it is
+  written in English. CSV, JSON and SARIF are read by programs and stay English.
+- **The long part of a check guide**: why it matters and the steps to fix it.
+  Names and descriptions are translated (`check-text/`). The rest is translated
+  when a reader asks for it, on a finding and on the page of the check, and then
+  kept (`finding-translation.ts`).
+- **Release notes of 4.0.0 and older**, except the 4.0.0 summary. Every newer
+  release is in `lib/changelog/translations`, and a test asks for it.
+
+The words of the docs and the legal pages are not in `messages/`:
+`lib/docs/translations/README.md` says how those are translated. The English
+version of a legal page is the binding one in every language, and the pages say
+so.
+
+Two stay English for good:
+
 - **The social card renderer** (`app/_og`). A URL's head and image never
   change with the reader's language.
 - **The root error boundary** (`app/global-error.tsx`). It renders when the
   providers failed to load, so it cannot ask them for a language.
 
-`tests/repo/no-hardcoded-ui-english.test.ts` leaves exactly these alone and
-counts hard-coded English everywhere else in `app/` and `components/`. Every
-file there must be at zero: the baseline lists only the files still English,
-each with a count and a reason, and a new file starts at zero. A translated
-surface reads its words from `t()`.
+`tests/repo/no-hardcoded-ui-english.test.ts` counts hard-coded English everywhere
+else in `app/` and `components/`. Every file there must be at zero: the baseline
+lists only the files still English, each with a count and a reason, and a new
+file starts at zero. A translated surface reads its words from `t()`.
 
 ## URLs and search
 
 The 4.0.0 decision: **one URL per page, in every language.** The interface is
-translated (every namespace under `messages/en/`), but the documentation and the
-check guides, which carry most of the text a search engine indexes, stay in
-English (see "What stays English in 4.0"). A `/es/` copy of those pages would
-be the English page with a Spanish menu, which Google folds back into the
-original, so it would add a URL to maintain and no result in Spanish. A
-translated page is still served at its one URL, in the reader's saved
+translated (every namespace under `messages/en/`), and so are the docs, the legal pages and
+the name and description of every check, but no native speaker has reviewed them
+for search. A translated page is served at its one URL, in the reader's saved
 language.
 
 - **Crawlers always get English.** They send no cookie and no `Accept-Language`,
@@ -242,6 +238,25 @@ A code with a sentence of its own is worded from the catalog. A code without
 one keeps the server's message, and a body with no message reads as the
 sentence for its status. A 401 that carries `signInHref` says the session
 expired.
+
+The server's own sentence is translated on its way out.
+`withErrorHandling` (`lib/api/api-utils.ts`) passes every answer through
+`server-text/translate.ts`, which finds the `error` or `message` in
+`server-text/<locale>.json` by its English, values included. So write the
+English in the route as always, then add the translations: `{0}` stands for the
+first value. `scripts/i18n/server-messages.mjs` collects the sentences from the
+source and `tests/lib/i18n/server-text.test.ts` names the ones a language is
+missing. A call with an `Authorization` header keeps the English. A page must
+never decide by the text of an error: send a `code` or a flag.
+
+## Check names
+
+The title and description of every check are in `check-text/<locale>.json`,
+keyed by the English. A component shows them with `useCheckText()`
+(`components/scanner/use-check-text.ts`), a server page with `loadCheckWords`.
+A finding keeps its English in the database, the API and the reports. When a
+check's English changes, change its key in the five files too
+(`tests/lib/i18n/check-text.test.ts`).
 
 The 404 page's title follows the reader's language too (`generateMetadata` in
 `app/not-found.tsx`). A 404 is never indexed, so the rule that a page's head

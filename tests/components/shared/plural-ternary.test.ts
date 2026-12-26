@@ -22,15 +22,6 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/admin/audit-log/export/route.ts": 1,
   "app/api/internal/admin/email-logs/route.ts": 1,
   "app/api/internal/admin/error-logs/route.ts": 1,
-  "app/checks/category/[category]/page.tsx": 1,
-  "components/admin/features/backup-manager.tsx": 2,
-  "components/admin/features/contact-submissions-view.tsx": 1,
-  "components/admin/features/content-manager.tsx": 1,
-  "components/admin/features/email-logs-manager.tsx": 3,
-  "components/admin/features/engine-feedback-manager.tsx": 4,
-  "components/admin/features/error-logs-manager.tsx": 3,
-  "components/admin/features/health-overview-utils.ts": 2,
-  "components/admin/features/support-inbox.tsx": 1,
   "components/changelog/changelog-feed.ts": 1,
 };
 

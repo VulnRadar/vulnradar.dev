@@ -22,8 +22,12 @@ interface Source {
   literals: Set<string>;
   /** The static start of a template literal such as `severity${level}`. */
   prefixes: Set<string>;
+  /** The static end of one that starts with a value: `${id}.label`. */
+  suffixes: Set<string>;
   /** Namespaces this file opens with useTranslations("nav") and the like. */
   namespaces: Set<string>;
+  /** Matches data by its English (lib/i18n/from-english.ts). */
+  byEnglish: boolean;
 }
 
 function sourceFiles(dir: string, found: string[] = []): string[] {
@@ -39,6 +43,7 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 
 const LITERAL = /["'`]([A-Za-z][\w.]*)["'`]/g;
 const TEMPLATE_PREFIX = /`([A-Za-z][\w.]*)\$\{/g;
+const TEMPLATE_SUFFIX = /`\$\{[^`]*\}(\.[A-Za-z][\w.]*)`/g;
 const NAMESPACE_CALL =
   /(?:useTranslations|getTranslations|getTranslator|createTranslator)\(\s*(?:\{[^)]*?namespace:\s*)?["'`]([A-Za-z][\w.]*)["'`]|namespace:\s*["'`]([A-Za-z][\w.]*)["'`]/g;
 
@@ -49,9 +54,11 @@ function readSource(file: string): Source {
     isModule: file.endsWith(".ts") || file.endsWith(".mjs"),
     literals: new Set([...text.matchAll(LITERAL)].map((m) => m[1])),
     prefixes: new Set([...text.matchAll(TEMPLATE_PREFIX)].map((m) => m[1])),
+    suffixes: new Set([...text.matchAll(TEMPLATE_SUFFIX)].map((m) => m[1])),
     namespaces: new Set(
       [...text.matchAll(NAMESPACE_CALL)].map((m) => m[1] ?? m[2]),
     ),
+    byEnglish: text.includes("fromEnglish("),
   };
 }
 
@@ -77,45 +84,60 @@ function makeIsReferenced(sources: Source[]) {
     }
   }
 
-  const readsRest = (source: Source, rest: string) =>
-    source.literals.has(rest) ||
-    [...source.prefixes].some((prefix) => rest.startsWith(prefix));
+  const everyLiteral = new Set(sources.flatMap((s) => [...s.literals]));
+  // A template that spells the namespace itself (`emailDigest.bulkScan.${key}`),
+  // as a mail builder does with a translator opened on the whole catalog.
+  const fullPrefixes = [
+    ...new Set(sources.flatMap((s) => [...s.prefixes])),
+  ].filter((prefix) => prefix.includes("."));
+
+  // Who may read a namespace's keys, worked out once and not for every key:
+  // the files that open it, and the plain modules beside them.
+  const readers = new Map(
+    [...openedIn].map(([opened, dirs]) => {
+      const own = sources.filter((s) => s.namespaces.has(opened));
+      const all = sources.filter(
+        (s) => s.namespaces.has(opened) || (s.isModule && dirs.has(s.dir)),
+      );
+      return [
+        opened,
+        {
+          literals: new Set(all.flatMap((s) => [...s.literals])),
+          prefixes: new Set(all.flatMap((s) => [...s.prefixes])),
+          suffixes: new Set(own.flatMap((s) => [...s.suffixes])),
+          byEnglish: own.some((s) => s.byEnglish),
+        },
+      ];
+    }),
+  );
 
   return (namespace: string, inner: string): boolean => {
-    const dirs = openedIn.get(namespace);
     const full = `${namespace}.${inner}`;
-    return sources.some((source) => {
-      if (source.literals.has(full)) return true;
-      // A template that spells the namespace itself (`emailDigest.bulkScan.${key}`),
-      // as a mail builder does with a translator opened on the whole catalog.
-      if (
-        [...source.prefixes].some(
-          (prefix) =>
-            prefix.startsWith(`${namespace}.`) && full.startsWith(prefix),
-        )
-      ) {
+    if (everyLiteral.has(full)) return true;
+    if (
+      fullPrefixes.some(
+        (prefix) =>
+          prefix.startsWith(`${namespace}.`) && full.startsWith(prefix),
+      )
+    ) {
+      return true;
+    }
+    // A nested namespace (useTranslations("scan.refusal")) reads the rest of
+    // the key ("staffBlocklist") on its own. Only a file that opens it may name
+    // a key by its end alone (`${id}.label`): that says little about which key.
+    const parts = full.split(".");
+    for (let depth = 1; depth < parts.length; depth++) {
+      const by = readers.get(parts.slice(0, depth).join("."));
+      if (!by) continue;
+      const rest = parts.slice(depth).join(".");
+      if (by.literals.has(rest)) return true;
+      if ([...by.prefixes].some((prefix) => rest.startsWith(prefix)))
         return true;
-      }
-      // A nested namespace (useTranslations("scan.refusal")) reads the rest
-      // of the key ("staffBlocklist") on its own.
-      for (const opened of source.namespaces) {
-        if (
-          opened.includes(".") &&
-          full.startsWith(`${opened}.`) &&
-          readsRest(source, full.slice(opened.length + 1))
-        ) {
-          return true;
-        }
-      }
-      const opens =
-        source.namespaces.has(namespace) ||
-        (source.isModule && dirs?.has(source.dir) === true);
-      return (
-        opens &&
-        (source.literals.has(inner) ||
-          [...source.prefixes].some((prefix) => inner.startsWith(prefix)))
-      );
-    });
+      if (depth === 1) continue;
+      if (by.byEnglish) return true;
+      if ([...by.suffixes].some((end) => rest.endsWith(end))) return true;
+    }
+    return false;
   };
 }
 

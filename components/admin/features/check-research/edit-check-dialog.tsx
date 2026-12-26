@@ -1,12 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { FIELD_LIMITS, MAX_FIX_STEPS } from "@/lib/check-research/limits";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { rangesInWords, SEVERITIES, SEVERITY_WORD } from "./format";
+import { english, rangesInWords, SEVERITIES } from "./format";
 import type { CheckView, EditFields, Severity } from "./types";
 
 const LIMITS = {
@@ -43,32 +44,32 @@ export function editedFields(draft: {
 }
 
 /** Why Save is closed, or null when the fields fit what a definition takes. */
-export function editProblem(fields: EditFields): string | null {
-  if (!fields.title) return "The title cannot be empty.";
+export function editProblem(fields: EditFields, t = english): string | null {
+  if (!fields.title) return t("edit.titleEmpty");
   if (fields.title.length > LIMITS.title)
-    return `The title is over ${LIMITS.title} characters.`;
-  if (!fields.description) return "The description cannot be empty.";
+    return t("edit.titleLong", { max: LIMITS.title });
+  if (!fields.description) return t("edit.descriptionEmpty");
   if (fields.description.length > LIMITS.description)
-    return `The description is over ${LIMITS.description} characters.`;
-  if (!fields.riskImpact) return "The risk cannot be empty.";
+    return t("edit.descriptionLong", { max: LIMITS.description });
+  if (!fields.riskImpact) return t("edit.riskEmpty");
   if (fields.riskImpact.length > LIMITS.riskImpact)
-    return `The risk is over ${LIMITS.riskImpact} characters.`;
-  if (!fields.explanation) return "The explanation cannot be empty.";
+    return t("edit.riskLong", { max: LIMITS.riskImpact });
+  if (!fields.explanation) return t("edit.explanationEmpty");
   if (fields.explanation.length > LIMITS.explanation)
-    return `The explanation is over ${LIMITS.explanation} characters.`;
-  if (fields.fixSteps.length === 0) return "Add at least one fix step.";
+    return t("edit.explanationLong", { max: LIMITS.explanation });
+  if (fields.fixSteps.length === 0) return t("edit.noSteps");
   if (fields.fixSteps.length > LIMITS.fixSteps)
-    return `At most ${LIMITS.fixSteps} fix steps.`;
+    return t("edit.tooManySteps", { max: LIMITS.fixSteps });
   if (fields.fixSteps.some((s) => s.length > LIMITS.fixStep))
-    return `A fix step is over ${LIMITS.fixStep} characters.`;
+    return t("edit.stepLong", { max: LIMITS.fixStep });
   if (fields.references.length > LIMITS.references)
-    return `At most ${LIMITS.references} references.`;
+    return t("edit.tooManyReferences", { max: LIMITS.references });
   if (
     fields.references.some(
       (r) => !r.startsWith("https://") || r.length > LIMITS.reference,
     )
   ) {
-    return "References are https links of at most 500 characters.";
+    return t("edit.badReference", { max: LIMITS.reference });
   }
   return null;
 }
@@ -92,6 +93,7 @@ export function EditCheckDialog({
   onClose: () => void;
   onSave: (fields: EditFields) => Promise<void>;
 }) {
+  const t = useTranslations("adminContent.research");
   const d = check.definition;
   const id = useId();
   const [draft, setDraft] = useState({
@@ -119,38 +121,35 @@ export function EditCheckDialog({
     references: d.references.join("\n"),
   });
   const dirty = !same(fields, original);
-  const problem = dirty ? editProblem(fields) : null;
+  const problem = dirty ? editProblem(fields, t) : null;
 
   return (
     <EditDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Edit check"
-      description="Editing runs the gate again. The check cannot be enabled until it passes for this version."
+      title={t("edit.title")}
+      description={t("edit.description")}
       size="lg"
       dirty={dirty}
       canSave={dirty && problem === null}
-      saveLabel="Save and re-run the gate"
+      saveLabel={t("edit.save")}
       onSave={() => onSave(fields)}
     >
       <div className="space-y-4">
         <div className="space-y-2 rounded-lg border border-border/50 bg-card/50 p-3">
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
-            <dt className="text-muted-foreground">Product</dt>
+            <dt className="text-muted-foreground">{t("detail.product")}</dt>
             <dd className="break-words">{check.product}</dd>
-            <dt className="text-muted-foreground">CVEs</dt>
+            <dt className="text-muted-foreground">{t("detail.cves")}</dt>
             <dd className="break-words">{check.cveIds.join(", ")}</dd>
-            <dt className="text-muted-foreground">Affected versions</dt>
-            <dd className="break-words">{rangesInWords(d.ranges)}</dd>
+            <dt className="text-muted-foreground">{t("field.ranges")}</dt>
+            <dd className="break-words">{rangesInWords(d.ranges, t)}</dd>
           </dl>
-          <p className="text-xs text-muted-foreground">
-            These are read-only. A range always comes from advisory data: to
-            change one, reject this draft and draft it again from the advisory.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("edit.readOnly")}</p>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-title`}>Title</Label>
+          <Label htmlFor={`${id}-title`}>{t("field.title")}</Label>
           <Input
             id={`${id}-title`}
             value={draft.title}
@@ -160,7 +159,7 @@ export function EditCheckDialog({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-severity`}>Severity</Label>
+          <Label htmlFor={`${id}-severity`}>{t("field.severity")}</Label>
           <select
             id={`${id}-severity`}
             value={draft.severity}
@@ -169,13 +168,13 @@ export function EditCheckDialog({
           >
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
-                {SEVERITY_WORD[s]}
+                {t(`severity.${s}`)}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-description`}>Description</Label>
+          <Label htmlFor={`${id}-description`}>{t("field.description")}</Label>
           <Textarea
             id={`${id}-description`}
             value={draft.description}
@@ -184,7 +183,7 @@ export function EditCheckDialog({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-risk`}>Risk</Label>
+          <Label htmlFor={`${id}-risk`}>{t("field.riskImpact")}</Label>
           <Textarea
             id={`${id}-risk`}
             value={draft.riskImpact}
@@ -193,7 +192,7 @@ export function EditCheckDialog({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-explanation`}>Explanation</Label>
+          <Label htmlFor={`${id}-explanation`}>{t("field.explanation")}</Label>
           <Textarea
             id={`${id}-explanation`}
             value={draft.explanation}
@@ -202,7 +201,7 @@ export function EditCheckDialog({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-fix`}>Fix steps, one per line</Label>
+          <Label htmlFor={`${id}-fix`}>{t("edit.fixStepsLabel")}</Label>
           <Textarea
             id={`${id}-fix`}
             value={draft.fixSteps}
@@ -211,9 +210,7 @@ export function EditCheckDialog({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-refs`}>
-            References, one https link per line
-          </Label>
+          <Label htmlFor={`${id}-refs`}>{t("edit.referencesLabel")}</Label>
           <Textarea
             id={`${id}-refs`}
             value={draft.references}

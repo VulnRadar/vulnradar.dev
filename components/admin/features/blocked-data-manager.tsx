@@ -44,8 +44,8 @@ import {
   StatusPill,
 } from "@/components/admin/shared";
 import { cn } from "@/lib/ui/utils";
-import { formatDate } from "@/lib/ui/format-date";
-import { plural, pluralize } from "@/lib/ui/plural";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InfoHint } from "@/components/shared/info-hint";
@@ -115,10 +115,16 @@ export function readScanMatches(data: unknown): ScanMatches {
 }
 
 /** The line under a list of matches, saying how much of the total it is. */
-export function scanListFootnote(matches: ScanMatches): string {
+export function scanListFootnote(
+  matches: ScanMatches,
+  t: (key: string, values: Record<string, number>) => string,
+): string {
   return matches.truncated
-    ? `Showing the ${matches.scans.length} most recent of ${matches.total}. Deleting removes all ${matches.total}.`
-    : `${pluralize(matches.total, "scan")} total. Scroll to view all.`;
+    ? t("footnoteTruncated", {
+        shown: matches.scans.length,
+        total: matches.total,
+      })
+    : t("footnoteAll", { total: matches.total });
 }
 
 /**
@@ -129,6 +135,8 @@ export function scanListFootnote(matches: ScanMatches): string {
  * read it, unlike the six sibling admin panels.
  */
 function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
+  const t = useTranslations("adminContent.blocked");
+  const fmt = useFormatters();
   return (
     <>
       <div className="hidden md:block">
@@ -137,16 +145,16 @@ function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
             <TableHeader className="sticky top-0 z-20 bg-muted">
               <TableRow className="border-y border-border/50 hover:bg-transparent">
                 <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  URL
+                  {t("colUrl")}
                 </TableHead>
                 <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  User
+                  {t("colUser")}
                 </TableHead>
                 <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Type
+                  {t("colType")}
                 </TableHead>
                 <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Date
+                  {t("colDate")}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -163,7 +171,8 @@ function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
                   </TableCell>
                   <TableCell className="px-4 py-2.5">
                     <p className="text-xs font-mono text-muted-foreground truncate max-w-[150px]">
-                      {scan.user_email || `User #${scan.user_id}`}
+                      {scan.user_email ||
+                        t("userNumber", { id: String(scan.user_id) })}
                     </p>
                   </TableCell>
                   <TableCell className="px-4 py-2.5">
@@ -177,7 +186,7 @@ function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
                     </Badge>
                   </TableCell>
                   <TableCell className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
-                    {formatDate(scan.scanned_at)}
+                    {fmt.date(scan.scanned_at) ?? t("unknownDate")}
                   </TableCell>
                 </TableRow>
               ))}
@@ -206,10 +215,11 @@ function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
                 {scan.source}
               </Badge>
               <span className="text-xs font-mono text-muted-foreground truncate min-w-0">
-                {scan.user_email || `User #${scan.user_id}`}
+                {scan.user_email ||
+                  t("userNumber", { id: String(scan.user_id) })}
               </span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                {formatDate(scan.scanned_at)}
+                {fmt.date(scan.scanned_at) ?? t("unknownDate")}
               </span>
             </div>
           </div>
@@ -220,6 +230,8 @@ function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
 }
 
 export function BlockedDataManager() {
+  const t = useTranslations("adminContent.blocked");
+  const tCommon = useTranslations("adminShell.common");
   const [blockedRules, setBlockedRules] = useState<BlockedRule[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -268,7 +280,7 @@ export function BlockedDataManager() {
         // A failed fetch must never render as "no blocked rules" -- in a
         // security panel specifically, that reads as a false all-clear
         // (a green check) rather than the load failure it actually is.
-        setFetchError("Could not load blocked rules.");
+        setFetchError(t("loadFailed"));
         return;
       }
       const data = await res.json();
@@ -279,7 +291,7 @@ export function BlockedDataManager() {
       setBlockedRules(blacklistRules);
     } catch (error) {
       console.error("Error fetching blocked rules:", error);
-      setFetchError("Could not load blocked rules.");
+      setFetchError(t("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -288,6 +300,7 @@ export function BlockedDataManager() {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchBlockedRules();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on mount: it is a new function each render because it reads the words for its error
   }, []);
 
   const fetchMatchingScans = async (ruleId: number, value: string) => {
@@ -301,7 +314,7 @@ export function BlockedDataManager() {
       if (!res.ok) {
         // Without this an error renders as "0 matching scans", which reads
         // as "nothing to purge" on a rule that may well have data behind it.
-        setToast({ message: "Failed to fetch matching scans", type: "error" });
+        setToast({ message: t("fetchScansFailed"), type: "error" });
         return;
       }
       const data = await res.json();
@@ -311,7 +324,7 @@ export function BlockedDataManager() {
       }));
     } catch (error) {
       console.error("Error fetching matching scans:", error);
-      setToast({ message: "Failed to fetch matching scans", type: "error" });
+      setToast({ message: t("fetchScansFailed"), type: "error" });
     } finally {
       setLoadingScans(null);
     }
@@ -343,7 +356,10 @@ export function BlockedDataManager() {
       const data = await res.json();
       if (res.ok) {
         setToast({
-          message: `Deleted ${pluralize(data.deletedCount || 0, "scan")} for ${pendingDelete.value}`,
+          message: t("deletedToast", {
+            count: Number(data.deletedCount || 0),
+            value: pendingDelete.value,
+          }),
           type: "success",
         });
         // Clear cached scans and refresh
@@ -358,14 +374,14 @@ export function BlockedDataManager() {
         return { ok: true };
       }
       setToast({
-        message: data.error || "Failed to delete scans",
+        message: data.error || t("deleteFailed"),
         type: "error",
       });
       return { ok: false, error: data.error };
     } catch (error) {
       console.error("Error deleting scans:", error);
-      setToast({ message: "Failed to delete scans", type: "error" });
-      return { ok: false, error: "Failed to delete scans" };
+      setToast({ message: t("deleteFailed"), type: "error" });
+      return { ok: false, error: t("deleteFailed") };
     } finally {
       setDeletingScans(null);
     }
@@ -386,11 +402,11 @@ export function BlockedDataManager() {
       if (res.ok) {
         setLookupScans(readScanMatches(data));
       } else {
-        setToast({ message: data.error || "Lookup failed", type: "error" });
+        setToast({ message: data.error || t("lookupFailed"), type: "error" });
       }
     } catch (error) {
       console.error("Error looking up host:", error);
-      setToast({ message: "Lookup failed", type: "error" });
+      setToast({ message: t("lookupFailed"), type: "error" });
     } finally {
       setLookupLoading(false);
     }
@@ -411,7 +427,10 @@ export function BlockedDataManager() {
       const data = await res.json();
       if (res.ok) {
         setToast({
-          message: `Deleted ${pluralize(data.deletedCount || 0, "scan")} for ${pendingLookupDelete.value}`,
+          message: t("deletedToast", {
+            count: Number(data.deletedCount || 0),
+            value: pendingLookupDelete.value,
+          }),
           type: "success",
         });
         setLookupScans({ scans: [], total: 0, truncated: false });
@@ -419,14 +438,14 @@ export function BlockedDataManager() {
         return { ok: true };
       }
       setToast({
-        message: data.error || "Failed to delete scans",
+        message: data.error || t("deleteFailed"),
         type: "error",
       });
       return { ok: false, error: data.error };
     } catch (error) {
       console.error("Error deleting scans:", error);
-      setToast({ message: "Failed to delete scans", type: "error" });
-      return { ok: false, error: "Failed to delete scans" };
+      setToast({ message: t("deleteFailed"), type: "error" });
+      return { ok: false, error: t("deleteFailed") };
     } finally {
       setDeletingLookupScans(false);
     }
@@ -451,14 +470,14 @@ export function BlockedDataManager() {
         return { ok: true };
       }
       setToast({
-        message: data.error || "Failed to purge host reputation",
+        message: data.error || t("purgeFailed"),
         type: "error",
       });
       return { ok: false, error: data.error };
     } catch (error) {
       console.error("Error purging host reputation:", error);
-      setToast({ message: "Failed to purge host reputation", type: "error" });
-      return { ok: false, error: "Failed to purge host reputation" };
+      setToast({ message: t("purgeFailed"), type: "error" });
+      return { ok: false, error: t("purgeFailed") };
     } finally {
       setPurgingHost(false);
     }
@@ -479,14 +498,14 @@ export function BlockedDataManager() {
     ? [
         {
           field: "target",
-          label: "Blocked URL/IP",
+          label: t("changeBlockedTarget"),
           oldValue: pendingDelete.value,
-          newValue: "All data will be deleted",
+          newValue: t("changeAllDeleted"),
         },
         {
           field: "scans",
-          label: "Scans to Delete",
-          oldValue: `${pluralize(pendingDelete.scanCount, "scan")}`,
+          label: t("changeScans"),
+          oldValue: t("scanCount", { count: pendingDelete.scanCount }),
           newValue: "0",
         },
       ]
@@ -496,14 +515,14 @@ export function BlockedDataManager() {
     ? [
         {
           field: "target",
-          label: "Host/URL",
+          label: t("changeHostUrl"),
           oldValue: pendingLookupDelete.value,
-          newValue: "All data will be deleted",
+          newValue: t("changeAllDeleted"),
         },
         {
           field: "scans",
-          label: "Scans to Delete",
-          oldValue: `${pluralize(pendingLookupDelete.scanCount, "scan")}`,
+          label: t("changeScans"),
+          oldValue: t("scanCount", { count: pendingLookupDelete.scanCount }),
           newValue: "0",
         },
       ]
@@ -513,9 +532,9 @@ export function BlockedDataManager() {
     ? [
         {
           field: "host",
-          label: "Host",
+          label: t("changeHost"),
           oldValue: pendingPurgeHost,
-          newValue: "Removed from public host directory",
+          newValue: t("changeRemovedFromDirectory"),
         },
       ]
     : [];
@@ -527,13 +546,16 @@ export function BlockedDataManager() {
         isOpen={!!pendingDelete}
         onClose={() => setPendingDelete(null)}
         onConfirm={handleDeleteScans}
-        title="Delete Blocked Data"
+        title={t("deleteTitle")}
         description={
           pendingDelete
-            ? `This will permanently delete ${pluralize(pendingDelete.scanCount, "scan")} of history for "${pendingDelete.value}", across every account. This action cannot be undone.`
+            ? t("deleteDescription", {
+                count: pendingDelete.scanCount,
+                value: pendingDelete.value,
+              })
             : undefined
         }
-        confirmText="Delete All Data"
+        confirmText={t("deleteConfirm")}
         changes={deleteChangeItems}
         loading={deletingScans !== null}
         variant="destructive"
@@ -544,13 +566,16 @@ export function BlockedDataManager() {
         isOpen={!!pendingLookupDelete}
         onClose={() => setPendingLookupDelete(null)}
         onConfirm={handleDeleteLookupScans}
-        title="Delete Scan History"
+        title={t("historyTitle")}
         description={
           pendingLookupDelete
-            ? `This will permanently delete ${pluralize(pendingLookupDelete.scanCount, "scan")} of history for "${pendingLookupDelete.value}", across every account. This action cannot be undone.`
+            ? t("deleteDescription", {
+                count: pendingLookupDelete.scanCount,
+                value: pendingLookupDelete.value,
+              })
             : undefined
         }
-        confirmText="Delete All Data"
+        confirmText={t("deleteConfirm")}
         changes={lookupDeleteChangeItems}
         loading={deletingLookupScans}
         variant="destructive"
@@ -561,13 +586,13 @@ export function BlockedDataManager() {
         isOpen={!!pendingPurgeHost}
         onClose={() => setPendingPurgeHost(null)}
         onConfirm={handlePurgeHost}
-        title="Purge Host Reputation"
+        title={t("purgeTitle")}
         description={
           pendingPurgeHost
-            ? `This removes "${pendingPurgeHost}" from the public host directory and reputation cache (/host/${pendingPurgeHost}). It does not delete the underlying scan history: a new scan will rebuild it. This action cannot be undone.`
+            ? t("purgeDescription", { value: pendingPurgeHost })
             : undefined
         }
-        confirmLabel="Purge Host"
+        confirmLabel={t("purgeConfirm")}
         changes={purgeHostChangeItems}
         loading={purgingHost}
         variant="destructive"
@@ -585,7 +610,7 @@ export function BlockedDataManager() {
             <StatStrip
               items={[
                 {
-                  label: "Blocked Rules",
+                  label: t("statRules"),
                   icon: Ban,
                   tone: "primary",
                   value: blockedRules.length,
@@ -596,13 +621,13 @@ export function BlockedDataManager() {
                   // so it read 0 on load and crept up as you clicked. The label
                   // says what the number is instead of implying a platform-wide
                   // total the client does not have.
-                  label: "Scans Found So Far",
+                  label: t("statScans"),
                   icon: Search,
                   tone: "purple",
                   value: totalScansFound,
                 },
                 {
-                  label: "Block Attempts",
+                  label: t("statAttempts"),
                   icon: ShieldAlert,
                   tone: "orange",
                   value: blockedRules.reduce((sum, r) => sum + r.hit_count, 0),
@@ -616,8 +641,8 @@ export function BlockedDataManager() {
         <Card data-skeleton-section="lookup" className="overflow-hidden">
           <AdminPanelHeader
             icon={Search}
-            title="Look Up Any Host or URL"
-            subtitle="For something that ended up public and shouldn't have. No block list rule needed first."
+            title={t("lookupTitle")}
+            subtitle={t("lookupSubtitle")}
           >
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -626,13 +651,13 @@ export function BlockedDataManager() {
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
                 />
                 <Input
-                  placeholder="example.com or https://example.com/path"
+                  placeholder={t("lookupPlaceholder")}
                   value={lookupValue}
                   onChange={(e) => setLookupValue(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleLookupSearch();
                   }}
-                  aria-label="Host or URL to look up"
+                  aria-label={t("lookupAria")}
                   // Same box as ListSearchInput. It is not one because Enter
                   // runs the lookup, where a list filter just filters.
                   className="h-10 bg-card/50 pl-9"
@@ -649,7 +674,7 @@ export function BlockedDataManager() {
                     className="h-4 w-4 animate-spin"
                   />
                 ) : (
-                  "Search"
+                  tCommon("search")
                 )}
               </Button>
             </div>
@@ -662,20 +687,22 @@ export function BlockedDataManager() {
                     the admin pasted in, usually a full URL, and unbroken it
                     pushed this row wider than the page. */}
                 <p className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
-                  {lookupScans.total === 0 ? (
-                    "No scan history found for that value."
-                  ) : (
-                    <>
-                      Found{" "}
-                      <span className="font-medium text-foreground tabular-nums">
-                        {lookupScans.total.toLocaleString()}
-                      </span>{" "}
-                      {plural(lookupScans.total, "scan")} for{" "}
-                      <span className="font-mono text-foreground">
-                        {lookupValue.trim()}
-                      </span>
-                    </>
-                  )}
+                  {lookupScans.total === 0
+                    ? t("lookupNone")
+                    : t.rich("lookupFound", {
+                        total: lookupScans.total,
+                        value: lookupValue.trim(),
+                        b: (chunks) => (
+                          <span className="font-medium text-foreground tabular-nums">
+                            {chunks}
+                          </span>
+                        ),
+                        mono: (chunks) => (
+                          <span className="font-mono text-foreground">
+                            {chunks}
+                          </span>
+                        ),
+                      })}
                 </p>
                 {/* Both of these are irreversible, so both wear the one
                     destructive grammar. Solid `variant="destructive"` is
@@ -698,7 +725,7 @@ export function BlockedDataManager() {
                     ) : (
                       <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                     )}
-                    Purge host reputation
+                    {t("purgeButton")}
                   </Button>
                   {lookupScans.total > 0 && (
                     <Button
@@ -721,7 +748,7 @@ export function BlockedDataManager() {
                       ) : (
                         <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       )}
-                      Delete all scans
+                      {t("deleteAllScans")}
                     </Button>
                   )}
                 </div>
@@ -733,7 +760,7 @@ export function BlockedDataManager() {
                   {lookupScans.truncated && (
                     <div className="px-4 py-2 bg-muted/20 border-t border-border/30 text-center">
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        {scanListFootnote(lookupScans)}
+                        {scanListFootnote(lookupScans, t)}
                       </p>
                     </div>
                   )}
@@ -751,22 +778,15 @@ export function BlockedDataManager() {
               red tile here would be a colour that means nothing. */}
           <AdminPanelHeader
             icon={Globe}
-            title="Blocked URLs & IPs"
-            subtitle="Find and delete scan data for blocked entries"
-            hint={
-              <InfoHint label="About blocked data">
-                This page shows all blocked URLs and IPs. You can find and
-                delete any scan history that matches these blocked entries. Use
-                this when a URL owner requests their data to be removed, or to
-                clean up scans that should not have been performed.
-              </InfoHint>
-            }
+            title={t("listTitle")}
+            subtitle={t("listSubtitle")}
+            hint={<InfoHint label={t("aboutLabel")}>{t("aboutBody")}</InfoHint>}
             status={
               // Hidden on a failed load, so a header count can never read as
               // "nothing is blocked" when the list simply did not arrive.
               fetchError ? null : (
                 <StatusPill tone="neutral">
-                  {pluralize(blockedRules.length, "rule")}
+                  {t("ruleCount", { count: blockedRules.length })}
                 </StatusPill>
               )
             }
@@ -777,21 +797,21 @@ export function BlockedDataManager() {
                 className="h-9 px-3 gap-2 border-border/40 shrink-0"
                 onClick={() => fetchBlockedRules()}
                 disabled={loading}
-                aria-label="Refresh blocked rules"
+                aria-label={t("refreshAria")}
               >
                 <RefreshCw
                   aria-hidden="true"
                   className={cn("h-4 w-4", loading && "animate-spin")}
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             }
           >
             <ListSearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search blocked URLs or IPs"
-              label="Search blocked URLs or IPs"
+              placeholder={t("searchRules")}
+              label={t("searchRules")}
             />
           </AdminPanelHeader>
 
@@ -800,23 +820,23 @@ export function BlockedDataManager() {
               // A divided list of rule rows arrives here, not a table: the
               // panel has no header row and no avatar column, so
               // DataTableSkeleton drew both on the way to neither.
-              <SkeletonRegion label="Loading blocked rules">
+              <SkeletonRegion label={t("loadingRules")}>
                 <RowListSkeleton rows={5} />
               </SkeletonRegion>
             ) : fetchError ? (
               <EmptyState
                 icon={AlertTriangle}
-                title="Couldn't load blocked rules"
+                title={t("loadFailedTitle")}
                 description={fetchError}
               />
             ) : filteredRules.length === 0 ? (
               <EmptyState
                 icon={CheckCircle2}
-                title="No blocked rules"
+                title={t("emptyTitle")}
                 description={
                   searchQuery
-                    ? `No results for "${searchQuery}".`
-                    : "Add block list rules in Access Rules to see them here."
+                    ? t("noResults", { query: searchQuery })
+                    : t("emptyHint")
                 }
               />
             ) : (
@@ -879,7 +899,7 @@ export function BlockedDataManager() {
                                 : "bg-muted/50 text-muted-foreground border-border",
                             )}
                           >
-                            {pluralize(rule.hit_count, "hit")}
+                            {t("hitCount", { count: rule.hit_count })}
                           </Badge>
                           {matchingScans[rule.id] && (
                             <Badge
@@ -890,7 +910,7 @@ export function BlockedDataManager() {
                                   : "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/20",
                               )}
                             >
-                              {pluralize(scanTotal, "scan")}
+                              {t("scanCount", { count: scanTotal })}
                             </Badge>
                           )}
                           {isLoadingThisRule ? (
@@ -922,7 +942,7 @@ export function BlockedDataManager() {
                                 className="h-5 w-5 animate-spin text-primary mr-2"
                               />
                               <span className="text-sm text-muted-foreground">
-                                Searching scan history...
+                                {t("searchingHistory")}
                               </span>
                             </div>
                           ) : scanTotal === 0 ? (
@@ -932,7 +952,7 @@ export function BlockedDataManager() {
                                 className="h-5 w-5 text-[hsl(var(--success))]"
                               />
                               <span className="text-sm text-muted-foreground">
-                                No scan data found for this blocked entry
+                                {t("noScanData")}
                               </span>
                             </div>
                           ) : (
@@ -940,12 +960,14 @@ export function BlockedDataManager() {
                               {/* Delete all button */}
                               <div className="flex items-center justify-between mb-4">
                                 <p className="text-xs text-muted-foreground">
-                                  Found{" "}
-                                  <span className="font-medium text-foreground tabular-nums">
-                                    {scanTotal.toLocaleString()}
-                                  </span>{" "}
-                                  {plural(scanTotal, "scan")} matching this
-                                  blocked entry
+                                  {t.rich("entryFound", {
+                                    total: scanTotal,
+                                    b: (chunks) => (
+                                      <span className="font-medium text-foreground tabular-nums">
+                                        {chunks}
+                                      </span>
+                                    ),
+                                  })}
                                 </p>
                                 {/* Same delete as the lookup card runs, so the
                                     same treatment: it used to be solid here and
@@ -975,7 +997,7 @@ export function BlockedDataManager() {
                                       className="h-3.5 w-3.5"
                                     />
                                   )}
-                                  Delete All
+                                  {t("deleteAll")}
                                 </Button>
                               </div>
 
@@ -989,7 +1011,7 @@ export function BlockedDataManager() {
                                 <MatchingScansList scans={scans} />
                                 <div className="px-4 py-2 bg-muted/20 border-t border-border/30 text-center">
                                   <p className="text-xs text-muted-foreground tabular-nums">
-                                    {matches && scanListFootnote(matches)}
+                                    {matches && scanListFootnote(matches, t)}
                                   </p>
                                 </div>
                               </div>

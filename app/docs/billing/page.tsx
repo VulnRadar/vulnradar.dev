@@ -16,6 +16,7 @@ import {
   CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -100,7 +101,7 @@ const LIMIT_ROWS: DocsLimitsRow[] = [
 
 export default function BillingDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="billing">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -678,6 +679,6 @@ export default function BillingDocsPage() {
           </li>
         </ul>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

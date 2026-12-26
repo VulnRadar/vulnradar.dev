@@ -7,6 +7,7 @@ import {
 } from "@/lib/reports/compliance-mappings";
 import { apiPath } from "@/lib/api/api-path";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsHero,
   DocsSection,
@@ -105,7 +106,7 @@ const REPORT_FORMATS = [
 
 export default function ReportsDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="reports">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -591,6 +592,6 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

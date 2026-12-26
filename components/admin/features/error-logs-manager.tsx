@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -24,13 +25,7 @@ import {
   Toast,
 } from "@/components/admin/shared";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import {
-  formatTimestamp as formatAdminTimestamp,
-  formatRelativeTime,
-} from "@/components/admin/utils";
-
-// Log views want second precision; the shared formatter defaults to minutes.
-const formatTimestamp = (iso: string) => formatAdminTimestamp(iso, true);
+import { useLogTime } from "./use-log-time";
 import type { ToastState } from "@/components/admin/types";
 import { cn } from "@/lib/ui/utils";
 import { API, STAFF_ROLE_HIERARCHY } from "@/lib/config/client-constants";
@@ -96,6 +91,10 @@ function filtersFromLocation(): LogFilters {
  * up.
  */
 export function ErrorLogsManager() {
+  const t = useTranslations("adminSystem.errorLogs");
+  const c = useTranslations("adminShell.common");
+  const time = useLogTime();
+
   const { me } = useAuth();
   // The API refuses DELETE below admin (requireAdmin). The ops role can read
   // this log, so the button used to be offered to it and answered with a 403
@@ -155,20 +154,18 @@ export function ErrorLogsManager() {
           setLogs([]);
           setTotal(0);
           setLoadError(
-            res.status === 400 && data?.error
-              ? data.error
-              : "The error log request failed.",
+            res.status === 400 && data?.error ? data.error : t("requestFailed"),
           );
         }
       } catch {
         setLogs([]);
         setTotal(0);
-        setLoadError("The error log request failed.");
+        setLoadError(t("requestFailed"));
       }
       setLoading(false);
       setRefreshing(false);
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -206,26 +203,24 @@ export function ErrorLogsManager() {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setToast({
-          message: `Cleared ${data.deletedCount || 0} error log ${
-            data.deletedCount === 1 ? "entry" : "entries"
-          }.`,
+          message: t("cleared", { count: data.deletedCount || 0 }),
           type: "success",
         });
         setExpandedId(null);
         await fetchLogs(1, search, pageSize, filters);
       } else if (res.status === 403) {
         setToast({
-          message: "Only admins can clear the error logs.",
+          message: t("onlyAdmins"),
           type: "error",
         });
       } else {
         setToast({
-          message: data.error || "Failed to clear error logs.",
+          message: data.error || t("clearFailed"),
           type: "error",
         });
       }
     } catch {
-      setToast({ message: "Failed to clear error logs.", type: "error" });
+      setToast({ message: t("clearFailed"), type: "error" });
     } finally {
       setConfirmOpen(false);
     }
@@ -252,12 +247,14 @@ export function ErrorLogsManager() {
           // is critical is the health list's call (it grades the last hour),
           // and this endpoint only knows the all-time total.
           tone={total > 0 ? "warn" : "ok"}
-          title="Error Logs"
-          subtitle="Every console.error call from the running server, most recent first. A warning row means some errors were left out of the list."
+          title={t("title")}
+          subtitle={t("subtitle")}
           status={
             <StatusPill tone={total > 0 ? "warn" : "ok"}>
-              <span className="tabular-nums">{total.toLocaleString()}</span>
-              {total === 1 ? "entry" : "entries"}
+              {t.rich("entries", {
+                count: total,
+                num: (chunks) => <span className="tabular-nums">{chunks}</span>,
+              })}
             </StatusPill>
           }
           actions={
@@ -268,13 +265,13 @@ export function ErrorLogsManager() {
                 className="h-9 px-3 gap-2 border-border/40"
                 onClick={() => fetchLogs(page, search, pageSize, filters)}
                 disabled={refreshing}
-                aria-label="Refresh error logs"
+                aria-label={t("refreshLabel")}
               >
                 <RefreshCw
                   className={cn("h-4 w-4", refreshing && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{c("refresh")}</span>
               </Button>
               {/* Outline, not the solid destructive fill this used to have.
                   Purging a capture buffer is the least consequential action
@@ -288,10 +285,10 @@ export function ErrorLogsManager() {
                   className="h-9 px-3 gap-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmOpen(true)}
                   disabled={loading || total === 0}
-                  aria-label="Clear logs"
+                  aria-label={t("clearLogs")}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">Clear logs</span>
+                  <span className="hidden sm:inline">{t("clearLogs")}</span>
                 </Button>
               )}
             </>
@@ -300,15 +297,15 @@ export function ErrorLogsManager() {
           <ListSearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search messages, or paste an Error ID or request ID"
-            label="Search error logs"
+            placeholder={t("searchPlaceholder")}
+            label={t("searchLabel")}
           />
         </AdminPanelHeader>
 
         <CardContent className="p-0">
           {filtered && (
             <div className="flex flex-wrap items-center gap-2 border-t border-border/50 bg-muted/20 px-5 py-3 text-xs text-muted-foreground">
-              <span>Showing only</span>
+              <span>{t("showingOnly")}</span>
               {filters.requestId && (
                 <button
                   type="button"
@@ -317,9 +314,12 @@ export function ErrorLogsManager() {
                     CHIP_CLASSES,
                     "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
                   )}
-                  aria-label={`Remove the request filter ${filters.requestId}`}
+                  aria-label={t("removeRequestFilter", {
+                    id: filters.requestId,
+                  })}
                 >
-                  request {filters.requestId}
+                  {t("requestChip", { id: filters.requestId })}
+
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
@@ -331,9 +331,11 @@ export function ErrorLogsManager() {
                     CHIP_CLASSES,
                     "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
                   )}
-                  aria-label={`Remove the scan filter ${filters.scanId}`}
+                  aria-label={t("removeScanFilter", {
+                    id: String(filters.scanId),
+                  })}
                 >
-                  scan #{filters.scanId}
+                  {t("scanChip", { id: String(filters.scanId) })}
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
@@ -345,9 +347,12 @@ export function ErrorLogsManager() {
                     CHIP_CLASSES,
                     "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
                   )}
-                  aria-label={`Remove the Error ID filter ${filters.errorId}`}
+                  aria-label={t("removeErrorIdFilter", {
+                    id: filters.errorId,
+                  })}
                 >
-                  Error ID {filters.errorId}
+                  {t("errorIdChip", { id: filters.errorId })}
+
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
@@ -358,14 +363,14 @@ export function ErrorLogsManager() {
             // The list's own shape, not DataTableSkeleton: this panel has no
             // table header and no avatar column, so that skeleton drew a
             // layout the loaded panel never shows.
-            <SkeletonRegion label="Loading error logs">
+            <SkeletonRegion label={t("loading")}>
               <LogListSkeleton rows={pageSize} />
             </SkeletonRegion>
           ) : view === "error" ? (
             <EmptyState
               icon={AlertTriangle}
               tone="error"
-              title="Could not load the error log"
+              title={t("loadFailedTitle")}
               description={loadError ?? undefined}
               action={
                 <Button
@@ -377,18 +382,16 @@ export function ErrorLogsManager() {
                   }
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  Try again
+                  {t("tryAgain")}
                 </Button>
               }
             />
           ) : view === "empty" ? (
             <EmptyState
               icon={Bug}
-              title="No errors captured"
+              title={t("emptyTitle")}
               description={
-                search || filtered
-                  ? "Nothing matches the search and filters you have set."
-                  : "Nothing has called console.error since this started capturing. That's a good sign."
+                search || filtered ? t("emptyFiltered") : t("emptyNone")
               }
             />
           ) : (
@@ -421,17 +424,17 @@ export function ErrorLogsManager() {
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         {notice && (
                           <StatusPill tone="warn" icon={AlertTriangle}>
-                            Capture notice
+                            {t("captureNotice")}
                           </StatusPill>
                         )}
                         <time
                           dateTime={log.created_at}
                           className="tabular-nums"
                         >
-                          {formatRelativeTime(log.created_at)}
+                          {time.ago(log.created_at)}
                         </time>
                         <span className="tabular-nums text-muted-foreground">
-                          {formatTimestamp(log.created_at)}
+                          {time.at(log.created_at, true)}
                         </span>
                       </p>
                     </div>
@@ -499,7 +502,9 @@ export function ErrorLogsManager() {
                               })
                             }
                             aria-pressed={requestActive}
-                            aria-label={`Show only rows from request ${log.request_id}`}
+                            aria-label={t("showRequest", {
+                              id: log.request_id,
+                            })}
                             title={log.request_id}
                             className={cn(
                               CHIP_CLASSES,
@@ -508,8 +513,12 @@ export function ErrorLogsManager() {
                                 : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
-                            req{" "}
-                            {log.request_id.slice(0, REQUEST_ID_CHIP_LENGTH)}
+                            {t("reqChip", {
+                              id: log.request_id.slice(
+                                0,
+                                REQUEST_ID_CHIP_LENGTH,
+                              ),
+                            })}
                           </button>
                         )}
                         {log.scan_id !== null && (
@@ -522,7 +531,9 @@ export function ErrorLogsManager() {
                               })
                             }
                             aria-pressed={scanActive}
-                            aria-label={`Show only rows from scan ${log.scan_id}`}
+                            aria-label={t("showScan", {
+                              id: String(log.scan_id),
+                            })}
                             className={cn(
                               CHIP_CLASSES,
                               scanActive
@@ -530,7 +541,7 @@ export function ErrorLogsManager() {
                                 : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
-                            scan #{log.scan_id}
+                            {t("scanChip", { id: String(log.scan_id) })}
                           </button>
                         )}
                       </div>
@@ -570,18 +581,16 @@ export function ErrorLogsManager() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Clear error logs"
+        title={t("confirmTitle")}
         // The delete is not scoped to the list: it empties the table. With a
         // search or filter on, `total` is only the rows that match, so quoting
         // it would promise a smaller delete than the one that happens.
         description={
           search.trim() || filtered
-            ? "This permanently deletes every captured error log entry, including the ones your search and filters are hiding. This cannot be undone."
-            : `This permanently deletes all ${total.toLocaleString()} captured error log ${
-                total === 1 ? "entry" : "entries"
-              }. This cannot be undone.`
+            ? t("confirmFiltered")
+            : t("confirmAll", { count: total })
         }
-        confirmLabel="Clear logs"
+        confirmLabel={t("clearLogs")}
         danger
         onConfirm={handleClear}
         onCancel={() => setConfirmOpen(false)}

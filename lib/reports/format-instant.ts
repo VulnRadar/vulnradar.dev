@@ -17,6 +17,9 @@ const ZONE = "UTC";
 
 type Instant = string | number | Date | null | undefined;
 
+/** "en" is American here: the order the reports have always used. */
+const intlLocale = (locale: string) => (locale === "en" ? "en-US" : locale);
+
 function toDate(value: Instant): Date | null {
   if (value === null || value === undefined || value === "") return null;
   const date = value instanceof Date ? value : new Date(value);
@@ -34,11 +37,12 @@ function plainSpaces(text: string): string {
 export function formatReportDate(
   value: Instant,
   options: { weekday?: boolean } = {},
+  locale = "en",
 ): string {
   const date = toDate(value);
   if (!date) return UNKNOWN;
   return plainSpaces(
-    date.toLocaleDateString("en-US", {
+    date.toLocaleDateString(intlLocale(locale), {
       timeZone: ZONE,
       ...(options.weekday ? { weekday: "long" } : {}),
       year: "numeric",
@@ -52,10 +56,11 @@ export function formatReportDate(
 export function formatReportTime(
   value: Instant,
   options: { seconds?: boolean } = {},
+  locale = "en",
 ): string {
   const date = toDate(value);
   if (!date) return UNKNOWN;
-  const time = date.toLocaleTimeString("en-US", {
+  const time = date.toLocaleTimeString(intlLocale(locale), {
     timeZone: ZONE,
     hour: "2-digit",
     minute: "2-digit",
@@ -65,8 +70,8 @@ export function formatReportTime(
 }
 
 /** "January 15, 2026, 11:30 PM UTC". */
-export function formatReportDateTime(value: Instant): string {
+export function formatReportDateTime(value: Instant, locale = "en"): string {
   const date = toDate(value);
   if (!date) return UNKNOWN;
-  return `${formatReportDate(date)}, ${formatReportTime(date)}`;
+  return `${formatReportDate(date, {}, locale)}, ${formatReportTime(date, {}, locale)}`;
 }

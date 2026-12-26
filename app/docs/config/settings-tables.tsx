@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
-import { pluralize } from "@/lib/ui/plural";
+import { useDocsText } from "@/components/docs/docs-context";
 import { DocsDetails } from "@/components/docs/docs-page-blocks";
 import { DocsTable } from "@/components/docs/docs-table";
 
@@ -23,14 +23,6 @@ export interface SettingsGroup {
   rows: SettingsRow[];
 }
 
-const COLUMNS = [
-  { key: "setting", header: "Setting", className: "font-mono" },
-  { key: "tier", header: "Tier" },
-  { key: "type", header: "Type" },
-  { key: "default", header: "Default" },
-  { key: "description", header: "Description" },
-];
-
 /** A row matches when every word of the query is in its key, label or help. */
 export function rowMatches(row: SettingsRow, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -49,6 +41,14 @@ export function rowMatches(row: SettingsRow, query: string): boolean {
  * and for search, and typing only narrows what is already there.
  */
 export function SettingsTables({ groups }: { groups: SettingsGroup[] }) {
+  const t = useDocsText();
+  const columns = [
+    { key: "setting", header: t("Setting"), className: "font-mono" },
+    { key: "tier", header: t("Tier") },
+    { key: "type", header: t("Type") },
+    { key: "default", header: t("Default") },
+    { key: "description", header: t("Description") },
+  ];
   const [query, setQuery] = useState("");
   const filtering = query.trim() !== "";
 
@@ -66,8 +66,8 @@ export function SettingsTables({ groups }: { groups: SettingsGroup[] }) {
         <ListSearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Filter settings by key, label or help"
-          label="Filter the settings tables"
+          placeholder={t("Filter settings by key, label or help")}
+          label={t("Filter the settings tables")}
         />
         {filtering && (
           <p
@@ -75,8 +75,8 @@ export function SettingsTables({ groups }: { groups: SettingsGroup[] }) {
             className="text-[13px] leading-relaxed text-muted-foreground"
           >
             {total === 0
-              ? "No setting matches."
-              : `${pluralize(total, "setting")} in ${pluralize(shown.length, "group")}.`}
+              ? t("No setting matches.")
+              : t("Matching settings: {count}", { count: total })}
           </p>
         )}
       </div>
@@ -88,9 +88,12 @@ export function SettingsTables({ groups }: { groups: SettingsGroup[] }) {
           open
         >
           <DocsTable
-            caption={`${group.title} settings`}
-            columns={COLUMNS}
-            data={group.rows}
+            caption={t("{group} settings", { group: group.title })}
+            columns={columns}
+            data={group.rows.map((row) => ({
+              ...row,
+              tier: row.tier === "Build" ? t("Build") : t("Runtime"),
+            }))}
           />
         </DocsDetails>
       ))}

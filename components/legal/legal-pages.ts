@@ -13,70 +13,64 @@ import {
 
 export interface LegalNavPage {
   href: string;
-  /** The full name, shown from sm up. */
-  label: string;
-  /**
-   * What the chip says below sm, written out rather than derived. It used to
-   * be the first word of `label`, which turned "Acceptable Use" into
-   * "Acceptable", a word that names nothing.
-   */
-  shortLabel: string;
+  /** Names the document's words: `legal.pages.<key>` in the catalog. */
+  key:
+    | "terms"
+    | "privacy"
+    | "disclaimer"
+    | "acceptable-use"
+    | "accessibility"
+    | "dmca"
+    | "refunds"
+    | "support"
+    | "referral-program";
   icon: LucideIcon;
 }
 
 export const LEGAL_NAV_PAGES: readonly LegalNavPage[] = [
   {
     href: "/legal/terms",
-    label: "Terms of Service",
-    shortLabel: "Terms",
+    key: "terms",
     icon: Scale,
   },
   {
     href: "/legal/privacy",
-    label: "Privacy Policy",
-    shortLabel: "Privacy",
+    key: "privacy",
     icon: Shield,
   },
   {
     href: "/legal/disclaimer",
-    label: "Disclaimer",
-    shortLabel: "Disclaimer",
+    key: "disclaimer",
     icon: AlertTriangle,
   },
   {
     href: "/legal/acceptable-use",
-    label: "Acceptable Use",
-    shortLabel: "Acceptable use",
+    key: "acceptable-use",
     icon: FileText,
   },
   {
     href: "/legal/accessibility",
-    label: "Accessibility",
-    shortLabel: "Accessibility",
+    key: "accessibility",
     icon: Accessibility,
   },
   {
     href: "/legal/dmca",
-    label: "DMCA Policy",
-    shortLabel: "DMCA",
+    key: "dmca",
     icon: Copyright,
   },
   {
     href: "/legal/refunds",
-    label: "Refund Policy",
-    shortLabel: "Refunds",
+    key: "refunds",
     icon: Receipt,
   },
   {
     href: "/legal/support",
-    label: "Support Terms",
-    shortLabel: "Support",
+    key: "support",
     icon: LifeBuoy,
   },
   {
     href: "/legal/referral-program",
-    label: "Referral Program",
-    shortLabel: "Referrals",
+    key: "referral-program",
     icon: Gift,
   },
 ];

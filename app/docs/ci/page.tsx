@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/constants";
 import CLIENT_VERSIONS from "@/lib/api/client-versions.json";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -387,7 +388,7 @@ const SARIF_CLI = `- name: Scan with ${APP_NAME}
 
 export default function CiDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="ci">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -649,6 +650,6 @@ export default function CiDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

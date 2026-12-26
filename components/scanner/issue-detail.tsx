@@ -89,6 +89,7 @@ import {
 } from "@/lib/ui/url-state";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { isAiFeedback } from "@/lib/scanner/feedback-source";
+import { useCheckText } from "@/components/scanner/use-check-text";
 
 /** Same key results-list.tsx writes when a finding is selected. */
 const FINDING_QUERY_PARAM = "finding";
@@ -1101,6 +1102,7 @@ export function IssueDetail({
   onRemediationChanged,
 }: IssueDetailProps) {
   const t = useTranslations("result");
+  const checkText = useCheckText();
   const fmt = useFormatters();
   const severityLabel = useSeverityLabel();
   const [activeTab, setActiveTab] = useState(0);
@@ -1118,8 +1120,8 @@ export function IssueDetail({
     fields: FindingTextFields;
   } | null>(null);
   const shown = translation?.id === issue.id ? translation.fields : null;
-  const title = shown?.title ?? issue.title;
-  const description = shown?.description ?? issue.description;
+  const title = shown?.title ?? checkText(issue.title);
+  const description = shown?.description ?? checkText(issue.description);
   const explanation = shown?.explanation ?? issue.explanation;
   const riskImpact = shown?.riskImpact ?? issue.riskImpact;
   const fixSteps = shown?.fixSteps ?? issue.fixSteps;

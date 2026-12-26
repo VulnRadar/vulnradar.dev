@@ -21,7 +21,7 @@
   "brand": "ブランドキット",
   "terms": "利用規約",
   "privacy": "プライバシーポリシー",
-  "acceptableUse": "利用許諾方針",
+  "acceptableUse": "利用ポリシー",
   "disclaimer": "免責事項",
   "dmca": "DMCA ポリシー",
   "accessibility": "アクセシビリティ",
@@ -34,5 +34,5 @@
   "madeByOnly": "作成: RejectModders",
   "about": "概要",
   "refunds": "返金ポリシー",
-  "supportTerms": "サポート条件"
+  "supportTerms": "サポート規約"
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import { describeTargetError } from "@/lib/backup/targets";
 import { ownBackups } from "@/lib/backup/targets/retention";
 import { getTarget } from "@/lib/backup/targets/store";
@@ -17,25 +18,27 @@ export const dynamic = "force-dynamic";
  * backup files under the target's folder are listed; anything else in the
  * bucket or folder is not this panel's business.
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const gate = await backupTargetGate("admin");
-  if (gate.response) return gate.response;
+export const GET = withErrorHandling(
+  async (
+    _request: Request,
+    { params }: { params: Promise<{ id: string }> },
+  ) => {
+    const gate = await backupTargetGate("admin");
+    if (gate.response) return gate.response;
 
-  const id = parseId((await params).id);
-  if (id === null) return badRequest("Invalid target ID.");
-  const row = await getTarget(id);
-  if (!row) return badRequest("Target not found.", 404);
+    const id = parseId((await params).id);
+    if (id === null) return badRequest("Invalid target ID.");
+    const row = await getTarget(id);
+    if (!row) return badRequest("Target not found.", 404);
 
-  try {
-    const { client, prefix } = clientFor(row);
-    const objects = ownBackups(await client.list(prefix), prefix).map(
-      ({ object }) => object,
-    );
-    return NextResponse.json({ objects });
-  } catch (err) {
-    return badRequest(describeTargetError(err), 502);
-  }
-}
+    try {
+      const { client, prefix } = clientFor(row);
+      const objects = ownBackups(await client.list(prefix), prefix).map(
+        ({ object }) => object,
+      );
+      return NextResponse.json({ objects });
+    } catch (err) {
+      return badRequest(describeTargetError(err), 502);
+    }
+  },
+);

@@ -140,7 +140,7 @@ describe("v4 rows", () => {
     expect(new Set(operationIds).size).toBe(operationIds.length);
   });
 
-  it("are exactly the 24 operations the design names, and the fifteen 4.1 added", () => {
+  it("are exactly the 24 operations the design names, and the twenty-three added since 4.1", () => {
     expect([...operationIds].sort()).toEqual(
       [
         "auth.me",
@@ -182,6 +182,14 @@ describe("v4 rows", () => {
         "domains.list",
         "domains.create",
         "domains.verify",
+        "webhooks.list",
+        "webhooks.create",
+        "webhooks.update",
+        "webhooks.delete",
+        "webhooks.deliveries",
+        "history.compare",
+        "history.screenshot",
+        "history.updateFinding",
       ].sort(),
     );
     for (const id of operationIds) {

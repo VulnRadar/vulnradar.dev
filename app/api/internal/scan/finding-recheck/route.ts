@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
-import { ApiResponse, readJsonObject } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { scanningPausedResponse } from "@/lib/admin/service-state";
 import { resolveScanRow } from "@/lib/history/resolve-scan";
@@ -54,7 +58,7 @@ const DAY_SECONDS = 24 * 60 * 60;
  * row (lib/scanner/finding-recheck.ts says why) and spends no daily scan
  * allowance; it has its own daily cap and shares the per-target limiter.
  */
-export async function POST(req: NextRequest) {
+export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) return ApiResponse.unauthorized();
   const refused = refuseWhileImpersonating(session, "Re-checking a finding");
@@ -222,4 +226,4 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

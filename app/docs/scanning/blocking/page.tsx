@@ -5,6 +5,7 @@ import { CONFIG_APP_URL } from "@/lib/config/config-values";
 import { TARGET_PROOF_PATH_PREFIX } from "@/lib/domains/target-proof";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import { DocsTocSpy } from "../../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   CodeBlock,
   DocsCallout,
@@ -76,7 +77,7 @@ const NEEDS_PROOF = [
 
 export default function BlockingDocsPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="scanning-blocking">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -318,6 +319,6 @@ export default function BlockingDocsPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

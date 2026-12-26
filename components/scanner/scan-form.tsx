@@ -479,7 +479,11 @@ export function ScanForm({
     // directly, so reaching here with a warning already showing still proceeds.
     const classification = classifyScanTarget(url);
     if (!classification.scannable && targetWarning === null) {
-      setTargetWarning(classification.reason ?? tf("warnFallback"));
+      setTargetWarning(
+        classification.category === "search-results"
+          ? tf("warnSearchResults")
+          : tf("warnSearchEngine"),
+      );
       return;
     }
     dispatchScan();

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { DocsBody } from "@/components/docs/docs-body";
 import {
   DocsCallout,
   DocsHero,
@@ -36,7 +37,7 @@ const MEGABYTE = 1_000_000;
 
 export default function GithubScanningPage() {
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="github">
       <DocsTocSpy />
       <DocsHero
         id="top"
@@ -597,6 +598,6 @@ export default function GithubScanningPage() {
           ]}
         />
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

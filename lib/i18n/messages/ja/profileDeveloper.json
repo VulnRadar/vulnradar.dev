@@ -74,6 +74,12 @@
     "reputation": "評判"
   },
   "keys": {
+    "rotated": "キーをローテーションしました。古いキーは使えなくなりました。新しいキーを今すぐコピーしてください。",
+    "rotateKeyFailed": "キーをローテーションできませんでした。",
+    "generated": "APIキーを生成しました。",
+    "generateFailed": "キーを生成できませんでした。",
+    "selectScope": "新しいキーのスコープを1つ以上選択してください。",
+    "limitReached": "ご利用のプランで有効にできるキーは最大{max}個です。先にどれかをローテーションするか失効させてください。",
     "heading": "API キー",
     "hintLabel": "API キーについて",
     "hint": "キーはハッシュで保存されます。キー全体が表示されるのは、作成またはローテーションしたときの一度だけです。{slots}",
@@ -102,6 +108,9 @@
     "scopeBadgeWrite": "バッジの作成、変更、停止",
     "scopeScheduleRead": "定期スキャンの一覧を見る",
     "scopeScheduleWrite": "定期スキャンの作成、変更、削除",
+    "scopeFindingWrite": "検出への対応状況の記録",
+    "scopeWebhookRead": "Webhookの一覧表示",
+    "scopeWebhookWrite": "Webhookの作成、変更、削除",
     "scopeShareWrite": "共有リンクの作成と削除",
     "scopeTagWrite": "スキャンへのタグの追加と削除",
     "scopeDomainRead": "ドメインの一覧表示",
@@ -332,6 +341,7 @@
   },
   "status": {
     "didNotFinish": "スキャンが完了しませんでした",
+    "portScanLeftOut": "ポートスキャンは実行されませんでした。アドレスに到達でき、ドメインのトークンファイルを配信している必要があります。",
     "failed": "前回の実行に失敗しました: {reason}",
     "failedStreak": "前回の実行に失敗しました: {reason}（{streak} 回連続）",
     "notRunning": "実行されていません: {reason}",

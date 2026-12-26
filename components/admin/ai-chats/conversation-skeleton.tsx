@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ const BUBBLE_WIDTHS = ["66%", "50%", "60%", "40%"];
  * instead of two copies that can disagree.
  */
 export function ConversationHeader() {
+  const t = useTranslations("adminActivity.chats");
   return (
     <div className="mb-6">
       <Button
@@ -27,15 +29,14 @@ export function ConversationHeader() {
       >
         <Link href={`${ROUTES.ADMIN}?tab=ai-chats`}>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to AI Chats
+          {t("back")}
         </Link>
       </Button>
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-        Conversation
+        {t("conversation")}
       </h1>
       <p className="text-sm text-muted-foreground mt-1">
-        Rendered with the same markdown and reasoning-block pipeline as the live
-        chat widget.
+        {t("conversationIntro")}
       </p>
     </div>
   );
@@ -70,8 +71,9 @@ export function ConversationRouteSkeleton() {
  * text-xs lines (Started, Last message, Session id) at gap-1.
  */
 export function ConversationSkeleton() {
+  const t = useTranslations("adminActivity.chats");
   return (
-    <SkeletonRegion label="Loading conversation">
+    <SkeletonRegion label={t("loadingConversation")}>
       <div className="space-y-6">
         <div data-skeleton-section="user">
           <SkeletonPanel

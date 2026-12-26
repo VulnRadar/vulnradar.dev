@@ -371,7 +371,10 @@ export function ShareModal({
                     key={option.id}
                     type="button"
                     onClick={() => handleShare(option)}
-                    aria-label={t("shareVia", { name: option.label })}
+                    aria-label={t("shareVia", {
+                      name:
+                        option.id === "email" ? t("shareEmail") : option.label,
+                    })}
                     className="group flex flex-1 basis-16 flex-col items-center gap-1.5 rounded-md border border-input py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span
@@ -383,7 +386,7 @@ export function ShareModal({
                       <Icon />
                     </span>
                     <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground">
-                      {option.label}
+                      {option.id === "email" ? t("shareEmail") : option.label}
                     </span>
                   </button>
                 );

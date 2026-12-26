@@ -12,7 +12,7 @@
   "tosReview": "Revisa y acepta los términos actualizados",
   "tosWhatChanged": "Qué cambió",
   "tosLegalTitle": "Acuerdos legales",
-  "tosLegalLabel": "He leído y acepto los <terms>Términos del servicio</terms>, la <privacy>Política de privacidad</privacy>, la <aup>Política de uso aceptable</aup> y el <disclaimer>Aviso legal</disclaimer>.",
+  "tosLegalLabel": "He leído y acepto los <terms>Términos del servicio</terms>, la <privacy>Política de privacidad</privacy>, la <aup>Política de uso aceptable</aup> y el <disclaimer>Descargo de responsabilidad</disclaimer>.",
   "tosAuthTitle": "Solo uso autorizado",
   "tosAuthLabel": "Solo escanearé sistemas que <strong>sean míos o para los que tenga autorización expresa por escrito</strong> para probarlos. Entiendo que escanear sin autorización puede constituir un delito según la ley aplicable (incluida la CFAA).",
   "tosPurposeTitle": "Finalidad legítima",

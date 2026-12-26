@@ -14,6 +14,7 @@
  * so a `.tsx` cannot be rendered. What can be checked is that the literal is not
  * in the file and that the derived value equals the catalog.
  */
+import words from "@/lib/i18n/messages/en/alternatives.json";
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -165,7 +166,10 @@ describe("prices", () => {
       /<\/h1>\s*<p [^>]*>([\s\S]*?)<\/p>/,
     );
     expect(lede, "the /alternatives lede changed shape").not.toBeNull();
-    expect(lede![1].replaceAll("{APP_NAME}", "")).not.toMatch(/[{}]/);
+    // The paragraph is one message now, and its app name is all the compiler
+    // has to resolve.
+    expect(lede![1].trim()).toBe('{t("index.lead", { app: APP_NAME })}');
+    expect(words.index.lead.replaceAll("{app}", "")).not.toMatch(/[{}$]/);
   });
 
   it("derives the /pricing title's price instead of writing it out", () => {

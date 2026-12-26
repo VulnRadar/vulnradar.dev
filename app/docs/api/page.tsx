@@ -13,6 +13,7 @@ import {
 } from "@/lib/config/config-values";
 import { apiPath, internalPath } from "@/lib/api/api-path";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
+import { DocsBody } from "@/components/docs/docs-body";
 import { DiffersFromV3 } from "@/components/docs/api-differs-note";
 import {
   CodeBlock,
@@ -68,6 +69,12 @@ const CARD_LAYOUT = [
   { id: "delete-history", operationId: "history.clear" },
   { id: "get-history-id-report", operationId: "history.report" },
   { id: "post-history-summary", operationId: "history.summarize" },
+  { id: "get-history-id-compare", operationId: "history.compare" },
+  { id: "get-history-id-screenshot", operationId: "history.screenshot" },
+  {
+    id: "patch-history-findings",
+    operationId: "history.updateFinding",
+  },
   { id: "post-history-id-share", operationId: "history.share" },
   { id: "delete-history-id-share", operationId: "history.unshare" },
   { id: "post-history-id-tags", operationId: "history.addTag" },
@@ -80,6 +87,11 @@ const CARD_LAYOUT = [
   { id: "post-schedules", operationId: "schedules.create" },
   { id: "patch-schedules", operationId: "schedules.update" },
   { id: "delete-schedules", operationId: "schedules.delete" },
+  { id: "get-webhooks", operationId: "webhooks.list" },
+  { id: "post-webhooks", operationId: "webhooks.create" },
+  { id: "patch-webhooks", operationId: "webhooks.update" },
+  { id: "delete-webhooks", operationId: "webhooks.delete" },
+  { id: "get-webhooks-deliveries", operationId: "webhooks.deliveries" },
   { id: "get-domains", operationId: "domains.list" },
   { id: "post-domains", operationId: "domains.create" },
   { id: "post-domains-verify", operationId: "domains.verify" },
@@ -126,7 +138,7 @@ export default function APIDocsPage() {
   const endpoints = buildReference(doc, CARD_LAYOUT);
 
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <DocsBody page="api">
       {/* Here, not in app/docs/api/layout.tsx, which also wraps the
           playground. A JSON-LD block is data, not script, so it needs no
           CSP nonce. */}
@@ -272,12 +284,17 @@ export default function APIDocsPage() {
                 <InlineCode>schedule:write</InlineCode> do the same for
                 scheduled scans. <InlineCode>share:write</InlineCode> makes and
                 removes share links, and <InlineCode>tag:write</InlineCode> adds
-                and removes tags. <InlineCode>domain:read</InlineCode> lists
-                your domains and <InlineCode>domain:write</InlineCode> adds one
-                and checks its DNS record. A new key has only the first two
-                until you tick more, and a key you already have never gains one
-                by itself. Each card names the one it needs. A call without it
-                is a 403 with <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
+                and removes tags. <InlineCode>finding:write</InlineCode> sets
+                what you did about a finding.{" "}
+                <InlineCode>domain:read</InlineCode> lists your domains and{" "}
+                <InlineCode>domain:write</InlineCode> adds one and checks its
+                DNS record. <InlineCode>webhook:read</InlineCode> lists your
+                webhooks and what they sent, and{" "}
+                <InlineCode>webhook:write</InlineCode> makes, changes and
+                deletes them. A new key has only the first two until you tick
+                more, and a key you already have never gains one by itself. Each
+                card names the one it needs. A call without it is a 403 with{" "}
+                <InlineCode>SCOPE_MISSING</InlineCode>. Call{" "}
                 <InlineCode>GET /auth/me</InlineCode> to see what a key may do.
               </p>
             </DocsCallout>
@@ -489,6 +506,6 @@ export default function APIDocsPage() {
           </li>
         </ul>
       </DocsSection>
-    </div>
+    </DocsBody>
   );
 }

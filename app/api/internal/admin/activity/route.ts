@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorHandling } from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import { getClientIp } from "@/lib/api/request-utils";
 import { requireStaff } from "@/lib/auth/authorization";
 
 // POST - Update staff member's activity heartbeat
-export async function POST(request: NextRequest) {
+export const POST = withErrorHandling(async (request: NextRequest) => {
   try {
     // requireStaff (not a raw getSession + role check) so the heartbeat also
     // honors ENFORCE_STAFF_2FA like every other gated admin route.
@@ -52,4 +53,4 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+});

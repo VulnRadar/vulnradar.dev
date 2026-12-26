@@ -85,45 +85,9 @@ export const MOVED_ROWS: readonly MovedRow[] = [
     where: "profile.developer.domains",
   },
   {
-    id: "get-webhooks",
-    method: "GET",
-    path: "/webhooks",
-    where: "profile.developer.webhooks",
-  },
-  {
-    id: "post-webhooks",
-    method: "POST",
-    path: "/webhooks",
-    where: "profile.developer.webhooks",
-  },
-  {
-    id: "patch-webhooks",
-    method: "PATCH",
-    path: "/webhooks",
-    where: "profile.developer.webhooks",
-  },
-  {
-    id: "patch-webhooks-id",
-    method: "PATCH",
-    path: "/webhooks/{id}",
-    where: "profile.developer.webhooks",
-  },
-  {
     id: "post-webhooks-rotate-secret",
     method: "POST",
     path: "/webhooks/{id}/rotate-secret",
-    where: "profile.developer.webhooks",
-  },
-  {
-    id: "get-webhooks-deliveries",
-    method: "GET",
-    path: "/webhooks/{id}/deliveries",
-    where: "profile.developer.webhooks",
-  },
-  {
-    id: "delete-webhooks",
-    method: "DELETE",
-    path: "/webhooks",
     where: "profile.developer.webhooks",
   },
 ];

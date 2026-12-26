@@ -12,6 +12,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("react", async (importOriginal) => {
   const { mockReact } = await import("./_hook-harness");
   return mockReact(await importOriginal<typeof import("react")>());

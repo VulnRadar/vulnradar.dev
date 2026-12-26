@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import type { Release } from "@/lib/changelog/data";
 import { groupByCategory } from "@/components/changelog/changelog-release";
@@ -9,15 +10,16 @@ import { releaseSlug } from "@/components/changelog/release-meta";
  * the dot row, so nothing is reachable from one and not the other.
  */
 export function ReleaseRail({ release }: { release: Release }) {
+  const t = useTranslations("changelog");
   const slug = releaseSlug(release.version);
   const groups = groupByCategory(release.changes);
   if (groups.length < 2) return null;
 
   return (
-    <aside aria-label="In this release" className="hidden lg:block">
+    <aside aria-label={t("inThisRelease")} className="hidden lg:block">
       <div className="sticky top-24">
         <h2 className="mb-2 px-2.5 text-base font-semibold tracking-tight text-foreground">
-          In this release
+          {t("inThisRelease")}
         </h2>
         <ul className="flex flex-col gap-px">
           {groups.map((group) => (
@@ -30,7 +32,9 @@ export function ReleaseRail({ release }: { release: Release }) {
                   aria-hidden="true"
                   className={cn("h-2 w-2 shrink-0 rounded-full", group.accent)}
                 />
-                <span className="min-w-0 flex-1">{group.label}</span>
+                <span className="min-w-0 flex-1">
+                  {t(`category.${group.category}.label`)}
+                </span>
                 <b className="font-mono text-[12.5px] font-medium tabular-nums text-foreground">
                   {group.items.length}
                 </b>

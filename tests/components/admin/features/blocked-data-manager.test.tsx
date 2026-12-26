@@ -23,9 +23,19 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const { BlockedDataManager, readScanMatches, scanListFootnote } =
   await import("@/components/admin/features/blocked-data-manager");
+
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "adminContent.blocked",
+} as Parameters<typeof createTranslator>[0]) as unknown as Parameters<
+  typeof scanListFootnote
+>[1];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -79,21 +89,27 @@ describe("readScanMatches", () => {
 describe("scanListFootnote", () => {
   it("says how much of the total is on screen when the list is cut", () => {
     expect(
-      scanListFootnote({
-        scans: scans(100),
-        total: 150,
-        truncated: true,
-      }),
+      scanListFootnote(
+        {
+          scans: scans(100),
+          total: 150,
+          truncated: true,
+        },
+        t,
+      ),
     ).toBe("Showing the 100 most recent of 150. Deleting removes all 150.");
   });
 
   it("is the plain total otherwise", () => {
     expect(
-      scanListFootnote({
-        scans: scans(1),
-        total: 1,
-        truncated: false,
-      }),
+      scanListFootnote(
+        {
+          scans: scans(1),
+          total: 1,
+          truncated: false,
+        },
+        t,
+      ),
     ).toBe("1 scan total. Scroll to view all.");
   });
 });

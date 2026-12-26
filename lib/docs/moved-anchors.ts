@@ -30,6 +30,8 @@ export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
     "rate-limiting": "/docs/rate-limits",
     "error-handling": "/docs/api/errors",
     "best-practices": "/docs/api/quickstart#before-you-ship",
+    // The v3 card for editing one, now under the supported operations.
+    "patch-webhooks-id": "/docs/api#patch-webhooks",
   },
   "/docs/triage": {
     tickets: "/docs/support#tickets",

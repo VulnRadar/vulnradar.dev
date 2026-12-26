@@ -223,6 +223,70 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.0",
+    date: "December 26, 2026",
+    title: "Everything in Your Language",
+    highlights: false,
+    summary:
+      "The docs, the check pages, the legal pages, the admin panel, your scan results and your reports now read in all six languages.",
+    changes: [
+      {
+        icon: BookOpen,
+        label: "The Docs in Six Languages",
+        desc: "Every docs page, its menus and its search now follow the language you picked. Commands, header names and setting names stay as you have to type them.",
+        category: "changed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Findings and Checks You Can Read",
+        desc: "The name and description of every check are translated, on your results, in the history and on the public check pages. The long fix guide is still translated when you open it.",
+        category: "changed",
+      },
+      {
+        icon: FileSearch,
+        label: "Reports in Your Language",
+        desc: "PDF, Markdown and compliance reports are written in the language you use the site in. The PDF stays in English for Japanese, because its fonts have no Japanese letters.",
+        category: "changed",
+      },
+      {
+        icon: Globe,
+        label: "The Legal Pages, Translated",
+        desc: "The terms, the privacy policy and the other legal pages can be read in all six languages. The English version is the one that counts, and every translated page says so at the top.",
+        category: "changed",
+      },
+      {
+        icon: List,
+        label: "Error Messages and Menus",
+        desc: "Messages that came from the server were English whatever you had picked, and so were some menus and release notes. They follow your language now. The API still answers in English, so your scripts keep working.",
+        category: "fixed",
+      },
+      {
+        icon: KeyRound,
+        label: "API Keys That Do More",
+        desc: "A key can now manage your webhooks, compare two scans, fetch a scan's screenshot, and mark a finding as fixed or accepted. Managing webhooks and marking findings each need their own permission, which no key has until you tick it.",
+        category: "added",
+      },
+      {
+        icon: CalendarClock,
+        label: "Scheduled Port Scans That Could Not Run",
+        desc: "A schedule could ask for a port scan and quietly go without it when the site did not serve your domain's token file. The result and the schedule now say it did not run and what it needs, and the API answers portScanSkipped.",
+        category: "fixed",
+      },
+      {
+        icon: KeyRound,
+        label: "Leaked Cloudflare Tokens Are Found",
+        desc: "The check for a Cloudflare key in a page only knew the oldest kind. It now also finds the tokens Cloudflare issues today, and leaves placeholders alone.",
+        category: "engine",
+      },
+      {
+        icon: Users,
+        label: "The Admin Panel in Six Languages",
+        desc: "The admin panel, the description of every setting and the audit log follow the language of whoever is reading. Log files and the names of settings stay in English.",
+        category: "selfhost",
+      },
+    ],
+  },
+  {
     version: "4.1.1",
     date: "December 26, 2026",
     title: "A Way Back Into Referrals",
@@ -431,7 +495,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Table2,
         label: "Numbers With Thousands Separators",
-        desc: "Daily scans, history, page counts and the admin tables now write 1,131 instead of 1131, in the form your language uses.",
+        desc: "Daily scans, history, page counts and the admin tables now write 12,345 instead of 12345, in the form your language uses.",
         category: "fixed",
       },
       {

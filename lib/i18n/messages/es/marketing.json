@@ -24,6 +24,7 @@
     "elsewhereLink": "Donar en vulnradar.dev"
   },
   "security": {
+    "hallOfFame": "Los investigadores reconocidos figuran en el <link>salón de la fama de seguridad</link>.",
     "kicker": "Seguridad: divulgación responsable",
     "title": "Informar de un problema de seguridad",
     "intro": "{app} es un analizador de seguridad, así que exigimos a nuestro propio código el mismo nivel. Si has encontrado una vulnerabilidad, queremos saberlo antes que nadie. Esta página es el único lugar que te dice cómo contactarnos, qué consideramos dentro del alcance y qué puedes esperar una vez que pulses enviar.",

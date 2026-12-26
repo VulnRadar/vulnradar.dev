@@ -30,7 +30,8 @@ import {
 } from "@/components/admin/shared";
 import { cn } from "@/lib/ui/utils";
 import { API, ROUTES, SEVERITY_PRIORITY } from "@/lib/config/client-constants";
-import { formatTimestamp } from "@/components/admin/utils";
+import { useTranslations } from "next-intl";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 
 interface SecurityAlert {
   id: number;
@@ -49,31 +50,14 @@ interface SecurityAlert {
 }
 
 /**
- * The wire value is a snake_case identifier, and it was the row's heading.
- * Unknown types (anything added later) fall back to a spaced, capitalised
- * version of the identifier rather than the raw string.
+ * The account's own name and address; null when the account is gone and the
+ * row has to say so in the reader's language.
  */
-const ALERT_TYPE_LABELS: Record<string, string> = {
-  session_ip_mismatch: "Session used from a new network",
-  api_key_ip_mismatch: "API key used from a new network",
-  brute_force: "Repeated failed sign-ins",
-  new_device_login: "Sign-in from a new device",
-  staff_invite_unverified_email: "Staff invite refused: address not verified",
-  staff_sso_unverified_email: "Staff SSO refused: address not verified",
-};
-
-function alertTypeLabel(type: string): string {
-  if (ALERT_TYPE_LABELS[type]) return ALERT_TYPE_LABELS[type];
-  const spaced = type.replace(/_/g, " ").trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-function alertAccount(alert: SecurityAlert): string {
-  return alert.user_email
-    ? alert.user_name
-      ? `${alert.user_name} (${alert.user_email})`
-      : alert.user_email
-    : `User #${alert.user_id}`;
+function alertAccount(alert: SecurityAlert): string | null {
+  if (!alert.user_email) return null;
+  return alert.user_name
+    ? `${alert.user_name} (${alert.user_email})`
+    : alert.user_email;
 }
 
 const severityConfig = {
@@ -135,12 +119,6 @@ const SEVERITY_ROW_TINT: Record<SecurityAlert["severity"], string> = {
   low: "",
 };
 
-/** How a resolved alert was closed, for the row that shows it. */
-const ACTION_TAKEN_LABELS: Record<string, string> = {
-  manual_review: "Closed after review",
-  block_user: "Account blocked",
-};
-
 /** One page of the list. Load more asks for the next one. */
 export const ALERTS_PAGE_SIZE = 100;
 
@@ -177,6 +155,20 @@ export function alertsListBody(opts: {
 }
 
 export function SecurityAlertsManager() {
+  const t = useTranslations("adminContent.alerts");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
+  const severityLabel = useSeverityLabel();
+  // The wire value is a snake_case identifier. A type added later has no
+  // message yet and reads as the identifier, spaced and capitalised.
+  const alertTypeLabel = (type: string) => {
+    if (t.has(`types.${type}`)) return t(`types.${type}`);
+    const spaced = type.replace(/_/g, " ").trim();
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  };
+  const accountLabel = (alert: SecurityAlert) =>
+    alertAccount(alert) ?? t("userNumber", { id: String(alert.user_id) });
+  const stamp = (iso: string) => fmt.dateTime(iso) ?? t("unknownDate");
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [unresolved, setUnresolved] = useState<UnresolvedCounts | null>(null);
@@ -221,7 +213,7 @@ export function SecurityAlertsManager() {
           // A failed fetch must never render as "0 alerts" -- in a security
           // panel specifically, that reads as a false all-clear rather than
           // the load failure it actually is.
-          setFetchError("Could not load security alerts.");
+          setFetchError(t("loadFailed"));
           return;
         }
         const data = await res.json();
@@ -237,7 +229,7 @@ export function SecurityAlertsManager() {
       } catch (error) {
         console.error("Error fetching alerts:", error);
         if (seq === requestSeq.current) {
-          setFetchError("Could not load security alerts.");
+          setFetchError(t("loadFailed"));
         }
       } finally {
         if (seq === requestSeq.current) {
@@ -246,7 +238,7 @@ export function SecurityAlertsManager() {
         }
       }
     },
-    [showResolved, selectedSeverity],
+    [showResolved, selectedSeverity, t],
   );
 
   const fetchAlerts = useCallback(() => fetchPage(0), [fetchPage]);
@@ -273,7 +265,7 @@ export function SecurityAlertsManager() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to resolve alert.");
+        throw new Error(data.error || t("resolveFailed"));
       }
       await fetchAlerts();
       setPendingResolve(null);
@@ -282,7 +274,7 @@ export function SecurityAlertsManager() {
       // showing "Changes Saved" for an alert that was never resolved.
       console.error("Error resolving alert:", error);
       setActionError(
-        error instanceof Error ? error.message : "Failed to resolve alert.",
+        error instanceof Error ? error.message : t("resolveFailed"),
       );
       throw error;
     } finally {
@@ -335,12 +327,12 @@ export function SecurityAlertsManager() {
             ? "info"
             : "ok";
   const headerStatus = fetchError
-    ? "Status unknown"
+    ? t("statusUnknown")
     : !countsKnown
-      ? "Checking..."
+      ? t("checking")
       : unresolvedTotal === 0
-        ? "All clear"
-        : `${unresolvedTotal} unresolved`;
+        ? t("allClear")
+        : t("unresolved", { count: String(unresolvedTotal) });
 
   return (
     <>
@@ -365,7 +357,7 @@ export function SecurityAlertsManager() {
             {
               // Every unresolved alert, from the server's count: the list itself
               // is one page, narrowed by the severity filter.
-              label: "All Alerts",
+              label: t("statAll"),
               icon: Bell,
               tone: "primary",
               value: unresolvedTotal,
@@ -373,7 +365,7 @@ export function SecurityAlertsManager() {
               active: selectedSeverity === "all",
             },
             {
-              label: "Critical",
+              label: severityLabel("critical"),
               icon: ShieldAlert,
               tone: "destructive",
               value: severityStats.critical,
@@ -381,7 +373,7 @@ export function SecurityAlertsManager() {
               active: selectedSeverity === "critical",
             },
             {
-              label: "High",
+              label: severityLabel("high"),
               icon: AlertTriangle,
               tone: "severity-high",
               value: severityStats.high,
@@ -389,7 +381,7 @@ export function SecurityAlertsManager() {
               active: selectedSeverity === "high",
             },
             {
-              label: "Medium",
+              label: severityLabel("medium"),
               icon: AlertCircle,
               tone: "severity-medium",
               value: severityStats.medium,
@@ -397,7 +389,7 @@ export function SecurityAlertsManager() {
               active: selectedSeverity === "medium",
             },
             {
-              label: "Low",
+              label: severityLabel("low"),
               icon: Info,
               tone: "severity-low",
               value: severityStats.low,
@@ -413,8 +405,8 @@ export function SecurityAlertsManager() {
         <AdminPanelHeader
           icon={ShieldAlert}
           tone={headerTone}
-          title="Security Alerts"
-          subtitle="Unresolved alerts, worst severity first"
+          title={t("title")}
+          subtitle={t("subtitle")}
           status={<StatusPill tone={headerTone}>{headerStatus}</StatusPill>}
           actions={
             <>
@@ -428,14 +420,14 @@ export function SecurityAlertsManager() {
                 aria-pressed={showResolved}
                 className="h-11 px-3 sm:h-9 border-border/40 shrink-0"
               >
-                Show resolved
+                {t("showResolved")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={fetchAlerts}
                 disabled={loading}
-                aria-label="Refresh alerts"
+                aria-label={t("refreshAria")}
                 // Icon-only below sm, so the phone size is the 44px square.
                 className="h-11 w-11 p-0 sm:h-9 sm:w-auto sm:px-3 gap-2 border-border/40 shrink-0"
               >
@@ -443,7 +435,7 @@ export function SecurityAlertsManager() {
                   className={cn("h-4 w-4", loading && "animate-spin")}
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="hidden sm:inline">{tCommon("refresh")}</span>
               </Button>
             </>
           }
@@ -454,24 +446,20 @@ export function SecurityAlertsManager() {
           {loading && alerts.length === 0 ? (
             // Alert rows, not table rows: an icon tile, a title and two lines
             // of detail. The container above already draws the dividers.
-            <SkeletonRegion label="Loading security alerts">
+            <SkeletonRegion label={t("loading")}>
               <RowListSkeleton rows={4} />
             </SkeletonRegion>
           ) : fetchError ? (
             <EmptyState
               icon={AlertTriangle}
-              title="Couldn't load alerts"
+              title={t("loadFailedTitle")}
               description={fetchError}
             />
           ) : visibleAlerts.length === 0 && showResolved ? (
             <EmptyState
               icon={ShieldAlert}
-              title={
-                selectedSeverity === "all"
-                  ? "No security alerts"
-                  : `No ${selectedSeverity} alerts`
-              }
-              description="Nothing has raised an alert yet."
+              title={t("noneAtAll", { severity: selectedSeverity })}
+              description={t("noneYet")}
             />
           ) : visibleAlerts.length === 0 ? (
             // Not the shared EmptyState: its icon sits in the neutral grey
@@ -486,14 +474,12 @@ export function SecurityAlertsManager() {
                 />
               </div>
               <p className="text-sm font-medium text-foreground">
-                {selectedSeverity === "all"
-                  ? "No unresolved alerts"
-                  : `No unresolved ${selectedSeverity} alerts`}
+                {t("noneUnresolved", { severity: selectedSeverity })}
               </p>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">
                 {selectedSeverity === "all"
-                  ? "Every security alert has been addressed."
-                  : "Nothing at this severity is waiting on you."}
+                  ? t("allAddressed")
+                  : t("noneAtSeverity")}
               </p>
             </div>
           ) : (
@@ -544,7 +530,7 @@ export function SecurityAlertsManager() {
                             config.badge,
                           )}
                         >
-                          {alert.severity}
+                          {severityLabel(alert.severity)}
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">
@@ -558,11 +544,13 @@ export function SecurityAlertsManager() {
                           href={`${ROUTES.ADMIN}?tab=users&user=${alert.user_id}`}
                           className="min-w-0 max-w-full truncate font-medium text-foreground hover:underline rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {alertAccount(alert)}
+                          {accountLabel(alert)}
                         </AdminLink>
                         {alert.ip_address && (
                           <div className="flex items-center gap-1">
-                            <span className="text-muted-foreground">IP:</span>
+                            <span className="text-muted-foreground">
+                              {t("ipLabel")}
+                            </span>
                             <span className="font-mono text-foreground">
                               {alert.ip_address}
                             </span>
@@ -570,7 +558,7 @@ export function SecurityAlertsManager() {
                         )}
                         <div className="flex items-center gap-1">
                           <Clock className="h-3 w-3" aria-hidden="true" />
-                          {formatTimestamp(alert.created_at)}
+                          {stamp(alert.created_at)}
                         </div>
                       </div>
 
@@ -580,14 +568,15 @@ export function SecurityAlertsManager() {
                           unlabelled character. */}
                       {alert.resolved_at ? (
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          <StatusPill tone="ok">Resolved</StatusPill>
+                          <StatusPill tone="ok">{t("resolved")}</StatusPill>
                           <span className="tabular-nums">
-                            {formatTimestamp(alert.resolved_at)}
+                            {stamp(alert.resolved_at)}
                           </span>
                           {alert.action_taken && (
                             <span>
-                              {ACTION_TAKEN_LABELS[alert.action_taken] ??
-                                alert.action_taken}
+                              {t.has(`actionTaken.${alert.action_taken}`)
+                                ? t(`actionTaken.${alert.action_taken}`)
+                                : alert.action_taken}
                             </span>
                           )}
                         </div>
@@ -608,7 +597,7 @@ export function SecurityAlertsManager() {
                               className="h-3 w-3"
                               aria-hidden="true"
                             />
-                            Resolve
+                            {t("resolve")}
                           </Button>
                           <Button
                             size="sm"
@@ -619,7 +608,7 @@ export function SecurityAlertsManager() {
                             className="h-8 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Ban className="h-3 w-3" aria-hidden="true" />
-                            Block user
+                            {t("blockUser")}
                           </Button>
                         </div>
                       )}
@@ -644,7 +633,7 @@ export function SecurityAlertsManager() {
               {loadingMore && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              Load more
+              {t("loadMore")}
             </Button>
           </div>
         )}
@@ -657,40 +646,40 @@ export function SecurityAlertsManager() {
         onConfirm={handleResolveAlert}
         title={
           pendingResolve?.action === "block_user"
-            ? "Block User & Resolve Alert"
-            : "Resolve Security Alert"
+            ? t("blockTitle")
+            : t("resolveTitle")
         }
         description={
           pendingResolve?.action === "block_user"
-            ? "This will block the user and mark the alert as resolved. They are not emailed."
-            : "Mark this alert as resolved after manual review."
+            ? t("blockDescription")
+            : t("resolveDescription")
         }
         changes={
           pendingResolve
             ? [
                 {
                   field: "account",
-                  label: "Account",
-                  oldValue: alertAccount(pendingResolve.alert),
+                  label: t("account"),
+                  oldValue: accountLabel(pendingResolve.alert),
                   newValue:
                     pendingResolve.action === "block_user"
-                      ? "Blocked"
-                      : "No change",
+                      ? t("blockedValue")
+                      : t("noChange"),
                 },
                 {
                   field: "alert_type",
-                  label: "Alert",
+                  label: t("alert"),
                   oldValue: alertTypeLabel(pendingResolve.alert.alert_type),
-                  newValue: "Resolved",
+                  newValue: t("resolved"),
                 },
                 {
                   field: "action",
-                  label: "Action Taken",
-                  oldValue: "Pending",
+                  label: t("actionTakenLabel"),
+                  oldValue: t("pending"),
                   newValue:
                     pendingResolve.action === "block_user"
-                      ? "User Blocked"
-                      : "Manual Review",
+                      ? t("userBlocked")
+                      : t("manualReview"),
                 },
               ]
             : []
@@ -698,8 +687,8 @@ export function SecurityAlertsManager() {
         loading={resolving}
         confirmText={
           pendingResolve?.action === "block_user"
-            ? "Block & Resolve"
-            : "Mark Resolved"
+            ? t("blockAndResolve")
+            : t("markResolved")
         }
         variant={
           pendingResolve?.action === "block_user" ? "destructive" : "default"

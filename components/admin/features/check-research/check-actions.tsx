@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +13,8 @@ import { gateSummary } from "./format";
 import type { CheckAction, CheckView, EditFields } from "./types";
 
 function GateLines({ check }: { check: CheckView }) {
-  const gate = gateSummary(check.gate, check.gateCurrent);
+  const t = useTranslations("adminContent.research");
+  const gate = gateSummary(check.gate, check.gateCurrent, t);
   return (
     <div className="space-y-1 text-sm">
       <p className="font-medium text-foreground">{gate.label}</p>
@@ -44,6 +46,8 @@ export function CheckActions({
   check: CheckView;
   onChanged: () => void | Promise<void>;
 }) {
+  const t = useTranslations("adminContent.research");
+  const tCommon = useTranslations("adminShell.common");
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -57,7 +61,8 @@ export function CheckActions({
       await researchRequest(
         API.ADMIN_CHECK_RESEARCH_CHECK(check.id),
         { method: "PATCH", body },
-        "The change did not go through.",
+        t("actions.changeFailed"),
+        t,
       );
     } catch (err) {
       void onChanged();
@@ -70,28 +75,28 @@ export function CheckActions({
 
   // An update or retire proposal is applied to the check it names the moment
   // it is approved, so what the dialog says it does must name that check.
+  const target = String(check.targetCheckId);
   const approvalEffect =
     check.proposal === "update"
-      ? `Approving replaces ${check.targetCheckId} on this server with this version at once.`
+      ? t("actions.approveUpdate", { id: target })
       : check.proposal === "retire"
-        ? `Approving turns ${check.targetCheckId} off at once.`
-        : `${title} can then be enabled. Approving does not change any scan yet.`;
+        ? t("actions.approveRetire", { id: target })
+        : t("actions.approveNew", { title });
 
   const approve = () =>
     confirm({
-      title: "Approve this draft?",
+      title: t("actions.approveTitle"),
       description: approvalEffect,
-      confirmLabel: "Approve",
+      confirmLabel: t("actions.approve"),
       children: <GateLines check={check} />,
       onConfirm: () => act("approve"),
     });
 
   const enable = () =>
     confirm({
-      title: "Enable this check?",
-      description:
-        "Findings from this check will appear in every scan on this server.",
-      confirmLabel: "Enable check",
+      title: t("actions.enableTitle"),
+      description: t("actions.enableBody"),
+      confirmLabel: t("actions.enableCheck"),
       children: <GateLines check={check} />,
       onConfirm: () => act("enable"),
     });
@@ -100,30 +105,33 @@ export function CheckActions({
     confirm({
       title:
         check.proposal === "upstream"
-          ? "Dismiss this proposal?"
-          : "Reject this draft?",
+          ? t("actions.dismissTitle")
+          : t("actions.rejectTitle"),
       description:
         check.proposal === "upstream"
-          ? "It leaves the list. It comes back only if a later run proposes it again."
-          : "It leaves the list. To get it back, draft it again from the advisory.",
-      confirmLabel: check.proposal === "upstream" ? "Dismiss" : "Reject draft",
+          ? t("actions.dismissBody")
+          : t("actions.rejectBody"),
+      confirmLabel:
+        check.proposal === "upstream"
+          ? t("actions.dismiss")
+          : t("actions.rejectDraft"),
       danger: true,
       onConfirm: () => act("reject"),
     });
 
   const remove = () =>
     confirm({
-      title: "Delete this check?",
-      description:
-        "It stops reporting at once and cannot be restored. The audit log keeps what was done to it.",
-      confirmLabel: "Delete check",
+      title: t("actions.deleteTitle"),
+      description: t("actions.deleteBody"),
+      confirmLabel: t("actions.deleteCheck"),
       danger: true,
       onConfirm: async () => {
         try {
           await researchRequest(
             API.ADMIN_CHECK_RESEARCH_CHECK(check.id),
             { method: "DELETE" },
-            "The check was not deleted.",
+            t("actions.notDeleted"),
+            t,
           );
         } catch (err) {
           void onChanged();
@@ -142,7 +150,9 @@ export function CheckActions({
     try {
       await act("disable");
     } catch (err) {
-      setSwitchError(err instanceof Error ? err.message : "Not disabled.");
+      setSwitchError(
+        err instanceof Error ? err.message : t("actions.notDisabled"),
+      );
     }
   }
 
@@ -168,27 +178,27 @@ export function CheckActions({
     );
 
   if (proposal === "upstream") {
-    btn("export", "Propose upstream", () => setExporting(true), "default");
-    if (status === "draft") btn("reject", "Dismiss", reject);
+    btn("export", t("actions.upstream"), () => setExporting(true), "default");
+    if (status === "draft") btn("reject", t("actions.dismiss"), reject);
   } else if (status === "draft") {
-    btn("approve", "Approve", approve, "default");
-    btn("edit", "Edit", () => setEditing(true));
-    btn("reject", "Reject", reject);
+    btn("approve", t("actions.approve"), approve, "default");
+    btn("edit", tCommon("edit"), () => setEditing(true));
+    btn("reject", t("actions.reject"), reject);
   } else if (status === "approved") {
-    btn("enable", "Enable", enable, "default");
-    btn("edit", "Edit", () => setEditing(true));
-    btn("export", "Propose upstream", () => setExporting(true));
-    btn("delete", "Delete", remove);
+    btn("enable", t("actions.enable"), enable, "default");
+    btn("edit", tCommon("edit"), () => setEditing(true));
+    btn("export", t("actions.upstream"), () => setExporting(true));
+    btn("delete", tCommon("delete"), remove);
   } else if (status === "enabled" || status === "disabled") {
     if (status === "enabled") {
-      btn("export", "Propose upstream", () => setExporting(true));
+      btn("export", t("actions.upstream"), () => setExporting(true));
     }
-    btn("delete", "Delete", remove);
+    btn("delete", tCommon("delete"), remove);
   } else if (status === "needs_review") {
     // Edit would need the definition to parse again, which is what failed.
-    btn("delete", "Delete", remove);
+    btn("delete", tCommon("delete"), remove);
   } else if (status === "superseded") {
-    btn("delete", "Delete", remove);
+    btn("delete", tCommon("delete"), remove);
   }
 
   const hasSwitch =
@@ -202,9 +212,9 @@ export function CheckActions({
             <Switch
               checked={status === "enabled"}
               onCheckedChange={(next) => void flip(next)}
-              aria-label={`Enabled: ${title}`}
+              aria-label={t("actions.enabledSwitch", { title })}
             />
-            <span>{status === "enabled" ? "Enabled" : "Disabled"}</span>
+            <span>{t(`checkStatus.${status}`)}</span>
           </label>
         )}
         {buttons}

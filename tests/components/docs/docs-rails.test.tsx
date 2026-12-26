@@ -5,6 +5,9 @@ import { cleanup, render } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/teams",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),

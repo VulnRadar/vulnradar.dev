@@ -31,6 +31,8 @@ import {
   FileJson,
   FileSpreadsheet,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import {
   AdminPanelHeader,
   EmptyState,
@@ -50,15 +52,9 @@ import {
 } from "@/components/shared/page-actions-menu";
 import { SeverityBadge, toSeverity } from "@/components/scanner/severity-badge";
 import { ModalShell } from "@/components/ui/modal-shell";
-import {
-  API,
-  APP_SLUG,
-  ROUTES,
-  SEVERITY_LABELS,
-} from "@/lib/config/client-constants";
+import { API, APP_SLUG, ROUTES } from "@/lib/config/client-constants";
 import { downloadBlob, escapeCsv } from "@/lib/ui/download";
 import { cn } from "@/lib/ui/utils";
-import { formatDay } from "@/components/admin/utils";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InfoHint } from "@/components/shared/info-hint";
 import { PromotedRulesPanel } from "@/components/admin/features/promoted-rules-panel";
@@ -134,11 +130,12 @@ type CheckSortColumn = "title" | "category" | "total" | "falsePositiveRate";
 type TagSortColumn = "tag" | "totalFired" | "dismissalRate";
 
 function FlaggedBadge({ flagged }: { flagged: boolean }) {
+  const t = useTranslations("adminContent.feedback");
   if (!flagged) return null;
   return (
     <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] px-1.5 py-0.5 font-medium gap-1">
       <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
-      Flagged
+      {t("flagged")}
     </Badge>
   );
 }
@@ -151,21 +148,23 @@ function FlaggedBadge({ flagged }: { flagged: boolean }) {
  * "Flagged".
  */
 function NeverConfirmedBadge({ neverConfirmed }: { neverConfirmed: boolean }) {
+  const t = useTranslations("adminContent.feedback");
   if (!neverConfirmed) return null;
   return (
     <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[11px] px-1.5 py-0.5 font-medium gap-1">
       <EyeOff className="h-2.5 w-2.5" aria-hidden="true" />
-      Never confirmed
+      {t("neverConfirmed")}
     </Badge>
   );
 }
 
 /** A check no scan reports any more is not worth a person's time. */
 function RetiredBadge({ retired }: { retired: boolean }) {
+  const t = useTranslations("adminContent.feedback");
   if (!retired) return null;
   return (
     <Badge variant="outline" className="text-[11px] px-1.5 py-0.5 font-medium">
-      Retired
+      {t("retired")}
     </Badge>
   );
 }
@@ -175,7 +174,8 @@ function needsAttention(c: CheckAccuracyEntry): boolean {
   return !c.retired && (c.flagged || c.neverConfirmed);
 }
 
-const VERDICT_LABEL: Record<CheckVerdictEntry["verdict"], string> = {
+/** English, for the CSV export. On screen: `verdict.<id>` in the catalog. */
+export const VERDICT_LABEL: Record<CheckVerdictEntry["verdict"], string> = {
   confirmed: "Confirmed",
   false_positive: "False positive",
   not_applicable: "Not applicable",
@@ -203,7 +203,7 @@ function FlaggedOnlyPill({
   count,
   onToggle,
   label,
-  text = "Flagged only",
+  text,
 }: {
   pressed: boolean;
   count: number;
@@ -211,6 +211,7 @@ function FlaggedOnlyPill({
   label: string;
   text?: string;
 }) {
+  const t = useTranslations("adminContent.feedback");
   return (
     <button
       type="button"
@@ -229,7 +230,7 @@ function FlaggedOnlyPill({
             : "border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground",
       )}
     >
-      {text}
+      {text ?? t("flaggedOnly")}
       <span className="font-mono text-[11px] tabular-nums opacity-70">
         {count}
       </span>
@@ -248,6 +249,9 @@ function FlaggedOnlyPill({
  * lib/tags/auto-tags.ts by hand.
  */
 export function EngineFeedbackManager() {
+  const t = useTranslations("adminContent.feedback");
+  const tCommon = useTranslations("adminShell.common");
+  const fmt = useFormatters();
   const [checks, setChecks] = useState<CheckAccuracyEntry[]>([]);
   const [tags, setTags] = useState<TagDismissalEntry[]>([]);
   const [aiCandidates, setAiCandidates] = useState<AiTagCandidateEntry[]>([]);
@@ -288,54 +292,57 @@ export function EngineFeedbackManager() {
   const [tagSortDirection, setTagSortDirection] =
     useState<SortDirection>("desc");
 
-  const fetchData = useCallback(async (isInitial = false) => {
-    if (isInitial) setLoading(true);
-    else setRefreshing(true);
-    try {
-      const [checksRes, tagsRes, aiCandidatesRes, promotedRes] =
-        await Promise.all([
-          fetch(`${API.ADMIN}/engine-feedback/checks`),
-          fetch(`${API.ADMIN}/engine-feedback/tags`),
-          fetch(`${API.ADMIN}/engine-feedback/ai-tag-candidates`),
-          fetch(API.ADMIN_PROMOTED_TAGS),
-        ]);
-      if (checksRes.ok) {
-        const data = await checksRes.json();
-        setChecks(data.checks || []);
-        setThresholdPercent(data.thresholdPercent ?? null);
-        setMinSampleSize(data.minSampleSize ?? null);
-        setCanOverride(data.canOverride === true);
-        // Counts moved, so any expanded detail is now stale.
-        setVerdicts({});
+  const fetchData = useCallback(
+    async (isInitial = false) => {
+      if (isInitial) setLoading(true);
+      else setRefreshing(true);
+      try {
+        const [checksRes, tagsRes, aiCandidatesRes, promotedRes] =
+          await Promise.all([
+            fetch(`${API.ADMIN}/engine-feedback/checks`),
+            fetch(`${API.ADMIN}/engine-feedback/tags`),
+            fetch(`${API.ADMIN}/engine-feedback/ai-tag-candidates`),
+            fetch(API.ADMIN_PROMOTED_TAGS),
+          ]);
+        if (checksRes.ok) {
+          const data = await checksRes.json();
+          setChecks(data.checks || []);
+          setThresholdPercent(data.thresholdPercent ?? null);
+          setMinSampleSize(data.minSampleSize ?? null);
+          setCanOverride(data.canOverride === true);
+          // Counts moved, so any expanded detail is now stale.
+          setVerdicts({});
+        }
+        if (tagsRes.ok) {
+          const data = await tagsRes.json();
+          setTags(data.tags || []);
+        }
+        if (aiCandidatesRes.ok) {
+          const data = await aiCandidatesRes.json();
+          setAiCandidates(data.candidates || []);
+          setMinCandidateScans(data.minCandidateScans ?? null);
+          setMaxCandidates(data.maxCandidates ?? null);
+        }
+        if (promotedRes.ok) {
+          const data = await promotedRes.json();
+          setPromotedRules(data.rules || []);
+        }
+        if (
+          !checksRes.ok ||
+          !tagsRes.ok ||
+          !aiCandidatesRes.ok ||
+          !promotedRes.ok
+        ) {
+          setToast({ message: t("loadFailed"), type: "error" });
+        }
+      } catch {
+        setToast({ message: t("loadFailed"), type: "error" });
       }
-      if (tagsRes.ok) {
-        const data = await tagsRes.json();
-        setTags(data.tags || []);
-      }
-      if (aiCandidatesRes.ok) {
-        const data = await aiCandidatesRes.json();
-        setAiCandidates(data.candidates || []);
-        setMinCandidateScans(data.minCandidateScans ?? null);
-        setMaxCandidates(data.maxCandidates ?? null);
-      }
-      if (promotedRes.ok) {
-        const data = await promotedRes.json();
-        setPromotedRules(data.rules || []);
-      }
-      if (
-        !checksRes.ok ||
-        !tagsRes.ok ||
-        !aiCandidatesRes.ok ||
-        !promotedRes.ok
-      ) {
-        setToast({ message: "Failed to load engine feedback.", type: "error" });
-      }
-    } catch {
-      setToast({ message: "Failed to load engine feedback.", type: "error" });
-    }
-    setLoading(false);
-    setRefreshing(false);
-  }, []);
+      setLoading(false);
+      setRefreshing(false);
+    },
+    [t],
+  );
 
   /**
    * The verdicts behind one or more check rows. On demand, never with the
@@ -387,12 +394,12 @@ export function EngineFeedbackManager() {
       } catch {
         // Collapse again rather than leaving the row stuck on "Loading".
         setExpandedCheck(null);
-        setToast({ message: "Failed to load verdicts.", type: "error" });
+        setToast({ message: t("verdictsFailed"), type: "error" });
       } finally {
         setVerdictsLoading(null);
       }
     },
-    [expandedCheck, verdicts, loadVerdicts],
+    [expandedCheck, verdicts, loadVerdicts, t],
   );
 
   const promoteCandidate = useCallback(
@@ -415,19 +422,19 @@ export function EngineFeedbackManager() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setToast({
-          message: data.error || "Failed to promote tag.",
+          message: data.error || t("promoteFailed"),
           type: "error",
         });
         return;
       }
       setPromoteTarget(null);
       setToast({
-        message: `"${fields.tag}" promoted to a rule.`,
+        message: t("promoted", { tag: fields.tag }),
         type: "success",
       });
       fetchData();
     },
-    [fetchData],
+    [fetchData, t],
   );
 
   // The expanded row held the controls that just changed, so close it: its
@@ -443,10 +450,13 @@ export function EngineFeedbackManager() {
 
   const onRuleRemoved = useCallback(
     (rule: PromotedRuleEntry) => {
-      setToast({ message: `"${rule.tag}" rule removed.`, type: "success" });
+      setToast({
+        message: t("ruleRemoved", { tag: rule.tag }),
+        type: "success",
+      });
       void fetchData();
     },
-    [fetchData],
+    [fetchData, t],
   );
 
   useEffect(() => {
@@ -486,7 +496,7 @@ export function EngineFeedbackManager() {
 
   const filteredTags = useMemo(() => {
     let rows = tags;
-    if (tagFlaggedOnly) rows = rows.filter((t) => t.flagged);
+    if (tagFlaggedOnly) rows = rows.filter((row) => row.flagged);
     if (!tagSortColumn || !tagSortDirection) return rows;
     const dir = tagSortDirection === "asc" ? 1 : -1;
     const col = tagSortColumn;
@@ -500,7 +510,7 @@ export function EngineFeedbackManager() {
   const flaggedCheckCount = checks.filter((c) => c.flagged).length;
   const neverConfirmedCount = checks.filter((c) => c.neverConfirmed).length;
   const attentionCheckCount = checks.filter(needsAttention).length;
-  const flaggedTagCount = tags.filter((t) => t.flagged).length;
+  const flaggedTagCount = tags.filter((row) => row.flagged).length;
 
   const exportChecksCsv = () => {
     const headers = [
@@ -558,13 +568,13 @@ export function EngineFeedbackManager() {
       "Dismissal rate %",
       "Flagged",
     ];
-    const rows = filteredTags.map((t) =>
+    const rows = filteredTags.map((row) =>
       [
-        t.tag,
-        t.totalFired,
-        t.dismissedCount,
-        t.dismissalRate,
-        t.flagged ? "yes" : "no",
+        row.tag,
+        row.totalFired,
+        row.dismissedCount,
+        row.dismissalRate,
+        row.flagged ? "yes" : "no",
       ].map((v) => escapeCsv(String(v))),
     );
     const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -587,7 +597,7 @@ export function EngineFeedbackManager() {
       const ids = filteredChecks.map((c) => c.checkId);
       const loaded = await loadVerdicts(ids, 100);
       if (!loaded) {
-        setToast({ message: "Failed to export verdicts.", type: "error" });
+        setToast({ message: t("exportVerdictsFailed"), type: "error" });
         return;
       }
       const byId = new Map(filteredChecks.map((c) => [c.checkId, c]));
@@ -624,11 +634,11 @@ export function EngineFeedbackManager() {
         `${APP_SLUG}-check-verdicts-${todayStamp()}.csv`,
       );
       setToast({
-        message: `Exported ${rows.length} verdict${rows.length === 1 ? "" : "s"}.`,
+        message: t("exported", { count: rows.length }),
         type: "success",
       });
     } catch {
-      setToast({ message: "Failed to export verdicts.", type: "error" });
+      setToast({ message: t("exportVerdictsFailed"), type: "error" });
     } finally {
       setExporting(false);
     }
@@ -665,7 +675,7 @@ export function EngineFeedbackManager() {
         `${APP_SLUG}-engine-feedback-${todayStamp()}.json`,
       );
     } catch {
-      setToast({ message: "Failed to export engine feedback.", type: "error" });
+      setToast({ message: t("exportAllFailed"), type: "error" });
     } finally {
       setExporting(false);
     }
@@ -674,21 +684,21 @@ export function EngineFeedbackManager() {
   const exportActions: PageActionEntry[] = [
     {
       key: "checks-csv",
-      label: "Check accuracy (CSV)",
+      label: t("exportChecks"),
       icon: FileSpreadsheet,
       onSelect: exportChecksCsv,
       disabled: filteredChecks.length === 0,
     },
     {
       key: "verdicts-csv",
-      label: exporting ? "Exporting..." : "Verdict detail (CSV)",
+      label: exporting ? t("exporting") : t("exportVerdicts"),
       icon: FileSpreadsheet,
       onSelect: () => void exportVerdictsCsv(),
       disabled: exporting || filteredChecks.length === 0,
     },
     {
       key: "tags-csv",
-      label: "Auto-tag dismissals (CSV)",
+      label: t("exportTags"),
       icon: FileSpreadsheet,
       onSelect: exportTagsCsv,
       disabled: filteredTags.length === 0,
@@ -696,7 +706,7 @@ export function EngineFeedbackManager() {
     { separator: true },
     {
       key: "all-json",
-      label: exporting ? "Exporting..." : "Everything on screen (JSON)",
+      label: exporting ? t("exporting") : t("exportAll"),
       icon: FileJson,
       onSelect: () => void exportAllJson(),
       disabled: exporting,
@@ -729,38 +739,33 @@ export function EngineFeedbackManager() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Engine feedback
+              {t("title")}
             </h2>
-            <InfoHint label="About engine feedback" size="lg">
+            <InfoHint label={t("aboutLabel")} size="lg">
               <span className="block">
-                These are verdicts humans already submitted, rolled up. Nothing
-                here is machine learning and nothing here edits a detection rule
-                by itself: a person reads the numbers and edits{" "}
-                <code className="text-xs">lib/scanner/checks-data/*.json</code>{" "}
-                or <code className="text-xs">lib/tags/auto-tags.ts</code> by
-                hand. Expand any check to read the individual verdicts behind
-                it.
+                {t.rich("about", {
+                  code: (chunks) => <code className="text-xs">{chunks}</code>,
+                })}
               </span>
               {thresholdPercent !== null && minSampleSize !== null && (
                 <span className="mt-2 block">
-                  A row is flagged at {thresholdPercent}%+ with at least{" "}
-                  {minSampleSize} sample{minSampleSize === 1 ? "" : "s"}, both
-                  configurable in Settings &gt; Advanced. A check that has never
-                  been confirmed is called out separately, at one false positive
-                  when it is critical or high and two otherwise, because the
-                  percentage rule cannot see it at that sample size. Rows are
-                  ordered by how much evidence actually backs the complaint, so
-                  one report at 100% ranks below ten at 60%.
+                  {t("thresholds", {
+                    percent: thresholdPercent,
+                    samples: minSampleSize,
+                  })}
                 </span>
               )}
             </InfoHint>
           </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {loading
-              ? "Reading submitted finding verdicts and auto-tag dismissals."
+              ? t("reading")
               : totalFlagged === 0
-                ? "Nothing needs retuning right now."
-                : `${attentionCheckCount} ${attentionCheckCount === 1 ? "check" : "checks"} and ${flaggedTagCount} auto-tag ${flaggedTagCount === 1 ? "rule" : "rules"} need retuning.`}
+                ? t("nothingNeedsRetuning")
+                : t("needRetuning", {
+                    checks: attentionCheckCount,
+                    rules: flaggedTagCount,
+                  })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -770,19 +775,19 @@ export function EngineFeedbackManager() {
             className="h-9 shrink-0 gap-2 px-3 border-border/40"
             onClick={() => fetchData()}
             disabled={refreshing}
-            aria-label="Refresh engine feedback"
+            aria-label={t("refreshLabel")}
           >
             <RefreshCw
               className={cn("h-4 w-4", refreshing && "animate-spin")}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{tCommon("refresh")}</span>
           </Button>
           {/* Everything on this page used to be copy-and-paste-only. The
               exports write exactly what the filters currently show. */}
           <PageActionsMenu
             items={exportActions}
-            label="Export engine feedback"
+            label={t("exportLabel")}
             triggerClassName="h-9 w-9 sm:h-9 sm:w-9"
           />
         </div>
@@ -793,8 +798,8 @@ export function EngineFeedbackManager() {
         <AdminPanelHeader
           icon={Gauge}
           tone={attentionCheckCount > 0 ? "crit" : "info"}
-          title="Check Accuracy"
-          subtitle="False-positive rate per check, from submitted finding feedback."
+          title={t("checkAccuracy")}
+          subtitle={t("checkAccuracySubtitle")}
           status={
             // The most important numbers on the page. "Flagged" was a grey
             // variant="secondary" Badge, the same grey as everything around
@@ -805,12 +810,12 @@ export function EngineFeedbackManager() {
               <span className="flex flex-wrap items-center gap-1.5">
                 {flaggedCheckCount > 0 && (
                   <StatusPill tone="crit" icon={AlertTriangle}>
-                    {flaggedCheckCount} flagged
+                    {t("flaggedCount", { count: flaggedCheckCount })}
                   </StatusPill>
                 )}
                 {neverConfirmedCount > 0 && (
                   <StatusPill tone="crit" icon={EyeOff}>
-                    {neverConfirmedCount} never confirmed
+                    {t("neverConfirmedCount", { count: neverConfirmedCount })}
                   </StatusPill>
                 )}
               </span>
@@ -821,21 +826,21 @@ export function EngineFeedbackManager() {
             <ListSearchInput
               value={checkSearch}
               onChange={setCheckSearch}
-              placeholder="Search by check name, id, or category"
-              label="Search checks"
+              placeholder={t("searchPlaceholder")}
+              label={t("searchChecks")}
             />
             <FlaggedOnlyPill
               pressed={checkFlaggedOnly}
               count={attentionCheckCount}
               onToggle={() => setCheckFlaggedOnly((v) => !v)}
-              label="Show only checks that need attention"
-              text="Needs attention"
+              label={t("attentionOnlyLabel")}
+              text={t("needsAttention")}
             />
           </div>
         </AdminPanelHeader>
         <div data-skeleton-section="checks">
           {loading ? (
-            <SkeletonRegion label="Loading check accuracy">
+            <SkeletonRegion label={t("loadingAccuracy")}>
               <TableBones
                 rows={6}
                 from="md"
@@ -845,11 +850,11 @@ export function EngineFeedbackManager() {
           ) : filteredChecks.length === 0 ? (
             <EmptyState
               icon={Gauge}
-              title="No check feedback yet"
+              title={t("noCheckFeedback")}
               description={
                 checks.length === 0
-                  ? "No finding feedback has been submitted yet (POST /api/v3/scan/feedback)."
-                  : "No checks match the current filter."
+                  ? t("noFeedbackSubmitted")
+                  : t("noChecksMatch")
               }
             />
           ) : (
@@ -863,7 +868,7 @@ export function EngineFeedbackManager() {
                       <TableRow className="border-y border-border/50 hover:bg-transparent">
                         <TableHead className="px-5 h-10">
                           <SortableHeader
-                            label="Check"
+                            label={t("columns.check")}
                             active={checkSortColumn === "title"}
                             direction={
                               checkSortColumn === "title"
@@ -875,7 +880,7 @@ export function EngineFeedbackManager() {
                         </TableHead>
                         <TableHead className="px-4 h-10">
                           <SortableHeader
-                            label="Category"
+                            label={t("columns.category")}
                             active={checkSortColumn === "category"}
                             direction={
                               checkSortColumn === "category"
@@ -886,20 +891,20 @@ export function EngineFeedbackManager() {
                           />
                         </TableHead>
                         <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Severity
+                          {t("columns.severity")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Confirmed
+                          {t("columns.confirmed")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          False Pos.
+                          {t("columns.falsePositive")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          N/A
+                          {t("columns.notApplicable")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right">
                           <SortableHeader
-                            label="Total"
+                            label={t("columns.total")}
                             align="right"
                             active={checkSortColumn === "total"}
                             direction={
@@ -910,22 +915,19 @@ export function EngineFeedbackManager() {
                             onClick={() => toggleCheckSort("total")}
                           />
                         </TableHead>
-                        {[
-                          "AI hosts",
-                          "AI FP hosts",
-                          "Human rows",
-                          "AI rows",
-                        ].map((label) => (
-                          <TableHead
-                            key={label}
-                            className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                          >
-                            {label}
-                          </TableHead>
-                        ))}
+                        {["aiHosts", "aiFpHosts", "humanRows", "aiRows"].map(
+                          (key) => (
+                            <TableHead
+                              key={key}
+                              className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                            >
+                              {t(`columns.${key}`)}
+                            </TableHead>
+                          ),
+                        )}
                         <TableHead className="px-5 h-10 text-right">
                           <SortableHeader
-                            label="FP Rate"
+                            label={t("columns.falsePositiveRate")}
                             align="right"
                             active={checkSortColumn === "falsePositiveRate"}
                             direction={
@@ -949,7 +951,12 @@ export function EngineFeedbackManager() {
                                   void toggleCheckExpanded(c.checkId)
                                 }
                                 aria-expanded={expandedCheck === c.checkId}
-                                aria-label={`${expandedCheck === c.checkId ? "Hide" : "Show"} the submitted verdicts for ${c.title}`}
+                                aria-label={t(
+                                  expandedCheck === c.checkId
+                                    ? "hideVerdictsFor"
+                                    : "showVerdictsFor",
+                                  { title: c.title },
+                                )}
                                 className="flex w-full min-w-0 items-start gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 {/* icon-lead on the wrapper, rotation on
@@ -986,7 +993,7 @@ export function EngineFeedbackManager() {
                               </button>
                             </TableCell>
                             <TableCell className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
-                              {c.category ?? "Unknown"}
+                              {c.category ?? t("unknown")}
                             </TableCell>
                             <TableCell className="px-4 py-3">
                               {c.severity ? (
@@ -995,7 +1002,7 @@ export function EngineFeedbackManager() {
                                 />
                               ) : (
                                 <span className="text-sm text-muted-foreground">
-                                  Unknown
+                                  {t("unknown")}
                                 </span>
                               )}
                             </TableCell>
@@ -1030,7 +1037,7 @@ export function EngineFeedbackManager() {
                               {c.notApplicable}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm font-medium tabular-nums text-foreground">
-                              {c.total.toLocaleString()}
+                              {fmt.number(c.total)}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
                               {c.aiHosts}
@@ -1131,14 +1138,14 @@ export function EngineFeedbackManager() {
                       </div>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <span>{c.category ?? "Unknown"}</span>
+                      <span>{c.category ?? t("unknown")}</span>
                       <span
                         className={cn(
                           "tabular-nums",
                           c.confirmed > 0 && "text-[hsl(var(--success))]",
                         )}
                       >
-                        Confirmed {c.confirmed}
+                        {t("mobile.confirmed", { count: c.confirmed })}
                       </span>
                       <span
                         className={cn(
@@ -1146,19 +1153,22 @@ export function EngineFeedbackManager() {
                           c.falsePositive > 0 && "text-destructive",
                         )}
                       >
-                        False pos. {c.falsePositive}
+                        {t("mobile.falsePositive", { count: c.falsePositive })}
                       </span>
                       <span className="tabular-nums">
-                        N/A {c.notApplicable}
+                        {t("mobile.notApplicable", { count: c.notApplicable })}
                       </span>
                       <span className="tabular-nums text-foreground">
-                        Total {c.total.toLocaleString()}
+                        {t("mobile.total", { count: c.total })}
                       </span>
                       <span className="tabular-nums">
-                        AI hosts {c.aiHosts} ({c.aiFpHosts} FP)
+                        {t("mobile.aiHosts", {
+                          hosts: c.aiHosts,
+                          falsePositive: c.aiFpHosts,
+                        })}
                       </span>
                       <span className="tabular-nums">
-                        Human rows {c.humanRows}, AI rows {c.aiRows}
+                        {t("mobile.rows", { human: c.humanRows, ai: c.aiRows })}
                       </span>
                       <span
                         className={cn(
@@ -1168,7 +1178,9 @@ export function EngineFeedbackManager() {
                             : "text-foreground",
                         )}
                       >
-                        FP rate {c.falsePositiveRate}%
+                        {t("mobile.falsePositiveRate", {
+                          rate: c.falsePositiveRate,
+                        })}
                       </span>
                     </div>
                     <button
@@ -1185,8 +1197,8 @@ export function EngineFeedbackManager() {
                         aria-hidden="true"
                       />
                       {expandedCheck === c.checkId
-                        ? "Hide verdicts"
-                        : "Show verdicts"}
+                        ? t("hideVerdicts")
+                        : t("showVerdicts")}
                     </button>
                     {expandedCheck === c.checkId && (
                       <div className="mt-2 space-y-3">
@@ -1217,12 +1229,12 @@ export function EngineFeedbackManager() {
         <AdminPanelHeader
           icon={Sparkles}
           tone={flaggedTagCount > 0 ? "crit" : "info"}
-          title="Auto-Tag Dismissals"
-          subtitle="How often each auto-tag rule (lib/tags/auto-tags.ts) gets dismissed as wrong on a scan."
+          title={t("dismissals")}
+          subtitle={t("dismissalsSubtitle")}
           status={
             flaggedTagCount > 0 ? (
               <StatusPill tone="crit" icon={AlertTriangle}>
-                {flaggedTagCount} flagged
+                {t("flaggedCount", { count: flaggedTagCount })}
               </StatusPill>
             ) : null
           }
@@ -1231,23 +1243,21 @@ export function EngineFeedbackManager() {
               pressed={tagFlaggedOnly}
               count={flaggedTagCount}
               onToggle={() => setTagFlaggedOnly((v) => !v)}
-              label="Show flagged auto-tag rules only"
+              label={t("flaggedRulesOnly")}
             />
           }
         />
         <div data-skeleton-section="tags">
           {loading ? (
-            <SkeletonRegion label="Loading auto-tag dismissals">
+            <SkeletonRegion label={t("loadingDismissals")}>
               <TableBones rows={4} from="md" columns={[64, 56, 56]} />
             </SkeletonRegion>
           ) : filteredTags.length === 0 ? (
             <EmptyState
               icon={Sparkles}
-              title="No auto-tag activity yet"
+              title={t("noTagActivity")}
               description={
-                tags.length === 0
-                  ? "No auto tag has fired or been dismissed yet."
-                  : "No rules match the current filter."
+                tags.length === 0 ? t("noTagFired") : t("noRulesMatch")
               }
             />
           ) : (
@@ -1262,7 +1272,7 @@ export function EngineFeedbackManager() {
                       <TableRow className="border-y border-border/50 hover:bg-transparent">
                         <TableHead className="px-5 h-10">
                           <SortableHeader
-                            label="Tag"
+                            label={t("tag")}
                             active={tagSortColumn === "tag"}
                             direction={
                               tagSortColumn === "tag" ? tagSortDirection : null
@@ -1272,7 +1282,7 @@ export function EngineFeedbackManager() {
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right">
                           <SortableHeader
-                            label="Total Fired"
+                            label={t("totalFired")}
                             align="right"
                             active={tagSortColumn === "totalFired"}
                             direction={
@@ -1284,11 +1294,11 @@ export function EngineFeedbackManager() {
                           />
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Dismissed
+                          {t("dismissed")}
                         </TableHead>
                         <TableHead className="px-5 h-10 text-right">
                           <SortableHeader
-                            label="Dismissal Rate"
+                            label={t("dismissalRate")}
                             align="right"
                             active={tagSortColumn === "dismissalRate"}
                             direction={
@@ -1302,30 +1312,30 @@ export function EngineFeedbackManager() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredTags.map((t) => (
-                        <TableRow key={t.tag} className="border-border/40">
+                      {filteredTags.map((row) => (
+                        <TableRow key={row.tag} className="border-border/40">
                           <TableCell className="px-5 py-3 text-sm font-medium">
-                            {t.tag}
+                            {row.tag}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {t.totalFired.toLocaleString()}
+                            {fmt.number(row.totalFired)}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {t.dismissedCount.toLocaleString()}
+                            {fmt.number(row.dismissedCount)}
                           </TableCell>
                           <TableCell className="px-5 py-3">
                             <div className="flex items-center justify-end gap-2">
                               <span
                                 className={cn(
                                   "text-sm font-semibold tabular-nums",
-                                  t.flagged
+                                  row.flagged
                                     ? "text-destructive"
                                     : "text-foreground",
                                 )}
                               >
-                                {t.dismissalRate}%
+                                {row.dismissalRate}%
                               </span>
-                              <FlaggedBadge flagged={t.flagged} />
+                              <FlaggedBadge flagged={row.flagged} />
                             </div>
                           </TableCell>
                         </TableRow>
@@ -1337,28 +1347,28 @@ export function EngineFeedbackManager() {
 
               {/* Mobile cards */}
               <div className="md:hidden divide-y divide-border/40">
-                {filteredTags.map((t) => (
-                  <div key={t.tag} className="px-4 py-3.5">
+                {filteredTags.map((row) => (
+                  <div key={row.tag} className="px-4 py-3.5">
                     <div className="flex items-start justify-between gap-3">
                       <p className="text-sm font-medium wrap-break-word">
-                        {t.tag}
+                        {row.tag}
                       </p>
-                      <FlaggedBadge flagged={t.flagged} />
+                      <FlaggedBadge flagged={row.flagged} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="tabular-nums">
-                        Fired {t.totalFired.toLocaleString()}
+                        {t("fired", { count: row.totalFired })}
                       </span>
                       <span className="tabular-nums">
-                        Dismissed {t.dismissedCount.toLocaleString()}
+                        {t("dismissedCount", { count: row.dismissedCount })}
                       </span>
                       <span
                         className={cn(
                           "font-semibold tabular-nums",
-                          t.flagged ? "text-destructive" : "text-foreground",
+                          row.flagged ? "text-destructive" : "text-foreground",
                         )}
                       >
-                        Dismissal rate {t.dismissalRate}%
+                        {t("dismissalRateValue", { rate: row.dismissalRate })}
                       </span>
                     </div>
                   </div>
@@ -1373,38 +1383,31 @@ export function EngineFeedbackManager() {
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={ArrowUpCircle}
-          title="AI Tag Candidates"
+          title={t("candidates")}
           subtitle={
             <>
-              Tags lib/ai/auto-tag-suggest.ts generated for a scan that matched
-              none of the built-in rules, grouped by tag text.
+              {t("candidatesIntro")}
               {minCandidateScans !== null && (
-                <>
-                  {" "}
-                  Only shown once a tag has appeared on {minCandidateScans}+
-                  distinct scans.
-                </>
+                <> {t("candidatesMin", { count: minCandidateScans })}</>
               )}
               {maxCandidates !== null &&
                 aiCandidates.length >= maxCandidates && (
-                  <> The {maxCandidates} busiest are listed.</>
+                  <> {t("candidatesMax", { count: maxCandidates })}</>
                 )}{" "}
-              Promoting one saves it as a free, deterministic rule, so that
-              concept needs no more AI calls. Rules in effect are listed below
-              and can be removed.
+              {t("candidatesOutro")}
             </>
           }
         />
         <div data-skeleton-section="candidates">
           {loading ? (
-            <SkeletonRegion label="Loading AI tag candidates">
+            <SkeletonRegion label={t("loadingCandidates")}>
               <TableBones rows={3} from="md" columns={[48, 48, 64]} />
             </SkeletonRegion>
           ) : aiCandidates.length === 0 ? (
             <EmptyState
               icon={ArrowUpCircle}
-              title="No AI tag candidates yet"
-              description="No AI-generated tag has recurred on enough distinct scans to surface here yet."
+              title={t("noCandidates")}
+              description={t("noCandidatesDescription")}
             />
           ) : (
             <>
@@ -1419,19 +1422,19 @@ export function EngineFeedbackManager() {
                             one header row, and a row 48px tall next to the
                             40px ones on the panels above. */}
                         <TableHead className="px-5 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Tag
+                          {t("tag")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Scans
+                          {t("scans")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Users
+                          {t("users")}
                         </TableHead>
                         <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Examples
+                          {t("examples")}
                         </TableHead>
                         <TableHead className="px-5 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Action
+                          {t("action")}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1442,10 +1445,10 @@ export function EngineFeedbackManager() {
                             {c.tag}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {c.scanCount.toLocaleString()}
+                            {fmt.number(c.scanCount)}
                           </TableCell>
                           <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                            {c.userCount.toLocaleString()}
+                            {fmt.number(c.userCount)}
                           </TableCell>
                           <TableCell className="px-4 py-3">
                             <div className="flex flex-col gap-1">
@@ -1477,7 +1480,7 @@ export function EngineFeedbackManager() {
                                 className="h-3.5 w-3.5"
                                 aria-hidden="true"
                               />
-                              Promote
+                              {t("promote")}
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -1495,11 +1498,10 @@ export function EngineFeedbackManager() {
                       {c.tag}
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                      {c.scanCount.toLocaleString()}{" "}
-                      {c.scanCount === 1 ? "scan" : "scans"}
-                      {", "}
-                      {c.userCount.toLocaleString()}{" "}
-                      {c.userCount === 1 ? "user" : "users"}
+                      {t("scansAndUsers", {
+                        scans: c.scanCount,
+                        users: c.userCount,
+                      })}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                       {c.examples.map((ex) => (
@@ -1529,7 +1531,7 @@ export function EngineFeedbackManager() {
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
                         />
-                        Promote
+                        {t("promote")}
                       </Button>
                     </div>
                   </div>
@@ -1581,9 +1583,11 @@ function VerdictDetail({
   loading: boolean;
   total: number;
 }) {
+  const t = useTranslations("adminContent.feedback");
+  const fmt = useFormatters();
   if (loading || !rows) {
     return (
-      <SkeletonRegion label="Loading submitted verdicts">
+      <SkeletonRegion label={t("loadingVerdicts")}>
         <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
           {/* The divided verdict rows, not a line of text: one sentence stood
               in for a list several rows tall, so the expanded row grew as it
@@ -1606,8 +1610,7 @@ function VerdictDetail({
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs text-muted-foreground">
-        No individual verdicts are stored for this check. The scan they came
-        from may have been deleted since.
+        {t("noVerdicts")}
       </div>
     );
   }
@@ -1618,13 +1621,15 @@ function VerdictDetail({
           <li key={v.id} className="py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone={VERDICT_TONE[v.verdict]}>
-                {VERDICT_LABEL[v.verdict] ?? v.verdict}
+                {v.verdict in VERDICT_LABEL
+                  ? t(`verdict.${v.verdict}`)
+                  : v.verdict}
               </StatusPill>
               <span className="min-w-0 flex-1 font-mono text-xs text-muted-foreground wrap-break-word">
-                {v.findingUrl || "(no URL recorded)"}
+                {v.findingUrl || t("noUrl")}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatDay(v.createdAt)}
+                {fmt.date(v.createdAt) ?? t("unknownDate")}
               </span>
             </div>
             {v.notes && (
@@ -1637,8 +1642,7 @@ function VerdictDetail({
       </ul>
       {total > rows.length && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Showing the {rows.length} most recent of {total.toLocaleString()}.
-          Export the verdict detail for the rest.
+          {t("showingRecent", { shown: rows.length, total })}
         </p>
       )}
     </div>
@@ -1689,6 +1693,9 @@ function PromoteTagModal({
   );
   const [minCount, setMinCount] = useState(1);
   const [saving, setSaving] = useState(false);
+  const t = useTranslations("adminContent.feedback");
+  const tCommon = useTranslations("adminShell.common");
+  const severityLabel = useSeverityLabel();
 
   // Stable ids so each <label htmlFor> names its control; these fields were
   // announced as a run of unnamed edit boxes to a screen reader.
@@ -1726,13 +1733,13 @@ function PromoteTagModal({
       open
       onClose={onClose}
       size="sm"
-      title={`Promote "${candidate.tag}"`}
-      description={`Saves this as a rule that tags every new scan it matches, for every user. You can remove it later under Promoted rules. Fields below are pre-filled from a frequency analysis of the ${candidate.scanCount} scan${candidate.scanCount === 1 ? "" : "s"} that produced this tag. Review before saving.`}
+      title={t("promoteTitle", { tag: candidate.tag })}
+      description={t("promoteDescription", { count: candidate.scanCount })}
       bodyClassName="space-y-3"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
-            Cancel
+            {tCommon("cancel")}
           </Button>
           <Button
             size="sm"
@@ -1741,7 +1748,7 @@ function PromoteTagModal({
             disabled={saving || (!cwes.trim() && !categories.trim())}
           >
             <ArrowUpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {saving ? "Promoting..." : "Promote to Rule"}
+            {saving ? t("promoting") : t("promoteToRule")}
           </Button>
         </>
       }
@@ -1751,7 +1758,7 @@ function PromoteTagModal({
           htmlFor={cwesId}
           className="text-xs font-medium text-muted-foreground mb-1 block"
         >
-          CWE ids (comma-separated, e.g. CWE-79, CWE-89)
+          {t("cweLabel")}
         </label>
         <Input
           id={cwesId}
@@ -1766,7 +1773,7 @@ function PromoteTagModal({
           htmlFor={categoriesId}
           className="text-xs font-medium text-muted-foreground mb-1 block"
         >
-          Categories (comma-separated)
+          {t("categoriesLabel")}
         </label>
         <Input
           id={categoriesId}
@@ -1782,7 +1789,7 @@ function PromoteTagModal({
             htmlFor={minSeverityId}
             className="text-xs font-medium text-muted-foreground mb-1 block"
           >
-            Minimum severity
+            {t("minSeverity")}
           </label>
           <select
             id={minSeverityId}
@@ -1792,7 +1799,7 @@ function PromoteTagModal({
           >
             {SEVERITY_OPTIONS.map((s) => (
               <option key={s} value={s}>
-                {SEVERITY_LABELS[s]}
+                {severityLabel(s)}
               </option>
             ))}
           </select>
@@ -1802,7 +1809,7 @@ function PromoteTagModal({
             htmlFor={minCountId}
             className="text-xs font-medium text-muted-foreground mb-1 block"
           >
-            Minimum matching findings
+            {t("minCount")}
           </label>
           <Input
             id={minCountId}
@@ -1823,8 +1830,7 @@ function PromoteTagModal({
           onChange={(e) => setRequireBoth(e.target.checked)}
           className="h-4 w-4 rounded border-border accent-primary"
         />
-        Require BOTH a matching CWE and category on the same finding (default:
-        either alone qualifies)
+        {t("requireBoth")}
       </label>
     </ModalShell>
   );
