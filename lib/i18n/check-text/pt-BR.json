@@ -1915,7 +1915,7 @@
   "PyPI token in source": "Token do PyPI no código-fonte",
   "pypi-AgEIcHlwaS... tokens allow uploading packages.": "Tokens pypi-AgEIcHlwaS... permitem enviar pacotes.",
   "Cloudflare API key in source": "Chave de API da Cloudflare no código-fonte",
-  "Cloudflare API tokens are 40-character strings that grant DNS / WAF / Workers access.": "Os tokens de API da Cloudflare são strings de 40 caracteres que dão acesso a DNS, WAF e Workers.",
+  "The response contains a Cloudflare API key or token, which can give access to DNS, the WAF or Workers.": "A resposta contém uma chave ou um token de API da Cloudflare, que pode dar acesso a DNS, ao WAF ou aos Workers.",
   "Tailscale auth key in source": "Auth key do Tailscale no código-fonte",
   "tskey-* values allow joining your tailnet. Rotate immediately if exposed.": "Valores tskey-* permitem entrar na sua tailnet. Faça a rotação imediatamente se forem expostos.",
   "Algolia admin API key in source": "Chave de API admin do Algolia no código-fonte",

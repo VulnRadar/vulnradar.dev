@@ -1915,7 +1915,7 @@
   "PyPI token in source": "ソースにPyPIのトークン",
   "pypi-AgEIcHlwaS... tokens allow uploading packages.": "pypi-AgEIcHlwaS... のトークンは、パッケージのアップロードを可能にします。",
   "Cloudflare API key in source": "ソースにCloudflareのAPIキー",
-  "Cloudflare API tokens are 40-character strings that grant DNS / WAF / Workers access.": "CloudflareのAPIトークンは40文字の文字列で、DNS、WAF、Workersへのアクセス権を持ちます。",
+  "The response contains a Cloudflare API key or token, which can give access to DNS, the WAF or Workers.": "応答にCloudflareのAPIキーまたはAPIトークンが含まれています。DNS、WAF、Workersへのアクセスを許す可能性があります。",
   "Tailscale auth key in source": "ソースにTailscaleの認証キー",
   "tskey-* values allow joining your tailnet. Rotate immediately if exposed.": "tskey-* の値を使うと、あなたのtailnetに参加できます。露出した場合はすぐにローテーションしてください。",
   "Algolia admin API key in source": "ソースにAlgoliaの管理用APIキー",

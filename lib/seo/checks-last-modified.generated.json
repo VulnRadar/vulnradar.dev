@@ -88,7 +88,7 @@
     "lastModified": "2026-12-26"
   },
   "/checks/category/secrets-extended": {
-    "hash": "78a01ad078fcaf72",
+    "hash": "55e3fa013a0b7246",
     "lastModified": "2026-12-26"
   },
   "/checks/category/ssl": {
@@ -3084,8 +3084,8 @@
     "lastModified": "2026-12-09"
   },
   "secret-cloudflare-api-key": {
-    "hash": "9722bee024641755",
-    "lastModified": "2026-12-25"
+    "hash": "a60d000edcca875c",
+    "lastModified": "2026-12-26"
   },
   "secret-cloudflare-r2-access-key": {
     "hash": "46b40cc1a81b914e",

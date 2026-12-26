@@ -177,6 +177,41 @@ const fixtures: DetectorFixtures = {
     },
   ],
 
+  // The values are put together so that no secret scanner reads them as real.
+  "secret-cloudflare-api-key": [
+    ...["cfk", "cfut", "cfat"].map((kind) => ({
+      description: `a ${kind}_ credential, whatever it is called`,
+      body: `const x = "${kind}_${"a1B2c3D4e5".repeat(4)}0f0f0f0f";`,
+      expect: "fire" as const,
+      evidenceIncludes: "cfut_*",
+    })),
+    {
+      description: "an older 40-character token beside its name",
+      body: `window.env = {"CLOUDFLARE_API_TOKEN":"${"a1B2c3D4_-".repeat(4)}"}`,
+      expect: "fire",
+    },
+    {
+      description: "an older hex global key beside its name",
+      body: `myCloudflareApiKey = "${"0a1b2c3d4e".repeat(4).slice(0, 37)}"`,
+      expect: "fire",
+    },
+    {
+      description: "a prefix with a placeholder behind it",
+      body: `token: "cfut_${"your_token_".repeat(5)}"`,
+      expect: "skip",
+    },
+    {
+      description: "a named value that is a sentence, not a token",
+      body: 'CF_API_TOKEN="replace-this-with-your-own-token-please-ok"',
+      expect: "skip",
+    },
+    {
+      description: "a 40-character value with no name and no prefix",
+      body: `const id = "${"a1B2c3D4e5".repeat(4)}"`,
+      expect: "skip",
+    },
+  ],
+
   "secret-cloudflare-r2-access-key": [
     {
       description:
