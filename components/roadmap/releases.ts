@@ -4,13 +4,13 @@
  */
 export const ROADMAP_RELEASES = [
   {
-    version: "4.1",
+    version: "4.2",
     key: "scanner",
     status: "building",
     items: ["singlePage", "probes", "versions", "benchmark"],
   },
   {
-    version: "4.2",
+    version: "4.3",
     key: "monitoring",
     status: "next",
     items: [
@@ -24,7 +24,7 @@ export const ROADMAP_RELEASES = [
     ],
   },
   {
-    version: "4.3",
+    version: "4.4",
     key: "agencies",
     status: "after",
     items: ["clients", "reports", "lookalikes", "pullRequests", "apis"],
