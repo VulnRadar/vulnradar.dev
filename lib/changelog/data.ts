@@ -223,6 +223,22 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.1",
+    date: "December 26, 2026",
+    title: "Known Flaws That Were Not Yours",
+    highlights: false,
+    summary:
+      "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.",
+    changes: [
+      {
+        icon: ScanSearch,
+        label: "Only the Flaws of Your Version",
+        desc: "The public flaw database we ask stopped looking at the version we sent, so a site on a current WordPress, PHP, Apache or nginx was told it had every flaw ever filed under a single old release. We ask in a way that works now, and check each answer against your version ourselves before we show it. If a scan listed something like 389 known flaws, scan again.",
+        category: "engine",
+      },
+    ],
+  },
+  {
     version: "4.2.0",
     date: "December 26, 2026",
     title: "Everything in Your Language",

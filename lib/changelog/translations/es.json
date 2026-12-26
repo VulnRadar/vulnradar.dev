@@ -1,4 +1,8 @@
 {
+  "Known Flaws That Were Not Yours": "Fallos conocidos que no eran tuyos",
+  "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "Un servidor o CMS actualizado aparecía con cientos de fallos de versiones antiguas. Vuelve a analizar y desaparecen.",
+  "Only the Flaws of Your Version": "Solo los fallos de tu versión",
+  "The public flaw database we ask stopped looking at the version we sent, so a site on a current WordPress, PHP, Apache or nginx was told it had every flaw ever filed under a single old release. We ask in a way that works now, and check each answer against your version ourselves before we show it. If a scan listed something like 389 known flaws, scan again.": "La base de datos pública de fallos que consultamos dejó de tener en cuenta la versión que enviábamos, así que a un sitio con un WordPress, PHP, Apache o nginx actual se le atribuían todos los fallos registrados para alguna versión antigua concreta. Ahora preguntamos de una forma que funciona y comprobamos nosotros mismos cada respuesta con tu versión antes de mostrarla. Si un análisis mostraba algo como 389 fallos conocidos, vuelve a analizar.",
   "Everything in Your Language": "Todo en tu idioma",
   "The docs, the check pages, the legal pages, the admin panel, your scan results and your reports now read in all six languages.": "La documentación, las páginas de comprobaciones, las páginas legales, el panel de administración, los resultados de tus análisis y tus informes se leen ahora en los seis idiomas.",
   "The Docs in Six Languages": "La documentación en seis idiomas",

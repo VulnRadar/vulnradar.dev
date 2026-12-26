@@ -20,6 +20,17 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.1 - December 26, 2026
+**Known Flaws That Were Not Yours**
+
+An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.
+
+### Changes
+- [ScanSearch] **[ENGINE]** **Only the Flaws of Your Version**
+  The public flaw database we ask stopped looking at the version we sent, so a site on a current WordPress, PHP, Apache or nginx was told it had every flaw ever filed under a single old release. We ask in a way that works now, and check each answer against your version ourselves before we show it. If a scan listed something like 389 known flaws, scan again.
+
+---
+
 ## v4.2.0 - December 26, 2026
 **Everything in Your Language**
 
@@ -2793,7 +2804,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 85
-- **Total changes documented:** 1035
-- **Latest:** v4.2.0 (December 26, 2026) - Everything in Your Language
+- **Total releases:** 86
+- **Total changes documented:** 1036
+- **Latest:** v4.2.1 (December 26, 2026) - Known Flaws That Were Not Yours
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

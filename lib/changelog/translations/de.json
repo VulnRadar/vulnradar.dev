@@ -1,4 +1,8 @@
 {
+  "Known Flaws That Were Not Yours": "Bekannte Lücken, die nicht deine waren",
+  "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "Ein aktueller Server oder ein aktuelles CMS wurde mit Hunderten Lücken aus alten Versionen gemeldet. Scanne noch einmal, dann sind sie weg.",
+  "Only the Flaws of Your Version": "Nur die Lücken deiner Version",
+  "The public flaw database we ask stopped looking at the version we sent, so a site on a current WordPress, PHP, Apache or nginx was told it had every flaw ever filed under a single old release. We ask in a way that works now, and check each answer against your version ourselves before we show it. If a scan listed something like 389 known flaws, scan again.": "Die öffentliche Datenbank für Sicherheitslücken, die wir abfragen, beachtete die mitgeschickte Version nicht mehr. Eine Website mit aktuellem WordPress, PHP, Apache oder nginx bekam deshalb jede Lücke angezeigt, die je zu einer einzelnen alten Version eingetragen wurde. Wir fragen jetzt so, dass es funktioniert, und prüfen jede Antwort selbst gegen deine Version, bevor wir sie zeigen. Wenn ein Scan etwa 389 bekannte Lücken aufgelistet hat, scanne noch einmal.",
   "Everything in Your Language": "Alles in deiner Sprache",
   "The docs, the check pages, the legal pages, the admin panel, your scan results and your reports now read in all six languages.": "Die Doku, die Seiten zu den Prüfungen, die rechtlichen Seiten, der Adminbereich, deine Scan-Ergebnisse und deine Berichte gibt es jetzt in allen sechs Sprachen.",
   "The Docs in Six Languages": "Die Doku in sechs Sprachen",
