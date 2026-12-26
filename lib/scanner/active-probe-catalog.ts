@@ -35,6 +35,7 @@ export type ActiveProbeId =
   | "path-traversal"
   | "sqli-boolean"
   | "crlf-injection"
+  | "xss-parameter"
   | "api-methods"
   | "graphql-depth";
 
@@ -138,6 +139,12 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
     label: "Header injection (CRLF)",
     description:
       "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
+  },
+  {
+    id: "xss-parameter",
+    label: "XSS in page parameters",
+    description:
+      "Puts a random word in page parameters and, wherever it is printed, checks whether a value can break out of that spot and become part of the page.",
   },
 ];
 

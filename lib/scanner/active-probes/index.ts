@@ -12,6 +12,7 @@ export { createProbeContext, type ContextProbe } from "./context";
 export { checkPathTraversalProbe } from "./path-traversal";
 export { checkSqlBooleanProbe } from "./sqli-boolean";
 export { checkCrlfInjectionProbe } from "./crlf-injection";
+export { checkXssParameterProbe } from "./xss-parameter";
 // The API quality report's two active items: they return answers for the
 // report, never findings, so buildBranches does not run them.
 export { probeApiMethods } from "./api-methods";

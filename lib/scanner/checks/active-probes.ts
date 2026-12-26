@@ -29,4 +29,5 @@ export const detectors: Record<string, DetectFn> = {
   "path-traversal-file-read": () => null,
   "sql-injection-boolean": () => null,
   "crlf-header-injection": () => null,
+  "reflected-parameter-xss": () => null,
 };

@@ -15,13 +15,13 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 
 describe("active-probe catalog", () => {
-  it("has the scan form's twelve probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
-    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(12);
+  it("has the scan form's thirteen probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
+    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(13);
     expect(API_QUALITY_PROBE_OPTIONS.map((o) => o.id)).toEqual([
       "api-methods",
       "graphql-depth",
     ]);
-    expect(ACTIVE_PROBE_IDS).toHaveLength(14);
+    expect(ACTIVE_PROBE_IDS).toHaveLength(15);
     for (const opt of [...ACTIVE_PROBE_OPTIONS, ...API_QUALITY_PROBE_OPTIONS]) {
       expect(opt.label.length).toBeGreaterThan(0);
       expect(opt.description.length).toBeGreaterThan(0);
@@ -103,7 +103,12 @@ describe("active-probe catalog", () => {
         resolveSelectedActiveProbes(["active-probes:api-methods"]),
       ).toEqual(["api-methods"]);
       // These send requests to parameters no old selection agreed to.
-      for (const id of ["path-traversal", "sqli-boolean", "crlf-injection"]) {
+      for (const id of [
+        "path-traversal",
+        "sqli-boolean",
+        "crlf-injection",
+        "xss-parameter",
+      ]) {
         expect(ORIGINAL_NINE).not.toContain(id);
         expect(resolveSelectedActiveProbes([`active-probes:${id}`])).toEqual([
           id,

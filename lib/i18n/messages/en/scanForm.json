@@ -143,6 +143,8 @@
   "probeSqliBooleanDescription": "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
   "probeCrlfInjectionLabel": "Header injection (CRLF)",
   "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
+  "probeXssParameterLabel": "XSS in page parameters",
+  "probeXssParameterDescription": "Puts a random word in page parameters and, wherever it is printed, checks whether a value can break out of that spot and become part of the page.",
   "ctaLabel": "Site or URL to scan",
   "ctaButton": "Scan it"
 }

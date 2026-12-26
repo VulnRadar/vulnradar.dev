@@ -1,5 +1,5 @@
 /**
- * The three probes that test a page's GET parameters, against small fake
+ * The probes that test a page's GET parameters, against small fake
  * servers. Each has the flaw served for real and the look-alikes that must
  * stay quiet: a report here says someone's site is broken, so a page that only
  * resembles the proof is the case that matters most.
@@ -29,6 +29,7 @@ import {
 import { checkCrlfInjectionProbe } from "@/lib/scanner/active-probes/crlf-injection";
 import { checkPathTraversalProbe } from "@/lib/scanner/active-probes/path-traversal";
 import { checkSqlBooleanProbe } from "@/lib/scanner/active-probes/sqli-boolean";
+import { checkXssParameterProbe } from "@/lib/scanner/active-probes/xss-parameter";
 import {
   CONFIG_SCANNER_ACTIVE_PROBE_MAX_REQUESTS,
   CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS,
@@ -103,7 +104,13 @@ describe("the parameters it tests", () => {
          <form action="/search"><input type="hidden" name="k" value="v"><input name="q"></form>
          <form action="/find" method="get"><input name="term"></form>`,
       ),
-    ).toEqual(["/list sort=name", "/find term=1", "/item id=7", "/item ref=a"]);
+    ).toEqual([
+      "/list sort=name",
+      "/search q=1",
+      "/find term=1",
+      "/item id=7",
+      "/item ref=a",
+    ]);
   });
 
   it("leaves other hosts, sign-out links and links that delete alone", () => {
@@ -341,6 +348,98 @@ describe("header injection", () => {
   ])("stays quiet when %s", async (_, server) => {
     serve(server);
     expect(await run()).toEqual([]);
+  });
+});
+
+describe("XSS in a parameter", () => {
+  const run = async (server: (q: string) => string | Response) => {
+    serve((url) => {
+      const answer = server(url.searchParams.get("q")!);
+      return typeof answer === "string" ? html(answer) : answer;
+    });
+    return checkXssParameterProbe(await context(link("/s?q=tea")));
+  };
+  const text = (q: string) => q.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const quoted = (q: string) => text(q).replace(/"/g, "&quot;");
+
+  it.each<[string, (q: string) => string, string]>([
+    ["text", (q) => `<p>Results for ${q}</p>`, "the page's text"],
+    ["a title", (q) => `<title>${q}</title>`, "a <title>"],
+    ["a textarea", (q) => `<textarea>${q}</textarea>`, "a <textarea>"],
+    ["a script", (q) => `<script>var q="${q}"</script>`, "a <script>"],
+    ["a comment", (q) => `<!-- q: ${q} -->`, "a comment"],
+    [
+      "a quoted attribute",
+      (q) => `<input value="${q}">`,
+      "the value attribute",
+    ],
+    [
+      "a single-quoted attribute that only escapes double quotes",
+      (q) => `<input value='${quoted(q)}'>`,
+      "the value attribute",
+    ],
+    [
+      "an attribute without quotes",
+      (q) => `<input value=${quoted(q)}>`,
+      "the value attribute",
+    ],
+    [
+      "a link's address",
+      (q) => `<a href="${quoted(q)}">Next</a>`,
+      "the start of the href",
+    ],
+  ])("reports a value printed raw in %s", async (_, server, where) => {
+    const findings = await run(server);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].id).toMatch(/^reflected-parameter-xss--/);
+    expect(findings[0].evidence).toContain(where);
+  });
+
+  it.each<[string, (q: string) => string | Response]>([
+    ["text that is escaped", (q) => `<p>Results for ${text(q)}</p>`],
+    [
+      "a title and a box that are escaped",
+      (q) => `<title>${text(q)}</title><textarea>${text(q)}</textarea>`,
+    ],
+    ["an attribute that is escaped", (q) => `<input value="${quoted(q)}">`],
+    [
+      "a script value written as JSON with < escaped",
+      (q) =>
+        `<script>var q=${JSON.stringify(q).replace(/</g, "\\u003c")}</script>`,
+    ],
+    [
+      "a comment that drops angle brackets",
+      (q) => `<!-- ${q.replace(/[<>]/g, "")} -->`,
+    ],
+    ["an address on this site", (q) => `<a href="/s?q=${quoted(q)}">Next</a>`],
+    ["an image's address", (q) => `<img src="${quoted(q)}">`],
+    [
+      "a part no browser with scripts shows",
+      (q) => `<noscript>${q}</noscript>`,
+    ],
+    ["a page that ignores it", () => "Same page"],
+    [
+      "an answer that is not a page",
+      (q) =>
+        new Response(JSON.stringify({ q }), {
+          headers: { "content-type": "application/json" },
+        }),
+    ],
+    [
+      "a redirect's body",
+      (q) =>
+        new Response(`Moved to ${q}`, {
+          status: 302,
+          headers: { "content-type": "text/html", location: "/" },
+        }),
+    ],
+  ])("stays quiet for %s", async (_, server) => {
+    expect(await run(server)).toEqual([]);
+  });
+
+  it("asks once when the value is not printed", async () => {
+    await run(() => "Same page");
+    expect(requests).toHaveLength(1);
   });
 });
 

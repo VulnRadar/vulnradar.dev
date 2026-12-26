@@ -244,5 +244,37 @@
     ],
     "cwe": "CWE-113",
     "owasp": "A03:2021"
+  },
+  {
+    "id": "reflected-parameter-xss",
+    "type": "url-check",
+    "category": "active-probes",
+    "title": "Cross-Site Scripting (XSS) in a Page Parameter",
+    "severity": "critical",
+    "description": "A parameter in this page's address is printed on the page without being escaped, so a link can carry markup that becomes part of the page. This is reflected XSS.",
+    "evidence": "A random test word in the parameter came back as a tag, an attribute or a javascript: address instead of as text.",
+    "riskImpact": "Anyone who opens a crafted link runs the sender's script as your site. It can act as the visitor, read what they can read and change what the page shows, including a sign-in form.",
+    "explanation": "This is a confirmed, active finding. The scanner first sent a harmless random word to see where the page prints the parameter: in the text, in an attribute, in a comment, in a script or as a link's address. It then sent one value made to get out of that place and parsed the answer the way a browser does, and the word had become markup. Text that is escaped for the place it is in stays text and is not reported. A Content-Security-Policy may still stop the script from running, but the page is open to injected markup either way. Only GET requests are sent, to parameters the page itself shows. The active-probing category that produced it is opt-in and off by default.",
+    "fixSteps": [
+      "Escape the value where it is printed, for the place it is printed in. HTML text, an attribute, a script and an address each need their own escaping.",
+      "Print it through your template's normal output, such as {value} in JSX or {{ value }} in Vue, Twig, Jinja and Blade, and look for a raw filter or dangerouslySetInnerHTML at this spot.",
+      "Always put quotes around attribute values. Without quotes, a space is enough to add an attribute.",
+      "For a value used as a link, accept only addresses that start with https:// or with a single slash. Escaping does not stop a javascript: address.",
+      "Never print a request value inside a script. Put it in a data attribute and read it from there.",
+      "Re-run this scan with the probe for XSS in page parameters switched on to confirm the value stays text."
+    ],
+    "codeExamples": [
+      {
+        "label": "Escaping depends on the place",
+        "language": "html",
+        "code": "<!-- Bad: escaped for text, but a javascript: address needs no special character -->\n<a href=\"{{ request.next }}\">Continue</a>\n\n<!-- Good: only paths on this site are accepted, and the output is escaped -->\n<a href=\"{{ request.next if is_local_path(request.next) else '/' }}\">Continue</a>"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "https://portswigger.net/web-security/cross-site-scripting/contexts"
+    ],
+    "cwe": "CWE-79",
+    "owasp": "A03:2021"
   }
 ]

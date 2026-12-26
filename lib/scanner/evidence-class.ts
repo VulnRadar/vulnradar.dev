@@ -198,6 +198,7 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
     "crlf-header-injection",
     "os-command-injection",
     "reflected-input-xss",
+    "reflected-parameter-xss",
     "server-side-template-injection",
   ]),
   group("proof", SYSTEM_FILE_READ, ["path-traversal-file-read"]),

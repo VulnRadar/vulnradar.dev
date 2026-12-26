@@ -32,11 +32,11 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "a96e63dc59367fc3",
+    "hash": "e81a6efaec94e90a",
     "lastModified": "2026-12-26"
   },
   "/checks/category/active-probes": {
-    "hash": "47d0eabb4876c1ce",
+    "hash": "b5f1f0fffbc4601d",
     "lastModified": "2026-12-26"
   },
   "/checks/category/api": {
@@ -3022,6 +3022,10 @@
   "reflected-input-xss": {
     "hash": "036af1eac5633ab6",
     "lastModified": "2026-12-09"
+  },
+  "reflected-parameter-xss": {
+    "hash": "6e773ae92a690ba0",
+    "lastModified": "2026-12-26"
   },
   "remember-me-token": {
     "hash": "ba0e4157642aab8e",

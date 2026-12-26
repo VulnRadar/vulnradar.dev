@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The search term is printed back, but < arrives as &lt;, so it stays text.",
+  "mustFire": [],
+  "mustNotFire": ["reflected-parameter-xss"]
+}

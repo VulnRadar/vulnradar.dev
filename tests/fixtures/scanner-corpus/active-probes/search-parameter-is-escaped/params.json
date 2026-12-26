@@ -1,0 +1,4 @@
+[
+  ["^<(.*)>$", "escaped.json"],
+  ["^.*$", "results.json"]
+]
