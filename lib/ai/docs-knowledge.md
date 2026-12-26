@@ -530,6 +530,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - Choose a cadence in the box beside the URL. The ones your plan does not include show a lock and an Upgrade link. For weekly and monthly pick the day, and for everything but hourly the time of day. The pickers are in your local time; the browser converts it to UTC once before saving.
 - Who can see the results starts at Private, only you and your team. How much of the site is Start page only or Crawl the site. You can also capture a screenshot, scan common ports (that needs a verified domain) and narrow the scanners.
 - Keep only the newest result stops a schedule from filling your history. After each run that works, the older scheduled results of that site are deleted for good. Scans you started yourself stay, and so does a scan with a share link. A public result stays while the newer one is private, so a badge always has a scan to show.
+- Review with AI does by itself what the AI buttons on a report do. After each run that works, AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It uses your AI allowance and then your AI credits, or your own AI key if you added one. If the allowance runs out or the AI does not answer, the scan is still complete and the schedule's row says what was left out.
 - The URL is checked first, the same way a live scan checks it: a private, loopback or cloud-metadata address is refused. The new row shows the next run and, later, the last one.
 - To change a schedule afterwards, press the pencil on its row. Pause and resume are the pause button, and delete asks before it removes anything. A team picker sits on each row, for handing the schedule to a team.
 - Five cadences, and each plan has a fastest one: weekly on Free, daily on Pro, every 6 hours on Team, hourly on Business. Faster cadences are gated by plan because an hourly schedule is up to 24 times the scan volume of a daily one. Every plan can also run the slower ones.
@@ -988,7 +989,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.1",
+          "version": "4.2.2",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1580,9 +1581,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.1^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.2^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.1
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.2
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1690,7 +1691,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.1 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.2 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1700,7 +1701,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.1/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.2/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1731,7 +1732,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.1 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.2 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -3570,6 +3571,7 @@ Your own schedules and the ones your teams share with you, newest first. owned t
   "portScan": false,
   "captureScreenshot": false,
   "keepLatestOnly": true,
+  "aiReview": false,
   "owned": true,
   "lastRunAt": "2026-12-25T09:00:12.000Z",
   "nextRunAt": "2026-12-26T09:00:12.000Z",
@@ -3589,7 +3591,7 @@ Your own schedules and the ones your teams share with you, newest first. owned t
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `POST /schedules`: Make a scheduled scan
-A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when mode is deep. The plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.
+A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when mode is deep. The plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete. aiReview spends your AI allowance, so it also needs scan:write.
 
 - **Auth:** An API key with schedule:write, or a signed-in session
 - **Request body:**
@@ -3615,6 +3617,7 @@ A scan that runs by itself, weekly and private unless you say otherwise. A site 
   "portScan": false,
   "captureScreenshot": false,
   "keepLatestOnly": true,
+  "aiReview": false,
   "owned": true,
   "lastRunAt": "2026-12-25T09:00:12.000Z",
   "nextRunAt": "2026-12-26T09:00:12.000Z",
@@ -3636,6 +3639,7 @@ A scan that runs by itself, weekly and private unless you say otherwise. A site 
   - `portScan` (boolean): Only for a domain you have verified.
   - `captureScreenshot` (boolean): 
   - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+  - `aiReview` (boolean): After each run that works, check the findings with AI and write a summary. It uses your AI allowance and then your AI credits, or your own AI key.
 
 - **Errors:**
   - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
@@ -3672,6 +3676,7 @@ Send only the fields to change. active: false pauses it and true resumes it, at 
   "portScan": false,
   "captureScreenshot": false,
   "keepLatestOnly": true,
+  "aiReview": false,
   "owned": true,
   "lastRunAt": "2026-12-25T09:00:12.000Z",
   "nextRunAt": "2026-12-26T09:00:12.000Z",
@@ -3697,6 +3702,7 @@ Send only the fields to change. active: false pauses it and true resumes it, at 
   - `portScan` (boolean): Only for a domain you have verified.
   - `captureScreenshot` (boolean): 
   - `keepLatestOnly` (boolean): After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay.
+  - `aiReview` (boolean): After each run that works, check the findings with AI and write a summary. It uses your AI allowance and then your AI credits, or your own AI key.
 
 - **Errors:**
   - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
@@ -4764,8 +4770,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.1/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.1/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.2/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.2/.env.example
 ```
 
 ```bash
@@ -4773,7 +4779,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.1
+git switch -c local-config v4.2.2
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

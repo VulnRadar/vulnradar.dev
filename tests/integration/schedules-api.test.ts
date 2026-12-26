@@ -67,6 +67,7 @@ describeIntegration("scheduled scans over an API key", () => {
       frequency: "weekly",
       isPublic: false,
       keepLatestOnly: false,
+      aiReview: false,
       owned: true,
     });
     expect(schedule).not.toHaveProperty("user_id");
@@ -120,6 +121,23 @@ describeIntegration("scheduled scans over an API key", () => {
     const deleter = await keyFor(owner.id, [...BOTH, "scan:delete"]);
     const saved = await patch(deleter, id, { keepLatestOnly: true });
     expect((await saved.json()).keepLatestOnly).toBe(true);
+  });
+
+  it("needs scan:write to have AI review every run", async () => {
+    const owner = await createUser();
+    const key = await keyFor(owner.id, BOTH);
+    const url = site();
+
+    const refused = await POST(
+      request(key, "POST", "", { url, aiReview: true }),
+    );
+    expect(refused.status).toBe(403);
+    const { id } = await (await POST(request(key, "POST", "", { url }))).json();
+    expect((await patch(key, id, { aiReview: true })).status).toBe(403);
+
+    const scanner = await keyFor(owner.id, [...BOTH, "scan:write"]);
+    const saved = await patch(scanner, id, { aiReview: true });
+    expect((await saved.json()).aiReview).toBe(true);
   });
 
   it("never reaches another account's schedule", async () => {

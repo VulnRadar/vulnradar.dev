@@ -223,6 +223,22 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.2",
+    date: "December 26, 2026",
+    title: "Schedules That Review Themselves",
+    highlights: false,
+    summary:
+      "A scheduled scan can have AI check what it found and email you the summary.",
+    changes: [
+      {
+        icon: CalendarClock,
+        label: "AI Review for Scheduled Scans",
+        desc: "Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.1",
     date: "December 26, 2026",
     title: "Known Flaws That Were Not Yours",

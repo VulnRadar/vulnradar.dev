@@ -42,7 +42,8 @@
     "heading": "Analyse planifiée terminée : {count, plural, one {# résultat} other {# résultats}}",
     "leadClean": "Votre planification {schedule} a tourné sur {host} en {duration} et n'a rien trouvé à signaler.",
     "leadFindings": "Votre planification {schedule} a tourné sur {host} en {duration} et relevé {count, plural, one {# résultat} other {# résultats}}.",
-    "textIntro": "Votre analyse planifiée « {schedule} » s'est terminée en {duration}."
+    "textIntro": "Votre analyse planifiée « {schedule} » s'est terminée en {duration}.",
+    "aiSummary": "Résumé par l'IA"
   },
   "scheduleCreated": {
     "subject": "Analyse planifiée créée pour {host}",

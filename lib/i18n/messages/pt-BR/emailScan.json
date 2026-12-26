@@ -42,7 +42,8 @@
     "heading": "Varredura agendada concluída: {count, plural, one {# achado} other {# achados}}",
     "leadClean": "Seu agendamento {schedule} rodou em {host} em {duration} e não encontrou nada a apontar.",
     "leadFindings": "Seu agendamento {schedule} rodou em {host} em {duration} e registrou {count, plural, one {# achado} other {# achados}}.",
-    "textIntro": "Sua varredura agendada \"{schedule}\" terminou em {duration}."
+    "textIntro": "Sua varredura agendada \"{schedule}\" terminou em {duration}.",
+    "aiSummary": "Resumo da IA"
   },
   "scheduleCreated": {
     "subject": "Varredura agendada criada para {host}",

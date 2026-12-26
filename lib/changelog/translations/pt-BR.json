@@ -1,4 +1,8 @@
 {
+  "Schedules That Review Themselves": "Agendamentos que se revisam sozinhos",
+  "A scheduled scan can have AI check what it found and email you the summary.": "Um escaneamento agendado pode pedir à IA para verificar o que encontrou e enviar o resumo por e-mail.",
+  "AI Review for Scheduled Scans": "Revisão com IA para escaneamentos agendados",
+  "Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.": "Marque \"Revisar com IA\" em um agendamento e, depois de cada execução que dá certo, a IA verifica cada achado e escreve um resumo. Os dois ficam salvos com o escaneamento, e o resumo vai no e-mail do relatório. Fica desativado até você ativar. Usa sua cota de IA e depois seus créditos de IA, ou sua própria chave de IA. Se não conseguir terminar, a linha do agendamento diz por quê, e o escaneamento continua completo.",
   "Known Flaws That Were Not Yours": "Falhas conhecidas que não eram suas",
   "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "Um servidor ou CMS atualizado aparecia com centenas de falhas de versões antigas. Escaneie de novo e elas somem.",
   "Only the Flaws of Your Version": "Só as falhas da sua versão",

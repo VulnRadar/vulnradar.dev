@@ -3151,6 +3151,8 @@ export async function scheduledScanCompleteEmail(
   summary: ScanCompleteSummary,
   duration: number,
   scanHistoryId?: number,
+  /** Written by the AI review, when the schedule has one. */
+  aiSummary?: string | null,
 ) {
   const t = await getTranslator(locale);
   const severityLabel = await getSeverityLabeller(locale);
@@ -3202,11 +3204,12 @@ export async function scheduledScanCompleteEmail(
       duration: took,
     }),
     subject: t("emailScan.scheduledComplete.subject", { host, schedule }),
-    text: `${t("emailScan.scheduledComplete.textIntro", { schedule, duration: took })}\n\n${field(t, t("email.label.url"), url)}\n${severityTable(summary, severityLabel, t)}\n\n${field(t, button, viewLink)}`,
+    text: `${t("emailScan.scheduledComplete.textIntro", { schedule, duration: took })}\n\n${aiSummary ? `${field(t, t("emailScan.scheduledComplete.aiSummary"), aiSummary)}\n\n` : ""}${field(t, t("email.label.url"), url)}\n${severityTable(summary, severityLabel, t)}\n\n${field(t, button, viewLink)}`,
     html: `
       ${emailHeading(t("emailScan.scheduledComplete.heading", { count }))}
       ${emailLead(lead)}
       ${severityStrip(summary, t("emailScan.scanComplete.strip", { count }), severityWords(severityLabel))}
+      ${aiSummary ? emailNote(`${emailStrong(t("emailScan.scheduledComplete.aiSummary"))}<br>${escapeHtml(aiSummary)}`) : ""}
       ${emailButton(viewLink, button)}
       ${emailDetailPanel([
         { label: t("email.label.schedule"), value: safeSchedule },

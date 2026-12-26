@@ -130,6 +130,7 @@ const SCHEDULE_EXAMPLE = `{
   "portScan": false,
   "captureScreenshot": false,
   "keepLatestOnly": true,
+  "aiReview": false,
   "owned": true,
   "lastRunAt": "2026-12-25T09:00:12.000Z",
   "nextRunAt": "2026-12-26T09:00:12.000Z",

@@ -42,7 +42,8 @@
     "heading": "Geplanter Scan abgeschlossen: {count, plural, one {# Fund} other {# Funde}}",
     "leadClean": "Dein Zeitplan {schedule} lief auf {host} in {duration} und hat nichts Auffälliges gefunden.",
     "leadFindings": "Dein Zeitplan {schedule} lief auf {host} in {duration} und hat {count, plural, one {# Fund} other {# Funde}} gemeldet.",
-    "textIntro": "Dein geplanter Scan „{schedule}“ wurde in {duration} abgeschlossen."
+    "textIntro": "Dein geplanter Scan „{schedule}“ wurde in {duration} abgeschlossen.",
+    "aiSummary": "KI-Zusammenfassung"
   },
   "scheduleCreated": {
     "subject": "Geplanter Scan für {host} erstellt",

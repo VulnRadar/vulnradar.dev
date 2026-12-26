@@ -1,4 +1,8 @@
 {
+  "Schedules That Review Themselves": "自動で確認まで行うスケジュール",
+  "A scheduled scan can have AI check what it found and email you the summary.": "スケジュールしたスキャンの検出を AI に確認させ、要約をメールで受け取れます。",
+  "AI Review for Scheduled Scans": "スケジュールスキャンの AI による確認",
+  "Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.": "スケジュールで「AI で確認する」にチェックを入れると、実行が成功するたびに AI がすべての検出を確認して要約を書きます。どちらもスキャンと一緒に保存され、要約はレポートのメールにも載ります。オンにするまではオフです。AI の利用枠を使い、足りない分は AI クレジットを使います。自分の AI キーがある場合はそれを使います。最後まで終わらなかったときは、理由がスケジュールの行に表示され、スキャン自体は完了しています。",
   "Known Flaws That Were Not Yours": "自分のものではなかった既知の脆弱性",
   "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "最新のサーバーやCMSに、古いバージョンの脆弱性が何百件も表示されていました。もう一度スキャンすると消えます。",
   "Only the Flaws of Your Version": "お使いのバージョンの脆弱性だけを表示",

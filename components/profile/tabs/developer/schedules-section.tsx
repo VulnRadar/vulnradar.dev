@@ -390,7 +390,7 @@ function ScanOptionsFields({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex max-w-full flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-visibility`} className="text-xs">
             {t("schedules.visibility")}
           </Label>
@@ -406,7 +406,7 @@ function ScanOptionsFields({
             <option value="public">{t("schedules.visibilityPublic")}</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex max-w-full flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-mode`} className="text-xs">
             {t("schedules.mode")}
           </Label>
@@ -470,6 +470,15 @@ function ScanOptionsFields({
           />
           {t("schedules.keepLatest")}
         </label>
+        <label className="flex min-h-6 items-center gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={value.aiReview}
+            onCheckedChange={(on) =>
+              onChange({ ...value, aiReview: on === true })
+            }
+          />
+          {t("schedules.aiReview")}
+        </label>
       </div>
       {value.portScan && (
         <p className="text-xs text-muted-foreground">
@@ -479,6 +488,11 @@ function ScanOptionsFields({
       {value.keepLatestOnly && (
         <p className="text-xs text-muted-foreground">
           {t("schedules.keepLatestNote")}
+        </p>
+      )}
+      {value.aiReview && (
+        <p className="text-xs text-muted-foreground">
+          {t("schedules.aiReviewNote")}
         </p>
       )}
       <ScannerCategories

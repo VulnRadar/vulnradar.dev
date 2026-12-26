@@ -20,6 +20,7 @@ export function publicSchedule(row: ScheduleRow, callerId: number) {
     portScan: row.port_scan,
     captureScreenshot: row.capture_screenshot,
     keepLatestOnly: row.keep_latest_only,
+    aiReview: row.ai_review,
     owned: row.user_id === callerId,
     lastRunAt: iso(row.last_run_at),
     nextRunAt: iso(row.next_run_at),
