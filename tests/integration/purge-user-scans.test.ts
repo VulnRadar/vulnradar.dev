@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
 import {
+  purgeRepoScans,
   purgeReplacedScheduledScans,
   purgeScan,
   purgeUserScans,
@@ -257,5 +258,29 @@ describeIntegration("a schedule that keeps only its newest result", () => {
 
     await purgeReplacedScheduledScans(owner.id, [url], failed);
     expect(await scanExists(old)).toBe(true);
+  });
+});
+
+describeIntegration("deleting the scans of a repo taken off the list", () => {
+  it("takes every scan of that repo and leaves the rest", async () => {
+    const [owner, other] = [await createUser(), await createUser()];
+    const add = async (userId: number, url: string, type = "github") => {
+      const { rows } = await pool.query<{ id: number }>(
+        `INSERT INTO scan_history (user_id, url, status, started_at, scanned_at, scan_type)
+         VALUES ($1, $2, 'completed', NOW(), NOW(), $3) RETURNING id`,
+        [userId, url, type],
+      );
+      return rows[0].id;
+    };
+    const gone = [await add(owner.id, "me/app"), await add(owner.id, "me/app")];
+    const kept = [
+      await add(owner.id, "me/site"),
+      await add(owner.id, "me/app", "web"),
+      await add(other.id, "me/app"),
+    ];
+
+    expect((await purgeRepoScans(owner.id, ["me/app", "x/y"])).scans).toBe(2);
+    for (const id of gone) expect(await scanExists(id)).toBe(false);
+    for (const id of kept) expect(await scanExists(id)).toBe(true);
   });
 });

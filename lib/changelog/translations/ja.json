@@ -1,4 +1,6 @@
 {
+  "Delete a Repo’s Scans": "リポジトリのスキャンを削除",
+  "Taking a repo off your list on the Repos page now deletes its past scans too, after asking you. Scans of repos you removed earlier are listed there with a Delete button, also when GitHub is disconnected. Before, nothing in the app could delete them, and the badge page kept listing them.": "リポジトリのページでリストからリポジトリを外すと、確認のうえで過去のスキャンも削除されるようになりました。以前に外したリポジトリのスキャンも同じページに表示され、GitHub との接続を解除したあとでも削除できます。これまではアプリのどこからも削除できず、バッジのページにも表示され続けていました。",
   "XSS in Page Parameters": "ページのパラメーターの XSS",
   "A new opt-in probe tests whether a link to your site can carry script into the page, and the form probes now read search forms the way a browser does.": "サイトへのリンクからページにスクリプトを持ち込めるかどうかを確認する、任意のプローブを追加しました。また、フォームのプローブが、検索フォームをブラウザーと同じように読み取るようになりました。",
   "The probe puts a random word in the address of a page and looks where it is printed: in the text, an attribute, a comment, a script or a link. It then sends one value made to get out of that spot and reads the answer the way a browser does. It sends only GET requests, to parameters the page itself shows, and like every active probe it is off by default and needs a verified domain.": "ページのアドレスにランダムな単語を入れ、本文、属性、コメント、スクリプト、リンクのどこに表示されるかを調べます。次に、その場所から抜け出すための値を送り、応答をブラウザーと同じように読み取ります。送るのは GET リクエストだけで、対象はページ自体が示すパラメーターです。ほかのアクティブプローブと同じく、初期設定ではオフで、検証済みドメインが必要です。",

@@ -7,7 +7,7 @@
   "Connect your GitHub account": "GitHub アカウントを接続する",
   "Open <1/>. If repo access has not been granted yet, <2>Go to Social settings</2> takes you to <3>Grant repo access</3> (also at <4/>), and GitHub asks you to approve the <5/> scope. Why that scope is needed is under <6>Connecting GitHub</6>.": "<1/> を開きます。まだリポジトリへのアクセスを許可していない場合は、<2>ソーシャル設定へ移動</2>から <3>リポジトリへのアクセスを許可</3> (<4/> にもあります) に進むと、GitHub が <5/> スコープの承認を求めます。このスコープが必要な理由は <6>GitHub の接続</6> にあります。",
   "Choose the repos to keep": "使うリポジトリを選ぶ",
-  "Back on Repos, use <1>Select repositories</1> to pick the ones you want to keep visible.": "リポジトリに戻り、<1>リポジトリを選択</1>で表示しておくものを選びます。",
+  "Back on Repos, use <1>Select repositories</1> to pick the ones you want to keep visible. Taking a repo off the list deletes its past scans too, after asking you.": "リポジトリに戻り、<1>リポジトリを選択</1>で表示しておくものを選びます。リストからリポジトリを外すと、確認のうえで過去のスキャンも削除されます。",
   "Scan one": "1 つスキャンする",
   "Press <1>Scan</1> on a repo to scan its default branch. To scan a branch, tag or commit SHA, open the repo and type it in the <2>Ref</2> field beside <3>Rescan</3>. The result opens when the scan finishes and says which ref it read. The AI review spends <4>repo-review tokens</4>, and the pattern scan costs nothing.": "リポジトリの <1>スキャン</1> を押すと、デフォルトブランチをスキャンします。ブランチ、タグ、コミット SHA を対象にするには、リポジトリを開いて <3>再スキャン</3> の横の <2>Ref</2> 欄に入力します。スキャンが終わると結果が開き、読んだ ref が表示されます。AI レビューは<4>リポジトリレビューのトークン</4>を消費し、パターン検査は無料です。",
   "Open a finding": "検出項目を開く",

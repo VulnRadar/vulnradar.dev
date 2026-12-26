@@ -84,6 +84,17 @@ export function purgeScan(
   ]);
 }
 
+/** Every scan of the given GitHub repos ("owner/name") one user owns. */
+export function purgeRepoScans(
+  userId: number,
+  repos: string[],
+): Promise<ScanPurgeResult> {
+  return purgeScansWhere(
+    "user_id = $1 AND scan_type = 'github' AND url = ANY($2::text[])",
+    [userId, repos],
+  );
+}
+
 /**
  * The scheduled results of a site that `keptScanId` replaces, for a schedule
  * that keeps only its newest one.

@@ -242,6 +242,12 @@ const CHANGELOG: Release[] = [
         desc: "Many search forms do not say how they are sent, and a browser then puts the search in the address. The probes took those forms for POST: some skipped them, others sent a request the site does not expect. All of them now follow the browser.",
         category: "fixed",
       },
+      {
+        icon: Trash2,
+        label: "Delete a Repo’s Scans",
+        desc: "Taking a repo off your list on the Repos page now deletes its past scans too, after asking you. Scans of repos you removed earlier are listed there with a Delete button, also when GitHub is disconnected. Before, nothing in the app could delete them, and the badge page kept listing them.",
+        category: "added",
+      },
     ],
   },
   {

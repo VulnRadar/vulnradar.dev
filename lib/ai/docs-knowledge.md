@@ -1086,7 +1086,7 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 
 ### Notes
 - Open Repos. If repo access has not been granted yet, Go to Social settings takes you to Grant repo access (also at Profile > Social > GitHub ), and GitHub asks you to approve the repo scope. Why that scope is needed is under Connecting GitHub .
-- Back on Repos, use Select repositories to pick the ones you want to keep visible.
+- Back on Repos, use Select repositories to pick the ones you want to keep visible. Taking a repo off the list deletes its past scans too, after asking you.
 - Press Scan on a repo to scan its default branch. To scan a branch, tag or commit SHA, open the repo and type it in the Ref field beside Rescan. The result opens when the scan finishes and says which ref it read. The AI review spends repo-review tokens , and the pattern scan costs nothing.
 - Open the repo later for its timeline of scans. Each finding names the file it came from. Findings from the AI pass are labelled AI code review and carry the confidence the model gave them; to have a second opinion on one, use Verify with AI .
 - Press File as GitHub issue above the findings, check the repo, and press Create issue. What the issue holds is under Filing findings as an issue .

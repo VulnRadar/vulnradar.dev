@@ -29,6 +29,8 @@ export const GET = withErrorHandling(async () => {
   // had criticals. This matches what the badge image itself resolves to
   // (app/api/badge/[token] reads the latest completed scan of the URL), a
   // crawl's page rows left out there and here: they are not whole scans.
+  // A badge is for a site, so a repo scan is only listed when it already has
+  // one, which its owner has to be able to turn off.
   const result = await pool.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (sh.url)
@@ -39,6 +41,7 @@ export const GET = withErrorHandling(async () => {
          ON hb.user_id = sh.user_id AND hb.url = sh.url AND hb.revoked_at IS NULL
        WHERE sh.user_id = $1 AND sh.status = 'completed'
          AND sh.crawl_parent_id IS NULL
+         AND (sh.scan_type IS DISTINCT FROM 'github' OR hb.badge_token IS NOT NULL)
        ORDER BY sh.url, sh.scanned_at DESC
      ) latest_per_url
      ORDER BY scanned_at DESC

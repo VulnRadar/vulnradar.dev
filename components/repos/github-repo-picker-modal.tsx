@@ -19,7 +19,7 @@ import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
-import type { GithubRepo } from "./types";
+import type { GithubRepo, RepoScanSummary } from "./types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { GithubIcon } from "./github-icon";
 
@@ -29,12 +29,19 @@ interface GithubRepoPickerModalProps {
   /** Full names to pre-check when the modal opens -- empty for a first-time
    *  pick, the current working set for "Edit selection". */
   initialSelected: string[];
+  /** Past scans by repo, to say what removing one deletes. */
+  summaries: Record<string, RepoScanSummary>;
   /** Persists the selection (PUT /api/v3/account/github/repos) and updates
    *  the caller's displayed list. Throwing keeps the modal open and shows
    *  the error inline; resolving closes it. `repos` is the full fetched
    *  list, handed back so the caller doesn't need to re-fetch it to know
-   *  each selected repo's metadata. */
-  onConfirm: (selected: string[], repos: GithubRepo[]) => Promise<void>;
+   *  each selected repo's metadata. `deleteScansOf` names the removed repos
+   *  whose scans go too, which the user has confirmed. */
+  onConfirm: (
+    selected: string[],
+    repos: GithubRepo[],
+    deleteScansOf: string[],
+  ) => Promise<void>;
 }
 
 /**
@@ -51,6 +58,7 @@ export function GithubRepoPickerModal({
   open,
   onOpenChange,
   initialSelected,
+  summaries,
   onConfirm,
 }: GithubRepoPickerModalProps) {
   const t = useTranslations("repos");
@@ -132,11 +140,15 @@ export function GithubRepoPickerModal({
 
   const clearAll = () => setSelected(new Set());
 
+  const removedWithScans = initialSelected.filter(
+    (name) => !selected.has(name) && summaries[name],
+  );
+
   const handleConfirm = async () => {
     setConfirming(true);
     setConfirmError(null);
     try {
-      await onConfirm(Array.from(selected), repos ?? []);
+      await onConfirm(Array.from(selected), repos ?? [], removedWithScans);
       onOpenChange(false);
     } catch (err) {
       setConfirmError(
@@ -382,17 +394,41 @@ export function GithubRepoPickerModal({
             // repository the account had selected, in one press, from a
             // control whose label the user may not have re-read after
             // unticking.
-            onClick={() =>
-              selectedCount > 0
-                ? handleConfirm()
-                : confirm({
-                    title: t("pickerClearTitle"),
-                    description: t("pickerClearBody"),
-                    confirmLabel: t("pickerClearConfirm"),
-                    danger: true,
-                    onConfirm: handleConfirm,
-                  })
-            }
+            onClick={() => {
+              if (removedWithScans.length > 0) {
+                confirm({
+                  title: t("removeTitle", { count: removedWithScans.length }),
+                  description: t("deleteScansBody", {
+                    count: removedWithScans.reduce(
+                      (sum, name) => sum + summaries[name].scanCount,
+                      0,
+                    ),
+                  }),
+                  children: (
+                    <ul className="max-h-40 overflow-y-auto text-sm text-foreground">
+                      {removedWithScans.map((name) => (
+                        <li key={name} className="break-words py-0.5">
+                          {name}
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                  confirmLabel: t("removeConfirm"),
+                  danger: true,
+                  onConfirm: handleConfirm,
+                });
+              } else if (selectedCount > 0) {
+                handleConfirm();
+              } else {
+                confirm({
+                  title: t("pickerClearTitle"),
+                  description: t("pickerClearBody"),
+                  confirmLabel: t("pickerClearConfirm"),
+                  danger: true,
+                  onConfirm: handleConfirm,
+                });
+              }
+            }}
             disabled={confirming || loading || !!loadError}
             className="gap-2"
           >
