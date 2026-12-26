@@ -1,6 +1,6 @@
 {
   "name": "vulnradar",
-  "version": "4.2.3",
+  "version": "4.2.4",
   "description": "Professional open-source web vulnerability scanner",
   "license": "GPL-3.0",
   "repository": {
