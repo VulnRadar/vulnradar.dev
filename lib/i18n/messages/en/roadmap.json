@@ -26,6 +26,10 @@
         "benchmark": {
           "title": "Published accuracy",
           "body": "Every release runs against apps that are broken on purpose and one that is clean. We publish what we caught, missed and got wrong."
+        },
+        "languages": {
+          "title": "Everything in your language",
+          "body": "The docs, the check pages and every menu in German, Spanish, French, Japanese and Brazilian Portuguese."
         }
       }
     },

@@ -26,6 +26,10 @@
         "benchmark": {
           "title": "Precisão publicada",
           "body": "Cada versão é testada em aplicativos inseguros de propósito e em um limpo. Publicamos o que encontramos, o que deixamos passar e onde erramos."
+        },
+        "languages": {
+          "title": "Tudo no seu idioma",
+          "body": "A documentação, as páginas das verificações e todos os menus em alemão, espanhol, francês, japonês e português do Brasil."
         }
       }
     },

@@ -7,7 +7,7 @@ export const ROADMAP_RELEASES = [
     version: "4.2",
     key: "scanner",
     status: "building",
-    items: ["singlePage", "probes", "versions", "benchmark"],
+    items: ["singlePage", "probes", "versions", "benchmark", "languages"],
   },
   {
     version: "4.3",
