@@ -24,6 +24,9 @@ vi.mock("@/lib/teams/scan-teams", () => ({
   getScanResourceAccess: (...a: unknown[]) => mockTeamAccess(...a),
 }));
 
+// api-utils reaches the pool, which refuses to load without a database URL.
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+
 const mockReadScreenshot = vi.fn();
 vi.mock("@/lib/scanner/page-screenshot", () => ({
   readScanScreenshot: (...a: unknown[]) => mockReadScreenshot(...a),

@@ -26,7 +26,7 @@ describe("a badge can be turned off from the badge page", () => {
   it("calls the endpoint that exists, with the parameter it wants", () => {
     // The route reads scanId from the query string and 400s without a
     // positive integer, so a body-shaped call would fail silently at the UI.
-    expect(ROUTE).toContain("export async function DELETE");
+    expect(ROUTE).toContain("export const DELETE = withErrorHandling(");
     expect(ROUTE).toContain('searchParams.get("scanId")');
     expect(PREVIEW).toMatch(/API\.BADGE_SITE\}\?scanId=\$\{scanId\}/);
     expect(PREVIEW).toContain('method: "DELETE"');
