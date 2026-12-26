@@ -1,5 +1,13 @@
 import { readWebhookHost } from "@/lib/webhooks/secret";
-import type { WebhookDelivery, WebhookRow } from "./webhook-service";
+import {
+  isSeverityName,
+  WEBHOOK_MIN_SEVERITY_ERROR,
+} from "@/lib/webhooks/events";
+import type {
+  WebhookDelivery,
+  WebhookFailure,
+  WebhookRow,
+} from "./webhook-service";
 
 const iso = (value: Date | string | null) =>
   value === null ? null : new Date(value).toISOString();
@@ -26,23 +34,42 @@ export function publicWebhook(row: WebhookRow, callerId: number) {
   };
 }
 
+/** Without the answer's text: an error page often repeats the address it was
+ *  asked for, and the address stays out of v4. */
 export function publicDelivery(row: WebhookDelivery) {
   return {
     id: row.id,
     event: row.event_type,
     httpStatus: row.http_status,
-    responseSnippet: row.response_snippet,
     attemptedAt: iso(row.attempted_at),
   };
 }
 
-/** A v4 body with the one key the website spells differently. */
+/**
+ * A v4 body in the website's spelling, or why it is refused. The team is
+ * refused because who else can see and change a webhook is decided on the
+ * website, and the website's spelling because ignoring it would make a webhook
+ * without the filter its caller asked for.
+ */
 export function webhookBody({
   minSeverity,
-  min_severity: _snake,
   ...body
-}: Record<string, unknown>): Record<string, unknown> {
-  return minSeverity === undefined
-    ? body
-    : { ...body, min_severity: minSeverity };
+}: Record<string, unknown>):
+  { ok: true; body: Record<string, unknown> } | WebhookFailure {
+  const refuse = (error: string): WebhookFailure => ({
+    ok: false,
+    status: 400,
+    error,
+  });
+  if ("teamId" in body) {
+    return refuse("A webhook's team can only be set on the website.");
+  }
+  if ("min_severity" in body) return refuse("Send minSeverity instead.");
+  if (minSeverity === undefined) return { ok: true, body };
+  if (minSeverity !== null && !isSeverityName(minSeverity)) {
+    return refuse(
+      WEBHOOK_MIN_SEVERITY_ERROR.replace("min_severity", "minSeverity"),
+    );
+  }
+  return { ok: true, body: { ...body, min_severity: minSeverity } };
 }

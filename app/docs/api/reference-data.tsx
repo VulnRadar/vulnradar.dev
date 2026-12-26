@@ -969,7 +969,6 @@ function buildOverlays(): Record<string, Overlay> {
       "id": 912,
       "event": "scan.completed",
       "httpStatus": 200,
-      "responseSnippet": "ok",
       "attemptedAt": "2026-12-26T09:01:12.000Z"
     }
   ]

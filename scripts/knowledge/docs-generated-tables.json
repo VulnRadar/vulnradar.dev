@@ -4076,7 +4076,7 @@
       "path": "/webhooks",
       "title": "Make a webhook",
       "id": "post-webhooks",
-      "description": "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.",
+      "description": "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail. Its deliveries say what your scans found, so it also needs scan:read.",
       "auth": "An API key with webhook:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"https://example.com/hooks/vulnradar\"\n}",
       "responseExample": "{\n  \"id\": 7,\n  \"type\": \"generic\",\n  \"urlHost\": \"example.com\",\n  \"active\": true,\n  \"name\": \"Deploy bot\",\n  \"events\": [\"scan.completed\", \"scan.regressed\"],\n  \"minSeverity\": \"high\",\n  \"owned\": true,\n  \"consecutiveFailures\": 0,\n  \"lastFailureAt\": null,\n  \"pausedBySystem\": false,\n  \"createdAt\": \"2026-12-26T09:00:00.000Z\",\n  \"secret\": \"shown once, 64 characters\"\n}",
@@ -4092,7 +4092,7 @@
           "name": "type",
           "type": "auto | discord | slack | teams | generic",
           "required": false,
-          "description": "auto, or left out, reads it from the address."
+          "description": "auto, or left out, reads it from the url sent with it."
         },
         {
           "name": "name",
@@ -4149,7 +4149,7 @@
       "path": "/webhooks/{webhookId}",
       "title": "Change, pause or resume a webhook",
       "id": "patch-webhooks",
-      "description": "Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.",
+      "description": "Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner, and a new address also needs scan:read.",
       "auth": "An API key with webhook:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"https://example.com/hooks/vulnradar\"\n}",
       "responseExample": "{\n  \"id\": 7,\n  \"type\": \"generic\",\n  \"urlHost\": \"example.com\",\n  \"active\": true,\n  \"name\": \"Deploy bot\",\n  \"events\": [\"scan.completed\", \"scan.regressed\"],\n  \"minSeverity\": \"high\",\n  \"owned\": true,\n  \"consecutiveFailures\": 0,\n  \"lastFailureAt\": null,\n  \"pausedBySystem\": false,\n  \"createdAt\": \"2026-12-26T09:00:00.000Z\"\n}",
@@ -4171,7 +4171,7 @@
           "name": "type",
           "type": "auto | discord | slack | teams | generic",
           "required": false,
-          "description": "auto, or left out, reads it from the address."
+          "description": "auto, or left out, reads it from the url sent with it."
         },
         {
           "name": "name",
@@ -4291,9 +4291,9 @@
       "path": "/webhooks/{webhookId}/deliveries",
       "title": "See what a webhook sent",
       "id": "get-webhooks-deliveries",
-      "description": "Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.",
+      "description": "Its last 50 attempts, newest first, with the status the address answered. What was sent, and the text of the answer, are not in it.",
       "auth": "An API key with webhook:read, or a signed-in session",
-      "responseExample": "{\n  \"deliveries\": [\n    {\n      \"id\": 912,\n      \"event\": \"scan.completed\",\n      \"httpStatus\": 200,\n      \"responseSnippet\": \"ok\",\n      \"attemptedAt\": \"2026-12-26T09:01:12.000Z\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"deliveries\": [\n    {\n      \"id\": 912,\n      \"event\": \"scan.completed\",\n      \"httpStatus\": 200,\n      \"attemptedAt\": \"2026-12-26T09:01:12.000Z\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [

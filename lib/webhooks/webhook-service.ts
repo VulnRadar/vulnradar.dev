@@ -681,11 +681,11 @@ export async function deleteWebhook(
     webhook.user_id,
     webhook.team_id,
   );
+  if (!access.canRead) {
+    return refuse(404, "Webhook not found.");
+  }
   if (!access.canWrite) {
-    return refuse(
-      access.canRead ? 403 : 404,
-      "You don't have permission to delete this webhook.",
-    );
+    return refuse(403, "You don't have permission to delete this webhook.");
   }
 
   await pool.query("DELETE FROM webhooks WHERE id = $1", [id]);

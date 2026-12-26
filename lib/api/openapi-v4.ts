@@ -895,7 +895,7 @@ function paths(): Record<string, Json> {
         tags: ["Webhooks"],
         summary: "Make a webhook",
         description:
-          "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. `secret` signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.",
+          "An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. `secret` signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail. Its deliveries say what your scans found, so it also needs scan:read.",
         requestBody: schemaRef("WebhookCreateRequest"),
         success: {
           "201": {
@@ -912,7 +912,7 @@ function paths(): Record<string, Json> {
         tags: ["Webhooks"],
         summary: "Change, pause or resume a webhook",
         description:
-          "Send only the fields to change. `active: false` pauses it, and `true` resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.",
+          "Send only the fields to change. `active: false` pauses it, and `true` resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner, and a new address also needs scan:read.",
         requestBody: schemaRef("WebhookUpdateRequest"),
         success: ok("The webhook as it now is", schemaRef("Webhook")),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
@@ -938,7 +938,7 @@ function paths(): Record<string, Json> {
         tags: ["Webhooks"],
         summary: "See what a webhook sent",
         description:
-          "Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.",
+          "Its last 50 attempts, newest first, with the status the address answered. What was sent, and the text of the answer, are not in it.",
         success: ok("The attempts", schemaRef("WebhookDeliveryPage")),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
         otherErrors: {
@@ -1372,7 +1372,7 @@ const WEBHOOK_REQUEST = {
   type: {
     type: "string",
     enum: ["auto", ...WEBHOOK_TYPES],
-    description: "`auto`, or left out, reads it from the address.",
+    description: "`auto`, or left out, reads it from the `url` sent with it.",
   },
   ...WEBHOOK_FIELDS,
 };
@@ -1849,18 +1849,13 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
   WebhookDelivery: {
     type: "object",
     additionalProperties: false,
-    required: ["id", "event", "httpStatus", "responseSnippet", "attemptedAt"],
+    required: ["id", "event", "httpStatus", "attemptedAt"],
     properties: {
       id: { type: "integer" },
       event: { type: "string" },
       httpStatus: {
         type: ["integer", "null"],
         description: "Null when no answer came.",
-      },
-      responseSnippet: {
-        type: ["string", "null"],
-        description:
-          "The start of the answer, or why there was none. Null for a teammate who cannot edit the webhook.",
       },
       attemptedAt: { type: "string", format: "date-time" },
     },

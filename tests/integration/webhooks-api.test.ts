@@ -31,7 +31,7 @@ vi.mock("@/lib/notifications/notifications", () => ({
  * pool.
  */
 const BASE = "http://localhost/api/v4/webhooks";
-const BOTH: ApiKeyScope[] = ["webhook:read", "webhook:write"];
+const ALL: ApiKeyScope[] = ["webhook:read", "webhook:write", "scan:read"];
 const ADDRESS = "https://hooks.example.test/a-secret-path";
 
 async function keyFor(userId: number, scopes: ApiKeyScope[]): Promise<string> {
@@ -63,7 +63,7 @@ const log = (key: string, id: number) =>
 describeIntegration("webhooks over an API key", () => {
   it("makes, lists, changes, pauses and deletes one", async () => {
     const owner = await createUser();
-    const key = await keyFor(owner.id, BOTH);
+    const key = await keyFor(owner.id, ALL);
 
     const answer = await make(key, {
       url: ADDRESS,
@@ -106,7 +106,7 @@ describeIntegration("webhooks over an API key", () => {
 
   it("never answers with the address, and shows the secret once", async () => {
     const owner = await createUser();
-    const key = await keyFor(owner.id, BOTH);
+    const key = await keyFor(owner.id, ALL);
     const text = await (await make(key)).text();
     const { id, secret } = JSON.parse(text);
 
@@ -133,16 +133,31 @@ describeIntegration("webhooks over an API key", () => {
     }
   });
 
+  it("asks for scan:read before aiming one, not to pause one", async () => {
+    const owner = await createUser();
+    const writeOnly = await keyFor(owner.id, ["webhook:write"]);
+    const { id } = await (await make(await keyFor(owner.id, ALL))).json();
+
+    for (const refused of [
+      await make(writeOnly),
+      await patch(writeOnly, id, { url: `${ADDRESS}-2` }),
+    ]) {
+      expect(refused.status).toBe(403);
+      expect((await refused.json()).code).toBe("SCOPE_MISSING");
+    }
+    expect((await patch(writeOnly, id, { active: false })).status).toBe(200);
+  });
+
   it("reads the delivery log, and only its owner's", async () => {
     const owner = await createUser();
     const stranger = await createUser();
-    const key = await keyFor(owner.id, BOTH);
-    const strangerKey = await keyFor(stranger.id, BOTH);
+    const key = await keyFor(owner.id, ALL);
+    const strangerKey = await keyFor(stranger.id, ALL);
     const { id } = await (await make(key)).json();
     await pool.query(
       `INSERT INTO webhook_deliveries (webhook_id, event_type, http_status, response_snippet)
-       VALUES ($1, 'scan.completed', 500, 'no')`,
-      [id],
+       VALUES ($1, 'scan.completed', 404, $2)`,
+      [id, `Cannot POST ${ADDRESS}`],
     );
 
     const { deliveries } = await (await log(key, id)).json();
@@ -150,8 +165,7 @@ describeIntegration("webhooks over an API key", () => {
       {
         id: expect.any(Number),
         event: "scan.completed",
-        httpStatus: 500,
-        responseSnippet: "no",
+        httpStatus: 404,
         attemptedAt: expect.stringMatching(/Z$/),
       },
     ]);
@@ -169,7 +183,7 @@ describeIntegration("webhooks over an API key", () => {
 
   it("answers 400 for a body it cannot use", async () => {
     const owner = await createUser();
-    const key = await keyFor(owner.id, BOTH);
+    const key = await keyFor(owner.id, ALL);
     const { id } = await (await make(key)).json();
 
     for (const body of [
@@ -181,8 +195,21 @@ describeIntegration("webhooks over an API key", () => {
     ]) {
       expect((await make(key, body)).status).toBe(400);
     }
-    for (const body of [{}, { active: "no" }, { teamId: 1 }]) {
+    for (const body of [{}, { active: "no" }]) {
       expect((await patch(key, id, body)).status).toBe(400);
+    }
+    for (const [body, reason] of [
+      [{ teamId: null }, "only be set on the website"],
+      [{ min_severity: "high" }, "Send minSeverity"],
+      [{ minSeverity: "worst" }, "minSeverity must be"],
+    ] as const) {
+      for (const answer of [
+        await make(key, { url: ADDRESS, ...body }),
+        await patch(key, id, body),
+      ]) {
+        expect(answer.status).toBe(400);
+        expect((await answer.json()).error).toContain(reason);
+      }
     }
     const bad = await PATCH(
       request(key, "PATCH", "/abc", { active: false }),

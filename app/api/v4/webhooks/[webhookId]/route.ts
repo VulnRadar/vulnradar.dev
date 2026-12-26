@@ -7,7 +7,11 @@ import {
 } from "@/lib/api/api-utils";
 import { parseIdParam } from "@/lib/api/path-id";
 import { versioned } from "@/lib/api/v4/wrap";
-import { authenticateHistoryCaller, completeCall } from "@/lib/history/caller";
+import {
+  authenticateHistoryCaller,
+  completeCall,
+  missingScope,
+} from "@/lib/history/caller";
 import { publicWebhook, webhookBody } from "@/lib/webhooks/public-webhook";
 import { deleteWebhook, updateWebhook } from "@/lib/webhooks/webhook-service";
 
@@ -36,19 +40,14 @@ export const PATCH = versioned(
 
       const parsed = await readJsonObject(request);
       if (!parsed.ok) return parsed.response;
-      // Who else can see and change a webhook is decided on the website.
-      if ("teamId" in parsed.data) {
-        return refused(request, {
-          status: 400,
-          error: "A webhook's team can only be changed on the website.",
-        });
+      const body = webhookBody(parsed.data);
+      if (!body.ok) return refused(request, body);
+      // Its deliveries say what each scan found, so aiming one is reading scans.
+      if (body.body.url !== undefined) {
+        const refusal = missingScope(caller, API_KEY_SCOPES.SCAN_READ, request);
+        if (refusal) return refusal;
       }
-      const saved = await updateWebhook(
-        caller,
-        id,
-        webhookBody(parsed.data),
-        request,
-      );
+      const saved = await updateWebhook(caller, id, body.body, request);
       if (!saved.ok) return refused(request, saved);
       return completeCall(
         caller,

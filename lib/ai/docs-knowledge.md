@@ -3652,7 +3652,7 @@ Your own webhooks and the ones your teams share with you, newest first. The addr
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `POST /webhooks`: Make a webhook
-An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail.
+An address told about every finished scan. It has to be a public https one. The type is read from the address unless you name it, and Discord, Slack and Teams need a plan with chat alerts. secret signs every delivery and is in this answer only: a new one is made on the website. The plan caps how many you can have, and the account gets a mail. Its deliveries say what your scans found, so it also needs scan:read.
 
 - **Auth:** An API key with webhook:write, or a signed-in session
 - **Request body:**
@@ -3683,7 +3683,7 @@ An address told about every finished scan. It has to be a public https one. The 
 
 - **Body parameters:**
   - `url` (string) required: A public https address.
-  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the address.
+  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the url sent with it.
   - `name` (string): What it is called in your list.
   - `events` (scan.completed | scan.regressed[]): What it is told about.
   - `minSeverity` (critical | high | medium | low | info | null): Only scans with a finding this severe or worse. Null is every scan.
@@ -3697,7 +3697,7 @@ An address told about every finished scan. It has to be a public https one. The 
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `PATCH /webhooks/{webhookId}`: Change, pause or resume a webhook
-Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner.
+Send only the fields to change. active: false pauses it, and true resumes it with a clean failure count. A teammate who may edit it can pause, rename and filter it; where it sends is the owner's. A new address, a new type or a pause mails the owner, and a new address also needs scan:read.
 
 - **Auth:** An API key with webhook:write, or a signed-in session
 - **Request body:**
@@ -3731,7 +3731,7 @@ Send only the fields to change. active: false pauses it, and true resumes it wit
 - **Body parameters:**
   - `active` (boolean): False pauses, true resumes.
   - `url` (string): A public https address.
-  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the address.
+  - `type` (auto | discord | slack | teams | generic): auto, or left out, reads it from the url sent with it.
   - `name` (string): What it is called in your list.
   - `events` (scan.completed | scan.regressed[]): What it is told about.
   - `minSeverity` (critical | high | medium | low | info | null): Only scans with a finding this severe or worse. Null is every scan.
@@ -3770,7 +3770,7 @@ Nothing more is sent to it, and its delivery log goes with it.
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `GET /webhooks/{webhookId}/deliveries`: See what a webhook sent
-Its last 50 attempts, newest first, with what the address answered. What was sent is not in the log.
+Its last 50 attempts, newest first, with the status the address answered. What was sent, and the text of the answer, are not in it.
 
 - **Auth:** An API key with webhook:read, or a signed-in session
 - **Response (200):**
@@ -3781,7 +3781,6 @@ Its last 50 attempts, newest first, with what the address answered. What was sen
       "id": 912,
       "event": "scan.completed",
       "httpStatus": 200,
-      "responseSnippet": "ok",
       "attemptedAt": "2026-12-26T09:01:12.000Z"
     }
   ]
