@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const queries: { sql: string; params: unknown[] }[] = [];
-let existingRow: { code: string; left_at: Date | null } | null = null;
+let existingRow: {
+  code: string;
+  left_at: Date | null;
+  disabled_reason?: string | null;
+} | null = null;
 // How many inserts in a row come back empty: a taken or once-used candidate.
 let refusedInserts = 0;
 
@@ -9,8 +13,15 @@ vi.mock("@/lib/database/db", () => ({
   default: {
     query: vi.fn(async (sql: string, params: unknown[] = []) => {
       queries.push({ sql, params });
-      if (sql.startsWith("SELECT code, left_at FROM referral_codes")) {
+      if (
+        sql.startsWith(
+          "SELECT code, left_at, disabled_reason FROM referral_codes",
+        )
+      ) {
         return { rows: existingRow ? [existingRow] : [] };
+      }
+      if (sql.includes("UPDATE referral_codes")) {
+        return { rows: existingRow ? [{ code: existingRow.code }] : [] };
       }
       if (sql.includes("INSERT INTO referral_codes")) {
         if (refusedInserts > 0) {
@@ -104,9 +115,31 @@ describe("joinWithNewCode", () => {
     expect(queries.some((q) => q.sql.includes("INSERT"))).toBe(false);
   });
 
-  it("never issues a second code after leaving", async () => {
-    const leftAt = new Date("2026-12-01T00:00:00Z");
-    existingRow = { code: "ABCD2345", left_at: leftAt };
-    expect(await joinWithNewCode(7, "v")).toEqual({ joined: false, leftAt });
+  const leftAt = new Date("2026-12-01T00:00:00Z");
+
+  it("gives a member who left their own code back, never a second one", async () => {
+    existingRow = {
+      code: "ABCD2345",
+      left_at: leftAt,
+      disabled_reason: "left",
+    };
+    expect(await joinWithNewCode(7, "v")).toEqual({
+      joined: true,
+      code: "ABCD2345",
+      created: false,
+    });
+    expect(
+      queries.some((q) => q.sql.includes("INSERT INTO referral_codes")),
+    ).toBe(false);
+  });
+
+  it("does not turn a code back on that staff turned off", async () => {
+    existingRow = {
+      code: "ABCD2345",
+      left_at: leftAt,
+      disabled_reason: "staff",
+    };
+    expect(await joinWithNewCode(7, "v")).toEqual({ joined: false });
+    expect(queries).toHaveLength(1);
   });
 });

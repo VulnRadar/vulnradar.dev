@@ -29,11 +29,14 @@ export function normaliseReferralCode(value: unknown): string | null {
 }
 
 export type JoinResult =
-  | { joined: true; code: string; created: boolean }
-  | { joined: false; leftAt: Date };
+  { joined: true; code: string; created: boolean } | { joined: false };
 
 /**
  * Give the user a code, or return the one they already have.
+ *
+ * Somebody who left gets their own code back, so the links they shared work
+ * again. Not when staff had turned it off: leaving and joining again must not
+ * undo that.
  *
  * A candidate is refused when it was ever issued before, not only when it is
  * live: referral_codes.code catches a live or disabled one, and referrals.code
@@ -46,15 +49,42 @@ export async function joinWithNewCode(
   termsVersion: string,
 ): Promise<JoinResult> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const existing = await pool.query<{ code: string; left_at: Date | null }>(
-      "SELECT code, left_at FROM referral_codes WHERE user_id = $1",
+    const existing = await pool.query<{
+      code: string;
+      left_at: Date | null;
+      disabled_reason: string | null;
+    }>(
+      "SELECT code, left_at, disabled_reason FROM referral_codes WHERE user_id = $1",
       [userId],
     );
     const row = existing.rows[0];
+    if (row && !row.left_at) {
+      return { joined: true, code: row.code, created: false };
+    }
     if (row) {
-      return row.left_at
-        ? { joined: false, leftAt: row.left_at }
-        : { joined: true, code: row.code, created: false };
+      if (row.disabled_reason !== "left") return { joined: false };
+      const back = await pool.query<{ code: string }>(
+        `WITH joined AS (
+           UPDATE referral_codes
+              SET left_at = NULL, disabled_at = NULL, disabled_reason = NULL,
+                  joined_at = now(), terms_version = $2
+            WHERE user_id = $1 AND left_at IS NOT NULL
+              AND disabled_reason = 'left'
+            RETURNING user_id, code
+         ), badge AS (
+           INSERT INTO user_badges (user_id, badge_id)
+           SELECT j.user_id, b.id FROM joined j
+             JOIN badges b ON b.name = $3
+           ON CONFLICT DO NOTHING
+         )
+         SELECT code FROM joined`,
+        [userId, termsVersion, REFERRAL_BADGE],
+      );
+      if (back.rows[0]) {
+        return { joined: true, code: back.rows[0].code, created: false };
+      }
+      // A second tab joined first: the next pass reads what it left.
+      continue;
     }
 
     const candidate = generateReferralCode();

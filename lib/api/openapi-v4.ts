@@ -834,7 +834,7 @@ function paths(): Record<string, Json> {
         tags: ["Schedules"],
         summary: "Make a scheduled scan",
         description:
-          "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, the plan caps how many schedules you hold and how often they run, and a cap is a 400. `keepLatestOnly` deletes scans, so it also needs scan:delete.",
+          "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when `mode` is `deep`. The plan caps how many schedules you hold and how often they run, and a cap is a 400. `keepLatestOnly` deletes scans, so it also needs scan:delete.",
         requestBody: schemaRef("ScheduleCreateRequest"),
         success: {
           ...ok("The site already had a schedule", schemaRef("Schedule")),

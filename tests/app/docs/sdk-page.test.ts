@@ -95,10 +95,11 @@ describe("/docs/sdk", () => {
     expect(text).toContain(`statuses in use are ${statuses.join(", ")}`);
   });
 
-  it("keeps the plain PyPI caveat and points at requests", () => {
-    expect(text).toContain("targets the retired v2 API");
-    expect(text).toContain("does not work against v3 or v4");
-    expect(text).toContain("Use plain requests");
+  it("shows how to install the Python package and which servers it needs", () => {
+    expect(text).toContain("pip install vulnradar");
+    expect(text).toContain("from vulnradar import VulnRadar");
+    expect(text).toContain("a server on VulnRadar 4.0 or later");
+    expect(text).not.toContain("not a working client");
   });
 
   it("keeps the webhook signature item on the checklist", () => {

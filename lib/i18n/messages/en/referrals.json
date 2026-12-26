@@ -57,14 +57,17 @@
   },
   "leave": {
     "title": "Leave the referral program",
-    "description": "Your link stops working and the code is not issued again.",
+    "description": "Your link stops working. You can join again later and get the same link back.",
     "button": "Leave the program",
     "confirmTitle": "Leave the referral program?",
-    "confirmBody": "Your link stops working and the code is not issued again. Credit already pending still pays out.",
+    "confirmBody": "Your link stops working. You can join again later and get the same link back. Credit already pending still pays out.",
     "confirmLabel": "Leave the program"
   },
   "left": {
-    "body": "You left the referral program on {date}. Your link no longer works. Credit already pending still pays out."
+    "body": "You left the referral program on {date}. Your link no longer works. Credit already pending still pays out.",
+    "rejoinTitle": "Changed your mind?",
+    "rejoinBody": "Join again and the link you shared works again. You keep the same code.",
+    "rejoinButton": "Join again"
   },
   "codeDisabled": {
     "body": "Staff turned off your referral link on {date}, so it no longer counts sign-ups. Credit already pending still pays out. Contact support if you think this is a mistake."
