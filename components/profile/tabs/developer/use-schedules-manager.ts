@@ -156,6 +156,7 @@ export function useSchedulesManager() {
           portScan: options.portScan,
           captureScreenshot: options.captureScreenshot,
           keepLatestOnly: options.keepLatestOnly,
+          aiReview: options.aiReview,
         }),
       });
       const data = await res.json();

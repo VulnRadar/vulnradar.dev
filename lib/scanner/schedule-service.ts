@@ -68,6 +68,7 @@ interface ScanSettingsPatch {
   portScan?: boolean;
   captureScreenshot?: boolean;
   keepLatestOnly?: boolean;
+  aiReview?: boolean;
 }
 
 /** What the website can put into words of its own, in the reader's language. */
@@ -135,6 +136,7 @@ function parseScanSettings(
     "portScan",
     "captureScreenshot",
     "keepLatestOnly",
+    "aiReview",
   ] as const) {
     if (data[key] === undefined) continue;
     if (typeof data[key] !== "boolean") return bad(`${key} must be a boolean`);
@@ -210,6 +212,7 @@ const WATCH_SETTINGS: ScanSettingsPatch = {
   portScan: false,
   captureScreenshot: false,
   keepLatestOnly: false,
+  aiReview: false,
 };
 
 /** A deep schedule crawls, and a plan whose crawl page cap is 0 has no crawl
@@ -278,6 +281,7 @@ export async function createSchedule(
     portScan = false,
     captureScreenshot = false,
     keepLatestOnly = false,
+    aiReview = false,
   } = scanSettings.settings;
   const refusal =
     (await intrusiveScanRefusal(actor.userId, url, portScan, scanners)) ??
@@ -379,8 +383,8 @@ export async function createSchedule(
      ), ins AS (
        INSERT INTO scheduled_scans
          (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
-          is_public, mode, scanners, port_scan, capture_screenshot, watch, keep_latest_only)
-       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12, $14, $15
+          is_public, mode, scanners, port_scan, capture_screenshot, watch, keep_latest_only, ai_review)
+       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12, $14, $15, $16
        WHERE NOT EXISTS (SELECT 1 FROM dup)
          AND ($7::int IS NULL
               OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int)
@@ -404,6 +408,7 @@ export async function createSchedule(
         siteForms,
         watch === true,
         keepLatestOnly,
+        aiReview,
       ],
     );
     await client.query("COMMIT");
@@ -677,6 +682,7 @@ export async function updateSchedule(
     set("capture_screenshot", settings.captureScreenshot);
   if (settings.keepLatestOnly !== undefined)
     set("keep_latest_only", settings.keepLatestOnly);
+  if (settings.aiReview !== undefined) set("ai_review", settings.aiReview);
   // A different site or cadence makes the last outcome and failure streak a
   // statement about something the schedule no longer is: the status line would
   // keep saying "Hourly needs Elite" after the owner switched to daily.

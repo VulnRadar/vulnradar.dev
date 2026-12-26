@@ -5,6 +5,7 @@ import {
   claimDueSchedules,
   processSchedule,
 } from "@/lib/scanner/scheduled-scans-worker";
+import { RUN_NOTES } from "@/lib/scanner/schedule-run-notes";
 import {
   clearSettings,
   createTeam,
@@ -166,6 +167,35 @@ describeIntegration("scheduled-scan worker", () => {
     );
     return rows;
   }
+
+  it("keeps a run whose AI review could not happen, and notes why on the schedule", async () => {
+    const userId = await verifiedUser();
+    await pool.query(
+      `INSERT INTO user_ai_configs (user_id, ai_disabled) VALUES ($1, true)`,
+      [userId],
+    );
+    const id = await insertDueSchedule(userId);
+    await pool.query(
+      `UPDATE scheduled_scans SET ai_review = true WHERE id = $1`,
+      [id],
+    );
+
+    await processSchedule(await claimOne(id));
+
+    await vi.waitFor(async () => {
+      const { rows } = await pool.query(
+        `SELECT last_outcome, last_outcome_reason, consecutive_failures
+           FROM scheduled_scans WHERE id = $1`,
+        [id],
+      );
+      expect(rows[0]).toEqual({
+        last_outcome: "scanned",
+        last_outcome_reason: RUN_NOTES.aiOff,
+        consecutive_failures: 0,
+      });
+    });
+    expect(sendNotificationEmail).toHaveBeenCalledTimes(1);
+  });
 
   it("does not claim a disabled owner's schedule, and leaves its next_run_at alone", async () => {
     const enabled = await verifiedUser();

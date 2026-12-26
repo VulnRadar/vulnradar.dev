@@ -53,6 +53,15 @@ export const PATCH = versioned(
         );
         if (refusal) return refusal;
       }
+      // It spends AI allowance and credits on every run, as /scan/verify does.
+      if (parsed.data.aiReview === true) {
+        const refusal = missingScope(
+          caller,
+          API_KEY_SCOPES.SCAN_WRITE,
+          request,
+        );
+        if (refusal) return refusal;
+      }
 
       const { scheduleId } = await params;
       const saved = await updateSchedule(caller, {

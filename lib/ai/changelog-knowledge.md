@@ -20,6 +20,17 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.2 - December 26, 2026
+**Schedules That Review Themselves**
+
+A scheduled scan can have AI check what it found and email you the summary.
+
+### Changes
+- [CalendarClock] **[ADDED]** **AI Review for Scheduled Scans**
+  Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.
+
+---
+
 ## v4.2.1 - December 26, 2026
 **Known Flaws That Were Not Yours**
 
@@ -2804,7 +2815,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 86
-- **Total changes documented:** 1036
-- **Latest:** v4.2.1 (December 26, 2026) - Known Flaws That Were Not Yours
+- **Total releases:** 87
+- **Total changes documented:** 1037
+- **Latest:** v4.2.2 (December 26, 2026) - Schedules That Review Themselves
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

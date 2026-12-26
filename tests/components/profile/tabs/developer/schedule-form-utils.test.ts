@@ -1,3 +1,4 @@
+import { RUN_NOTES } from "@/lib/scanner/schedule-run-notes";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SCAN_OPTIONS,
@@ -39,11 +40,14 @@ describe("scheduleStatus", () => {
     expect(statusOf(row({ last_outcome: "scanned" }))).toBeNull();
   });
 
-  it("says a run that worked left its port scan out", () => {
-    const status = statusOf(
-      row({ last_outcome: "scanned", last_outcome_reason: "No sweep." }),
-    );
-    expect(status?.text).toMatch(/^The port scan did not run\./);
+  it("says in the reader's language what a run that worked left out", () => {
+    for (const [key, text] of Object.entries(RUN_NOTES)) {
+      const sch = row({ last_outcome: "scanned", last_outcome_reason: text });
+      expect(statusOf(sch)?.text).toBe(text);
+      expect(scheduleStatus(sch, ((k: string) => k) as never)?.text).toBe(
+        `status.${key}`,
+      );
+    }
   });
 
   it("shows the worker's sentence for a plan-gated run", () => {
@@ -129,6 +133,7 @@ describe("what a schedule scans", () => {
       captureScreenshot: true,
       // Never from a link: it deletes results.
       keepLatestOnly: false,
+      aiReview: false,
     });
     expect(scanOptionsFromQuery(() => null)).toEqual(DEFAULT_SCAN_OPTIONS);
   });
@@ -182,6 +187,7 @@ describe("buildSchedulePatch", () => {
           portScan: true,
           captureScreenshot: true,
           keepLatestOnly: true,
+          aiReview: true,
         },
       },
       true,
@@ -195,6 +201,7 @@ describe("buildSchedulePatch", () => {
       portScan: true,
       captureScreenshot: true,
       keepLatestOnly: true,
+      aiReview: true,
     });
   });
 

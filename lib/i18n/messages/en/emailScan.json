@@ -42,7 +42,8 @@
     "heading": "Scheduled scan finished: {count, plural, one {# finding} other {# findings}}",
     "leadClean": "Your schedule {schedule} ran on {host} in {duration} and found nothing to flag.",
     "leadFindings": "Your schedule {schedule} ran on {host} in {duration} and reported {count, plural, one {# finding} other {# findings}}.",
-    "textIntro": "Your scheduled scan \"{schedule}\" finished in {duration}."
+    "textIntro": "Your scheduled scan \"{schedule}\" finished in {duration}.",
+    "aiSummary": "AI summary"
   },
   "scheduleCreated": {
     "subject": "Scheduled scan created for {host}",

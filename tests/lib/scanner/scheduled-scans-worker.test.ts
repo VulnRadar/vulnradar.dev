@@ -132,6 +132,16 @@ vi.mock("@/lib/email/email", () => ({
     mockScheduledScanFailedEmail(...args),
 }));
 
+// The review itself has its own suite; here the queue runs a job at once.
+const mockReview = vi.fn();
+vi.mock("@/lib/ai/scheduled-review", () => ({
+  reviewScheduledScan: (...args: unknown[]) => mockReview(...args),
+  queueReview: (_userId: number, job: () => Promise<void>) => {
+    reviewJob = job();
+  },
+}));
+let reviewJob: Promise<void> | null = null;
+
 const mockGetSetting = vi.fn();
 const mockGetSettings =
   vi.fn<(keys?: readonly string[]) => Promise<Record<string, unknown>>>();
@@ -280,6 +290,8 @@ beforeEach(() => {
   mockSendNotificationEmail.mockResolvedValue(undefined);
   mockScheduleDisabledEmail.mockClear();
   mockScheduledScanCompleteEmail.mockClear();
+  mockReview.mockReset();
+  reviewJob = null;
   mockGetSetting.mockReset();
   mockGetSetting.mockResolvedValue(3);
   mockGetSettings.mockReset();
@@ -604,6 +616,7 @@ describe("processSchedule", () => {
       expect.objectContaining({ total: 3, high: 1 }),
       1200,
       555,
+      null,
     );
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -643,6 +656,53 @@ describe("processSchedule", () => {
       expect([userId, keptId]).toEqual([42, 557]);
       expect(urls).toContain("https://example.com/");
     }
+  });
+
+  describe("AI review", () => {
+    const run = async (
+      schedule: Record<string, unknown>,
+      status = "completed",
+    ) => {
+      mockPoolQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes("INSERT INTO scan_history"))
+          return { rows: [{ id: 558 }], rowCount: 1 };
+        if (sql.includes("SELECT summary, duration, status"))
+          return { rows: [{ summary: "{}", duration: 900, status }] };
+        return { rows: [], rowCount: 1 };
+      });
+      await processSchedule(makeSchedule({ id: 28, ...schedule }));
+      await reviewJob;
+    };
+    const emailedSummary = () =>
+      mockScheduledScanCompleteEmail.mock.calls[0]?.[6];
+    const notes = () =>
+      mockPoolQuery.mock.calls
+        .filter(([sql]) => String(sql).includes("last_outcome_reason IS NULL"))
+        .map(([, params]) => params);
+
+    it("puts the summary in the report email", async () => {
+      mockReview.mockResolvedValue({ summary: "All good.", problem: null });
+      await run({ ai_review: true });
+      expect(mockReview).toHaveBeenCalledWith(558, 42);
+      expect(emailedSummary()).toBe("All good.");
+      expect(notes()).toEqual([]);
+    });
+
+    it("still reports the scan, and says why, when the review fails", async () => {
+      mockReview.mockRejectedValue(new Error("db down"));
+      await run({ ai_review: true });
+      expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+      expect(emailedSummary()).toBeNull();
+      expect(notes()).toEqual([
+        [28, expect.stringMatching(/^The AI review did not finish/)],
+      ]);
+    });
+
+    it("reviews nothing when the option is off or the run failed", async () => {
+      await run({ ai_review: false });
+      await run({ ai_review: true }, "failed");
+      expect(mockReview).not.toHaveBeenCalled();
+    });
   });
 
   it("sends no report email for a watched site, and still runs the scan with the alert path open", async () => {

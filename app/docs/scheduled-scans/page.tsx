@@ -116,6 +116,15 @@ export default function ScheduledScansDocsPage() {
               and so does a scan with a share link. A public result stays while
               the newer one is private, so a badge always has a scan to show.
             </p>
+            <p>
+              Review with AI does by itself what the AI buttons on a report do.
+              After each run that works, AI checks every finding and writes a
+              summary. Both are saved with the scan, and the summary is in the
+              report email. It uses your AI allowance and then your AI credits,
+              or your own AI key if you added one. If the allowance runs out or
+              the AI does not answer, the scan is still complete and the
+              schedule&apos;s row says what was left out.
+            </p>
           </DocsStep>
           <DocsStep title="Press Add">
             <p>

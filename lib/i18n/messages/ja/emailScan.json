@@ -42,7 +42,8 @@
     "heading": "定期スキャン完了: 検出結果{count, plural, other {#件}}",
     "leadClean": "スケジュール{schedule}が {host} で {duration} で実行され、指摘すべき問題は見つかりませんでした。",
     "leadFindings": "スケジュール{schedule}が {host} で {duration} で実行され、検出結果は{count, plural, other {#件}}でした。",
-    "textIntro": "定期スキャン「{schedule}」が {duration} で完了しました。"
+    "textIntro": "定期スキャン「{schedule}」が {duration} で完了しました。",
+    "aiSummary": "AI による要約"
   },
   "scheduleCreated": {
     "subject": "{host} の定期スキャンが作成されました",

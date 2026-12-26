@@ -1,4 +1,8 @@
 {
+  "Schedules That Review Themselves": "Zeitpläne, die sich selbst prüfen",
+  "A scheduled scan can have AI check what it found and email you the summary.": "Ein geplanter Scan kann seine Funde von der KI prüfen lassen und dir die Zusammenfassung mailen.",
+  "AI Review for Scheduled Scans": "KI-Prüfung für geplante Scans",
+  "Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.": "Setze bei einem Zeitplan das Häkchen „Mit KI prüfen“, und nach jedem erfolgreichen Lauf prüft die KI jeden Fund und schreibt eine Zusammenfassung. Beides wird mit dem Scan gespeichert, und die Zusammenfassung steht in der Bericht-E-Mail. Es ist aus, bis du es einschaltest. Das verbraucht dein KI-Kontingent, danach dein KI-Guthaben, oder es läuft über deinen eigenen KI-Schlüssel. Wird die Prüfung nicht fertig, steht der Grund in der Zeile des Zeitplans, und der Scan ist trotzdem vollständig.",
   "Known Flaws That Were Not Yours": "Bekannte Lücken, die nicht deine waren",
   "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "Ein aktueller Server oder ein aktuelles CMS wurde mit Hunderten Lücken aus alten Versionen gemeldet. Scanne noch einmal, dann sind sie weg.",
   "Only the Flaws of Your Version": "Nur die Lücken deiner Version",

@@ -1122,6 +1122,7 @@ describe("what a schedule reports and carries", () => {
       "port_scan",
       "capture_screenshot",
       "keep_latest_only",
+      "ai_review",
     ]) {
       expect(sql).toContain(column);
     }
@@ -1138,6 +1139,7 @@ describe("what a schedule reports and carries", () => {
       scanners: ["headers", "ssl"],
       captureScreenshot: true,
       keepLatestOnly: true,
+      aiReview: true,
     });
 
     expect(res.status).toBe(201);
@@ -1151,7 +1153,7 @@ describe("what a schedule reports and carries", () => {
       false,
       true,
     ]);
-    expect(params[14]).toBe(true);
+    expect(params.slice(14)).toEqual([true, true]);
   });
 
   it("stores no visibility, a quick scan and the default scanners when the body names none", async () => {

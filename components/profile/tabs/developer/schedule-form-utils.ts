@@ -3,6 +3,7 @@
  * scans, the status line a row shows, and the PATCH body an edit sends.
  * Kept out of schedules-section.tsx so each can be tested without rendering.
  */
+import { RUN_NOTES } from "@/lib/scanner/schedule-run-notes";
 import { FREQUENCIES } from "@/lib/scanner/schedule-timing";
 import type { ScheduleItem } from "@/components/profile/types";
 import { englishDevT } from "./english-translator";
@@ -23,6 +24,8 @@ export interface ScheduleScanOptions {
   captureScreenshot: boolean;
   /** A finished run deletes this site's earlier scheduled results. */
   keepLatestOnly: boolean;
+  /** AI checks a finished run's findings and writes its summary. */
+  aiReview: boolean;
 }
 
 /** A schedule nobody chose a visibility for is private: nobody is watching a
@@ -34,6 +37,7 @@ export const DEFAULT_SCAN_OPTIONS: ScheduleScanOptions = {
   portScan: false,
   captureScreenshot: false,
   keepLatestOnly: false,
+  aiReview: false,
 };
 
 /** The fields GET /api/v3/schedules returns beyond the shared ScheduleItem. */
@@ -47,6 +51,7 @@ export interface ScheduleRowExtras {
   port_scan: boolean;
   capture_screenshot: boolean;
   keep_latest_only: boolean;
+  ai_review: boolean;
 }
 
 export type ScheduleRow = ScheduleItem & Partial<ScheduleRowExtras>;
@@ -59,6 +64,7 @@ export function scanOptionsOf(sch: ScheduleRow): ScheduleScanOptions {
     portScan: sch.port_scan === true,
     captureScreenshot: sch.capture_screenshot === true,
     keepLatestOnly: sch.keep_latest_only === true,
+    aiReview: sch.ai_review === true,
   };
 }
 
@@ -82,6 +88,7 @@ export function scanOptionsFromQuery(
     portScan: get("schedulePorts") === "1",
     captureScreenshot: get("scheduleScreenshot") === "1",
     keepLatestOnly: false,
+    aiReview: false,
   };
 }
 
@@ -111,8 +118,8 @@ export interface ScheduleStatus {
  * worker writes the reason as the sentence to show, in English, since it is
  * stored with the row; this adds the translated prefix, a translated fallback
  * for a reason it did not write, and the failure streak. A schedule that last
- * ran fine, or has not come due yet, has no line, unless its port scan was left
- * out.
+ * ran fine, or has not come due yet, has no line, unless it left something out
+ * (RUN_NOTES).
  */
 export function scheduleStatus(
   sch: ScheduleRow,
@@ -120,9 +127,13 @@ export function scheduleStatus(
 ): ScheduleStatus | null {
   const outcome = sch.last_outcome;
   const reason = sch.last_outcome_reason?.trim() || null;
-  // The one thing a run that worked can have left out.
+  // What a run that worked can have left out.
   if (outcome === "scanned" && reason) {
-    return { kind: "not-running", text: t("status.portScanLeftOut") };
+    const note = Object.entries(RUN_NOTES).find(([, text]) => text === reason);
+    return {
+      kind: "not-running",
+      text: note ? t(`status.${note[0]}`) : reason,
+    };
   }
   if (!outcome || outcome === "scanned") return null;
   if (outcome === "failed" || outcome === "error") {
@@ -295,6 +306,7 @@ export function buildSchedulePatch(
       patch.captureScreenshot = after.captureScreenshot;
     if (after.keepLatestOnly !== before.keepLatestOnly)
       patch.keepLatestOnly = after.keepLatestOnly;
+    if (after.aiReview !== before.aiReview) patch.aiReview = after.aiReview;
   }
   return patch;
 }

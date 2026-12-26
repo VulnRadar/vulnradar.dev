@@ -9,7 +9,10 @@ import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { versioned } from "@/lib/api/v4/wrap";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
-import { generateScanSummary } from "@/lib/ai/scan-summary";
+import {
+  SUMMARY_COLUMNS,
+  summarizeStoredScan,
+} from "@/lib/ai/stored-scan-summary";
 import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
 import {
   resolveUserEndpoint,
@@ -19,7 +22,6 @@ import { retryIn } from "@/lib/api/retry-in";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { checkAiUsageQuota } from "@/lib/billing/ai-usage";
-import type { ScanResult } from "@/lib/scanner/types";
 
 export const runtime = "nodejs";
 // Comfortably above the AI_SUMMARY_CALL_TIMEOUT_MS setting's own 120s ceiling
@@ -84,7 +86,7 @@ async function handler(
   // Resolve by opaque public_id, or a legacy numeric id, still scoped to the
   // caller (an owner-only action): a non-owned or unknown scan returns 404.
   const scanResult = await pool.query(
-    `SELECT id, url, scanned_at, duration, findings, summary, response_headers, result_meta, authenticated
+    `SELECT ${SUMMARY_COLUMNS}
      FROM scan_history
      WHERE (public_id = $1 OR ($2::bigint IS NOT NULL AND id = $2)) AND user_id = $3`,
     [id, numericId, userId],
@@ -135,17 +137,6 @@ async function handler(
   // that window is the same one verification is held to.
   const quota = await checkAiUsageQuota(userId);
 
-  const result: ScanResult = {
-    url: row.url,
-    scannedAt: row.scanned_at,
-    duration: row.duration,
-    findings: Array.isArray(row.findings) ? row.findings : [],
-    summary: row.summary,
-    responseHeaders: row.response_headers || undefined,
-    authenticated: row.authenticated || false,
-    ...meta,
-  };
-
   // A saved key that no longer decrypts counts as the user's own AI, and the
   // summary refuses it rather than using the instance's. Say why here: the
   // generic 502 below reads as an outage the user cannot fix.
@@ -159,11 +150,7 @@ async function handler(
     );
   }
 
-  const summaryText = await generateScanSummary(
-    result,
-    userId,
-    quota.usingOwnAi,
-  );
+  const summaryText = await summarizeStoredScan(row, userId, quota.usingOwnAi);
   if (!summaryText) {
     return NextResponse.json(
       {
@@ -173,16 +160,6 @@ async function handler(
       { status: 502 },
     );
   }
-
-  // Merge rather than overwrite: result_meta already carries checksRun/
-  // dangerScore/engineConfidence/incomplete from the original scan, and this
-  // write must not clobber them.
-  await pool.query(
-    `UPDATE scan_history
-     SET result_meta = COALESCE(result_meta, '{}'::jsonb) || $1::jsonb
-     WHERE id = $2 AND user_id = $3`,
-    [JSON.stringify({ aiSummary: summaryText }), row.id, userId],
-  );
 
   return NextResponse.json({ success: true, summary: summaryText });
 }

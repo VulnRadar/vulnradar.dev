@@ -42,7 +42,8 @@
     "heading": "Análisis programado terminado: {count, plural, one {# hallazgo} other {# hallazgos}}",
     "leadClean": "Tu programación {schedule} se ejecutó en {host} en {duration} y no encontró nada que señalar.",
     "leadFindings": "Tu programación {schedule} se ejecutó en {host} en {duration} y registró {count, plural, one {# hallazgo} other {# hallazgos}}.",
-    "textIntro": "Tu análisis programado \"{schedule}\" terminó en {duration}."
+    "textIntro": "Tu análisis programado \"{schedule}\" terminó en {duration}.",
+    "aiSummary": "Resumen de IA"
   },
   "scheduleCreated": {
     "subject": "Análisis programado creado para {host}",

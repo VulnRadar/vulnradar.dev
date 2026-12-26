@@ -3916,7 +3916,7 @@
       "id": "get-schedules",
       "description": "Your own schedules and the ones your teams share with you, newest first. owned tells them apart.",
       "auth": "An API key with schedule:read, or a signed-in session",
-      "responseExample": "{\n  \"schedules\": [\n    {\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}\n  ]\n}",
+      "responseExample": "{\n  \"schedules\": [\n    {\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"aiReview\": false,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -3951,10 +3951,10 @@
       "path": "/schedules",
       "title": "Make a scheduled scan",
       "id": "post-schedules",
-      "description": "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when mode is deep. The plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete.",
+      "description": "A scan that runs by itself, weekly and private unless you say otherwise. A site has one running schedule: asking again answers 200 with the one it has, unchanged. Each run spends a daily scan, or one per page when mode is deep. The plan caps how many schedules you hold and how often they run, and a cap is a 400. keepLatestOnly deletes scans, so it also needs scan:delete. aiReview spends your AI allowance, so it also needs scan:write.",
       "auth": "An API key with schedule:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
-      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
+      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"aiReview\": false,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
       "successStatus": 200,
       "bodyParams": [
         {
@@ -4022,6 +4022,12 @@
           "type": "boolean",
           "required": false,
           "description": "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay."
+        },
+        {
+          "name": "aiReview",
+          "type": "boolean",
+          "required": false,
+          "description": "After each run that works, check the findings with AI and write a summary. It uses your AI allowance and then your AI credits, or your own AI key."
         }
       ],
       "pathParams": [],
@@ -4063,7 +4069,7 @@
       "description": "Send only the fields to change. active: false pauses it and true resumes it, at the next time it was due to run. A teammate who may run scans can change when it runs; what it scans is the owner's.",
       "auth": "An API key with schedule:write, or a signed-in session",
       "requestBody": "{\n  \"url\": \"https://example.com\"\n}",
-      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
+      "responseExample": "{\n  \"id\": 42,\n  \"url\": \"https://example.com\",\n  \"active\": true,\n  \"frequency\": \"daily\",\n  \"preferredHourUtc\": 9,\n  \"preferredDayOfWeek\": 1,\n  \"preferredDayOfMonth\": 1,\n  \"isPublic\": true,\n  \"mode\": \"quick\",\n  \"scanners\": null,\n  \"portScan\": false,\n  \"captureScreenshot\": false,\n  \"keepLatestOnly\": true,\n  \"aiReview\": false,\n  \"owned\": true,\n  \"lastRunAt\": \"2026-12-25T09:00:12.000Z\",\n  \"nextRunAt\": \"2026-12-26T09:00:12.000Z\",\n  \"lastOutcome\": \"scanned\",\n  \"lastOutcomeReason\": null,\n  \"createdAt\": \"2026-12-20T17:20:00.000Z\"\n}",
       "successStatus": 200,
       "bodyParams": [
         {
@@ -4137,6 +4143,12 @@
           "type": "boolean",
           "required": false,
           "description": "After each run that works, delete this site's older scheduled results. Scans you started and scans with a share link stay."
+        },
+        {
+          "name": "aiReview",
+          "type": "boolean",
+          "required": false,
+          "description": "After each run that works, check the findings with AI and write a summary. It uses your AI allowance and then your AI credits, or your own AI key."
         }
       ],
       "pathParams": [

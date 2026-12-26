@@ -54,6 +54,11 @@ export const POST = versioned(
       const refusal = missingScope(caller, API_KEY_SCOPES.SCAN_DELETE, request);
       if (refusal) return refusal;
     }
+    // It spends AI allowance and credits on every run, as /scan/verify does.
+    if (body.aiReview === true) {
+      const refusal = missingScope(caller, API_KEY_SCOPES.SCAN_WRITE, request);
+      if (refusal) return refusal;
+    }
 
     const made = await createSchedule(caller, body, request);
     if (!made.ok) {

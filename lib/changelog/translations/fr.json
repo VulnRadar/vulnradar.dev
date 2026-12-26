@@ -1,4 +1,8 @@
 {
+  "Schedules That Review Themselves": "Des planifications qui se vérifient seules",
+  "A scheduled scan can have AI check what it found and email you the summary.": "Une analyse planifiée peut faire vérifier ses résultats par l'IA et vous envoyer le résumé par e-mail.",
+  "AI Review for Scheduled Scans": "Vérification par l'IA des analyses planifiées",
+  "Tick Review with AI on a schedule, and after each run that works AI checks every finding and writes a summary. Both are saved with the scan, and the summary is in the report email. It is off until you turn it on. It uses your AI allowance, then your AI credits, or your own AI key. If it cannot finish, the schedule's row says why, and the scan is still complete.": "Cochez « Vérifier avec l'IA » sur une planification : après chaque exécution réussie, l'IA vérifie chaque résultat et rédige un résumé. Les deux sont enregistrés avec l'analyse, et le résumé figure dans l'e-mail de rapport. L'option est désactivée tant que vous ne l'activez pas. Elle utilise votre quota d'IA, puis vos crédits IA, ou votre propre clé IA. Si la vérification ne peut pas se terminer, la ligne de la planification dit pourquoi, et l'analyse reste complète.",
   "Known Flaws That Were Not Yours": "Des failles connues qui n’étaient pas les vôtres",
   "An up-to-date server or CMS was reported with hundreds of flaws from old releases. Scan again and they are gone.": "Un serveur ou un CMS à jour était signalé avec des centaines de failles d’anciennes versions. Relancez une analyse et elles disparaissent.",
   "Only the Flaws of Your Version": "Seulement les failles de votre version",

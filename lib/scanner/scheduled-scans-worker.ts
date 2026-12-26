@@ -74,6 +74,7 @@ import {
   FREQUENCIES,
   type ScheduleFrequency,
 } from "./schedule-timing";
+import { RUN_NOTES } from "./schedule-run-notes";
 import { parseScannerSelection } from "./scanner-selection";
 import { urlForms } from "./previous-scan";
 import { requestsActiveProbing } from "./active-probe-catalog";
@@ -105,6 +106,7 @@ import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { APP_NAME, DEFAULT_SCAN_NOTE } from "@/lib/config/constants";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { purgeReplacedScheduledScans } from "@/lib/admin/purge-user-scans";
+import { queueReview, reviewScheduledScan } from "@/lib/ai/scheduled-review";
 import { emitAuditEvent } from "@/lib/audit/record";
 import { scanningPausedReason } from "@/lib/admin/service-state";
 import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
@@ -196,6 +198,8 @@ export interface DueSchedule {
   port_scan?: boolean | null;
   capture_screenshot?: boolean | null;
   keep_latest_only?: boolean | null;
+  /** Check the findings with AI and write a summary after a run that works. */
+  ai_review?: boolean | null;
   /** Made by the one-click watch: no per-run report email. */
   watch?: boolean | null;
 }
@@ -214,10 +218,6 @@ export interface ProcessOutcome {
     | "error";
   detail?: string;
 }
-
-/** Stored beside "scanned": the run worked, its port scan did not. */
-const PORT_SCAN_LEFT_OUT =
-  "The port scan did not run. The address has to be reachable and serve your domain's token file.";
 
 /** The values scheduled_scans.last_outcome takes. */
 type RecordedOutcome =
@@ -258,7 +258,7 @@ export async function claimDueSchedules(
     const { rows } = await client.query<DueSchedule>(
       `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public,
               mode, scanners, port_scan, capture_screenshot, watch,
-              keep_latest_only
+              keep_latest_only, ai_review
        FROM scheduled_scans s
        WHERE active = true AND next_run_at <= NOW()
          AND EXISTS (SELECT 1 FROM users u
@@ -564,6 +564,88 @@ async function deactivateForUnsafeTarget(
     ),
   );
   return { id: schedule.id, outcome: "blocked", detail: reason };
+}
+
+/** A finished run, as its report email needs it. */
+interface FinishedRun {
+  scanId: number;
+  frequency: ScheduleFrequency;
+  summary: unknown;
+  duration: number;
+}
+
+/**
+ * "Scheduled Scans Completed" (email_schedules) is its own preference,
+ * separate from the routine "scan complete" email that silenceRoutineEmail
+ * suppresses, so a schedule that reruns every hour doesn't spam the
+ * manual-scan template. A user who finds this one too frequent for a sub-daily
+ * schedule can turn the toggle off.
+ *
+ * A watched site is quiet by promise: the new-serious-finding alert and the
+ * certificate warning come from the scan itself, not from here.
+ */
+async function sendRunReport(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  run: FinishedRun,
+  aiSummary: string | null = null,
+): Promise<void> {
+  if (schedule.watch === true) return;
+  try {
+    await notifyOwner(
+      schedule,
+      owner,
+      await scheduledScanCompleteEmail(
+        await resolveRecipientLocale({ userId: schedule.user_id }),
+        run.frequency,
+        schedule.url,
+        typeof run.summary === "string" ? JSON.parse(run.summary) : run.summary,
+        run.duration,
+        run.scanId,
+        aiSummary,
+      ),
+    );
+  } catch (err) {
+    logError("schedules", "could not build the schedule-complete email", err, {
+      scheduleId: schedule.id,
+      scanId: run.scanId,
+    });
+  }
+}
+
+/** The AI review of a finished run, then its report. The report goes out
+ *  whatever the review did: the scan is the part the owner is waiting for. */
+async function reviewRun(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  run: FinishedRun,
+): Promise<void> {
+  let review: Awaited<ReturnType<typeof reviewScheduledScan>> = {
+    summary: null,
+    problem: RUN_NOTES.aiUnfinished,
+  };
+  try {
+    review = await reviewScheduledScan(run.scanId, schedule.user_id);
+  } catch (err) {
+    logError("schedules", "the AI review of a scheduled run failed", err, {
+      scheduleId: schedule.id,
+      scanId: run.scanId,
+    });
+  }
+  await sendRunReport(schedule, owner, run, review.summary);
+  if (!review.problem) return;
+  try {
+    // Never over a reason that is already there, nor onto a later failed run.
+    await pool.query(
+      `UPDATE scheduled_scans SET last_outcome_reason = $2
+        WHERE id = $1 AND last_outcome = 'scanned' AND last_outcome_reason IS NULL`,
+      [schedule.id, review.problem],
+    );
+  } catch (err) {
+    logError("schedules", "could not note a skipped AI review", err, {
+      scheduleId: schedule.id,
+    });
+  }
 }
 
 /**
@@ -953,7 +1035,7 @@ export async function processSchedule(
       cancelled
         ? publicScanErrorMessage(row?.error_message ?? null, row?.failure_kind)
         : row?.port_scan_skipped
-          ? PORT_SCAN_LEFT_OUT
+          ? RUN_NOTES.portScanLeftOut
           : null,
       {
         failures: succeeded ? "reset" : "keep",
@@ -980,41 +1062,12 @@ export async function processSchedule(
       }
     }
 
-    // "Scheduled Scans Completed" (email_schedules) is its own preference,
-    // separate from the routine "scan complete" email that
-    // silenceRoutineEmail suppresses above, so a schedule that reruns every
-    // hour doesn't spam the manual-scan template. A user who finds this one
-    // too frequent for a sub-daily schedule can turn the toggle off.
-    // A watched site is quiet by promise: the new-serious-finding alert and the
-    // certificate warning come from the scan itself, not from here.
-    if (succeeded && row && schedule.watch !== true) {
-      try {
-        const summary =
-          typeof row.summary === "string"
-            ? JSON.parse(row.summary)
-            : row.summary;
-        await notifyOwner(
-          schedule,
-          owner,
-          await scheduledScanCompleteEmail(
-            await resolveRecipientLocale({ userId: schedule.user_id }),
-            frequency,
-            schedule.url,
-            summary,
-            row.duration,
-            scanHistoryId,
-          ),
-        );
-      } catch (err) {
-        logError(
-          "schedules",
-          "could not build the schedule-complete email",
-          err,
-          {
-            scheduleId: schedule.id,
-            scanId: scanHistoryId,
-          },
-        );
+    if (succeeded && row) {
+      const run = { ...row, scanId: scanHistoryId, frequency };
+      if (schedule.ai_review === true) {
+        queueReview(schedule.user_id, () => reviewRun(schedule, owner, run));
+      } else {
+        await sendRunReport(schedule, owner, run);
       }
     }
 
