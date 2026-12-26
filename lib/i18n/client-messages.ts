@@ -11,9 +11,14 @@ import type { AbstractIntlMessages } from "next-intl";
 /** Read by server components only, so no browser needs them. */
 const SERVER_PAGES = ["about", "alternatives", "hallOfFame"];
 
+/** Fetched with the report writer (lib/reports/language.ts). */
+const DOWNLOADED = ["reports"];
+
 /** Emails and those pages are written on the server. */
 const isServerOnly = (namespace: string) =>
-  namespace.startsWith("email") || SERVER_PAGES.includes(namespace);
+  namespace.startsWith("email") ||
+  SERVER_PAGES.includes(namespace) ||
+  DOWNLOADED.includes(namespace);
 
 /** Shown by one section alone, whose layout sends them (app/profile). */
 export const PROFILE_ONLY = ["profile"];

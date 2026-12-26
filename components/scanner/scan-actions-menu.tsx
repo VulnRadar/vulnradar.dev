@@ -2,7 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useCategoryLabel } from "@/components/scanner/use-category-label";
 import { useRouter } from "next/navigation";
 import { cn, safeHref } from "@/lib/ui/utils";
 import {
@@ -329,6 +330,8 @@ export function ScanActionsMenu({
   // the API issues is treated like an unsaved scan: the per-scan actions hide.
   const scanId = parseScanId(scanIdProp);
   const t = useTranslations("scan");
+  const locale = useLocale();
+  const categoryLabel = useCategoryLabel();
   const apiErrorText = useApiErrorMessage();
   const { me, isLoading: authLoading } = useAuth();
   const viewerId = me?.userId ?? null;
@@ -579,9 +582,20 @@ export function ScanActionsMenu({
     return filename;
   }
 
+  /** The words of a report for a person. CSV, JSON and SARIF are for programs. */
+  async function reportLanguage(language: string) {
+    const { loadReportLanguage } = await import("@/lib/reports/language");
+    return loadReportLanguage(language, categoryLabel);
+  }
+
   async function exportPdf() {
     const { generatePdfReport } = await import("@/lib/reports/pdf-report");
-    const pdfBytes = generatePdfReport(result);
+    const pdfBytes = generatePdfReport(
+      result,
+      // shortcut: the PDF's built-in fonts have no Japanese, embed one when
+      // Japanese readers ask for it.
+      await reportLanguage(locale === "ja" ? "en" : locale),
+    );
     const blob = new Blob([new Uint8Array(pdfBytes)], {
       type: "application/pdf",
     });
@@ -604,7 +618,7 @@ export function ScanActionsMenu({
   async function exportMarkdown() {
     const { generateMarkdownReport } =
       await import("@/lib/reports/markdown-report");
-    const md = generateMarkdownReport(result);
+    const md = generateMarkdownReport(result, await reportLanguage(locale));
     const blob = new Blob([md], { type: "text/markdown" });
     const filename = `${APP_SLUG}-${hostname}-${todayStamp()}.md`;
     downloadBlob(blob, filename);
@@ -614,7 +628,7 @@ export function ScanActionsMenu({
   async function exportCompliance() {
     const { generateComplianceReport } =
       await import("@/lib/reports/compliance-report");
-    const md = generateComplianceReport(result);
+    const md = generateComplianceReport(result, await reportLanguage(locale));
     const blob = new Blob([md], { type: "text/markdown" });
     const filename = `${APP_SLUG}-${hostname}-compliance-${todayStamp()}.md`;
     downloadBlob(blob, filename);

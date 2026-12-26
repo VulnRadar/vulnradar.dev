@@ -125,9 +125,7 @@ describe("generatePdfReport", () => {
     expect(pdf).toContain("No vulnerabilities were detected.");
     expect(pdf).toContain("SAFE TO VIEW");
     expect(pdf).not.toContain("NOT SAFE TO VIEW");
-    // "finding(s)" goes through the same escPdf() as everything else, so
-    // the parens are backslash-escaped in the raw PDF text stream.
-    expect(pdf).toContain("This report contains 0 finding\\(s\\)");
+    expect(pdf).toContain("This report contains 0 findings");
   });
 
   it("handles the maximum realistic number of findings across many pages without throwing", () => {
@@ -176,7 +174,7 @@ describe("generatePdfReport", () => {
 
     expect(pdf).toContain("1. [");
     expect(pdf).toContain("200. [");
-    expect(pdf).toContain("This report contains 200 finding\\(s\\)");
+    expect(pdf).toContain("This report contains 200 findings");
   });
 
   it("escapes parentheses and backslashes so they can't corrupt PDF string syntax", () => {
@@ -333,8 +331,8 @@ describe("generatePdfReport", () => {
       expect(pdf).toMatch(/re f/);
       // Legend skips the zero counts, exactly like the email chip row.
       const literals = drawnLiterals(pdf).map(unescapePdfLiteral);
-      expect(literals).toContain("40 critical");
-      expect(literals).toContain("3 low");
+      expect(literals).toContain("Critical 40");
+      expect(literals).toContain("Low 3");
       expect(literals.some((l) => l.includes("0 medium"))).toBe(false);
     });
 

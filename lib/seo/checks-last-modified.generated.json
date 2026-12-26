@@ -64,8 +64,8 @@
     "lastModified": "2026-12-21"
   },
   "/checks/category/dns": {
-    "hash": "cfb02abb67c823f5",
-    "lastModified": "2026-12-25"
+    "hash": "79e3ff8dba825f9a",
+    "lastModified": "2026-12-26"
   },
   "/checks/category/email": {
     "hash": "1822d161dbd9d7c2",
@@ -1700,8 +1700,8 @@
     "lastModified": "2026-12-09"
   },
   "dns-mx-record-missing": {
-    "hash": "e0a1e072fad42492",
-    "lastModified": "2026-12-25"
+    "hash": "63a2ae40bdfabdee",
+    "lastModified": "2026-12-26"
   },
   "dns-ns-name-does-not-exist": {
     "hash": "492eb8b4f0b26601",

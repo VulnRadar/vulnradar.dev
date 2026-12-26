@@ -73,8 +73,8 @@ Everything a person reads is to be translated (owner, 2026-12-25; this replaces
 decision I1, which kept the docs, the check pages and the comparisons English).
 Until each part lands, these are still English:
 
-- **Downloaded reports** (`lib/reports`): PDF, Markdown and the compliance
-  report. CSV and SARIF are read by programs and stay as they are.
+- **The PDF report in Japanese**: its built-in fonts have no Japanese, so it is
+  written in English. CSV, JSON and SARIF are read by programs and stay English.
 - **The long part of a check guide**: why it matters and the steps to fix it.
   Names and descriptions are translated (`check-text/`). The rest is translated
   when a reader asks for it, on a finding and on the page of the check, and then

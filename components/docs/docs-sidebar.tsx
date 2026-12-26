@@ -85,6 +85,7 @@ const groupHeading =
  */
 export function DocsSidebar() {
   const pathname = usePathname();
+  const locale = useLocale();
   const t = useDocsText();
   const { section, stepIndex } = docsPageContext(pathname);
   const navRef = useRef<HTMLElement | null>(null);
@@ -186,7 +187,7 @@ export function DocsSidebar() {
           <div className="flex items-baseline justify-between gap-2">
             <dt className="text-muted-foreground">{t("Checks")}</dt>
             <dd className="font-mono text-foreground">
-              {groupNumbers(TOTAL_CHECKS_LABEL, useLocale())}
+              {groupNumbers(TOTAL_CHECKS_LABEL, locale)}
             </dd>
           </div>
         </dl>

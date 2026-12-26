@@ -786,7 +786,7 @@
   "Less Than 2 Authoritative Nameservers": "権威ネームサーバーが2台未満",
   "RFC 1035 requires at least two authoritative nameservers for redundancy. A single NS means the entire domain goes dark when that server is unreachable.": "RFC 1035は、冗長性のために少なくとも2台の権威ネームサーバーを要求しています。NSが1台だけだと、そのサーバーに接続できない場合にドメイン全体が使えなくなります。",
   "MX Record Missing": "MXレコードがない",
-  "No MX record exists for this domain. Without one, senders fall back to the domain's address record, so mail to this domain only arrives if that host runs a mail server.": "このドメインにはMXレコードがありません。MXレコードがない場合、送信側はドメインのアドレスレコードを使うため、そのホストでメールサーバーが動いているときしかメールは届きません。",
+  "No MX record exists for this domain. Without one, senders try the domain's own address, so mail only arrives if that host runs a mail server.": "このドメインにはMXレコードがありません。MXレコードがない場合、送信側はドメインのアドレスレコードを使うため、そのホストでメールサーバーが動いているときしかメールは届きません。",
   "No Backup MX Server": "バックアップMXサーバーがない",
   "Only a single MX server exists with no lower-priority fallback. If it goes down, inbound mail is lost or deferred until the server recovers.": "MXサーバーが1台だけで、予備がありません。プライマリMXが停止すると、サーバーが復旧するまで受信メールは失われるか遅延します。",
   "DNSSEC DS Record Missing": "DNSSECのDSレコードがない",

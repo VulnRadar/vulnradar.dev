@@ -33,7 +33,6 @@
     "api-jwt-jku-x5u-header-claim",
     "api-oauth-authorize-missing-pkce",
     "api-oauth-implicit-flow-response-type-token",
-    "api-rate-limit-headers-not-enforced-on-paths",
     "api-rest-allow-methods-patch-no-auth",
     "api-rest-allow-methods-put-no-auth",
     "api-rest-allow-methods-trace",

@@ -786,7 +786,7 @@
   "Less Than 2 Authoritative Nameservers": "Moins de 2 serveurs de noms faisant autorité",
   "RFC 1035 requires at least two authoritative nameservers for redundancy. A single NS means the entire domain goes dark when that server is unreachable.": "La RFC 1035 exige au moins deux serveurs de noms faisant autorité, pour la redondance. Avec un seul NS, tout le domaine devient injoignable quand ce serveur l'est.",
   "MX Record Missing": "Enregistrement MX manquant",
-  "No MX record exists for this domain. Without one, senders fall back to the domain's address record, so mail to this domain only arrives if that host runs a mail server.": "Aucun enregistrement MX n'existe pour ce domaine. Sans lui, les expéditeurs se rabattent sur l'enregistrement d'adresse du domaine : les e-mails n'arrivent donc que si cet hôte fait tourner un serveur de messagerie.",
+  "No MX record exists for this domain. Without one, senders try the domain's own address, so mail only arrives if that host runs a mail server.": "Aucun enregistrement MX n'existe pour ce domaine. Sans lui, les expéditeurs se rabattent sur l'enregistrement d'adresse du domaine : les e-mails n'arrivent donc que si cet hôte fait tourner un serveur de messagerie.",
   "No Backup MX Server": "Aucun serveur MX de secours",
   "Only a single MX server exists with no lower-priority fallback. If it goes down, inbound mail is lost or deferred until the server recovers.": "Il n'existe qu'un seul serveur MX, sans serveur de repli à une autre priorité. Si le MX principal tombe, le courrier entrant est perdu ou différé jusqu'au rétablissement du serveur.",
   "DNSSEC DS Record Missing": "Enregistrement DS DNSSEC manquant",

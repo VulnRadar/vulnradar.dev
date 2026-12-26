@@ -1,17 +1,14 @@
-import type { ScanResult, Severity, Vulnerability } from "@/lib/scanner/types";
+import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { severityCounts } from "./severity-counts";
 import { mdText, mdInlineCode, mdFenced } from "./md-escape";
 import { formatReportDateTime } from "./format-instant";
+import { ENGLISH_REPORT, type ReportLanguage } from "./language";
 import { APP_NAME, APP_URL, SEVERITY_ORDER } from "@/lib/config/constants";
-import {
-  getSafetyRating,
-  type SafetyRating,
-} from "@/lib/scanner/safety-rating";
+import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import {
   toDisplayExcerpts,
   formatExcerptLine,
 } from "@/lib/scanner/evidence-excerpts";
-import { REMEDIATION_LABELS } from "@/lib/scanner/remediation";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 
 /**
@@ -28,50 +25,52 @@ import { confidenceLabel } from "@/lib/scanner/confidence";
  * either.
  */
 
-const SEVERITY_LABEL: Record<Severity, string> = {
-  critical: "Critical",
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-  info: "Info",
-};
-
-const SAFETY_LABEL: Record<SafetyRating, string> = {
-  safe: "Safe to view",
-  caution: "View with caution",
-  unsafe: "Not safe to view",
-};
-
-function findingSection(finding: Vulnerability): string[] {
+function findingSection(
+  finding: Vulnerability,
+  { t, check, category, locale }: ReportLanguage,
+): string[] {
   // Finding fields can echo attacker-controlled response snippets from a
   // scanned target; neutralize HTML/Markdown-active chars so the exported .md
   // can't inject HTML in a third-party viewer (defense-in-depth, see
   // lib/reports/md-escape.ts).
   const lines: string[] = [
-    `### ${mdText(finding.title)} [${finding.severity.toUpperCase()}]`,
+    `### ${mdText(check(finding.title))} [${t(`severity.${finding.severity}`).toLocaleUpperCase(locale)}]`,
     "",
   ];
 
   if (finding.category) {
-    lines.push(`Category: ${mdText(finding.category)}`, "");
+    lines.push(
+      t("category", { category: mdText(category(finding.category)) }),
+      "",
+    );
   }
 
   if (typeof finding.confidence === "number") {
     lines.push(
-      `Confidence: ${finding.confidence}% (${confidenceLabel(finding.confidence)})`,
+      t("confidence", {
+        score: String(finding.confidence),
+        label: t(`confidenceLabel.${confidenceLabel(finding.confidence)}`),
+      }),
       "",
     );
   }
 
   if (finding.description) {
-    lines.push(mdText(finding.description), "");
+    lines.push(mdText(check(finding.description)), "");
   }
 
   if (finding.evidence) {
     if (finding.evidence.includes("\n")) {
-      lines.push("Evidence:", "", "```", mdFenced(finding.evidence), "```", "");
+      lines.push(
+        t("evidence"),
+        "",
+        "```",
+        mdFenced(finding.evidence),
+        "```",
+        "",
+      );
     } else {
-      lines.push(`Evidence: \`${mdInlineCode(finding.evidence)}\``, "");
+      lines.push(`${t("evidence")} \`${mdInlineCode(finding.evidence)}\``, "");
     }
   }
 
@@ -81,46 +80,50 @@ function findingSection(finding: Vulnerability): string[] {
   // fragments, and a fenced block is inert in a viewer that renders HTML.
   const excerpts = toDisplayExcerpts(finding.evidenceExcerpts);
   if (excerpts.length > 0) {
-    lines.push("Verbatim proof:", "", "```");
+    lines.push(t("proof"), "", "```");
     for (const ex of excerpts) lines.push(mdFenced(formatExcerptLine(ex)));
     lines.push("```", "");
   }
 
   if (finding.riskImpact) {
-    lines.push(`Risk and impact: ${mdText(finding.riskImpact)}`, "");
+    lines.push(t("riskImpact", { text: mdText(finding.riskImpact) }), "");
   }
 
   // The owner's own triage. attachOwnerFindingState has always run on the export
   // route and no generator read it, so a finding the user closed as
   // "accepted risk" exported looking identical to an untouched one.
   if (finding.suppressed) {
-    lines.push("Status: Marked a false positive", "");
+    lines.push(t("falsePositive"), "");
   } else if (finding.remediation) {
     const { status, assignee, dueAt, note } = finding.remediation;
     const detail = [
-      assignee ? `assigned to ${mdText(assignee)}` : null,
-      dueAt ? `due ${mdText(dueAt)}` : null,
+      assignee ? t("assigned", { name: mdText(assignee) }) : null,
+      dueAt ? t("due", { date: mdText(dueAt) }) : null,
     ].filter(Boolean);
     lines.push(
-      `Status: ${REMEDIATION_LABELS[status]}${
-        detail.length > 0 ? ` (${detail.join(", ")})` : ""
-      }`,
+      t("status", { status: t(`remediation.${status}`) }) +
+        (detail.length > 0 ? ` (${detail.join(", ")})` : ""),
       "",
     );
-    if (note) lines.push(`Triage note: ${mdText(note)}`, "");
+    if (note) lines.push(t("note", { text: mdText(note) }), "");
   }
 
   if (finding.aiVerdict) {
-    const confidence =
-      finding.aiConfidence !== undefined
-        ? ` (confidence ${finding.aiConfidence}%)`
-        : "";
-    lines.push(`AI verdict: ${mdText(finding.aiVerdict)}${confidence}`, "");
+    const verdict = mdText(finding.aiVerdict);
+    lines.push(
+      finding.aiConfidence === undefined
+        ? t("aiVerdict", { verdict })
+        : t("aiVerdictScored", {
+            verdict,
+            score: String(finding.aiConfidence),
+          }),
+      "",
+    );
     if (finding.aiReason) lines.push(mdText(finding.aiReason), "");
   }
 
   if (finding.fixSteps && finding.fixSteps.length > 0) {
-    lines.push("Fix:", "");
+    lines.push(t("fix"), "");
     finding.fixSteps.forEach((step, i) =>
       lines.push(`${i + 1}. ${mdText(step)}`),
     );
@@ -130,41 +133,42 @@ function findingSection(finding: Vulnerability): string[] {
   return lines;
 }
 
-export function generateMarkdownReport(result: ScanResult): string {
+export function generateMarkdownReport(
+  result: ScanResult,
+  language: ReportLanguage = ENGLISH_REPORT,
+): string {
+  const { t, locale } = language;
   const findings = result.findings ?? [];
-  const lines: string[] = [`# Security report for ${mdText(result.url)}`, ""];
+  const lines: string[] = [`# ${t("title", { url: mdText(result.url) })}`, ""];
 
-  lines.push(`Scanned: ${formatReportDateTime(result.scannedAt)}`);
+  lines.push(
+    t("scanned", { date: formatReportDateTime(result.scannedAt, locale) }),
+  );
 
   if (result.dangerScore !== undefined) {
-    lines.push(`Risk score: ${result.dangerScore}/10`);
+    lines.push(t("riskScore", { score: result.dangerScore }));
   }
 
   const rating = getSafetyRating(findings);
-  lines.push(`Safety rating: ${SAFETY_LABEL[rating]}`);
+  lines.push(t("safetyRating", { rating: t(`safety.${rating}`) }));
 
   const counts = severityCounts(findings);
-  lines.push(
-    `Findings: ${counts.critical} critical, ${counts.high} high, ${counts.medium} medium, ${counts.low} low, ${counts.info} info`,
-    "",
-    "---",
-    "",
-  );
+  lines.push(t("counts", counts), "", "---", "");
 
   if (findings.length === 0) {
-    lines.push("No findings. Every check passed.", "");
+    lines.push(t("noFindings"), "");
   } else {
     for (const severity of SEVERITY_ORDER) {
       const group = findings.filter((f) => f.severity === severity);
       if (group.length === 0) continue;
-      lines.push(`## ${SEVERITY_LABEL[severity]} (${group.length})`, "");
+      lines.push(`## ${t(`severity.${severity}`)} (${group.length})`, "");
       for (const finding of group) {
-        lines.push(...findingSection(finding));
+        lines.push(...findingSection(finding, language));
       }
     }
   }
 
-  lines.push("---", "", `Generated by ${APP_NAME} (${APP_URL}).`, "");
+  lines.push("---", "", t("generatedBy", { app: APP_NAME, url: APP_URL }), "");
 
   return lines.join("\n");
 }
