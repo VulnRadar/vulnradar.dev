@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/ui/utils";
 import { PLANS } from "@/lib/billing/catalog";
 import { limitLabel } from "@/lib/ui/plan-labels";
 import {
@@ -66,12 +67,18 @@ export default function ScheduledScansDocsPage() {
       <DocsRelated
         app={<DocsUiPath to="profile.developer.schedules" />}
         api={
-          <Link href="/docs/api#get-schedules" className={LINK}>
+          <Link
+            href="/docs/api#get-schedules"
+            className={cn(LINK, "-my-1.5 inline-block py-1.5")}
+          >
             Schedules
           </Link>
         }
         settings={
-          <Link href="/docs/config#feature-flags" className={LINK}>
+          <Link
+            href="/docs/config#feature-flags"
+            className={cn(LINK, "-my-1.5 inline-block py-1.5")}
+          >
             Feature flags
           </Link>
         }

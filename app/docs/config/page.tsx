@@ -1413,14 +1413,12 @@ export default function ConfigPage() {
           </p>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Two independent limits apply on top of the per-session cap: a
-            monthly minute allowance per plan (30/60/150/400 minutes for
-            free/core/pro/elite, purchasable top-ups available in Profile &gt;
-            Billing once the free allowance runs out), and an account-wide
-            concurrency cap on how many sessions can be open at once across
-            every user combined, matching this deployment&rsquo;s actual
-            BrowserBase plan. A request that arrives at the concurrency cap
-            queues automatically (paid plans admitted ahead of free) instead of
-            failing outright.
+            monthly minute allowance per plan (top-ups are available in Profile
+            &gt; Billing once it runs out), and an account-wide concurrency cap
+            on how many sessions can be open at once across every user combined,
+            matching this deployment&rsquo;s actual BrowserBase plan. A request
+            that arrives at the concurrency cap queues automatically (paid plans
+            admitted ahead of free) instead of failing outright.
           </p>
         </DocsSubSection>
 

@@ -57,11 +57,13 @@ describe("/docs/scheduled-scans as a guide", () => {
     expect(flat).not.toContain("nothing is emailed");
   });
 
-  it("keeps the API heading with only the sentence and the reference link", () => {
+  it("names the public API's scopes, which 4.1 opened, and links the reference", () => {
     const at = page.indexOf('id="api"');
-    expect(page.slice(at, page.indexOf("</DocsSection>", at))).toContain(
-      "<InternalOnlyNote />",
-    );
+    const section = page.slice(at, page.indexOf("</DocsSection>", at));
+    expect(section).not.toContain("InternalOnlyNote");
+    expect(section).toContain("schedule:read");
+    expect(section).toContain("schedule:write");
+    expect(section).toContain("/docs/api#get-schedules");
     expect(page).not.toContain("internalPath");
   });
 

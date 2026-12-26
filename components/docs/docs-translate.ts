@@ -218,7 +218,7 @@ export function translateDocsTree(
     if (Array.isArray(node)) {
       return hasText(node)
         ? createElement(Fragment, null, ...sentence(node))
-        : node.map(walk);
+        : createElement(Fragment, null, ...node.map(walk));
     }
     if (!isValidElement<Props>(node) || CODE.has(node.type)) return node;
     const { type, props, key } = node;

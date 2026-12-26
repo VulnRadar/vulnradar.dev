@@ -50,6 +50,7 @@ export function renderCatalog(dir = TRANSLATIONS) {
     " * file and the Docker image has it, and imported when asked for, so a server",
     " * holds only the pages somebody reads.",
     " */",
+    "// prettier-ignore",
     "export const TRANSLATIONS: Record<",
     "  string,",
     "  (() => Promise<{ default: Record<string, string> }>) | undefined",

@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { TRANSLATIONS } from "./catalog";
 import type { DocsWords } from "./lookup";
 
@@ -10,7 +11,10 @@ import type { DocsWords } from "./lookup";
 export const FRAME = "_frame";
 
 const NONE: Promise<DocsWords> = Promise.resolve({});
-const loaded = new Map<string, Promise<DocsWords>>();
+const loaded = globalSingleton(
+  "vulnradar.docs.words",
+  () => new Map<string, Promise<DocsWords>>(),
+);
 
 /**
  * The words of one docs page, or of the frame. The same promise every time,

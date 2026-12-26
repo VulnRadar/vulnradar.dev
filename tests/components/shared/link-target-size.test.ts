@@ -282,6 +282,8 @@ const DOCS_LINK_BASELINE: Record<string, number> = {
   "app/docs/account-security/page.tsx": 1,
   "app/docs/ai/page.tsx": 3,
   "app/docs/alerts/page.tsx": 1,
+  // Inside a sentence, which t.rich hides from this reader.
+  "app/docs/api/playground/page.tsx": 1,
   "app/docs/api/quickstart/page.tsx": 1,
   "app/docs/checks/page.tsx": 1,
   "app/docs/contributing/page.tsx": 2,
@@ -290,7 +292,6 @@ const DOCS_LINK_BASELINE: Record<string, number> = {
   "app/docs/quickstart/page.tsx": 1,
   "app/docs/reports/page.tsx": 2,
   "app/docs/scanning/page.tsx": 2,
-  "app/docs/scheduled-scans/page.tsx": 1,
   "app/docs/self-hosting/page.tsx": 1,
   "app/docs/self-hosting/production/page.tsx": 1,
   "app/docs/sharing/page.tsx": 1,

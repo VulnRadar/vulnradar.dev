@@ -34,6 +34,10 @@ const SKIP_PREFIXES = [
   "lib/changelog/",
   "lib/config/check-stats.generated",
   "lib/scanner/checks-data/",
+  // Keyed by the English sentence as it read that day. The page puts its own
+  // number into the translation, or shows English (lookup.ts, tested in
+  // tests/components/docs/docs-translate.test.tsx).
+  "lib/docs/translations/",
   // Internal design notes, shown nowhere: its "800+" is a target from 2025.
   "lib/scanner/LEARNING.md",
 ];

@@ -58,6 +58,7 @@ import {
   loadValueSnapshot,
   renderTable,
 } from "./docs-tables.mjs";
+import { inlineMessages } from "./page-messages.mjs";
 import { replaceOutput } from "./replace-output.mjs";
 import { renderSettings } from "./settings-reader.mjs";
 
@@ -91,7 +92,7 @@ export const BROWSER_ONLY_EXPRESSIONS = new Map([
     new Set([
       // The operation list and the one picked from it, from the OpenAPI
       // document. The API reference page carries the same operations.
-      'filter ? `${visibleCount} of ${pluralize(ops.length, "operation")}` : pluralize(ops.length, "operation")',
+      'filter ? t("operationCountFiltered", { visible: visibleCount, count: ops.length, }) : t("operationCount", { count: ops.length })',
       "group.description",
       "op.description",
       "hint",
@@ -759,7 +760,7 @@ export function compileDocs({
       );
       continue;
     }
-    const source = readFileSync(page.disk.path, "utf8");
+    const source = inlineMessages(readFileSync(page.disk.path, "utf8"), root);
     const ctx = pageScope(resolver, page, {
       labels,
       values,

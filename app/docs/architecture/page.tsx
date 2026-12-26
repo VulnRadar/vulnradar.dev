@@ -261,10 +261,10 @@ export default function ArchitecturePage() {
             </li>
             <li>
               <strong className="text-foreground">API auth:</strong> Bearer API
-              keys with prefix <InlineCode>vr_live_</InlineCode>; encrypted at
-              rest with AES-256-GCM via{" "}
-              <InlineCode>lib/auth/crypto.ts</InlineCode> using{" "}
-              <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> (64 hex chars).
+              keys with prefix <InlineCode>vr_live_</InlineCode>. Only a SHA-256
+              digest is stored (
+              <InlineCode>lib/api/api-key-digest.ts</InlineCode>), so a key can
+              be shown once and never read back.
             </li>
             <li>
               <strong className="text-foreground">IP binding:</strong> optional,
@@ -665,8 +665,9 @@ export default function ArchitecturePage() {
                 <InlineCode>super_admin</InlineCode> is bootstrap-only.
               </strong>{" "}
               It is assigned to the first account created on a fresh install (
-              <InlineCode>lib/auth/auth.ts</InlineCode>) and by the 5.5.0 to
-              5.6.0 migration. No UI or API path can grant it:{" "}
+              <InlineCode>lib/auth/auth.ts</InlineCode>). A start that finds no
+              super admin gives it to the oldest verified account that is not
+              disabled. No UI or API path can grant it:{" "}
               <InlineCode>app{internalPath("/admin")}/route.ts</InlineCode>{" "}
               filters it out of the assignable roles before validating a{" "}
               <InlineCode>set_role</InlineCode> request.

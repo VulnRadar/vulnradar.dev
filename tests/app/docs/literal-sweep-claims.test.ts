@@ -37,11 +37,16 @@ describe("session-only endpoint tables (owner decision D6)", () => {
       expect(source).not.toContain("type Endpoint");
     });
 
-    it("keeps its heading id and says to manage this in the app", () => {
+    it("keeps its heading id and says where to manage this", () => {
       const at = source.indexOf(`id="${id}"`);
       expect(at, `${guide} keeps #${id}`).toBeGreaterThan(-1);
       const section = source.slice(at, source.indexOf("</Docs", at));
-      expect(section).toContain("<InternalOnlyNote");
+      // Schedules have public endpoints since 4.1; the others are app only.
+      expect(section).toContain(
+        guide === "scheduled-scans"
+          ? "/docs/api#get-schedules"
+          : "<InternalOnlyNote",
+      );
     });
   });
 

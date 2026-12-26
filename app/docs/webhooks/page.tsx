@@ -570,9 +570,8 @@ export default function WebhooksPage() {
           </li>
           <li>
             <strong className="text-foreground">SSRF protection:</strong>{" "}
-            webhooks cannot target localhost,
-            <InlineCode>127.0.0.1</InlineCode>, <InlineCode>0.0.0.0</InlineCode>
-            , <InlineCode>[::1]</InlineCode>,
+            webhooks cannot target localhost, <InlineCode>127.0.0.1</InlineCode>
+            , <InlineCode>0.0.0.0</InlineCode>, <InlineCode>[::1]</InlineCode>,{" "}
             <InlineCode>169.254.169.254</InlineCode> (AWS metadata),{" "}
             <InlineCode>metadata.google.internal</InlineCode>,{" "}
             <InlineCode>*.local</InlineCode>, private IP ranges (10/8,
@@ -586,10 +585,10 @@ export default function WebhooksPage() {
             webhook gets a secret at creation time, returned once in the create
             response and never shown again. Every delivery includes{" "}
             <InlineCode>{`X-VulnRadar-Signature: sha256=<hex>`}</InlineCode>, an
-            HMAC-SHA256 of the exact request body using that secret -- compute
-            the same HMAC on your end and compare to verify a payload actually
-            came from {APP_NAME}. Test deliveries are signed with the stored
-            secret too. Lost or leaked the secret? Use{" "}
+            HMAC-SHA256 of the exact request body using that secret: compute the
+            same HMAC on your end and compare to verify a payload actually came
+            from {APP_NAME}. Test deliveries are signed with the stored secret
+            too. Lost or leaked the secret? Use{" "}
             <strong className="text-foreground">Rotate secret</strong> on the
             Webhooks page (owner only) for a new one on the same row: the id and
             the URL survive, so your consumer&rsquo;s configuration does not

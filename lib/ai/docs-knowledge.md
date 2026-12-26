@@ -24,7 +24,7 @@ Three ways in. Pick the one that sounds like you: each is three or four pages re
 - Scan your own sites, read what comes back, fix what matters.
 - Call the API, fail a build, receive webhooks.
 - GPL-3.0, the same code that runs vulnradar.dev, on your server.
-- Stuck? Getting help . Wrong page? Report it on GitHub . These docs are in English only.
+- Stuck? Getting help . Wrong page? Report it on GitHub .
 
 ## Run your first scan
 Route: /docs/quickstart
@@ -2195,6 +2195,7 @@ Send real requests to the VulnRadar API from your browser and copy the same call
 ### Notes
 - Paste an API key to send calls that take one. Make it under Profile > Developer > API keys with Create key. The key stays in this browser tab, is sent only to , and is never stored or logged. Operations marked Public need no key and are sent without one. Prefer the raw contract? The OpenAPI 3.1 spec is JSON you can import into Postman, Insomnia, or Bruno.
 - Requests run against your own account. A POST /scan starts an actual scan and counts against your quota, and a DELETE removes real data, so both ask before they send.
+- Request failed (network, CORS, or an invalid URL).
 
 ## Building an SDK
 Route: /docs/sdk
@@ -4033,8 +4034,8 @@ Every error code the VulnRadar API can return, the status it travels with, wheth
 | INVALID_ID | 400 | No | Routes with a scan id in the path | A path id is not a 32 character hex scan id. Send the 32 character hex id the scan call returned. |
 | UNAUTHENTICATED | 401 | No | Any route, before it runs | No credential was sent. Send an Authorization: Bearer header with an API key. |
 | INVALID_API_KEY | 401 | No | Any route that takes a key | The API key is unknown, revoked, used from an address it is not bound to, or belongs to a disabled account. These cases share one answer on purpose, so a leaked key gets no validity oracle. Check the key is current, not revoked, and used from the address it is bound to. Make a new one if it was rotated. |
-| UPGRADE_REQUIRED | 402 | No | Registered; no v4 route returns it yet | The feature needs a paid plan. The feature needs a paid plan. |
-| BROWSER_QUOTA_EXHAUSTED | 402 | No | Registered; no v4 route returns it yet | The browser session quota is used up. The browser session quota is used up. |
+| UPGRADE_REQUIRED | 402 | No | Registered; no v4 route returns it yet | The feature needs a paid plan. Move to a plan that has it, or leave it out. |
+| BROWSER_QUOTA_EXHAUSTED | 402 | No | Registered; no v4 route returns it yet | The browser session quota is used up. Wait for next month, or buy more minutes. |
 | FORBIDDEN | 403 | No | Any route | The caller is not allowed to do this. The account may not do this. Retrying with the same credentials gives the same answer. |
 | SCOPE_MISSING | 403 | No | Routes that need a scope | The API key lacks the scope this operation needs. Create a key with the scope the operation names, or add the scope to the key. |
 | TERMS_ACCEPTANCE_REQUIRED | 403 | No | Any route that takes a key | The account has not accepted the current terms. Sign in to the web app and accept the current terms once. |
@@ -5239,7 +5240,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - Turnstile is auto-enabled when the site key is present. It protects the three write endpoints that verify a token: signup and the contact form, which need no account, and support ticket creation, which does. Password reset is not one of them; that flow is defended by RATE_LIMIT_FORGOT_PASSWORD_* per IP and per email address instead.
 - The reputation check and the software-inventory CVE correlation are all optional. Web Risk is skipped when its key is unset, URLhaus is still asked without one and may refuse the request, and no source ever reports a clean result it could not actually verify (a missing key or error reads as unavailable, not clean). The fixed hosts the server calls are listed, with what is sent and what happens when each is blocked, under Self-Hosting, Network egress .
 - Optional. When both are set, the "View Page" button on scan results opens a remote BrowserBase session in a popup. Each session is hard-clamped to 360 seconds (6 minutes). The popup auto-ends the session when it closes, so no history is retained server-side. See Scanning, What the result panels show .
-- Two independent limits apply on top of the per-session cap: a monthly minute allowance per plan (30/60/150/400 minutes for free/core/pro/elite, purchasable top-ups available in Profile > Billing once the free allowance runs out), and an account-wide concurrency cap on how many sessions can be open at once across every user combined, matching this deployment's actual BrowserBase plan. A request that arrives at the concurrency cap queues automatically (paid plans admitted ahead of free) instead of failing outright.
+- Two independent limits apply on top of the per-session cap: a monthly minute allowance per plan (top-ups are available in Profile > Billing once it runs out), and an account-wide concurrency cap on how many sessions can be open at once across every user combined, matching this deployment's actual BrowserBase plan. A request that arrives at the concurrency cap queues automatically (paid plans admitted ahead of free) instead of failing outright.
 - AI features (chat, finding verification, audit summaries) work against any OpenAI-compatible endpoint or Anthropic's native API, resolved in lib/ai/provider.ts. Without any of these set, AI features stay off.
 - Set DISABLE_CSP=1 in .env.local to ship the app without any CSP, COOP, CORP, X-Frame-Options, or Permissions-Policy headers. Use this when debugging a third-party embed (BrowserBase, Turnstile, embedded videos, etc.) and you want to confirm whether CSP is the blocker. Never set this in production. With NODE_ENV=production the server refuses to start with it set.
 - Environment variables with no admin-panel field, because they have to work when the panel cannot, or because they are about how the process is deployed rather than how it behaves.

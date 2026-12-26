@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/lib/config/client-constants";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /** One language's words for a page: the English text, and what it reads as. */
 export type DocsWords = Readonly<Record<string, string>>;
@@ -24,7 +25,10 @@ const VALUE = new RegExp(
 
 const withoutValues = (text: string) => text.replace(VALUE, "\0");
 
-const shapes = new WeakMap<DocsWords, Map<string, string>>();
+const shapes = globalSingleton(
+  "vulnradar.docs.word-shapes",
+  () => new WeakMap<DocsWords, Map<string, string>>(),
+);
 
 function keyOfShape(words: DocsWords, text: string): string | undefined {
   let byShape = shapes.get(words);

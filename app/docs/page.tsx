@@ -334,7 +334,7 @@ export default function DocsPage() {
             >
               Report it on GitHub
             </a>
-            . These docs are in English only.
+            .
           </p>
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-xs">
             <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">

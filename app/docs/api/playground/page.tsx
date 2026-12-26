@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ChevronDown, Send, Loader2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { apiPath } from "@/lib/api/api-path";
 import { DocsHero } from "@/components/docs/docs-hero";
@@ -91,11 +91,11 @@ interface Spec {
   security?: Record<string, string[]>[];
 }
 
-const AUTH_LABEL: Record<OperationAuth, string> = {
-  key: "API key",
-  session: "Session only",
-  public: "Public",
-};
+const AUTH_LABEL = {
+  key: "authKey",
+  session: "authSession",
+  public: "authPublic",
+} as const satisfies Record<OperationAuth, string>;
 
 const AUTH_TONE: Record<OperationAuth, string> = {
   key: "border-primary/30 bg-primary/10 text-primary",
@@ -198,10 +198,14 @@ function flattenOperations(spec: Spec): {
   return { baseUrl, groups, ops };
 }
 
-function matchesFilter(op: Operation, needle: string): boolean {
+function matchesFilter(
+  op: Operation,
+  needle: string,
+  authLabel: string,
+): boolean {
   if (!needle) return true;
   const hay =
-    `${op.method} ${op.path} ${op.summary ?? ""} ${op.tag} ${AUTH_LABEL[op.auth]}`.toLowerCase();
+    `${op.method} ${op.path} ${op.summary ?? ""} ${op.tag} ${authLabel}`.toLowerCase();
   return needle
     .toLowerCase()
     .split(/\s+/)
@@ -210,9 +214,10 @@ function matchesFilter(op: Operation, needle: string): boolean {
 }
 
 export default function ApiPlaygroundPage() {
+  const t = useTranslations("playground");
   const { setActiveSection } = useDocsContext();
   const [spec, setSpec] = useState<Spec | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [specFailed, setSpecFailed] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [filter, setFilter] = useState("");
@@ -232,7 +237,7 @@ export default function ApiPlaygroundPage() {
         if (!cancelled) setSpec(data);
       })
       .catch(() => {
-        if (!cancelled) setError("Could not load the API spec. Try again.");
+        if (!cancelled) setSpecFailed(true);
       });
     return () => {
       cancelled = true;
@@ -280,22 +285,23 @@ export default function ApiPlaygroundPage() {
   );
 
   const visibleGroups = groups
-    .map((g) => ({ ...g, ops: g.ops.filter((o) => matchesFilter(o, filter)) }))
+    .map((g) => ({
+      ...g,
+      ops: g.ops.filter((o) => matchesFilter(o, filter, t(AUTH_LABEL[o.auth]))),
+    }))
     .filter((g) => g.ops.length > 0);
   const visibleCount = visibleGroups.reduce((n, g) => n + g.ops.length, 0);
 
   function askBeforeSending(op: Operation, send: () => Promise<void>) {
     if (op.method === "delete") {
       confirm({
-        title: "Send this DELETE?",
-        description: (
-          <>
-            <InlineCode>DELETE {op.path}</InlineCode> runs against your real
-            account{op.summary ? `: ${op.summary.toLowerCase()}` : ""}. What it
-            removes does not come back.
-          </>
-        ),
-        confirmLabel: "Send DELETE",
+        title: t("deleteTitle"),
+        description: t.rich(op.summary ? "deleteBodySummary" : "deleteBody", {
+          code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+          path: op.path,
+          summary: op.summary?.toLowerCase() ?? "",
+        }),
+        confirmLabel: t("deleteConfirm"),
         danger: true,
         onConfirm: send,
       });
@@ -303,15 +309,11 @@ export default function ApiPlaygroundPage() {
     }
     if (op.method === "post" && op.path === "/scan") {
       confirm({
-        title: "Start a real scan?",
-        description: (
-          <>
-            <InlineCode>POST /scan</InlineCode> starts an actual scan of the URL
-            in the body and counts one scan against your daily quota, the same
-            as scanning from the dashboard.
-          </>
-        ),
-        confirmLabel: "Start scan",
+        title: t("scanTitle"),
+        description: t.rich("scanBody", {
+          code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+        }),
+        confirmLabel: t("scanConfirm"),
         onConfirm: send,
       });
       return;
@@ -322,42 +324,42 @@ export default function ApiPlaygroundPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsHero
-        title="API Playground"
-        description={`Send real requests to the ${APP_NAME} API from your browser and copy the same call as ready-to-run code in your language. Driven by the live OpenAPI spec, so it never drifts from the real API.`}
+        title={t("title")}
+        description={t("description", { app: APP_NAME })}
       />
 
-      <DocsSection id="setup" title="Setup">
+      <DocsSection id="setup" title={t("setupTitle")}>
         <div className="flex flex-col gap-4">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Paste an API key to send calls that take one. Make it under{" "}
-            <DocsUiPath to="profile.developer.apiKeys" /> with{" "}
-            <strong className="text-foreground">Create key</strong>. The key
-            stays in this browser tab, is sent only to{" "}
-            <InlineCode>{baseUrl || apiPath("")}</InlineCode>, and is never
-            stored or logged. Operations marked{" "}
-            <strong className="text-foreground">Public</strong> need no key and
-            are sent without one. Prefer the raw contract? The{" "}
-            <Link
-              href={API.OPENAPI}
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              OpenAPI 3.1 spec
-            </Link>{" "}
-            is JSON you can import into Postman, Insomnia, or Bruno.
+            {t.rich("intro", {
+              uipath: () => <DocsUiPath to="profile.developer.apiKeys" />,
+              strong: (chunks) => (
+                <strong className="text-foreground">{chunks}</strong>
+              ),
+              code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+              link: (chunks) => (
+                <Link
+                  href={API.OPENAPI}
+                  className="text-primary underline-offset-2 hover:underline"
+                >
+                  {chunks}
+                </Link>
+              ),
+              url: baseUrl || apiPath(""),
+            })}
           </p>
 
-          <DocsCallout variant="warning" title="These are real calls">
+          <DocsCallout variant="warning" title={t("calloutTitle")}>
             <p>
-              Requests run against your own account. A{" "}
-              <InlineCode>POST /scan</InlineCode> starts an actual scan and
-              counts against your quota, and a <InlineCode>DELETE</InlineCode>{" "}
-              removes real data, so both ask before they send.
+              {t.rich("calloutBody", {
+                code: (chunks) => <InlineCode>{chunks}</InlineCode>,
+              })}
             </p>
           </DocsCallout>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="api-key" className="text-sm font-medium">
-              API key
+              {t("apiKey")}
             </label>
             <div className="relative max-w-md">
               <KeyRound
@@ -377,7 +379,7 @@ export default function ApiPlaygroundPage() {
               <PasswordToggle
                 shown={showKey}
                 onToggle={() => setShowKey((s) => !s)}
-                label="key"
+                label={t("keyNoun")}
                 sizeClassName="right-1 h-7 w-7"
               />
             </div>
@@ -385,25 +387,25 @@ export default function ApiPlaygroundPage() {
         </div>
       </DocsSection>
 
-      <DocsSection id="endpoints" title="Endpoints">
+      <DocsSection id="endpoints" title={t("endpointsTitle")}>
         {/* Wrapped rather than a bare <p>: DocsSection sets the paragraph
             directly after its heading as the section lead, and an error that
             only sometimes renders would inherit that treatment and lose its
             colour. role="alert" also announces it, which a paragraph that
             appears after a failed fetch was not doing. */}
-        {error && (
+        {specFailed && (
           <div
             role="alert"
             className="text-sm text-[hsl(var(--severity-high))]"
           >
-            {error}
+            {t("specError")}
           </div>
         )}
 
-        {!spec && !error && (
+        {!spec && !specFailed && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Loading the API spec...
+            {t("specLoading")}
           </div>
         )}
 
@@ -413,8 +415,8 @@ export default function ApiPlaygroundPage() {
               <ListSearchInput
                 value={filter}
                 onChange={setFilter}
-                placeholder="Filter by path, method, group or auth"
-                label="Filter operations"
+                placeholder={t("filterPlaceholder")}
+                label={t("filterLabel")}
                 className="max-w-md flex-none"
               />
               <p
@@ -422,22 +424,23 @@ export default function ApiPlaygroundPage() {
                 className="text-xs text-muted-foreground tabular-nums"
               >
                 {filter
-                  ? `${visibleCount} of ${pluralize(ops.length, "operation")}`
-                  : pluralize(ops.length, "operation")}
+                  ? t("operationCountFiltered", {
+                      visible: visibleCount,
+                      count: ops.length,
+                    })
+                  : t("operationCount", { count: ops.length })}
               </p>
             </div>
 
             {visibleGroups.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nothing matches that filter.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("noMatch")}</p>
             )}
 
             {visibleGroups.map((group) => (
               <DocsSubSection
                 key={group.name}
                 id={`group-${group.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                title={group.name}
+                title={group.name === "Other" ? t("otherGroup") : group.name}
               >
                 {group.description && (
                   <p className="text-xs text-muted-foreground">
@@ -469,6 +472,7 @@ export default function ApiPlaygroundPage() {
 }
 
 function AuthBadge({ auth }: { auth: OperationAuth }) {
+  const t = useTranslations("playground");
   return (
     <span
       className={cn(
@@ -476,7 +480,7 @@ function AuthBadge({ auth }: { auth: OperationAuth }) {
         AUTH_TONE[auth],
       )}
     >
-      {AUTH_LABEL[auth]}
+      {t(AUTH_LABEL[auth])}
     </span>
   );
 }
@@ -498,6 +502,7 @@ function OperationCard({
   focused: boolean;
   askBeforeSending: (op: Operation, send: () => Promise<void>) => void;
 }) {
+  const t = useTranslations("playground");
   const [open, setOpen] = useState(focused);
   const [pathParams, setPathParams] = useState<Record<string, string>>({});
   const [queryParams, setQueryParams] = useState<Record<string, string>>({});
@@ -506,7 +511,7 @@ function OperationCard({
   const [result, setResult] = useState<{ status: number; text: string } | null>(
     null,
   );
-  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendFailed, setSendFailed] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   // Every card renders its own body textarea, so the label's htmlFor needs an
   // id unique to this card rather than a shared literal.
@@ -534,7 +539,7 @@ function OperationCard({
 
   async function send() {
     setSending(true);
-    setSendError(null);
+    setSendFailed(false);
     setResult(null);
     try {
       const headers: Record<string, string> = {};
@@ -558,7 +563,7 @@ function OperationCard({
       }
       setResult({ status: res.status, text });
     } catch {
-      setSendError("Request failed (network, CORS, or an invalid URL).");
+      setSendFailed(true);
     } finally {
       setSending(false);
     }
@@ -622,7 +627,7 @@ function OperationCard({
               {pathP.map((p) => (
                 <ParamField
                   key={`path-${p.name}`}
-                  label={`${p.name} (path)`}
+                  label={t("pathParam", { name: p.name })}
                   value={pathParams[p.name] ?? ""}
                   onChange={(v) =>
                     setPathParams((s) => ({ ...s, [p.name]: v }))
@@ -633,7 +638,9 @@ function OperationCard({
               {queryP.map((p) => (
                 <ParamField
                   key={`query-${p.name}`}
-                  label={`${p.name} (query${p.required ? ", required" : ""})`}
+                  label={t(p.required ? "queryParamRequired" : "queryParam", {
+                    name: p.name,
+                  })}
                   value={queryParams[p.name] ?? ""}
                   onChange={(v) =>
                     setQueryParams((s) => ({ ...s, [p.name]: v }))
@@ -648,7 +655,7 @@ function OperationCard({
                     htmlFor={bodyId}
                     className="text-xs font-medium text-muted-foreground"
                   >
-                    Request body (JSON)
+                    {t("requestBody")}
                   </label>
                   <textarea
                     id={bodyId}
@@ -673,7 +680,7 @@ function OperationCard({
                 re-render one code block, so it is described as one. */}
             <div
               role="group"
-              aria-label="Code sample language"
+              aria-label={t("sampleLanguage")}
               className="flex flex-wrap gap-1"
             >
               {CODE_LANGUAGES.map((l) => (
@@ -710,26 +717,26 @@ function OperationCard({
               ) : (
                 <Send className="h-3.5 w-3.5" aria-hidden />
               )}
-              Send request
+              {t("send")}
             </Button>
             {needsKey && !apiKey && (
               <span className="text-xs text-muted-foreground">
-                Enter an API key above to send.
+                {t("needKey")}
               </span>
             )}
             {op.auth === "session" && (
               <span className="text-xs text-muted-foreground">
-                Sent with your signed-in session. Signed out, it comes back 401.
+                {t("sessionNote")}
               </span>
             )}
           </div>
 
-          {sendError && (
+          {sendFailed && (
             <p
               role="alert"
               className="text-xs text-[hsl(var(--severity-high))]"
             >
-              {sendError}
+              {t("sendError")}
             </p>
           )}
 

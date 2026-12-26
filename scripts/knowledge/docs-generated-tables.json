@@ -90,14 +90,14 @@
           "402",
           "No",
           "Registered; no v4 route returns it yet",
-          "The feature needs a paid plan. The feature needs a paid plan."
+          "The feature needs a paid plan. Move to a plan that has it, or leave it out."
         ],
         [
           "BROWSER_QUOTA_EXHAUSTED",
           "402",
           "No",
           "Registered; no v4 route returns it yet",
-          "The browser session quota is used up. The browser session quota is used up."
+          "The browser session quota is used up. Wait for next month, or buy more minutes."
         ],
         [
           "FORBIDDEN",
