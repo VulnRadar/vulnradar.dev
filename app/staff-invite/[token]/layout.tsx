@@ -1,7 +1,5 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
-import { STAFF_INVITE_ONLY, sectionMessages } from "@/lib/i18n/client-messages";
 import { privatePageMetadata } from "@/lib/seo/metadata";
 
 // noindex, same reasoning as app/teams/join/layout.tsx: reached only from a
@@ -18,11 +16,5 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <NextIntlClientProvider
-      messages={sectionMessages(await getMessages(), STAFF_INVITE_ONLY)}
-    >
-      {children}
-    </NextIntlClientProvider>
-  );
+  return <SectionWords section="staff-invite">{children}</SectionWords>;
 }

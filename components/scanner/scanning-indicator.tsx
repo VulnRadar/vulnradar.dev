@@ -10,7 +10,8 @@ import {
 } from "react";
 import { Bell, Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { cn } from "@/lib/ui/utils";
 import { Button } from "@/components/ui/button";
 import { LeadingIcon } from "@/components/shared/leading-icon";

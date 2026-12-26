@@ -65,7 +65,7 @@ describe("compare in German", () => {
         createTranslator({
           locale: "de",
           messages: CATALOG.de,
-          namespace: "result",
+          namespace: "severity",
         }),
       ),
     };

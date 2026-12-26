@@ -1,0 +1,13 @@
+{
+  "severityCritical": "重大",
+  "severityHigh": "高",
+  "severityMedium": "中",
+  "severityLow": "低",
+  "severityInfo": "情報",
+  "severityCount": "{severity} {count, number} 件",
+  "severityWordCritical": "重大",
+  "severityWordHigh": "高",
+  "severityWordMedium": "中",
+  "severityWordLow": "低",
+  "severityWordInfo": "情報"
+}

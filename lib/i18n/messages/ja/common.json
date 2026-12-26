@@ -180,5 +180,7 @@
   "leavingGo": "サイトへ移動",
   "impersonationViewingAs": "<email></email> として表示中",
   "impersonationStop": "代理ログインを終了",
-  "impersonationStopFailed": "終了できませんでした。もう一度お試しください"
+  "impersonationStopFailed": "終了できませんでした。もう一度お試しください",
+  "toggleShow": "パスワードを表示",
+  "toggleShowNamed": "{label}を表示"
 }

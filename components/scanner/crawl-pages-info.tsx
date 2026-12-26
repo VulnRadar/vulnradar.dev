@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";

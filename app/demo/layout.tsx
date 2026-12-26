@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DemoShell } from "@/components/demo/demo-shell";
@@ -29,15 +30,17 @@ export default async function DemoLayout({
 }) {
   const nonce = (await headers()).get("x-nonce") ?? "";
   return (
-    <>
-      <WebPageStructuredData
-        path="/demo"
-        name={TITLE}
-        description={DESCRIPTION}
-        nonce={nonce}
-      />
-      <SoftwareStructuredData nonce={nonce} />
-      <DemoShell>{children}</DemoShell>
-    </>
+    <SectionWords section="demo">
+      <>
+        <WebPageStructuredData
+          path="/demo"
+          name={TITLE}
+          description={DESCRIPTION}
+          nonce={nonce}
+        />
+        <SoftwareStructuredData nonce={nonce} />
+        <DemoShell>{children}</DemoShell>
+      </>
+    </SectionWords>
   );
 }

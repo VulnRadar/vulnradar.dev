@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { LegalShell } from "@/components/legal";
@@ -23,5 +24,9 @@ export default function LegalLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <LegalShell>{children}</LegalShell>;
+  return (
+    <SectionWords section="legal">
+      <LegalShell>{children}</LegalShell>
+    </SectionWords>
+  );
 }

@@ -31,7 +31,7 @@ const severity = severityLabeller(
   createTranslator({
     locale: "en",
     messages: CATALOG.en,
-    namespace: "result",
+    namespace: "severity",
   }),
 );
 const match = (rule: Parameters<typeof describeRuleMatch>[0]) =>

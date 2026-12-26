@@ -37,7 +37,7 @@ const ctx = {
     createTranslator({
       locale: "en",
       messages: CATALOG.en,
-      namespace: "result",
+      namespace: "severity",
     }),
   ),
 };

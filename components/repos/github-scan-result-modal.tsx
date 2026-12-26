@@ -20,11 +20,11 @@ import { cn } from "@/lib/ui/utils";
 import {
   SEVERITY_ORDER,
   SEVERITY_TONE,
-  SeverityDistribution,
 } from "@/components/scanner/severity-badge";
+import { SeverityDistribution } from "@/components/scanner/severity-distribution";
 import { Stat } from "@/components/scanner/scan-summary";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import type { Severity } from "@/lib/scanner/types";
 import { aiReviewNotice, aiReviewStatValue } from "./scan-outcome";
 import type { GithubScanOutcome } from "./types";

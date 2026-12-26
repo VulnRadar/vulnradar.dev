@@ -1,0 +1,13 @@
+{
+  "severityCritical": "Kritisch",
+  "severityHigh": "Hoch",
+  "severityMedium": "Mittel",
+  "severityLow": "Niedrig",
+  "severityInfo": "Info",
+  "severityCount": "{count, number} {severity}",
+  "severityWordCritical": "kritisch",
+  "severityWordHigh": "hoch",
+  "severityWordMedium": "mittel",
+  "severityWordLow": "niedrig",
+  "severityWordInfo": "Info"
+}

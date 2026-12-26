@@ -1,16 +1,8 @@
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
-import { CHECKS_ONLY, sectionMessages } from "@/lib/i18n/client-messages";
-
 export default async function Layout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const messages = await getMessages();
-  return (
-    <NextIntlClientProvider messages={sectionMessages(messages, CHECKS_ONLY)}>
-      {children}
-    </NextIntlClientProvider>
-  );
+  return <SectionWords section="checks">{children}</SectionWords>;
 }
+import { SectionWords } from "@/components/providers/section-words";

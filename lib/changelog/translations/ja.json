@@ -1,4 +1,10 @@
 {
+  "Lighter Pages": "ページを軽量化",
+  "Every page is about 250 KB lighter, and the app's pages no longer move while they load on a slow phone.": "すべてのページが約250 KB軽くなり、遅いスマートフォンでも、アプリのページが読み込み中にずれなくなりました。",
+  "Only the Words a Page Needs": "ページに必要な文言だけを送信",
+  "Every page carried the text of the whole app, so opening the pricing page also downloaded the scan results, the settings and the support inbox. A page now gets its own words. The sign-in page is less than a third of what it was.": "これまでは、どのページにもアプリ全体の文言が含まれていました。料金ページを開くだけで、スキャン結果、設定、サポートの文言もダウンロードされていました。今後は、そのページの文言だけを送ります。ログインページの大きさは、以前の三分の一以下になりました。",
+  "Pages That Hold Still": "読み込み中にずれないページ",
+  "On a slow device the browser showed a page it had half of, and the filters in the history or the buttons in a panel slid sideways as the rest came in. The app's own pages now appear in one piece.": "遅い端末では、ブラウザーが途中まで届いたページを表示するため、残りが届くにつれて履歴の絞り込みやパネルのボタンが横にずれていました。アプリのページは、まとめて一度に表示されるようになりました。",
   "Fifty More Products by Version": "バージョンで調べる製品を大幅に追加",
   "The scanner now checks the version of 66 products against their known flaws. It was 16.": "スキャナーが66製品のバージョンを既知の脆弱性と照合するようになりました。以前は16製品でした。",
   "66 Products Checked by Version": "66製品をバージョンで確認",

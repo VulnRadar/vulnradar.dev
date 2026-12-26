@@ -1,7 +1,7 @@
 import type { SeverityName } from "@/lib/config/client-constants";
 
 /**
- * Which `result` message holds the word for each severity.
+ * Which `severity` message holds the word for each severity.
  *
  * The word a reader sees is translated; the value stored in a scan and sent
  * over the API ("high") is not (lib/i18n/README.md). SEVERITY_LABELS in
@@ -24,8 +24,8 @@ export const SEVERITY_LABEL_KEYS = {
 export type SeverityLabelKey =
   (typeof SEVERITY_LABEL_KEYS)[keyof typeof SEVERITY_LABEL_KEYS];
 
-/** A translator scoped to the `result` namespace. */
-export type ResultTranslator = (key: SeverityLabelKey) => string;
+/** A translator scoped to the `severity` namespace. */
+export type SeverityTranslator = (key: SeverityLabelKey) => string;
 
 const SEVERITY_WORD_KEYS = {
   critical: "severityWordCritical",
@@ -53,7 +53,7 @@ export function severityCounter(
 
 /**
  * The function that turns a severity into its word, for a translator already
- * scoped to `result`. The hook, the server component and the email sender
+ * scoped to `severity`. The hook, the server component and the email sender
  * each get that translator their own way and share this.
  *
  * A value outside the five (a row from an older engine) is printed as it is,
@@ -62,7 +62,7 @@ export function severityCounter(
  * table's prototype and hands the translator a function.
  */
 export function severityLabeller(
-  t: ResultTranslator,
+  t: SeverityTranslator,
 ): (severity: SeverityName) => string {
   return (severity) => {
     const key = Object.hasOwn(SEVERITY_LABEL_KEYS, severity)

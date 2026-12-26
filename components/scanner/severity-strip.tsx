@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import type { Severity } from "@/lib/scanner/types";
 import { StatSummary } from "@/components/shared/stat-summary";
 import { SEVERITY_ORDER } from "./severity-badge";

@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -22,5 +23,5 @@ export const metadata: Metadata = pageMetadata({
 // No breadcrumb here: this layout also wraps /security/hall-of-fame, which
 // emits its own, so the page carries the "Security" trail instead.
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <SectionWords section="security">{children}</SectionWords>;
 }

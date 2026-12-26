@@ -37,6 +37,10 @@ for (const { locale, width } of PASSES) {
         as: route.as ?? null,
         locale,
       });
+      const missing = [];
+      page.on("console", (msg) => {
+        if (msg.text().includes("MISSING_MESSAGE")) missing.push(msg.text());
+      });
       try {
         await page.goto(resolvePath(route.path), { waitUntil: "load" });
         await settle(page);
@@ -45,6 +49,8 @@ for (const { locale, width } of PASSES) {
           "horizontal overflow",
         );
         expectNone(await page.evaluate(clippedText), "clipped text");
+        // A section that is not sent a word shows its key instead.
+        expectNone(missing, "words the page was not sent");
       } finally {
         await context.close();
       }

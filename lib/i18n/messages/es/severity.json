@@ -1,0 +1,13 @@
+{
+  "severityCritical": "Crítica",
+  "severityHigh": "Alta",
+  "severityMedium": "Media",
+  "severityLow": "Baja",
+  "severityInfo": "Informativa",
+  "severityCount": "{count, number} {severity}",
+  "severityWordCritical": "{count, plural, one {crítica} other {críticas}}",
+  "severityWordHigh": "{count, plural, one {alta} other {altas}}",
+  "severityWordMedium": "{count, plural, one {media} other {medias}}",
+  "severityWordLow": "{count, plural, one {baja} other {bajas}}",
+  "severityWordInfo": "{count, plural, one {informativa} other {informativas}}"
+}

@@ -180,5 +180,7 @@
   "leavingGo": "Zur Website",
   "impersonationViewingAs": "Ansicht als <email></email>",
   "impersonationStop": "Impersonation beenden",
-  "impersonationStopFailed": "Beenden fehlgeschlagen, versuche es erneut"
+  "impersonationStopFailed": "Beenden fehlgeschlagen, versuche es erneut",
+  "toggleShow": "Passwort anzeigen",
+  "toggleShowNamed": "{label} anzeigen"
 }

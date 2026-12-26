@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -35,14 +36,16 @@ export default async function Layout({
 }) {
   const nonce = (await headers()).get("x-nonce") ?? "";
   return (
-    <>
-      <WebPageStructuredData
-        path="/signup"
-        name={TITLE}
-        description={String((await generateMetadata()).description)}
-        nonce={nonce}
-      />
-      {children}
-    </>
+    <SectionWords section="signup">
+      <>
+        <WebPageStructuredData
+          path="/signup"
+          name={TITLE}
+          description={String((await generateMetadata()).description)}
+          nonce={nonce}
+        />
+        {children}
+      </>
+    </SectionWords>
   );
 }

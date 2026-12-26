@@ -14,7 +14,8 @@ import { LOCALES, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { createFormatters } from "@/lib/i18n/format";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { SEVERITY_LABEL_KEYS } from "@/lib/i18n/severity";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 
@@ -29,7 +30,7 @@ vi.mock("next-intl/server", async () => {
       create({
         locale: server.locale,
         messages: await load(server.locale as Locale),
-        namespace: namespace as "result",
+        namespace: namespace as "severity",
       }),
   };
 });
@@ -55,8 +56,8 @@ async function renderIn<T>(locale: Locale, use: () => T): Promise<T> {
 }
 
 const WHEN = new Date("2026-09-16T08:07:09Z");
-const result = (locale: Locale) =>
-  CATALOG[locale].result as Record<string, string>;
+const severityWords = (locale: Locale) =>
+  CATALOG[locale].severity as Record<string, string>;
 
 describe("useFormatters", () => {
   it("formats in the language of the provider it is under", async () => {
@@ -87,7 +88,7 @@ describe("useSeverityLabel", () => {
     const label = await renderIn(locale, () => useSeverityLabel());
     for (const severity of SEVERITY_ORDER) {
       expect(label(severity)).toBe(
-        result(locale)[SEVERITY_LABEL_KEYS[severity]],
+        severityWords(locale)[SEVERITY_LABEL_KEYS[severity]],
       );
     }
   });
@@ -116,7 +117,7 @@ describe("the server equivalents", () => {
     for (const locale of LOCALES) {
       server.locale = locale;
       const label = await getSeverityLabel();
-      expect(label("critical")).toBe(result(locale).severityCritical);
+      expect(label("critical")).toBe(severityWords(locale).severityCritical);
     }
   });
 
@@ -126,7 +127,7 @@ describe("the server equivalents", () => {
     const t = createTranslator({
       locale: "de",
       messages: await getMessages("de"),
-      namespace: "result",
+      namespace: "severity",
     });
     const { getSeverityLabel } = await import("@/lib/i18n/server");
     server.locale = "de";

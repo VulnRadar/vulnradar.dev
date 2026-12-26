@@ -1,8 +1,6 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
-import { PLAYGROUND_ONLY, sectionMessages } from "@/lib/i18n/client-messages";
 import { pageMetadata } from "@/lib/seo/metadata";
 import {
   BreadcrumbStructuredData,
@@ -48,11 +46,7 @@ export default async function Layout({
         path="/docs/api/playground"
         nonce={nonce}
       />
-      <NextIntlClientProvider
-        messages={sectionMessages(await getMessages(), PLAYGROUND_ONLY)}
-      >
-        {children}
-      </NextIntlClientProvider>
+      <SectionWords section="docs/api/playground">{children}</SectionWords>
     </>
   );
 }

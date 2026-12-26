@@ -31,7 +31,8 @@ import {
 import { cn } from "@/lib/ui/utils";
 import { API, ROUTES, SEVERITY_PRIORITY } from "@/lib/config/client-constants";
 import { useTranslations } from "next-intl";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 
 interface SecurityAlert {
   id: number;

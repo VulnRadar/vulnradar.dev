@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useSeverityWord } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/severity-hooks";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { SeverityName } from "@/lib/config/client-constants";

@@ -26,7 +26,8 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { jumpTo } from "@/lib/hooks/use-view-scroll";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

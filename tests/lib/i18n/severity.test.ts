@@ -9,14 +9,14 @@ import {
   SEVERITY_LABEL_KEYS,
   severityCounter,
   severityLabeller,
-  type ResultTranslator,
+  type SeverityTranslator,
 } from "@/lib/i18n/severity";
 import { SEVERITY_LABELS, SEVERITY_ORDER } from "@/lib/config/client-constants";
 
 vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
-const result = (locale: Locale) =>
-  CATALOG[locale].result as Record<string, string>;
+const severityWords = (locale: Locale) =>
+  CATALOG[locale].severity as Record<string, string>;
 
 describe("SEVERITY_LABEL_KEYS", () => {
   it("has one key for each severity the product knows, no more", () => {
@@ -30,8 +30,8 @@ describe("SEVERITY_LABEL_KEYS", () => {
     (locale) => {
       for (const severity of SEVERITY_ORDER) {
         expect(
-          result(locale)[SEVERITY_LABEL_KEYS[severity]],
-          `${locale}.result.${SEVERITY_LABEL_KEYS[severity]}`,
+          severityWords(locale)[SEVERITY_LABEL_KEYS[severity]],
+          `${locale}.severity.${SEVERITY_LABEL_KEYS[severity]}`,
         ).toEqual(expect.any(String));
       }
     },
@@ -42,7 +42,7 @@ describe("SEVERITY_LABEL_KEYS", () => {
     // two must not call the same rung different things (it was once "Info" on
     // the scan pages and "Informational" on the public ones).
     for (const severity of SEVERITY_ORDER) {
-      expect(result("en")[SEVERITY_LABEL_KEYS[severity]]).toBe(
+      expect(severityWords("en")[SEVERITY_LABEL_KEYS[severity]]).toBe(
         SEVERITY_LABELS[severity],
       );
     }
@@ -53,8 +53,8 @@ describe("SEVERITY_LABEL_KEYS", () => {
     (locale) => {
       const same = SEVERITY_ORDER.filter(
         (s) =>
-          result(locale)[SEVERITY_LABEL_KEYS[s]] ===
-          result("en")[SEVERITY_LABEL_KEYS[s]],
+          severityWords(locale)[SEVERITY_LABEL_KEYS[s]] ===
+          severityWords("en")[SEVERITY_LABEL_KEYS[s]],
       );
       // "Info" is the same word in several languages; the other four are not
       // the same word in any of the five translations.
@@ -64,7 +64,7 @@ describe("SEVERITY_LABEL_KEYS", () => {
 });
 
 describe("severityLabeller", () => {
-  const t: ResultTranslator = (key) => `<${key}>`;
+  const t: SeverityTranslator = (key) => `<${key}>`;
 
   it("asks the translator for the key of the severity", () => {
     const label = severityLabeller(t);
@@ -92,7 +92,7 @@ describe("getSeverityLabeller (a mail away from a request)", () => {
     const label = await getSeverityLabeller(locale);
     for (const severity of SEVERITY_ORDER) {
       expect(label(severity)).toBe(
-        result(locale)[SEVERITY_LABEL_KEYS[severity]],
+        severityWords(locale)[SEVERITY_LABEL_KEYS[severity]],
       );
     }
   });
@@ -103,8 +103,8 @@ describe("severityCounter", () => {
     const { createTranslator } = await import("next-intl");
     const t = createTranslator({
       locale,
-      namespace: "result",
-      messages: { result: CATALOG[locale].result },
+      namespace: "severity",
+      messages: { severity: CATALOG[locale].severity },
     } as never);
     return severityCounter(t as never);
   };

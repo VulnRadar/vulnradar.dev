@@ -180,5 +180,7 @@
   "leavingGo": "Ir para o site",
   "impersonationViewingAs": "Visualizando como <email></email>",
   "impersonationStop": "Parar de personificar",
-  "impersonationStopFailed": "Não foi possível parar, tente novamente"
+  "impersonationStopFailed": "Não foi possível parar, tente novamente",
+  "toggleShow": "Mostrar senha",
+  "toggleShowNamed": "Mostrar {label}"
 }

@@ -6,7 +6,7 @@ import {
 } from "@/components/shared/skeleton";
 import { StatSummaryStripSkeleton } from "@/components/shared/stat-summary";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import type { ScanShape } from "@/lib/history/scan-shape";
 import { cn } from "@/lib/ui/utils";
 import type { CSSProperties, ReactNode } from "react";
