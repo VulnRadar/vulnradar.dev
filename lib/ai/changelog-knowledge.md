@@ -20,6 +20,31 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.0 - December 26, 2026
+**Everything in Your Language**
+
+The docs, the check pages, the legal pages, the admin panel, your scan results and your reports now read in all six languages.
+
+### Changes
+- [BookOpen] **[CHANGED]** **The Docs in Six Languages**
+  Every docs page, its menus and its search now follow the language you picked. Commands, header names and setting names stay as you have to type them.
+- [ScanSearch] **[CHANGED]** **Findings and Checks You Can Read**
+  The name and description of every check are translated, on your results, in the history and on the public check pages. The long fix guide is still translated when you open it.
+- [FileSearch] **[CHANGED]** **Reports in Your Language**
+  PDF, Markdown and compliance reports are written in the language you use the site in. The PDF stays in English for Japanese, because its fonts have no Japanese letters.
+- [Globe] **[CHANGED]** **The Legal Pages, Translated**
+  The terms, the privacy policy and the other legal pages can be read in all six languages. The English version is the one that counts, and every translated page says so at the top.
+- [List] **[FIXED]** **Error Messages and Menus**
+  Messages that came from the server were English whatever you had picked, and so were some menus and release notes. They follow your language now. The API still answers in English, so your scripts keep working.
+- [CalendarClock] **[FIXED]** **Scheduled Port Scans That Could Not Run**
+  A schedule could ask for a port scan and quietly go without it when the site did not serve your domain's token file. The result and the schedule now say it did not run and what it needs, and the API answers portScanSkipped.
+- [KeyRound] **[ENGINE]** **Leaked Cloudflare Tokens Are Found**
+  The check for a Cloudflare key in a page only knew the oldest kind. It now also finds the tokens Cloudflare issues today, and leaves placeholders alone.
+- [Users] **[SELFHOST]** **The Admin Panel in Six Languages**
+  The admin panel, the description of every setting and the audit log follow the language of whoever is reading. Log files and the names of settings stay in English.
+
+---
+
 ## v4.1.1 - December 26, 2026
 **A Way Back Into Referrals**
 
@@ -2766,7 +2791,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 84
-- **Total changes documented:** 1026
-- **Latest:** v4.1.1 (December 26, 2026) - A Way Back Into Referrals
+- **Total releases:** 85
+- **Total changes documented:** 1034
+- **Latest:** v4.2.0 (December 26, 2026) - Everything in Your Language
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
