@@ -38,7 +38,11 @@ import { SCANNER_UA } from "./user-agent";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
-import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
+import {
+  readSubdomains,
+  autoDiscoverSubdomains,
+  saveLateSubdomains,
+} from "./subdomain-auto";
 import {
   createProgressTracker,
   startWatchdog,
@@ -861,7 +865,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     const autoSubdomainsPromise =
       protocolType === "http" && !isRawIpTarget
         ? autoDiscoverSubdomains(normalizedUrl, { signal: cancelSignal })
-        : Promise.resolve();
+        : Promise.resolve(undefined);
     autoSubdomainsPromise.catch(() => {});
 
     // Start async checks immediately (DNS, TLS, live-fetch) while running sync
@@ -1259,8 +1263,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // is done, not once a fresh sweep is. Absent when this domain was not
     // already cached or has no subdomains, so the panel simply does not
     // render and the owner keeps the manual "Discover" button.
+    let lateSweep: Awaited<typeof autoSubdomainsPromise>;
     try {
-      await autoSubdomainsPromise;
+      lateSweep = await autoSubdomainsPromise;
     } catch {
       /* never: autoDiscoverSubdomains swallows its own errors */
     }
@@ -1329,6 +1334,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...(tlsNotAfter ? { tlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
+        ...(lateSweep && !subdomains ? { subdomainsSkipped: true } : {}),
         ...(screenshot ? { screenshot } : {}),
         ...(portScanResult ? { portScan: portScanResult } : {}),
         ...(portScan && !portScanResult ? { portScanSkipped: true } : {}),
@@ -1395,6 +1401,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       return;
     }
 
+    if (lateSweep && !subdomains) {
+      void saveLateSubdomains(scanId, lateSweep.sweep);
+    }
     // finalizeScanSuccess counts every finding into findings_count, which the
     // list views read. When verdicts left some out, the column has to agree
     // with summary.total or the same scan reads "5 findings" in History over a

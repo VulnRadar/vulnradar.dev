@@ -462,6 +462,11 @@ export interface ScanResult {
    */
   portScanSkipped?: boolean;
   /**
+   * The subdomain list was not ready when the scan ended. It is added to this
+   * result, and this removed, once it is; it stays when the lookup failed.
+   */
+  subdomainsSkipped?: boolean;
+  /**
    * Multi-source threat-intelligence summary for the scanned host: which
    * reputation/blocklist sources were checked (Google Web Risk, URLhaus,
    * Spamhaus DBL) and what each one said (clean / flagged / unavailable), from
