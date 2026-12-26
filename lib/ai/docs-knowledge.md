@@ -987,7 +987,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.1.0",
+          "version": "4.1.1",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1579,9 +1579,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.1.0^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.1.1^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.1.0
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.1.1
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1689,7 +1689,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.1 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1699,7 +1699,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1730,7 +1730,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.0 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.1.1 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4457,8 +4457,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.0/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.1.1/.env.example
 ```
 
 ```bash
@@ -4466,7 +4466,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.1.0
+git switch -c local-config v4.1.1
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

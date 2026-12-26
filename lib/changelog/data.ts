@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.1.1",
+    date: "December 26, 2026",
+    title: "A Way Back Into Referrals",
+    highlights: false,
+    summary:
+      "Leaving the referral program can be undone, and a scan that left pages out no longer looks complete.",
+    changes: [
+      {
+        icon: Users,
+        label: "Join the Referral Program Again",
+        desc: "Leaving used to be final, with no button and no way for staff to help. You can join again now and get the same code and link back, so links you already shared work. A code staff turned off stays off. The program terms say so too, as version 1.2.",
+        category: "fixed",
+      },
+      {
+        icon: Bug,
+        label: "Scans of Named Pages Say When Some Were Left Out",
+        desc: "A list of pages longer than one scan may read was cut short without a word. The result is now marked partial, the way a site with too many pages already was.",
+        category: "fixed",
+      },
+      {
+        icon: Bug,
+        label: "What a Scheduled Run Costs",
+        desc: "The API reference said every scheduled run spends one daily scan. A run that crawls the site spends one per page.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.1.0",
     date: "December 25, 2026",
     title: "Stricter Grades and API Keys That Do More",

@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.1.1 - December 26, 2026
+**A Way Back Into Referrals**
+
+Leaving the referral program can be undone, and a scan that left pages out no longer looks complete.
+
+### Changes
+- [Users] **[FIXED]** **Join the Referral Program Again**
+  Leaving used to be final, with no button and no way for staff to help. You can join again now and get the same code and link back, so links you already shared work. A code staff turned off stays off. The program terms say so too, as version 1.2.
+- [Bug] **[FIXED]** **Scans of Named Pages Say When Some Were Left Out**
+  A list of pages longer than one scan may read was cut short without a word. The result is now marked partial, the way a site with too many pages already was.
+- [Bug] **[FIXED]** **What a Scheduled Run Costs**
+  The API reference said every scheduled run spends one daily scan. A run that crawls the site spends one per page.
+
+---
+
 ## v4.1.0 - December 25, 2026
 **Stricter Grades and API Keys That Do More**
 
@@ -2749,7 +2764,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 83
-- **Total changes documented:** 1022
-- **Latest:** v4.1.0 (December 25, 2026) - Stricter Grades and API Keys That Do More
+- **Total releases:** 84
+- **Total changes documented:** 1025
+- **Latest:** v4.1.1 (December 26, 2026) - A Way Back Into Referrals
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
