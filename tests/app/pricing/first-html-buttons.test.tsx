@@ -15,6 +15,10 @@ const getTrialOffer = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({ getSession }));
 vi.mock("@/lib/database/db", () => ({ default: { query } }));
+// An async component, which renderToStaticMarkup cannot wait for.
+vi.mock("@/components/providers/section-words", () => ({
+  SectionWords: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/app/actions/trial", () => ({ getTrialOffer }));
 vi.mock("@/components/shared/public-page-shell", () => ({
   PublicPageShell: ({ children }: { children: React.ReactNode }) => children,
