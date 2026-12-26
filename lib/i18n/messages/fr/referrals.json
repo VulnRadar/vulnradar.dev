@@ -57,14 +57,17 @@
   },
   "leave": {
     "title": "Quitter le programme de parrainage",
-    "description": "Votre lien cesse de fonctionner et le code n'est plus attribué.",
+    "description": "Votre lien cesse de fonctionner. Vous pourrez rejoindre le programme plus tard et retrouver le même lien.",
     "button": "Quitter le programme",
     "confirmTitle": "Quitter le programme de parrainage ?",
-    "confirmBody": "Votre lien cesse de fonctionner et le code n'est plus attribué. Le crédit déjà en attente est quand même versé.",
+    "confirmBody": "Votre lien cesse de fonctionner. Vous pourrez rejoindre le programme plus tard et retrouver le même lien. Le crédit déjà en attente est quand même versé.",
     "confirmLabel": "Quitter le programme"
   },
   "left": {
-    "body": "Vous avez quitté le programme de parrainage le {date}. Votre lien ne fonctionne plus. Le crédit déjà en attente est quand même versé."
+    "body": "Vous avez quitté le programme de parrainage le {date}. Votre lien ne fonctionne plus. Le crédit déjà en attente est quand même versé.",
+    "rejoinTitle": "Vous avez changé d'avis ?",
+    "rejoinBody": "Rejoignez à nouveau le programme et le lien que vous avez partagé refonctionne. Vous gardez le même code.",
+    "rejoinButton": "Rejoindre à nouveau"
   },
   "codeDisabled": {
     "body": "L’équipe a désactivé votre lien de parrainage le {date}, il ne compte donc plus les inscriptions. Le crédit déjà en attente sera quand même versé. Contactez le support si vous pensez qu’il s’agit d’une erreur."

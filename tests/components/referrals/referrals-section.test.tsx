@@ -312,7 +312,7 @@ describe("joined", () => {
 });
 
 describe("left", () => {
-  it("says when, keeps the numbers and offers no link or join", () => {
+  it("says when, keeps the numbers and offers a way back instead of a link", () => {
     mount(
       ready(data({ joined: false, leftAt: "2026-12-01T12:00:00.000Z", stats })),
     );
@@ -321,9 +321,26 @@ describe("left", () => {
     ).toBeTruthy();
     expect(screen.getByText("$7.50")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Join again" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("says why somebody who may not join cannot come back", () => {
+    mount(
+      ready(
+        data({
+          joined: false,
+          eligible: false,
+          reason: "staff",
+          leftAt: "2026-12-01T12:00:00.000Z",
+          stats,
+        }),
+      ),
+    );
     expect(
-      screen.queryByRole("button", { name: "Join the referral program" }),
-    ).toBeNull();
+      screen.getByText("Staff accounts cannot join the referral program."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join again" })).toBeNull();
   });
 });
 

@@ -1318,16 +1318,17 @@ above, and reported barriers are treated as bugs rather than requests.
 
 ## Referral Program Terms
 Route: /legal/referral-program
-Last updated: 2026-12-14
+Last updated: 2026-12-25
 
 ### 1. Who Can Join
 Any member with a verified email address and an account in good
 standing can join the program from the Referrals section of their
 account, while the program is running on vulnradar.dev. Staff accounts
 cannot join, and nobody can join while a staff member is signed in as
-them. Leaving the program turns your code off: links stop working and
-the code is never issued again. Credit you already earned stays with
-you.
+them. Leaving the program turns your code off: links stop working, and
+nobody else is ever given that code. You can join again later, under
+the terms in force then, and your code works again unless staff had
+turned it off. Credit you already earned stays with you.
 
 The program belongs to the hosted service. A self-hosted instance has
 no referral program unless its operator turns on billing and the
