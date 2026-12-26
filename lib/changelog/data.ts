@@ -223,6 +223,28 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.5",
+    date: "December 26, 2026",
+    title: "XSS in Page Parameters",
+    highlights: false,
+    summary:
+      "A new opt-in probe tests whether a link to your site can carry script into the page, and the form probes now read search forms the way a browser does.",
+    changes: [
+      {
+        icon: Crosshair,
+        label: "XSS in Page Parameters",
+        desc: "The probe puts a random word in the address of a page and looks where it is printed: in the text, an attribute, a comment, a script or a link. It then sends one value made to get out of that spot and reads the answer the way a browser does. It sends only GET requests, to parameters the page itself shows, and like every active probe it is off by default and needs a verified domain.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Search Forms Read as a Browser Does",
+        desc: "Many search forms do not say how they are sent, and a browser then puts the search in the address. The probes took those forms for POST: some skipped them, others sent a request the site does not expect. All of them now follow the browser.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.4",
     date: "December 26, 2026",
     title: "Lighter Pages",

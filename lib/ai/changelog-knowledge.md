@@ -20,6 +20,19 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.5 - December 26, 2026
+**XSS in Page Parameters**
+
+A new opt-in probe tests whether a link to your site can carry script into the page, and the form probes now read search forms the way a browser does.
+
+### Changes
+- [Crosshair] **[ADDED]** **XSS in Page Parameters**
+  The probe puts a random word in the address of a page and looks where it is printed: in the text, an attribute, a comment, a script or a link. It then sends one value made to get out of that spot and reads the answer the way a browser does. It sends only GET requests, to parameters the page itself shows, and like every active probe it is off by default and needs a verified domain.
+- [Search] **[FIXED]** **Search Forms Read as a Browser Does**
+  Many search forms do not say how they are sent, and a browser then puts the search in the address. The probes took those forms for POST: some skipped them, others sent a request the site does not expect. All of them now follow the browser.
+
+---
+
 ## v4.2.4 - December 26, 2026
 **Lighter Pages**
 
@@ -2841,7 +2854,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 89
-- **Total changes documented:** 1041
-- **Latest:** v4.2.4 (December 26, 2026) - Lighter Pages
+- **Total releases:** 90
+- **Total changes documented:** 1043
+- **Latest:** v4.2.5 (December 26, 2026) - XSS in Page Parameters
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
