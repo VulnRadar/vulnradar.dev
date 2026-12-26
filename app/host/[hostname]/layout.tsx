@@ -1,3 +1,4 @@
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { preload } from "react-dom";
 import {
@@ -72,5 +73,5 @@ export default async function Layout({
   for (const url of [API.HOST(hostname), API.HOST_TREND(hostname)]) {
     preload(url, { as: "fetch", crossOrigin: "anonymous" });
   }
-  return children;
+  return <SectionWords section="host">{children}</SectionWords>;
 }

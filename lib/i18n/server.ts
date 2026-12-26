@@ -28,5 +28,5 @@ export async function getFormatters(
 export async function getSeverityLabel(): Promise<
   (severity: SeverityName) => string
 > {
-  return severityLabeller(await getTranslations("result"));
+  return severityLabeller(await getTranslations("severity"));
 }

@@ -1,4 +1,10 @@
 {
+  "Lighter Pages": "Páginas mais leves",
+  "Every page is about 250 KB lighter, and the app's pages no longer move while they load on a slow phone.": "Cada página está cerca de 250 KB mais leve, e as páginas do aplicativo não se movem mais enquanto carregam em um celular lento.",
+  "Only the Words a Page Needs": "Só os textos de que a página precisa",
+  "Every page carried the text of the whole app, so opening the pricing page also downloaded the scan results, the settings and the support inbox. A page now gets its own words. The sign-in page is less than a third of what it was.": "Cada página levava os textos do aplicativo inteiro, então abrir a página de preços também baixava os resultados, as configurações e a caixa de suporte. Agora cada página recebe só os seus. A página de login tem menos de um terço do tamanho de antes.",
+  "Pages That Hold Still": "Páginas que ficam no lugar",
+  "On a slow device the browser showed a page it had half of, and the filters in the history or the buttons in a panel slid sideways as the rest came in. The app's own pages now appear in one piece.": "Em um dispositivo lento, o navegador mostrava a página pela metade, e os filtros do histórico ou os botões de um painel deslizavam para o lado quando o resto chegava. Agora as páginas do aplicativo aparecem de uma só vez.",
   "Fifty More Products by Version": "Mais cinquenta produtos por versão",
   "The scanner now checks the version of 66 products against their known flaws. It was 16.": "O scanner agora compara a versão de 66 produtos com as falhas conhecidas de cada um. Antes eram 16.",
   "66 Products Checked by Version": "66 produtos verificados por versão",

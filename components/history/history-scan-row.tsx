@@ -24,7 +24,8 @@ import {
 import { cn, safeHref } from "@/lib/ui/utils";
 import { openLink } from "@/components/shared/outside-link";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { useFormatters, useSeverityWord } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/severity-hooks";
 import { useNow } from "@/lib/ui/clock";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { severityTone } from "@/components/scanner/severity-badge";

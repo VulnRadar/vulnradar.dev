@@ -23,8 +23,9 @@ vi.mock("@/components/scanner/use-teammates", () => ({
   useTeammates: () => [],
 }));
 
-const { SeverityBadge, SeverityDistribution } =
-  await import("@/components/scanner/severity-badge");
+const { SeverityDistribution } =
+  await import("@/components/scanner/severity-distribution");
+const { SeverityBadge } = await import("@/components/scanner/severity-badge");
 const { SeverityStrip } = await import("@/components/scanner/severity-strip");
 const { ScoreHint } = await import("@/components/scanner/score-hint");
 const { ResponseHeaders } =
@@ -52,6 +53,7 @@ const { ResultsList } = await import("@/components/scanner/results-list");
 
 const de = CATALOG.de;
 const result = de.result as Record<string, string>;
+const severityWords = de.severity as Record<string, string>;
 const scan = de.scan as unknown as Record<string, unknown>;
 const scanForm = de.scanForm as Record<string, string>;
 const dashboard = de.dashboard as Record<string, string>;
@@ -94,8 +96,8 @@ describe("severity words", () => {
       </>,
     );
     const text = textOf(html);
-    expect(text).toContain(result.severityCritical);
-    expect(text).toContain(result.severityMedium);
+    expect(text).toContain(severityWords.severityCritical);
+    expect(text).toContain(severityWords.severityMedium);
     expect(text).not.toContain("Critical");
     expect(html).toContain(result.findingsBySeverity);
   });
@@ -293,7 +295,7 @@ describe("the finding detail", () => {
     expect(text).toContain(result.issueMeans);
     expect(text).toContain(result.issueUnfixed);
     expect(text).toContain(result.issueHowToFix);
-    expect(text).toContain(result.severityHigh);
+    expect(text).toContain(severityWords.severityHigh);
     expect(text).not.toContain("What this means");
     expect(text).not.toContain("Back to findings");
   });

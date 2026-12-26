@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 
 import { cn } from "@/lib/ui/utils";
 import {

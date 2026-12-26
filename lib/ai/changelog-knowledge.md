@@ -20,6 +20,19 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.4 - December 26, 2026
+**Lighter Pages**
+
+Every page is about 250 KB lighter, and the app's pages no longer move while they load on a slow phone.
+
+### Changes
+- [Zap] **[CHANGED]** **Only the Words a Page Needs**
+  Every page carried the text of the whole app, so opening the pricing page also downloaded the scan results, the settings and the support inbox. A page now gets its own words. The sign-in page is less than a third of what it was.
+- [Layout] **[FIXED]** **Pages That Hold Still**
+  On a slow device the browser showed a page it had half of, and the filters in the history or the buttons in a panel slid sideways as the rest came in. The app's own pages now appear in one piece.
+
+---
+
 ## v4.2.3 - December 26, 2026
 **Fifty More Products by Version**
 
@@ -2828,7 +2841,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 88
-- **Total changes documented:** 1039
-- **Latest:** v4.2.3 (December 26, 2026) - Fifty More Products by Version
+- **Total releases:** 89
+- **Total changes documented:** 1041
+- **Latest:** v4.2.4 (December 26, 2026) - Lighter Pages
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

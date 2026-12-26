@@ -25,7 +25,7 @@ export async function getSeverityLabeller(locale: Locale) {
     createTranslator({
       locale,
       messages: await getMessages(locale),
-      namespace: "result",
+      namespace: "severity",
     }),
   );
 }

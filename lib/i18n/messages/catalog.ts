@@ -64,6 +64,7 @@ import deResult from "./de/result.json";
 import deRoadmap from "./de/roadmap.json";
 import deScan from "./de/scan.json";
 import deScanForm from "./de/scanForm.json";
+import deSeverity from "./de/severity.json";
 import deShares from "./de/shares.json";
 import deStaffInvite from "./de/staffInvite.json";
 import deSupport from "./de/support.json";
@@ -129,6 +130,7 @@ import enResult from "./en/result.json";
 import enRoadmap from "./en/roadmap.json";
 import enScan from "./en/scan.json";
 import enScanForm from "./en/scanForm.json";
+import enSeverity from "./en/severity.json";
 import enShares from "./en/shares.json";
 import enStaffInvite from "./en/staffInvite.json";
 import enSupport from "./en/support.json";
@@ -194,6 +196,7 @@ import esResult from "./es/result.json";
 import esRoadmap from "./es/roadmap.json";
 import esScan from "./es/scan.json";
 import esScanForm from "./es/scanForm.json";
+import esSeverity from "./es/severity.json";
 import esShares from "./es/shares.json";
 import esStaffInvite from "./es/staffInvite.json";
 import esSupport from "./es/support.json";
@@ -259,6 +262,7 @@ import frResult from "./fr/result.json";
 import frRoadmap from "./fr/roadmap.json";
 import frScan from "./fr/scan.json";
 import frScanForm from "./fr/scanForm.json";
+import frSeverity from "./fr/severity.json";
 import frShares from "./fr/shares.json";
 import frStaffInvite from "./fr/staffInvite.json";
 import frSupport from "./fr/support.json";
@@ -324,6 +328,7 @@ import jaResult from "./ja/result.json";
 import jaRoadmap from "./ja/roadmap.json";
 import jaScan from "./ja/scan.json";
 import jaScanForm from "./ja/scanForm.json";
+import jaSeverity from "./ja/severity.json";
 import jaShares from "./ja/shares.json";
 import jaStaffInvite from "./ja/staffInvite.json";
 import jaSupport from "./ja/support.json";
@@ -389,6 +394,7 @@ import ptBRResult from "./pt-BR/result.json";
 import ptBRRoadmap from "./pt-BR/roadmap.json";
 import ptBRScan from "./pt-BR/scan.json";
 import ptBRScanForm from "./pt-BR/scanForm.json";
+import ptBRSeverity from "./pt-BR/severity.json";
 import ptBRShares from "./pt-BR/shares.json";
 import ptBRStaffInvite from "./pt-BR/staffInvite.json";
 import ptBRSupport from "./pt-BR/support.json";
@@ -457,6 +463,7 @@ export const CATALOG = {
     roadmap: deRoadmap,
     scan: deScan,
     scanForm: deScanForm,
+    severity: deSeverity,
     shares: deShares,
     staffInvite: deStaffInvite,
     support: deSupport,
@@ -524,6 +531,7 @@ export const CATALOG = {
     roadmap: enRoadmap,
     scan: enScan,
     scanForm: enScanForm,
+    severity: enSeverity,
     shares: enShares,
     staffInvite: enStaffInvite,
     support: enSupport,
@@ -591,6 +599,7 @@ export const CATALOG = {
     roadmap: esRoadmap,
     scan: esScan,
     scanForm: esScanForm,
+    severity: esSeverity,
     shares: esShares,
     staffInvite: esStaffInvite,
     support: esSupport,
@@ -658,6 +667,7 @@ export const CATALOG = {
     roadmap: frRoadmap,
     scan: frScan,
     scanForm: frScanForm,
+    severity: frSeverity,
     shares: frShares,
     staffInvite: frStaffInvite,
     support: frSupport,
@@ -725,6 +735,7 @@ export const CATALOG = {
     roadmap: jaRoadmap,
     scan: jaScan,
     scanForm: jaScanForm,
+    severity: jaSeverity,
     shares: jaShares,
     staffInvite: jaStaffInvite,
     support: jaSupport,
@@ -792,6 +803,7 @@ export const CATALOG = {
     roadmap: ptBRRoadmap,
     scan: ptBRScan,
     scanForm: ptBRScanForm,
+    severity: ptBRSeverity,
     shares: ptBRShares,
     staffInvite: ptBRStaffInvite,
     support: ptBRSupport,

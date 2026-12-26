@@ -223,6 +223,28 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.4",
+    date: "December 26, 2026",
+    title: "Lighter Pages",
+    highlights: false,
+    summary:
+      "Every page is about 250 KB lighter, and the app's pages no longer move while they load on a slow phone.",
+    changes: [
+      {
+        icon: Zap,
+        label: "Only the Words a Page Needs",
+        desc: "Every page carried the text of the whole app, so opening the pricing page also downloaded the scan results, the settings and the support inbox. A page now gets its own words. The sign-in page is less than a third of what it was.",
+        category: "changed",
+      },
+      {
+        icon: Layout,
+        label: "Pages That Hold Still",
+        desc: "On a slow device the browser showed a page it had half of, and the filters in the history or the buttons in a panel slid sideways as the rest came in. The app's own pages now appear in one piece.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.3",
     date: "December 26, 2026",
     title: "Fifty More Products by Version",

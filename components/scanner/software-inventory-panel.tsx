@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, Boxes } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import type {
   SoftwareInventoryEntry,
   SoftwareInventorySummary,

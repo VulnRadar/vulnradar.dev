@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSeverityWord } from "@/lib/i18n/hooks";
+import { useSeverityWord } from "@/lib/i18n/severity-hooks";
 import { StatSummary } from "@/components/shared/stat-summary";
 import { cn } from "@/lib/ui/utils";
 import { describeChange } from "./compare-diff-view";

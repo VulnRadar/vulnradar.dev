@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { SkeletonText } from "@/components/shared/skeleton";
-import { useSeverityLabel } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { severityRows } from "./compare-diff-view";
 import { severityTone } from "@/components/scanner/severity-badge";
 import { cn } from "@/lib/ui/utils";

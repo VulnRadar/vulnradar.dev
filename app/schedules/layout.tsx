@@ -1,3 +1,5 @@
+import { PaintWhole } from "@/components/providers/paint-whole";
+import { SectionWords } from "@/components/providers/section-words";
 import type { Metadata } from "next";
 import { SchedulesSeed } from "@/components/profile/tabs/developer/schedules-seed";
 import { getSession } from "@/lib/auth";
@@ -24,5 +26,11 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const schedules = await firstPaint("scheduled_scans", loadSchedules, null);
-  return <SchedulesSeed value={schedules}>{children}</SchedulesSeed>;
+  return (
+    <SectionWords section="schedules">
+      <PaintWhole>
+        <SchedulesSeed value={schedules}>{children}</SchedulesSeed>
+      </PaintWhole>
+    </SectionWords>
+  );
 }

@@ -1,0 +1,13 @@
+{
+  "severityCritical": "Critique",
+  "severityHigh": "Élevée",
+  "severityMedium": "Moyenne",
+  "severityLow": "Faible",
+  "severityInfo": "Information",
+  "severityCount": "{count, number} {severity}",
+  "severityWordCritical": "{count, plural, one {critique} other {critiques}}",
+  "severityWordHigh": "{count, plural, one {élevée} other {élevées}}",
+  "severityWordMedium": "{count, plural, one {moyenne} other {moyennes}}",
+  "severityWordLow": "{count, plural, one {faible} other {faibles}}",
+  "severityWordInfo": "{count, plural, one {information} other {informations}}"
+}

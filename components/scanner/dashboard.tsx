@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useLocale, useTranslations } from "next-intl";
-import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useSeverityLabel } from "@/lib/i18n/severity-hooks";
 import { useNow } from "@/lib/ui/clock";
 import {
   scanRowState,
