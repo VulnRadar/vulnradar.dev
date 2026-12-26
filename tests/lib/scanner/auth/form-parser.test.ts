@@ -297,6 +297,18 @@ describe("findAllForms", () => {
     expect(forms[0].testableFields).not.toContain("subscribe");
   });
 
+  it("reads the method as a browser does", () => {
+    const methods = (attrs: string) =>
+      findAllForms(
+        `<form action="/s" ${attrs}><input name="q"></form>`,
+        "https://example.com",
+      ).map((f) => f.method);
+    expect(methods("")).toEqual(["GET"]);
+    expect(methods('method="put"')).toEqual(["GET"]);
+    expect(methods('method="POST"')).toEqual(["POST"]);
+    expect(methods('method="dialog"')).toEqual([]);
+  });
+
   it("finds every form on a page with more than one", () => {
     const forms = findAllForms(MULTI_FORM_PAGE, "https://example.com");
     expect(forms).toHaveLength(2);
