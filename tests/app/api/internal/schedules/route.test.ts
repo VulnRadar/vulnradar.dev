@@ -287,11 +287,14 @@ describe("POST /api/v3/schedules", () => {
   });
 
   it("rejects a url longer than the max schedule url length", async () => {
-    const longUrl = "https://example.com/" + "a".repeat(2048);
-
-    const res = await POST(postRequest({ url: longUrl }));
-
-    expect(res.status).toBe(400);
+    for (const longUrl of [
+      "https://example.com/" + "a".repeat(2048),
+      "example.com/" + "a".repeat(5000),
+    ]) {
+      const res = await POST(postRequest({ url: longUrl }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("maximum length");
+    }
     expect(mockValidateScanTarget).not.toHaveBeenCalled();
   });
 

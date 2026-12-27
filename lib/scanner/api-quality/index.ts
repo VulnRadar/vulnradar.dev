@@ -20,6 +20,7 @@
  * out of the result and logs once.
  */
 
+import { guardedCheck, PARSE_TIME_LIMIT_MS, wasCutOff } from "../check-guard";
 import { logError } from "@/lib/logging/log";
 import { currentScanId } from "@/lib/database/request-context";
 import { extractCheckId } from "../check-id";
@@ -189,8 +190,22 @@ async function findDocument(
   asked: string[];
   stoppedBy?: ProbeStop;
 }> {
+  let cutOff = false;
+  const read = (answer: { body: string; url: string }) => {
+    try {
+      return guardedCheck(
+        () => parseOpenApi(answer.body, answer.url),
+        answer.body.length,
+        PARSE_TIME_LIMIT_MS,
+      );
+    } catch (err) {
+      if (!wasCutOff(err)) throw err;
+      cutOff = true;
+      return null;
+    }
+  };
   if (main) {
-    const own = parseOpenApi(main.body, main.url);
+    const own = read(main);
     if (own) return { document: own, asked: [] };
   }
   const named = main ? describedByLink(main.headers, main.url) : null;
@@ -205,15 +220,17 @@ async function findDocument(
   for (const url of candidates) {
     const answer = asked.answers.get(url);
     if (!answer || (answer.status !== 200 && answer.status !== 206)) continue;
-    const document = parseOpenApi(answer.body, answer.url);
+    const document = read(answer);
     if (document) return { document, asked: candidates };
   }
   return {
     document: null,
     asked: candidates,
-    ...(asked.stoppedBy && asked.stoppedBy !== "budget"
-      ? { stoppedBy: asked.stoppedBy }
-      : {}),
+    ...(cutOff
+      ? { stoppedBy: "deadline" as const }
+      : asked.stoppedBy && asked.stoppedBy !== "budget"
+        ? { stoppedBy: asked.stoppedBy }
+        : {}),
   };
 }
 

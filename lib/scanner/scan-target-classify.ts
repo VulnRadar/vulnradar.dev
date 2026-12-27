@@ -126,7 +126,7 @@ export function classifyRedirect(
   // Ignore trivial differences: trailing slash and http/https on the same
   // host+path+query are not a redirect worth mentioning.
   const norm = (x: URL) =>
-    `${x.hostname}${x.pathname.replace(/\/+$/, "")}${x.search}`.toLowerCase();
+    `${x.hostname}${x.pathname.replace(/(?<!\/)\/+$/, "")}${x.search}`.toLowerCase();
   if (norm(req) === norm(fin)) return null;
 
   const looksLikeLogin =

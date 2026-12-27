@@ -20,11 +20,11 @@ describe("estimateTokens", () => {
 });
 
 describe("runPatternSecretsScan", () => {
-  it("reuses the real secrets-extended detectors against file content", () => {
+  it("reuses the real secrets-extended detectors against file content", async () => {
     const files = [
       { path: "src/config.ts", content: "const key = 'AKIAABCDEFGHIJKLMNOP';" },
     ];
-    const findings = runPatternSecretsScan(files);
+    const findings = await runPatternSecretsScan(files);
     expect(findings.length).toBeGreaterThan(0);
     const aws = findings.find(
       (f) =>
@@ -36,21 +36,21 @@ describe("runPatternSecretsScan", () => {
     expect(aws?.category).toBe("secrets-extended");
   });
 
-  it("returns no findings for clean content", () => {
+  it("returns no findings for clean content", async () => {
     const files = [{ path: "src/clean.ts", content: "export const x = 1;" }];
-    expect(runPatternSecretsScan(files)).toEqual([]);
+    expect(await runPatternSecretsScan(files)).toEqual([]);
   });
 
-  it("scans multiple files independently, tagging each finding with its own file", () => {
+  it("scans multiple files independently, tagging each finding with its own file", async () => {
     const files = [
       { path: "a.ts", content: "const k = 'AKIAABCDEFGHIJKLMNOP';" },
       { path: "b.ts", content: "export const x = 1;" },
     ];
-    const findings = runPatternSecretsScan(files);
+    const findings = await runPatternSecretsScan(files);
     expect(findings.every((f) => f.location?.file === "a.ts")).toBe(true);
   });
 
-  it("does not flag a .env.example whose values are all placeholders", () => {
+  it("does not flag a .env.example whose values are all placeholders", async () => {
     const files = [
       {
         path: ".env.example",
@@ -61,10 +61,10 @@ describe("runPatternSecretsScan", () => {
         ].join("\n"),
       },
     ];
-    expect(runPatternSecretsScan(files)).toEqual([]);
+    expect(await runPatternSecretsScan(files)).toEqual([]);
   });
 
-  it("redacts a real-looking secret when its value carries an obvious placeholder marker in a .env file", () => {
+  it("redacts a real-looking secret when its value carries an obvious placeholder marker in a .env file", async () => {
     // "fake_" isn't part of hardcoded-secrets' own built-in filter list
     // (your_/example/xxxx/0000/placeholder/test_/dummy/localhost), so
     // without the new .env-aware redaction this AKIA-shaped value would
@@ -76,26 +76,26 @@ describe("runPatternSecretsScan", () => {
         content: "AWS_ACCESS_KEY_ID=fake_AKIAABCDEFGHIJKLMNOP",
       },
     ];
-    expect(runPatternSecretsScan(files)).toEqual([]);
+    expect(await runPatternSecretsScan(files)).toEqual([]);
   });
 
-  it("still flags a real-looking credential inside a .env file", () => {
+  it("still flags a real-looking credential inside a .env file", async () => {
     const files = [
       { path: ".env", content: "AWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP" },
     ];
-    const findings = runPatternSecretsScan(files);
+    const findings = await runPatternSecretsScan(files);
     expect(findings.length).toBeGreaterThan(0);
     expect(findings.every((f) => f.location?.file === ".env")).toBe(true);
   });
 
-  it("only applies placeholder redaction to .env-family filenames, not other files", () => {
+  it("only applies placeholder redaction to .env-family filenames, not other files", async () => {
     // Same "fake_"-prefixed AKIA value as the redaction test above, but in
     // a non-.env file -- proves the redaction is scoped to dotenv-style
     // filenames, not applied to every file's KEY=VALUE-shaped lines.
     const files = [
       { path: "config.ts", content: "const k = 'fake_AKIAABCDEFGHIJKLMNOP';" },
     ];
-    expect(runPatternSecretsScan(files).length).toBeGreaterThan(0);
+    expect((await runPatternSecretsScan(files)).length).toBeGreaterThan(0);
   });
 });
 

@@ -19,6 +19,7 @@
  * ever enters the set. Sitemap handling is best-effort: any failure degrades
  * to link-crawling only and never throws.
  */
+import { guardedCheck, wasCutOff } from "./check-guard";
 import { isIP } from "node:net";
 import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
@@ -62,6 +63,11 @@ const MAX_ENQUEUE_PER_PAGE = 12;
 
 /** At most this many sitemap documents (the index plus its children). */
 const MAX_SITEMAP_DOCUMENTS = 10;
+/** At most this many rules are kept, and this much of a rule or a path compared. */
+const MAX_ROBOTS_RULES = 10_000;
+const MAX_ROBOTS_RULE_CHARS = 2000;
+/** RFC 9309 asks for at least 500 KiB of a robots.txt to be read. */
+const ROBOTS_MAX_BYTES = 512 * 1024;
 /** How much of a sitemap document is read before parsing stops. */
 const SITEMAP_BODY_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -240,10 +246,11 @@ async function pinnedFetch(
 
 function extractSitemapLocs(xml: string): string[] {
   const locs: string[] = [];
-  const re = /<loc>\s*([^<\s][^<]*?)\s*<\/loc>/gi;
+  const re = /<loc>([^<]*)<\/loc>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml)) !== null) {
-    locs.push(decodeEntities(m[1].trim()));
+    const loc = m[1].trim();
+    if (loc) locs.push(decodeEntities(loc));
   }
   return locs;
 }
@@ -278,7 +285,8 @@ export function parseRobots(text: string, ua: string): RobotsRules {
   let sawRule = false;
 
   for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
+    const hash = rawLine.indexOf("#");
+    const line = (hash === -1 ? rawLine : rawLine.slice(0, hash)).trim();
     if (!line) continue;
     const colon = line.indexOf(":");
     if (colon === -1) continue;
@@ -286,7 +294,7 @@ export function parseRobots(text: string, ua: string): RobotsRules {
     const value = line.slice(colon + 1).trim();
 
     if (field === "sitemap") {
-      if (value) sitemaps.push(value);
+      if (value && sitemaps.length < MAX_ROBOTS_RULES) sitemaps.push(value);
       continue;
     }
     if (field === "user-agent") {
@@ -302,7 +310,14 @@ export function parseRobots(text: string, ua: string): RobotsRules {
     }
     if (field === "disallow") {
       sawRule = true;
-      if (groupApplies && value) disallows.push(value);
+      if (
+        groupApplies &&
+        value &&
+        value.length <= MAX_ROBOTS_RULE_CHARS &&
+        disallows.length < MAX_ROBOTS_RULES
+      ) {
+        disallows.push(value);
+      }
       continue;
     }
     if (field === "allow" || field === "crawl-delay") {
@@ -357,7 +372,8 @@ export function isPathDisallowed(
   pathname: string,
   disallows: string[],
 ): boolean {
-  return disallows.some((rule) => matchesRobotsRule(pathname, rule));
+  const path = pathname.slice(0, MAX_ROBOTS_RULE_CHARS);
+  return disallows.some((rule) => matchesRobotsRule(path, rule));
 }
 
 /**
@@ -381,7 +397,7 @@ async function readRobots(
     );
     if (!isSameHost(res.url, entryHostname)) return empty;
     if (!res.ok) return empty;
-    const text = await safeReadBody(res, SITEMAP_BODY_MAX_BYTES);
+    const text = await safeReadBody(res, ROBOTS_MAX_BYTES);
     return parseRobots(text, CRAWLER_UA);
   } catch {
     return empty;
@@ -415,25 +431,61 @@ export async function collectSitemapUrls(
     robots ??
     (await readRobots(origin, entryHostname, fetchTimeoutMs, session));
 
-  const docQueue: string[] = [origin + "/sitemap.xml"];
+  const listed = new Set([origin + "/sitemap.xml"]);
   for (const s of rules.sitemaps) {
+    if (listed.size >= MAX_SITEMAP_DOCUMENTS) break;
     try {
       const su = new URL(s, origin);
       if (
         (su.protocol === "http:" || su.protocol === "https:") &&
         su.hostname === entryHostname
       ) {
-        docQueue.push(su.href);
+        listed.add(su.href);
       }
     } catch {
       /* skip a malformed Sitemap: line */
     }
   }
 
+  const docQueue = [...listed];
   const pages: string[] = [];
   const seenPages = new Set<string>();
   const fetchedDocs = new Set<string>();
   let docsFetched = 0;
+
+  const readSitemap = (text: string, finalUrl: string): void => {
+    const index = isSitemapIndex(text);
+    for (const loc of extractSitemapLocs(text)) {
+      let resolved: URL;
+      try {
+        resolved = new URL(loc, finalUrl);
+      } catch {
+        continue;
+      }
+      if (resolved.protocol !== "http:" && resolved.protocol !== "https:")
+        continue;
+      if (resolved.hostname !== entryHostname) continue;
+
+      if (index) {
+        // A child sitemap document to follow.
+        if (
+          !fetchedDocs.has(resolved.href) &&
+          docQueue.length + docsFetched < MAX_SITEMAP_DOCUMENTS
+        ) {
+          docQueue.push(resolved.href);
+        }
+        continue;
+      }
+
+      if (!isSameOriginPageUrl(resolved, entryHostname)) continue;
+      if (pages.length >= maxPages) break;
+      const normalized = normalizePageUrl(resolved);
+      if (seenPages.has(normalized)) continue;
+      if (isPathDisallowed(resolved.pathname, rules.disallows)) continue;
+      seenPages.add(normalized);
+      pages.push(normalized);
+    }
+  };
 
   while (
     docQueue.length > 0 &&
@@ -462,36 +514,11 @@ export async function collectSitemapUrls(
     }
     docsFetched++;
 
-    const index = isSitemapIndex(text);
-    for (const loc of extractSitemapLocs(text)) {
-      let resolved: URL;
-      try {
-        resolved = new URL(loc, finalUrl);
-      } catch {
-        continue;
-      }
-      if (resolved.protocol !== "http:" && resolved.protocol !== "https:")
-        continue;
-      if (resolved.hostname !== entryHostname) continue;
-
-      if (index) {
-        // A child sitemap document to follow.
-        if (
-          !fetchedDocs.has(resolved.href) &&
-          docQueue.length + docsFetched < MAX_SITEMAP_DOCUMENTS
-        ) {
-          docQueue.push(resolved.href);
-        }
-        continue;
-      }
-
-      if (!isSameOriginPageUrl(resolved, entryHostname)) continue;
-      if (isPathDisallowed(resolved.pathname, rules.disallows)) continue;
-      const normalized = normalizePageUrl(resolved);
-      if (!seenPages.has(normalized) && pages.length < maxPages) {
-        seenPages.add(normalized);
-        pages.push(normalized);
-      }
+    // It gets the time of one check. The pages found by then are kept.
+    try {
+      guardedCheck(() => readSitemap(text, finalUrl), Infinity);
+    } catch (err) {
+      if (!wasCutOff(err)) throw err;
     }
   }
 
@@ -639,39 +666,42 @@ export async function discoverPages(
       // ampersand in the address, not the start of a fragment.
       const anchorRegex =
         /<a\s[^>]{0,2000}href=["']((?:[^"'#]|&#(?=x?[\da-f]))+?)["']/gi;
-      let match: RegExpExecArray | null;
-      while ((match = anchorRegex.exec(body)) !== null) {
-        const href = decodeEntities(match[1]).trim();
-        if (!isCleanUrl(href)) continue;
-        if (SKIP_EXTENSIONS.test(href)) continue;
+      const readLinks = (): void => {
+        let match: RegExpExecArray | null;
+        while ((match = anchorRegex.exec(body)) !== null) {
+          const href = decodeEntities(match[1]).trim();
+          if (!isCleanUrl(href)) continue;
+          if (SKIP_EXTENSIONS.test(href)) continue;
 
-        let resolved: URL;
-        try {
-          resolved = new URL(href, actualUrl);
-        } catch {
-          continue;
+          let resolved: URL;
+          try {
+            resolved = new URL(href, actualUrl);
+          } catch {
+            continue;
+          }
+          if (!isSameOriginPageUrl(resolved, entryHostname)) continue;
+          if (isPathDisallowed(resolved.pathname, robots.disallows)) continue;
+
+          const normalized = normalizePageUrl(resolved);
+          if (visited.has(normalized)) continue;
+          if (found.length >= maxPages) break;
+
+          // List it, and (bounded per page + by depth) queue it so its own
+          // children are discovered too.
+          visited.add(normalized);
+          found.push(normalized);
+          if (
+            enqueuedFromThisPage < MAX_ENQUEUE_PER_PAGE &&
+            depth + 1 < maxDepth
+          ) {
+            queue.push({ url: normalized, depth: depth + 1 });
+            enqueuedFromThisPage++;
+          }
         }
-        if (!isSameOriginPageUrl(resolved, entryHostname)) continue;
-        if (isPathDisallowed(resolved.pathname, robots.disallows)) continue;
-
-        const normalized = normalizePageUrl(resolved);
-        if (visited.has(normalized)) continue;
-        if (found.length >= maxPages) break;
-
-        // List it, and (bounded per page + by depth) queue it so its own
-        // children are discovered too.
-        visited.add(normalized);
-        found.push(normalized);
-        if (
-          enqueuedFromThisPage < MAX_ENQUEUE_PER_PAGE &&
-          depth + 1 < maxDepth
-        ) {
-          queue.push({ url: normalized, depth: depth + 1 });
-          enqueuedFromThisPage++;
-        }
-      }
+      };
+      guardedCheck(readLinks, Infinity);
     } catch {
-      /* body read or parse hiccup: keep whatever was found */
+      /* body read or parse hiccup, or a page that took too long: keep whatever was found */
     }
   }
 

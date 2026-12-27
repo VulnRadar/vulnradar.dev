@@ -7,6 +7,7 @@
  */
 
 import {
+  indexOfText,
   getHeader,
   hasHeader,
   stripProse,
@@ -107,7 +108,7 @@ export const detectors: Record<string, DetectFn> = {
       if (location && location.includes(xForwardedHost)) {
         return `Location header reflects X-Forwarded-Host (${xForwardedHost}): host header injection in redirect.`;
       }
-      if (body.includes(xForwardedHost)) {
+      if (indexOfText(body, xForwardedHost) !== -1) {
         return `Response body reflects X-Forwarded-Host (${xForwardedHost}): host header injection risk.`;
       }
     }
@@ -301,7 +302,7 @@ export const detectors: Record<string, DetectFn> = {
     )) {
       const m = urlRe.exec(tag);
       if (!m) continue;
-      const idx = body.indexOf(tag, searchFrom);
+      const idx = indexOfText(body, tag, searchFrom);
       if (idx === -1) continue;
       searchFrom = idx + tag.length;
       const before = body.slice(Math.max(0, idx - 200), idx);

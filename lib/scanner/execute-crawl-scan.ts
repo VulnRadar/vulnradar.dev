@@ -501,12 +501,17 @@ async function scanSingleUrl(
     landedPageUrl(url, response.url),
     pageInfo,
   );
+  let scriptsCutOff = false;
   const scriptSecretsPromise = readsScriptFiles(scanners, pageInfo)
     ? findScriptSecrets(
         url,
         landedPageUrl(url, response.url) ?? url,
         bodyForChecks,
-        { signal: cancelSignal, alreadyRead: scriptsRead },
+        {
+          signal: cancelSignal,
+          alreadyRead: scriptsRead,
+          onCutOff: () => (scriptsCutOff = true),
+        },
       )
     : Promise.resolve([]);
 
@@ -555,7 +560,9 @@ async function scanSingleUrl(
     responseHeaders: redactedHeaders,
     incomplete: [
       ...asyncIncomplete,
-      ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
+      ...(syncResult.checksErrored > 0 || scriptsCutOff
+        ? [PAGE_CHECKS_INCOMPLETE]
+        : []),
     ],
     erroredChecks: syncResult.erroredChecks,
     page: pageInfo,

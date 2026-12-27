@@ -6,6 +6,7 @@
  */
 
 import {
+  withoutText,
   externalEntityDeclarationAt,
   getSetCookies,
   hasHeader,
@@ -320,7 +321,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // on virtually every WordPress site regardless of its security posture.
     let withoutPingback = body;
     for (const tag of tagsWith(body, "link", /rel=["']pingback["']/i)) {
-      withoutPingback = withoutPingback.split(tag).join("");
+      withoutPingback = withoutText(withoutPingback, tag);
     }
     // Every occurrence is judged at its own offset. A single non-global
     // exec plus `return null` on the doc-context guard meant one benign

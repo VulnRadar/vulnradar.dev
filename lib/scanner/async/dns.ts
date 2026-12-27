@@ -1230,7 +1230,7 @@ async function runDNSSecurityChecks(
     const packs =
       budget > 0
         ? await resolveWithin<Vulnerability[] | null>(
-            runDnsPacks({ records, url, mainResponse }),
+            runDnsPacks({ records, url, mainResponse, onCutOff: onDropped }),
             budget,
             null,
           ).catch(() => null)

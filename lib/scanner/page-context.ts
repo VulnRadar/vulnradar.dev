@@ -400,6 +400,8 @@ export function buildPageContext(
   }
 
   const origin = parsedUrl?.origin ?? "";
+  // Links on a page with an unusually long address resolve from the site root.
+  const base = url.length > 2048 && origin ? `${origin}/` : url;
   const host = parsedUrl?.host ?? "";
   const hostname = parsedUrl?.hostname ?? "";
   const path = parsedUrl?.pathname ?? "/";
@@ -451,7 +453,7 @@ export function buildPageContext(
     switch (el.tag) {
       case "script": {
         const src = attr(el, "src");
-        const resolved = src ? resolveUrl(src, url) : null;
+        const resolved = src ? resolveUrl(src, base) : null;
         const scriptOrigin = originOf(resolved);
         scripts.push({
           src,
@@ -473,7 +475,7 @@ export function buildPageContext(
       case "link": {
         const rel = (attr(el, "rel") ?? "").toLowerCase();
         const href = attr(el, "href") ?? "";
-        const resolved = href ? resolveUrl(href, url) : null;
+        const resolved = href ? resolveUrl(href, base) : null;
         const linkOrigin = originOf(resolved);
         const isThird = noteOrigin(linkOrigin);
         const integrity = attr(el, "integrity");
@@ -512,7 +514,7 @@ export function buildPageContext(
       case "iframe":
       case "frame": {
         const src = attr(el, "src");
-        const resolved = src ? resolveUrl(src, url) : null;
+        const resolved = src ? resolveUrl(src, base) : null;
         const frameOrigin = originOf(resolved);
         frames.push({
           src,
@@ -528,7 +530,7 @@ export function buildPageContext(
       case "a": {
         const href = attr(el, "href");
         if (!href) break;
-        const resolved = resolveUrl(href, url);
+        const resolved = resolveUrl(href, base);
         const anchorOrigin = originOf(resolved);
         anchors.push({
           href,
@@ -548,7 +550,7 @@ export function buildPageContext(
       case "embed":
       case "object": {
         const src = attr(el, "src") ?? attr(el, "data");
-        if (src) noteOrigin(originOf(resolveUrl(src, url)));
+        if (src) noteOrigin(originOf(resolveUrl(src, base)));
         break;
       }
       case "input":
@@ -597,12 +599,12 @@ export function buildPageContext(
         continue;
       }
       if (open && t.kind === "end" && t.tag === "form") {
-        forms.push(buildForm(open, url, origin, isHttps));
+        forms.push(buildForm(open, base, origin, isHttps));
         open = null;
       }
     }
     // An unterminated <form> still describes real inputs; keep it.
-    if (open) forms.push(buildForm(open, url, origin, isHttps));
+    if (open) forms.push(buildForm(open, base, origin, isHttps));
   }
 
   const comments: string[] = [];

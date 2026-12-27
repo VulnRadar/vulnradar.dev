@@ -12,6 +12,12 @@
 import secretsExtendedDefs from "./checks-data/secrets-extended.json";
 import { detectors as secretsExtendedDetectors } from "./checks/secrets-extended";
 import { generateId } from "./_helpers";
+import {
+  CheckClock,
+  wasCutOff,
+  yieldToEventLoop,
+  type Outcome,
+} from "./check-guard";
 import type { CheckDef } from "./registry";
 import type { Severity, Vulnerability } from "./types";
 import { getBlobContent, type GithubTreeEntry } from "@/lib/github/github-api";
@@ -63,6 +69,9 @@ export async function fetchSelectedFiles(
 }
 
 const secretsDefs = secretsExtendedDefs as CheckDef[];
+
+/** Longest the pattern checks may take over one repository, all files together. */
+const REPO_TIME_LIMIT_MS = 20_000;
 
 /** Matches .env, .env.local, .env.production, .env.example, etc. -- any
  *  file in the well-known dotenv naming family, regardless of directory. */
@@ -156,30 +165,55 @@ function redactEnvPlaceholders(content: string): string {
  * not populated: the detectors return only an evidence string, not a
  * match position, so adding accurate line numbers would require changing
  * every detector's return type — out of scope for reusing them as-is.
+ *
+ * `onCutOff` is called when a detector was stopped, or the time for the whole
+ * repository ran out, so the result cannot read as clean.
  */
-export function runPatternSecretsScan(files: RepoFile[]): Vulnerability[] {
+export async function runPatternSecretsScan(
+  files: RepoFile[],
+  onCutOff?: () => void,
+): Promise<Vulnerability[]> {
   const findings: Vulnerability[] = [];
   const emptyHeaders = new Headers();
+  const clock = new CheckClock(REPO_TIME_LIMIT_MS);
 
   for (const file of files) {
+    if (clock.isUp) {
+      onCutOff?.();
+      break;
+    }
     const content = ENV_FILE_RE.test(file.path)
       ? redactEnvPlaceholders(file.content)
       : file.content;
 
-    for (const def of secretsDefs) {
-      const detect = secretsExtendedDetectors[def.id];
-      if (!detect) continue;
-      const pseudoUrl = `${file.path}`;
-      let evidence: string | null;
-      try {
-        evidence = detect(pseudoUrl, emptyHeaders, content);
-      } catch (err) {
+    const runnable = secretsDefs.filter((d) => secretsExtendedDetectors[d.id]);
+    const checks = runnable.map(
+      (d) => () =>
+        secretsExtendedDetectors[d.id]!(file.path, emptyHeaders, content),
+    );
+    const outcomes: Outcome<string | null>[] = [];
+    while (outcomes.length < checks.length) {
+      if (clock.yieldDue()) await yieldToEventLoop();
+      if (clock.isUp) {
+        onCutOff?.();
+        break;
+      }
+      outcomes.push(...clock.runSome(checks, outcomes.length, content.length));
+    }
+
+    for (const [i, outcome] of outcomes.entries()) {
+      const def = runnable[i]!;
+      if ("error" in outcome) {
+        if (wasCutOff(outcome.error)) onCutOff?.();
         console.error(
           `[github-repo-scan] Detector "${def.id}" threw on ${file.path}:`,
-          err instanceof Error ? err.message : err,
+          outcome.error instanceof Error
+            ? outcome.error.message
+            : outcome.error,
         );
         continue;
       }
+      const evidence = outcome.value;
       if (!evidence) continue;
 
       findings.push({

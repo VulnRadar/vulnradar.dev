@@ -223,6 +223,21 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.7",
+    date: "December 27, 2026",
+    title: "Security Fix",
+    highlights: false,
+    summary: "Security fix, please update.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "Security Fix",
+        desc: "This release fixes a security problem in the scanner. Update as soon as you can.",
+        category: "security",
+      },
+    ],
+  },
+  {
     version: "4.2.6",
     date: "December 27, 2026",
     title: "Fewer False Alarms, Keys in Script Files",

@@ -22,6 +22,38 @@ import {
 } from "./scan-identity";
 
 /**
+ * `indexOf` for text taken from a page or its headers, within the check's time
+ * limit.
+ */
+export function indexOfText(text: string, find: string, from = 0): number {
+  const start = find.slice(0, 64);
+  for (
+    let at = text.indexOf(start, from);
+    at !== -1;
+    at = text.indexOf(start, at + 1)
+  ) {
+    if (text.startsWith(find, at)) return at;
+  }
+  return -1;
+}
+
+/** `text` with every copy of `find` taken out. */
+export function withoutText(text: string, find: string): string {
+  if (!find) return text;
+  let out = "";
+  let from = 0;
+  for (
+    let at = indexOfText(text, find);
+    at !== -1;
+    at = indexOfText(text, find, from)
+  ) {
+    out += text.slice(from, at);
+    from = at + find.length;
+  }
+  return out + text.slice(from);
+}
+
+/**
  * FNV-1a 32-bit hash → base-36 string.
  * Used so that the same check fired against the same URL always produces
  * the same finding ID, making two scans of the same site directly comparable.
@@ -769,7 +801,7 @@ function exampleJudge(body: string): ExampleJudge {
   );
   let withoutPayload = body;
   for (const p of payloadScripts)
-    withoutPayload = withoutPayload.split(p).join("");
+    withoutPayload = withoutText(withoutPayload, p);
   lastJudge = {
     body,
     outside: stripDocBlocks(withoutPayload),
@@ -801,10 +833,10 @@ function exampleJudge(body: string): ExampleJudge {
  */
 export function isDemonstratedExample(body: string, match: string): boolean {
   const judge = exampleJudge(body);
-  if (judge.outside.includes(match)) return false;
-  if (!judge.payload.includes(match)) return true;
+  if (indexOfText(judge.outside, match) !== -1) return false;
+  if (indexOfText(judge.payload, match) === -1) return true;
   const core = match.split("\\")[0];
-  return core.length >= 8 && judge.examples.includes(core);
+  return core.length >= 8 && indexOfText(judge.examples, core) !== -1;
 }
 
 /**

@@ -14,6 +14,15 @@
  * not a failed response.
  */
 
+import {
+  CheckClock,
+  guardedCheck,
+  inputCharsOf,
+  PAGE_TIME_LIMIT_MS,
+  PARSE_TIME_LIMIT_MS,
+  wasCutOff,
+  yieldToEventLoop,
+} from "./check-guard";
 import type { Category, ScanProgressHook, Vulnerability } from "./types";
 import { ALL_CATEGORIES } from "./types";
 import { getChecksByCategory } from "./registry";
@@ -24,7 +33,7 @@ import {
   type PageCheck,
   type CheckHit,
 } from "./check-types";
-import { buildPageContext } from "./page-context";
+import { buildPageContext, type PageContext } from "./page-context";
 import {
   runsNoPageChecks,
   scopeApplies,
@@ -207,16 +216,6 @@ export function runSyncChecks(
   return step.value;
 }
 
-/** One macrotask, so pending I/O callbacks actually get to run. A microtask
- *  (`await Promise.resolve()`) would not: it drains before the event loop
- *  reaches the poll phase, so it yields to nothing that matters here. */
-function yieldToEventLoop(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    if (typeof setImmediate === "function") setImmediate(resolve);
-    else setTimeout(resolve, 0);
-  });
-}
-
 /**
  * The same work as `runSyncChecks`, with the event loop released as it goes.
  *
@@ -325,10 +324,21 @@ function* checkPasses(
   // whole pass (~200ms on a 1MB body, measured), so the process gets a turn
   // immediately before it rather than arriving at it mid-backlog.
   yield;
-  const ctx =
-    applicablePageChecks.length > 0
-      ? buildPageContext(detectUrl, headers, body)
-      : null;
+  const inputChars = inputCharsOf(detectUrl, headers, body);
+  let ctx: PageContext | null = null;
+  if (applicablePageChecks.length > 0) {
+    try {
+      ctx = guardedCheck(
+        () => buildPageContext(detectUrl, headers, body),
+        inputChars,
+        PARSE_TIME_LIMIT_MS,
+      );
+    } catch (err) {
+      // Too much to read in time: the checks that need it did not run.
+      if (!wasCutOff(err)) throw err;
+    }
+    yield;
+  }
 
   const findings: Vulnerability[] = [];
   let legacyRun = 0;
@@ -336,15 +346,48 @@ function* checkPasses(
   let checksErrored = 0;
   const erroredChecks: string[] = [];
 
+  const clock = new CheckClock();
+  const notReached: string[] = [];
+  const didNotRun = (checkId: string): void => {
+    checksErrored++;
+    erroredChecks.push(checkId);
+    notReached.push(checkId);
+  };
   // Category boundaries alone are not fine-grained enough to bound the pause:
   // the categories are very unevenly sized, and the largest one on its own was
-  // measured at 279ms of uninterrupted work on a 1MB body. Yielding every N
-  // checks inside a category as well keeps the longest block short regardless
-  // of how the checks are distributed. 20 is small enough to matter and large
-  // enough that the macrotask hops stay a rounding error next to the checks
-  // themselves. ref: AUDIT-011#scan-06
-  const YIELD_EVERY_CHECKS = 20;
-  let sinceYield = 0;
+  // measured at 279ms of uninterrupted work on a 1MB body. So checks run in
+  // small groups, with a yield after each. ref: AUDIT-011#scan-06
+  function* runInGroups<T>(
+    checks: readonly { id: string; run: () => T }[],
+    onValue: (value: T) => void,
+  ): Generator<void, void, void> {
+    const calls = checks.map((c) => c.run);
+    for (let next = 0; next < checks.length;) {
+      if (clock.isUp) {
+        checks.slice(next).forEach((c) => didNotRun(c.id));
+        return;
+      }
+      for (const outcome of clock.runSome(calls, next, inputChars)) {
+        const { id } = checks[next++]!;
+        if ("value" in outcome) {
+          onValue(outcome.value);
+          continue;
+        }
+        // One bad detector must not take the scan down with it, but it must
+        // not disappear either: a throwing check reached no conclusion, so it
+        // is neither a finding nor evidence of a clean result.
+        checksErrored++;
+        erroredChecks.push(id);
+        logError(
+          "scanner",
+          `check "${id}" threw and did not run`,
+          outcome.error,
+          { scanId: currentScanId() ?? undefined, url },
+        );
+      }
+      yield;
+    }
+  }
 
   for (const category of iterCategories) {
     const catLegacyChecks = getChecksByCategory([category]);
@@ -358,75 +401,60 @@ function* checkPasses(
     // anything. ref: AUDIT-014#scanui-02
     const categoryFindingsFrom = findings.length;
 
-    for (const check of catLegacyChecks) {
-      if (!scopeApplies(scopeOf(check.checkId ?? "", category), responseInfo)) {
-        checksSkipped++;
-        continue;
-      }
-      try {
-        const result = check(detectUrl, headers, body, url);
-        if (result) findings.push(result);
-      } catch (err) {
-        // One bad detector must not take the scan down with it, but it must
-        // not disappear either: a throwing check reached no conclusion, so it
-        // is neither a finding nor evidence of a clean result.
-        checksErrored++;
-        erroredChecks.push(check.checkId ?? "unknown");
-        logError(
-          "scanner",
-          `check "${check.checkId ?? "unknown"}" threw and did not run`,
-          err,
-          { scanId: currentScanId() ?? undefined, url },
-        );
-      }
-      if (++sinceYield >= YIELD_EVERY_CHECKS) {
-        sinceYield = 0;
-        yield;
-      }
-    }
+    const inScope = (id: string, checkCategory: Category): boolean => {
+      if (scopeApplies(scopeOf(id, checkCategory), responseInfo)) return true;
+      checksSkipped++;
+      return false;
+    };
+
+    yield* runInGroups(
+      catLegacyChecks
+        .filter((check) => inScope(check.checkId ?? "", category))
+        .map((check) => ({
+          id: check.checkId ?? "unknown",
+          run: () => check(detectUrl, headers, body, url),
+        })),
+      (finding) => {
+        if (finding) findings.push(finding);
+      },
+    );
     legacyRun += catLegacyChecks.length;
 
-    for (const check of catPageChecks) {
-      // ctx is guaranteed non-null here: catPageChecks is only non-empty
-      // when applicablePageChecks is, which is exactly the condition that
-      // built ctx above.
-      if (++sinceYield >= YIELD_EVERY_CHECKS) {
-        sinceYield = 0;
-        yield;
-      }
-      if (
-        !scopeApplies(scopeOf(check.id, check.category), responseInfo) ||
-        !requirementsMet(check, ctx!)
-      ) {
-        checksSkipped++;
-        continue;
-      }
-      try {
-        const result = check.run(ctx!);
-        if (!result) continue;
-        // A check that reports several things on one page returns an array,
-        // and an array always gets each hit folded into its id, even when it
-        // holds one hit this run. Deciding by the hit count instead changed a
-        // hit's id the moment a second one appeared or went away, so its
-        // false-positive mark and remediation status stopped applying and
-        // the regression email reported it as new. A check that returns a
-        // single CheckHit (the overwhelming majority) keeps the id it always
-        // had. The shape of the return value is the per-check declaration:
-        // a check that can return several hits returns an array every time.
-        const distinguish = Array.isArray(result);
-        const hits = distinguish ? result : [result];
-        for (const hit of hits)
-          findings.push(hitToVulnerability(check, hit, url, distinguish));
-      } catch (err) {
-        // Same guarantee, and the same accounting, as the legacy loop above.
-        checksErrored++;
-        erroredChecks.push(check.id);
-        logError("scanner", `check "${check.id}" threw and did not run`, err, {
-          scanId: currentScanId() ?? undefined,
-          url,
-        });
-      }
-    }
+    const pageChecksInScope = catPageChecks.filter((check) =>
+      inScope(check.id, check.category),
+    );
+    const page = ctx;
+    // Null here only when the page could not be read in time.
+    if (!page) pageChecksInScope.forEach((check) => didNotRun(check.id));
+    else
+      yield* runInGroups(
+        pageChecksInScope.map((check) => ({
+          id: check.id,
+          run: () => {
+            if (!requirementsMet(check, page)) return "skipped" as const;
+            const result = check.run(page);
+            if (!result) return [];
+            // A check that reports several things on one page returns an array,
+            // and an array always gets each hit folded into its id, even when
+            // it holds one hit this run. Deciding by the hit count instead
+            // changed a hit's id the moment a second one appeared or went
+            // away, so its false-positive mark and remediation status stopped
+            // applying and the regression email reported it as new. A check
+            // that returns a single CheckHit (the overwhelming majority) keeps
+            // the id it always had. The shape of the return value is the
+            // per-check declaration: a check that can return several hits
+            // returns an array every time.
+            const distinguish = Array.isArray(result);
+            return (distinguish ? result : [result]).map((hit) =>
+              hitToVulnerability(check, hit, url, distinguish),
+            );
+          },
+        })),
+        (found) => {
+          if (found === "skipped") checksSkipped++;
+          else findings.push(...found);
+        },
+      );
 
     // Built only when something is listening: an unused slice per category is
     // pure allocation on the path runSyncChecks drives with no hook at all.
@@ -443,6 +471,20 @@ function* checkPasses(
     // between categories. Placed after "done" so a progress consumer sees
     // the category completed before the pause, not after it.
     yield;
+  }
+
+  // One line for all of them: a line each would fill the error log.
+  if (notReached.length > 0) {
+    logError(
+      "scanner",
+      `page time limit reached, ${notReached.length} checks did not run`,
+      new Error(
+        ctx || applicablePageChecks.length === 0
+          ? `Checks took longer than ${PAGE_TIME_LIMIT_MS} ms`
+          : `Reading the page took longer than ${PARSE_TIME_LIMIT_MS} ms`,
+      ),
+      { scanId: currentScanId() ?? undefined, url },
+    );
   }
 
   const deduped = dedupeFindings(findings, pageCheckGroups);

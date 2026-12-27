@@ -35,6 +35,7 @@
 import { detectBotChallenge } from "./bot-challenge";
 import { readBoundedBody } from "./read-bounded-body";
 import { safeFetch } from "./safe-fetch";
+import { CheckQueue, inputCharsOf, wasCutOff } from "./check-guard";
 import { SCANNER_UA } from "./user-agent";
 import { extractRootDomain } from "./root-domain";
 import { withDeadline } from "./_helpers";
@@ -147,6 +148,8 @@ export interface ProbeRunResult {
   requests: ProbeRequest[];
   /** Why the run ended before every planned request was sent. */
   stoppedBy?: ProbeStop;
+  /** A check was stopped for taking too long, so what it looks for is not known. */
+  cutOff?: boolean;
 }
 
 /**
@@ -267,7 +270,7 @@ async function sendPlanned<C>(
   fetchProbe: ProbeFetch,
   signal: AbortSignal | undefined,
   deadlineAt: number | undefined,
-  onAnswer: (req: PlannedRequest<C>, response: ProbeResponse) => void,
+  onAnswer: (req: PlannedRequest<C>, response: ProbeResponse) => Promise<void>,
 ): Promise<{ requests: ProbeRequest[]; stoppedBy?: ProbeStop }> {
   const requests: ProbeRequest[] = [];
   // Aborts what is in flight too: a request sent just before the deadline
@@ -321,7 +324,7 @@ async function sendPlanned<C>(
         stoppedBy ??= stop;
         return;
       }
-      onAnswer(req, response);
+      await onAnswer(req, response);
     }
   };
   try {
@@ -340,18 +343,33 @@ function logCheckThrew(id: string, err: unknown, url: string): void {
   });
 }
 
-function verifySafely(
-  id: string,
-  url: string,
-  verify: () => CheckHit | null,
-): CheckHit | null {
-  try {
-    return verify();
-  } catch (err) {
-    logCheckThrew(id, err, url);
-    return null;
-  }
+/** One run's checks: each under the guard, all of them under one time limit. */
+function verifier(scannedUrl: string) {
+  const queue = new CheckQueue();
+  let cutOff = false;
+  return {
+    get cutOff() {
+      return cutOff;
+    },
+    /** What the check returned, or null when it threw or was stopped. */
+    async run<T>(
+      id: string,
+      inputChars: number,
+      check: () => T,
+    ): Promise<T | null> {
+      try {
+        return await queue.run(check, inputChars);
+      } catch (err) {
+        // One line is enough once checks are being stopped.
+        if (!cutOff || !wasCutOff(err)) logCheckThrew(id, err, scannedUrl);
+        cutOff ||= wasCutOff(err);
+        return null;
+      }
+    },
+  };
 }
+
+const charsOf = (r: ProbeResponse) => inputCharsOf(r.url, r.headers, r.body);
 
 export interface PathProbeRunOptions {
   /** The scanned page: relative probe paths resolve against its directory. */
@@ -443,17 +461,18 @@ export async function runPathProbes(
   }
 
   const findings: Vulnerability[] = [];
+  const checked = verifier(scannedUrl);
   const sent = await sendPlanned(
     [...plan.values()],
     budget,
     fetchProbe,
     signal,
     deadlineAt,
-    (req, response) => {
+    async (req, response) => {
       if (matchesBaseline(response, baseline)) return;
       const notFound = baselineAnswerFor(baseline, req.spec.url);
       for (const check of req.checks) {
-        const hit = verifySafely(check.id, scannedUrl, () =>
+        const hit = await checked.run(check.id, charsOf(response), () =>
           check.verify(response, notFound),
         );
         if (hit)
@@ -463,7 +482,7 @@ export async function runPathProbes(
       }
     },
   );
-  return { findings, ...sent };
+  return { findings, ...sent, ...(checked.cutOff ? { cutOff: true } : {}) };
 }
 
 function hostIsNamed(hostname: string, hosts: readonly string[]): boolean {
@@ -500,14 +519,12 @@ export async function runReferencedChecks(
     deadlineAt,
   } = options;
   const plan = new Map<string, PlannedRequest<ReferencedResourceCheck>>();
+  const checked = verifier(page.url);
   for (const check of checks) {
-    let candidates: string[] = [];
-    try {
-      candidates = check.extract(page);
-    } catch (err) {
-      logCheckThrew(check.id, err, page.url);
-      continue;
-    }
+    const candidates =
+      (await checked.run(check.id, page.body.length, () =>
+        check.extract(page),
+      )) ?? [];
     for (const raw of candidates) {
       let url: URL;
       try {
@@ -542,9 +559,9 @@ export async function runReferencedChecks(
     fetchProbe,
     signal,
     deadlineAt,
-    (req, response) => {
+    async (req, response) => {
       for (const check of req.checks) {
-        const hit = verifySafely(check.id, page.url, () =>
+        const hit = await checked.run(check.id, charsOf(response), () =>
           check.verify(response),
         );
         if (hit)
@@ -557,6 +574,7 @@ export async function runReferencedChecks(
   return {
     findings,
     ...sent,
+    ...(checked.cutOff ? { cutOff: true } : {}),
     ...(!sent.stoppedBy && plan.size > planned.length
       ? { stoppedBy: "budget" as const }
       : {}),
@@ -736,13 +754,15 @@ export interface DnsPackRunOptions {
   mainResponse: () => Promise<PackMainResponse | null>;
   packs?: readonly CheckPack[];
   lookup?: DnsLookup;
+  /** Called when a check was stopped for taking too long. */
+  onCutOff?: () => void;
 }
 
 /** Run every pack's DNS checks, each pack with its own lookup budget. */
 export async function runDnsPacks(
   options: DnsPackRunOptions,
 ): Promise<Vulnerability[]> {
-  const { records, url, mainResponse, packs = PACKS } = options;
+  const { records, url, mainResponse, onCutOff, packs = PACKS } = options;
   const lookup = options.lookup ?? memoDnsLookup;
   const withChecks = packs.filter((p) => p.dnsChecks.length > 0);
   if (withChecks.length === 0) return [];
@@ -757,6 +777,7 @@ export async function runDnsPacks(
       ? { ...main, body: main.body.slice(0, DNS_MAIN_RESPONSE_CHARS) }
       : null;
 
+  const queue = new CheckQueue();
   const findings: Vulnerability[] = [];
   await Promise.all(
     withChecks.map(async (pack) => {
@@ -768,7 +789,13 @@ export async function runDnsPacks(
         mainResponse: response,
       };
       for (const check of pack.dnsChecks) {
-        const { hits, distinguish } = await runDnsCheck(check, ctx, url);
+        const { hits, distinguish } = await runDnsCheck(
+          check,
+          ctx,
+          url,
+          queue,
+          onCutOff,
+        );
         for (const hit of hits)
           findings.push(
             packFinding(check, DNS_PACK_METHOD, hit, url, distinguish),
@@ -788,14 +815,23 @@ async function runDnsCheck(
   check: DnsPackCheck,
   ctx: DnsPackContext,
   url: string,
+  queue: CheckQueue,
+  onCutOff?: () => void,
 ): Promise<{ hits: CheckHit[]; distinguish: boolean }> {
   try {
-    const result = await check.run(ctx);
+    // Covers the check up to its first lookup, which is where it reads text.
+    // In an object, so the next check does not wait for this one's lookups.
+    const { answer } = await queue.run(
+      () => ({ answer: check.run(ctx) }),
+      DNS_MAIN_RESPONSE_CHARS,
+    );
+    const result = await answer;
     return {
       hits: hitsOf(check.id, result),
       distinguish: Array.isArray(result),
     };
   } catch (err) {
+    if (wasCutOff(err)) onCutOff?.();
     logCheckThrew(check.id, err, url);
     return { hits: [], distinguish: false };
   }

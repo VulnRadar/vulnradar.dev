@@ -9,6 +9,7 @@
  */
 
 import {
+  indexOfText,
   AWS_ACCESS_KEY_ID_SOURCE,
   externalEntityDeclarationAt,
   getEffectiveCsp,
@@ -955,7 +956,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /[?&](?:file|path|dir|folder|include)=[^&\s"'<>]*(?:\.\.\/|\.\.%2F)/gi;
     const match = body.match(pattern);
     if (!match) return null;
-    const idx = body.indexOf(match[0]);
+    const idx = indexOfText(body, match[0]);
     const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
     if (/<code|<pre|```|example|documentation/i.test(before)) return null;
     return "Potential path traversal pattern in URL parameters.";
@@ -1258,7 +1259,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "code-xss-insertadjacentelement": (_url, _headers, body) => {
     const match = body.match(/\.insertAdjacentElement\s*\(/i);
     if (match) {
-      const idx = body.indexOf(match[0]);
+      const idx = indexOfText(body, match[0]);
       const before = body.slice(Math.max(0, idx - 200), idx);
       if (
         /\.innerHTML\s*=|createContextualFragment|DOMParser|\.write\s*\(/i.test(
@@ -1317,7 +1318,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl)\s*\((?!\s*["'`])[^)]*\)/i,
     );
     if (bypassCall) {
-      const idx = body.indexOf(bypassCall[0]);
+      const idx = indexOfText(body, bypassCall[0]);
       const window = body.slice(
         Math.max(0, idx - 150),
         idx + bypassCall[0].length,
@@ -1674,7 +1675,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /(?:_\.mergeWith|deep-extend|deepmerge|extend\s*\(\s*true)/i,
     );
     if (!match) return null;
-    const idx = body.indexOf(match[0]);
+    const idx = indexOfText(body, match[0]);
     const window = body.slice(idx, idx + 150);
     if (/(?:req|request|params|query|body)\./i.test(window)) {
       return "Deep merge helper used with user-controlled source - prototype pollution risk.";
@@ -1746,7 +1747,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /jwt\.verify\s*\([^,)]{1,200},\s*(?:''|""|``|undefined)\s*[,)]/i;
     const match = body.match(pattern);
     if (!match) return null;
-    const idx = body.indexOf(match[0]);
+    const idx = indexOfText(body, match[0]);
     const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
     if (/<code|<pre|```|example|documentation/i.test(before)) return null;
     return "jwt.verify() called with an empty/undefined secret - signature check can be bypassed.";

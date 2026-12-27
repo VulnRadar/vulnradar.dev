@@ -1,7 +1,7 @@
 import { SCANNER_UA } from "./user-agent";
 import { extractCheckId } from "./check-id";
 import { runSyncChecksYielding } from "./engine";
-import { startTagAttributes } from "./html/tokenizer";
+import { startTagAt } from "./html/tokenizer";
 import {
   describeResponse,
   isHtmlContentType,
@@ -58,9 +58,13 @@ export function ownScriptUrls(pageUrl: string, body: string): string[] {
   const host = new URL(pageUrl).host;
   const urls = new Set<string>();
   let tags = 0;
+  let readTo = 0;
   for (const { 0: open, index } of body.matchAll(/<(?:script|link)\s/gi)) {
+    // Inside the tag just read, so it is not a tag of its own.
+    if (index < readTo) continue;
     if (++tags > MAX_TAGS) break;
-    const attrs = startTagAttributes(body.slice(index, index + MAX_TAG_CHARS));
+    const { attrs, end } = startTagAt(body.slice(index, index + MAX_TAG_CHARS));
+    readTo = index + end;
     const ref = /script/i.test(open)
       ? attrs.src
       : attrs.rel?.toLowerCase() === "modulepreload"
@@ -89,7 +93,12 @@ export async function findScriptSecrets(
   identity: string,
   pageUrl: string,
   body: string,
-  opts: { signal?: AbortSignal; alreadyRead?: Set<string> } = {},
+  opts: {
+    signal?: AbortSignal;
+    alreadyRead?: Set<string>;
+    /** Called when a check on a file was stopped, so that file is not clean. */
+    onCutOff?: () => void;
+  } = {},
 ): Promise<Vulnerability[]> {
   const found = new Map<string, Vulnerability>();
   try {
@@ -126,7 +135,7 @@ export async function findScriptSecrets(
       }
       const code = await safeReadBody(res, MAX_SCRIPT_BYTES, FETCH_TIMEOUT_MS);
       bytes += code.length;
-      const { findings } = await runSyncChecksYielding(
+      const { findings, checksErrored } = await runSyncChecksYielding(
         identity,
         res.headers,
         code,
@@ -135,6 +144,7 @@ export async function findScriptSecrets(
         url,
         describeResponse(res.status, res.headers, code),
       );
+      if (checksErrored > 0) opts.onCutOff?.();
       for (const f of findings) {
         const check = extractCheckId(f.id);
         if (!PROVIDER_KEY.test(check) || check === NOT_A_PROVIDER) continue;

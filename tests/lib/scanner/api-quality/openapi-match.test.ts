@@ -86,12 +86,13 @@ describe("parseOpenApi", () => {
     expect(parseOpenApi('{"openapi":"3.0.0"', DOC_URL)).toBeNull();
   });
 
-  it("takes no server on another origin or with a template, and then asks for no operation", () => {
+  it("takes no server on another origin, with a template or too long, and then asks for no operation", () => {
     const d = parseOpenApi(
       doc({
         servers: [
           { url: "https://other.example.test/v9" },
           { url: "https://{region}.example.test" },
+          { url: `/${"v".repeat(3000)}` },
         ],
       }),
       DOC_URL,

@@ -117,7 +117,7 @@ function normalise(body: string, url: string): string {
       /* a malformed escape is compared as sent */
     }
     for (const echo of new Set([raw, decoded]))
-      text = text.split(echo).join(" ");
+      if (echo.length <= 2048) text = text.split(echo).join(" ");
   }
   return text.replace(OPAQUE_TOKEN, "#").replace(/\d+/g, "0");
 }

@@ -386,8 +386,8 @@ export async function grabCapabilityBanner(
 export function bannerVersion(banner: string): string | null {
   const m =
     banner.match(/SSH-\d+\.\d+-([^\r\n]+)/i) ||
-    banner.match(/220[- ].*?(\d+\.\d+(?:\.\d+)?)/i) ||
-    banner.match(/version\s+(\d+\.\d+(?:\.\d+)?)/i);
+    banner.match(/220[- ].{0,200}?(\d{1,6}\.\d{1,6}(?:\.\d{1,6})?)/i) ||
+    banner.match(/version\s{1,20}(\d{1,6}\.\d{1,6}(?:\.\d{1,6})?)/i);
   return m ? m[1] || m[0] : null;
 }
 

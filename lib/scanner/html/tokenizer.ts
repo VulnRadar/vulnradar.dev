@@ -245,9 +245,20 @@ function readStartTag(src: string, i: number): ParsedTag | null {
  * {@link tokenize}: names are matched whole, so `data-type` is never `type`.
  */
 export function startTagAttributes(tag: string): Record<string, string> {
-  const lt = tag.indexOf("<");
-  if (lt === -1) return {};
-  return readStartTag(tag, lt)?.attrs ?? {};
+  return startTagAt(tag).attrs;
+}
+
+/** The same, with where the tag ends. A tag that is never closed takes all of `text`. */
+export function startTagAt(text: string): {
+  attrs: Record<string, string>;
+  end: number;
+} {
+  const lt = text.indexOf("<");
+  const tag = lt === -1 ? null : readStartTag(text, lt);
+  return {
+    attrs: tag?.attrs ?? {},
+    end: tag && tag.end !== -1 ? tag.end : text.length,
+  };
 }
 
 /**
