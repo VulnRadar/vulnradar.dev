@@ -56,8 +56,8 @@ interface DomainItem {
   last_checked_at: string | null;
   last_check_error: string | null;
   verificationRecordName: string;
-  /** Sent to the domain's owner while it is not verified. It is published in
-   *  public DNS, so it is not a secret from them. */
+  /** Sent to the domain's owner alone. It is published in public DNS, so it is
+   *  not a secret from them, and the token file needs it for good. */
   verificationRecordValue?: string;
 }
 
@@ -608,7 +608,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                             the block switch. That is ~400 lines, and expanding
                             it inside a row pushed everything below it down by
                             the height of a page. It has its own page now. */}
-                        {needsRecord ? (
+                        {(needsRecord || d.verificationRecordValue) && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -620,7 +620,9 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               setExpandedId(isExpanded ? null : d.id)
                             }
                           >
-                            {t("domains.dnsRecord")}
+                            {needsRecord
+                              ? t("domains.dnsRecord")
+                              : t("domains.verification")}
                             <ChevronDown
                               className={cn(
                                 "h-3.5 w-3.5 transition-transform",
@@ -629,7 +631,8 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                               aria-hidden="true"
                             />
                           </Button>
-                        ) : (
+                        )}
+                        {isVerified && (
                           <Button
                             asChild
                             variant="ghost"
@@ -711,79 +714,90 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
                       </div>
                     </div>
 
-                    {isExpanded && needsRecord && (
-                      <div className="px-4 pb-4 pt-1 bg-muted/20 flex flex-col gap-3">
-                        {d.last_check_error && (
-                          <p className="text-xs text-destructive">
-                            {d.last_check_error}
-                          </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {t("domains.recordIntro")}
-                        </p>
-                        <dl className="flex flex-col gap-2">
-                          {recordField(
-                            `type-${d.id}`,
-                            t("domains.recordType"),
-                            "TXT",
-                            {
-                              copy: t("domains.copyType"),
-                              copied: t("domains.typeCopied"),
-                              noun: t("domains.typeNoun"),
-                            },
+                    {isExpanded &&
+                      (needsRecord || d.verificationRecordValue) && (
+                        <div className="px-4 pb-4 pt-1 bg-muted/20 flex flex-col gap-3">
+                          {d.last_check_error && (
+                            <p className="text-xs text-destructive">
+                              {d.last_check_error}
+                            </p>
                           )}
-                          {recordField(
-                            `name-${d.id}`,
-                            t("domains.recordName"),
-                            d.verificationRecordName,
-                            {
-                              copy: t("domains.copyName"),
-                              copied: t("domains.nameCopied"),
-                              noun: t("domains.nameNoun"),
-                            },
-                          )}
-                          {d.verificationRecordValue &&
-                            recordField(
-                              `value-${d.id}`,
-                              t("domains.recordValue"),
-                              d.verificationRecordValue,
-                              {
-                                copy: t("domains.copyValue"),
-                                copied: t("domains.valueCopied"),
-                                noun: t("domains.valueNoun"),
-                              },
-                            )}
-                        </dl>
-                        {!d.verificationRecordValue && (
                           <p className="text-xs text-muted-foreground">
-                            {t("domains.valueOwnerOnly")}
+                            {needsRecord
+                              ? t("domains.recordIntro")
+                              : t("domains.recordKeep")}
                           </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {t("domains.propagation")}
-                        </p>
-                        {d.verificationRecordValue && (
-                          <>
-                            <p className="text-xs text-muted-foreground">
-                              {t("domains.fileLabel")}
-                            </p>
+                          <dl className="flex flex-col gap-2">
                             {recordField(
-                              `path-${d.id}`,
-                              null,
-                              proofPathFor(d.verificationRecordValue),
+                              `type-${d.id}`,
+                              t("domains.recordType"),
+                              "TXT",
                               {
-                                copy: t("domains.copyPath"),
-                                copied: t("domains.pathCopied"),
-                                noun: t("domains.pathNoun"),
+                                copy: t("domains.copyType"),
+                                copied: t("domains.typeCopied"),
+                                noun: t("domains.typeNoun"),
                               },
                             )}
+                            {recordField(
+                              `name-${d.id}`,
+                              t("domains.recordName"),
+                              d.verificationRecordName,
+                              {
+                                copy: t("domains.copyName"),
+                                copied: t("domains.nameCopied"),
+                                noun: t("domains.nameNoun"),
+                              },
+                            )}
+                            {d.verificationRecordValue &&
+                              recordField(
+                                `value-${d.id}`,
+                                t("domains.recordValue"),
+                                d.verificationRecordValue,
+                                {
+                                  copy: t("domains.copyValue"),
+                                  copied: t("domains.valueCopied"),
+                                  noun: t("domains.valueNoun"),
+                                },
+                              )}
+                          </dl>
+                          {!d.verificationRecordValue && (
                             <p className="text-xs text-muted-foreground">
-                              {t("domains.fileBody")}
+                              {t("domains.valueOwnerOnly")}
                             </p>
-                          </>
-                        )}
-                      </div>
-                    )}
+                          )}
+                          {needsRecord && (
+                            <p className="text-xs text-muted-foreground">
+                              {t("domains.propagation")}
+                            </p>
+                          )}
+                          {d.verificationRecordValue && (
+                            <>
+                              <p className="text-xs font-medium text-foreground">
+                                {t("domains.fileHeading")}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {t("domains.fileLabel")}
+                              </p>
+                              {recordField(
+                                `path-${d.id}`,
+                                null,
+                                proofPathFor(d.verificationRecordValue),
+                                {
+                                  copy: t("domains.copyPath"),
+                                  copied: t("domains.pathCopied"),
+                                  noun: t("domains.pathNoun"),
+                                },
+                              )}
+                              <p className="text-xs text-muted-foreground">
+                                {t("domains.fileBody")}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {t("domains.fileSweep")}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      )}
                   </div>
                 );
               })}

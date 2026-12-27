@@ -524,7 +524,9 @@ export default function SharingDocsPage() {
               <InlineCode>example.com</InlineCode> covers{" "}
               <InlineCode>app.example.com</InlineCode>, but it is{" "}
               <InlineCode>app.example.com</InlineCode> that has to serve the
-              file when you probe it.
+              file when you probe it. A port sweep also accepts the file on the
+              domain you verified, as long as both names point at the same
+              address.
             </li>
             <li>
               <strong className="text-foreground">Response:</strong> status{" "}
