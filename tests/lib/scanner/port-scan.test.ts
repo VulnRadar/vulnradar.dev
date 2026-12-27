@@ -29,7 +29,7 @@ const h = vi.hoisted(() => ({
   settingOverrides: {} as Record<string, number>,
   connectIps: [] as string[],
   issuedProofs: new WeakSet<object>(),
-  proveTargetControl: vi.fn(),
+  proveSweepTarget: vi.fn(),
   lookup: vi.fn(
     async (
       _host: string,
@@ -86,8 +86,8 @@ vi.mock("node:dns/promises", () => ({
 }));
 
 vi.mock("@/lib/domains/target-proof", () => ({
-  proveTargetControl: (...args: unknown[]) => h.proveTargetControl(...args),
-  isProvenTarget: (value: unknown) =>
+  proveSweepTarget: (...args: unknown[]) => h.proveSweepTarget(...args),
+  isSweepTarget: (value: unknown) =>
     typeof value === "object" && value !== null && h.issuedProofs.has(value),
 }));
 
@@ -114,8 +114,8 @@ beforeEach(() => {
   h.lookup.mockReset();
   h.lookup.mockResolvedValue([{ address: "93.184.216.34" }]);
   h.connectIps = [];
-  h.proveTargetControl.mockReset();
-  h.proveTargetControl.mockImplementation(async (host: string) => {
+  h.proveSweepTarget.mockReset();
+  h.proveSweepTarget.mockImplementation(async (host: string) => {
     const [first] = await h.lookup(host, { all: true });
     return { ok: true, target: issueProof(host, first.address) };
   });
@@ -171,14 +171,14 @@ describe("scanPorts sweeps only what a target proof authorized", () => {
   });
 
   it("sweeps nothing when the proof for that user is refused", async () => {
-    h.proveTargetControl.mockResolvedValue({
+    h.proveSweepTarget.mockResolvedValue({
       ok: false,
       code: "DOMAIN_NOT_VERIFIED",
       reason: "no proof",
     });
     const result = await scanPorts("example.com", freshSignal(), AUTH);
     expect(result).toBeNull();
-    expect(h.proveTargetControl).toHaveBeenCalledWith(
+    expect(h.proveSweepTarget).toHaveBeenCalledWith(
       "example.com",
       1,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -221,7 +221,7 @@ describe("scanPorts sweeps only what a target proof authorized", () => {
     expect(result).not.toBeNull();
     expect(h.connectIps.length).toBe(result!.portsScanned);
     expect(new Set(h.connectIps)).toEqual(new Set(["151.101.1.69"]));
-    expect(h.proveTargetControl).not.toHaveBeenCalled();
+    expect(h.proveSweepTarget).not.toHaveBeenCalled();
   });
 
   it("still refuses an internal address, whatever the proof says", async () => {

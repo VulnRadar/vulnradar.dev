@@ -137,6 +137,10 @@ export interface ScheduleTimingPrefs {
  * it skipped every slot before the anchor whenever `now` fell earlier in the
  * day than the anchor: an hourly schedule anchored at 14 that rolled over
  * midnight jumped to 14:00 and lost hours 01 to 13, every day.
+ *
+ * The jitter is part of the slot being compared with `now`. Added afterwards,
+ * a schedule that runs at 10:55 and was resumed or edited at 10:20 found its
+ * 10:00 slot already gone and waited a whole interval, so that day never ran.
  */
 export function computeNextRunAt(
   scheduleId: number,
@@ -149,13 +153,17 @@ export function computeNextRunAt(
   // the anchor reduced modulo the interval. Daily and slower keep the anchor.
   const startHour = def.hours < 24 ? hour % def.hours : hour;
 
+  const jitter = jitterMinutesForSchedule(
+    scheduleId,
+    jitterCapMinutes(def.hours),
+  );
   const candidate = new Date(
     Date.UTC(
       now.getUTCFullYear(),
       now.getUTCMonth(),
       now.getUTCDate(),
       startHour,
-      0,
+      jitter,
       0,
       0,
     ),
@@ -189,10 +197,5 @@ export function computeNextRunAt(
     }
   }
 
-  const jitter = jitterMinutesForSchedule(
-    scheduleId,
-    jitterCapMinutes(def.hours),
-  );
-  candidate.setUTCMinutes(candidate.getUTCMinutes() + jitter);
   return candidate;
 }

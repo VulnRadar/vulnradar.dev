@@ -446,7 +446,11 @@
     "stopSharingFailed": "Das Teilen dieser Domain konnte nicht beendet werden. Versuche es erneut.",
     "noLongerShared": "{domain} wird nicht mehr mit {team} geteilt.",
     "removed": "{domain} entfernt.",
-    "removeFailed": "Die Domain konnte nicht entfernt werden."
+    "removeFailed": "Die Domain konnte nicht entfernt werden.",
+    "verification": "Verifizierung",
+    "recordKeep": "Lass diesen Eintrag in deinen DNS-Einstellungen stehen. Er wird von Zeit zu Zeit erneut geprüft:",
+    "fileHeading": "Token-Datei (HTTPS)",
+    "fileSweep": "Ein Port-Scan einer Subdomain akzeptiert auch die Datei auf der Hauptdomain, wenn beide unter derselben Adresse liegen."
   },
   "tabOff": {
     "title": "Entwicklerfunktionen sind ausgeschaltet",

@@ -106,7 +106,7 @@ describe("computeNextRunAt", () => {
   // Fixed reference instant: Wednesday 2026-08-12T10:00:00Z.
   const now = new Date("2026-08-12T10:00:00.000Z");
 
-  it("hourly always lands on the next top of the UTC hour, regardless of preferredHourUtc", () => {
+  it("hourly always lands on its own minute of the next hour, regardless of preferredHourUtc", () => {
     const next = computeNextRunAt(
       1,
       {
@@ -118,10 +118,13 @@ describe("computeNextRunAt", () => {
       now,
     );
     expect(next.getTime()).toBeGreaterThan(now.getTime());
-    // Next top-of-hour after 10:00 is 11:00, plus jitter (0-15 min for a
-    // 60-min interval) -- so it must land within the 11:00-11:15 window.
-    expect(next.getUTCHours()).toBe(11);
-    expect(next.getUTCMinutes()).toBeLessThanOrEqual(15);
+    // This schedule's own minute (0-15 for a 60-min interval) is still ahead
+    // at 10:00, so it runs in this hour, not the next one.
+    const minute = jitterMinutesForSchedule(1, 15);
+    expect(minute).toBeGreaterThan(0);
+    expect(next.toISOString()).toBe(
+      new Date(Date.UTC(2026, 7, 12, 10, minute)).toISOString(),
+    );
   });
 
   it("6hourly steps forward in 6-hour multiples of preferredHourUtc", () => {
@@ -147,7 +150,7 @@ describe("computeNextRunAt", () => {
   describe("sub-daily schedules whose anchor hour is later than now", () => {
     const early = new Date("2026-08-12T00:05:00.000Z");
 
-    it("hourly anchored at 14 runs at the next top of the hour at 00:05, not at 14:00", () => {
+    it("hourly anchored at 14 runs within the hour at 00:05, not at 14:00", () => {
       const next = computeNextRunAt(
         1,
         {
@@ -158,9 +161,8 @@ describe("computeNextRunAt", () => {
         },
         early,
       );
-      expect(next.getUTCDate()).toBe(12);
-      expect(next.getUTCHours()).toBe(1);
-      expect(next.getUTCMinutes()).toBeLessThanOrEqual(15);
+      expect(next.getTime()).toBeGreaterThan(early.getTime());
+      expect(next.getTime() - early.getTime()).toBeLessThanOrEqual(60 * 60_000);
     });
 
     it("hourly anchored at 23 still runs hourly at 02:30", () => {
@@ -398,5 +400,26 @@ describe("computeNextRunAt", () => {
       ),
     );
     expect(times.size).toBeGreaterThan(1);
+  });
+});
+
+describe("computeNextRunAt inside a schedule's own offset", () => {
+  it("still runs today when asked after the hour but before its minute", () => {
+    const prefs = {
+      frequency: "daily" as const,
+      preferredHourUtc: 10,
+      preferredDayOfWeek: 0,
+      preferredDayOfMonth: 1,
+    };
+    const id = Array.from({ length: 200 }, (_, i) => i + 1).find(
+      (n) => jitterMinutesForSchedule(n, 59) > 30,
+    )!;
+    const slot = Date.UTC(2026, 11, 27, 10, jitterMinutesForSchedule(id, 59));
+
+    const at = (ms: number) => computeNextRunAt(id, prefs, new Date(ms));
+
+    expect(at(Date.UTC(2026, 11, 27, 10, 20)).getTime()).toBe(slot);
+    // Once it has run, the next one is tomorrow's.
+    expect(at(slot).getTime()).toBe(slot + 24 * 60 * 60 * 1000);
   });
 });

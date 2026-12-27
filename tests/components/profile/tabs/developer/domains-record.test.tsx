@@ -70,4 +70,44 @@ describe("domain DNS record", () => {
       );
     }
   });
+
+  it("keeps the record and the token file readable once the domain is verified", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              domains: [
+                {
+                  id: 3,
+                  domain: "example.com",
+                  user_id: 7,
+                  team_id: null,
+                  status: "verified",
+                  verification_method: "dns_txt",
+                  created_at: "2026-11-01T00:00:00Z",
+                  verified_at: "2026-11-02T00:00:00Z",
+                  last_checked_at: null,
+                  last_check_error: null,
+                  verificationRecordName: NAME,
+                  verificationRecordValue: VALUE,
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    render(<DomainsSection setError={vi.fn()} setSuccess={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Verification" }),
+    );
+
+    expect(screen.getByText("Token file (HTTPS)")).toBeTruthy();
+    expect(
+      screen.getByText(`/.well-known/vulnradar-verify/${"c".repeat(64)}`),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Verify now" })).toBeNull();
+  });
 });

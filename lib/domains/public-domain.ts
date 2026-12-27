@@ -20,10 +20,11 @@ export function publicDomain(
     owned,
     usableForScanning: row.usableForScanning,
     verificationRecordName: verificationRecordName(row.domain),
-    // Its owner's to publish, until the domain verifies. Not a teammate's, not
+    // Its owner's to publish, and to keep published: the record is re-checked
+    // and the token file is read on every active scan. Not a teammate's, not
     // staff's impersonating them.
     verificationRecordValue:
-      owned && !caller.impersonated && row.status !== "verified"
+      owned && !caller.impersonated
         ? verificationRecordValue(row.verification_token)
         : null,
     verifiedAt: iso(row.verified_at),

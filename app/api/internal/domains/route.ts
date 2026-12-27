@@ -29,11 +29,10 @@ export const GET = withErrorHandling(async () => {
     domains: rows.map(({ verification_token: token, ...row }) => ({
       ...row,
       verificationRecordName: verificationRecordName(row.domain),
-      // The value ends up in public DNS, so its owner may read it back until
-      // the domain verifies. Not a teammate, not staff impersonating them.
+      // The value ends up in public DNS and in the token file, so its owner may
+      // always read it back. Not a teammate, not staff impersonating them.
       ...(row.user_id === session.userId &&
-        !session.impersonatedBy &&
-        row.status !== "verified" && {
+        !session.impersonatedBy && {
           verificationRecordValue: verificationRecordValue(token),
         }),
     })),

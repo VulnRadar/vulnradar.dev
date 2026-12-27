@@ -8,7 +8,7 @@ import {
   recordPortScan,
 } from "@/lib/scanner/port-scan";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
-import { proveTargetControl } from "@/lib/domains/target-proof";
+import { proveSweepTarget } from "@/lib/domains/target-proof";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
 import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { getSetting } from "@/lib/config/runtime-config";
@@ -134,7 +134,7 @@ export const POST = withErrorHandling(
       // 403 with the reason (what to serve, and where) instead of the generic
       // "could not run" below. Only a fresh sweep needs it: a cached result
       // sends nothing to the target.
-      const proved = await proveTargetControl(hostname, userId);
+      const proved = await proveSweepTarget(hostname, userId);
       if (!proved.ok) {
         return NextResponse.json(
           { error: proved.reason, statusCode: proved.code },

@@ -1844,7 +1844,7 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
       verificationRecordValue: {
         type: ["string", "null"],
         description:
-          "The value of that record. Null once the domain is verified, and for a teammate's.",
+          "The value of that record, which the token file holds too. Null for a teammate's domain.",
       },
       verifiedAt: { type: ["string", "null"], format: "date-time" },
       lastCheckedAt: { type: ["string", "null"], format: "date-time" },
