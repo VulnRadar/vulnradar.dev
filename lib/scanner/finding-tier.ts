@@ -69,6 +69,7 @@ const EXPLOITABLE_IDS = [
   "prototype-pollution",
   "prototype-pollution-client",
   "sql-injection-boolean",
+  "sql-injection-time",
   "sql-injection-error-based",
   "sql-injection-patterns",
   "token-exposure",

@@ -141,6 +141,8 @@
   "probePathTraversalDescription": "Demande un fichier système connu aux paramètres qui nomment un fichier et ne signale que si son contenu revient.",
   "probeSqliBooleanLabel": "Injection SQL aveugle",
   "probeSqliBooleanDescription": "Ajoute aux paramètres de page une comparaison vraie puis une fausse, deux fois chacune, et signale si la page ne change qu'avec la fausse.",
+  "probeSqliTimeLabel": "Injection SQL aveugle par délai",
+  "probeSqliTimeDescription": "Demande à la base de données des pauses de deux secondes au plus via les paramètres de page et signale si l'attente suit la pause demandée, cinq fois de suite.",
   "probeCrlfInjectionLabel": "Injection d'en-têtes (CRLF)",
   "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse.",
   "probeXssParameterLabel": "XSS dans les paramètres de page",

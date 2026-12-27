@@ -141,6 +141,8 @@
   "probePathTraversalDescription": "ファイル名を受け取るパラメーターに既知のシステムファイルを要求し、その内容が返ってきた場合だけ検出します。",
   "probeSqliBooleanLabel": "ブラインド SQL インジェクション",
   "probeSqliBooleanDescription": "ページのパラメーターに真の比較と偽の比較を 2 回ずつ加え、偽のときだけページが変わるものを検出します。",
+  "probeSqliTimeLabel": "時間差によるブラインド SQL インジェクション",
+  "probeSqliTimeDescription": "ページのパラメーターを通じてデータベースに最大 2 秒の待機を求め、待ち時間が 5 回続けて指定に応じて変わるページを検出します。",
   "probeCrlfInjectionLabel": "ヘッダーインジェクション (CRLF)",
   "probeCrlfInjectionDescription": "ページのパラメーターに改行とテスト用ヘッダーを加え、それが実際のレスポンスヘッダーとして返るものを検出します。",
   "probeXssParameterLabel": "ページのパラメーターの XSS",

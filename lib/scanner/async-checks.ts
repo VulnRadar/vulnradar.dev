@@ -28,6 +28,7 @@ import {
   checkOpenRedirectProbe,
   checkPathTraversalProbe,
   checkSqlBooleanProbe,
+  checkSqlTimeProbe,
   checkXssParameterProbe,
   checkCrlfInjectionProbe,
   createProbeContext,
@@ -459,8 +460,17 @@ function buildBranches(
     const contextProbes: ContextProbe[] = [];
     if (selectedProbes.has("path-traversal"))
       contextProbes.push(checkPathTraversalProbe);
+    // One after the other: the second leaves out what the first proved.
+    const sqlProbes: ContextProbe[] = [];
     if (selectedProbes.has("sqli-boolean"))
-      contextProbes.push(checkSqlBooleanProbe);
+      sqlProbes.push(checkSqlBooleanProbe);
+    if (selectedProbes.has("sqli-time")) sqlProbes.push(checkSqlTimeProbe);
+    if (sqlProbes.length > 0)
+      contextProbes.push(async (ctx) => {
+        const found: Vulnerability[] = [];
+        for (const run of sqlProbes) found.push(...(await run(ctx)));
+        return found;
+      });
     if (selectedProbes.has("crlf-injection"))
       contextProbes.push(checkCrlfInjectionProbe);
     if (selectedProbes.has("xss-parameter"))

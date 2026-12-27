@@ -849,6 +849,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "sql-injection-boolean",
   "sql-injection-error-based",
   "sql-injection-patterns",
+  "sql-injection-time",
   "srcdoc-iframe",
   "ssl-alt-svc-cleartext-h2c",
   "ssl-canonical-link-http",

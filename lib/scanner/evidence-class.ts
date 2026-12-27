@@ -105,6 +105,8 @@ const DB_ERROR_AFTER_PROBE =
   "A database error string appeared in the page after the scanner's probe.";
 const TRUE_FALSE_PAIR =
   "The page changed with a false comparison and not with a true one, twice, which only a database working it out does.";
+const ASKED_PAUSE =
+  "The page's waiting time followed the pause the value asked for, five times in a row, which a slow server does not do.";
 const CERT = "Read from the certificate or the TLS handshake.";
 const DNS = "Read from the site's DNS records.";
 const HEADER = "Read directly from a response header.";
@@ -242,6 +244,7 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
   // probe that provoked it is what makes it more than any error page.
   group("observed", DB_ERROR_AFTER_PROBE, ["sql-injection-error-based"], 92),
   group("observed", TRUE_FALSE_PAIR, ["sql-injection-boolean"]),
+  group("observed", ASKED_PAUSE, ["sql-injection-time"]),
   group("observed", CERT, [
     "async-expired-certificate-in-ca-chain",
     "async-expired-tls-certificate",

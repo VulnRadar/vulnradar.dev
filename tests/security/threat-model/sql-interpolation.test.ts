@@ -240,6 +240,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 2,
     why: "ip condition is one of two fixed strings, by whether there is an address to test",
   },
+  "lib/scanner/active-probes/sqli-time.ts": {
+    sites: 2,
+    why: "not a query of ours: text sent to the scanned site, and the value is a number of seconds from FIRST and THEN",
+  },
   "lib/scanner/crawl-page-rows.ts": {
     sites: 1,
     why: "column list from COLUMNS; tuples are typed placeholders only",

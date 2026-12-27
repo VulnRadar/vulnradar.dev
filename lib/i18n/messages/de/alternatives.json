@@ -191,7 +191,7 @@
     "d163": "Deserialisierung, SSRF und XXE",
     "d164": "Die Prüfungen erkennen Code oder Markup, das Request-Daten an unserialize, pickle, einen XML-Parser oder einen URL-Abrufer weitergibt. Es wird nie ein serialisierter Payload, eine Entity oder eine interne Adresse gesendet; jeder Fund ist also ein Hinweis zum Nachlesen, kein bestätigter Exploit.",
     "d165": "Blinde und Out-of-Band-Klassen",
-    "d166": "Zeitbasierte SQL-Injection, blindes SSRF und XXE sowie Injection, die über einen anderen Kanal antwortet. Der gehostete Dienst betreibt keinen Out-of-Band-Listener, und die aktiven Tests bewerten nur die Antworten auf ihre eigenen Requests.",
+    "d166": "Blindes SSRF und XXE sowie Injection, die über einen anderen Kanal antwortet. Der gehostete Dienst betreibt keinen Out-of-Band-Listener, und die aktiven Tests bewerten nur die Antworten auf ihre eigenen Requests.",
     "d167": "Tiefes manuelles Testen",
     "d168": "Funde zu einem Exploit verketten, Payloads für eine bestimmte Anwendung bauen, beurteilen, was ein Ergebnis für dein Geschäft bedeutet. Das macht ein Mensch mit einem Proxy, und ein Scan ist ein schnellerer erster Durchgang davor.",
     "d169": "Tiefe beim manuellen Testen: ein abfangender Proxy, Requests wiederholen und bearbeiten und ein großes Erweiterungsökosystem. Das übliche Werkzeug für einen praktischen Penetrationstest.",
