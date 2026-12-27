@@ -1,0 +1,23 @@
+{
+  "kind": "look-alike",
+  "note": "What bundlers and libraries put in ordinary pages: the class helper of TypeScript and Babel, the search for the global object, a method named eval, lists of names, an SVG path that contains 10.91.57.1.",
+  "mustFire": [],
+  "mustNotFire": [
+    "prototype-pollution",
+    "vibe-prototype-pollution",
+    "prototype-pollution-client",
+    "function-constructor",
+    "eval-in-scripts",
+    "eval-in-client-script",
+    "vibe-eval-usage",
+    "code-cmdi-exec",
+    "postmessage-no-origin-check",
+    "vibe-weak-random",
+    "insecure-auth",
+    "ldap-injection-indicators",
+    "sql-error-exposure",
+    "internal-ip-exposed",
+    "page-inline-script-high-entropy-secret"
+  ],
+  "linear": true
+}

@@ -29,6 +29,9 @@ const ASSIGNMENT =
 const SECRET_NAME =
   /(?:api|secret|private|access|auth|client)[_-]?(?:key|token|secret)|password|passwd/i;
 const TOKEN_SUFFIX = /token$/i;
+/** password_changes = "email_change_notice": a label, not a value. */
+const WORDS = /^(?:[a-z]+(?:[_-][a-z]+)+|[A-Z]+(?:_[A-Z]+)+)$/;
+const NAMES_THE_PASSWORD = /pass(?:word|wd)$/i;
 
 // Identifiers that look like secrets and are public by design. A vendor puts
 // these in the page on purpose: Shopify renders storefrontAccessToken into
@@ -105,6 +108,8 @@ export const leakedSecretChecks: PageCheck[] = [
         // design; google-api-key-exposed owns that shape and says so.
         if (/^AIza[0-9A-Za-z_-]{35}$/.test(value)) continue;
         if (looksLikePlaceholder(value)) continue;
+        // A password itself can be words: correct-horse-battery-staple.
+        if (WORDS.test(value) && !NAMES_THE_PASSWORD.test(name)) continue;
         if (shannonEntropy(value) < 3.5) continue;
         const key = `${name}:${value}`;
         if (seen.has(key)) continue;

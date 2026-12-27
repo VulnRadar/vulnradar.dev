@@ -82,6 +82,22 @@ export function isLiteralArgument(
 export const UNTRUSTED_SOURCE =
   /\b(?:location(?:\.(?:hash|search|href|pathname))?|document\.(?:URL|documentURI|referrer|cookie|baseURI)|window\.name|URLSearchParams|\.searchParams|localStorage|sessionStorage|event\.data|e\.data|msg\.data|postMessage)\b/;
 
+/**
+ * The browser's own eval, called directly or through a global object. Not
+ * `sandbox.eval(` or `redis.eval(`, which are methods that share its name.
+ */
+export const GLOBAL_EVAL =
+  /(?:(?<![\w$.])|\b(?:window|globalThis|self)\.)eval\s*\(/;
+
+/**
+ * A write through __proto__, which changes every object that shares the
+ * prototype: `o.__proto__.x = y`, `o.__proto__[k] = v`. Not `d.__proto__ = b`,
+ * which gives one object another parent: the class helper TypeScript and Babel
+ * put in most bundles does exactly that.
+ */
+export const PROTO_WRITE =
+  /\.__proto__\s*(?:\.[\w$]{1,80}|\[[^\]]{1,80}\])\s*=(?!=)/;
+
 /** A script shorter than this is never judged by its line shape. */
 const BUNDLE_MIN_CHARS = 4096;
 /** A minified bundle is a line or two; hand-written code has many. */

@@ -113,7 +113,9 @@ export const detectors: Record<string, DetectFn> = {
       /sqlite3?\.OperationalError/i,
       /SQLSTATE\[/i,
       /mysql_fetch/i,
-      /SqlException/i,
+      // As an error prints it, not the DOMException constant SQLException that
+      // sits in lists of browser globals.
+      /SqlException\s*[:(]|SqlClient\.SqlException/i,
     ];
     for (const p of patterns) {
       if (p.test(html)) {

@@ -1,0 +1,21 @@
+{
+  "kind": "true-positive",
+  "note": "The real thing beside bundled-library-idioms: a write through __proto__, code built from the address, a printed database error, a login in the page.",
+  "mustFire": [
+    "prototype-pollution",
+    "vibe-prototype-pollution",
+    "prototype-pollution-client",
+    "function-constructor",
+    "eval-in-scripts",
+    "eval-in-client-script",
+    "vibe-eval-usage",
+    "code-cmdi-exec",
+    "postmessage-no-origin-check",
+    "vibe-weak-random",
+    "insecure-auth",
+    "ldap-injection-indicators",
+    "sql-error-exposure",
+    "internal-ip-exposed"
+  ],
+  "mustNotFire": []
+}

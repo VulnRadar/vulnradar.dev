@@ -423,6 +423,11 @@ const fixtures: DetectorFixtures = {
       body: '<script>const DEFAULT_LOGIN = { username: "admin", password: "hunter2fake" };</script>',
       expect: "fire",
     },
+    {
+      description: "a pair that shares a prefix fires",
+      body: '<script>const DB_USERNAME = "root", DB_PASSWORD = "hunter2fake";</script>',
+      expect: "fire",
+    },
   ],
 
   "code-auth-sessionstorage-passwords": [
