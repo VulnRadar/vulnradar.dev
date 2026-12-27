@@ -14,11 +14,10 @@
         target.__proto__[key] = value;
         target["__proto__"] = value;
       }
-      const rule = new Function("item", new URLSearchParams(location.search).get("rule"));
+      const rule = new Function("item", settings.rule);
       require("child_process").exec("ping " + host);
-      addEventListener("message", (e) => { document.title = e.data; });
       const reset = { value: Math.random(), kind: "token" };
-      window.eval(location.hash.slice(1));
+      window.eval(settings.code);
     </script>
   </body>
 </html>
