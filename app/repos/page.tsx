@@ -20,6 +20,7 @@ import { GithubRepoPickerModal } from "@/components/repos/github-repo-picker-mod
 import { GithubScanResultModal } from "@/components/repos/github-scan-result-modal";
 import { RepoDetail } from "@/components/repos/repo-detail";
 import { ReposDataSkeleton } from "@/components/repos/repos-skeleton";
+import { RemovedRepoScans } from "@/components/repos/removed-repo-scans";
 import { ReposList } from "@/components/repos/repos-list";
 import { ReposStats } from "@/components/repos/repos-stats";
 import { ReposRail } from "@/components/repos/repos-rail";
@@ -180,6 +181,10 @@ export default function ReposPage() {
             setLoadError(data.workingSetError || t("workingSetUnknown"));
           }
           applySummaries(await summariesRequest);
+        } else {
+          // No repo on the list, but scans of repos that were may be left.
+          const left = await summariesRequest;
+          if (left) applySummaries(left);
         }
       }
     } catch {
@@ -195,9 +200,24 @@ export default function ReposPage() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const deleteRepoScans = async (names: string[]) => {
+    const res = await fetch(API.SCAN_GITHUB_HISTORY, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repos: names }),
+    }).catch(() => null);
+    if (!res?.ok) throw new Error(t("deleteScansFailed"));
+    setSummaries((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(([name]) => !names.includes(name)),
+      ),
+    );
+  };
+
   const handleConfirmSelection = async (
     selected: string[],
     fetchedRepos: GithubRepo[],
+    deleteScansOf: string[],
   ) => {
     const res = await fetch(API.ACCOUNT_GITHUB_REPOS, {
       method: "PUT",
@@ -218,6 +238,13 @@ export default function ReposPage() {
         ? t("loadedCount", { count: selected.length })
         : t("selectionCleared"),
     );
+    // The selection is saved by now, so a failure here is only about the scans,
+    // which the panel under the list then still offers to delete.
+    if (deleteScansOf.length > 0) {
+      await deleteRepoScans(deleteScansOf).catch((e: Error) =>
+        setError(e.message),
+      );
+    }
     loadSummaries();
   };
 
@@ -523,12 +550,23 @@ export default function ReposPage() {
         </>
       )}
 
+      {!loading && status && !activeRepo && (
+        <RemovedRepoScans
+          summaries={Object.values(summaries).filter(
+            ({ repo }) =>
+              !status.connected || !status.selectedRepos?.includes(repo),
+          )}
+          onDelete={deleteRepoScans}
+        />
+      )}
+
       {/* Both modals are fixed-position overlays, so living inside main
           rather than beside it changes nothing about where they land. */}
       <GithubRepoPickerModal
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         initialSelected={status?.selectedRepos ?? []}
+        summaries={summaries}
         onConfirm={handleConfirmSelection}
       />
 

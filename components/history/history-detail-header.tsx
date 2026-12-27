@@ -3,6 +3,7 @@
 import { ArrowLeft, Globe, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ScanActionsMenu } from "@/components/scanner/scan-actions-menu";
+import { shortUrl } from "@/lib/ui/parse-url";
 import { AuthenticatedBadge } from "@/components/scanner/authenticated-badge";
 import { ResultProgressLines } from "@/components/scanner/result-next-steps";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
@@ -58,7 +59,7 @@ export function HistoryDetailHeader({
               other way round would be invalid markup. */}
           <CopyableHeading
             value={scanDetail.url}
-            display={scanDetail.url.replace(/^https?:\/\//, "")}
+            display={shortUrl(scanDetail.url)}
             noun="URL"
           />
           {scanDetail.authenticated && (

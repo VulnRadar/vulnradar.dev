@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { shortUrl } from "@/lib/ui/parse-url";
 import { ArrowRight, Check, LayoutDashboard, RefreshCw } from "lucide-react";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -37,7 +38,7 @@ export function DemoResultsHeader({
 
   const issues = result.findings.filter((f) => f.severity !== "info").length;
   const isPassing = issues === 0;
-  const target = result.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const target = shortUrl(result.url);
   const links = demoAccountLinks(result.url);
 
   return (

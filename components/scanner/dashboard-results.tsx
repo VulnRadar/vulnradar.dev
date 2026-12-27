@@ -1,6 +1,7 @@
 "use client";
 
 import { SkeletonBlock } from "@/components/shared/skeleton";
+import { shortUrl } from "@/lib/ui/parse-url";
 import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, RotateCcw, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -187,7 +188,7 @@ export function DashboardResults({
 
   const sessionAuthenticated = authReport?.status === "authenticated";
   const sessionLost = authReport?.status === "lost";
-  const displayUrl = result.url.replace(/^https?:\/\//, "");
+  const displayUrl = shortUrl(result.url);
   const displayResult: ScanResult = {
     ...result,
     ...(aiSummary ? { aiSummary } : {}),

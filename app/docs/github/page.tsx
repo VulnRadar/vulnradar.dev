@@ -86,7 +86,8 @@ export default function GithubScanningPage() {
           <DocsStep title="Choose the repos to keep">
             <p>
               Back on Repos, use <strong>Select repositories</strong> to pick
-              the ones you want to keep visible.
+              the ones you want to keep visible. Taking a repo off the list
+              deletes its past scans too, after asking you.
             </p>
           </DocsStep>
           <DocsStep title="Scan one">

@@ -732,6 +732,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "referrer-policy-unsafe-in-token-list",
   "reflected-input",
   "reflected-input-xss",
+  "reflected-parameter-xss",
   "remember-me-token",
   "reporting-api-endpoints-missing",
   "reporting-endpoints-insecure-url",

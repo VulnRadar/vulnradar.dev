@@ -33,7 +33,8 @@ vi.mock("@/lib/database/db", () => ({
   },
 }));
 
-const { GET } = await import("@/app/api/internal/scan/github/history/route");
+const { DELETE, GET } =
+  await import("@/app/api/internal/scan/github/history/route");
 
 function getRequest(search = "") {
   return new NextRequest(
@@ -196,5 +197,45 @@ describe("GET /api/v3/scan/github/history", () => {
     mockBusinessQuery.mockRejectedValueOnce(new Error("db down"));
     const res = await GET(getRequest());
     expect(res.status).toBe(500);
+  });
+});
+
+describe("DELETE", () => {
+  const remove = (body: unknown) =>
+    DELETE(
+      new NextRequest("http://localhost/api/internal/scan/github/history", {
+        method: "DELETE",
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it("requires authentication", async () => {
+    mockGetSession.mockResolvedValue(null);
+    expect((await remove({ repos: ["a/b"] })).status).toBe(401);
+    expect(mockBusinessQuery).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    {},
+    { repos: "a/b" },
+    { repos: [] },
+    { repos: ["a/b", 7] },
+    { repos: [""] },
+    { repos: Array.from({ length: 301 }, (_, i) => `a/${i}`) },
+  ])("refuses %j without touching a row", async (body) => {
+    expect((await remove(body)).status).toBe(400);
+    expect(mockBusinessQuery).not.toHaveBeenCalled();
+  });
+
+  it("deletes the caller's own repo scans and nothing else", async () => {
+    mockBusinessQuery.mockResolvedValueOnce({
+      rows: [{ scans: 4, host_reports: 0 }],
+    });
+    const res = await remove({ repos: ["a/b"] });
+    expect(await res.json()).toEqual({ success: true, deleted: 4 });
+    const [sql, params] = mockBusinessQuery.mock.calls[0];
+    expect(sql).toContain("user_id = $1 AND scan_type = 'github'");
+    expect(params).toEqual([7, ["a/b"]]);
   });
 });

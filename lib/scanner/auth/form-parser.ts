@@ -258,8 +258,12 @@ export function findAllForms(html: string, baseUrl: string): DiscoveredForm[] {
       continue;
     }
 
-    const method =
-      (attrs.method ?? "").toUpperCase() === "GET" ? "GET" : "POST";
+    // As the HTML standard has it: a form that names no method is a GET, and
+    // method="dialog" only closes a dialog and sends nothing. The login form
+    // above keeps POST as its guess, so a password never lands in an address.
+    const named = (attrs.method ?? "").toLowerCase();
+    if (named === "dialog") continue;
+    const method = named === "post" ? "POST" : "GET";
 
     results.push({ action, method, hiddenFields, testableFields });
   }

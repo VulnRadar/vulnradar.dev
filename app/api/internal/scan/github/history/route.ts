@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
+import { purgeRepoScans } from "@/lib/admin/purge-user-scans";
 import { visibleHistoryDays } from "@/lib/billing/plan-limits";
 
 /**
@@ -141,4 +146,35 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       { status: 500 },
     );
   }
+});
+
+/** As many as the list on /repos can hold (account/github/repos). */
+const MAX_REPOS = 300;
+
+/**
+ * DELETE { repos: ["owner/name"] }: every scan of those repos, for a repo taken
+ * off the list on /repos. "Clear history" leaves repo scans alone, so this is
+ * the way to be rid of them.
+ */
+export const DELETE = withErrorHandling(async (request: NextRequest) => {
+  const session = await getSession();
+  if (!session) return ApiResponse.unauthorized();
+
+  const body = await readJsonObject(request);
+  if (!body.ok) return body.response;
+  const { repos } = body.data;
+  if (
+    !Array.isArray(repos) ||
+    repos.length === 0 ||
+    repos.length > MAX_REPOS ||
+    !repos.every((repo) => typeof repo === "string" && repo !== "")
+  ) {
+    return NextResponse.json(
+      { error: `repos must be a list of 1 to ${MAX_REPOS} repo names.` },
+      { status: 400 },
+    );
+  }
+
+  const { scans } = await purgeRepoScans(session.userId, repos);
+  return NextResponse.json({ success: true, deleted: scans });
 });

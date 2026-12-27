@@ -662,6 +662,8 @@
   "The page stays the same when a true comparison is added to one of its parameters and changes with a false one. That shows the value reaches a SQL query and the database is working the comparison out.": "このページのパラメータの1つに真となる比較を追加してもページは変わらず、偽となる比較を追加すると変化します。これは、値がSQLクエリに到達し、データベースがその比較を評価していることを示しています。",
   "HTTP Header Injection (CRLF)": "HTTPヘッダーインジェクション(CRLF)",
   "A line break sent in a parameter of this page was copied into the response's headers, where it started a new header. Anyone who can get a visitor to open a link can add headers to your site's answer.": "このページのパラメータで送った改行がレスポンスのヘッダーにコピーされ、そこから新しいヘッダーが始まりました。訪問者にリンクを開かせることができる人なら、誰でもあなたのサイトの応答にヘッダーを追加できます。",
+  "Cross-Site Scripting (XSS) in a Page Parameter": "ページのパラメーターのクロスサイトスクリプティング(XSS)",
+  "A parameter in this page's address is printed on the page without being escaped, so a link can carry markup that becomes part of the page. This is reflected XSS.": "このページのアドレスにあるパラメーターが、エスケープされずにページに表示されています。そのため、リンクに含めたマークアップがページの一部になります。これは反射型XSSです。",
   "TRACE method referenced in API response body": "APIのレスポンス本文にTRACEメソッドの記載",
   "A response body explicitly lists TRACE as a supported method (e.g. in a route config or API documentation payload the server exposes), which is unusual enough to be worth checking even though it doesn't confirm the verb is actually enabled.": "レスポンス本文(サーバーが公開しているルート設定やAPIドキュメントのデータなど)に、対応メソッドとしてTRACEが明記されています。このメソッドが実際に有効であることを確認したわけではありませんが、珍しい記載なので確認する価値があります。",
   "REST endpoint allows DELETE": "RESTエンドポイントがDELETEを許可",

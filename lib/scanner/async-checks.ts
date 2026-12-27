@@ -28,6 +28,7 @@ import {
   checkOpenRedirectProbe,
   checkPathTraversalProbe,
   checkSqlBooleanProbe,
+  checkXssParameterProbe,
   checkCrlfInjectionProbe,
   createProbeContext,
   type ContextProbe,
@@ -462,6 +463,8 @@ function buildBranches(
       contextProbes.push(checkSqlBooleanProbe);
     if (selectedProbes.has("crlf-injection"))
       contextProbes.push(checkCrlfInjectionProbe);
+    if (selectedProbes.has("xss-parameter"))
+      contextProbes.push(checkXssParameterProbe);
 
     // They share one budget and stop in time to keep what they found: past the
     // branch's ceiling its findings are dropped.

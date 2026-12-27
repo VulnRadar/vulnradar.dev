@@ -143,6 +143,8 @@
   "probeSqliBooleanDescription": "Adiciona uma comparação verdadeira e uma falsa aos parâmetros da página, duas vezes cada, e sinaliza quando a página muda só com a falsa.",
   "probeCrlfInjectionLabel": "Injeção de cabeçalho (CRLF)",
   "probeCrlfInjectionDescription": "Adiciona uma quebra de linha e um cabeçalho de teste aos parâmetros da página e sinaliza quando ele volta como cabeçalho real da resposta.",
+  "probeXssParameterLabel": "XSS em parâmetros da página",
+  "probeXssParameterDescription": "Coloca uma palavra aleatória nos parâmetros da página e, onde ela aparece, verifica se um valor consegue sair daquele lugar e virar parte da página.",
   "ctaLabel": "Site ou URL para escanear",
   "ctaButton": "Escanear"
 }

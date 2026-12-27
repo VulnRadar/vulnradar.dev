@@ -112,7 +112,7 @@ History links use random ids, not sequential numbers.`;
 
 function activeProbes(): string {
   const probes = ACTIVE_PROBE_OPTIONS.map(
-    (p) => `- ${activeProbeScanner(p.id)}: ${p.label}. ${p.description}`,
+    (p) => `- ${activeProbeScanner(p.id)}: ${p.description}`,
   ).join("\n");
   const findings = allCheckDefs
     .filter((d) => d.category === "active-probes")

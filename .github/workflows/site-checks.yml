@@ -224,9 +224,16 @@ jobs:
           zap_opts="$zap_opts -config replacer.full_list(0).regex=false"
           zap_opts="$zap_opts -config replacer.full_list(0).replacement=https"
           status=0
-          docker run --rm --network vr-sandbox -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
+          docker run --name vr-zap-run --network vr-sandbox -v "$RUNNER_TEMP/zap:/zap/wrk:rw" \
             vr-zap zap-baseline.py -t http://vr-app:3000 -c baseline.conf -m 3 \
             -J zap.json -r zap.html -I -z "$zap_opts" || status=$?
+          # The job runs close to its time limit. ZAP logs every page a rule
+          # needed more than five seconds for, which says where the time goes.
+          echo "Slowest rules and pages, in seconds:"
+          { docker cp vr-zap-run:/home/zap/.ZAP/zap.log - | tar -xO \
+            | sed -nE 's/.*Passive Scan rule (.*) took ([0-9]+) seconds to scan (.*)/\2 \1: \3/p' \
+            | sort -rn | head -25; } || echo "no log"
+          docker rm vr-zap-run > /dev/null
           echo "zap-baseline.py exited $status"
           case "$status" in
             0 | 2) ;;

@@ -22,6 +22,7 @@ import { API, ROUTES, SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
 import { cn } from "@/lib/ui/utils";
+import { shortUrl } from "@/lib/ui/parse-url";
 
 /**
  * What a verified domain owner can do about scans of their domain.
@@ -436,7 +437,7 @@ export function DomainControlPanel({
                   <label className="-ml-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
                     <Checkbox
                       aria-label={t("selectRow", {
-                        url: scan.url.replace(/^https?:\/\//, ""),
+                        url: shortUrl(scan.url),
                         date: fmt.date(scan.scannedAt) ?? "",
                       })}
                       checked={selected.has(scan.publicId)}
@@ -450,7 +451,7 @@ export function DomainControlPanel({
                       title={scan.url}
                       className="truncate font-mono text-xs text-foreground"
                     >
-                      {scan.url.replace(/^https?:\/\//, "")}
+                      {shortUrl(scan.url)}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                       <span>{fmt.relativeTime(scan.scannedAt, now) ?? ""}</span>
