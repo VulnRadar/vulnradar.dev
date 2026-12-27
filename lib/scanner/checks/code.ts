@@ -28,7 +28,9 @@ import { leadingHost } from "./_url-hosts";
 import {
   UNTRUSTED_SOURCE,
   endOfStringLiteral,
+  GLOBAL_EVAL,
   isLiteralArgument,
+  PROTO_WRITE,
   looksBundled,
 } from "./_sinks";
 import {
@@ -758,7 +760,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // was reported as calling it, and every documentation page and security
     // blog on the internet does that. extractScriptContents is the one walk.
     for (const script of extractScriptContents(body)) {
-      if (/\beval\s*\(/.test(script) && !script.includes("JSON.parse")) {
+      if (GLOBAL_EVAL.test(script) && !script.includes("JSON.parse")) {
         return "eval() usage detected in inline scripts.";
       }
     }
@@ -766,8 +768,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "function-constructor": (_url, _headers, body) => {
-    if (/new\s+Function\s*\(/.test(inlineScriptContent(body))) {
-      return "Function constructor used - similar risks to eval().";
+    const scripts = inlineScriptContent(body);
+    // `new Function("return this")()` is how a library finds the global object:
+    // the code was fixed when the file was written.
+    for (const call of scripts.matchAll(/new\s+Function\s*\(/g)) {
+      if (!isLiteralArgument(scripts, call.index + call[0].length - 1)) {
+        return "Function constructor used - similar risks to eval().";
+      }
     }
     return null;
   },
@@ -777,11 +784,10 @@ const rawDetectors: Record<string, DetectFn> = {
   "prototype-pollution": (_url, _headers, body) => {
     const patterns = [
       // Only a __proto__ occurrence written as an object-literal/bracket key
-      // (["__proto__"]: / __proto__":) or a chained/assigned property access
-      // (.__proto__. / .__proto__ =) counts as a pollution sink. This
-      // naturally excludes defensive guards like `key === '__proto__'`,
-      // which never put a `:`, `]`, `.`, or `=` right after the literal.
-      /["'`]__proto__["'`]\s*[:\]]|\.__proto__\s*(?:[.[]|=(?!=))/g,
+      // (["__proto__"]: / __proto__":) or a write through the property counts
+      // as a pollution sink. This naturally excludes defensive guards like
+      // `key === '__proto__'`, which never put a `:` or `]` after the literal.
+      new RegExp(`["'\`]__proto__["'\`]\\s*[:\\]]|${PROTO_WRITE.source}`, "g"),
       /Object\.assign\s*\(\s*{}\s*,\s*(?:req|request|params|query|body)\./gi,
       /constructor\s*\[\s*["']prototype["']\s*\]/gi,
     ];
@@ -1001,12 +1007,15 @@ const rawDetectors: Record<string, DetectFn> = {
     // translation blob ({ username: "Username", password: "Password" })
     // rendered into the page -- extremely common and totally benign. Only
     // the PASSWORD side (m[2]) is checked against isPlausibleCredentialValue,
-    // not the username side (m[1]): a real hardcoded default-credential pair
+    // not the username side: a real hardcoded default-credential pair
     // routinely has an ordinary-looking username value ("admin", "root"),
     // and that alone shouldn't suppress the finding -- what matters is
     // whether the password half looks like a real secret.
     const credPairPattern =
-      /(?:username|user|login)\s*[:=]\s*["']([^"']+)["']\s*[,;\n].*(?:password|passwd|pwd)\s*[:=]\s*["']([^"']+)["']/gi;
+      // Two names with the same prefix (DB_USER, DB_PASSWORD) and no brace in
+      // between: `USER:"user"` and, far down the same minified line,
+      // `RESET_USER_PASSWORD:"reset_user_password"` are no pair.
+      /\b([\w$]{0,30}?)(?:username|user|login)\s*[:=]\s*["'][^"']+["']\s*[,;\n][^{}]{0,200}?\b\1(?:password|passwd|pwd)\s*[:=]\s*["']([^"']+)["']/gi;
     for (const m of body.matchAll(credPairPattern)) {
       if (isPlausibleCredentialValue(m[2])) {
         found.push("Hardcoded credentials");
@@ -1030,7 +1039,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "ldap-injection-indicators": (_url, _headers, body) => {
     if (
-      /[?&](?:user|uid|cn|dn|filter)=[^&]*\([a-zA-Z][\w.-]*=[^()&]*\)/i.test(
+      // A URL has no spaces, quotes or backticks: past one of those it is code.
+      /[?&](?:user|uid|cn|dn|filter)=[^&\s"'`]*\([a-zA-Z][\w.-]*=[^()&\s"'`]*\)/i.test(
         body,
       )
     ) {
@@ -1352,7 +1362,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cmdi-exec": (_url, _headers, body) => {
-    if (/(?:child_process\.)?exec\s*\(\s*["'`].*\+/i.test(body)) {
+    // exec itself or child_process's, never `/x/.exec("")`, and the text has to
+    // be joined in the argument: a `+` further down a minified line is not.
+    if (
+      /(?:(?<![\w$.])|\b(?:child_?process|cp)\.|child_process["']\)\.)exec(?:Sync)?\s*\(\s*(?:"[^"\n]{0,300}"\s*\+|'[^'\n]{0,300}'\s*\+|`[^`]{0,300}\$\{)/i.test(
+        body,
+      )
+    ) {
       return "child_process.exec with concatenated argument - shell injection risk.";
     }
     // Removed: "child_process.exec usage - audit first argument for user input."
@@ -1773,7 +1789,8 @@ const rawDetectors: Record<string, DetectFn> = {
       return null;
     const scripts = inlineScriptContent(body);
     if (
-      /(?:innerHTML\s*=|document\.write\s*\(|eval\s*\()/i.test(scripts) &&
+      (/innerHTML\s*=|document\.write\s*\(/i.test(scripts) ||
+        GLOBAL_EVAL.test(scripts)) &&
       !/trustedTypes/i.test(scripts)
     ) {
       return "DOM sinks without Trusted Types policy - prefer a sanitizing policy.";

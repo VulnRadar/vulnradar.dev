@@ -294,10 +294,11 @@ const ROUTER_DEFAULT_ADDRESSES = new Set([
   "192.168.100.1",
 ]);
 
+// No digits before or after: "10.91.57.1.78" is a stretch of an SVG path.
 const PRIVATE_ADDRESS = [
-  /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,
-  /\b192\.168\.\d{1,3}\.\d{1,3}\b/g,
-  /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/g,
+  /(?<![\w.])10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b(?!\.\d)/g,
+  /(?<![\w.])192\.168\.\d{1,3}\.\d{1,3}\b(?!\.\d)/g,
+  /(?<![\w.])172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b(?!\.\d)/g,
   // Not 169.254.169.254: that is the cloud metadata endpoint, a constant
   // every cloud documents and aws-metadata-reference reports. Not 0.0.0.0,
   // which means "every interface", nor 127.0.0.0/8, which is every machine's

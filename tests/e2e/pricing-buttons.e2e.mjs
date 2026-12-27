@@ -39,7 +39,15 @@ function watchButtons() {
         button?.textContent.trim() ?? "";
     }
     const seen = JSON.stringify(cards);
-    if (Object.keys(cards).length === 4 && window.__vrButtons.at(-1) !== seen)
+    // The HTML can stop between a card's heading and its button. Nothing is
+    // wrong yet: only a button missing once it has all arrived is.
+    const halfRead =
+      document.readyState === "loading" && Object.values(cards).includes("");
+    if (
+      !halfRead &&
+      Object.keys(cards).length === 4 &&
+      window.__vrButtons.at(-1) !== seen
+    )
       window.__vrButtons.push(seen);
     requestAnimationFrame(look);
   };

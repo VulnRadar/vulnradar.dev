@@ -15,7 +15,7 @@ import {
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { hasNonceOrHash } from "./_csp-shape";
-import { isLiteralArgument } from "./_sinks";
+import { GLOBAL_EVAL, isLiteralArgument } from "./_sinks";
 import { tagsWith } from "./_tag-scan";
 
 // Example/test credentials a vendor publishes in its own docs and that get
@@ -41,6 +41,14 @@ function isPlausibleApiKeyValue(value: string): boolean {
 /** Text ending in `ws.`, `serviceWorker.` and the like, before a listener. */
 const NON_WINDOW_MESSAGE_TARGET =
   /(?:^|[^\w$])(?:ws|(?:web)?socket|sse|es|eventSource|(?:service|shared)?worker|port\d?|channel|bc|broadcastChannel)\s*\??\.\s*$/i;
+
+/**
+ * core-js's setImmediate, in most polyfill bundles: the page posts a number to
+ * itself and the listener runs its own queue entry, so a message from outside
+ * can only name a task the page had queued anyway.
+ */
+const SET_IMMEDIATE_POLYFILL =
+  /\.importScripts\)?&&[^;]{0,80}["']file:["']\s*!==/;
 
 /** `event.origin`, a destructured `{ origin }`, or a compared `event.source`. */
 const CHECKS_MESSAGE_SENDER =
@@ -105,6 +113,8 @@ const rawDetectors: Record<string, DetectFn> = {
       // Sockets, workers and channels raise "message" too, from no other page.
       const receiver = body.slice(Math.max(0, m.index - 40), m.index);
       if (NON_WINDOW_MESSAGE_TARGET.test(receiver)) continue;
+      const guard = body.slice(Math.max(0, m.index - 240), m.index);
+      if (SET_IMMEDIATE_POLYFILL.test(guard)) continue;
       const handlerRegion = namedHandler(body, m[1]) ?? m[1];
       // Match any identifier's .origin access, not just the literal names
       // "event"/"message" — handlers commonly name the param e, evt, ev, msg, etc.
@@ -162,7 +172,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // A constant string argument was fixed when the file was written, so only
     // a call that takes something else can run anyone's input.
     for (const call of combined.matchAll(
-      /\beval\s*\(|\bnew\s+Function\s*\(/g,
+      new RegExp(`${GLOBAL_EVAL.source}|\\bnew\\s+Function\\s*\\(`, "g"),
     )) {
       if (!isLiteralArgument(combined, call.index + call[0].length - 1)) {
         return "eval() or new Function() called on a value that is not a constant string in an inline script: whatever that value holds runs as code.";
@@ -318,7 +328,7 @@ const rawDetectors: Record<string, DetectFn> = {
       return "Client-side prototype pollution pattern detected. Audit Object merge operations for __proto__ filtering.";
     }
     const patterns = [
-      /Object\.prototype\.\w+\s*=/,
+      /(?<![\w$.])Object\.prototype\.\w+\s*=(?!=)/,
       // Object.assign into a freshly created {} literal can't pollute a shared
       // prototype — only flag merges into an existing/shared prototype target.
       /Object\.assign\s*\(\s*\w+\.prototype\s*,\s*(?:user|input|data|params|query)/i,

@@ -17,7 +17,7 @@ import {
   NODE_STACK_FRAME,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { looksBundled } from "./_sinks";
+import { GLOBAL_EVAL, looksBundled, PROTO_WRITE } from "./_sinks";
 import { looksLikeErrorAnswer } from "./_not-found";
 import {
   openingTagOf,
@@ -149,9 +149,8 @@ const rawDetectors: Record<string, DetectFn> = {
     // carry any <script> otherwise self-triggers this detector.
     const scripts = extractScriptContents(body);
     if (scripts.length === 0) return null;
-    const pattern = /\beval\s*\(/;
     for (const script of scripts) {
-      if (pattern.test(script)) {
+      if (GLOBAL_EVAL.test(script)) {
         return "eval() call detected in page scripts: can enable code injection if user input reaches it.";
       }
     }
@@ -182,9 +181,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // minified line (the production norm) and matched inside ordinary
     // identifiers containing these substrings (grid, hidden, productId,
     // keyword, encode), not just the standalone security-sensitive terms
-    // it was meant to catch.
+    // it was meant to catch. "key", "id" and "code" are everyday names, so
+    // they count in the same statement only: in a minified file the next one
+    // is unrelated code.
     const pattern =
-      /Math\.random\(\)[\s\S]{0,150}\b(?:token|csrf|session|secret|key|nonce|id|code)\b/i;
+      /Math\.random\(\)(?:[\s\S]{0,150}\b(?:token|csrf|session|secret|nonce)\b|[^;}]{0,150}\b(?:key|id|code)\b)/i;
     if (pattern.test(body)) {
       return "Math.random() used near security-sensitive term. Math.random() is not cryptographically secure.";
     }
@@ -685,7 +686,8 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!hasScript(body)) return null;
     const patterns = [
       /Object\.assign\s*\(\s*\{\}\s*,\s*(?:req\.|request\.)(?:body|query)/i,
-      /\.__proto__\s*(?:=|\[)|\[["']__proto__["']\]\s*=/,
+      PROTO_WRITE,
+      /\[["']__proto__["']\]\s*=(?!=)/,
       /\[["']constructor["']\]\s*\[["']prototype["']\]/,
     ];
     for (const p of patterns) {
