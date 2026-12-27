@@ -129,7 +129,7 @@
   "removedMeta": "{count, plural, one {# scan} other {# scans}}, last on {date}",
   "deleteScans": "Delete scans",
   "deleteScansTitle": "Delete the scans of {repo}?",
-  "deleteScansBody": "{count, plural, one {# past scan is} other {# past scans are}} deleted for good, and shared links to them stop working. Nothing changes on GitHub.",
+  "deleteScansBody": "{count, plural, one {# past scan is} other {# past scans are}} deleted for good, and shared links stop working. Nothing changes on GitHub.",
   "deleteScansFailed": "The scans could not be deleted. Try again.",
   "removeTitle": "{count, plural, one {Remove # repo and delete its scans?} other {Remove # repos and delete their scans?}}",
   "removeConfirm": "Remove and delete",
