@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { purgeRepoScans } from "@/lib/admin/purge-user-scans";
@@ -154,14 +158,11 @@ const MAX_REPOS = 300;
  */
 export const DELETE = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return ApiResponse.unauthorized();
 
-  const body = (await request.json().catch(() => null)) as {
-    repos?: unknown;
-  } | null;
-  const repos = body?.repos;
+  const body = await readJsonObject(request);
+  if (!body.ok) return body.response;
+  const { repos } = body.data;
   if (
     !Array.isArray(repos) ||
     repos.length === 0 ||
