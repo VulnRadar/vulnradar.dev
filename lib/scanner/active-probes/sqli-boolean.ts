@@ -1,3 +1,4 @@
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import type { Vulnerability } from "../types";
 import {
   comparableText,
@@ -25,7 +26,10 @@ const CONTEXTS: readonly ((
 ];
 
 /** What this probe proved, so sqli-time.ts does not report the same hole. */
-export const provenByComparison = new WeakSet<InjectionPoint>();
+export const provenByComparison = globalSingleton(
+  "vulnradar.active-probes.proven-by-comparison",
+  () => new WeakSet<InjectionPoint>(),
+);
 
 /**
  * Blind SQL injection that shows as a difference: with AND 7=7 the page is the
