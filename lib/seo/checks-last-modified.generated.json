@@ -32,11 +32,11 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "e81a6efaec94e90a",
+    "hash": "22afc5b28bf142b1",
     "lastModified": "2026-12-26"
   },
   "/checks/category/active-probes": {
-    "hash": "b5f1f0fffbc4601d",
+    "hash": "8acbcb19d457b5fe",
     "lastModified": "2026-12-26"
   },
   "/checks/category/api": {
@@ -3490,6 +3490,10 @@
   "sql-injection-patterns": {
     "hash": "ef165313d53411ec",
     "lastModified": "2026-12-09"
+  },
+  "sql-injection-time": {
+    "hash": "992836a145900b2f",
+    "lastModified": "2026-12-26"
   },
   "srcdoc-iframe": {
     "hash": "cf33b64c4df28e39",

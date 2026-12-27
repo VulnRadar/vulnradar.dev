@@ -191,7 +191,7 @@
     "d163": "Désérialisation, SSRF et XXE",
     "d164": "Les contrôles repèrent du code ou du balisage qui transmet des données de requête à unserialize, pickle, un parseur XML ou un récupérateur d'URL. Aucune charge sérialisée, entité ou adresse interne n'est envoyée : chaque résultat est une piste à examiner, pas un exploit confirmé.",
     "d165": "Classes aveugles et hors bande",
-    "d166": "Injection SQL temporelle, SSRF et XXE aveugles, et injections qui répondent par un autre canal. Le service hébergé n'exécute aucun écouteur hors bande, et les sondes actives ne jugent que les réponses à leurs propres requêtes.",
+    "d166": "SSRF et XXE aveugles, et injections qui répondent par un autre canal. Le service hébergé n'exécute aucun écouteur hors bande, et les sondes actives ne jugent que les réponses à leurs propres requêtes.",
     "d167": "Tests manuels approfondis",
     "d168": "Enchaîner des résultats en exploit, fabriquer des charges pour une application précise, juger ce qu'un résultat signifie pour votre activité. C'est le travail d'une personne avec un proxy, et un scan est une première passe plus rapide en amont.",
     "d169": "La profondeur des tests manuels : proxy d'interception, rejeu et modification de requêtes et un vaste écosystème d'extensions. L'outil habituel d'un test d'intrusion manuel.",

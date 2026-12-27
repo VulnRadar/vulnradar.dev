@@ -214,6 +214,38 @@
     "owasp": "A03:2021"
   },
   {
+    "id": "sql-injection-time",
+    "type": "url-check",
+    "category": "active-probes",
+    "title": "SQL Injection (Blind, Time-Based)",
+    "severity": "critical",
+    "description": "The time this page takes follows the pause one of its parameters asks the database for. That shows the value reaches a SQL query and the database is carrying it out.",
+    "evidence": "The page's response time followed five pauses in a row asked for through the parameter.",
+    "riskImpact": "An attacker can ask the database yes or no questions through this parameter and read it out one answer at a time: user records, password hashes, anything the application's database account can see. In many setups the same flaw also allows changing data.",
+    "explanation": "This is a confirmed, active finding for pages that look the same whatever the query finds. The scanner loaded the page twice to check it answers quickly, then asked MySQL, MariaDB or PostgreSQL for pauses of 1, 0, 2, 0 and 1 seconds through the parameter. Only a page whose time followed all five is reported, so a slow or busy server does not cause it. The pause is written so the database works it out once per query and not once per row, it is added with AND only, which can never widen a query's result, and only GET requests are sent. A parameter that the blind SQL injection probe already proved is not reported a second time here. The active-probing category that produced it is opt-in and off by default.",
+    "fixSteps": [
+      "Use parameterized queries or prepared statements everywhere a request value reaches SQL. The driver then sends the value apart from the query text.",
+      "Check numbers and ids as numbers before using them, and take sort columns and directions from a fixed list, because those cannot be bound as parameters.",
+      "If you use an ORM, look for its raw query helpers around this page first.",
+      "Give the application's database account only the rights it needs, so a missed query reaches less.",
+      "Re-run this scan with the blind SQL injection by timing probe switched on to confirm the page no longer waits."
+    ],
+    "codeExamples": [
+      {
+        "label": "Bind the value",
+        "language": "typescript",
+        "code": "// Bad: anything in the id becomes part of the query\nconst rows = await db.query(`UPDATE pages SET views = views + 1 WHERE id = ${req.query.id}`);\n\n// Good: the driver sends the value separately\nconst rows = await db.query(\"UPDATE pages SET views = views + 1 WHERE id = $1\", [\n  Number(req.query.id),\n]);"
+      }
+    ],
+    "references": [
+      "https://portswigger.net/web-security/sql-injection/blind",
+      "https://owasp.org/www-community/attacks/Blind_SQL_Injection",
+      "https://cwe.mitre.org/data/definitions/89.html"
+    ],
+    "cwe": "CWE-89",
+    "owasp": "A03:2021"
+  },
+  {
     "id": "crlf-header-injection",
     "type": "url-check",
     "category": "active-probes",

@@ -141,6 +141,8 @@
   "probePathTraversalDescription": "Pede um arquivo de sistema conhecido aos parâmetros que indicam um arquivo e só sinaliza quando o conteúdo dele volta.",
   "probeSqliBooleanLabel": "Injeção de SQL cega",
   "probeSqliBooleanDescription": "Adiciona uma comparação verdadeira e uma falsa aos parâmetros da página, duas vezes cada, e sinaliza quando a página muda só com a falsa.",
+  "probeSqliTimeLabel": "Injeção de SQL cega por tempo",
+  "probeSqliTimeDescription": "Pede ao banco de dados pausas de até dois segundos pelos parâmetros da página e sinaliza quando o tempo de espera segue a pausa pedida, cinco vezes seguidas.",
   "probeCrlfInjectionLabel": "Injeção de cabeçalho (CRLF)",
   "probeCrlfInjectionDescription": "Adiciona uma quebra de linha e um cabeçalho de teste aos parâmetros da página e sinaliza quando ele volta como cabeçalho real da resposta.",
   "probeXssParameterLabel": "XSS em parâmetros da página",

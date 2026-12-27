@@ -191,7 +191,7 @@
     "d163": "Deserialization, SSRF and XXE",
     "d164": "Checks match code or markup that passes request data to unserialize, pickle, an XML parser or a URL fetcher. No serialized payload, entity or internal address is ever sent, so each finding is a pointer to read, not a confirmed exploit.",
     "d165": "Blind and out-of-band classes",
-    "d166": "Time-based SQL injection, blind SSRF and XXE, and injection that answers on another channel. The hosted service runs no out-of-band listener, and the active probes judge only the responses to their own requests.",
+    "d166": "Blind SSRF and XXE, and injection that answers on another channel. The hosted service runs no out-of-band listener, and the active probes judge only the responses to their own requests.",
     "d167": "Deep manual testing",
     "d168": "Chaining findings into an exploit, crafting payloads for one application, judging what a result means for your business. A person with a proxy does that, and a scan is a faster first pass before them.",
     "d169": "Manual testing depth: an intercepting proxy, request replay and editing, and a large extension ecosystem. The usual tool for a hands-on penetration test.",

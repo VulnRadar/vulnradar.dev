@@ -45,6 +45,8 @@ export interface ProbeAnswer {
   status: number;
   headers: Headers;
   body: string;
+  /** From sending the request to having read the whole answer. */
+  ms: number;
 }
 
 interface ScanTally {
@@ -200,15 +202,18 @@ export async function createProbeContext(
           ? AbortSignal.any([timeout, cancelSignal])
           : timeout,
       });
+      const sentAt = performance.now();
       try {
         // Safe: injectionPoints kept this to the host validated above, and it
         // connects to the address that check resolved.
         // codeql[js/request-forgery]
         const res = await fetch(pinned.url, pinned.init);
+        const body = await readProbeBody(res);
         const answer = {
           status: res.status,
           headers: res.headers,
-          body: await readProbeBody(res),
+          body,
+          ms: performance.now() - sentAt,
         };
         // A site that limits or challenges the scanner gets no more of these,
         // and that answer says nothing about the parameter.

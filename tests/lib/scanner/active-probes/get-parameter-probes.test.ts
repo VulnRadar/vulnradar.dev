@@ -29,6 +29,7 @@ import {
 import { checkCrlfInjectionProbe } from "@/lib/scanner/active-probes/crlf-injection";
 import { checkPathTraversalProbe } from "@/lib/scanner/active-probes/path-traversal";
 import { checkSqlBooleanProbe } from "@/lib/scanner/active-probes/sqli-boolean";
+import { checkSqlTimeProbe } from "@/lib/scanner/active-probes/sqli-time";
 import { checkXssParameterProbe } from "@/lib/scanner/active-probes/xss-parameter";
 import {
   CONFIG_SCANNER_ACTIVE_PROBE_MAX_REQUESTS,
@@ -293,6 +294,89 @@ describe("blind SQL injection", () => {
   });
 });
 
+describe("blind SQL injection by timing", () => {
+  /** A site whose answers take `seconds(id)`, on a clock nobody waits for. */
+  const slow = (seconds: (id: string) => number, body = () => "Same page") => {
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    serve((url) => {
+      now += 40 + 1000 * seconds(url.searchParams.get("id") ?? "");
+      return html(body());
+    });
+  };
+  const asked = (id: string, shape: RegExp) => Number(shape.exec(id)?.[1] ?? 0);
+  const run = async () => checkSqlTimeProbe(await context(link("/item?id=7")));
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const MYSQL = "\\(SELECT 1 FROM \\(SELECT SLEEP\\((\\d)\\)\\)x\\)=1";
+  const POSTGRES = "\\(SELECT 1 FROM PG_SLEEP\\((\\d)\\)\\)=1";
+  it.each([
+    ["a number in MySQL", `^7 AND ${MYSQL}$`],
+    ["a quoted value in MySQL", `^7' AND ${MYSQL} AND '1'='1$`],
+    ["a LIKE pattern in PostgreSQL", `^7%' AND ${POSTGRES} AND '1%'='1$`],
+  ])("reports %s that reaches the query", async (_, shape) => {
+    slow((id) => asked(id, new RegExp(shape)));
+    const findings = await run();
+    expect(findings).toHaveLength(1);
+    expect(findings[0].id).toMatch(/^sql-injection-time--/);
+    expect(findings[0].evidence).toContain("it took 1.0, 0.0, 2.0, 0.0, 1.0");
+  });
+
+  it("reports a value that two queries use", async () => {
+    slow((id) => asked(id, new RegExp(`^7 AND ${MYSQL}$`)) * 2);
+    expect(await run()).toHaveLength(1);
+  });
+
+  let n = 0;
+  it.each<[string, (id: string) => number]>([
+    ["a page that ignores the parameter", () => 0],
+    ["a page that is always slow", () => 2],
+    ["a page that is slow now and then", () => (n++ % 3 === 2 ? 2 : 0)],
+    ["a firewall that holds odd values", (id) => (id === "7" ? 0 : 2)],
+    ["a firewall that holds the word", (id) => (/SLEEP/.test(id) ? 2 : 0)],
+    [
+      "a page that grows with the number but not in step",
+      (id) => asked(id, /SLEEP\((\d)/) ** 2,
+    ],
+  ])("stays quiet for %s", async (_, seconds) => {
+    slow(seconds);
+    expect(await run()).toEqual([]);
+  });
+
+  it("does not report again what the comparison proved", async () => {
+    slow(
+      (id) => asked(id, new RegExp(`^7 AND ${POSTGRES}$`)),
+      () =>
+        / AND (\d+)=(?!\1$)\d+$/.test(
+          requests.at(-1)!.url.searchParams.get("id")!,
+        ) && !/NOT/.test(requests.at(-1)!.url.searchParams.get("id")!)
+          ? "Nothing"
+          : "Kettle",
+    );
+    const ctx = await context(link("/item?id=7"));
+    expect(await checkSqlBooleanProbe(ctx)).toHaveLength(1);
+    const before = requests.length;
+    expect(await checkSqlTimeProbe(ctx)).toEqual([]);
+    expect(requests).toHaveLength(before);
+  });
+
+  it("only ever narrows a query, and pauses two seconds at most", async () => {
+    slow((id) => asked(id, /SLEEP\((\d)/));
+    await run();
+    slow(() => 0);
+    await run();
+    for (const { url } of requests) {
+      const id = url.searchParams.get("id")!;
+      expect(id).not.toMatch(/\bor\b|;|--|union/i);
+      expect(asked(id, /SLEEP\((\d+)\)/)).toBeLessThanOrEqual(2);
+      // Never beside a column, where it would pause once for every row.
+      expect(id.replace(/\(SELECT 1 FROM .*\)=1/, "")).not.toMatch(/sleep/i);
+    }
+  });
+});
+
 describe("header injection", () => {
   const run = async () =>
     checkCrlfInjectionProbe(await context(link("/go?to=/home")));
@@ -507,6 +591,7 @@ it("compares what a visitor reads, without scripts or the sent value", () => {
   const answer = {
     status: 200,
     headers: new Headers(),
+    ms: 0,
     body: `<style>a{}</style><p>Results  for a&#39;b</p><script>x=1</script>`,
   };
   expect(comparableText(answer, ["a'b"])).toBe("200 Results for");

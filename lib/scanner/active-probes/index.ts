@@ -11,6 +11,7 @@ export { checkOpenRedirectProbe } from "./open-redirect";
 export { createProbeContext, type ContextProbe } from "./context";
 export { checkPathTraversalProbe } from "./path-traversal";
 export { checkSqlBooleanProbe } from "./sqli-boolean";
+export { checkSqlTimeProbe } from "./sqli-time";
 export { checkCrlfInjectionProbe } from "./crlf-injection";
 export { checkXssParameterProbe } from "./xss-parameter";
 // The API quality report's two active items: they return answers for the

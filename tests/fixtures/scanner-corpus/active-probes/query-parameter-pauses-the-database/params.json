@@ -1,0 +1,4 @@
+[
+  ["^7 AND \\(SELECT 1 FROM PG_SLEEP\\((\\d)\\)\\)=1$", "page.json", "{{1}}"],
+  ["", "page.json"]
+]

@@ -1,6 +1,7 @@
 import { checkCrlfInjectionProbe } from "@/lib/scanner/active-probes/crlf-injection";
 import { checkPathTraversalProbe } from "@/lib/scanner/active-probes/path-traversal";
 import { checkSqlBooleanProbe } from "@/lib/scanner/active-probes/sqli-boolean";
+import { checkSqlTimeProbe } from "@/lib/scanner/active-probes/sqli-time";
 import { checkXssParameterProbe } from "@/lib/scanner/active-probes/xss-parameter";
 // Types only: the harness imports every kind, so a value import would be a cycle.
 import type { CorpusCase, CorpusKind, Firing, KindResult } from "../_harness";
@@ -18,6 +19,7 @@ import {
 const PROBES = {
   "path-traversal-file-read": checkPathTraversalProbe,
   "sql-injection-boolean": checkSqlBooleanProbe,
+  "sql-injection-time": checkSqlTimeProbe,
   "crlf-header-injection": checkCrlfInjectionProbe,
   "reflected-parameter-xss": checkXssParameterProbe,
 };

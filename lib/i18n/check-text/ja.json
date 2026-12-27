@@ -660,6 +660,8 @@
   "A parameter on this page that names a file was asked for a system file, and the server sent that file's contents back. Anyone can read files outside the folder this feature is meant to serve.": "このページのファイル名を指定するパラメータでシステムファイルを要求したところ、サーバーはそのファイルの内容を返しました。この機能が提供するはずのフォルダの外にあるファイルを、誰でも読み取れます。",
   "SQL Injection (Blind, Boolean-Based)": "SQLインジェクション(ブラインド、真偽値ベース)",
   "The page stays the same when a true comparison is added to one of its parameters and changes with a false one. That shows the value reaches a SQL query and the database is working the comparison out.": "このページのパラメータの1つに真となる比較を追加してもページは変わらず、偽となる比較を追加すると変化します。これは、値がSQLクエリに到達し、データベースがその比較を評価していることを示しています。",
+  "SQL Injection (Blind, Time-Based)": "SQLインジェクション(ブラインド、時間ベース)",
+  "The time this page takes follows the pause one of its parameters asks the database for. That shows the value reaches a SQL query and the database is carrying it out.": "このページの応答時間は、パラメータの1つでデータベースに求めた待機時間に応じて変わります。これは、値がSQLクエリに到達し、データベースがそれを実行していることを示しています。",
   "HTTP Header Injection (CRLF)": "HTTPヘッダーインジェクション(CRLF)",
   "A line break sent in a parameter of this page was copied into the response's headers, where it started a new header. Anyone who can get a visitor to open a link can add headers to your site's answer.": "このページのパラメータで送った改行がレスポンスのヘッダーにコピーされ、そこから新しいヘッダーが始まりました。訪問者にリンクを開かせることができる人なら、誰でもあなたのサイトの応答にヘッダーを追加できます。",
   "Cross-Site Scripting (XSS) in a Page Parameter": "ページのパラメーターのクロスサイトスクリプティング(XSS)",

@@ -141,6 +141,8 @@
   "probePathTraversalDescription": "Fragt Parameter, die eine Datei benennen, nach einer bekannten Systemdatei und meldet nur, wenn deren Inhalt zurückkommt.",
   "probeSqliBooleanLabel": "Blinde SQL-Injection",
   "probeSqliBooleanDescription": "Hängt an Seitenparameter je zweimal einen wahren und einen falschen Vergleich an und meldet, wenn sich die Seite nur beim falschen ändert.",
+  "probeSqliTimeLabel": "Blinde SQL-Injection per Wartezeit",
+  "probeSqliTimeDescription": "Bittet die Datenbank über Seitenparameter um Pausen von bis zu zwei Sekunden und meldet, wenn die Wartezeit der Seite fünfmal in Folge der verlangten Pause folgt.",
   "probeCrlfInjectionLabel": "Header-Injection (CRLF)",
   "probeCrlfInjectionDescription": "Fügt Seitenparametern einen Zeilenumbruch und einen Test-Header hinzu und meldet, wenn dieser als echter Antwort-Header zurückkommt.",
   "probeXssParameterLabel": "XSS in Seitenparametern",
