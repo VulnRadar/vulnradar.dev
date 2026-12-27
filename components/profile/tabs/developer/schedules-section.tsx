@@ -20,6 +20,7 @@ import {
   Pause,
   Pencil,
   Play,
+  RefreshCw,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -114,6 +115,9 @@ export interface SchedulesSectionProps {
   onToggleSchedule: (id: number, active: boolean) => void;
   /** Id of the schedule currently mid-toggle, for a per-row spinner. */
   togglingScheduleId: number | null;
+  /** Run a schedule straight away. Its owner's alone, as on the server. */
+  onRunSchedule: (id: number) => void;
+  startingScheduleId: number | null;
   /** Session user id, or null while /auth/me is in flight. The list also
    *  carries schedules a teammate shared, and PATCH refuses a team change
    *  from anyone but the schedule's owner. */
@@ -666,6 +670,8 @@ export function SchedulesSection({
   minIntervalHours,
   onToggleSchedule,
   togglingScheduleId,
+  onRunSchedule,
+  startingScheduleId,
   currentUserId,
   teams,
   assigningTeamScheduleId,
@@ -975,6 +981,27 @@ export function SchedulesSection({
                               onAssignScheduleTeam(sch.id, teamId)
                             }
                           />
+                        )}
+                      {!isPaused &&
+                        currentUserId !== null &&
+                        sch.user_id === currentUserId && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground shrink-0"
+                            disabled={startingScheduleId === sch.id}
+                            onClick={() => onRunSchedule(sch.id)}
+                            title={t("schedules.runNow")}
+                            aria-label={t("schedules.runNowAria", {
+                              url: sch.url,
+                            })}
+                          >
+                            {startingScheduleId === sch.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
                         )}
                       {isWritable && onSaveScheduleEdit && (
                         <Button

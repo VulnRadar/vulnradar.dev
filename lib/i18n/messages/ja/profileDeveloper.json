@@ -339,7 +339,9 @@
     "editAria": "{url} のスケジュールスキャンを編集",
     "resumeAria": "{url} のスケジュールスキャンを再開",
     "pauseAria": "{url} のスケジュールスキャンを一時停止",
-    "deleteAria": "{url} のスケジュールスキャンを削除"
+    "deleteAria": "{url} のスケジュールスキャンを削除",
+    "runNow": "今すぐ実行",
+    "runNowAria": "{url} のスケジュールスキャンを今すぐ実行"
   },
   "status": {
     "didNotFinish": "スキャンが完了しませんでした",
@@ -378,7 +380,10 @@
     "updated": "スケジュールを更新しました",
     "updateFailed": "スケジュールを更新できませんでした。",
     "removed": "スケジュールスキャンを削除しました",
-    "removeFailed": "スケジュールを削除できませんでした。"
+    "removeFailed": "スケジュールを削除できませんでした。",
+    "runStarted": "実行します",
+    "runStartedBody": "スキャンは 2 分以内に始まります。結果は履歴に表示されます。",
+    "runFailed": "スキャンを開始できませんでした"
   },
   "domains": {
     "loading": "ドメインを読み込んでいます",

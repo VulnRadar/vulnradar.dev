@@ -142,7 +142,7 @@ function ScheduleRows({ schedules }: { schedules: Partial<SeededSchedule>[] }) {
               )}
             </div>
             <div className="flex w-full items-center justify-start gap-1 sm:w-auto sm:shrink-0">
-              {[0, 1, 2].map((n) => (
+              {(sch.active === false ? [0, 1, 2] : [0, 1, 2, 3]).map((n) => (
                 <SkeletonBlock key={n} className="h-11 w-11 sm:h-7 sm:w-7" />
               ))}
             </div>
@@ -229,6 +229,8 @@ export function SchedulesPanelSkeleton() {
           minIntervalHours={null}
           onToggleSchedule={noop}
           togglingScheduleId={null}
+          onRunSchedule={noop}
+          startingScheduleId={null}
           currentUserId={null}
           teams={NO_TEAMS}
           assigningTeamScheduleId={null}

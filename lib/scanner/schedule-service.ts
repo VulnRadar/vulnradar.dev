@@ -751,6 +751,29 @@ export async function updateSchedule(
   return { ok: true, status: 200, row: result.rows[0] };
 }
 
+/**
+ * Make a schedule due now. Its owner's alone, since the run spends the owner's
+ * allowance. The worker runs it like any other occurrence, then works out the
+ * next one from the cadence, so the usual run still comes.
+ */
+export async function runScheduleNow(
+  userId: number,
+  rawId: unknown,
+): Promise<{ ok: true } | ScheduleFailure> {
+  const id = parseRowId(rawId);
+  if (id === null) return bad("Invalid schedule id.");
+  const { rows } = await pool.query<{ active: boolean }>(
+    `UPDATE scheduled_scans
+        SET next_run_at = CASE WHEN active THEN NOW() ELSE next_run_at END
+      WHERE id = $1 AND user_id = $2
+      RETURNING active`,
+    [id, userId],
+  );
+  if (!rows[0]) return bad("Schedule not found", 404);
+  if (!rows[0].active) return bad("Resume this schedule first.", 409);
+  return { ok: true };
+}
+
 /** `found` is false when there is no such schedule the caller may see. */
 export async function deleteSchedule(
   actor: ScheduleActor,
