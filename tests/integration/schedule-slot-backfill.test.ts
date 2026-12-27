@@ -97,8 +97,9 @@ describeIntegration("sub-daily schedule slot backfill", () => {
 
     const after = await nextRunAt(id);
     expect(after.getTime()).toBe(slotFor(id, "hourly", 14).getTime());
-    expect(after.getTime()).toBeLessThan(parked.getTime());
-    expect(after.getUTCHours()).toBe(1);
+    // Within the hour: this one's own minute may still be ahead at 00:05.
+    expect(after.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(after.getTime() - NOW.getTime()).toBeLessThanOrEqual(60 * 60_000);
   });
 
   it("repairs a 6hourly row the same way", async () => {

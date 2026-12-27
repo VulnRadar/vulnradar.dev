@@ -272,7 +272,7 @@ describeIntegration("scheduled-scan worker", () => {
     expect((await runRows(owner))[0].is_public).toBe(false);
   });
 
-  it("counts a name that does not resolve as a failed run and keeps the schedule on", async () => {
+  it("tries a name that does not resolve again before it counts as a failed run", async () => {
     const owner = await verifiedUser();
     const id = await insertDueSchedule(owner);
     targetCheck = {
@@ -281,7 +281,16 @@ describeIntegration("scheduled-scan worker", () => {
       reason: "DNS resolution failed: cannot verify target is safe to scan.",
     };
 
-    const result = await processSchedule(await claimOne(id));
+    const claimed = await claimOne(id);
+    await processSchedule(claimed);
+    const retry = await scheduleRow(id);
+    expect(retry.consecutive_failures).toBe(0);
+    expect(new Date(retry.next_run_at).getTime() - Date.now()).toBeLessThan(
+      5 * 60_000,
+    );
+    expect(sendNotificationEmail).not.toHaveBeenCalled();
+    for (let i = 0; i < 4; i++) await processSchedule(claimed);
+    const result = await processSchedule(claimed);
 
     expect(result.outcome).toBe("unreachable");
     const row = await scheduleRow(id);
