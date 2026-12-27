@@ -223,6 +223,22 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.6",
+    date: "December 27, 2026",
+    title: "SQL Injection That Only Shows as a Delay",
+    highlights: false,
+    summary:
+      "A new opt-in probe finds SQL injection on pages that look the same whatever the database answers, by asking it to wait.",
+    changes: [
+      {
+        icon: Timer,
+        label: "Blind SQL Injection by Timing",
+        desc: "Some pages run a visitor’s value as SQL without showing any sign of it. The probe asks MySQL, MariaDB or PostgreSQL to pause for up to 2 seconds through a page’s parameters. It reports a page only when the time it takes follows five pauses in a row, so a slow server does not cause a report. Each pause happens once per query, never once per row. It sends only GET requests, is off by default and needs a verified domain. SQL Server and Oracle are not covered.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.5",
     date: "December 26, 2026",
     title: "XSS in Page Parameters",

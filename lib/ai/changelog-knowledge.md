@@ -20,6 +20,17 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.6 - December 27, 2026
+**SQL Injection That Only Shows as a Delay**
+
+A new opt-in probe finds SQL injection on pages that look the same whatever the database answers, by asking it to wait.
+
+### Changes
+- [Timer] **[ADDED]** **Blind SQL Injection by Timing**
+  Some pages run a visitor’s value as SQL without showing any sign of it. The probe asks MySQL, MariaDB or PostgreSQL to pause for up to 2 seconds through a page’s parameters. It reports a page only when the time it takes follows five pauses in a row, so a slow server does not cause a report. Each pause happens once per query, never once per row. It sends only GET requests, is off by default and needs a verified domain. SQL Server and Oracle are not covered.
+
+---
+
 ## v4.2.5 - December 26, 2026
 **XSS in Page Parameters**
 
@@ -2858,7 +2869,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 90
-- **Total changes documented:** 1045
-- **Latest:** v4.2.5 (December 26, 2026) - XSS in Page Parameters
+- **Total releases:** 91
+- **Total changes documented:** 1046
+- **Latest:** v4.2.6 (December 27, 2026) - SQL Injection That Only Shows as a Delay
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
