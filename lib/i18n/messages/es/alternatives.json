@@ -191,7 +191,7 @@
     "d163": "Deserialización, SSRF y XXE",
     "d164": "Las comprobaciones detectan código o marcado que pasa datos de la petición a unserialize, pickle, un parser XML o un cliente de URL. Nunca se envía ningún payload serializado, entidad ni dirección interna, así que cada hallazgo es una pista que revisar, no un exploit confirmado.",
     "d165": "Clases ciegas y fuera de banda",
-    "d166": "Inyección SQL basada en tiempo, SSRF y XXE ciegos, e inyecciones que responden por otro canal. El servicio alojado no tiene un listener fuera de banda, y las sondas activas solo juzgan las respuestas a sus propias peticiones.",
+    "d166": "SSRF y XXE ciegos, e inyecciones que responden por otro canal. El servicio alojado no tiene un listener fuera de banda, y las sondas activas solo juzgan las respuestas a sus propias peticiones.",
     "d167": "Pruebas manuales a fondo",
     "d168": "Encadenar hallazgos en un exploit, diseñar payloads para una aplicación concreta, valorar qué significa un resultado para tu negocio. Eso lo hace una persona con un proxy, y un escaneo es una primera pasada más rápida antes.",
     "d169": "Profundidad en pruebas manuales: proxy de interceptación, repetición y edición de peticiones y un gran ecosistema de extensiones. La herramienta habitual para un pentest manual.",

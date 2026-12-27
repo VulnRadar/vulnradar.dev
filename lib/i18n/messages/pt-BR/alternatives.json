@@ -191,7 +191,7 @@
     "d163": "Desserialização, SSRF e XXE",
     "d164": "As verificações casam código ou marcação que passa dados da requisição para unserialize, pickle, um parser XML ou um buscador de URL. Nenhum payload serializado, entidade ou endereço interno é enviado, então cada achado é um ponteiro para revisar, não um exploit confirmado.",
     "d165": "Classes cegas e fora de banda",
-    "d166": "Injeção de SQL baseada em tempo, SSRF e XXE cegos e injeções que respondem por outro canal. O serviço hospedado não roda um listener fora de banda, e as sondagens ativas julgam apenas as respostas às próprias requisições.",
+    "d166": "SSRF e XXE cegos e injeções que respondem por outro canal. O serviço hospedado não roda um listener fora de banda, e as sondagens ativas julgam apenas as respostas às próprias requisições.",
     "d167": "Testes manuais aprofundados",
     "d168": "Encadear achados até um exploit, criar payloads para uma aplicação específica, julgar o que um resultado significa para o seu negócio. Isso é trabalho de uma pessoa com um proxy, e um scan é uma primeira passada mais rápida antes disso.",
     "d169": "Profundidade em testes manuais: proxy de interceptação, repetição e edição de requisições e um grande ecossistema de extensões. A ferramenta usual para um pentest manual.",

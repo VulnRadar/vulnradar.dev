@@ -15,13 +15,13 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 
 describe("active-probe catalog", () => {
-  it("has the scan form's thirteen probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
-    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(13);
+  it("has the scan form's fourteen probes and the API quality report's two, each with a label and a non-empty, em-dash-free description", () => {
+    expect(ACTIVE_PROBE_OPTIONS).toHaveLength(14);
     expect(API_QUALITY_PROBE_OPTIONS.map((o) => o.id)).toEqual([
       "api-methods",
       "graphql-depth",
     ]);
-    expect(ACTIVE_PROBE_IDS).toHaveLength(15);
+    expect(ACTIVE_PROBE_IDS).toHaveLength(16);
     for (const opt of [...ACTIVE_PROBE_OPTIONS, ...API_QUALITY_PROBE_OPTIONS]) {
       expect(opt.label.length).toBeGreaterThan(0);
       expect(opt.description.length).toBeGreaterThan(0);
@@ -106,6 +106,7 @@ describe("active-probe catalog", () => {
       for (const id of [
         "path-traversal",
         "sqli-boolean",
+        "sqli-time",
         "crlf-injection",
         "xss-parameter",
       ]) {

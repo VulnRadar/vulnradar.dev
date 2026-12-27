@@ -446,7 +446,11 @@
     "stopSharingFailed": "No se pudo dejar de compartir ese dominio. Inténtalo de nuevo.",
     "noLongerShared": "{domain} ya no se comparte con {team}.",
     "removed": "{domain} quitado.",
-    "removeFailed": "No se pudo quitar el dominio."
+    "removeFailed": "No se pudo quitar el dominio.",
+    "verification": "Verificación",
+    "recordKeep": "Mantén este registro en la configuración de DNS. Se vuelve a comprobar de vez en cuando:",
+    "fileHeading": "Archivo de token (HTTPS)",
+    "fileSweep": "Un barrido de puertos de un subdominio también acepta el archivo del dominio principal cuando ambos están en la misma dirección."
   },
   "tabOff": {
     "title": "Las funciones para desarrolladores están desactivadas",

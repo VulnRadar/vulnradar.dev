@@ -446,7 +446,11 @@
     "stopSharingFailed": "Impossible d’arrêter le partage de ce domaine. Réessayez.",
     "noLongerShared": "{domain} n’est plus partagé avec {team}.",
     "removed": "{domain} retiré.",
-    "removeFailed": "Impossible de retirer le domaine."
+    "removeFailed": "Impossible de retirer le domaine.",
+    "verification": "Vérification",
+    "recordKeep": "Gardez cet enregistrement dans vos paramètres DNS. Il est revérifié de temps en temps :",
+    "fileHeading": "Fichier de jeton (HTTPS)",
+    "fileSweep": "Le balayage des ports d’un sous-domaine accepte aussi le fichier du domaine principal quand les deux sont à la même adresse."
   },
   "tabOff": {
     "title": "Les fonctions développeur sont désactivées",

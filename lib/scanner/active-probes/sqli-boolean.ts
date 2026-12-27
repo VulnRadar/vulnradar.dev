@@ -1,5 +1,11 @@
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import type { Vulnerability } from "../types";
-import { comparableText, twoNumbers, type ProbeContext } from "./context";
+import {
+  comparableText,
+  twoNumbers,
+  type InjectionPoint,
+  type ProbeContext,
+} from "./context";
 import { buildFinding } from "./shared";
 
 /**
@@ -18,6 +24,12 @@ const CONTEXTS: readonly ((
   (v, and, a, b) => `${v} ${and} ${a}=${b}`,
   (v, and, a, b) => `${v}%' ${and} '${a}%'='${b}`,
 ];
+
+/** What this probe proved, so sqli-time.ts does not report the same hole. */
+export const provenByComparison = globalSingleton(
+  "vulnradar.active-probes.proven-by-comparison",
+  () => new WeakSet<InjectionPoint>(),
+);
 
 /**
  * Blind SQL injection that shows as a difference: with AND 7=7 the page is the
@@ -73,6 +85,7 @@ export async function checkSqlBooleanProbe(
         "Active true and false comparison (GET parameter)",
       );
       if (finding) findings.push(finding);
+      provenByComparison.add(point);
       break;
     }
   }

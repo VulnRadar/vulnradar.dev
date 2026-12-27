@@ -9,6 +9,7 @@ import { apiPath } from "@/lib/api/api-path";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
 import { NOT_TESTED } from "@/lib/seo/not-tested";
 import { MAX_SPEC_TARGETS } from "@/lib/scanner/spec-import";
+import { MAX_SCRIPT_FILES } from "@/lib/scanner/script-secrets";
 import { SCANNER_UA_PRODUCT } from "@/lib/scanner/user-agent";
 import { CONFIG_BULK_SCAN_TIMEOUT_SECONDS } from "@/lib/config/config-values";
 import { DocsTocSpy } from "../docs-toc-spy";
@@ -480,6 +481,12 @@ export default function ScanningDocsPage() {
               and a short list of well-known paths such as{" "}
               <InlineCode>/robots.txt</InlineCode> and files that should never
               be public. Nothing a normal scan sends writes to your site.
+            </li>
+            <li>
+              It also reads the script files the page loads from its own host,
+              up to {MAX_SCRIPT_FILES} for each page, and looks for keys that
+              should never reach a browser. The finding names the file. Scripts
+              from other hosts are not read.
             </li>
             <li>
               Every HTTP request carries a User-Agent that contains{" "}

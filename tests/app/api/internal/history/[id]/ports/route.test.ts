@@ -61,7 +61,7 @@ vi.mock("@/lib/scanner/access-rules", () => ({
 
 const mockProveTargetControl = vi.fn();
 vi.mock("@/lib/domains/target-proof", () => ({
-  proveTargetControl: (...a: unknown[]) => mockProveTargetControl(...a),
+  proveSweepTarget: (...a: unknown[]) => mockProveTargetControl(...a),
 }));
 
 const provenTarget = {

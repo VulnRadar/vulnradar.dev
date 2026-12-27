@@ -158,18 +158,20 @@ export function storedProbeFetch(c: StoredCase): ProbeFetch {
 
 /**
  * The case's params.json as the active probes' request context: a list of
- * [pattern, answer file], read against the value put in the parameter, first
- * match wins. {{0}}, {{1}} and on, in a header or a body, become what the
+ * [pattern, answer file, seconds it takes], read against the value put in the
+ * parameter, first match wins. Nothing really waits. {{0}}, {{1}} and on, in a header or a body, become what the
  * pattern matched, for a server that sends part of a value back.
  */
 export function storedProbeContext(c: StoredCase): ProbeContext {
-  const rules = readJson<[string, string][]>(path.join(c.dir, "params.json"));
+  const rules = readJson<[string, string, string?][]>(
+    path.join(c.dir, "params.json"),
+  );
   const points = injectionPoints(c.body, c.response.url);
   return {
     incomplete: false,
     claim: (_probe, accepts = () => true) => points.filter(accepts),
     send: async (_probe, _point, value) => {
-      for (const [pattern, file] of rules) {
+      for (const [pattern, file, seconds = "0"] of rules) {
         const match = new RegExp(pattern, "s").exec(value);
         if (!match) continue;
         const stored = readJson<CorpusResponse>(path.join(c.dir, file));
@@ -182,6 +184,7 @@ export function storedProbeContext(c: StoredCase): ProbeContext {
           status: stored.status,
           headers,
           body: fill(bodyOf(c.dir, stored)),
+          ms: Number(fill(seconds)) * 1000 + 40,
         };
       }
       throw new Error(`${c.id}: params.json answers nothing for ${value}`);

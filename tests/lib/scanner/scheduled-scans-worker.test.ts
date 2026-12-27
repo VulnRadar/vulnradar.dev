@@ -1965,6 +1965,50 @@ describe("rescheduling (bug-scan-11, bug-scan-16)", () => {
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
   });
 
+  it("tries again within minutes when our own database stopped a run before it began", async () => {
+    mockGetUserPlanLimits.mockRejectedValueOnce(new Error("connection lost"));
+
+    const result = await processSchedule(
+      makeSchedule({ id: 613, frequency: "daily" }),
+    );
+
+    expect(result.outcome).toBe("error");
+    expect(writtenNextRunAt()!.getTime() - Date.now()).toBeLessThanOrEqual(
+      5 * 60_000,
+    );
+  });
+
+  it("does not repeat a run that already started, since it was charged", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-12T13:30:00.000Z"));
+    mockExecuteScan.mockRejectedValueOnce(new Error("engine fell over"));
+
+    await processSchedule(
+      makeSchedule({ id: 614, frequency: "daily", preferred_hour_utc: 12 }),
+    );
+
+    expect(writtenNextRunAt()!.getTime() - Date.now()).toBeGreaterThan(
+      60 * 60_000,
+    );
+  });
+
+  it("waits for a full target limit to empty instead of losing the day", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-12T13:30:00.000Z"));
+    mockCheckTargetScanLimit.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 900,
+      rootDomain: "example.com",
+    });
+
+    await processSchedule(
+      makeSchedule({ id: 615, frequency: "daily", preferred_hour_utc: 12 }),
+    );
+
+    expect(writtenNextRunAt()!.getTime() - Date.now()).toBe(900_000);
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
   it("schedules an hourly run that finished 70 minutes late after the time it finished", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-12T10:05:00.000Z"));
@@ -1986,12 +2030,22 @@ describe("failure handling (bug-messaging-2, bug-scan-14, bug-messaging-13)", ()
       reason: "DNS resolution failed: cannot verify target is safe to scan.",
     });
 
-    const result = await processSchedule(makeSchedule({ id: 620 }));
+    // A name can fail to resolve for a second, so the run is tried again
+    // within minutes first, and nobody is told the site is down over that.
+    const schedule = makeSchedule({ id: 620, frequency: "weekly" });
+    let result = await processSchedule(schedule);
+    const [retry] = outcomeWrites();
+    expect(retry).toMatchObject({ outcome: "failed", failures: "keep" });
+    expect(retry.nextRunAt.getTime() - Date.now()).toBeLessThanOrEqual(
+      5 * 60_000,
+    );
+    expect(mockScheduledScanFailedEmail).not.toHaveBeenCalled();
+    for (let i = 0; i < 5; i++) result = await processSchedule(schedule);
 
     expect(result.outcome).toBe("unreachable");
     expect(deactivations()).toHaveLength(0);
     expect(mockExecuteScan).not.toHaveBeenCalled();
-    const [write] = outcomeWrites();
+    const write = outcomeWrites().at(-1)!;
     expect(write).toMatchObject({
       id: 620,
       outcome: "failed",

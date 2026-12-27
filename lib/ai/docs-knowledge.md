@@ -500,7 +500,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 > Each schedule gets a small, fixed per-schedule offset added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
 
 > **INFO: A one-off failure never disables a schedule**
-> A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
+> A run that something temporary stops before it begins (a name that does not resolve, a database hiccup) is tried again a few times, 2 minutes apart. If it still cannot run, it is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 
 > **INFO: Self-hosted with billing off**
 > When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro, not unlimited.
@@ -542,7 +542,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - A scheduled run is a normal scan. It shows up in your history, in reports, and in the diff against the previous scan of that URL. Nobody is watching a run, so it is private unless you set Who can see the results to Public on that schedule. Your account default does not apply, and making a schedule public asks you to confirm first.
 - Press the pause button on a row to skip it until you resume it. Nothing else about the schedule changes, and flipping it back on is one press.
 - The safe-target check runs before every scan, not just when you add the schedule. If a target that was public later resolves to a private or blocked address (an infrastructure change, DNS rebinding), the schedule is switched off and you are emailed why. That is deliberate: unlike a transient network blip, this describes the target itself and will not clear on its own. Point the URL back at a public host and resume it.
-- A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
+- A run that something temporary stops before it begins (a name that does not resolve, a database hiccup) is tried again a few times, 2 minutes apart. If it still cannot run, it is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 - A schedule can be given to a team so a co-member can manage it and the team's webhooks fire for its runs. Each row on the Scheduled Scans page carries the same picker the webhooks have: pick a team, or none to stop sharing. Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. The list shows your own schedules plus every schedule on a team you belong to.
 - When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro, not unlimited.
 - Everything on this page works from a script too. A key needs schedule:read to list schedules and schedule:write to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the API reference .
@@ -989,7 +989,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.5",
+          "version": "4.2.6",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1581,9 +1581,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.5^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.6^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.5
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.6
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1691,7 +1691,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.5 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.6 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1701,7 +1701,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.5/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.6/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1732,7 +1732,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.5 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.6 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4057,7 +4057,7 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1116,
+  "count": 1117,
   "categories": {
     "headers": 155,
     "ssl": 14,
@@ -4770,8 +4770,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.5/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.5/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.6/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.6/.env.example
 ```
 
 ```bash
@@ -4779,7 +4779,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.5
+git switch -c local-config v4.2.6
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5585,7 +5585,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,115+ checks: 584 deterministic, 532 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,115+ checks: 585 deterministic, 532 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
 - `TOTAL_CHECKS_LABEL` (build tier; string; default "1,115+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects, staff SSO, referral links, security.txt and some notification emails. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else (pages, canonical and social tags, sitemap.xml, reports, other emails) reads the same two variables when the server starts, so set one and restart to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
@@ -6619,15 +6619,15 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 | Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 63 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
-| Active probing | active-probes | Opt-in only: submits real values in discovered forms and page parameters and flags XSS, SQL and template injection, path traversal, open redirects and CORS from the responses themselves. No time-based or out-of-band detection. | 9 |
+| Active probing | active-probes | Opt-in only: submits real values in discovered forms and page parameters and flags XSS, SQL and template injection, path traversal, open redirects and CORS from the responses themselves. No time-based or out-of-band detection. | 10 |
 
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
-- Of the 1,115+ checks, 584 are deterministic and 532 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- Of the 1,115+ checks, 585 are deterministic and 532 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
 - A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
-- The opt-in active probes number 15: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection, header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
+- The opt-in active probes number 16: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
 - Path traversal, blind SQL injection, header injection and XSS in page parameters send only GET requests, to parameters the page itself shows, at most 300 in one scan; a scan that reaches the limit is marked not complete. The bare active-probes selector never starts them: name each one. What a scan does not test is listed on Scanning a site .
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of 145 curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
 - Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids. The lookup covers 66 products.

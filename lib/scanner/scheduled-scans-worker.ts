@@ -114,25 +114,25 @@ import { logError } from "@/lib/logging/log";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /**
- * How many times a run turned away by the concurrent-scan cap is retried one
- * poll interval later before its occurrence counts as skipped. A cap that is
- * full now is usually free a few minutes later; rescheduling at the cadence
- * instead lost the whole occurrence, and deterministic jitter could line the
- * same schedule up against the same busy slot every time.
+ * How many times a run that something temporary stopped before it began (the
+ * concurrent-scan cap, a name that did not resolve, our own database) is tried
+ * again shortly after, before its occurrence counts as lost. Rescheduling at
+ * the cadence instead cost a daily schedule its whole day for one bad second,
+ * with nothing in the history to show for it.
  */
-const CONCURRENCY_RETRY_LIMIT = 5;
+const RETRY_LIMIT = 5;
 
 /**
  * Process-wide worker state, on globalThis because Next bundles this module
  * more than once and each copy would otherwise run its own timer and flag.
  * passInFlight is what stops setInterval starting a pass while the last one is
- * still scanning; concurrencyRetries counts capacity retries per schedule (in
- * memory on purpose: losing it on a restart only grants a few more retries).
+ * still scanning; retries counts them per schedule (in memory on purpose:
+ * losing it on a restart only grants a few more).
  */
 const workerState = globalSingleton("vulnradar.scheduledScans.worker", () => ({
   timer: null as NodeJS.Timeout | null,
   passInFlight: false,
-  concurrencyRetries: new Map<number, number>(),
+  retries: new Map<number, number>(),
 }));
 
 /** Rows claimed per polling tick, admin-configurable (SCHEDULE_WORKER_CLAIM_LIMIT
@@ -485,6 +485,29 @@ async function skipRun(
   return { id: schedule.id, outcome, detail: reason };
 }
 
+/**
+ * Try a run that never began again shortly, saying why in the meantime. Not a
+ * skip or a failure yet, so no streak moves and nobody is emailed. False once
+ * the tries are used up: the occurrence is lost and the caller records it.
+ */
+async function retrySoon(
+  schedule: DueSchedule,
+  outcome: RecordedOutcome,
+  reason: string,
+  delayMs: number = CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
+): Promise<boolean> {
+  const tries = workerState.retries.get(schedule.id) ?? 0;
+  if (tries >= RETRY_LIMIT) {
+    workerState.retries.delete(schedule.id);
+    return false;
+  }
+  workerState.retries.set(schedule.id, tries + 1);
+  await recordOutcome(schedule, outcome, reason, {
+    nextRunAt: new Date(Date.now() + delayMs),
+  });
+  return true;
+}
+
 /** A run that failed: the streak goes up and the owner hears about the first
  *  failure of a run of them, not every one. */
 async function failRun(
@@ -687,7 +710,9 @@ export async function processSchedule(
     if (!safetyCheck.safe) {
       if (safetyCheck.code === "unreachable") {
         const reason = publicScanErrorMessage(null, "target_unreachable");
-        await failRun(schedule, owner, reason, false, "target_unreachable");
+        if (!(await retrySoon(schedule, "failed", reason))) {
+          await failRun(schedule, owner, reason, false, "target_unreachable");
+        }
         return { id: schedule.id, outcome: "unreachable", detail: reason };
       }
       return deactivateForUnsafeTarget(
@@ -742,13 +767,15 @@ export async function processSchedule(
       // due in that minute for good.
       if (accessCheck.refusal === "RULES_UNAVAILABLE") {
         const reason = ACCESS_REFUSAL_TEXT.RULES_UNAVAILABLE;
-        await failRun(
-          schedule,
-          owner,
-          reason,
-          false,
-          "access_rules_unavailable",
-        );
+        if (!(await retrySoon(schedule, "failed", reason))) {
+          await failRun(
+            schedule,
+            owner,
+            reason,
+            false,
+            "access_rules_unavailable",
+          );
+        }
         return { id: schedule.id, outcome: "error", detail: reason };
       }
       // The public explanation, never accessCheck.reason: this goes to the
@@ -804,19 +831,26 @@ export async function processSchedule(
     // hourly schedule on each of several accounts was traffic at one site the
     // manual routes would have refused. A verified owner of the domain is
     // exempt, as on every route. Over the limit is transient, so the run is
-    // deferred to its next occurrence and the schedule stays active.
+    // tried again once the bucket empties and the schedule stays active.
     // ref: AUDIT-012#abuse-05
     const targetLimit = await checkTargetScanLimit(
       normalizedUrl,
       schedule.user_id,
     );
     if (!targetLimit.allowed && !(await proveTarget()).ok) {
-      return skipRun(
+      const reason = targetScanLimitMessage(targetLimit.rootDomain);
+      const retrying = await retrySoon(
         schedule,
-        owner,
         "target_gated",
-        targetScanLimitMessage(targetLimit.rootDomain),
+        reason,
+        Math.max(
+          targetLimit.retryAfterSeconds * 1000,
+          CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
+        ),
       );
+      return retrying
+        ? { id: schedule.id, outcome: "target_gated", detail: reason }
+        : skipRun(schedule, owner, "target_gated", reason);
     }
 
     // billing: check the daily scan quota, exactly as every manual path
@@ -889,30 +923,19 @@ export async function processSchedule(
       },
     );
     if (!reservation.ok) {
-      // A full cap is usually free again in a few minutes, so retry one poll
-      // interval out a few times before the occurrence counts as skipped. A
-      // retry records the reason but is not a skip yet, so it sends nothing.
       const reason =
         reservation.check.message ??
         "Too many of your scans were already running.";
-      const retries = workerState.concurrencyRetries.get(schedule.id) ?? 0;
-      if (retries < CONCURRENCY_RETRY_LIMIT) {
-        workerState.concurrencyRetries.set(schedule.id, retries + 1);
-        await recordOutcome(schedule, "concurrency_gated", reason, {
-          nextRunAt: new Date(
-            Date.now() + CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
-          ),
-        });
+      if (await retrySoon(schedule, "concurrency_gated", reason)) {
         return {
           id: schedule.id,
           outcome: "concurrency_gated",
           detail: reason,
         };
       }
-      workerState.concurrencyRetries.delete(schedule.id);
       return skipRun(schedule, owner, "concurrency_gated", reason);
     }
-    workerState.concurrencyRetries.delete(schedule.id);
+    workerState.retries.delete(schedule.id);
     scanHistoryId = reservation.scanId;
 
     if (dailyCharge && !dailyCharge.recorded) {
@@ -1096,15 +1119,21 @@ export async function processSchedule(
       await finalizeScanFailureQuietly(scanHistoryId, message);
     }
     // A transient failure (DB hiccup, executeScan throwing) is not a
-    // permanent target problem -- retry at the normal cadence rather than
-    // disabling the user's schedule over a one-off error. Neither streak
-    // moves: this is our failure, not the site's.
-    await recordOutcome(
-      schedule,
-      "failed",
-      publicScanErrorMessage(null, "internal"),
-      { ranScan: scanHistoryId !== null },
-    ).catch((recordErr) => {
+    // permanent target problem, so the schedule stays on. A run that never
+    // got a row is tried again shortly; one that did has been charged, so it
+    // waits for its next slot. Neither streak moves: this is our failure, not
+    // the site's.
+    const reason = publicScanErrorMessage(null, "internal");
+    await (async () => {
+      if (
+        scanHistoryId === null &&
+        (await retrySoon(schedule, "failed", reason))
+      )
+        return;
+      await recordOutcome(schedule, "failed", reason, {
+        ranScan: scanHistoryId !== null,
+      });
+    })().catch((recordErr) => {
       logError(
         "schedules",
         "could not reschedule after a run failure",

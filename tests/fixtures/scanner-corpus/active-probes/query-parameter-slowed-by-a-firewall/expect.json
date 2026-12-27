@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A firewall holds every odd looking value for two seconds. The wait does not follow the number asked for, so nothing reached the database.",
+  "mustFire": [],
+  "mustNotFire": ["sql-injection-time", "sql-injection-boolean"]
+}

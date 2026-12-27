@@ -72,9 +72,23 @@ const issued = globalSingleton(
   () => new WeakSet<object>(),
 );
 
+// Proofs good for a port sweep and nothing else (proveSweepTarget).
+const issuedForSweep = globalSingleton(
+  "vulnradar.targetProof.issuedForSweep",
+  () => new WeakSet<object>(),
+);
+
 /** Whether `value` is a proof this module issued, rather than a look-alike. */
 export function isProvenTarget(value: unknown): value is ProvenTarget {
   return typeof value === "object" && value !== null && issued.has(value);
+}
+
+/** Whether `value` is a proof a port sweep may use. */
+export function isSweepTarget(value: unknown): value is ProvenTarget {
+  return (
+    isProvenTarget(value) ||
+    (typeof value === "object" && value !== null && issuedForSweep.has(value))
+  );
 }
 
 // A chain longer than this is a loop or a misconfiguration, and either way
@@ -256,6 +270,39 @@ export async function proveTargetControl(
   });
   issued.add(target);
   return { ok: true, target };
+}
+
+/**
+ * proveTargetControl for a port sweep, which a subdomain may also pass on the
+ * verified domain's own proof when both names share the proven address. A
+ * sweep opens connections to an address, so sweeping it under the second name
+ * reaches nothing the owner could not already sweep under the first.
+ *
+ * Not for probes or logins. Those go to whatever answers for the NAME, and
+ * behind a proxy or on shared hosting two names at one address can be two
+ * different servers, one of them somebody else's.
+ */
+export async function proveSweepTarget(
+  host: string,
+  userId: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<TargetProofResult> {
+  const own = await proveTargetControl(host, userId, options);
+  if (own.ok) return own;
+  try {
+    const name = host.trim().toLowerCase().replace(/\.$/, "");
+    const match = await findVerifiedDomainForHost(name, userId);
+    if (!match || match.domain === name) return own;
+    const main = await proveTargetControl(match.domain, userId, options);
+    if (!main.ok) return own;
+    const addresses = (await lookup(name, { all: true })).map((a) => a.address);
+    if (!addresses.includes(main.target.ip)) return own;
+    const target: ProvenTarget = Object.freeze({ ...main.target, host: name });
+    issuedForSweep.add(target);
+    return { ok: true, target };
+  } catch {
+    return own;
+  }
 }
 
 /**

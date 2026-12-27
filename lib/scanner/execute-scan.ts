@@ -107,6 +107,11 @@ import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { checkSourceMapSourcesExposed } from "./checks/content";
+import {
+  findScriptSecrets,
+  readsScriptFiles,
+  withoutKnownIds,
+} from "./script-secrets";
 import { getCheckDef, buildVulnerabilityFromEvidence } from "./registry";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { versionCheckFindings } from "@/lib/check-research/scan-pass";
@@ -1009,6 +1014,16 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         );
     sourceMapPromise.catch(() => {});
 
+    // Keys in the site's own script files. Never rejects, bounded inside.
+    const scriptSecretsPromise = readsScriptFiles(scanners, pageInfo)
+      ? findScriptSecrets(
+          normalizedUrl,
+          finalScanUrl ?? normalizedUrl,
+          bodyForChecks,
+          { signal: cancelSignal },
+        )
+      : Promise.resolve([]);
+
     // Await async checks (already running in parallel with sync). Only a
     // cancel rejects, and the job's catch below turns that into a cancelled
     // scan.
@@ -1098,6 +1113,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       ...syncResult.findings,
       ...asyncResult.findings,
       ...(sourceMapFinding ? [sourceMapFinding] : []),
+      ...withoutKnownIds(await scriptSecretsPromise, syncResult.findings),
       ...riskyPortFindings,
       ...(softwareInventory?.findings ?? []),
     ]);

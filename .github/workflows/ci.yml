@@ -365,6 +365,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # tests/integration/sql-pause-once.test.ts proves the timing probe pauses a
+      # MySQL query once and not once per row. The runner image comes with MySQL,
+      # stopped, so nothing is downloaded for it.
+      - name: Start the runner's own MySQL
+        run: sudo systemctl start mysql.service
+
       # DATABASE_URL is deliberately NOT set here. The bootstrap refuses to run
       # when the two point at the same database, since it drops and rebuilds
       # the public schema; leaving it unset makes that impossible to get wrong.
@@ -378,6 +384,8 @@ jobs:
           --outputFile.json="$RUNNER_TEMP/integration-results.json"
         env:
           INTEGRATION_DATABASE_URL: postgresql://vulnradar:ci_integration_password@127.0.0.1:5432/vulnradar_integration
+          INTEGRATION_MYSQL: "1"
+          MYSQL_PWD: root
 
       # The suite skips itself cleanly when INTEGRATION_DATABASE_URL is absent,
       # which is right for a developer and wrong for CI: a job that skipped

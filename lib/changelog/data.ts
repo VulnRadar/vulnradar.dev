@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.6",
+    date: "December 27, 2026",
+    title: "Fewer False Alarms, Keys in Script Files",
+    highlights: false,
+    summary:
+      "Ordinary library code is no longer reported as a flaw, leaked keys are found in a site's own script files, and scheduled scans stop missing days.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "Fewer False Alarms on Library Code",
+        desc: "We ran every page check over 540 script files of common libraries and apps, core-js among them. Eleven checks took harmless code in them for a flaw, one of them for a critical one. Each now needs real evidence before it reports.",
+        category: "fixed",
+      },
+      {
+        icon: KeyRound,
+        label: "Keys in a Site's Own Script Files",
+        desc: "A scan now also reads the scripts a page loads from its own address and looks for keys in them, such as a Stripe or AWS secret key. That is where build tools put a leaked key. The finding names the file. It reads up to 20 files per page and says nothing about keys that belong in a browser.",
+        category: "added",
+      },
+      {
+        icon: Timer,
+        label: "Blind SQL Injection by Timing",
+        desc: "Some pages run a visitor’s value as SQL without showing any sign of it. The probe asks MySQL, MariaDB or PostgreSQL to pause for up to 2 seconds through a page’s parameters. It reports a page only when the time it takes follows five pauses in a row, so a slow server does not cause a report. Each pause happens once per query, never once per row. It sends only GET requests, is off by default and needs a verified domain. SQL Server and Oracle are not covered.",
+        category: "added",
+      },
+      {
+        icon: RefreshCw,
+        label: "Schedules That Do Not Miss a Day",
+        desc: "A daily scan could skip a day after you resumed or edited its schedule, or when the site's name did not resolve for a moment. The day now counts, and a run stopped by something short is tried again a few minutes later, up to 5 times.",
+        category: "fixed",
+      },
+      {
+        icon: Globe,
+        label: "Port Scans of a Subdomain",
+        desc: "A port scan of a subdomain asked for the token file on that subdomain, even when the main domain already had it. The main domain's file now counts when both are at the same address. A subdomain on another server still needs its own file.",
+        category: "fixed",
+      },
+      {
+        icon: FileText,
+        label: "The Token File Stays in View",
+        desc: "Once a domain was verified over DNS, there was no way to find the token file again. Verified domains now have a Verification button that shows the DNS record and the file.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.5",
     date: "December 26, 2026",
     title: "XSS in Page Parameters",

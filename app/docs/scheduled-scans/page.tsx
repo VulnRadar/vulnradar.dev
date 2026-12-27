@@ -306,10 +306,11 @@ export default function ScheduledScansDocsPage() {
             title="A one-off failure never disables a schedule"
           >
             <p>
-              A run that fails for a transient reason (a database hiccup, the
-              scan engine erroring) is recorded as Last run failed and the
-              schedule carries on at its normal cadence. Only a failed safety
-              check disables it.
+              A run that something temporary stops before it begins (a name that
+              does not resolve, a database hiccup) is tried again a few times, 2
+              minutes apart. If it still cannot run, it is recorded as Last run
+              failed and the schedule carries on at its normal cadence. Only a
+              failed safety check disables it.
             </p>
           </DocsCallout>
         </DocsSubSection>

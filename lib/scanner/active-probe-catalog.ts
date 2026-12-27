@@ -34,6 +34,7 @@ export type ActiveProbeId =
   | "x-forwarded-host"
   | "path-traversal"
   | "sqli-boolean"
+  | "sqli-time"
   | "crlf-injection"
   | "xss-parameter"
   | "api-methods"
@@ -55,15 +56,13 @@ export interface ActiveProbeOption {
  * Every probe below decides from the responses to its own requests. There is
  * no out-of-band interaction server in this codebase, so blind SSRF, blind XXE,
  * out-of-band command injection and stored XSS are not merely unimplemented,
- * they are undetectable by construction, and nothing here waits on a database
- * delay. Someone who
- * reads "active probing" as ZAP-equivalent coverage will otherwise conclude
+ * they are undetectable by construction. Someone who reads "active probing" as ZAP-equivalent coverage will otherwise conclude
  * the scanner missed something it never looked for. Saying so is the honest
  * position for a scanner whose pitch is determinism, and it is cheaper and
  * more useful than operating an OAST server. ref: AUDIT-014#comp-11
  */
 export const ACTIVE_PROBE_LIMITS_NOTE =
-  "These probes confirm what the responses themselves prove, including a page that changes with a true or false database comparison. They do not attempt time-based or out-of-band detection, so a blind flaw whose only evidence is a delay or arrives on a separate channel is out of scope.";
+  "These probes confirm only what the responses themselves prove. They do not attempt out-of-band detection, so a blind flaw whose only evidence arrives on a separate channel is out of scope.";
 
 /** Rendered in the scan-options panel, in run order. Descriptions say what
  *  each probe actually submits to the target and what it looks for. */
@@ -133,6 +132,12 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
     label: "Blind SQL injection",
     description:
       "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
+  },
+  {
+    id: "sqli-time",
+    label: "Blind SQL injection by timing",
+    description:
+      "Asks the database to pause for up to two seconds through page parameters and flags one whose waiting time follows, five times in a row.",
   },
   {
     id: "crlf-injection",

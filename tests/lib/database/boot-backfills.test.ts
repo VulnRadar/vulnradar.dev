@@ -108,7 +108,7 @@ describe("backfillSubDailyScheduleSlots", () => {
 
   it("moves a row parked at its anchor hour back to the next real slot", async () => {
     // The shape the bug produced: an hourly schedule anchored at 14, parked at
-    // 14:03 when the real next slot is 01:xx.
+    // 14:03 when the real next slot is within the hour.
     const parked = row({ id: 7 });
     const { pool, query } = fakePool([parked]);
 
@@ -119,7 +119,9 @@ describe("backfillSubDailyScheduleSlots", () => {
     ) as unknown as [string, unknown[]];
     expect(update).toBeDefined();
     expect(update[1]).toEqual([7, expected(parked).toISOString()]);
-    expect(new Date(update[1][1] as string).getUTCHours()).toBe(1);
+    const wait = new Date(update[1][1] as string).getTime() - NOW.getTime();
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(60 * 60_000);
   });
 
   it("repairs a 6hourly row that skipped its early-day slots", async () => {

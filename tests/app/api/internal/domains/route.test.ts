@@ -174,7 +174,7 @@ describe("GET /api/v3/domains, the record value", () => {
     return { text, domains: JSON.parse(text).domains };
   }
 
-  it.each(["pending", "reverify_failed"])(
+  it.each(["pending", "reverify_failed", "verified"])(
     "gives the owner the value of their %s domain",
     async (status) => {
       const { domains } = await list([row({ status })]);
@@ -183,11 +183,6 @@ describe("GET /api/v3/domains, the record value", () => {
       );
     },
   );
-
-  it("leaves it out once the domain is verified", async () => {
-    const { text } = await list([row({ status: "verified" })]);
-    expect(text).not.toContain(TOKEN);
-  });
 
   it("never gives a teammate's value to another user", async () => {
     mockGetAssignableTeamIds.mockResolvedValue([7]);

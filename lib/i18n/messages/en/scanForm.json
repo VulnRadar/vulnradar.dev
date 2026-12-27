@@ -141,6 +141,8 @@
   "probePathTraversalDescription": "Asks parameters that name a file for a known system file and flags one only when that file's contents come back.",
   "probeSqliBooleanLabel": "Blind SQL injection",
   "probeSqliBooleanDescription": "Adds a true and then a false comparison to page parameters, twice each, and flags one whose page changes only when the comparison is false.",
+  "probeSqliTimeLabel": "Blind SQL injection by timing",
+  "probeSqliTimeDescription": "Asks the database to pause for up to two seconds through page parameters and flags one whose waiting time follows, five times in a row.",
   "probeCrlfInjectionLabel": "Header injection (CRLF)",
   "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
   "probeXssParameterLabel": "XSS in page parameters",

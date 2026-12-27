@@ -288,19 +288,19 @@ async function authorizedSweepIp(
   signal: AbortSignal,
 ): Promise<string | null> {
   if (!authorization) return null;
-  const { isProvenTarget, proveTargetControl } =
+  const { isSweepTarget, proveSweepTarget } =
     await import("@/lib/domains/target-proof");
   let ip: string;
   if ("proof" in authorization) {
     const { proof } = authorization;
-    // proveTargetControl drops the root dot, so "example.com." is the name
+    // The proof drops the root dot, so "example.com." is the name
     // it proved as "example.com".
-    if (!isProvenTarget(proof) || proof.host !== host.replace(/\.$/, "")) {
+    if (!isSweepTarget(proof) || proof.host !== host.replace(/\.$/, "")) {
       return null;
     }
     ip = proof.ip;
   } else {
-    const proved = await proveTargetControl(host, authorization.userId, {
+    const proved = await proveSweepTarget(host, authorization.userId, {
       signal,
     });
     if (!proved.ok) return null;

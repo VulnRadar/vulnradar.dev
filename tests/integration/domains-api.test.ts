@@ -98,7 +98,8 @@ describeIntegration("domains over an API key", () => {
       id: added.id,
       status: "verified",
       usableForScanning: true,
-      verificationRecordValue: null,
+      // The token file holds it too, and is read on every active scan.
+      verificationRecordValue: added.verificationRecordValue,
       lastCheckError: null,
     });
     expect(Object.keys(rows[0]).sort()).toEqual(Object.keys(added).sort());

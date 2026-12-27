@@ -446,7 +446,11 @@
     "stopSharingFailed": "Não foi possível parar de compartilhar esse domínio. Tente de novo.",
     "noLongerShared": "{domain} não é mais compartilhado com {team}.",
     "removed": "{domain} removido.",
-    "removeFailed": "Não foi possível remover o domínio."
+    "removeFailed": "Não foi possível remover o domínio.",
+    "verification": "Verificação",
+    "recordKeep": "Mantenha este registro nas configurações de DNS. Ele é verificado de novo de tempos em tempos:",
+    "fileHeading": "Arquivo de token (HTTPS)",
+    "fileSweep": "A varredura de portas de um subdomínio também aceita o arquivo no domínio principal quando os dois estão no mesmo endereço."
   },
   "tabOff": {
     "title": "Os recursos para desenvolvedores estão desativados",

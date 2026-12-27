@@ -50,8 +50,14 @@ vi.mock("@/lib/scanner/safe-fetch", async (importOriginal) => {
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-const { proveTargetControl, isProvenTarget, targetProofPath } =
-  await import("@/lib/domains/target-proof");
+const {
+  proveTargetControl,
+  proveSweepTarget,
+  isProvenTarget,
+  isSweepTarget,
+  hasProofFor,
+  targetProofPath,
+} = await import("@/lib/domains/target-proof");
 
 function noData(): Error {
   return Object.assign(new Error("queryCname ENODATA"), { code: "ENODATA" });
@@ -268,5 +274,62 @@ describe("proveTargetControl: refusals", () => {
 
     await expectRefused();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("proveSweepTarget: a port sweep of a subdomain", () => {
+  const OTHER_IP = "93.184.216.99";
+  const onlyMainServesIt = async (url: string) =>
+    new URL(url).hostname === "example.com"
+      ? new Response(proofText, { status: 200 })
+      : new Response("not found", { status: 404 });
+
+  beforeEach(() => {
+    fetchMock.mockImplementation(onlyMainServesIt);
+  });
+
+  it("accepts the main domain's file when both names share its address", async () => {
+    h.lookup.mockImplementation(async (name: string) =>
+      name === "example.com"
+        ? [{ address: PUBLIC_IP, family: 4 }]
+        : [
+            { address: OTHER_IP, family: 4 },
+            { address: PUBLIC_IP, family: 4 },
+          ],
+    );
+
+    const result = await proveSweepTarget("app.example.com", 1);
+
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.target).toMatchObject({
+      host: "app.example.com",
+      ip: PUBLIC_IP,
+    });
+    expect(isSweepTarget(result.target)).toBe(true);
+  });
+
+  it("gives a proof no probe or login can use", async () => {
+    const result = await proveSweepTarget("app.example.com", 1);
+
+    if (!result.ok) throw new Error(result.reason);
+    expect(isProvenTarget(result.target)).toBe(false);
+    expect(hasProofFor(result.target, "https://app.example.com/")).toBe(false);
+    expect((await proveTargetControl("app.example.com", 1)).ok).toBe(false);
+  });
+
+  it("refuses a subdomain pointed at another server", async () => {
+    h.lookup.mockImplementation(async (name: string) => [
+      { address: name === "example.com" ? PUBLIC_IP : OTHER_IP, family: 4 },
+    ]);
+
+    const result = await proveSweepTarget("app.example.com", 1);
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("refuses when the main domain does not serve the file either", async () => {
+    fetchMock.mockImplementation(async () => new Response("", { status: 404 }));
+
+    expect((await proveSweepTarget("app.example.com", 1)).ok).toBe(false);
   });
 });
