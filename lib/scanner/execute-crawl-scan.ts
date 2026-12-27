@@ -73,6 +73,11 @@ import { checkAccessRules } from "./access-rules";
 import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
 import { discoverPages, landedPageUrl } from "./crawl-discovery";
+import {
+  findScriptSecrets,
+  readsScriptFiles,
+  withoutKnownIds,
+} from "./script-secrets";
 import { insertCrawlPageRows } from "./crawl-page-rows";
 import { clearCrawlProgress, startCrawlProgress } from "./crawl-progress";
 import {
@@ -257,6 +262,8 @@ async function scanSingleUrl(
   chosenType?: TargetType,
   /** The server proof the active probes need: see ExecuteCrawlScanParams. */
   provenTarget?: ProvenTarget,
+  /** Script files this crawl has read, so its pages share the common ones. */
+  scriptsRead?: Set<string>,
 ): Promise<{
   url: string;
   findings: Vulnerability[];
@@ -494,7 +501,14 @@ async function scanSingleUrl(
     landedPageUrl(url, response.url),
     pageInfo,
   );
-  const syncFindings = syncResult.findings;
+  const scriptSecretsPromise = readsScriptFiles(scanners, pageInfo)
+    ? findScriptSecrets(
+        url,
+        landedPageUrl(url, response.url) ?? url,
+        bodyForChecks,
+        { signal: cancelSignal, alreadyRead: scriptsRead },
+      )
+    : Promise.resolve([]);
 
   // The detailed variant behind the phase, not runAsyncChecks: the crawl
   // result is rendered through the same components as a single scan, so it
@@ -518,7 +532,11 @@ async function scanSingleUrl(
   // critical down from 0). ref: AUDIT-013#dup-02
   const { target, profile } = typeOfPage();
   const { findings, notApplicable } = splitNotApplicable(
-    dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
+    dedupeScanFindings([
+      ...syncResult.findings,
+      ...withoutKnownIds(await scriptSecretsPromise, syncResult.findings),
+      ...asyncFindings,
+    ]).sort(
       (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
     ),
     profile,
@@ -958,6 +976,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     const startPage = canonicalPageUrl(normalizedMainUrl);
     const progress = startCrawlProgress(publicId, pagesToScan);
     let firstResultTaken = false;
+    const scriptsRead = new Set<string>();
     let nextPageIndex = 0;
     let quotaExhausted = false;
     // Set when the soft deadline stopped the queue with pages still in it.
@@ -1008,6 +1027,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           pagesToScan[index] === startPage,
           pagesToScan[index] === startPage ? targetType : undefined,
           provenTarget,
+          scriptsRead,
         );
         pageSlots[index] = page;
         if (page.unreachable !== undefined) {
