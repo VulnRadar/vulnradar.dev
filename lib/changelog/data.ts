@@ -248,6 +248,12 @@ const CHANGELOG: Release[] = [
         desc: "Taking a repo off your list on the Repos page now deletes its past scans too, after asking you. Scans of repos you removed earlier are listed there with a Delete button, also when GitHub is disconnected. Before, nothing in the app could delete them, and the badge page kept listing them.",
         category: "added",
       },
+      {
+        icon: Globe,
+        label: "Result Titles Lose the Last Slash",
+        desc: "The title of a scan result now reads example.com instead of example.com/, in your history, on the dashboard, on shared pages and in the domain panel. The full address beside it is unchanged.",
+        category: "improved",
+      },
     ],
   },
   {

@@ -24,6 +24,7 @@ import type { ScanResult } from "@/lib/scanner/types";
 import { SITE_GRADE_SUMMARY, type SiteGrade } from "@/lib/scanner/site-grade";
 import { setQueryParam, useQueryParam } from "@/lib/ui/url-state";
 import { cn } from "@/lib/ui/utils";
+import { shortUrl } from "@/lib/ui/parse-url";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useFormatters } from "@/lib/i18n/hooks";
@@ -607,7 +608,7 @@ export function ScanSummary({
             aria-label={t("copyUrl")}
           >
             <span className="truncate font-mono text-sm text-foreground group-hover:text-primary transition-colors">
-              {result.url.replace(/^https?:\/\//, "")}
+              {shortUrl(result.url)}
             </span>
             {copied ? (
               <Check

@@ -1,4 +1,6 @@
 {
+  "Result Titles Lose the Last Slash": "結果のタイトルから末尾のスラッシュを削除",
+  "The title of a scan result now reads example.com instead of example.com/, in your history, on the dashboard, on shared pages and in the domain panel. The full address beside it is unchanged.": "スキャン結果のタイトルが example.com/ ではなく example.com と表示されるようになりました。履歴、ダッシュボード、共有ページ、ドメインのパネルが対象です。横に表示される完全なアドレスは変わりません。",
   "Delete a Repo’s Scans": "リポジトリのスキャンを削除",
   "Taking a repo off your list on the Repos page now deletes its past scans too, after asking you. Scans of repos you removed earlier are listed there with a Delete button, also when GitHub is disconnected. Before, nothing in the app could delete them, and the badge page kept listing them.": "リポジトリのページでリストからリポジトリを外すと、確認のうえで過去のスキャンも削除されるようになりました。以前に外したリポジトリのスキャンも同じページに表示され、GitHub との接続を解除したあとでも削除できます。これまではアプリのどこからも削除できず、バッジのページにも表示され続けていました。",
   "XSS in Page Parameters": "ページのパラメーターの XSS",

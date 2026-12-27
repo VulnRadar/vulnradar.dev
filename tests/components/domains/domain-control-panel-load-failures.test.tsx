@@ -78,7 +78,7 @@ describe("DomainControlPanel when a load fails", () => {
     const blockButton = screen.getByRole("button", { name: /block scanning/i });
     expect((blockButton as HTMLButtonElement).disabled).toBe(true);
     // The scan list that did load stays.
-    expect(document.body.textContent).toContain("example.com/");
+    expect(document.body.textContent).toContain("example.com");
   });
 
   it("shows Retry instead of Nothing published when the scan list 500s", async () => {
@@ -138,7 +138,7 @@ describe("DomainControlPanel when a load fails", () => {
       block: [() => json(200, { block: null })],
     });
     render(<DomainControlPanel domainId={1} domain="example.com" />);
-    await screen.findByText("example.com/");
+    await screen.findByText("example.com");
 
     fireEvent.click(screen.getByRole("button", { name: "Take off" }));
     fireEvent.click(
@@ -148,7 +148,7 @@ describe("DomainControlPanel when a load fails", () => {
     expect(
       await screen.findByText(/Could not refresh this panel/),
     ).toBeTruthy();
-    expect(document.body.textContent).toContain("example.com/");
+    expect(document.body.textContent).toContain("example.com");
     expect(document.body.textContent).not.toContain("Nothing published");
   });
 });

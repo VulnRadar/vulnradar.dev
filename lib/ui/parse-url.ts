@@ -15,6 +15,11 @@ export interface ParsedUrl {
   full: string;
 }
 
+/** A scanned URL as a title: no scheme, no slash on the end, all else kept. */
+export function shortUrl(url: string): string {
+  return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
 /**
  * Split a scanned URL into the three parts the app displays it as. Treated as
  * a subdomain only at 3+ labels (sub.example.com), which is deliberately naive

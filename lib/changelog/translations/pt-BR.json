@@ -1,4 +1,6 @@
 {
+  "Result Titles Lose the Last Slash": "Títulos de resultados sem a barra final",
+  "The title of a scan result now reads example.com instead of example.com/, in your history, on the dashboard, on shared pages and in the domain panel. The full address beside it is unchanged.": "O título de um resultado agora mostra example.com em vez de example.com/, no histórico, no painel, nas páginas compartilhadas e no painel de domínios. O endereço completo ao lado não muda.",
   "Delete a Repo’s Scans": "Excluir os escaneamentos de um repositório",
   "Taking a repo off your list on the Repos page now deletes its past scans too, after asking you. Scans of repos you removed earlier are listed there with a Delete button, also when GitHub is disconnected. Before, nothing in the app could delete them, and the badge page kept listing them.": "Ao tirar um repositório da sua lista na página Repos, os escaneamentos anteriores dele agora também são excluídos, depois de perguntar. Os escaneamentos de repositórios removidos antes aparecem ali com um botão para excluir, mesmo com o GitHub desconectado. Até agora nada no aplicativo permitia excluí-los, e a página de selos continuava a listá-los.",
   "XSS in Page Parameters": "XSS em parâmetros da página",

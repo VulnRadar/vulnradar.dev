@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { AvatarPicture } from "@/components/shared/avatar-picture";
+import { shortUrl } from "@/lib/ui/parse-url";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, ScanSearch, Tag, User } from "lucide-react";
@@ -202,7 +203,7 @@ export default function SharedScanPage() {
                     <>
                       <CopyableHeading
                         value={result.url}
-                        display={result.url.replace(/^https?:\/\//, "")}
+                        display={shortUrl(result.url)}
                         noun="URL"
                       />
                       {result.authenticated && (
