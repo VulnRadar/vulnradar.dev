@@ -75,7 +75,9 @@
  *                               one object: an encrypted file carries its own
  *                               IV and auth tag (see BACKUP_HEADER_BYTES),
  *                               because a presigned URL authorises exactly
- *                               one path. A failed upload fails the run.
+ *                               one path. A failed upload fails the run,
+ *                               unless --upload-may-fail is given, which the
+ *                               backup before an update does.
  *   BACKUP_FORCE_JS            "1" forces the built-in JavaScript dumper even
  *                               where pg_dump exists. The env var exists as
  *                               well as --js because the admin panel spawns
@@ -94,6 +96,7 @@ import {
   mkdir,
   open,
   readdir,
+  rename,
   stat,
   unlink,
   writeFile,
@@ -322,6 +325,26 @@ export function createBackupDecipher(hexKey, ivHex, authTagHex) {
   return decipher;
 }
 
+/**
+ * A dump is written under this prefix and renamed when it is whole. Nothing
+ * that lists backups matches the prefix, so a run killed halfway cannot leave
+ * a file that passes for one.
+ */
+const PARTIAL_PREFIX = "partial-";
+/** A dump still being written is touched all the time. */
+const PARTIAL_LEFT_BEHIND_MS = 10 * 60 * 1000;
+
+/** Delete what a killed run left behind. Exported for tests. */
+export async function removeAbandonedPartials(dir, now = Date.now()) {
+  for (const name of await readdir(dir)) {
+    if (!name.startsWith(`${PARTIAL_PREFIX}vulnradar-backup-`)) continue;
+    const s = await stat(join(dir, name)).catch(() => null);
+    if (s && now - s.mtimeMs > PARTIAL_LEFT_BEHIND_MS) {
+      await unlink(join(dir, name)).catch(() => {});
+    }
+  }
+}
+
 async function pruneOldBackups(dir, retentionDays) {
   let names;
   try {
@@ -383,12 +406,13 @@ export async function finishEncryptedBackup(filePath, cipherInfo) {
  * chunked, and S3 answers a chunked PUT with 501, on the presigned URLs this
  * setting exists for.
  */
-export async function uploadOffsite(filePath, url) {
+export async function uploadOffsite(filePath, url, signal) {
   const { size } = await stat(filePath);
   const res = await fetch(url, {
     method: "PUT",
     body: createReadStream(filePath),
     duplex: "half",
+    signal,
     headers: { "content-length": String(size) },
   });
   if (!res.ok) {
@@ -428,6 +452,8 @@ async function runBackup() {
   const baseName = backupFileName();
   const finalName = encryptionKey ? `${baseName}.enc` : baseName;
   const finalPath = join(backupDir, finalName);
+  const partialPath = join(backupDir, `${PARTIAL_PREFIX}${finalName}`);
+  await removeAbandonedPartials(backupDir);
 
   section("Dumping");
   // Deliberately logs the filename, not the full finalPath: this stdout
@@ -470,16 +496,16 @@ async function runBackup() {
   }
   // Opened after the key is known to be usable, so a malformed key cannot
   // leave an empty file for the admin panel to list as a backup.
-  const dest = createWriteStream(finalPath);
+  const dest = createWriteStream(partialPath);
   if (cipherInfo) dest.write(Buffer.alloc(BACKUP_HEADER_BYTES));
   tail.push(dest);
 
   // Removes the half-written artefact and its sidecar. Every throw below has
   // to go through this: the file already exists by the time any of them can
-  // fire, because createWriteStream(finalPath) created it above.
+  // fire, because createWriteStream(partialPath) created it above.
   const discardPartial = async () => {
-    await unlink(finalPath).catch(() => {});
-    await unlink(`${finalPath}.json`).catch(() => {});
+    await unlink(partialPath).catch(() => {});
+    await unlink(`${partialPath}.json`).catch(() => {});
   };
 
   if (usePgDump) {
@@ -568,14 +594,14 @@ async function runBackup() {
 
   if (cipherInfo) {
     try {
-      await finishEncryptedBackup(finalPath, cipherInfo);
+      await finishEncryptedBackup(partialPath, cipherInfo);
     } catch (err) {
       await discardPartial();
       throw err;
     }
   }
 
-  const written = await stat(finalPath);
+  const written = await stat(partialPath);
 
   // A dump can succeed and still leave nothing worth keeping (an empty
   // database, a dump that produced only a gzip header, a truncated stream that
@@ -594,6 +620,10 @@ async function runBackup() {
     );
   }
 
+  // The backup last: its name appearing is what says it is whole.
+  if (cipherInfo) await rename(`${partialPath}.json`, `${finalPath}.json`);
+  await rename(partialPath, finalPath);
+
   success(
     `Wrote ${finalName} (${(written.size / 1024 / 1024).toFixed(2)} MB)${
       cipherInfo ? ", encrypted" : ""
@@ -602,8 +632,20 @@ async function runBackup() {
 
   if (offsiteUrl) {
     section("Offsite upload");
-    await uploadOffsite(finalPath, offsiteUrl);
-    success("Offsite upload complete.");
+    // An update waits for this run, which is stopped after 30 minutes
+    // (lib/backup/run-backup.ts), so its upload gets a short time.
+    const mayFail = args.includes("--upload-may-fail");
+    try {
+      await uploadOffsite(
+        finalPath,
+        offsiteUrl,
+        mayFail ? AbortSignal.timeout(5 * 60 * 1000) : undefined,
+      );
+      success("Offsite upload complete.");
+    } catch (err) {
+      if (!mayFail) throw err;
+      warn(`${err.message}. The local backup is complete.`);
+    }
   }
 
   section("Retention");

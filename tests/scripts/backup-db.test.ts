@@ -162,14 +162,14 @@ describe("a failed backup leaves no artefact", () => {
       src,
       "discardPartial removes the half-written file and its sidecar",
     ).toContain("const discardPartial =");
-    expect(src).toMatch(/unlink\(finalPath\)/);
-    expect(src).toMatch(/unlink\(`\$\{finalPath\}\.json`\)/);
+    expect(src).toMatch(/unlink\(partialPath\)/);
+    expect(src).toMatch(/unlink\(`\$\{partialPath\}\.json`\)/);
   });
 
   it("every throw after the file exists cleans up first", () => {
     // The window runs from createWriteStream to the success() call. Every
     // `throw` inside it must be preceded by a discardPartial() await.
-    const from = src.indexOf("createWriteStream(finalPath)");
+    const from = src.indexOf("createWriteStream(partialPath)");
     const to = src.indexOf("success(");
     expect(from, "createWriteStream not found").toBeGreaterThan(-1);
     expect(to, "success() not found").toBeGreaterThan(from);

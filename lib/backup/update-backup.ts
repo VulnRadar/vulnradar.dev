@@ -18,6 +18,8 @@ import { runBackupJob, type BackupRunResult } from "./run-backup";
  * A backup this fresh covers the boot too. Without it an update through the
  * admin updater would dump twice, and a boot that keeps crashing after the
  * backup would dump again on every restart until the disk is full.
+ * shortcut: that crash loop still takes one an hour, kept for
+ * BACKUP_RETENTION_DAYS; record which version a backup was for if it matters.
  */
 const RECENT_BACKUP_MS = 60 * 60 * 1000;
 

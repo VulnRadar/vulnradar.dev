@@ -35,12 +35,27 @@ export const BOOT_SCHEMA_LOCK_ID = 4_150_921_733;
  * has to be named explicitly rather than inferred.
  */
 type SchemaLockClient = {
-  query: (text: string, values?: unknown[]) => Promise<unknown>;
+  query: (
+    text: string,
+    values?: unknown[],
+  ) => Promise<{ rows: { locked?: boolean }[] }>;
   release: () => void;
 };
 
 export type BootSchemaLock = SchemaLockClient | null;
 
+const RETRY_MS = 1_000;
+/**
+ * Longer than the slowest thing done under the lock, the backup before an
+ * update, which stops itself after 30 minutes (lib/backup/run-backup.ts).
+ */
+const GIVE_UP_MS = 40 * 60 * 1000;
+
+/**
+ * Asks again every second instead of waiting inside one query: the pool ends
+ * any query after 30 seconds, and a second booter that stopped waiting there
+ * went on to change the schema in the middle of the first one's backup.
+ */
 export async function acquireBootSchemaLock(
   pool: Pool,
   appName: string,
@@ -48,8 +63,24 @@ export async function acquireBootSchemaLock(
   let client: SchemaLockClient | null = null;
   try {
     client = await pool.connect();
-    await client.query("SELECT pg_advisory_lock($1)", [BOOT_SCHEMA_LOCK_ID]);
-    return client;
+    const giveUpAt = Date.now() + GIVE_UP_MS;
+    let waiting = false;
+    for (;;) {
+      const { rows } = await client.query(
+        "SELECT pg_try_advisory_lock($1) AS locked",
+        [BOOT_SCHEMA_LOCK_ID],
+      );
+      if (rows[0]?.locked) return client;
+      if (Date.now() > giveUpAt)
+        throw new Error("another start still holds it");
+      if (!waiting) {
+        waiting = true;
+        console.log(
+          `[${appName}] Another instance is starting on this database. Waiting for it to finish.`,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
   } catch (err) {
     if (client) client.release();
     console.error(

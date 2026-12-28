@@ -14,16 +14,19 @@ import {
  * the lock's real effect needs two real sessions and is not faked here.
  */
 
-function fakePool(opts: { lockFails?: boolean; unlockFails?: boolean } = {}) {
+function fakePool(
+  opts: { lockFails?: boolean; unlockFails?: boolean; heldFor?: number } = {},
+) {
+  let held = opts.heldFor ?? 0;
   const client = {
     query: vi.fn(async (sql: string, _params?: unknown[]) => {
-      if (opts.lockFails && sql.includes("pg_advisory_lock(")) {
+      if (opts.lockFails && sql.includes("pg_try_advisory_lock(")) {
         throw new Error("too many connections");
       }
       if (opts.unlockFails && sql.includes("pg_advisory_unlock")) {
         throw new Error("connection lost");
       }
-      return { rows: [] };
+      return { rows: [{ locked: held-- <= 0 }] };
     }),
     release: vi.fn(),
   };
@@ -47,11 +50,24 @@ describe("acquireBootSchemaLock", () => {
     const { pool, client } = fakePool();
     const lock = await acquireBootSchemaLock(pool, "App");
     expect(lock).toBe(client);
-    expect(client.query).toHaveBeenCalledWith("SELECT pg_advisory_lock($1)", [
-      BOOT_SCHEMA_LOCK_ID,
-    ]);
+    expect(client.query).toHaveBeenCalledWith(
+      "SELECT pg_try_advisory_lock($1) AS locked",
+      [BOOT_SCHEMA_LOCK_ID],
+    );
     expect(client.release).not.toHaveBeenCalled();
     expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  it("keeps asking for as long as another start holds it", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { pool, client } = fakePool({ heldFor: 600 });
+    const lock = acquireBootSchemaLock(pool, "App");
+    await vi.advanceTimersByTimeAsync(599_000);
+    expect(client.release).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await lock).toBe(client);
+    vi.useRealTimers();
   });
 
   it("gives the client back and boots without the lock when it cannot be taken", async () => {

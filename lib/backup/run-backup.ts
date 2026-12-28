@@ -6,7 +6,7 @@
  * inlined in the route) so the route handler stays thin.
  *
  * Invoked exactly as `npm run db:backup` runs it --
- * `node scripts/backup-db.mjs` with no extra flags -- because the script
+ * `node scripts/backup-db.mjs`, with one flag for an update -- because the script
  * is a standalone CLI entrypoint (its own argv parsing, its own
  * `process.exit` on failure) that reads BACKUP_DIR,
  * BACKUP_RETENTION_DAYS, BACKUP_ENCRYPTION_KEY, and
@@ -109,7 +109,10 @@ export function runBackupJob(
     let child: ReturnType<typeof spawn>;
     try {
       const scriptPath = join(appRoot, "scripts", "backup-db.mjs");
-      child = spawn(process.execPath, [scriptPath], {
+      // An update needs the local file. An expired upload address must not
+      // keep a new version from starting.
+      const args = trigger === "update" ? ["--upload-may-fail"] : [];
+      child = spawn(process.execPath, [scriptPath, ...args], {
         cwd: appRoot,
         env: process.env,
         shell: false,
