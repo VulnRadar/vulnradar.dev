@@ -205,6 +205,7 @@ describe("a common password with a simple ending", () => {
     "MyPassword-lives-in-7-lakes",
     "Orangutan-Teapot-41",
     "Test83920174#6!52",
+    "Testпривет1!",
   ])("leaves %s alone", (pw) => {
     expect(met(pw)).toBe(true);
   });

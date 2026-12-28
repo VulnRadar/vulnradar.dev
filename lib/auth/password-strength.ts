@@ -340,7 +340,7 @@ const LETTER_FOR: Record<string, string> = {
  */
 export function isCommonPassword(pw: string): boolean {
   const lower = pw.toLowerCase();
-  const word = lower.replace(/[^a-z]{1,8}$/, "");
+  const word = lower.replace(/[^\p{L}]{1,8}$/u, "");
   return [lower, word].some(
     (w) =>
       COMMON_PASSWORDS.has(w) ||
