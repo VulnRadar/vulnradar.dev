@@ -49,7 +49,7 @@ export interface PasswordStrength {
 
 // CONSTANTS
 
-// Top ~250 most common passwords across data breaches
+// The words the most common leaked passwords are built from.
 const COMMON_PASSWORDS = new Set([
   "password",
   "123456",
@@ -318,11 +318,34 @@ function hasKeyboardPattern(pw: string): boolean {
   return KEYBOARD_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
+const LETTER_FOR: Record<string, string> = {
+  "@": "a",
+  "4": "a",
+  "3": "e",
+  "1": "i",
+  "!": "i",
+  "0": "o",
+  $: "s",
+  "5": "s",
+  "7": "t",
+};
+
 /**
- * Check if password is a common dictionary word (simplified check)
+ * Whether a password is a common one with a simple ending: "Password123!",
+ * "Welcome2024!", "P@ssw0rd1234". Every word in the list above is shorter
+ * than the minimum length, so the exact match alone never refused anything.
+ *
+ * Up to eight digits and signs count as an ending. More than that is a longer
+ * run than people add out of habit, and the length starts to carry it.
  */
-function isCommonWord(word: string): boolean {
-  return COMMON_PASSWORDS.has(word.toLowerCase());
+export function isCommonPassword(pw: string): boolean {
+  const lower = pw.toLowerCase();
+  const word = lower.replace(/[^a-z]{1,8}$/, "");
+  return [lower, word].some(
+    (w) =>
+      COMMON_PASSWORDS.has(w) ||
+      COMMON_PASSWORDS.has(w.replace(/[@4310!$57]/g, (c) => LETTER_FOR[c])),
+  );
 }
 
 /**
@@ -500,7 +523,7 @@ export function analyzePassword(pw: string): PasswordAnalysis {
   if (pw.length >= 14) score += 1;
 
   // Penalty: Common password
-  if (isCommonWord(pw)) score -= 3;
+  if (isCommonPassword(pw)) score -= 3;
 
   // Penalty: Keyboard patterns
   if (hasKeyboardPattern(pw)) score -= 2;
@@ -594,7 +617,7 @@ export function analyzePassword(pw: string): PasswordAnalysis {
     );
   }
 
-  if (isCommonWord(pw)) {
+  if (isCommonPassword(pw)) {
     warnings.push("This is a commonly used password - avoid it");
   }
   if (hasKeyboardPattern(pw)) {
@@ -791,6 +814,11 @@ export function checkPasswordRequirements(
       id: "no-app-name",
       label: `Doesn't contain "${APP_NAME}"`,
       met: !containsToken(pw, APP_NAME),
+    },
+    {
+      id: "not-common",
+      label: "Not a common password with an ending added",
+      met: pw !== "" && !isCommonPassword(pw),
     },
   ];
 

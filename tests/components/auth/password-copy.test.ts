@@ -54,6 +54,7 @@ describe("requirementLabel", () => {
       "Doesn't contain your email",
       "Doesn't contain your name",
       'Doesn\'t contain "VulnRadar"',
+      "Not a common password with an ending added",
     ]);
   });
 

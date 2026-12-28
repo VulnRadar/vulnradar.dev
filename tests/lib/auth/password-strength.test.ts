@@ -33,6 +33,7 @@ describe("checkPasswordRequirements", () => {
       "no-email",
       "no-name",
       "no-app-name",
+      "not-common",
     ]);
     const byId = Object.fromEntries(reqs.map((r) => [r.id, r.met]));
     expect(byId.length).toBe(false);
@@ -178,6 +179,39 @@ describe("checkPasswordRequirements", () => {
         checkPasswordRequirements(exact).find((r) => r.id === "length")?.label,
       ).toContain(String(PASSWORD_MIN_LENGTH));
     });
+  });
+});
+
+describe("a common password with a simple ending", () => {
+  const met = (pw: string) =>
+    checkPasswordRequirements(pw).find((r) => r.id === "not-common")?.met;
+
+  it.each([
+    "Password123!",
+    "Welcome2024!",
+    "P@ssw0rd1234",
+    "Iloveyou123!",
+    "Adm1n2024!!!",
+    "Sunshine#2025",
+  ])("refuses %s", (pw) => {
+    // Every other rule accepts these, which is how they got through.
+    expect(met(pw)).toBe(false);
+    expect(passwordRequirementsMet(checkPasswordRequirements(pw))).toBe(false);
+  });
+
+  it.each([
+    "Xk7#mQ2vLp9!zR",
+    "correct-Horse7-battery",
+    "MyPassword-lives-in-7-lakes",
+    "Orangutan-Teapot-41",
+    "Test83920174#6!52",
+  ])("leaves %s alone", (pw) => {
+    expect(met(pw)).toBe(true);
+  });
+
+  it("never refuses a password we suggest", () => {
+    for (let i = 0; i < 200; i++)
+      expect(met(generateStrongPassword())).toBe(true);
   });
 });
 

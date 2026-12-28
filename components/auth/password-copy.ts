@@ -31,6 +31,7 @@ const REQUIREMENT_KEYS: Record<string, string> = {
   "no-email": "reqNoEmail",
   "no-name": "reqNoName",
   "no-app-name": "reqNoAppName",
+  "not-common": "reqNotCommon",
 };
 
 export function requirementLabel(
