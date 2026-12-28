@@ -367,9 +367,28 @@ export interface DedupeResult {
 }
 
 /**
+ * The quote as it was before masking, for the one reader that still needs it:
+ * the crawl merge builds ids from it. A symbol because it travels through the
+ * copies a scan makes and never into JSON, so it cannot be saved or sent.
+ */
+export const UNMASKED_EVIDENCE = Symbol("evidence before masking");
+export type WithUnmaskedEvidence = Vulnerability & {
+  [UNMASKED_EVIDENCE]?: string;
+};
+
+function masked(finding: WithUnmaskedEvidence): Vulnerability {
+  const out: WithUnmaskedEvidence = maskFinding(finding);
+  if (out.evidence !== finding.evidence) {
+    out[UNMASKED_EVIDENCE] = finding[UNMASKED_EVIDENCE] ?? finding.evidence;
+  }
+  return out;
+}
+
+/**
  * Collapse findings that describe the same underlying issue, and blank any
- * password or token they quote. The masking is here because every scan's
- * findings pass through, and because their ids are made by now: some ids are
+ * password or token they quote. The masking is here because every page's
+ * findings pass through (a crawl's host findings are masked in crawl-merge.ts),
+ * and because their ids are made by now: some ids are
  * built from the quote, and masking first would move them.
  *
  * Document order is preserved for the survivors. `extraGroups` lets checks
@@ -426,5 +445,5 @@ export function dedupeFindings(
     out.push(others.length > 0 ? { ...f, alsoReportedBy: others } : f);
   }
 
-  return { findings: out.map(maskFinding), merged };
+  return { findings: out.map(masked), merged };
 }

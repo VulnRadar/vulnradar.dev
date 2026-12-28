@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mergeFindingsAcrossPages, checkIdOf } from "@/lib/scanner/crawl-merge";
 import { generateId } from "@/lib/scanner/_helpers";
+import { runSyncChecks } from "@/lib/scanner/engine";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 /**
@@ -37,6 +38,52 @@ const PAGES = Array.from(
 );
 
 describe("mergeFindingsAcrossPages", () => {
+  it("builds ids from the quote as it was, and never hands that quote on", () => {
+    const key = (end: string) => "q8Zr2LpX7vKd93NfTbWc61Hs" + end;
+    const comment = (value: string) =>
+      `<!doctype html><html><head><title>x</title></head><body><!-- admin password: ${value} --></body></html>`;
+    const found = (value: string) =>
+      runSyncChecks(MAIN, new Headers(), comment(value)).findings.filter(
+        (f) => checkIdOf(f.id) === "sensitive-comments",
+      );
+    const [page] = found(key("YmJg40Ua"));
+    expect(page.evidence).not.toContain(key("YmJg40Ua"));
+
+    const [one] = mergeFindingsAcrossPages(
+      [{ url: MAIN, findings: [page] }],
+      MAIN,
+    );
+    const asBefore = finding(
+      "sensitive-comments",
+      MAIN,
+      page.evidence.replace("q8Zr****40Ua", key("YmJg40Ua")),
+    );
+    expect(one.id).toBe(
+      mergeFindingsAcrossPages([{ url: MAIN, findings: [asBefore] }], MAIN)[0]
+        .id,
+    );
+    expect(Object.getOwnPropertySymbols(one)).toEqual([]);
+    expect(JSON.stringify([page, one])).not.toContain(key(""));
+
+    // The host's own findings never passed through the page checks' masking.
+    const [host] = mergeFindingsAcrossPages(
+      [{ url: MAIN, findings: [asBefore] }],
+      MAIN,
+    );
+    expect(host.evidence).toBe(page.evidence);
+
+    // Two passwords that read the same once masked are still two.
+    expect(
+      mergeFindingsAcrossPages(
+        [
+          { url: MAIN, findings: found(key("AAAA40Ua")) },
+          { url: PAGES[0], findings: found(key("BBBB40Ua")) },
+        ],
+        MAIN,
+      ),
+    ).toHaveLength(2);
+  });
+
   it("reports a problem found on every page once, and lists the pages", () => {
     const merged = mergeFindingsAcrossPages(
       PAGES.map((url) => ({

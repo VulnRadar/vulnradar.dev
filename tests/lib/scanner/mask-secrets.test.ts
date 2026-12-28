@@ -135,6 +135,10 @@ describe("maskSecrets", () => {
       maskSecrets(piece.repeat(40_000));
     maskSecrets("password" + " ".repeat(200_000));
     maskSecrets("://" + "a".repeat(200_000));
+    maskSecrets("a=".repeat(150_000));
+    maskSecrets("eyJaaaaa-".repeat(40_000));
+    maskSecrets("password:" + "\\".repeat(300_000) + '"');
+    maskSecrets("SG.aaaaaaaaaaaaaaaaaa-".repeat(20_000));
     expect(performance.now() - started).toBeLessThan(2000);
   });
 });
@@ -200,6 +204,32 @@ describe("text on its way to an AI provider", () => {
     expect(
       gone(`"sid=${S.generic}; Max-Age=31536000; Path=/; HttpOnly"`, S.generic),
     ).toBe('"sid=q8Zr****40Ua; Max-Age=31536000; Path=/; HttpOnly"');
+  });
+
+  it.each([
+    `password: ${S.short}`,
+    `token=${S.generic}`,
+    `password = "${S.password}`,
+    `-----BEGIN PRIVATE KEY-----\n${S.pem}`,
+  ])("never frees a quote in JSON it is part of: %s", (secret) => {
+    for (const slashes of [0, 1, 2, 3, 4, 5, 8, 9]) {
+      const page = `${secret}${"\\".repeat(slashes)}" and the rest`;
+      const sent = JSON.parse(maskSecrets(JSON.stringify({ page, end: 1 })));
+      expect(sent.end).toBe(1);
+      expect(sent.page).toMatch(/" and the rest$/);
+      expect(sent.page).not.toContain(secret);
+    }
+  });
+
+  it("masks a cookie named like an attribute after another cookie", () => {
+    gone(
+      `theme=darkmode1; domain-sid=${S.generic}; Path=/; Secure-id=${S.generic}; Path=/`,
+      S.generic,
+    );
+  });
+
+  it("masks a value with a backslash in it to its end", () => {
+    gone("password: Zebra\\Tr0ub4dor", "Zebra", "Tr0ub4dor");
   });
 
   it("keeps every line where it was", () => {
