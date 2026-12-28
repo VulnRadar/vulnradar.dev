@@ -4,7 +4,7 @@ import { globalSingleton } from "@/lib/runtime/global-singleton";
 /** Time limit for one check. A healthy check on a 1 MB page needs far less. */
 export const CHECK_TIME_LIMIT_MS = 250;
 
-/** Longest one page may spend in checks, all of them together. */
+/** Longest one page may spend working in checks, all of them together. */
 export const PAGE_TIME_LIMIT_MS = 5000;
 
 /** Longest reading one whole page or document into a model may take. */
@@ -14,7 +14,23 @@ const SLOT = "__vrGuardedCheck";
 const slots = globalThis as unknown as Record<string, () => void>;
 const script = new vm.Script(`globalThis.${SLOT}()`);
 
-/** Run a check with a time limit. Throws when it is passed. */
+/**
+ * The time this thread has worked, in ms. Unlike the clock it stands still
+ * while a busy server runs something else, so waiting is not held against a
+ * check.
+ */
+function workedMs(): number {
+  // Older Node 22 releases only count the whole process.
+  const { user, system } = (process.threadCpuUsage ?? process.cpuUsage)();
+  return (user + system) / 1000;
+}
+
+/**
+ * Run a check with a time limit. Throws when it is passed.
+ *
+ * The limit itself is on the clock. A check that was stopped after working for
+ * less than half of it was mostly waiting its turn, and gets one more go.
+ */
 export function guardedCheck<T>(
   run: () => T,
   inputChars: number,
@@ -22,6 +38,16 @@ export function guardedCheck<T>(
 ): T {
   // Not worth it for a short input: the guard costs about 0.1 ms.
   if (inputChars < 1000) return run();
+  const before = workedMs();
+  try {
+    return runLimited(run, ms);
+  } catch (err) {
+    if (!wasCutOff(err) || workedMs() - before >= ms / 2) throw err;
+    return runLimited(run, ms);
+  }
+}
+
+function runLimited<T>(run: () => T, ms: number): T {
   let result: T | undefined;
   const outer = slots[SLOT];
   slots[SLOT] = () => {
@@ -37,9 +63,6 @@ export function guardedCheck<T>(
 
 /** Longest a run of checks goes on before other requests get a turn. */
 const YIELD_EVERY_MS = 50;
-
-/** Most checks run in one go. */
-const CHECKS_PER_GROUP = 20;
 
 /** What a check returned, or why it did not. */
 export type Outcome<T> = { value: T } | { error: unknown };
@@ -58,19 +81,20 @@ export class CheckClock {
 
   run<T>(check: () => T, inputChars: number): T {
     const startedAt = performance.now();
+    const before = workedMs();
     try {
       return guardedCheck(check, inputChars);
     } finally {
-      const took = performance.now() - startedAt;
-      this.spentMs += took;
-      this.sinceYieldMs += took;
+      this.spentMs += workedMs() - before;
+      this.sinceYieldMs += performance.now() - startedAt;
     }
   }
 
   /**
    * Runs checks from `from` on until other work is due a turn, and returns the
-   * outcome of each one it got through, at least one. One guard for the group:
-   * starting it costs more than most checks do.
+   * outcome of each one it got through, at least one. One guard for all of
+   * them: it starts a thread, which on a busy server costs milliseconds, and
+   * most checks take far less.
    */
   runSome<T>(
     checks: readonly (() => T)[],
@@ -78,7 +102,6 @@ export class CheckClock {
     inputChars: number,
   ): Outcome<T>[] {
     const outcomes: Outcome<T>[] = [];
-    const end = Math.min(from + CHECKS_PER_GROUP, checks.length);
     const until = performance.now() + YIELD_EVERY_MS;
     try {
       this.run(() => {
@@ -90,7 +113,10 @@ export class CheckClock {
             outcome = { error };
           }
           outcomes.push(outcome);
-        } while (from + outcomes.length < end && performance.now() < until);
+        } while (
+          from + outcomes.length < checks.length &&
+          performance.now() < until
+        );
       }, inputChars);
     } catch (error) {
       // Only the first check had the whole limit. A later one that was stopped

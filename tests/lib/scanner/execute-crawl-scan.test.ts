@@ -54,6 +54,23 @@ vi.mock("@/lib/rate-limiting/daily-limits", () => ({
 }));
 
 const mockRunSyncChecks = vi.fn();
+// Turned on by the test about a sitemap that takes too long to read.
+const stopReading = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/scanner/check-guard", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/scanner/check-guard")>();
+  return {
+    ...actual,
+    guardedCheck: ((run, inputChars, ms) => {
+      if (stopReading.on)
+        throw Object.assign(new Error("stopped"), {
+          code: "ERR_SCRIPT_EXECUTION_TIMEOUT",
+        });
+      return actual.guardedCheck(run, inputChars, ms);
+    }) as typeof actual.guardedCheck,
+  };
+});
+
 // The crawl executor drives the yielding variant (AUDIT-011#scan-06): it runs
 // the sync pass once per crawled page, so that is exactly the block that must
 // not hold the event loop for the whole page. Same arguments, same return
@@ -1768,6 +1785,41 @@ describe("executeCrawlScan: a crawl the quota cuts short", () => {
     expect(meta.crawl.pagesSkipped).toBe(3);
     expect(meta.incomplete).toContain("crawl-quota-limit");
   });
+
+  it.each([
+    { scanId: 91, slow: "sitemap" },
+    { scanId: 92, slow: "page" },
+  ])(
+    "says so when reading a $slow for its links ran out of time",
+    async ({ scanId, slow }) => {
+      const usual = mockSafeFetch.getMockImplementation();
+      mockSafeFetch.mockImplementation(async (url: string) => {
+        const isSitemap = String(url).endsWith("/sitemap.xml");
+        const listed = isSitemap && slow === "sitemap";
+        const missing = /robots|sitemap/.test(String(url)) && !listed;
+        const res = new Response(
+          listed
+            ? "<urlset><url><loc>https://example.com/one</loc></url></urlset>"
+            : slow === "page"
+              ? '<a href="/one">1</a>'
+              : "",
+          {
+            status: missing ? 404 : 200,
+            headers: { "content-type": listed ? "text/xml" : "text/html" },
+          },
+        );
+        return Object.defineProperty(res, "url", { value: String(url) });
+      });
+      stopReading.on = true;
+      try {
+        await executeCrawlScan(baseParams({ scanId, selectedUrls: undefined }));
+      } finally {
+        stopReading.on = false;
+        mockSafeFetch.mockImplementation(usual!);
+      }
+      expect(completedMeta(scanId).incomplete).toContain("crawl-time-limit");
+    },
+  );
 
   it("does not mark a crawl whose quota covered every page", async () => {
     await executeCrawlScan(baseParams({ scanId: 86 }));

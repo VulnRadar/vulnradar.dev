@@ -95,6 +95,8 @@ export interface CrawlDiscoverySettings {
   maxBodySize: number;
   /** Overrides CRAWL_MAX_DEPTH when set. */
   maxDepth?: number;
+  /** Told when a sitemap or a page took too long to read for its links. */
+  onCutOff?: () => void;
 }
 
 function isCleanUrl(href: string): boolean {
@@ -470,6 +472,7 @@ export async function collectSitemapUrls(
         // A child sitemap document to follow.
         if (
           !fetchedDocs.has(resolved.href) &&
+          !docQueue.includes(resolved.href) &&
           docQueue.length + docsFetched < MAX_SITEMAP_DOCUMENTS
         ) {
           docQueue.push(resolved.href);
@@ -519,6 +522,7 @@ export async function collectSitemapUrls(
       guardedCheck(() => readSitemap(text, finalUrl), Infinity);
     } catch (err) {
       if (!wasCutOff(err)) throw err;
+      settings.onCutOff?.();
     }
   }
 
@@ -700,8 +704,9 @@ export async function discoverPages(
         }
       };
       guardedCheck(readLinks, Infinity);
-    } catch {
+    } catch (err) {
       /* body read or parse hiccup, or a page that took too long: keep whatever was found */
+      if (wasCutOff(err)) settings.onCutOff?.();
     }
   }
 
