@@ -43,6 +43,7 @@ import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
 import { remapLegacyFindingIds } from "@/lib/scanner/finding-id-remap";
+import { unshareScansOfFormerMembers } from "@/lib/teams/scan-teams";
 import {
   FREQUENCIES,
   SCHEDULE_FREQUENCIES,
@@ -91,6 +92,7 @@ export async function runBootBackfills(
     await canonicalizeStoredScanUrls(executor);
     await redactSecretSettingAuditRows(executor);
     await encryptStoredDataExports(executor, appName);
+    await takeFormerMembersScansBack(executor, appName);
     await clearGoogleSignIn(executor);
     await moveStoredAvatarUrls(executor);
     // Awaited, unlike the finding id remap that follows it (see
@@ -598,6 +600,26 @@ export async function canonicalizeStoredScanUrls(
  * whole data export, and a large account's runs to megabytes.
  */
 const STORED_EXPORT_PAGE = 20;
+
+/** Scans that stayed with a team after their owner left it, before 4.2.8. */
+async function takeFormerMembersScansBack(
+  executor: BackfillExecutor,
+  appName: string,
+): Promise<void> {
+  try {
+    const count = await unshareScansOfFormerMembers(executor);
+    if (count > 0)
+      console.log(
+        `[${appName}] Stopped sharing ${count} scan(s) with a team their owner has left.`,
+      );
+  } catch (err) {
+    logError(
+      "db",
+      "Failed to unshare the scans of former team members (non-fatal)",
+      err,
+    );
+  }
+}
 
 /**
  * STORED DATA EXPORTS IN PLAINTEXT.

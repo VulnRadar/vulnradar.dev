@@ -30,6 +30,7 @@ import {
 } from "@/lib/billing/plan-limits";
 import { teamsDisabledResponse } from "@/lib/teams/feature-gate";
 import { parseRowId } from "@/lib/teams/parse-id";
+import { unshareScansWithTeam } from "@/lib/teams/scan-teams";
 import {
   readTeamAuditLabel,
   recordTeamAudit,
@@ -88,11 +89,12 @@ async function dropOrphanedTicketShares(
 /**
  * Take someone off a team, and take the team off what they had shared with it.
  *
- * A member's domains, schedules and webhooks carry the team's id for as long
- * as nobody clears it, and nothing did: after a member left or was removed the
+ * A member's domains, schedules, webhooks and scans carry the team's id for as
+ * long as nobody clears it, and nothing did: after a member left or was removed the
  * team kept their verified domain's active-probing grant and kept receiving
  * their scheduled results (sec-authz-3,
- * gap-domain-verification-active-gating-3). The rows stay theirs, as deleting
+ * gap-domain-verification-active-gating-3), and until 4.2.8 it kept reading
+ * their scans, which they could no longer unshare. The rows stay theirs, as deleting
  * the team leaves them. One transaction, so there is no moment in which the
  * person is gone and their resources are still the team's.
  *
@@ -138,6 +140,7 @@ async function removeMembership(
       "UPDATE webhooks SET team_id = NULL WHERE user_id = $1 AND team_id = $2",
       [userId, teamId],
     );
+    await unshareScansWithTeam(client, userId, teamId);
     await client.query("COMMIT");
     return removed.rowCount ? "removed" : "gone";
   } catch (err) {
