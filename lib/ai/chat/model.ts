@@ -4,6 +4,7 @@ import {
   extractReasoningMiddleware,
   wrapLanguageModel,
   type LanguageModel,
+  type LanguageModelMiddleware,
 } from "ai";
 
 import { anthropicThinkingFields } from "@/lib/ai/anthropic";
@@ -13,6 +14,7 @@ import {
   resolveOpenAiCompatReasoningExtras,
 } from "@/lib/ai/reasoning";
 import { openRouterAttributionHeaders } from "@/lib/ai/transport";
+import { maskSecrets, maskStrings } from "@/lib/scanner/mask-secrets.mjs";
 
 export interface ChatModelConfig {
   baseUrl: string;
@@ -55,6 +57,41 @@ function fetchWithExtraBody(extra: Record<string, unknown>): typeof fetch {
 }
 
 /**
+ * Masks passwords, keys and tokens in everything the chat sends, tool results
+ * included, on every step. The other AI calls do this in transport.ts.
+ *
+ * A reasoning part goes back exactly as it came: Anthropic signs it, and
+ * refuses the conversation when a signed part has changed.
+ */
+export const maskOutgoing: LanguageModelMiddleware = {
+  transformParams: async ({ params }) => ({
+    ...params,
+    prompt: params.prompt.map((message) =>
+      message.role === "system"
+        ? { ...message, content: maskSecrets(message.content) }
+        : {
+            ...message,
+            content: message.content.map((part) => {
+              if (part.type === "text")
+                return { ...part, text: maskSecrets(part.text) };
+              if (part.type === "tool-call")
+                return { ...part, input: maskStrings(part.input) };
+              if (part.type === "tool-result")
+                return { ...part, output: maskStrings(part.output) };
+              return part;
+            }),
+          },
+    ) as typeof params.prompt,
+  }),
+};
+
+/** Applied in this order: masked on the way out, reasoning split coming back. */
+const MIDDLEWARE = [
+  maskOutgoing,
+  extractReasoningMiddleware({ tagName: "think" }),
+];
+
+/**
  * The model for one chat request, behind the reasoning extractor.
  *
  * Reasoning reaches this route three ways: Anthropic's thinking blocks, an
@@ -88,7 +125,7 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
     return {
       model: wrapLanguageModel({
         model: anthropic(cfg.model),
-        middleware: extractReasoningMiddleware({ tagName: "think" }),
+        middleware: MIDDLEWARE,
       }),
       providerOptions: Object.keys(options).length
         ? { anthropic: options }
@@ -114,7 +151,7 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
     // endpoint implements. The default would be OpenAI's Responses API.
     model: wrapLanguageModel({
       model: openai.chat(cfg.model),
-      middleware: extractReasoningMiddleware({ tagName: "think" }),
+      middleware: MIDDLEWARE,
     }),
     providerOptions: {},
   };

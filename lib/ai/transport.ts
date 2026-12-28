@@ -34,6 +34,7 @@ import {
   recordProviderFailure,
 } from "@/lib/ai/provider-failure";
 import { logValue } from "@/lib/logging/log-value";
+import { maskSecrets } from "@/lib/scanner/mask-secrets.mjs";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
   noteReasoningRefusal,
@@ -302,11 +303,20 @@ async function postToChatCompletionsApi(
 /**
  * One system prompt and one user prompt in, one reply out, against whichever
  * API the endpoint speaks.
+ *
+ * What is sent is masked here, so no caller can forget: a finding, a page or a
+ * source file can hold somebody's password, key or token, and the provider is
+ * another company.
  */
 export async function postChatCompletion(
   endpoint: AiEndpoint,
-  request: ChatCompletionRequest,
+  unmasked: ChatCompletionRequest,
 ): Promise<ChatCompletionResult> {
+  const request = {
+    ...unmasked,
+    system: maskSecrets(unmasked.system),
+    prompt: maskSecrets(unmasked.prompt),
+  };
   const report = (status: number | null) => {
     if (isInstanceEndpoint(endpoint)) {
       void recordProviderFailure({

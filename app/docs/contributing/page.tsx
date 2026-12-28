@@ -168,6 +168,10 @@ const SCRIPT_ROWS = [
     what: "Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply",
   },
   {
+    cmd: "npm run db:mask-saved-secrets",
+    what: "One-off: blank the passwords and tokens that findings saved before 4.2.8 still quote. A dry run that prints counts only, unless you pass --apply",
+  },
+  {
     cmd: "npm run db:backup",
     what: "Write a full dump. Run this before any upgrade or repair",
   },

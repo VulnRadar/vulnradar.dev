@@ -31,7 +31,7 @@ vi.mock("@ai-sdk/anthropic", () => ({
   createAnthropic: (...args: unknown[]) => createAnthropic(...args),
 }));
 
-const { resolveChatModel } = await import("@/lib/ai/chat/model");
+const { maskOutgoing, resolveChatModel } = await import("@/lib/ai/chat/model");
 
 beforeEach(() => {
   createOpenAI.mockReset();
@@ -218,5 +218,58 @@ describe("resolveChatModel: an Anthropic-shaped endpoint", () => {
     expect(
       resolveChatModel(anthropic({ model: "claude-sonnet-5" })).providerOptions,
     ).toEqual({ anthropic: { thinking: { type: "disabled" } } });
+  });
+});
+
+describe("maskOutgoing", () => {
+  const TOKEN = "q8Zr2LpX7vKd93NfTbWc61HsYmJg40Ua";
+  const text = `password: ${TOKEN}`;
+
+  it("masks every message and tool result, and leaves signed reasoning alone", async () => {
+    const reasoning = {
+      type: "reasoning",
+      text,
+      providerOptions: { anthropic: { signature: TOKEN } },
+    };
+    const out = await maskOutgoing.transformParams!({
+      type: "stream",
+      model: {} as never,
+      params: {
+        prompt: [
+          { role: "system", content: text },
+          { role: "user", content: [{ type: "text", text }] },
+          {
+            role: "assistant",
+            content: [
+              reasoning,
+              {
+                type: "tool-call",
+                toolCallId: "c1",
+                toolName: "x",
+                input: { text },
+              },
+            ],
+          },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "c1",
+                toolName: "x",
+                output: { type: "json", value: { rows: [{ text }] } },
+              },
+            ],
+          },
+        ],
+      } as never,
+    });
+    const [system, user, assistant, tool] = out.prompt;
+    expect((assistant.content as unknown[])[0]).toEqual(reasoning);
+    expect(JSON.stringify([system, user, tool])).not.toContain(TOKEN);
+    expect((assistant.content as unknown[])[1]).toMatchObject({
+      toolCallId: "c1",
+      input: { text: "password: q8Zr****40Ua" },
+    });
   });
 });

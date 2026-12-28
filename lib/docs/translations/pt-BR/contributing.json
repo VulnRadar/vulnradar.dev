@@ -66,6 +66,7 @@
   "Re-encrypt every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key. Dry run by default, --apply writes": "Recriptografa com a chave atual todo valor ainda em PREVIOUS_API_KEY_ENCRYPTION_KEY. Simulação por padrão, --apply grava",
   "npm run db:privatize-extension-scans": "npm run db:privatize-extension-scans",
   "Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply": "Tarefa única opcional: tornar privados os escaneamentos públicos iniciados com uma chave de API antes de uma data de corte. Simulação a menos que você passe --apply",
+  "One-off: blank the passwords and tokens that findings saved before 4.2.8 still quote. A dry run that prints counts only, unless you pass --apply": "Uma única vez: oculta as senhas e os tokens que achados salvos antes da 4.2.8 ainda citam. É uma simulação que só mostra contagens, a menos que você passe --apply",
   "npm run db:backup": "npm run db:backup",
   "Write a full dump. Run this before any upgrade or repair": "Grava um dump completo. Rode antes de qualquer upgrade ou reparo",
   "npm run db:restore": "npm run db:restore",

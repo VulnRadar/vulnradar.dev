@@ -815,20 +815,20 @@ docker compose logs -f app`}
 
         <DocsSubSection id="in-app-updater" title="The in-app updater">
           <p>
-            Installs that run from a source checkout can update from Admin,
-            Updater instead of the steps above: bare Node under systemd or PM2,
-            and the panel eggs that run {APP_NAME} from its own directory
-            (Pterodactyl, Pelican, unRAID). Only the super admin can apply an
-            update, and it asks for their password again and then for a second
-            factor, whatever the Require 2FA for staff setting says: a code from
-            their authenticator app, or a freshly emailed one. It downloads the
-            release tarball, its checksum file and the cosign signature bundle
-            of each from the GitHub release, and refuses a release that is
-            missing any of the four. It verifies the checksum file&apos;s
-            signature first, then the tarball&apos;s, and only then compares the
-            checksum, so no hash is trusted before its signature is. The
-            signatures must come from the project&apos;s release workflow on
-            main or a version tag; anything else aborts the update.
+            Installs that run from a source checkout can update from the Updater
+            page in the admin panel instead of the steps above: bare Node under
+            systemd or PM2, and the panel eggs that run {APP_NAME} from its own
+            directory (Pterodactyl, Pelican, unRAID). Only the super admin can
+            apply an update, and it asks for their password again and then for a
+            second factor, whatever the Require 2FA for staff setting says: a
+            code from their authenticator app, or a freshly emailed one. It
+            downloads the release tarball, its checksum file and the cosign
+            signature bundle of each from the GitHub release, and refuses a
+            release that is missing any of the four. It verifies the checksum
+            file&apos;s signature first, then the tarball&apos;s, and only then
+            compares the checksum, so no hash is trusted before its signature
+            is. The signatures must come from the project&apos;s release
+            workflow on main or a version tag; anything else aborts the update.
           </p>
           <p>
             Without the <InlineCode>cosign</InlineCode> binary on the host the
@@ -1311,6 +1311,10 @@ FROM pg_stat_user_tables ORDER BY relname;`}
               {
                 npm: "npm run db:privatize-extension-scans",
                 node: "node scripts/maintenance/privatize-extension-scans.mjs",
+              },
+              {
+                npm: "npm run db:mask-saved-secrets",
+                node: "node scripts/maintenance/mask-saved-secrets.mjs",
               },
             ]}
           />

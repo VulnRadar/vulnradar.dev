@@ -12,6 +12,7 @@
  * detected by 2 other checks" and the count of distinct problems is honest.
  */
 
+import { maskFinding } from "./mask-secrets.mjs";
 import type { Vulnerability } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
 
@@ -366,7 +367,10 @@ export interface DedupeResult {
 }
 
 /**
- * Collapse findings that describe the same underlying issue.
+ * Collapse findings that describe the same underlying issue, and blank any
+ * password or token they quote. The masking is here because every scan's
+ * findings pass through, and because their ids are made by now: some ids are
+ * built from the quote, and masking first would move them.
  *
  * Document order is preserved for the survivors. `extraGroups` lets checks
  * declared through the `PageCheck` interface contribute their own groupings
@@ -422,5 +426,5 @@ export function dedupeFindings(
     out.push(others.length > 0 ? { ...f, alsoReportedBy: others } : f);
   }
 
-  return { findings: out, merged };
+  return { findings: out.map(maskFinding), merged };
 }
