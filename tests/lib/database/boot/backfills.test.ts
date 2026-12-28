@@ -79,6 +79,8 @@ const SQL_PHASES: Array<[string, (sql: string) => boolean]> = [
   ["super-admin", (sql) => sql.includes("WHERE role = 'super_admin'")],
   ["badges", (sql) => sql === DEFAULT_BADGES_SQL],
   ["sub-daily-schedules", (sql) => sql.includes("FROM scheduled_scans")],
+  // Before scan-urls, whose rule also matches scan_history_teams.
+  ["former-members", (sql) => sql.includes("FROM team_members tm")],
   ["scan-urls", (sql) => sql.includes("FROM scan_history")],
   ["audit-redaction", (sql) => sql.includes("UPDATE admin_audit_log")],
   ["feedback-source", (sql) => sql.includes("UPDATE scan_finding_feedback")],
@@ -94,6 +96,7 @@ const TABLE_PHASES = [
   "sub-daily-schedules",
   "scan-urls",
   "audit-redaction",
+  "former-members",
   "feedback-source",
 ];
 
@@ -158,6 +161,7 @@ describe("runBootBackfills", () => {
       "sub-daily-schedules",
       "scan-urls",
       "audit-redaction",
+      "former-members",
       "feedback-source",
     ]);
     expect(onClient).toEqual(TABLE_PHASES);
