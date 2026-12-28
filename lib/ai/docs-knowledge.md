@@ -770,8 +770,8 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - **Next** (`#next`)
 
 ### Callouts
-> **WARNING: Redaction only happens for a foreign badge scan**
-> There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+> **WARNING: A foreign badge scan is redacted**
+> A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
 
 > **INFO: Directory rate limit**
 > The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
@@ -790,9 +790,9 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 
 | Surface | Who can reach it | What they see | What controls it |
 |---|---|---|---|
-| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private. | Created from the scan's menu, revoked there or on the Shared reports page. |
-| Public Scans directory | Anyone, browsable. On by default for a new share link. | The same report as the link it points to. | Profile > Privacy, List new shares in the Public Scans directory, or the listing switch on one link. |
-| Host page, /host/<hostname> | Anyone, no account. On by default. | The host's latest public scan: score, findings, headers and the rest of the result panels. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
+| Share link | Anyone who has the URL, no account needed. It is listed in the directory below only if you turn that on. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private. | Created from the scan's menu, revoked there or on the Shared reports page. |
+| Public Scans directory | Anyone, browsable. Off until you turn it on for a link. | The report the link points to, or less of it on a site its owner has not verified. | The listing switch on that link. |
+| Host page, /host/<hostname> | Anyone, no account. Off by default for a new account. | The host's latest public scan: score, findings, headers and the rest of the result panels, or less on a site its owner has not verified. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
 
 **Table: The conditions a scan must meet to appear in the Public Scans directory**
 
@@ -839,9 +839,11 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 | Badge image cache | 5 minutes | A fresh scan can take that long to show through a CDN. |
 
 ### Notes
-- There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+- A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+- Anyone can scan a public website, so a report can exist before the site's owner has heard of it. Until the person who ran the scan verifies the domain, a stranger sees the grade, the risk score and the results for headers, TLS, DNS and email records. Exposed files, secrets, code findings, software with known CVEs and the results of active tests stay hidden, and the page says so.
+- This covers the host page, links listed in Public Scans, badge pages, the public lists, the API and search previews, for old scans too. The person who ran the scan and its teams still see everything, and so does anyone they send an unlisted share link. A badge page also shows the whole report once the badge's owner has verified the domain.
 - Only the person who ran a scan can publish it. The scan has to be finished: one that has not completed cannot be shared.
-- List in Public Scans starts on, from your account setting. Turn it off and only someone with this exact link can open the report. Leave it on and the scan is also browsable in the directory below.
+- List in Public Scans starts off, so only someone with this exact link can open the report. Turn it on and the scan is also browsable in the directory below.
 - Link expires offers 7 days, 30 days, 90 days, Never. A link made without choosing never expires, and choosing an expiry is free on every plan. Press Copy and send it. Anyone with it reads the report without logging in.
 - Open Shared and use Revoke in the row menu. The link stops working at once for everyone who has it, and the scan leaves the directory with it.
 - An expired link behaves exactly like a revoked one: its findings never reach a response. Sharing again a scan that still has a live link gives you the same link, so one you already handed out stays valid. Only once a link has lapsed does the next share replace it with a fresh one.
@@ -851,7 +853,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - A new link starts unlisted. There is no account setting that lists new links for you: a link appears in Public Scans only when the request that makes it asks for listing, or when you turn on List in Public Scans for that link afterwards.
 - After that, the listing only changes through the switch on that link, in the share modal or the row menu on the Shared reports page. It needs a live link, and only the person who ran the scan can flip it.
 - The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
-- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one. What the score and grade mean is on How a scan is scored , and the exports of a report are on Reports and exports .
+- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one. What the score and grade mean is on How a scan is scored , and the exports of a report are on Reports and exports . On a site its owner has not verified, the page shows less: see Sites nobody verified .
 - A private scan never feeds the host page, and flipping a scan from public to private removes what it published. A scan with a login attached lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned shows as unknown, and a bare IP address is not a valid host page.
 - The report also charts the host's danger score over time, from up to its 30 most recent public, completed scans, oldest to newest. It matches the host with its www. form, so example.com and www.example.com both count while evil.example.com does not.
 - Two signed-in views sit next to History and Public Scans and roll per-scan data up to the host and portfolio level.
@@ -989,7 +991,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.7",
+          "version": "4.2.8",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1347,7 +1349,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 - VulnRadar encrypts your data at rest and in transit and handles it under GDPR and other applicable data-protection law. The controls for seeing and removing that data are in Profile > Data, and who can see your scans is set in Profile > Privacy. For the full policy, see the Privacy Policy .
 - Export your data in Profile > Data downloads a single JSON file with everything tied to your account: profile, sessions, trusted devices, API keys and their usage logs, scan history and findings, tags, webhooks, teams, billing history, notifications, and more. It is the fastest and most complete answer to "what do you actually hold about me".
 - The file is named vulnradar-data-export-YYYY-MM-DD.json.
-- Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing and public pages . Read it before your first scan: new scans are public by default.
+- Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing and public pages . A new account starts with private scans.
 - Delete account in Profile > Data permanently deletes your account and everything attached: API keys, scan history, exports, and the rest. To confirm you type DELETE and re-enter your password (an account with no password, created through a provider, skips the password step). The purge runs as one transaction, and there is no recovery afterwards. Every live Stripe subscription on the account is cancelled at once rather than at the end of its period, and if Stripe cannot confirm that, the account is kept and you are asked to try again in a minute; a super admin cannot delete their own account.
 - Payment records are the exception. A record of each payment outlives the account in anonymised form, kept for accounting: the amount, currency, dates, plan and the Stripe ids, with no name, no email and no link to the deleted account.
 - There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later.
@@ -1581,9 +1583,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.7^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.8^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.7
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.8
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1691,7 +1693,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.7 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1701,7 +1703,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1732,7 +1734,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.7 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4770,8 +4772,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/.env.example
 ```
 
 ```bash
@@ -4779,7 +4781,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.7
+git switch -c local-config v4.2.8
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5122,6 +5124,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 | npm run db:repair-sequences | node scripts/maintenance/db-repair-sequences.mjs |
 | npm run db:rotate-key | node scripts/maintenance/db-rotate-key.mjs |
 | npm run db:privatize-extension-scans | node scripts/maintenance/privatize-extension-scans.mjs |
+| npm run db:mask-saved-secrets | node scripts/maintenance/mask-saved-secrets.mjs |
 
 **Table: The status values of the version check**
 
@@ -5198,7 +5201,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - Do these with yourdomain.com replaced by your app URL. The new release sends the new redirect address to GitHub, Discord and your identity provider from its first sign-in, and a provider refuses an address it does not know, so register the new ones before step 5 above and keep the old ones beside them until the upgrade is done. A sign-in started on the old release comes back to the old address and still completes.
 - Nothing else needs you. Stored avatar addresses are rewritten when the new release first boots, new mail carries the new unsubscribe link, and the badge builder hands out the new badge address. A badge already pasted somewhere keeps working until v3 retires; copy it again from the badge builder when you can.
 - The server tells you what you missed. While an outside system still calls an old address, the server log gets one line an hour for it, for example [old-address] Stripe is still calling /api/v3/webhooks/stripe: change the webhook endpoint URL in the Stripe dashboard to /api/webhooks/stripe before API v3 retires , and the admin Overview shows an Old v3 addresses row for 30 days after the last such call.
-- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
+- Installs that run from a source checkout can update from the Updater page in the admin panel instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
 - It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
 - Without the cosign binary on the host the update stops before downloading anything. On a hosting panel, where you have no root and only the app folder is kept, put the binary at data/bin/cosign in that folder and make it executable; updates leave it alone. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
 - It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
@@ -5852,7 +5855,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `SCAN_AUTH_BROWSER_MAX_WAIT_MS` (runtime tier; int; default 25000; min 1000; max 180000): Browser login max wait (ms). Hard ceiling on the whole wait-for-load step, load event plus settle window included.
 - `SCAN_AUTH_BROWSER_SESSION_TIMEOUT_SECONDS` (runtime tier; int; default 90; min 30; max 600): Browser login session TTL (seconds). BrowserBase session lifetime requested for the login handshake. Short: the browser only needs to render the login page and read its cookies.
 - `SCAN_AUTH_BROWSER_MAX_HTML_CHARS` (runtime tier; int; default 500000; min 1024; max 5000000): Browser login HTML capture limit (characters). Characters of rendered HTML read from the browser for form detection and post-submit verification.
-- `NEW_ACCOUNT_SCANS_PRIVATE` (runtime tier; bool; default false): New accounts keep scans private. When on, accounts created from now on start with 'Scans are public by default' switched off, so their scans stay off the public /host page until they choose otherwise. Existing accounts are not changed.
+- `NEW_ACCOUNT_SCANS_PRIVATE` (runtime tier; bool; default true): New accounts keep scans private. When on, accounts created from now on start with 'Scans are public by default' switched off, so their scans stay off the public /host page until they choose otherwise. Existing accounts are not changed.
 
 ### Settings: Authentication
 - `SESSION_TIMEOUT_DAYS` (runtime tier; int; default 7; min 1; max 365): Session lifetime (days). How long a session stays valid server-side before the user must sign in again.
@@ -6207,6 +6210,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | npm run db:repair-sequences | Reset the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore |
 | npm run db:rotate-key | Re-encrypt every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key. Dry run by default, --apply writes |
 | npm run db:privatize-extension-scans | Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply |
+| npm run db:mask-saved-secrets | One-off: blank the passwords and tokens that findings saved before 4.2.8 still quote. A dry run that prints counts only, unless you pass --apply |
 | npm run db:backup | Write a full dump. Run this before any upgrade or repair |
 | npm run db:restore | Restore a dump written by db:backup |
 | npm run build:knowledge | Regenerate every AI knowledge file. CI fails the PR if the committed output does not match, so run this after editing docs, changelog, checks, or legal pages |

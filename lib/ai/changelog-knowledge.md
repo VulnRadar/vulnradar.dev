@@ -20,6 +20,31 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.8 - December 28, 2026
+**Backups Before Updates, Less Shown to Strangers**
+
+VulnRadar now backs up its database before every update, shows strangers less about sites nobody verified, and masks passwords and keys in results.
+
+### Changes
+- [Database] **[ADDED]** **A Backup Before Every Update**
+  Every way of updating now backs up the database first: the Updater page, npm run db:migrate and the first start of a new Docker image. If that backup fails, the update stops and says why. You can also choose how often automatic backups run.
+- [Eye] **[SECURITY]** **Strangers See Less of Unverified Sites**
+  Anyone can scan a public website, so its owner may not know about the report. Until the person who ran the scan verifies the domain, public pages, badges, the API and search previews show the grade, the risk score and the header, TLS, DNS and email results. Exposed files, secrets, code findings, software with known CVEs and active test results stay hidden, for old scans too.
+- [Lock] **[CHANGED]** **New Accounts Start Private**
+  Scans on a new account are private until you choose otherwise. Existing accounts keep their setting and see one notice about it, with a button to go private.
+- [KeyRound] **[SECURITY]** **Passwords and Keys Are Masked**
+  A finding now shows only the first and last characters of a password, key or token. The same goes for everything sent to an AI provider, including tokens inside links. Self-hosters can mask older results with npm run db:mask-saved-secrets, which only counts them until you add --apply.
+- [Users] **[FIXED]** **Your Scans Leave a Team With You**
+  When you leave a team or are removed, it can no longer open the scans you shared with it. They stay in your own History. This also covers people who left earlier.
+- [ShieldCheck] **[SECURITY]** **Common Passwords With an Ending**
+  A new password like Password123! or Welcome2024! is now refused. Existing passwords keep working.
+- [Gauge] **[IMPROVED]** **Faster Checks, Fair on a Busy Server**
+  The time limits on checks cost much less, so a page is checked faster. Time spent waiting for a busy server no longer counts against a check. A crawl that ran out of time looking for pages now says so.
+- [Wrench] **[FIXED]** **Clear Answers to Bad Requests**
+  A request with a malformed body or id now gets a clear error instead of a server error. Staff can no longer reset their own usage limits.
+
+---
+
 ## v4.2.7 - December 27, 2026
 **Security Fix**
 
@@ -2890,7 +2915,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 92
-- **Total changes documented:** 1052
-- **Latest:** v4.2.7 (December 27, 2026) - Security Fix
+- **Total releases:** 93
+- **Total changes documented:** 1060
+- **Latest:** v4.2.8 (December 28, 2026) - Backups Before Updates, Less Shown to Strangers
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
