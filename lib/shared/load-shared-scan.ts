@@ -276,10 +276,14 @@ export async function loadSharedScan(token: string) {
           [row.user_id],
         ),
     limited ? null : getCachedSubdomainSnapshot(row.url),
-    pool.query(
-      `SELECT tag, source FROM scan_tags WHERE scan_id = $1 AND (($2::boolean AND source = 'user') OR ($3::boolean AND source IN ('auto', 'ai'))) ORDER BY source, tag`,
-      [row.id, !isForeignScan, !limited],
-    ),
+    // Nor any tag, typed or not, on a limited report: they can name what it
+    // holds back. The same goes for the scan's note below.
+    limited
+      ? { rows: [] }
+      : pool.query(
+          `SELECT tag, source FROM scan_tags WHERE scan_id = $1 AND ($2::boolean OR source IN ('auto', 'ai')) ORDER BY source, tag`,
+          [row.id, !isForeignScan],
+        ),
   ]);
 
   return {
@@ -291,14 +295,15 @@ export async function loadSharedScan(token: string) {
     duration: row.duration,
     summary,
     // Only the notes the owner published, and never on a stranger's scan.
-    findings: isForeignScan
-      ? shown
-      : await attachOwnerNotes(row.user_id, row.url, shown),
+    findings:
+      isForeignScan || limited
+        ? shown
+        : await attachOwnerNotes(row.user_id, row.url, shown),
     responseHeaders:
       (limited
         ? strangerHeaders(row.response_headers)
         : row.response_headers) || undefined,
-    notes: isForeignScan ? "" : row.notes || "",
+    notes: isForeignScan || limited ? "" : row.notes || "",
     authenticated: row.authenticated || false,
     scannedBy: isForeignScan ? "Community scan" : row.scanned_by || "Anonymous",
     scannedByAvatar: isForeignScan ? null : row.scanned_by_avatar || null,

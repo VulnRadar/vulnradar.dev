@@ -127,8 +127,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       scannedBy: row.scanned_by || "Anonymous",
       scannedByAvatar: row.scanned_by_avatar || null,
       scannedByRole: publicRole(row.scanned_by_role),
-      // An automatic tag names a finding ("Secrets Exposed"); a typed one does not.
-      tags: (row.tags || []).filter((t) => !limited || t.source === "user"),
+      // A tag can name what the report holds back ("Secrets Exposed").
+      tags: limited ? [] : row.tags || [],
       ...(limited ? { limited } : {}),
     };
   });

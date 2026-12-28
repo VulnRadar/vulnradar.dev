@@ -131,6 +131,21 @@ describeIntegration("the public view of an unverified site", () => {
     "limits every surface when the verification is %s",
     async (verified) => {
       const s = await seed(verified, { listed: true });
+      await pool.query(
+        "UPDATE scan_history SET notes = 'the .env is open' WHERE id = $1",
+        [s.scanId],
+      );
+      await pool.query(
+        `INSERT INTO scan_tags (scan_id, user_id, tag, source)
+         VALUES ($1, $2, 'leaked-env', 'user')`,
+        [s.scanId, s.owner],
+      );
+      await pool.query(
+        `INSERT INTO finding_remediation
+           (user_id, finding_url, finding_id, status, note, note_public)
+         VALUES ($1, $2, 'csp-missing--1', 'wont_fix', 'like the .env', true)`,
+        [s.owner, s.url],
+      );
 
       const report = await hostReport(s.host);
       expect(report.limited).toEqual({ verdict: "unsafe" });
@@ -140,7 +155,11 @@ describeIntegration("the public view of an unverified site", () => {
       ]);
 
       const shared = await loadSharedScan(s.token);
-      expect(shared).toMatchObject({ limited: { verdict: "unsafe" } });
+      expect(shared).toMatchObject({
+        limited: { verdict: "unsafe" },
+        notes: "",
+        tags: [],
+      });
       const row = await listed(s.token);
       for (const body of [report, shared, row]) {
         expect(JSON.stringify(body)).not.toMatch(

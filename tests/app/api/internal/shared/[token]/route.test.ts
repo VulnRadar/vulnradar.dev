@@ -358,9 +358,8 @@ describe("GET /api/v3/shared/[token]", () => {
       .mockResolvedValue({ rows: [] });
     await callGet("7".repeat(64));
     const [foreignSql, foreignParams] = tagsCall()!;
-    expect(foreignSql).toContain("($2::boolean AND source = 'user')");
-    expect(foreignSql).toContain("($3::boolean AND source IN ('auto', 'ai'))");
-    expect(foreignParams).toEqual([61, false, true]);
+    expect(foreignSql).toContain("($2::boolean OR source IN ('auto', 'ai'))");
+    expect(foreignParams).toEqual([61, false]);
 
     mockQuery.mockReset();
     invalidateSettingsCache();
@@ -371,7 +370,7 @@ describe("GET /api/v3/shared/[token]", () => {
       })
       .mockResolvedValue({ rows: [] });
     await callGet("7".repeat(64));
-    expect(tagsCall()![1]).toEqual([61, true, true]);
+    expect(tagsCall()![1]).toEqual([61, true]);
   });
 
   it("redacts notes and identity for a scan resolved via a global-scope badge that belongs to someone else", async () => {
@@ -720,7 +719,7 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(settingsSql).toContain("FROM system_settings");
     const [tagsSql, tagsParams] = mockQuery.mock.calls[3];
     expect(tagsSql).toContain("FROM scan_tags WHERE scan_id = $1");
-    expect(tagsParams).toEqual([99, true, true]);
+    expect(tagsParams).toEqual([99, true]);
     const [cacheSql, cacheParams] = mockQuery.mock.calls[4];
     expect(cacheSql).toContain("FROM subdomain_cache");
     expect(cacheParams[0]).toBe("example.com");

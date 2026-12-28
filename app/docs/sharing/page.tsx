@@ -124,8 +124,9 @@ export default function SharingDocsPage() {
             site&apos;s owner has heard of it. Until the person who ran the scan
             verifies the domain, a stranger sees the grade, the risk score and
             the results for headers, TLS, DNS and email records. Exposed files,
-            secrets, code findings, software with known CVEs and the results of
-            active tests stay hidden, and the page says so.
+            secrets, code findings, software with known CVEs, the results of
+            active tests and the scan&apos;s notes and tags stay hidden, and the
+            page says so.
           </p>
           <p>
             This covers the host page, links listed in Public Scans, badge
