@@ -47,7 +47,7 @@ vi.mock("@/lib/scanner/checks/secrets-extended", async (importOriginal) => {
     detectors: new Proxy(actual.detectors, {
       get: (target, id: string) =>
         slowDetector.on && id === "secret-aws-access-key-id"
-          ? () => (neverEnds() ? "x" : null)
+          ? () => neverEnds()
           : target[id],
     }),
   };
@@ -63,8 +63,8 @@ const { runPatternSecretsScan } =
 const { runExposedFileTable } = await import("@/lib/scanner/exposed-files");
 
 /** Stands in for a check that takes too long. */
-function neverEnds(): boolean {
-  return /^(a+)+$/.test(`${"a".repeat(60)}b`);
+function neverEnds(): never {
+  for (;;);
 }
 
 const named = (checkId: string, run: () => null) =>

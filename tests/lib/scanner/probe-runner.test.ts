@@ -928,7 +928,9 @@ describe("DNS packs", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await run(() => {});
     expect(onCutOff).not.toHaveBeenCalled();
-    await run(() => /^(a+)+$/.test(`${"a".repeat(60)}b`));
+    await run(() => {
+      for (;;);
+    });
     expect(onCutOff).toHaveBeenCalledTimes(1);
   });
 
@@ -1100,8 +1102,7 @@ describe("the live-fetch branch runs pack probes in the host half only", () => {
     hoisted.samplePaths.push(
       probe("test-never-ends", ["/slow-probe"], {
         verify: () => {
-          /^(a+)+$/.test(`${"a".repeat(60)}b`);
-          return null;
+          for (;;);
         },
       }),
     );
