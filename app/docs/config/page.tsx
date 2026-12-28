@@ -1700,6 +1700,13 @@ export default function ConfigPage() {
               everything.
             </li>
             <li>
+              <InlineCode>SKIP_UPDATE_BACKUP</InlineCode>: set to{" "}
+              <InlineCode>true</InlineCode> to update without the backup that
+              the in-app updater and the first start of a new version take
+              first. Not set by default, and only for when you already hold a
+              backup.
+            </li>
+            <li>
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>: 64-hex-char
               AES-256 key. Falls back to{" "}
               <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> when unset, so

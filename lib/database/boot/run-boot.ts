@@ -30,6 +30,12 @@ export async function runDatabaseBoot(
   const { ensureSchemaVersion } = await import("./schema-version");
   await ensureSchemaVersion(pool, { appName, appVersion, minSchemaVersion });
 
+  // Not on a copy of production data (startWorkers false): nothing to protect.
+  if (startWorkers) {
+    const { requireUpdateBackup } = await import("@/lib/backup/update-backup");
+    await requireUpdateBackup(pool, { appName, appVersion });
+  }
+
   const { applyBootSchema } = await import("./apply-boot-schema");
   await applyBootSchema(pool, appName);
 

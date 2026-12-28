@@ -611,6 +611,7 @@
       "extract": "Extraire l'archive",
       "previous-release": "Récupérer la version en cours pour comparer",
       "local-edits": "Fusionner vos modifications de configuration",
+      "backup": "Sauvegarder la base de données",
       "copy": "Copier les fichiers dans le dossier de l'application",
       "prune": "Supprimer les fichiers retirés par la nouvelle version"
     },

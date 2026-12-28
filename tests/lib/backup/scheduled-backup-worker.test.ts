@@ -64,8 +64,6 @@ const {
 } = await import("@/lib/backup/scheduled-backup-worker");
 const { createJob, getActiveJobId, getLatestJob, __resetForTests } =
   await import("@/lib/backup/job-store");
-const { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } =
-  await import("@/lib/config/config-values");
 
 interface FakeChild extends EventEmitter {
   stdout: EventEmitter;
@@ -95,6 +93,12 @@ beforeEach(() => {
 
 const HOUR = 60 * 60 * 1000;
 
+function settings({ enabled = true, hours = "24" } = {}) {
+  mockGetSetting.mockImplementation(async (key: string) =>
+    key === "SCHEDULED_BACKUP_INTERVAL_HOURS" ? hours : enabled,
+  );
+}
+
 /** Put files of the given ages (in hours) in the backup directory. */
 function backupsAged(files: Record<string, number>) {
   const now = Date.now();
@@ -108,7 +112,7 @@ function backupsAged(files: Record<string, number>) {
 
 describe("runScheduledBackupPass", () => {
   it("returns 'disabled' and never spawns anything when SCHEDULED_BACKUP_ENABLED is off", async () => {
-    mockGetSetting.mockResolvedValue(false);
+    settings({ enabled: false });
     const outcome = await runScheduledBackupPass();
     expect(outcome).toBe("disabled");
     expect(mockSpawn).not.toHaveBeenCalled();
@@ -116,7 +120,7 @@ describe("runScheduledBackupPass", () => {
   });
 
   it("starts a job with no user attached (system-triggered) when enabled", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     const child = fakeChild();
     mockSpawn.mockReturnValue(child);
 
@@ -150,7 +154,7 @@ describe("runScheduledBackupPass", () => {
     // used to return "started" for a backup that failed on every run and the
     // interval below reported a clean pass to the failure escalator. A broken
     // backup must be distinguishable from a working one.
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     const child = fakeChild();
     mockSpawn.mockReturnValue(child);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -167,7 +171,7 @@ describe("runScheduledBackupPass", () => {
   });
 
   it("returns 'offsite_failed' when the backup worked but a target did not get it", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     const child = fakeChild();
     mockSpawn.mockReturnValue(child);
     offsite.uploadNewestBackup.mockResolvedValueOnce({
@@ -183,7 +187,7 @@ describe("runScheduledBackupPass", () => {
   });
 
   it("skips (does not spawn a second pg_dump) when a job is already active", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     // An admin's manual run is already occupying the single-flight slot.
     createJob(7);
 
@@ -195,7 +199,7 @@ describe("runScheduledBackupPass", () => {
 
 describe("catch-up against the newest backup on disk", () => {
   it("runs when the newest file is older than the interval", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     backupsAged({ "vulnradar-backup-a.sql.gz": 30 });
     const child = fakeChild();
     mockSpawn.mockReturnValue(child);
@@ -208,7 +212,7 @@ describe("catch-up against the newest backup on disk", () => {
   });
 
   it("skips when the newest file is inside the interval", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     backupsAged({
       "vulnradar-backup-old.sql.gz": 30,
       "vulnradar-backup-new.sql.gz.enc": 2,
@@ -219,7 +223,7 @@ describe("catch-up against the newest backup on disk", () => {
   });
 
   it("does not count an encryption sidecar or an unrelated file as a backup", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     backupsAged({
       "vulnradar-backup-a.sql.gz.enc": 30,
       "vulnradar-backup-a.sql.gz.enc.json": 1,
@@ -237,7 +241,7 @@ describe("catch-up against the newest backup on disk", () => {
   });
 
   it("runs on a fresh install with no backup directory yet", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     const child = fakeChild();
     mockSpawn.mockReturnValue(child);
 
@@ -249,7 +253,7 @@ describe("catch-up against the newest backup on disk", () => {
   });
 
   it("reads BACKUP_DIR, the same directory the script writes to", async () => {
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     vi.stubEnv("BACKUP_DIR", "/mnt/dumps");
     backupsAged({ "vulnradar-backup-a.sql.gz": 2 });
     try {
@@ -262,18 +266,23 @@ describe("catch-up against the newest backup on disk", () => {
     }
   });
 
-  it("judges the file against the interval it was given", async () => {
-    mockGetSetting.mockResolvedValue(true);
-    backupsAged({ "vulnradar-backup-a.sql.gz": 2 });
-    const child = fakeChild();
-    mockSpawn.mockReturnValue(child);
+  it.each([
+    ["12", "started"],
+    ["24", "skipped_recent"],
+  ])(
+    "with the interval set to %s hours, a 13-hour-old backup is %s",
+    async (hours, outcome) => {
+      settings({ hours });
+      backupsAged({ "vulnradar-backup-a.sql.gz": 13 });
+      mockSpawn.mockImplementation(() => {
+        const child = fakeChild();
+        setImmediate(() => child.emit("close", 0));
+        return child;
+      });
 
-    const promise = runScheduledBackupPass(HOUR);
-    await vi.waitFor(() => expect(mockSpawn).toHaveBeenCalled());
-    child.emit("close", 0);
-
-    await expect(promise).resolves.toBe("started");
-  });
+      await expect(runScheduledBackupPass()).resolves.toBe(outcome);
+    },
+  );
 });
 
 describe("schedulePeriodicBackup / stopPeriodicBackup", () => {
@@ -285,7 +294,7 @@ describe("schedulePeriodicBackup / stopPeriodicBackup", () => {
     const setSpy = vi.spyOn(globalThis, "setInterval");
     const clearSpy = vi.spyOn(globalThis, "clearInterval");
     try {
-      const timer = schedulePeriodicBackup(60_000);
+      const timer = schedulePeriodicBackup();
 
       expect(setSpy).toHaveBeenCalledTimes(1);
       expect(setSpy.mock.calls[0][1]).toBe(BACKUP_TICK_MS);
@@ -309,7 +318,7 @@ describe("schedulePeriodicBackup / stopPeriodicBackup", () => {
 
   async function afterBoot(run: () => Promise<void>) {
     vi.useFakeTimers();
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     try {
       schedulePeriodicBackup();
       await run();
@@ -365,32 +374,13 @@ describe("schedulePeriodicBackup / stopPeriodicBackup", () => {
   it("stop also cancels the check that was waiting on boot", async () => {
     backupsAged({ "vulnradar-backup-a.sql.gz": 30 });
     vi.useFakeTimers();
-    mockGetSetting.mockResolvedValue(true);
+    settings();
     try {
       schedulePeriodicBackup();
       stopPeriodicBackup();
       await vi.advanceTimersByTimeAsync(BACKUP_BOOT_CHECK_DELAY_MS * 2);
       expect(mockGetSetting).not.toHaveBeenCalled();
     } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("falls back to the shipped interval instead of treating every file as overdue", async () => {
-    // An interval of 0 would make every backup overdue, and the worker would
-    // start a pg_dump on every tick.
-    backupsAged({ "vulnradar-backup-a.sql.gz": 2 });
-    vi.useFakeTimers();
-    mockGetSetting.mockResolvedValue(true);
-    try {
-      for (const bad of [0, Number.NaN]) {
-        schedulePeriodicBackup(bad);
-        await vi.advanceTimersByTimeAsync(BACKUP_TICK_MS);
-        expect(mockSpawn, String(bad)).not.toHaveBeenCalled();
-      }
-      expect(CONFIG_SCHEDULED_BACKUP_INTERVAL_MS).toBeGreaterThan(2 * HOUR);
-    } finally {
-      stopPeriodicBackup();
       vi.useRealTimers();
     }
   });

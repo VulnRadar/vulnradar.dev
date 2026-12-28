@@ -10,7 +10,7 @@ import {
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
 import { backupDir } from "@/lib/backup/backup-dir";
 import { getSetting } from "@/lib/config/runtime-config";
-import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values";
+import { scheduledBackupIntervalMs } from "@/lib/backup/scheduled-backup-worker";
 import { logError } from "@/lib/logging/log";
 import {
   BACKGROUND_WORKERS,
@@ -271,10 +271,7 @@ export async function readHealth(role: string) {
       ? safe("backup", async () => ({
           lastBackupAt: await newestBackupAt(backupDir()),
           scheduledEnabled: await getSetting("SCHEDULED_BACKUP_ENABLED"),
-          // Source-only setting (see registry.ts's non-editable list: the
-          // timer reads it once at registration), so the compiled constant
-          // is the live value.
-          intervalMs: CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
+          intervalMs: await scheduledBackupIntervalMs(),
         }))
       : Promise.resolve(undefined),
     wantsErrors

@@ -1757,12 +1757,10 @@ export const CONFIG_POSTURE_DIGEST_MAX_FINDINGS_LISTED = 15;
 // space and pg_dump-availability preconditions an operator should opt into
 // deliberately, not discover after the fact.
 export const CONFIG_SCHEDULED_BACKUP_ENABLED = false;
-// How old the newest backup in BACKUP_DIR may get before the in-process
-// worker takes another; it checks shortly after boot and every few minutes
-// after. NOT admin-configurable (see NEVER_CONFIGURABLE in registry.ts): read
-// once when the worker is registered, so a runtime change would not take
-// effect.
-export const CONFIG_SCHEDULED_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
+// How old, in hours, the newest backup in BACKUP_DIR may get before the
+// in-process worker takes another ("12" or "24"); it checks shortly after boot
+// and every few minutes after.
+export const CONFIG_SCHEDULED_BACKUP_INTERVAL_HOURS = "24";
 
 // BILLING / PREMIUM CONFIGURATION - UPDATE IF NEEDED
 

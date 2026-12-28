@@ -611,6 +611,7 @@
       "extract": "Extraer el tarball",
       "previous-release": "Obtener la versión en ejecución para comparar",
       "local-edits": "Fusionar tus cambios de configuración",
+      "backup": "Hacer una copia de seguridad de la base de datos",
       "copy": "Copiar los archivos al directorio de la aplicación",
       "prune": "Eliminar los archivos que la nueva versión quitó"
     },

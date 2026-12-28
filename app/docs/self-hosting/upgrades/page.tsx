@@ -124,10 +124,11 @@ node scripts/backup-db.mjs`}
 
         <DocsSubSection id="schedule-backups" title="Schedule backups">
           <p>
-            Scheduled backups in the admin panel are off by default and run
-            daily when you turn them on. If you would rather own the schedule, a
-            crontab line does the same job. <InlineCode>-T</InlineCode> turns
-            off the terminal that cron does not have:
+            Scheduled backups in the admin panel are off by default. Once you
+            turn them on they run every 24 hours, or every 12 if you pick that
+            in the settings. If you would rather own the schedule, a crontab
+            line does the same job. <InlineCode>-T</InlineCode> turns off the
+            terminal that cron does not have:
           </p>
           <CodeBlock
             language="bash"
@@ -267,6 +268,26 @@ node scripts/backup-db.mjs`}
             them in a <InlineCode>.json</InlineCode> sidecar, which has to stay
             next to the file. Rehearse a restore against a throwaway database
             before you rely on it.
+          </p>
+        </DocsCallout>
+
+        <DocsCallout variant="info" title="Every update starts with a backup">
+          <p>
+            The first start of a new version backs up the database before it
+            changes anything, whether you pulled a new image or new code. The
+            in-app updater does it earlier, before it copies a file. It is a
+            normal backup: same folder, same key, pruned after{" "}
+            <InlineCode>BACKUP_RETENTION_DAYS</InlineCode>. On a start, a backup
+            from the last hour counts and no second one is taken. The app
+            answers once the backup is done, which takes a few minutes on a
+            large database.
+          </p>
+          <p>
+            If the backup cannot be written, the new version does not start and
+            the log says why. Fix the cause, or go back to the version you ran
+            before. <InlineCode>SKIP_UPDATE_BACKUP=true</InlineCode> in the
+            environment updates without one, for when you already hold a backup
+            of your own.
           </p>
         </DocsCallout>
 

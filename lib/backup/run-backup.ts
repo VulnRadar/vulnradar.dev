@@ -44,8 +44,8 @@ export interface BackupRunResult {
   offsiteFailed?: boolean;
 }
 
-/** Who asked: a staff member in the admin panel, or the scheduled worker. */
-export type BackupTrigger = "manual" | "scheduled";
+/** Who asked: the admin panel, the scheduled worker, or an update. */
+export type BackupTrigger = "manual" | "scheduled" | "update";
 
 /**
  * Copy the backup that just finished to every enabled off-site target. Loaded
@@ -168,6 +168,9 @@ export function runBackupJob(
       if (code === 0) {
         // The job stays running until the off-site copies are done, so the
         // single-flight slot keeps a second backup from starting under them.
+        // An update waits for the local file only: a slow upload must not
+        // hold up the first start of a new version.
+        if (trigger === "update") resolveJob({ ok: true });
         void copyOffsite(jobId).then((offsiteFailed) => {
           finishJob(jobId, "success");
           resolveJob(

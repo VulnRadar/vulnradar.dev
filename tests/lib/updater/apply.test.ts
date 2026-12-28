@@ -65,6 +65,12 @@ vi.mock("@/lib/config/runtime-config", () => ({
 const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
 vi.mock("@/lib/audit/record", () => audit);
 
+const backups = vi.hoisted(() => ({
+  backUpBeforeUpdate: vi.fn(),
+  updateBackupSkipped: vi.fn(),
+}));
+vi.mock("@/lib/backup/update-backup", () => backups);
+
 const mockReadFile = vi.fn();
 const mockWriteFile = vi.fn();
 const mockStatfs = vi.fn();
@@ -135,6 +141,8 @@ function installHappyPath() {
     skipped: [],
   });
   mockPruneExtraneous.mockResolvedValue({ filesDeleted: 1, dirsDeleted: 0 });
+  backups.backUpBeforeUpdate.mockResolvedValue({ ok: true });
+  backups.updateBackupSkipped.mockReturnValue(false);
 }
 
 beforeEach(() => {
@@ -545,6 +553,50 @@ describe("runUpdateJob: the operator's config-values.ts", () => {
       }
     ).overrides;
     expect(overrides.size).toBe(0);
+  });
+});
+
+describe("runUpdateJob: the database backup", () => {
+  it("backs up before the first file is copied, whatever the release changes", async () => {
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(backups.backUpBeforeUpdate).toHaveBeenCalledTimes(1);
+    expect(backups.backUpBeforeUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+      mockCopyTreeOverlay.mock.invocationCallOrder[0],
+    );
+    expect(getJob(job.id)!.status).toBe("completed");
+  });
+
+  it("changes nothing when the backup fails, and says why", async () => {
+    backups.backUpBeforeUpdate.mockResolvedValue({
+      ok: false,
+      error: "No space left on device",
+    });
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(finished.status).toBe("failed");
+    expect(finished.error).toContain("No space left on device");
+    expect(finished.steps.find((s) => s.name === "backup")?.status).toBe(
+      "failed",
+    );
+    expect(mockCopyTreeOverlay).not.toHaveBeenCalled();
+    expect(mockPruneExtraneous).not.toHaveBeenCalled();
+  });
+
+  it("goes on without one only when told to, and shows the step as skipped", async () => {
+    backups.updateBackupSkipped.mockReturnValue(true);
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const finished = getJob(job.id)!;
+    expect(backups.backUpBeforeUpdate).not.toHaveBeenCalled();
+    expect(finished.status).toBe("completed");
+    expect(finished.steps.find((s) => s.name === "backup")?.status).toBe(
+      "skipped",
+    );
   });
 });
 

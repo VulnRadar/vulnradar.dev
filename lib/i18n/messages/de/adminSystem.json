@@ -611,6 +611,7 @@
       "extract": "Tarball entpacken",
       "previous-release": "Laufende Version zum Vergleich abrufen",
       "local-edits": "Deine Konfigurationsänderungen zusammenführen",
+      "backup": "Datenbank sichern",
       "copy": "Dateien ins App-Verzeichnis kopieren",
       "prune": "Von der neuen Version entfernte Dateien löschen"
     },
