@@ -138,6 +138,7 @@ export default function HostReportPage() {
           incomplete: data.incomplete,
           authenticated: data.authenticated,
           aiSummary: data.aiSummary,
+          limited: data.limited,
           // The rest of the public result_meta, so the shared renderer shows the
           // same detail here as on /shared instead of this surface silently
           // dropping it (how the SSL grade went missing on this page).

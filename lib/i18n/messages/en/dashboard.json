@@ -142,5 +142,10 @@
   "trialEndingBody": "On {date} your card is charged {amount} for {plan}, {interval}. Cancel before then and you are not charged.",
   "trialEndingAction": "Review or cancel",
   "trialIntervalMonthly": "monthly",
-  "trialIntervalYearly": "yearly"
+  "trialIntervalYearly": "yearly",
+  "scanPrivacyTitle": "Your new scans are public",
+  "scanPrivacyBody": "Each scan you start updates that site's public page. If you have verified the site, the page shows the full report. If not, it shows the grade and the header, TLS and DNS results. New accounts now start private; yours kept its setting. Going private affects new scans only.",
+  "scanPrivacyAction": "Keep new scans private",
+  "scanPrivacySettings": "Privacy settings",
+  "scanPrivacyFailed": "That did not save. Try again."
 }

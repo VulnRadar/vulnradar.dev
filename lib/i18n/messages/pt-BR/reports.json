@@ -107,5 +107,6 @@
     "unmappedBody": "{count, plural, one {# achado não foi mapeado} other {# achados não foram mapeados}} a nenhum dos frameworks acima. Isso não significa que o risco seja baixo: significa que as tabelas de mapeamento não têm um controle defensável para eles (por exemplo, achados de DNS, e-mail ou reputação que esses frameworks de aplicações web não regulam diretamente). Analise-os pelos próprios méritos.",
     "how": "Como este mapeamento funciona",
     "howBody": "Cada achado é encaminhado pela sua categoria do OWASP Top 10 (2021), seja pela tag que a verificação atribuiu a ele, seja por uma tabela de correspondência de CWE para categoria, e depois aos controles que cada framework usa para regular essa classe de fraqueza. Achados sem um mapeamento defensável aparecem acima em \"Achados não mapeados\" em vez de serem encaixados à força. Os mapeamentos são indicativos e não substituem o julgamento de um avaliador qualificado."
-  }
+  },
+  "limited": "Ninguém verificou este site, então este relatório lista só os achados de cabeçalhos, TLS e DNS. A avaliação considera todos os achados do escaneamento."
 }

@@ -1,3 +1,5 @@
+import { hostOfUrlSql } from "@/lib/database/sql-fragments";
+
 /**
  * SQL fragments for the four readers of a share or badge token: the shared
  * report (app/api/v3/shared/[token]/route.ts), its screenshot, its head and
@@ -35,6 +37,34 @@ export function wholeScanSql(alias?: string): string {
   const col = alias ? `${alias}.` : "";
   return `${col}target_type_source IS DISTINCT FROM 'user' AND COALESCE(${col}result_meta->'target'->>'source', '') <> 'user' AND NOT (COALESCE(${col}result_meta, '{}'::jsonb) ? 'scanners')`;
 }
+
+/**
+ * Whether the account `userId` verified a domain covering `host`: the zone
+ * rule of lib/domains/covering.ts, for a query that reads many rows. Without
+ * it a stranger gets the cut-down report (lib/shared/stranger-view.ts).
+ */
+export function ownerVerifiedSql(userId: string, host: string): string {
+  return `EXISTS (SELECT 1 FROM domains vd
+           WHERE vd.status = 'verified' AND vd.user_id = ${userId}
+             AND (vd.domain = ${host} OR right(${host}, length(vd.domain) + 1) = '.' || vd.domain))`;
+}
+
+/** The same for a host_reputation row aliased `hr`: the account behind its scan. */
+export const HOST_ROW_VERIFIED_SQL = `EXISTS (SELECT 1 FROM scan_history src
+         WHERE src.id = hr.source_scan_id AND src.is_public = true
+           AND ${ownerVerifiedSql("src.user_id", "hr.host")})`;
+
+/**
+ * Whether a token opens the cut-down report, as a `limited` column. A share
+ * link is a hand-over to someone its owner picked and shows the whole scan,
+ * unless it is also listed in the public directory. A badge is on a page
+ * anyone can read, so either its owner or the scan's must have verified the
+ * site. NULL (a URL with no readable host) reads as limited.
+ */
+export const SHARE_LIMITED_SQL = `(sh.share_publicly_listed IS TRUE
+       AND ${ownerVerifiedSql("sh.user_id", hostOfUrlSql("sh.url"))} IS NOT TRUE) AS limited`;
+export const BADGE_LIMITED_SQL = `NOT (${ownerVerifiedSql("sh.user_id", hostOfUrlSql("sh.url"))}
+       OR ${ownerVerifiedSql("hb.user_id", hostOfUrlSql("sh.url"))}) AS limited`;
 
 /** wholeScanSql for a query that reads scan_history without an alias. */
 export const WHOLE_SCAN_SQL = wholeScanSql();

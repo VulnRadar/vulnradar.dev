@@ -24,8 +24,11 @@ vi.mock("@/lib/teams/scan-teams", () => ({
   getScanResourceAccess: (...a: unknown[]) => mockTeamAccess(...a),
 }));
 
-// api-utils reaches the pool, which refuses to load without a database URL.
-vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+// The one query here asks whether the scan's owner verified the site.
+const mockQuery = vi.fn();
+vi.mock("@/lib/database/db", () => ({
+  default: { query: (...a: unknown[]) => mockQuery(...a) },
+}));
 
 const mockReadScreenshot = vi.fn();
 vi.mock("@/lib/scanner/page-screenshot", () => ({
@@ -53,6 +56,7 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue(null);
   mockResolveScanRow.mockResolvedValue(PUBLIC_SCAN);
   mockTeamAccess.mockResolvedValue({ canRead: false });
+  mockQuery.mockResolvedValue({ rows: [{ ok: true }] });
   mockReadScreenshot.mockResolvedValue({
     data: Buffer.from([1, 2, 3]),
     contentType: "image/png",
@@ -67,6 +71,13 @@ describe("GET /api/v3/scan/screenshot/[id]", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
+  });
+
+  it("refuses a public scan's screenshot to a stranger while nobody verified the site", async () => {
+    mockQuery.mockResolvedValue({ rows: [{ ok: false }] });
+
+    expect((await GET(req(), ctx("scan_abc123"))).status).toBe(404);
+    expect(mockReadScreenshot).not.toHaveBeenCalled();
   });
 
   it("refuses a legacy sequential id from an anonymous caller", async () => {

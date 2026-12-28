@@ -8,9 +8,11 @@ import {
 } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
+  BADGE_LIMITED_SQL,
   BADGE_SCAN_JOIN_SQL,
   LIVE_BADGE_SQL,
   LIVE_SHARE_LINK_SQL,
+  SHARE_LIMITED_SQL,
 } from "@/lib/shared/publishable-scan-sql";
 
 /**
@@ -42,6 +44,8 @@ export interface ShareSummary {
   scannedAt: Date | null;
   /** result_meta.siteGrade, which is what the shared page prints. Null when absent. */
   grade: SiteGrade | null;
+  /** The page shows a stranger the header, TLS and DNS results only. */
+  limited: boolean;
 }
 
 function countOf(summary: unknown, key: string): number {
@@ -70,7 +74,8 @@ export async function getShareSummary(
 
   try {
     let result = await pool.query(
-      `SELECT sh.url, sh.summary, sh.scanned_at, sh.result_meta->>'siteGrade' AS site_grade
+      `SELECT sh.url, sh.summary, sh.scanned_at, sh.result_meta->>'siteGrade' AS site_grade,
+              ${SHARE_LIMITED_SQL}
          FROM scan_history sh
         WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
@@ -82,7 +87,7 @@ export async function getShareSummary(
       result = await pool.query(
         `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.user_id,
                 sh.result_meta->>'siteGrade' AS site_grade,
-                hb.user_id AS badge_owner_id
+                hb.user_id AS badge_owner_id, ${BADGE_LIMITED_SQL}
            FROM ${BADGE_SCAN_JOIN_SQL}
           WHERE ${LIVE_BADGE_SQL}
           ORDER BY sh.scanned_at DESC
@@ -126,6 +131,7 @@ export async function getShareSummary(
       total: countOf(summary, "total"),
       scannedAt: row.scanned_at ? new Date(row.scanned_at) : null,
       grade,
+      limited: row.limited !== false,
     };
   } catch {
     // A database problem must not turn a share link into a 500. Both callers

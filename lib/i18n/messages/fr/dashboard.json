@@ -142,5 +142,10 @@
   "trialEndingBody": "Le {date}, votre carte est débitée de {amount} pour {plan}, {interval}. Résiliez avant et vous n’êtes pas débité.",
   "trialEndingAction": "Consulter ou résilier",
   "trialIntervalMonthly": "par mois",
-  "trialIntervalYearly": "par an"
+  "trialIntervalYearly": "par an",
+  "scanPrivacyTitle": "Vos nouvelles analyses sont publiques",
+  "scanPrivacyBody": "Chaque analyse que vous lancez met à jour la page publique de ce site. Si vous avez vérifié le site, la page affiche le rapport complet ; sinon, elle affiche la note et les résultats d'en-têtes, TLS et DNS. Les nouveaux comptes démarrent désormais en privé ; le vôtre a gardé son réglage. Le changement ne concerne que les nouvelles analyses.",
+  "scanPrivacyAction": "Garder les nouvelles privées",
+  "scanPrivacySettings": "Réglages de confidentialité",
+  "scanPrivacyFailed": "L'enregistrement a échoué. Réessayez."
 }

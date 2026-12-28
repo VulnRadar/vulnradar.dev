@@ -110,6 +110,7 @@ describe("GET /api/v3/shared/[token]", () => {
             user_id: 1,
             scanned_by: "Owner",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "super_admin",
           },
         ],
@@ -139,6 +140,7 @@ describe("GET /api/v3/shared/[token]", () => {
               summary: {},
               findings: [{ id: "f1" }, { id: "f2" }],
               user_id: 1,
+              limited: false,
               scanned_by: "Owner",
             },
           ],
@@ -217,6 +219,7 @@ describe("GET /api/v3/shared/[token]", () => {
             user_id: 42,
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -277,6 +280,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -340,6 +344,7 @@ describe("GET /api/v3/shared/[token]", () => {
       result_meta: {},
       scanned_by: "Someone",
       scanned_by_avatar: null,
+      limited: false,
       scanned_by_role: "user",
     };
     const tagsCall = () =>
@@ -353,8 +358,9 @@ describe("GET /api/v3/shared/[token]", () => {
       .mockResolvedValue({ rows: [] });
     await callGet("7".repeat(64));
     const [foreignSql, foreignParams] = tagsCall()!;
-    expect(foreignSql).toContain("($2::boolean OR source IN ('auto', 'ai'))");
-    expect(foreignParams).toEqual([61, false]);
+    expect(foreignSql).toContain("($2::boolean AND source = 'user')");
+    expect(foreignSql).toContain("($3::boolean AND source IN ('auto', 'ai'))");
+    expect(foreignParams).toEqual([61, false, true]);
 
     mockQuery.mockReset();
     invalidateSettingsCache();
@@ -365,7 +371,7 @@ describe("GET /api/v3/shared/[token]", () => {
       })
       .mockResolvedValue({ rows: [] });
     await callGet("7".repeat(64));
-    expect(tagsCall()![1]).toEqual([61, true]);
+    expect(tagsCall()![1]).toEqual([61, true, true]);
   });
 
   it("redacts notes and identity for a scan resolved via a global-scope badge that belongs to someone else", async () => {
@@ -389,6 +395,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: {},
             scanned_by: "Stranger",
             scanned_by_avatar: "https://example.com/s.png",
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42, // ...but the badge belongs to user 42
           },
@@ -451,6 +458,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: { dangerScore: 0 },
             scanned_by: "Stranger",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42,
           },
@@ -508,6 +516,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Stranger",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42,
           },
@@ -553,6 +562,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: { dangerScore: 0 },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42,
           },
@@ -590,6 +600,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: {},
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42, // same as user_id -- not a foreign scan
           },
@@ -628,6 +639,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: { checksRun: 42, dangerScore: 7 },
             scanned_by: "Alice",
             scanned_by_avatar: "https://example.com/a.png",
+            limited: false,
             scanned_by_role: "admin",
           },
         ],
@@ -708,7 +720,7 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(settingsSql).toContain("FROM system_settings");
     const [tagsSql, tagsParams] = mockQuery.mock.calls[3];
     expect(tagsSql).toContain("FROM scan_tags WHERE scan_id = $1");
-    expect(tagsParams).toEqual([99, true]);
+    expect(tagsParams).toEqual([99, true, true]);
     const [cacheSql, cacheParams] = mockQuery.mock.calls[4];
     expect(cacheSql).toContain("FROM subdomain_cache");
     expect(cacheParams[0]).toBe("example.com");
@@ -732,6 +744,7 @@ describe("GET /api/v3/shared/[token]", () => {
             user_id: 5,
             scanned_by: "Bob",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -815,6 +828,7 @@ describe("GET /api/v3/shared/[token]", () => {
             user_id: 7,
             scanned_by: null,
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: null,
           },
         ],
@@ -871,6 +885,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -935,6 +950,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -1015,6 +1031,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -1087,6 +1104,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -1132,6 +1150,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -1176,6 +1195,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Alice",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
           },
         ],
@@ -1226,6 +1246,7 @@ describe("GET /api/v3/shared/[token]", () => {
             },
             scanned_by: "Stranger",
             scanned_by_avatar: null,
+            limited: false,
             scanned_by_role: "user",
             badge_owner_id: 42, // ...but the badge belongs to user 42
           },

@@ -633,8 +633,8 @@
   "Examples for POST /scan": "Ejemplos de POST /scan",
   "Differs from v3": "Diferencias con v3",
   "How scan.create differs from v3": "En qué se diferencia scan.create de v3",
-  "New scans are public by default": "Los análisis nuevos son públicos por defecto",
-  "A finished scan publishes a read-only snapshot at <1/> unless you turn it off. <2>Profile > Privacy > Scans are public by default</2> switches that off for new scans, and <3>Keep this scan private</3> on the scan form does it for one scan. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Un análisis terminado publica una copia de solo lectura en <1/> salvo que lo desactives. <2>Perfil > Privacidad > Los escaneos son públicos por defecto</2> lo desactiva para los análisis nuevos, y <3>Mantener este análisis privado</3>, en el formulario de análisis, lo hace para uno solo. Un enlace para compartir es distinto: es privado y solo aparece en el directorio Análisis públicos si activas la publicación en el directorio para ese enlace.",
+  "A new account keeps its scans private": "Una cuenta nueva mantiene privados sus análisis",
+  "A public scan publishes a read-only page at <1/>. <2>Profile > Privacy > Scans are public by default</2> turns that on or off for new scans, and <3>Keep this scan private</3> on the scan form decides it for one scan. An account made before version 4.2.8 kept its setting, which was public unless its owner changed it. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Un análisis público publica una página de solo lectura en <1/>. <2>Perfil > Privacidad > Los escaneos son públicos por defecto</2> lo activa o desactiva para los análisis nuevos, y <3>Mantener este análisis privado</3>, en el formulario de análisis, lo decide para uno solo. Una cuenta creada antes de la versión 4.2.8 conservó su ajuste, que era público salvo que su propietario lo cambiara. Un enlace para compartir es distinto: es privado y solo aparece en el directorio Análisis públicos si activas la publicación en el directorio para ese enlace.",
   "Manage this in the app. There is no public API for it yet.": "Esto se gestiona en la app. Todavía no tiene una API pública.",
   "Manage this in the app. There is no public API for it yet. The routes the app itself calls are <1>internal and unsupported</1>: they can change in any release, so do not build on them.": "Esto se gestiona en la app. Todavía no tiene una API pública. Las rutas que usa la propia app son <1>internas y no tienen soporte</1>: pueden cambiar en cualquier versión, así que no construyas sobre ellas.",
   "Value": "Valor",
@@ -656,5 +656,6 @@
   "AI": "IA",
   "Compare two scans": "Comparar dos análisis",
   "Get a scan's screenshot": "Obtener la captura de un análisis",
-  "Set what you did about a finding": "Registrar qué hiciste con un hallazgo"
+  "Set what you did about a finding": "Registrar qué hiciste con un hallazgo",
+  "Sites nobody verified": "Sitios que nadie ha verificado"
 }

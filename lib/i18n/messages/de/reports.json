@@ -107,5 +107,6 @@
     "unmappedBody": "{count, plural, one {# Fund wurde} other {# Funde wurden}} keinem der oben genannten Frameworks zugeordnet. Das heißt nicht, dass das Risiko gering ist: Die Zuordnungstabellen haben dafür keine vertretbare Kontrolle (zum Beispiel Funde zu DNS, E-Mail oder Reputation, die diese Frameworks für Webanwendungen nicht direkt regeln). Prüfe sie für sich.",
     "how": "So funktioniert diese Zuordnung",
     "howBody": "Jeder Fund wird über seine Kategorie der OWASP Top 10 (2021) eingeordnet, entweder aus dem Tag, das die Prüfung vergeben hat, oder über eine Zuordnung von CWE zu Kategorie, und dann den Kontrollen zugewiesen, mit denen jedes Framework diese Art von Schwachstelle regelt. Funde ohne vertretbare Zuordnung stehen oben unter „Nicht zugeordnete Funde“, statt passend gemacht zu werden. Die Zuordnungen sind Richtwerte und ersetzen nicht das Urteil eines qualifizierten Assessors."
-  }
+  },
+  "limited": "Niemand hat diese Website verifiziert, deshalb nennt dieser Bericht nur die Funde zu Headern, TLS und DNS. Die Bewertung berücksichtigt alle Funde des Scans."
 }

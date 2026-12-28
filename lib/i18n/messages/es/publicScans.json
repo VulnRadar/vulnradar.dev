@@ -18,5 +18,6 @@
   "findingsCount": "{count, plural, one {# hallazgo} other {# hallazgos}}",
   "unknownDate": "Fecha desconocida",
   "errorTitle": "No se pudo cargar el directorio de análisis públicos",
-  "errorDescription": "Algo salió mal al cargar los análisis públicos recientes. Inténtalo de nuevo en un momento."
+  "errorDescription": "Algo salió mal al cargar los análisis públicos recientes. Inténtalo de nuevo en un momento.",
+  "limited": "Detalles no mostrados"
 }

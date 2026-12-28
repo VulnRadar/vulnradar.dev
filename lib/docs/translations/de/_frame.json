@@ -633,8 +633,8 @@
   "Examples for POST /scan": "Beispiele für POST /scan",
   "Differs from v3": "Unterschiede zu v3",
   "How scan.create differs from v3": "Wie sich scan.create von v3 unterscheidet",
-  "New scans are public by default": "Neue Scans sind standardmäßig öffentlich",
-  "A finished scan publishes a read-only snapshot at <1/> unless you turn it off. <2>Profile > Privacy > Scans are public by default</2> switches that off for new scans, and <3>Keep this scan private</3> on the scan form does it for one scan. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Ein fertiger Scan veröffentlicht einen schreibgeschützten Stand unter <1/>, sofern du das nicht abschaltest. <2>Profil > Datenschutz > Scans sind standardmäßig öffentlich</2> schaltet es für neue Scans ab, und <3>Diesen Scan privat halten</3> im Scan-Formular gilt für einen einzelnen Scan. Ein Freigabelink ist etwas anderes: Er ist privat und erscheint nur dann im Verzeichnis „Öffentliche Scans“, wenn du die Auflistung für diesen Link einschaltest.",
+  "A new account keeps its scans private": "Ein neues Konto hält seine Scans privat",
+  "A public scan publishes a read-only page at <1/>. <2>Profile > Privacy > Scans are public by default</2> turns that on or off for new scans, and <3>Keep this scan private</3> on the scan form decides it for one scan. An account made before version 4.2.8 kept its setting, which was public unless its owner changed it. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Ein öffentlicher Scan veröffentlicht eine schreibgeschützte Seite unter <1/>. <2>Profil > Datenschutz > Scans sind standardmäßig öffentlich</2> schaltet das für neue Scans ein oder aus, und <3>Diesen Scan privat halten</3> im Scan-Formular entscheidet es für einen einzelnen Scan. Ein Konto, das vor Version 4.2.8 erstellt wurde, hat seine Einstellung behalten, und die war öffentlich, sofern der Inhaber sie nicht geändert hat. Ein Freigabelink ist etwas anderes: Er ist privat und erscheint nur dann im Verzeichnis „Öffentliche Scans“, wenn du die Auflistung für diesen Link einschaltest.",
   "Manage this in the app. There is no public API for it yet.": "Das verwaltest du in der App. Eine öffentliche API dafür gibt es noch nicht.",
   "Manage this in the app. There is no public API for it yet. The routes the app itself calls are <1>internal and unsupported</1>: they can change in any release, so do not build on them.": "Das verwaltest du in der App. Eine öffentliche API dafür gibt es noch nicht. Die Routen, die die App selbst aufruft, sind <1>intern und nicht unterstützt</1>: Sie können sich mit jedem Release ändern, baue also nicht darauf auf.",
   "Value": "Wert",
@@ -656,5 +656,6 @@
   "AI": "KI",
   "Compare two scans": "Zwei Scans vergleichen",
   "Get a scan's screenshot": "Screenshot eines Scans abrufen",
-  "Set what you did about a finding": "Festhalten, was du bei einem Fund getan hast"
+  "Set what you did about a finding": "Festhalten, was du bei einem Fund getan hast",
+  "Sites nobody verified": "Websites, die niemand verifiziert hat"
 }

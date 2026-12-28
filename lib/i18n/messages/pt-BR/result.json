@@ -579,5 +579,9 @@
   "apiQualityScanWithProbe": "Escanear de novo com esta sonda",
   "apiQualityVerifyDomain": "Verificar um domínio",
   "apiQualityNotCheckedNoReason": "Este item não foi verificado neste scan.",
-  "apiQualityNotApplicableNoReason": "Este item não se aplica a esta API."
+  "apiQualityNotApplicableNoReason": "Este item não se aplica a esta API.",
+  "limitedNotice": "Ninguém verificou este site, então esta página mostra só a nota e os resultados de cabeçalhos, TLS e DNS. Se o site é seu, verifique o domínio e escaneie-o para publicar o relatório completo.",
+  "limitedLink": "O que não é mostrado",
+  "limitedVerdictDetail": "Isso considera todos os achados do escaneamento, inclusive os que não aparecem aqui.",
+  "limitedEmptyTitle": "Nenhum achado de cabeçalhos, TLS ou DNS"
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import {
+  countSeverities,
   normalizeHostForReputation,
   type SeverityCounts,
 } from "@/lib/scanner/host-reputation";
@@ -15,6 +16,13 @@ import type { V4Scan } from "@/lib/api/v4/public-types";
 import { WHOLE_SCAN_SQL } from "@/lib/shared/publishable-scan-sql";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
+import {
+  limitedView,
+  strangerFindings,
+  strangerHeaders,
+  STRANGER_META_KEYS,
+  type LimitedView,
+} from "@/lib/shared/stranger-view";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 
 /**
@@ -85,6 +93,11 @@ export interface HostReportData {
    * this column until its host is scanned again.
    */
   autoTags: string[];
+  /**
+   * Set when nobody verified the site: only the grade and the header, TLS and
+   * DNS results are here (lib/shared/stranger-view.ts).
+   */
+  limited?: LimitedView;
 }
 
 export const GET = withErrorHandling(
@@ -185,7 +198,7 @@ export const GET = withErrorHandling(
       if (row.source_scan_id != null) {
         try {
           // owner_verified: whether the scan's owner verified a domain covering
-          // this host (see the aiSummary rule below). Same zone rule as every
+          // this host (which decides how much of it a visitor gets). Same zone rule as every
           // other ownership gate, lib/domains/covering.ts.
           const live = await pool.query<{
             findings: Vulnerability[] | null;
@@ -285,16 +298,42 @@ export const GET = withErrorHandling(
       for (const key of PUBLIC_META_KEYS) {
         if (meta[key] !== undefined) publicMeta[key] = meta[key];
       }
-      // Anyone can scan a host publicly, and the summary is a model's reading
-      // of a prompt carrying the URL that account submitted, so the last
-      // account to scan a host could put words on its public page. Only a
-      // summary from an owner who proved the domain is shown here.
-      if (!ownerVerified) delete publicMeta.aiSummary;
       if (meta.target !== undefined) {
         publicMeta.target = publicTarget(meta.target);
       }
       if (meta.notApplicable !== undefined) {
         publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
+      }
+
+      // The same body for every visitor until the host is next scanned. Only a
+      // known host: "not scanned yet" costs one primary-key lookup to answer, and
+      // caching it would keep telling someone who has just scanned this host
+      // that nobody has.
+      const headers = {
+        "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+      };
+
+      if (!ownerVerified) {
+        const shown = strangerFindings(findings);
+        const shownMeta = Object.fromEntries(
+          STRANGER_META_KEYS.filter((key) => meta[key] !== undefined).map(
+            (key) => [key, meta[key]],
+          ),
+        );
+        const body: HostReportData = {
+          known: true,
+          host,
+          severityCounts: countSeverities(shown),
+          findings: shown,
+          responseHeaders: strangerHeaders(row.response_headers),
+          lastScannedAt: new Date(row.last_scanned_at).toISOString(),
+          authenticated: row.authenticated || false,
+          autoTags: [],
+          ...shownMeta,
+          dangerScore: row.danger_score,
+          limited: limitedView(findings),
+        };
+        return NextResponse.json(body, { headers });
       }
 
       const body: HostReportData = {
@@ -309,15 +348,7 @@ export const GET = withErrorHandling(
         autoTags: row.auto_tags || [],
         ...publicMeta,
       };
-      // The same body for every visitor until the host is next scanned. Only a
-      // known host: "not scanned yet" costs one primary-key lookup to answer, and
-      // caching it would keep telling someone who has just scanned this host
-      // that nobody has.
-      return NextResponse.json(body, {
-        headers: {
-          "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
-        },
-      });
+      return NextResponse.json(body, { headers });
     } catch (error) {
       console.error(`[${APP_NAME}] Host report lookup error:`, error);
       return NextResponse.json(

@@ -142,5 +142,10 @@
   "trialEndingBody": "{date}に、{plan}({interval})として{amount}がカードに請求されます。それまでに解約すれば請求されません。",
   "trialEndingAction": "確認または解約",
   "trialIntervalMonthly": "月額",
-  "trialIntervalYearly": "年額"
+  "trialIntervalYearly": "年額",
+  "scanPrivacyTitle": "新しいスキャンは公開されます",
+  "scanPrivacyBody": "スキャンを開始するたびに、そのサイトの公開ページが更新されます。所有確認済みのサイトでは完全なレポートが、それ以外では評価とヘッダー、TLS、DNS の結果が表示されます。新しいアカウントは非公開で始まるようになりましたが、あなたのアカウントは以前の設定のままです。変更は新しいスキャンにだけ適用されます。",
+  "scanPrivacyAction": "新しいスキャンを非公開にする",
+  "scanPrivacySettings": "プライバシー設定",
+  "scanPrivacyFailed": "保存できませんでした。もう一度お試しください。"
 }

@@ -446,22 +446,22 @@ describe("createUser", () => {
       // already verified. With SMTP configured this is false and verification
       // is still required.
       true,
-      // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships off.
-      false,
+      // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships on.
+      true,
     ]);
     expect(insertCall!.sql).toContain(
       "CASE WHEN $4::boolean THEN NOW() ELSE NULL END",
     );
   }, 20000);
 
-  it("starts a new account with private scans once NEW_ACCOUNT_SCANS_PRIVATE is on", async () => {
-    settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "true" }];
+  it("starts a new account with public scans once NEW_ACCOUNT_SCANS_PRIVATE is off", async () => {
+    settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "false" }];
 
     await createUser("third@example.com", "password123");
 
     const insertCall = queries.find((q) => q.sql.includes("INSERT INTO users"));
     expect(insertCall!.sql).toContain("scans_private_by_default");
-    expect(insertCall!.params[4]).toBe(true);
+    expect(insertCall!.params[4]).toBe(false);
   }, 20000);
 
   it("returns the role reported back by the database (server-decided, not client-decided)", async () => {
@@ -608,10 +608,8 @@ describe("createOAuthUser", () => {
     ["identity", { id: "1234567890", avatarUrl: null }],
     ["fallback", undefined],
   ] as const)(
-    "starts a social sign-up with private scans once NEW_ACCOUNT_SCANS_PRIVATE is on (%s branch)",
+    "starts a social sign-up with private scans (%s branch)",
     async (_branch, identity) => {
-      settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "true" }];
-
       await createOAuthUser("Social@Example.com", "Social", "github", identity);
 
       const insertCall = queries.find((q) =>
@@ -624,6 +622,7 @@ describe("createOAuthUser", () => {
   );
 
   it("leaves a social sign-up on public-by-default while the setting is off", async () => {
+    settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "false" }];
     await createOAuthUser("Off@Example.com", "Off", "google");
 
     const insertCall = queries.find((q) => q.sql.includes("INSERT INTO users"));

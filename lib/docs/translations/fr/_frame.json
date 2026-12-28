@@ -633,8 +633,8 @@
   "Examples for POST /scan": "Exemples pour POST /scan",
   "Differs from v3": "Différences avec la v3",
   "How scan.create differs from v3": "En quoi scan.create diffère de la v3",
-  "New scans are public by default": "Les nouvelles analyses sont publiques par défaut",
-  "A finished scan publishes a read-only snapshot at <1/> unless you turn it off. <2>Profile > Privacy > Scans are public by default</2> switches that off for new scans, and <3>Keep this scan private</3> on the scan form does it for one scan. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Une analyse terminée publie une copie en lecture seule à l'adresse <1/>, sauf si vous le désactivez. <2>Profil > Confidentialité > Les analyses sont publiques par défaut</2> le désactive pour les nouvelles analyses, et <3>Garder cette analyse privée</3>, dans le formulaire d'analyse, le fait pour une seule. Un lien de partage est différent : il est privé et n'apparaît dans le répertoire Analyses publiques que si vous activez l'affichage pour ce lien.",
+  "A new account keeps its scans private": "Un nouveau compte garde ses analyses privées",
+  "A public scan publishes a read-only page at <1/>. <2>Profile > Privacy > Scans are public by default</2> turns that on or off for new scans, and <3>Keep this scan private</3> on the scan form decides it for one scan. An account made before version 4.2.8 kept its setting, which was public unless its owner changed it. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Une analyse publique publie une page en lecture seule à l'adresse <1/>. <2>Profil > Confidentialité > Les analyses sont publiques par défaut</2> l'active ou la désactive pour les nouvelles analyses, et <3>Garder cette analyse privée</3>, dans le formulaire d'analyse, en décide pour une seule. Un compte créé avant la version 4.2.8 a gardé son réglage, qui était public sauf si son propriétaire l'avait changé. Un lien de partage est différent : il est privé et n'apparaît dans le répertoire Analyses publiques que si vous activez l'affichage pour ce lien.",
   "Manage this in the app. There is no public API for it yet.": "Cela se gère dans l'app. Il n'existe pas encore d'API publique pour ça.",
   "Manage this in the app. There is no public API for it yet. The routes the app itself calls are <1>internal and unsupported</1>: they can change in any release, so do not build on them.": "Cela se gère dans l'app. Il n'existe pas encore d'API publique pour ça. Les routes que l'app appelle elle-même sont <1>internes et non prises en charge</1> : elles peuvent changer à chaque version, ne construisez donc rien dessus.",
   "Value": "Valeur",
@@ -656,5 +656,6 @@
   "AI": "IA",
   "Compare two scans": "Comparer deux analyses",
   "Get a scan's screenshot": "Obtenir la capture d'une analyse",
-  "Set what you did about a finding": "Noter ce que vous avez fait d'un résultat"
+  "Set what you did about a finding": "Noter ce que vous avez fait d'un résultat",
+  "Sites nobody verified": "Sites que personne n'a vérifiés"
 }

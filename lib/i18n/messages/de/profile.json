@@ -238,7 +238,7 @@
     "scansHintPublic": "Schalte dies aus, damit neue Scans privat bleiben, sofern du pro Scan nichts anderes festlegst. Scans der Browser-Erweiterung und geplante Scans bleiben privat, egal wie dies eingestellt ist.",
     "scansUnknown": "Diese Einstellung konnte nicht geladen werden und wird deshalb nicht angezeigt. Sie zu raten, in welche Richtung auch immer, würde dir das Gegenteil dessen sagen, was dein Konto mit einem neuen Scan tatsächlich tut. Lade die Seite neu, um es erneut zu versuchen.",
     "scansPrivateNow": "Neue Scans erscheinen nicht auf der öffentlichen Seite {path}.",
-    "scansPublicNow": "Neue Scans, die du startest, werden auf der öffentlichen Seite {path} veröffentlicht, sobald sie fertig sind, und jeder kann die Funde dort ohne Anmeldung lesen.",
+    "scansPublicNow": "Neue Scans, die du startest, werden auf der öffentlichen Seite {path} veröffentlicht, sobald sie fertig sind, und jeder kann sie dort ohne Anmeldung lesen. Bei einer Website, die du nicht verifiziert hast, zeigt die Seite nur die Note und die Ergebnisse zu Headern, TLS und DNS.",
     "unknown": "Unbekannt",
     "loading": "Datenschutzeinstellungen werden geladen"
   },

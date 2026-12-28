@@ -49,6 +49,12 @@ function params(hostname: string) {
   return { params: Promise.resolve({ hostname }) };
 }
 
+/** The live source scan of an owner who verified the domain, adding nothing. */
+const VERIFIED = {
+  rows: [{ findings: null, result_meta: null, owner_verified: true }],
+  rowCount: 1,
+};
+
 beforeEach(() => {
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
@@ -120,10 +126,12 @@ describe("GET /api/v3/host/[hostname]", () => {
           result_meta: { checksRun: 42 },
           authenticated: true,
           auto_tags: ["Critical Exposure", "Secrets Exposed"],
+          source_scan_id: 9,
         },
       ],
       rowCount: 1,
     });
+    mockQuery.mockResolvedValueOnce(VERIFIED);
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
@@ -330,8 +338,7 @@ describe("GET /api/v3/host/[hostname]", () => {
       ).json();
 
       expect(body.aiSummary).toBeUndefined();
-      // The rest of the live row still wins.
-      expect(body.findings[0].title).toBe("Weak CSP");
+      expect(body.limited).toEqual({ verdict: expect.any(String) });
     });
 
     it("is shown when the scan's owner verified a domain covering the host", async () => {
@@ -394,6 +401,7 @@ describe("GET /api/v3/host/[hostname]", () => {
         {
           findings,
           result_meta: { siteGrade: "A+", engineConfidence: 97 },
+          owner_verified: true,
         },
       ],
       rowCount: 1,
@@ -490,6 +498,7 @@ describe("GET /api/v3/host/[hostname]", () => {
         {
           findings: [{ id: "h", severity: "high", title: "Missing HSTS" }],
           result_meta: { checksRun: 20, sslGrade: "B" },
+          owner_verified: true,
         },
       ],
       rowCount: 1,
@@ -524,7 +533,14 @@ describe("GET /api/v3/host/[hostname]", () => {
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
-          findings: [{ id: "s", severity: "high", title: "Snapshot finding" }],
+          findings: [
+            {
+              id: "csp-missing--s",
+              category: "headers",
+              severity: "high",
+              title: "Snapshot finding",
+            },
+          ],
         },
       ],
       rowCount: 1,
@@ -532,9 +548,9 @@ describe("GET /api/v3/host/[hostname]", () => {
 
     const res = await GET(getRequest("fellback.com"), params("fellback.com"));
     const body = await res.json();
-    expect(body.findings).toEqual([
-      { id: "s", severity: "high", title: "Snapshot finding" },
-    ]);
+    // With no scan left to say who verified the site, the limit applies.
+    expect(body.limited).toBeDefined();
+    expect(body.findings).toMatchObject([{ title: "Snapshot finding" }]);
     expect(body.checksRun).toBe(9);
     expect(body.aiSummary).toBeUndefined();
     const [sql3, queryParams3] = mockQuery.mock.calls[2];
@@ -600,11 +616,12 @@ describe("GET /api/v3/host/[hostname]", () => {
           },
           authenticated: false,
           auto_tags: [],
-          source_scan_id: null,
+          source_scan_id: 9,
         },
       ],
       rowCount: 1,
     });
+    mockQuery.mockResolvedValueOnce(VERIFIED);
 
     const body = await (
       await GET(getRequest("api.example.com"), params("api.example.com"))

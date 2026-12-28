@@ -10,18 +10,19 @@ import { InlineCode } from "./docs-inline-code";
  */
 export function DocsPublicByDefault() {
   return (
-    <DocsCallout variant="warning" title="New scans are public by default">
+    <DocsCallout variant="info" title="A new account keeps its scans private">
       <p>
-        A finished scan publishes a read-only snapshot at{" "}
-        <InlineCode>/host/&lt;hostname&gt;</InlineCode> unless you turn it off.{" "}
+        A public scan publishes a read-only page at{" "}
+        <InlineCode>/host/&lt;hostname&gt;</InlineCode>.{" "}
         <strong className="text-foreground">
           Profile &gt; Privacy &gt; Scans are public by default
         </strong>{" "}
-        switches that off for new scans, and{" "}
+        turns that on or off for new scans, and{" "}
         <strong className="text-foreground">Keep this scan private</strong> on
-        the scan form does it for one scan. A share link is different: it is
-        private, and it appears in the Public Scans directory only if you turn
-        on listing for that link.
+        the scan form decides it for one scan. An account made before version
+        4.2.8 kept its setting, which was public unless its owner changed it. A
+        share link is different: it is private, and it appears in the Public
+        Scans directory only if you turn on listing for that link.
       </p>
     </DocsCallout>
   );

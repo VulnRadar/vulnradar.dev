@@ -526,7 +526,7 @@ export default function AccountSecurityDocsPage() {
             <Link href="/docs/sharing#who-can-see" className={LINK}>
               Sharing and public pages
             </Link>
-            . Read it before your first scan: new scans are public by default.
+            . A new account starts with private scans.
           </p>
         </DocsSubSection>
 

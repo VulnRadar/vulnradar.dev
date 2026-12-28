@@ -102,6 +102,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 3,
     why: "identity column from OAUTH_IDENTITY_COLUMNS, never the path segment itself",
   },
+  "app/api/internal/public-scans/route.ts": {
+    sites: 1,
+    why: "a fixed WHERE clause and ownerVerifiedSql over the row's own columns; limit and offset are $n",
+  },
   "app/api/webhooks/stripe/route.ts": {
     sites: 2,
     why: "ownership guard is empty or subscriptionOwnershipSql over literal placeholders",
@@ -232,6 +236,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "filter clauses are fixed strings with $n; the search text and tag are bound",
   },
+  "lib/history/scan-screenshot.ts": {
+    sites: 1,
+    why: "ownerVerifiedSql over $1 and $2, fixed text; the scan's owner and url are bound",
+  },
   "lib/referrals/mailer.ts": {
     sites: 1,
     why: "CLAIMED takes a column expression, a kind and a key expression, every call site passes literals from this file",
@@ -248,9 +256,13 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "column list from COLUMNS; tuples are typed placeholders only",
   },
-  "lib/shared/publishable-scan-sql.ts": {
+  "lib/scanner/host-reputation.ts": {
     sites: 1,
-    why: "wholeScanSql's column prefix is empty or the literal alias sh at its two call sites",
+    why: "ownerVerifiedSql over the row's own user_id and url, fixed text; the url variants and the caller are $n",
+  },
+  "lib/shared/publishable-scan-sql.ts": {
+    sites: 2,
+    why: "wholeScanSql's column prefix is empty or the literal alias sh at its two call sites; ownerVerifiedSql's two arguments are column names, $n placeholders and hostOfUrlSql over one of those at every call site",
   },
   "lib/support/admin-ticket-list.ts": {
     sites: 2,

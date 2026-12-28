@@ -149,13 +149,15 @@ export function generateMarkdownReport(
     lines.push(t("riskScore", { score: result.dangerScore }));
   }
 
-  const rating = getSafetyRating(findings);
+  const rating = result.limited?.verdict ?? getSafetyRating(findings);
   lines.push(t("safetyRating", { rating: t(`safety.${rating}`) }));
 
   const counts = severityCounts(findings);
-  lines.push(t("counts", counts), "", "---", "");
+  lines.push(t("counts", counts), "");
+  if (result.limited) lines.push(t("limited"), "");
+  lines.push("---", "");
 
-  if (findings.length === 0) {
+  if (findings.length === 0 && !result.limited) {
     lines.push(t("noFindings"), "");
   } else {
     for (const severity of SEVERITY_ORDER) {

@@ -11,10 +11,18 @@ import {
 } from "@/lib/scanner/score-findings";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
+  BADGE_LIMITED_SQL,
   BADGE_SCAN_JOIN_SQL,
   LIVE_BADGE_SQL,
   LIVE_SHARE_LINK_SQL,
+  SHARE_LIMITED_SQL,
 } from "@/lib/shared/publishable-scan-sql";
+import {
+  limitedView,
+  strangerFindings,
+  strangerHeaders,
+  STRANGER_META_KEYS,
+} from "@/lib/shared/stranger-view";
 
 /**
  * The result_meta keys a share link is allowed to publish, spelled out
@@ -119,7 +127,7 @@ export async function loadSharedScan(token: string) {
   // alone returned, so there's no path where an expired link's findings
   // briefly reach the response. So is a link to a scan that never finished.
   let result = await pool.query(
-    `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role
+    `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, ${SHARE_LIMITED_SQL}
    FROM scan_history sh
    JOIN users u ON sh.user_id = u.id
    WHERE ${LIVE_SHARE_LINK_SQL}`,
@@ -142,7 +150,7 @@ export async function loadSharedScan(token: string) {
   // whether the scanning user's private notes are.
   if (result.rows.length === 0) {
     result = await pool.query(
-      `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, hb.user_id as badge_owner_id
+      `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, hb.user_id as badge_owner_id, ${BADGE_LIMITED_SQL}
      FROM ${BADGE_SCAN_JOIN_SQL}
      JOIN users u ON sh.user_id = u.id
      WHERE ${LIVE_BADGE_SQL}
@@ -155,6 +163,7 @@ export async function loadSharedScan(token: string) {
   if (result.rows.length === 0) return null;
 
   const row = result.rows[0];
+  const limited = row.limited !== false;
   // A 'global' badge can resolve to a scan someone other than the badge
   // owner ran. That person never consented to being identified or having
   // their private notes exposed just because a stranger's badge happened
@@ -229,6 +238,18 @@ export async function loadSharedScan(token: string) {
     }
   }
 
+  // Nobody verified this site and the token is out in public, so the reader is
+  // a stranger: lib/shared/stranger-view.ts. The numbers above stay, since they
+  // were counted from every finding.
+  const shown = limited ? strangerFindings(findings) : findings;
+  if (limited) {
+    summary = { ...countSeverities(shown), total: shown.length };
+    const kept = new Set<string>(STRANGER_META_KEYS);
+    for (const key of Object.keys(publicMeta)) {
+      if (!kept.has(key)) delete publicMeta[key];
+    }
+  }
+
   // Get user badges and any already-cached subdomain-discovery snapshot
   // for this scan's host in parallel -- independent reads. The cache
   // lookup is read-only and never triggers a new discovery job: an
@@ -254,10 +275,10 @@ export async function loadSharedScan(token: string) {
      WHERE ub.user_id = $1 ORDER BY b.priority DESC`,
           [row.user_id],
         ),
-    getCachedSubdomainSnapshot(row.url),
+    limited ? null : getCachedSubdomainSnapshot(row.url),
     pool.query(
-      `SELECT tag, source FROM scan_tags WHERE scan_id = $1 AND ($2::boolean OR source IN ('auto', 'ai')) ORDER BY source, tag`,
-      [row.id, !isForeignScan],
+      `SELECT tag, source FROM scan_tags WHERE scan_id = $1 AND (($2::boolean AND source = 'user') OR ($3::boolean AND source IN ('auto', 'ai'))) ORDER BY source, tag`,
+      [row.id, !isForeignScan, !limited],
     ),
   ]);
 
@@ -271,9 +292,12 @@ export async function loadSharedScan(token: string) {
     summary,
     // Only the notes the owner published, and never on a stranger's scan.
     findings: isForeignScan
-      ? findings
-      : await attachOwnerNotes(row.user_id, row.url, findings),
-    responseHeaders: row.response_headers || undefined,
+      ? shown
+      : await attachOwnerNotes(row.user_id, row.url, shown),
+    responseHeaders:
+      (limited
+        ? strangerHeaders(row.response_headers)
+        : row.response_headers) || undefined,
     notes: isForeignScan ? "" : row.notes || "",
     authenticated: row.authenticated || false,
     scannedBy: isForeignScan ? "Community scan" : row.scanned_by || "Anonymous",
@@ -283,5 +307,6 @@ export async function loadSharedScan(token: string) {
     subdomainCache,
     tags: tagsResult.rows,
     ...publicMeta,
+    ...(limited ? { limited: limitedView(findings) } : {}),
   };
 }

@@ -18,5 +18,6 @@
   "findingsCount": "{count, plural, one {# Fund} other {# Funde}}",
   "unknownDate": "Unbekanntes Datum",
   "errorTitle": "Das Verzeichnis der öffentlichen Scans konnte nicht geladen werden",
-  "errorDescription": "Beim Laden der neuesten öffentlichen Scans ist etwas schiefgelaufen. Versuche es gleich noch einmal."
+  "errorDescription": "Beim Laden der neuesten öffentlichen Scans ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
+  "limited": "Details zurückgehalten"
 }

@@ -6,6 +6,10 @@ import {
   RATING_FINDINGS_SQL,
   type RatingFinding,
 } from "@/lib/scanner/rating-findings-sql";
+import { hostOfUrlSql } from "@/lib/database/sql-fragments";
+import { countSeverities } from "@/lib/scanner/host-reputation";
+import { ownerVerifiedSql } from "@/lib/shared/publishable-scan-sql";
+import { strangerVisible } from "@/lib/shared/stranger-view";
 import { publicRole } from "@/lib/auth/permissions-client";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
@@ -24,6 +28,7 @@ interface PublicScanRow {
   scanned_by_avatar: string | null;
   scanned_by_role: string | null;
   tags: { tag: string; source: "auto" | "user" }[];
+  owner_verified: boolean;
 }
 
 /**
@@ -94,7 +99,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
               (SELECT json_agg(json_build_object('tag', st.tag, 'source', st.source) ORDER BY st.source, st.tag)
                FROM scan_tags st WHERE st.scan_id = sh.id),
               '[]'::json
-            ) as tags
+            ) as tags,
+            ${ownerVerifiedSql("sh.user_id", hostOfUrlSql("sh.url"))} AS owner_verified
      FROM scan_history sh
      JOIN users u ON sh.user_id = u.id
      ${WHERE}
@@ -106,18 +112,26 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const total = parseInt(countRes.rows[0]?.count || "0", 10);
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  const scans = rowsRes.rows.map((row) => ({
-    token: row.share_token,
-    url: row.url,
-    scannedAt: row.scanned_at,
-    verdict: getSafetyRating(row.findings || []),
-    summary: row.summary || {},
-    findingsCount: row.findings_count,
-    scannedBy: row.scanned_by || "Anonymous",
-    scannedByAvatar: row.scanned_by_avatar || null,
-    scannedByRole: publicRole(row.scanned_by_role),
-    tags: row.tags || [],
-  }));
+  const scans = rowsRes.rows.map((row) => {
+    // A listed link is open to anyone, so on a site its sharer never verified
+    // the row counts only what the report behind it shows.
+    const limited = row.owner_verified !== true;
+    const shown = limited ? strangerVisible(row.findings || []) : null;
+    return {
+      token: row.share_token,
+      url: row.url,
+      scannedAt: row.scanned_at,
+      verdict: getSafetyRating(row.findings || []),
+      summary: shown ? countSeverities(shown) : row.summary || {},
+      findingsCount: shown ? shown.length : row.findings_count,
+      scannedBy: row.scanned_by || "Anonymous",
+      scannedByAvatar: row.scanned_by_avatar || null,
+      scannedByRole: publicRole(row.scanned_by_role),
+      // An automatic tag names a finding ("Secrets Exposed"); a typed one does not.
+      tags: (row.tags || []).filter((t) => !limited || t.source === "user"),
+      ...(limited ? { limited } : {}),
+    };
+  });
 
   return ApiResponse.success({ scans, page, totalPages, total });
 });

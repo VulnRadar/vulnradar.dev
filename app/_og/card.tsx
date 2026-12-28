@@ -409,7 +409,8 @@ export function OgReportCard({
   grade?: SiteGrade | null;
   /** "Risk score 3 of 10, last scanned Dec 5, 2026": bold up to the first comma. */
   subline: string;
-  severities: OgSeverityCount[];
+  /** Left out on a report that shows only part of its findings. */
+  severities?: OgSeverityCount[];
 }) {
   const name = cut(headline, MAX_HOST_CHARS);
   const comma = subline.indexOf(", ");
@@ -460,9 +461,11 @@ export function OgReportCard({
           </div>
         </div>
       </div>
-      <div style={{ ...PANEL, padding: "30px 36px" }}>
-        <SeverityStrip counts={severities} />
-      </div>
+      {severities ? (
+        <div style={{ ...PANEL, padding: "30px 36px" }}>
+          <SeverityStrip counts={severities} />
+        </div>
+      ) : null}
     </Frame>
   );
 }

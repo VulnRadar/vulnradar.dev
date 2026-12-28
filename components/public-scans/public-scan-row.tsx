@@ -68,7 +68,7 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
       <div className="flex flex-wrap items-center gap-1">
         {scan.findingsCount === 0 ? (
           <span className="text-xs text-muted-foreground">
-            {t("findingsCount", { count: 0 })}
+            {scan.limited ? t("limited") : t("findingsCount", { count: 0 })}
           </span>
         ) : (
           <>

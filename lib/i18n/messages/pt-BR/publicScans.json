@@ -18,5 +18,6 @@
   "findingsCount": "{count, plural, one {# resultado} other {# resultados}}",
   "unknownDate": "Data desconhecida",
   "errorTitle": "Não foi possível carregar o diretório de escaneamentos públicos",
-  "errorDescription": "Algo deu errado ao carregar os escaneamentos públicos recentes. Tente de novo em instantes."
+  "errorDescription": "Algo deu errado ao carregar os escaneamentos públicos recentes. Tente de novo em instantes.",
+  "limited": "Detalhes não mostrados"
 }

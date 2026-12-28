@@ -470,8 +470,9 @@ export function ScanSummary({
   // hardening recommendations, of which there are none. A scan with nothing in
   // it is its own verdict and the best result this product returns, unless
   // parts of it never ran, in which case it is not a result at all yet.
-  const verdict =
-    total === 0
+  const verdict = result.limited
+    ? VERDICT[result.limited.verdict]
+    : total === 0
       ? incomplete
         ? VERDICT.partial
         : VERDICT.clean
@@ -653,9 +654,10 @@ export function ScanSummary({
                 {t(verdict.headline)}
               </h2>
               <p className="max-w-prose text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">
-                {t(verdict.detail)}
+                {t(result.limited ? "limitedVerdictDetail" : verdict.detail)}
               </p>
               {total === 0 &&
+                !result.limited &&
                 result.checksRun !== undefined &&
                 result.checksRun > 0 && (
                   <p className="text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm">

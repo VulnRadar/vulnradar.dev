@@ -1,10 +1,15 @@
 import type { Vulnerability } from "./types";
 
-/** The part of a finding that getSafetyRating and getDangerScore read. */
+/**
+ * The part of a finding that getSafetyRating and getDangerScore read, plus the
+ * two fields strangerVisible (lib/shared/stranger-view.ts) decides on.
+ */
 export type RatingFinding = Pick<
   Vulnerability,
   | "id"
   | "severity"
+  | "category"
+  | "cveIds"
   | "aiVerdict"
   | "aiConfidence"
   | "confidence"
@@ -28,6 +33,8 @@ export type RatingFinding = Pick<
 export const RATING_FINDINGS_SQL = `(SELECT COALESCE(jsonb_agg(jsonb_build_object(
     'id', e->>'id',
     'severity', e->>'severity',
+    'category', e->>'category',
+    'cveIds', e->'cveIds',
     'aiVerdict', e->'aiVerdict',
     'aiConfidence', e->'aiConfidence',
     'confidence', e->'confidence',

@@ -494,3 +494,18 @@ describe("the verdict strip", () => {
     );
   });
 });
+
+describe("ScanSummary on a report cut down for strangers", () => {
+  it("keeps the verdict of the whole scan and never calls it clean", async () => {
+    const out = await html("en", {
+      result: result({ limited: { verdict: "unsafe" }, checksRun: 900 }),
+    });
+    const { result: en } = (await getMessages("en")) as unknown as {
+      result: Record<string, string>;
+    };
+    expect(out).toContain(en.verdictUnsafeHeadline.replace(/'/g, "&#x27;"));
+    expect(out).toContain(en.limitedVerdictDetail);
+    expect(out).not.toContain(en.verdictCleanHeadline);
+    expect(out).not.toContain(en.noneFired);
+  });
+});

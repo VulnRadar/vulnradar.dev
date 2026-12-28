@@ -1,5 +1,10 @@
 import pool from "@/lib/database/db";
-import { normalizeHostForReputation } from "@/lib/scanner/host-reputation";
+import {
+  countSeverities,
+  normalizeHostForReputation,
+} from "@/lib/scanner/host-reputation";
+import { HOST_ROW_VERIFIED_SQL } from "@/lib/shared/publishable-scan-sql";
+import { strangerVisible } from "@/lib/shared/stranger-view";
 import {
   getSiteGrade,
   isSiteGrade,
@@ -29,6 +34,8 @@ export interface HostSummary {
   lastScannedAt: Date | null;
   /** The grade the host page shows, or null when the row carries none. */
   grade: SiteGrade | null;
+  /** Nobody verified the site: the counts cover header, TLS and DNS results only. */
+  limited: boolean;
 }
 
 function countOf(counts: unknown, key: string): number {
@@ -68,26 +75,36 @@ export async function getHostSummary(
     const result = await pool.query(
       `SELECT danger_score, severity_counts, last_scanned_at,
               result_meta->>'siteGrade' AS site_grade,
-              CASE WHEN result_meta->>'siteGrade' IN ('A+', 'A', 'B', 'C', 'D', 'F')
-                   THEN NULL ELSE findings END AS findings
-         FROM host_reputation
+              CASE WHEN ${HOST_ROW_VERIFIED_SQL}
+                    AND result_meta->>'siteGrade' IN ('A+', 'A', 'B', 'C', 'D', 'F')
+                   THEN NULL ELSE findings END AS findings,
+              ${HOST_ROW_VERIFIED_SQL} AS owner_verified
+         FROM host_reputation hr
         WHERE host = $1`,
       [host],
     );
     const row = result.rows[0];
     if (!row) return null;
 
+    const limited = row.owner_verified !== true;
+    const counts = limited
+      ? countSeverities(
+          strangerVisible((row.findings ?? []) as Vulnerability[]),
+        )
+      : row.severity_counts;
+
     return {
       host,
       dangerScore:
         typeof row.danger_score === "number" ? row.danger_score : null,
-      critical: countOf(row.severity_counts, "critical"),
-      high: countOf(row.severity_counts, "high"),
-      medium: countOf(row.severity_counts, "medium"),
-      low: countOf(row.severity_counts, "low"),
-      info: countOf(row.severity_counts, "info"),
+      critical: countOf(counts, "critical"),
+      high: countOf(counts, "high"),
+      medium: countOf(counts, "medium"),
+      low: countOf(counts, "low"),
+      info: countOf(counts, "info"),
       lastScannedAt: row.last_scanned_at ? new Date(row.last_scanned_at) : null,
       grade: gradeOf(row.site_grade, row.findings),
+      limited,
     };
   } catch {
     // A database problem must not turn the host page into a 500; both callers

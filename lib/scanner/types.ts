@@ -10,6 +10,7 @@
  *     slot in without breaking the existing surface.
  */
 
+import type { SafetyRating } from "./safety-rating";
 import type { ApiQualityReport } from "./api-quality";
 import type { DnsRecords } from "./dns-records";
 import type { ScanRedirectInfo } from "./scan-target-classify";
@@ -427,6 +428,12 @@ export interface ScanResult {
    * never generated automatically as part of the scan itself.
    */
   aiSummary?: string;
+  /**
+   * Only on a public report of a site nobody verified: it carries the grade
+   * and the header, TLS and DNS results alone (lib/shared/stranger-view.ts),
+   * and `verdict` is the rating over every finding, shown or not.
+   */
+  limited?: { verdict: SafetyRating };
   /**
    * Reference to an opt-in above-the-fold screenshot of the scanned page,
    * captured through BrowserBase (lib/scanner/page-screenshot.ts) and stored

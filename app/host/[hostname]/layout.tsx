@@ -44,9 +44,11 @@ export async function generateMetadata({
     title: `Security report for ${summary.host}`,
     description: clampText(
       `${
-        counts.length
-          ? `${counts.join(", ")} findings`
-          : "No critical, high or medium findings"
+        summary.limited
+          ? "Header, TLS and DNS results"
+          : counts.length
+            ? `${counts.join(", ")} findings`
+            : "No critical, high or medium findings"
       } on ${summary.host}, from the latest public ${APP_NAME} scan.${score}`,
     ),
     path: `/host/${decodeHostParam(hostname)}`,

@@ -579,5 +579,9 @@
   "apiQualityScanWithProbe": "Scan again with this probe",
   "apiQualityVerifyDomain": "Verify a domain",
   "apiQualityNotCheckedNoReason": "This item was not checked in this scan.",
-  "apiQualityNotApplicableNoReason": "This item does not apply to this API."
+  "apiQualityNotApplicableNoReason": "This item does not apply to this API.",
+  "limitedNotice": "Nobody has verified this site, so this page shows its grade and its header, TLS and DNS results only. If the site is yours, verify the domain and scan it to publish the full report.",
+  "limitedLink": "What is held back",
+  "limitedVerdictDetail": "This counts every finding of the scan, including the ones not shown here.",
+  "limitedEmptyTitle": "No header, TLS or DNS findings"
 }

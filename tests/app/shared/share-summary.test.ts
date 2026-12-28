@@ -55,6 +55,7 @@ function badgeRow(overrides: Record<string, unknown>) {
     scanned_at: "2026-10-20T12:00:00Z",
     user_id: 7,
     badge_owner_id: 7,
+    limited: false,
     ...overrides,
   };
 }

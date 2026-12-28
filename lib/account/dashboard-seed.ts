@@ -9,8 +9,8 @@ import { listSchedules } from "@/lib/scanner/list-schedules";
 export async function loadDashboardSeed(userId: number) {
   const [checklist, user, settings, trial] = await Promise.all([
     getGettingStarted(userId),
-    pool.query<{ ui_state: unknown }>(
-      "SELECT ui_state FROM users WHERE id = $1",
+    pool.query<{ ui_state: unknown; scans_private_by_default: boolean }>(
+      "SELECT ui_state, scans_private_by_default FROM users WHERE id = $1",
       [userId],
     ),
     getSettings(["FEATURE_SCHEDULED_SCANS"]),
@@ -31,6 +31,8 @@ export async function loadDashboardSeed(userId: number) {
       : null;
   return {
     uiState: readUiState(user.rows[0]?.ui_state),
+    // True when unread, so a failed read never flashes the notice.
+    scansPrivateByDefault: user.rows[0]?.scans_private_by_default ?? true,
     checklist,
     // The shape GET /schedules sends: dates as strings.
     schedules: schedules && JSON.parse(JSON.stringify(schedules)),

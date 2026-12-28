@@ -238,7 +238,7 @@
     "scansHintPublic": "Desative para manter novas análises privadas, a menos que você diga o contrário em cada uma. Análises da extensão do navegador e análises agendadas continuam privadas, qualquer que seja esta configuração.",
     "scansUnknown": "Não foi possível carregar esta configuração, então ela não é exibida. Presumir qualquer valor diria o oposto do que sua conta realmente faz com uma nova análise. Recarregue a página para tentar de novo.",
     "scansPrivateNow": "As novas análises não aparecem na página pública {path}.",
-    "scansPublicNow": "As novas análises que você iniciar são publicadas na página pública {path} assim que terminam, e qualquer pessoa pode ler os achados lá sem entrar.",
+    "scansPublicNow": "As novas análises que você iniciar são publicadas na página pública {path} assim que terminam, e qualquer pessoa pode lê-las lá sem entrar. Em um site que você não verificou, essa página mostra só a nota e os resultados de cabeçalhos, TLS e DNS.",
     "unknown": "Desconhecido",
     "loading": "Carregando as configurações de privacidade"
   },

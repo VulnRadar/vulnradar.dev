@@ -66,9 +66,9 @@ describe("the docs home is a router", () => {
     expect(html).toContain("or skip the reading:");
   });
 
-  it("says new scans are public by default, under the Use panel", () => {
-    expect(html).toContain("New scans are public by default");
-    expect(html.indexOf("New scans are public by default")).toBeLessThan(
+  it("says who sees a new account's scans, under the Use panel", () => {
+    expect(html).toContain("A new account keeps its scans private");
+    expect(html.indexOf("A new account keeps its scans private")).toBeLessThan(
       html.indexOf("Build on it</p>"),
     );
   });

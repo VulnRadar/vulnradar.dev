@@ -23,6 +23,8 @@ export interface PublicScan {
   scannedByAvatar: string | null;
   scannedByRole: string;
   tags: ScanTag[];
+  /** Nobody verified the site: the counts cover header, TLS and DNS results only. */
+  limited?: boolean;
 }
 
 export const VERDICT: Record<

@@ -9,6 +9,8 @@ import type { Vulnerability } from "@/lib/scanner/types";
 const PROJECTED = [
   "id",
   "severity",
+  "category",
+  "cveIds",
   "aiVerdict",
   "aiConfidence",
   "confidence",
@@ -30,6 +32,7 @@ describe("RatingFinding", () => {
     const row: RatingFinding = {
       id: "a",
       severity: "high",
+      category: "headers",
       confidenceFactors: [{ source: "evidence", effect: 90, reason: "Seen." }],
     };
     expect(getSafetyRating([row])).toBeDefined();

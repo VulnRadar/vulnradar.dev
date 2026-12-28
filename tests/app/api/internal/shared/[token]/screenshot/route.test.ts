@@ -29,7 +29,7 @@ const TOKEN_HASH = createHash("sha256").update(TOKEN).digest("hex");
 const IMAGE = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 
 /** What each lookup answers: the share link, the badge, the screenshot. */
-let shareRow: { id: number } | null;
+let shareRow: { id: number; limited?: boolean } | null;
 let badgeRow: { id: number } | null;
 let screenshot: { image_data: Buffer; content_type: string | null } | null;
 
@@ -51,9 +51,9 @@ beforeEach(() => {
   mockQuery.mockImplementation(async (...args: unknown[]) => {
     const sql = String(args[0]);
     if (/FROM host_badges/.test(sql))
-      return { rows: badgeRow ? [badgeRow] : [] };
+      return { rows: badgeRow ? [{ limited: false, ...badgeRow }] : [] };
     if (/FROM scan_history/.test(sql))
-      return { rows: shareRow ? [shareRow] : [] };
+      return { rows: shareRow ? [{ limited: false, ...shareRow }] : [] };
     if (/FROM scan_screenshots/.test(sql)) {
       return { rows: screenshot ? [screenshot] : [] };
     }
@@ -135,6 +135,11 @@ describe("GET /api/v3/shared/[token]/screenshot, a match", () => {
     expect(Buffer.from(await res.arrayBuffer())).toEqual(IMAGE);
     expect(queriesMatching(/FROM host_badges/)).toHaveLength(0);
     expect(queriesMatching(/FROM scan_screenshots/)[0][1]).toEqual([41]);
+  });
+
+  it("has no picture on a report that is cut down for strangers", async () => {
+    shareRow = { id: 41, limited: true };
+    expect((await callGet("d".repeat(64))).status).toBe(404);
   });
 
   it("falls back to a badge token and serves the scan it resolves to", async () => {

@@ -3,6 +3,7 @@ import type { TocItem } from "../docs-types";
 /** The sections of /docs/sharing, in page order. */
 export const toc: TocItem[] = [
   { id: "who-can-see", label: "Who can see your scan results" },
+  { id: "unverified-sites", label: "Sites nobody verified", level: 2 },
   { id: "share-links", label: "Share one scan with a link" },
   { id: "expiry", label: "Expiry and revocation", level: 2 },
   { id: "who-can-publish", label: "Who can publish a link", level: 2 },

@@ -12,8 +12,9 @@ const entry = DOCS_PAGES.find((item) => item.href === "/docs/sharing")!;
 
 describe("/docs/sharing as a guide", () => {
   it("opens with who can see what, a three-row table, then the share steps", () => {
-    expect(entry.toc.slice(0, 2).map((item) => item.id)).toEqual([
+    expect(entry.toc.slice(0, 3).map((item) => item.id)).toEqual([
       "who-can-see",
+      "unverified-sites",
       "share-links",
     ]);
     const table = page.slice(

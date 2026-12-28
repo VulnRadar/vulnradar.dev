@@ -13,6 +13,7 @@ import {
 import pool from "@/lib/database/db";
 import { APP_NAME } from "@/lib/config/constants";
 import {
+  countSeverities,
   normalizeHostForReputation,
   getExactUrlReputation,
   type SeverityCounts,
@@ -21,6 +22,8 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import { HOST_ROW_VERIFIED_SQL } from "@/lib/shared/publishable-scan-sql";
+import { strangerVisible } from "@/lib/shared/stranger-view";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 /**
@@ -157,7 +160,7 @@ async function handler(request: NextRequest) {
     // reputation" of every other unrelated page on that same host.
     const rawUrl = request.nextUrl.searchParams.get("url");
     if (rawUrl && rawUrl.trim()) {
-      const exact = await getExactUrlReputation(rawUrl);
+      const exact = await getExactUrlReputation(rawUrl, authedUserId);
       if (exact) {
         const body: ScanReputationResponse = {
           known: true,
@@ -182,13 +185,15 @@ async function handler(request: NextRequest) {
       source_scan_id: number | null;
       source_scan_public_id: string | null;
       findings: unknown;
+      full_view: boolean;
     }>(
       `SELECT hr.danger_score, hr.severity_counts, hr.last_scanned_at, hr.source_scan_id,
-              sh.public_id AS source_scan_public_id, hr.findings
+              sh.public_id AS source_scan_public_id, hr.findings,
+              (sh.user_id = $2::int OR ${HOST_ROW_VERIFIED_SQL}) AS full_view
        FROM host_reputation hr
        LEFT JOIN scan_history sh ON sh.id = hr.source_scan_id
        WHERE hr.host = $1`,
-      [host],
+      [host, authedUserId],
     );
 
     const row = result.rows[0];
@@ -221,7 +226,12 @@ async function handler(request: NextRequest) {
       host,
       dangerScore: row.danger_score,
       verdict: getSafetyRating(findings),
-      severityCounts: row.severity_counts,
+      // On a site nobody verified, the counts of what its public page shows
+      // (lib/shared/stranger-view.ts). The verdict covers every finding.
+      severityCounts:
+        row.full_view === true
+          ? row.severity_counts
+          : countSeverities(strangerVisible(findings)),
       lastScannedAt: new Date(row.last_scanned_at).toISOString(),
       // source_scan_id is nulled automatically (ON DELETE SET NULL) if the
       // underlying scan_history row was deleted, so this is already exact.

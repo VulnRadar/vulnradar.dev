@@ -696,11 +696,11 @@ export const CONFIG_ENFORCE_STAFF_2FA = true;
 // When on, an account created from then on starts with
 // users.scans_private_by_default = true, so its scans stay off the public
 // /host/<hostname> page until the owner turns the account setting off.
-// Existing accounts are never changed by this. Off by default so a deployment
-// chooses when new sign-ups change behaviour. Read at every place that
+// Existing accounts are never changed by this; those whose scans are public
+// see ScanPrivacyNotice once on the dashboard. Read at every place that
 // inserts a users row: createUser and createOAuthUser in lib/auth/auth.ts,
 // and app/api/v3/auth/staff-invite/[token]/route.ts.
-export const CONFIG_NEW_ACCOUNT_SCANS_PRIVATE = false;
+export const CONFIG_NEW_ACCOUNT_SCANS_PRIVATE = true;
 
 // Staff SSO: a generic OIDC login path for staff/admin accounts (AUDIT-010,
 // admin-feature-gap: "privileged accounts authenticate the same as

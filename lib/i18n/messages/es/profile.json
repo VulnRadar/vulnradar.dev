@@ -238,7 +238,7 @@
     "scansHintPublic": "Desactívalo para que los nuevos escaneos sean privados salvo que indiques lo contrario en cada uno. Los escaneos de la extensión del navegador y los programados siguen siendo privados sea cual sea este ajuste.",
     "scansUnknown": "No pudimos cargar este ajuste, así que no se muestra. Suponerlo en cualquier sentido te diría lo contrario de lo que tu cuenta hace realmente con un escaneo nuevo. Recarga la página para intentarlo de nuevo.",
     "scansPrivateNow": "Los nuevos escaneos no aparecen en la página pública {path}.",
-    "scansPublicNow": "Los nuevos escaneos que inicies se publican en la página pública {path} en cuanto terminan, y cualquiera puede leer sus hallazgos allí sin iniciar sesión.",
+    "scansPublicNow": "Los nuevos escaneos que inicies se publican en la página pública {path} en cuanto terminan, y cualquiera puede leerlos allí sin iniciar sesión. En un sitio que no has verificado, esa página muestra solo la nota y los resultados de cabeceras, TLS y DNS.",
     "unknown": "Desconocido",
     "loading": "Cargando los ajustes de privacidad"
   },

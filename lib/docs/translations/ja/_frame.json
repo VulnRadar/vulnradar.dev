@@ -633,8 +633,8 @@
   "Examples for POST /scan": "POST /scan の例",
   "Differs from v3": "v3 との違い",
   "How scan.create differs from v3": "scan.create の v3 との違い",
-  "New scans are public by default": "新しいスキャンは初期設定で公開されます",
-  "A finished scan publishes a read-only snapshot at <1/> unless you turn it off. <2>Profile > Privacy > Scans are public by default</2> switches that off for new scans, and <3>Keep this scan private</3> on the scan form does it for one scan. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "スキャンが完了すると、オフにしていない限り、読み取り専用のコピーが <1/> に公開されます。新しいスキャンの公開をやめるには <2>プロフィール > プライバシー > スキャンを初期設定で公開する</2> をオフにします。1 回だけ非公開にするには、スキャンフォームの <3>このスキャンを非公開にする</3> を使います。共有リンクは別のもので、非公開です。そのリンクの掲載をオンにした場合だけ、公開スキャンのディレクトリに表示されます。",
+  "A new account keeps its scans private": "新しいアカウントのスキャンは非公開です",
+  "A public scan publishes a read-only page at <1/>. <2>Profile > Privacy > Scans are public by default</2> turns that on or off for new scans, and <3>Keep this scan private</3> on the scan form decides it for one scan. An account made before version 4.2.8 kept its setting, which was public unless its owner changed it. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "公開スキャンは、読み取り専用のページを <1/> に公開します。新しいスキャンについては <2>プロフィール > プライバシー > スキャンを初期設定で公開する</2> でオンとオフを切り替えます。1 回のスキャンについては、スキャンフォームの <3>このスキャンを非公開にする</3> で決めます。バージョン 4.2.8 より前に作ったアカウントは以前の設定のままで、所有者が変えていなければ公開です。共有リンクは別のもので、非公開です。そのリンクの掲載をオンにした場合だけ、公開スキャンのディレクトリに表示されます。",
   "Manage this in the app. There is no public API for it yet.": "これはアプリで管理します。公開 API はまだありません。",
   "Manage this in the app. There is no public API for it yet. The routes the app itself calls are <1>internal and unsupported</1>: they can change in any release, so do not build on them.": "これはアプリで管理します。公開 API はまだありません。アプリ自身が呼び出すルートは <1>内部用でサポート対象外</1>です。どのリリースでも変わる可能性があるため、これを前提に開発しないでください。",
   "Value": "値",
@@ -656,5 +656,6 @@
   "AI": "AI",
   "Compare two scans": "2 つのスキャンを比較する",
   "Get a scan's screenshot": "スキャンのスクリーンショットを取得する",
-  "Set what you did about a finding": "検出への対応状況を記録する"
+  "Set what you did about a finding": "検出への対応状況を記録する",
+  "Sites nobody verified": "誰も確認していないサイト"
 }
