@@ -350,7 +350,7 @@ export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
 // and it also signs out the browser extension until they do.
 // The Effective date shown on the Terms and the Privacy Policy, and the date
 // the one-time notice compares against. Set it to the release date before
-// shipping: it is the one place to change (the privacy date reads it too).
+// shipping. A privacy-only edit moves CONFIG_PRIVACY_UPDATED_AT instead.
 export const CONFIG_TERMS_REVISED_AT = "2026-12-23";
 export const CONFIG_TERMS_REVISION_SUMMARY =
   "We updated the privacy policy and terms. The product, your account, your data and the free plan stay the same.";
@@ -359,7 +359,7 @@ export const CONFIG_TERMS_REVISION_SUMMARY =
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = CONFIG_TERMS_REVISED_AT;
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-28";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
