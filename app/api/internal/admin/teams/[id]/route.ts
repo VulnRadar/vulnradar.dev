@@ -26,8 +26,8 @@ export async function GET(
     );
 
   const { id } = await params;
-  const teamId = parseInt(id, 10);
-  if (isNaN(teamId))
+  const teamId = parseIdParam(id);
+  if (teamId === null)
     return NextResponse.json({ error: "Invalid team ID" }, { status: 400 });
 
   // Get team info

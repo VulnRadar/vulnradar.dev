@@ -3,7 +3,7 @@ import pool from "@/lib/database/db";
 import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
 import { logAction, requirePermission } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { getClientIp } from "@/lib/api/request-utils";
 import { logError } from "@/lib/logging/log";
 import {
@@ -75,14 +75,14 @@ export const GET = withErrorHandling(async () => {
 });
 
 /** POST body for promoting a candidate into a rule. */
-interface PromoteBody {
+type PromoteBody = {
   tag?: unknown;
   cwes?: unknown;
   categories?: unknown;
   requireBoth?: unknown;
   minSeverity?: unknown;
   minCount?: unknown;
-}
+};
 
 // Was a hardcoded 50, against a column the scan-tags route caps at the
 // admin-editable MAX_TAG_LENGTH setting (shipped default 30). Three limits
@@ -102,15 +102,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  let body: PromoteBody;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonObject<PromoteBody>(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const tag = typeof body.tag === "string" ? body.tag.trim() : "";
   if (!tag || tag.length > MAX_TAG_LENGTH) {

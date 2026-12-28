@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import {
   planFeatureMessage,
   userHasPlanFeature,
@@ -134,15 +134,11 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  let body: { scanId?: unknown; repo?: unknown };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonObject<{ scanId?: unknown; repo?: unknown }>(
+    request,
+  );
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const scanId = typeof body.scanId === "string" ? body.scanId : "";
   const repo = typeof body.repo === "string" ? body.repo.trim() : "";

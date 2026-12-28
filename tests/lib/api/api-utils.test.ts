@@ -522,6 +522,29 @@ describe("parseBody", () => {
     expect(result).toEqual({ success: true, data: { a: 1 } });
   });
 
+  it.each(["null", "[]", '"x"', "3", "true"])(
+    "refuses a body that is not an object: %s",
+    async (body) => {
+      // With and without the JSON content type: the two read separately.
+      for (const type of ["application/json", "text/plain"]) {
+        const result = await parseBody(
+          new Request("http://localhost/api/x", {
+            method: "POST",
+            headers: {
+              "content-type": type,
+              "content-length": String(body.length),
+            },
+            body,
+          }),
+        );
+        expect(result).toEqual({
+          success: false,
+          error: "Invalid request body.",
+        });
+      }
+    },
+  );
+
   it("treats a missing content-type with no body as an empty object", async () => {
     const req = new Request("http://x", { method: "GET" });
     const result = await parseBody(req);

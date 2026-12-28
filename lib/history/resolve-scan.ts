@@ -58,6 +58,8 @@ export function scanNumericId(idParam: string): number | null {
 export async function resolveScanRow(
   idParam: string,
 ): Promise<ScanHistoryRow | null> {
+  // Postgres refuses a zero byte in text, which came back as a 500.
+  if (idParam.includes("\0")) return null;
   const numericId = scanNumericId(idParam);
   const result = await pool.query<ScanHistoryRow>(
     `SELECT * FROM scan_history

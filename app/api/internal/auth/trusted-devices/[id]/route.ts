@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import { revokeTrustedDevice } from "@/lib/auth/device-trust";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import { parseIdParam } from "@/lib/api/path-id";
 
 /**
  * Revoke one of the caller's own trusted devices, forcing that device to
@@ -26,8 +27,8 @@ export const DELETE = withErrorHandling(
     }
 
     const { id } = await params;
-    const deviceId = Number.parseInt(id, 10);
-    if (!Number.isInteger(deviceId)) {
+    const deviceId = parseIdParam(id);
+    if (deviceId === null) {
       return ApiResponse.badRequest("Invalid device id");
     }
 

@@ -22,7 +22,10 @@ import {
   secondFactorRefusal,
   verifyStaffSecondFactor,
 } from "@/lib/auth/staff-step-up";
-import { analyzePassword } from "@/lib/auth/password-strength";
+import {
+  analyzePassword,
+  isCommonPassword,
+} from "@/lib/auth/password-strength";
 import { startImpersonation } from "@/lib/auth/impersonation";
 import { revokeStoredGithubToken } from "@/lib/github/github-connections";
 import { revokeStoredDiscordTokens } from "@/lib/discord/revoke";
@@ -730,6 +733,11 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // itself password-gated. A hijacked session could guess ten times,
       // clear, and guess ten more, without end.
       "clear_rate_limits",
+      // Limits and allowances, for the same reason as the balances above.
+      "reset_ai_usage",
+      "reset_daily_limit",
+      "reset_github_review_usage",
+      "reset_free_github_trial",
     ].includes(action)
   ) {
     return NextResponse.json(
@@ -1025,6 +1033,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
               "Password is too weak. " +
               (adminPwAnalysis.feedback.warnings[0] ||
                 "Use a longer phrase or mix character types."),
+          },
+          { status: 400 },
+        );
+      }
+      if (isCommonPassword(newPassword)) {
+        return NextResponse.json(
+          {
+            error:
+              "That is a common password with an ending added. Choose something less guessable.",
           },
           { status: 400 },
         );

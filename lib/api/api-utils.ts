@@ -275,6 +275,25 @@ function bodyTooLargeMessage(): string {
   return `Request body exceeds ${MAX_REQUEST_BODY_BYTES} bytes`;
 }
 
+const INVALID_BODY_MESSAGE = "Invalid request body.";
+
+/**
+ * The body as an object, throwing on bad JSON. `null`, a list or a bare value
+ * is refused: callers read fields off the result, and `null.email` was a 500.
+ */
+function parsedObject<T>(
+  text: string,
+): { success: true; data: T } | { success: false; error: string } {
+  const data: unknown = JSON.parse(text);
+  return isJsonObject(data)
+    ? { success: true, data: data as T }
+    : { success: false, error: INVALID_BODY_MESSAGE };
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /**
  * Request body parsing with error handling
  */
@@ -302,7 +321,7 @@ export async function parseBody<T>(
       const body = await readBodyBounded(request);
       if (!body.ok) return { success: false, error: bodyTooLargeMessage() };
       try {
-        return { success: true, data: JSON.parse(body.text) as T };
+        return parsedObject<T>(body.text);
       } catch {
         // The client sent bad JSON. That is an answer, not a server fault, so
         // it does not belong in the error log.
@@ -320,7 +339,7 @@ export async function parseBody<T>(
       const body = await readBodyBounded(request);
       if (!body.ok) return { success: false, error: bodyTooLargeMessage() };
       try {
-        return { success: true, data: JSON.parse(body.text) as T };
+        return parsedObject<T>(body.text);
       } catch {
         return { success: false, error: "Invalid JSON in request body" };
       }
@@ -332,8 +351,6 @@ export async function parseBody<T>(
     return { success: false, error: "Failed to parse request body" };
   }
 }
-
-const INVALID_BODY_MESSAGE = "Invalid request body.";
 
 export type JsonObjectResult<T> =
   { ok: true; data: T } | { ok: false; response: NextResponse };
@@ -392,9 +409,7 @@ export async function readJsonObject<
   } catch {
     return invalid();
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return invalid();
-  }
+  if (!isJsonObject(parsed)) return invalid();
   return { ok: true, data: parsed as T };
 }
 

@@ -151,9 +151,9 @@ export const PATCH = withErrorHandling(async (request: Request) => {
   const parsed = await parseBody<{
     syncAvatar?: unknown;
     syncName?: unknown;
-  } | null>(request);
+  }>(request);
   if (!parsed.success) return ApiResponse.badRequest(parsed.error);
-  const { syncAvatar, syncName } = parsed.data ?? {};
+  const { syncAvatar, syncName } = parsed.data;
   if (!syncAvatar && !syncName) {
     return NextResponse.json({ success: true, updated: [] });
   }

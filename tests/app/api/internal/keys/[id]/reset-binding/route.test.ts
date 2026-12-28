@@ -75,11 +75,14 @@ describe("POST /api/v3/keys/[id]/reset-binding", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it("rejects a non-numeric key id before touching the database", async () => {
-    const res = await POST(postRequest(), params("abc"));
-    expect(res.status).toBe(400);
-    expect(mockQuery).not.toHaveBeenCalled();
-  });
+  it.each(["not-a-number", "12abc", "99999999999"])(
+    "rejects the malformed key id %s before touching the database",
+    async (id) => {
+      const res = await POST(postRequest(), params(id));
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 404 when the key is not the caller's, and sends nothing", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });

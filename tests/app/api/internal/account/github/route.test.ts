@@ -461,11 +461,10 @@ describe("PATCH /api/v3/account/github", () => {
     expect(mockNotice).not.toHaveBeenCalled();
   });
 
-  it("treats a JSON null body as nothing asked for, not a server error", async () => {
+  it("answers a JSON null body with a 400, not a server error", async () => {
     const res = await PATCH(patchRequest(null));
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, updated: [] });
+    expect(res.status).toBe(400);
     expect(mockQuery).not.toHaveBeenCalled();
   });
 });

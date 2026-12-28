@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/database/db";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { isReferralProgramOn } from "@/lib/referrals/program";
 import {
   DEFAULT_PREFERENCES,
@@ -160,17 +160,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   }
 
   // Selective update
-  let body: { prefs?: Partial<Record<string, boolean>> };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonObject<{
+    prefs?: Partial<Record<string, boolean>>;
+  }>(req);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const incoming = body.prefs || {};
+  const incoming =
+    body.prefs && typeof body.prefs === "object" ? body.prefs : {};
   const updates: Record<string, boolean> = {};
   for (const col of UNSUBSCRIBABLE_COLUMNS) {
     if (col in incoming && typeof incoming[col] === "boolean") {
