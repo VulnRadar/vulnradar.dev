@@ -2,7 +2,7 @@ import { it, expect, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { describeIntegration, createUser, unique } from "./_db";
+import { describeIntegration, createUser, unique, verifyDomain } from "./_db";
 
 // The badge route's per-IP limiter reads the caller's address from
 // next/headers, which only exists inside a request.
@@ -132,6 +132,7 @@ describeIntegration("badge fallback publishes only publishable scans", () => {
     async (_label, later) => {
       const owner = await createUser();
       const url = `https://${unique("badge")}.example.test/`;
+      await verifyDomain(owner.id, new URL(url).hostname);
       const s1 = await insertScan({
         userId: owner.id,
         url,
@@ -229,6 +230,7 @@ describeIntegration("global badge tags", () => {
     const badgeOwner = await createUser();
     const stranger = await createUser();
     const url = `https://${unique("global")}.example.test/`;
+    await verifyDomain(badgeOwner.id, new URL(url).hostname);
     const foreign = await insertScan({
       userId: stranger.id,
       url,

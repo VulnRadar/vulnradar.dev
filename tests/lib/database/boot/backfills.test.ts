@@ -13,6 +13,8 @@ import type { Pool } from "pg";
 
 const order: string[] = [];
 
+// Its own query runs on the boot's pool; the module opens the app's.
+vi.mock("@/lib/database/db", () => ({ default: {} }));
 vi.mock("@/lib/auth/security-migration", () => ({
   migratePlaintextSecretsToEncrypted: async () => {
     order.push("encrypted-secrets");
