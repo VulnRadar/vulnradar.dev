@@ -189,3 +189,9 @@ fd1c8be20d653ff2f4eaf3d4c9966cacf4ab025e:app/docs/setup/page.tsx:generic-api-key
 56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:10
 56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:11
 56572d07689c19338a1dfb6900a226c8cacaa079:tests/fixtures/check-research/README.md:generic-api-key:12
+
+# The masking tests: a made-up password and token, there to prove that neither
+# is kept nor sent to an AI provider.
+c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/integration/mask-saved-secrets.test.ts:generic-api-key:13
+c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/integration/mask-saved-secrets.test.ts:generic-api-key:14
+c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/lib/ai/chat/model.test.ts:generic-api-key:225
