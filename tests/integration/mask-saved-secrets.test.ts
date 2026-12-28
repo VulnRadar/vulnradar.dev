@@ -191,12 +191,13 @@ describeIntegration("mask-saved-secrets", () => {
       aiSummary: "Change the password: Tr**** today.",
     });
 
-    // Chats are counted for the operator to decide on, never rewritten.
     const chat = await pool.query(
       "SELECT messages FROM ai_conversations WHERE user_id = $1",
       [userId],
     );
-    expect(JSON.stringify(chat.rows)).toContain(PASSWORD);
+    expect(chat.rows[0].messages).toEqual([
+      { role: "user", content: "password: Tr****" },
+    ]);
 
     expect((await runMaskSavedSecrets(pool)).toChange).toBe(0);
   });

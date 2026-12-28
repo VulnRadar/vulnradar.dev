@@ -7,7 +7,8 @@
  * password or a token in full, and the quote was saved with the scan and
  * copied to the public host report, AI reviews and stored exports. New scans
  * mask the value (lib/scanner/mask-secrets.mjs). This runs the same rule over
- * what was saved before, plus the notes people wrote on findings and scans.
+ * what was saved before, plus the notes people wrote on findings and scans and
+ * the chats with the assistant.
  *
  * Dry run by default: it only counts. It never prints a value, in either
  * mode. Finding ids do not change, so false-positive marks and "new since last
@@ -125,7 +126,7 @@ export const PLACES = [
     table: "ai_conversations",
     pk: "id",
     columns: ["messages"],
-    countOnly: true,
+    everyString: true,
   },
 ];
 
@@ -135,7 +136,7 @@ export const PLACES = [
  */
 function maskColumn(place, value, keys, stats, onFinding) {
   if (value === null || value === undefined) return undefined;
-  if (place.countOnly) {
+  if (place.everyString) {
     const next = maskStrings(value);
     return next === value ? undefined : JSON.stringify(next);
   }
@@ -169,14 +170,13 @@ function maskColumn(place, value, keys, stats, onFinding) {
  */
 async function runBatch(client, place, after, ctx) {
   const { apply, size, keys, stats, checks } = ctx;
-  const write = apply && !place.countOnly;
   const { rows } = await client.query(
     `SELECT ${place.pk} AS pk, ${place.columns.join(", ")}
        FROM ${place.table}
       ${after === undefined ? "" : `WHERE ${place.pk} > $2`}
       ORDER BY ${place.pk}
       LIMIT $1
-      ${write ? "FOR UPDATE" : ""}`,
+      ${apply ? "FOR UPDATE" : ""}`,
     after === undefined ? [size] : [size, after],
   );
   for (const row of rows) {
@@ -194,7 +194,7 @@ async function runBatch(client, place, after, ctx) {
     }
     if (set.length === 0) continue;
     stats.changed++;
-    if (write)
+    if (apply)
       await client.query(
         `UPDATE ${place.table} SET ${set.join(", ")} WHERE ${place.pk} = $1`,
         params,
@@ -221,7 +221,6 @@ export async function runMaskSavedSecrets(
     for (const place of PLACES) {
       const stats = {
         name: place.name,
-        countOnly: place.countOnly === true,
         rows: 0,
         changed: 0,
         findings: 0,
@@ -249,9 +248,7 @@ export async function runMaskSavedSecrets(
   return {
     places,
     checks: [...checks].sort((a, b) => b[1] - a[1]),
-    toChange: places
-      .filter((p) => !p.countOnly)
-      .reduce((sum, p) => sum + p.changed, 0),
+    toChange: places.reduce((sum, p) => sum + p.changed, 0),
   };
 }
 
@@ -259,8 +256,7 @@ function print(result) {
   for (const p of result.places) {
     log(
       `  ${p.name}: ${p.changed} of ${p.rows}` +
-        (p.findings > 0 ? ` (${p.findings} findings)` : "") +
-        (p.countOnly ? ", counted only, never changed" : ""),
+        (p.findings > 0 ? ` (${p.findings} findings)` : ""),
     );
     if (p.unreadable > 0)
       warn(`${p.unreadable} could not be decrypted and were left alone.`);
