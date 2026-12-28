@@ -1,3 +1,4 @@
+import { indexOfText } from "../_helpers";
 import { excerpt } from "../check-types";
 import type { CheckPack, PathProbeCheck, ProbeResponse } from "./types";
 import { pathOf } from "./_probe-helpers";
@@ -473,7 +474,7 @@ const pathProbes: PathProbeCheck[] = [
         (tag) => attr(tag, "id") === "logo",
       );
       if (!logo) return null;
-      const from = r.body.indexOf(logo) + logo.length;
+      const from = indexOfText(r.body, logo) + logo.length;
       const version = CMS_PATTERNS.wpReadmeVersion.exec(
         r.body.slice(from, from + 600),
       );

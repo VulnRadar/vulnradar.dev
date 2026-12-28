@@ -11,6 +11,7 @@
 
 import { pluralize } from "@/lib/ui/plural";
 import {
+  indexOfText,
   cookieHasAttribute,
   getHeader,
   getSetCookies,
@@ -625,7 +626,7 @@ export const detectors: Record<string, DetectFn> = {
     for (const p of patterns) {
       const m = body.match(p);
       if (!m) continue;
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
       if (/<code|<pre|```|example|documentation/i.test(before)) continue;
       return "Vite dev client / HMR script reference found. The dev server is exposed; build with 'vite build' and serve dist/ from a static host.";

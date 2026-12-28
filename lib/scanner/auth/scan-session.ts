@@ -174,6 +174,6 @@ export class ScanSession implements ScanSessionBinding {
 }
 
 function normalizePath(path: string): string {
-  const withoutTrailing = path.replace(/\/+$/, "");
+  const withoutTrailing = path.replace(/(?<!\/)\/+$/, "");
   return (withoutTrailing || "/").toLowerCase();
 }

@@ -61,9 +61,7 @@ const mockRunSyncChecks = vi.fn();
 // dedupeScanFindings is the real one: it is pure, and faking it would let a
 // crawl that stopped merging duplicate findings pass.
 vi.mock("@/lib/scanner/engine", async (importOriginal) => ({
-  dedupeScanFindings: (
-    await importOriginal<typeof import("@/lib/scanner/engine")>()
-  ).dedupeScanFindings,
+  ...(await importOriginal<typeof import("@/lib/scanner/engine")>()),
   runSyncChecksYielding: async (...args: unknown[]) =>
     mockRunSyncChecks(...args),
   getPlannedSyncCategories: () => ["headers"],
@@ -547,6 +545,31 @@ describe("executeCrawlScan", () => {
     expect(findings.map((f: { id: string }) => f.id)).toEqual([
       generateId("host-dns-1", "https://example.com/", ""),
     ]);
+  });
+
+  it("reports the crawl as incomplete when a check on one page was stopped", async () => {
+    mockRunSyncChecks.mockResolvedValue({
+      findings: [],
+      checksRun: 2,
+      checksSkipped: 0,
+      checksErrored: 1,
+      erroredChecks: ["hsts-missing"],
+      deduped: 0,
+    });
+    mockRunAsyncChecks.mockResolvedValue({ findings: [], incomplete: [] });
+
+    await executeCrawlScan(baseParams({ scanId: 43 }));
+
+    const completedCall = mockQuery.mock.calls.find(
+      ([sql, params]) =>
+        (sql as string).includes("status = 'completed'") &&
+        (params as unknown[])[7] === 43,
+    );
+    const meta = (completedCall![1] as unknown[])
+      .filter((v): v is string => typeof v === "string" && v.startsWith("{"))
+      .map((v) => JSON.parse(v))
+      .find((v) => "incomplete" in v);
+    expect(meta?.incomplete).toEqual(["page-checks"]);
   });
 
   it("reports a host-level branch that did not complete as incomplete", async () => {

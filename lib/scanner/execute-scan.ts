@@ -1015,12 +1015,13 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     sourceMapPromise.catch(() => {});
 
     // Keys in the site's own script files. Never rejects, bounded inside.
+    let scriptsCutOff = false;
     const scriptSecretsPromise = readsScriptFiles(scanners, pageInfo)
       ? findScriptSecrets(
           normalizedUrl,
           finalScanUrl ?? normalizedUrl,
           bodyForChecks,
-          { signal: cancelSignal },
+          { signal: cancelSignal, onCutOff: () => (scriptsCutOff = true) },
         )
       : Promise.resolve([]);
 
@@ -1200,7 +1201,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
 
     const incomplete = [
       ...asyncResult.incomplete,
-      ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
+      ...(syncResult.checksErrored > 0 || scriptsCutOff
+        ? [PAGE_CHECKS_INCOMPLETE]
+        : []),
       ...(pageBlocked ? [BOT_CHALLENGE_INCOMPLETE] : []),
       ...(pageUnreachable ? [PAGE_UNREACHABLE_INCOMPLETE] : []),
     ];

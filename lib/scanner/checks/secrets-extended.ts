@@ -7,6 +7,7 @@
  */
 
 import {
+  indexOfText,
   findAwsAccessKeyIds,
   findAwsSecretKey,
   redactSecret,
@@ -112,9 +113,13 @@ let maskCacheOutput = "";
 function maskPlaceholderSecrets(body: string): string {
   if (!body) return body;
   if (body === maskCacheInput) return maskCacheOutput;
+  // The key goes last: a check can be stopped at any point, and the old text
+  // must never answer for the new page.
+  const masked = maskPlaceholderSecretsUncached(body);
+  maskCacheInput = null;
+  maskCacheOutput = masked;
   maskCacheInput = body;
-  maskCacheOutput = maskPlaceholderSecretsUncached(body);
-  return maskCacheOutput;
+  return masked;
 }
 
 /**
@@ -450,7 +455,7 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const p of patterns) {
       const m = body.match(p);
       if (m) {
-        const idx = body.indexOf(m[0]);
+        const idx = indexOfText(body, m[0]);
         const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
         if (/<code|<pre|```|example|documentation/i.test(before)) continue;
         return "AWS metadata endpoint reference detected.";
@@ -571,7 +576,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // secret-firebase-api-key-public's "firebase" context requirement.
     const m = body.match(/AIzaSy[0-9A-Za-z_-]{33}/);
     if (m) {
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const ctx = body
         .substring(Math.max(0, idx - 200), idx + 200)
         .toLowerCase();
@@ -731,7 +736,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // AC[32hex] is insufficiently specific alone; require twilio context within 200 chars
     const m = body.match(/AC[a-f0-9]{32}/);
     if (m) {
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const ctx = body
         .substring(Math.max(0, idx - 100), idx + 134)
         .toLowerCase();
@@ -834,7 +839,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // key material nearby before treating it as a credential leak.
     const m = body.match(/ocid1\.[a-z]+\.[a-z0-9]+\.[a-z0-9]{20,}/);
     if (m) {
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const ctx = body.substring(Math.max(0, idx - 300), idx + 300);
       if (
         /-----BEGIN (?:RSA )?PRIVATE KEY-----/.test(ctx) ||
@@ -1012,7 +1017,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // SK[32hex] is insufficiently specific alone; require twilio context within 200 chars
     const m = body.match(/SK[a-f0-9]{32}/);
     if (m) {
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const ctx = body
         .substring(Math.max(0, idx - 100), idx + 134)
         .toLowerCase();
@@ -1226,7 +1231,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // Authorization header, or an npm import) before treating it as a hit.
     const m = body.match(/\bre_[A-Za-z0-9_]{20,}\b/);
     if (m) {
-      const idx = body.indexOf(m[0]);
+      const idx = indexOfText(body, m[0]);
       const ctx = body
         .substring(Math.max(0, idx - 150), idx + 150)
         .toLowerCase();

@@ -34,6 +34,7 @@ import {
   attachNewScanTeams,
 } from "@/lib/teams/scan-teams";
 import { attachCvssScores } from "@/lib/scanner/cvss";
+import { PAGE_CHECKS_INCOMPLETE } from "@/lib/scanner/engine";
 import { snapshotCheckOverrides } from "@/lib/scanner/check-overrides";
 import { applyAdaptiveConfidence } from "@/lib/scanner/adaptive-confidence";
 import {
@@ -288,12 +289,15 @@ export const POST = withErrorHandling(async (request: Request) => {
     const startTime = Date.now();
 
     let files: Awaited<ReturnType<typeof fetchSelectedFiles>>;
-    let secretFindings: ReturnType<typeof runPatternSecretsScan>;
+    let secretFindings: Awaited<ReturnType<typeof runPatternSecretsScan>>;
+    let patternsCutOff = false;
     let aiResult: Awaited<ReturnType<typeof runGithubAiReview>>;
     let tokensSpent = 0;
     try {
       files = await fetchSelectedFiles(token, owner, repo, selected);
-      secretFindings = runPatternSecretsScan(files);
+      secretFindings = await runPatternSecretsScan(files, () => {
+        patternsCutOff = true;
+      });
       // No reservation means a budget of zero, not null: null is "nothing
       // caps this run" and would send every batch the ceiling admits.
       aiResult = aiDisabled
@@ -358,7 +362,7 @@ export const POST = withErrorHandling(async (request: Request) => {
 
     const duration = Date.now() - startTime;
     const dangerScore = getDangerScore(findings);
-    const engineConfidence = getEngineConfidence(findings);
+    const engineConfidence = getEngineConfidence(findings, patternsCutOff);
 
     const result: ScanResult = {
       url: repoFullName,
@@ -368,6 +372,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       summary,
       dangerScore,
       engineConfidence,
+      ...(patternsCutOff ? { incomplete: [PAGE_CHECKS_INCOMPLETE] } : {}),
     };
 
     // The plan works from tree sizes and the run from the content it built,
@@ -440,6 +445,7 @@ export const POST = withErrorHandling(async (request: Request) => {
           teamAssignment.primaryTeamId,
           JSON.stringify({
             ...aiReview,
+            ...(patternsCutOff ? { incomplete: [PAGE_CHECKS_INCOMPLETE] } : {}),
             ...(Object.keys(checkOverrides).length > 0
               ? { checkOverrides }
               : {}),
@@ -465,14 +471,12 @@ export const POST = withErrorHandling(async (request: Request) => {
     // and the payload builder must not present it as one, so the generic
     // webhook body carries `repository` and no `url` key for this path.
     //
-    // No `incomplete` list: this pipeline has no timed-out-branch concept to
-    // report. A file it could not fetch or decode is skipped by
-    // fetchSelectedFiles and surfaces as filesScanned being lower than what
+    // `incomplete` only when the pattern checks were stopped early. A file it
+    // could not fetch or decode is skipped by fetchSelectedFiles and surfaces as filesScanned being lower than what
     // was selected, and an AI review that did not run or stopped early
     // surfaces as aiReviewSkipped, aiReviewStoppedAtBudget,
-    // aiReviewStoppedAtRunCap and aiReviewCoverage. Both are in the response,
-    // neither is an ScanResult.incomplete area, so inventing one here would be
-    // a claim the scan cannot back.
+    // aiReviewStoppedAtRunCap and aiReviewCoverage. Both are in the response
+    // and neither is a ScanResult.incomplete area.
     if (scanHistoryId !== null) {
       void notifyScanComplete({
         userId,
@@ -482,6 +486,7 @@ export const POST = withErrorHandling(async (request: Request) => {
         findings,
         duration,
         scannedAt: result.scannedAt,
+        ...(patternsCutOff ? { incomplete: [PAGE_CHECKS_INCOMPLETE] } : {}),
         checkOverrides,
       });
     }

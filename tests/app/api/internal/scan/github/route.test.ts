@@ -293,7 +293,7 @@ describe("POST /api/v3/scan/github", () => {
     const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
 
     expect(res.status).toBe(200);
-    expect(mockRunPatternSecretsScan).toHaveBeenCalledWith(fetched);
+    expect(mockRunPatternSecretsScan.mock.calls[0][0]).toEqual(fetched);
     const json = await res.json();
     expect(json.filesScanned).toBe(6);
     expect(json.aiReviewStoppedAtRunCap).toBe(true);
@@ -424,6 +424,28 @@ describe("POST /api/v3/scan/github", () => {
     expect(sql).toContain("FALSE");
     expect(params[0]).toBe(5); // userId
     expect(params[1]).toBe("octocat/hello-world");
+  });
+
+  it("marks the scan incomplete when a pattern check was stopped", async () => {
+    const complete = await POST(
+      postReq({ repoFullName: "octocat/hello-world" }),
+    );
+    expect(await complete.json()).not.toHaveProperty("incomplete");
+
+    mockRunPatternSecretsScan.mockImplementation((_files, onCutOff) => {
+      onCutOff();
+      return [];
+    });
+    mockQuery.mockClear();
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+    expect((await res.json()).incomplete).toEqual(["page-checks"]);
+    const [, params] = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    )!;
+    const meta = (params as unknown[])
+      .filter((v): v is string => typeof v === "string" && v.startsWith("{"))
+      .map((v) => JSON.parse(v));
+    expect(meta.some((m) => m.incomplete?.[0] === "page-checks")).toBe(true);
   });
 
   it("leaves a check an admin hid out of the saved scan and its summary", async () => {

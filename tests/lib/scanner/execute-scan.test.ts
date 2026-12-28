@@ -8,6 +8,7 @@
  * failed fetch marking the row failed with a real reason, and cancellation
  * aborting before the result is ever persisted as completed.
  */
+import { scanOutcome } from "@/lib/api/v4/adapters/scan";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { scoreFindings } from "@/lib/scanner/score-findings";
@@ -427,6 +428,40 @@ describe("executeScan", () => {
       );
       expect(resultMeta.pageBlocked).toBeUndefined();
       expect(resultMeta.incomplete ?? []).not.toContain("bot-challenge");
+    });
+
+    it("reports a scan as incomplete when one page check was stopped", async () => {
+      mockSafeFetch.mockResolvedValue(
+        new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      );
+      mockRunSyncChecks.mockResolvedValue({
+        findings: [],
+        checksRun: 2,
+        checksSkipped: 0,
+        checksErrored: 1,
+        erroredChecks: ["hsts-missing"],
+        deduped: 0,
+      });
+      mockRunAsyncChecksDetailed.mockResolvedValue({
+        findings: [],
+        incomplete: [],
+      });
+
+      await executeScan(baseParams({ scanId: 14 }));
+
+      const completedCall = mockQuery.mock.calls.find(([sql]) =>
+        (sql as string).includes("SET status = 'completed'"),
+      );
+      const resultMeta = JSON.parse(
+        (completedCall![1] as unknown[])[6] as string,
+      );
+      expect(resultMeta.incomplete).toEqual(["page-checks"]);
+      expect(resultMeta.erroredChecks).toEqual(["hsts-missing"]);
+      // Nothing was found, and the scan still must not read as clean.
+      expect(scanOutcome(resultMeta).outcome).toBe("partial");
     });
 
     it("fetches the page with the scanner's compatible User-Agent", async () => {

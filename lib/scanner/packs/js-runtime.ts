@@ -1,6 +1,6 @@
 import type { CheckHit } from "../check-types";
 import { excerpt, lineAt } from "../check-types";
-import { redactSecret, shannonEntropy } from "../_helpers";
+import { indexOfText, redactSecret, shannonEntropy } from "../_helpers";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import type { PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck } from "./types";
@@ -61,7 +61,7 @@ const where = (ctx: PageContext) =>
 
 /** Line of a snippet in the body, when it is there verbatim. */
 function lineOf(ctx: PageContext, snippet: string): number | undefined {
-  const at = ctx.body.indexOf(snippet);
+  const at = indexOfText(ctx.body, snippet);
   return at < 0 ? undefined : lineAt(ctx.body, at);
 }
 

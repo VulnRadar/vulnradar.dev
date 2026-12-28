@@ -23,6 +23,7 @@ import {
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { safeFetch } from "../safe-fetch";
+import { guardedCheck } from "../check-guard";
 import { safeReadBody } from "../read-bounded-body";
 import { versionBelow } from "../library-fingerprints";
 import { SCANNER_UA } from "../user-agent";
@@ -2988,9 +2989,18 @@ export async function checkSourceMapSourcesExposed(
   _headers: Headers,
   body: string,
 ): Promise<string | null> {
-  const ref = body.match(
-    /\/\/[#@]\s*sourceMappingURL\s*=\s*([^\s'")]+\.map(?:[?#][^\s'")]*)?)/i,
-  );
+  let ref: RegExpMatchArray | null;
+  try {
+    ref = guardedCheck(
+      () =>
+        body.match(
+          /\/\/[#@]\s*sourceMappingURL\s*=\s*([^\s'")]+\.map(?:[?#][^\s'")]*)?)/i,
+        ),
+      body.length,
+    );
+  } catch {
+    return null; // sourcemap-reference reads the same text and reports the gap
+  }
   if (!ref) return null;
   const raw = ref[1];
   if (/^data:/i.test(raw)) return null; // inline map -- nothing to fetch

@@ -899,6 +899,41 @@ describe("DNS packs", () => {
     expect(seen!.mainResponse).toBeNull();
   });
 
+  it("says so when a check is stopped", async () => {
+    const { lookup } = lookupFrom({ "cname shop.platform.example.net": [] });
+    const onCutOff = vi.fn();
+    const run = (check: () => void) =>
+      runDnsPacks({
+        records,
+        url: "https://shop.example.test/",
+        mainResponse: async () => ({
+          status: 200,
+          headers: new Headers(),
+          body: "x".repeat(2000),
+        }),
+        packs: [
+          {
+            pageChecks: [],
+            tlsChecks: [],
+            dnsChecks: [
+              { ...meta("sample"), run: async () => (check(), null) },
+            ],
+            pathProbes: [],
+            referenced: [],
+          },
+        ],
+        lookup,
+        onCutOff,
+      });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await run(() => {});
+    expect(onCutOff).not.toHaveBeenCalled();
+    await run(() => {
+      for (;;);
+    });
+    expect(onCutOff).toHaveBeenCalledTimes(1);
+  });
+
   it("hands each check the chain and the main response cut to 64 KB, and skips one that throws", async () => {
     const { lookup } = lookupFrom({
       "cname shop.platform.example.net": [],
@@ -1058,6 +1093,27 @@ describe("the live-fetch branch runs pack probes in the host half only", () => {
       `${ORIGIN}/deep-probe`,
       `${ORIGIN}/quick-probe`,
     ]);
+  });
+
+  it("reports the area as not fully checked when a check on an answer was stopped", async () => {
+    hoisted.safeFetch.mockImplementation(
+      async () => new Response("x".repeat(2000), { status: 200 }),
+    );
+    hoisted.samplePaths.push(
+      probe("test-never-ends", ["/slow-probe"], {
+        verify: () => {
+          for (;;);
+        },
+      }),
+    );
+    const { incomplete } = await runAsyncChecksDetailed(
+      `${ORIGIN}/`,
+      ["configuration"],
+      undefined,
+      undefined,
+      "host",
+    );
+    expect(incomplete).toEqual(["live-fetch"]);
   });
 
   it("runs none of them in a crawl's per-page half", async () => {

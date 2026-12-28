@@ -20,6 +20,17 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.7 - December 27, 2026
+**Security Fix**
+
+Security fix, please update.
+
+### Changes
+- [ShieldCheck] **[SECURITY]** **Security Fix**
+  This release fixes a security problem in the scanner. Update as soon as you can.
+
+---
+
 ## v4.2.6 - December 27, 2026
 **Fewer False Alarms, Keys in Script Files**
 
@@ -2879,7 +2890,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 91
-- **Total changes documented:** 1051
-- **Latest:** v4.2.6 (December 27, 2026) - Fewer False Alarms, Keys in Script Files
+- **Total releases:** 92
+- **Total changes documented:** 1052
+- **Latest:** v4.2.7 (December 27, 2026) - Security Fix
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

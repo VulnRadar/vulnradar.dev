@@ -17,7 +17,7 @@
 
 import type { PageCheck } from "../../check-types";
 import { excerpt, lineAt } from "../../check-types";
-import { redactSecret, shannonEntropy } from "../../_helpers";
+import { indexOfText, redactSecret, shannonEntropy } from "../../_helpers";
 
 const ASSIGNMENT =
   /\b([a-zA-Z_$][a-zA-Z0-9_$]{0,40})\s*[:=]\s*["']([A-Za-z0-9_\-+/=]{20,120})["']/g;
@@ -119,7 +119,7 @@ export const leakedSecretChecks: PageCheck[] = [
           excerpt(
             name,
             `${name} = "${redactSecret(value)}"`,
-            lineAt(ctx.body, ctx.body.indexOf(full)),
+            lineAt(ctx.body, indexOfText(ctx.body, full)),
           ),
         );
         if (excerpts.length >= 10) break;

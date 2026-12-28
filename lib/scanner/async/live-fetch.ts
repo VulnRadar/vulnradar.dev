@@ -3,6 +3,11 @@
  * read for the CSP nonce, exposed files and the packs.
  */
 
+import {
+  guardedCheck,
+  PARSE_TIME_LIMIT_MS,
+  wasCutOff,
+} from "@/lib/scanner/check-guard";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   ASYNC_CHECKS as A,
@@ -174,7 +179,10 @@ function revealingRobotsLines(
     const m = /^\s*disallow\s*:\s*([^#]*)/i.exec(raw);
     if (!m) continue;
     const value = m[1].trim();
-    const path = value.toLowerCase().replace(/[*$]/g, "").replace(/\/+$/, "");
+    const path = value
+      .toLowerCase()
+      .replace(/[*$]/g, "")
+      .replace(/(?<!\/)\/+$/, "");
     if (!path.startsWith("/") || STOCK_ROBOTS_PATHS.has(path)) continue;
     const segments = path.split("/").filter(Boolean);
     if (segments.length === 0) continue;
@@ -240,7 +248,8 @@ export async function checkRobotsTxt(origin: string): Promise<Vulnerability[]> {
     const body = await safeReadBody(res, 65536, 5000);
     // RFC 9309: field names are case-insensitive, so an all-lowercase file
     // is as much a robots.txt as the capitalised one.
-    if (!/^\s*(?:user-agent|disallow|allow)\s*:/im.test(body)) return findings;
+    if (!/^[ \t\uFEFF]*(?:user-agent|disallow|allow)[ \t]*:/im.test(body))
+      return findings;
 
     // Dedupe: a robots.txt with more than one User-agent block (e.g. one
     // for "*" and another scoped to specific AI crawlers) legitimately
@@ -564,7 +573,8 @@ export function liveFetchCeilingMs(
 
 /**
  * `onDeadline` is called when the pack probes stopped at the branch's
- * deadline, so the caller can report the area as not fully checked.
+ * deadline or a check was stopped, so the caller can report the area as not
+ * fully checked.
  */
 export async function checkLiveFetch(
   url: string,
@@ -623,7 +633,7 @@ export async function checkLiveFetch(
             return answer;
           },
         };
-        const table = await runExposedFileTable(origin, watched);
+        const table = await runExposedFileTable(origin, watched, onDeadline);
         if (stopped) return table;
         // boundedBranch drops the whole branch at its ceiling, this table and
         // robots.txt with it, so the packs stop short of it on their own.
@@ -684,17 +694,29 @@ async function runPackProbes(
     }),
     packReferenced.length === 0
       ? null
-      : readPage(url).then((page) =>
-          page?.ok
-            ? runReferencedChecks({
-                page: buildPageContext(url, page.headers, page.body),
-                signal,
-                deadlineAt,
-              })
-            : null,
-        ),
+      : readPage(url)
+          .then((page) =>
+            page?.ok
+              ? runReferencedChecks({
+                  page: guardedCheck(
+                    () => buildPageContext(url, page.headers, page.body),
+                    page.body.length,
+                    PARSE_TIME_LIMIT_MS,
+                  ),
+                  signal,
+                  deadlineAt,
+                })
+              : null,
+          )
+          .catch((err: unknown) => {
+            if (!wasCutOff(err)) throw err;
+            onDeadline?.();
+            return null;
+          }),
   ]);
-  if (probes.stoppedBy === "deadline" || referenced?.stoppedBy === "deadline")
+  if (
+    [probes, referenced].some((r) => r?.stoppedBy === "deadline" || r?.cutOff)
+  )
     onDeadline?.();
   return [...probes.findings, ...(referenced?.findings ?? [])];
 }

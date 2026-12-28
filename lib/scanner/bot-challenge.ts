@@ -29,11 +29,11 @@ export const BOT_CHALLENGE_INCOMPLETE = "bot-challenge";
 /** Titles challenge interstitials are served with. Shared with the login flow. */
 export const CHALLENGE_TITLE_MARKERS: readonly RegExp[] = [
   /just a moment/i,
-  /attention required.*cloudflare/i,
+  /attention required.{0,200}cloudflare/i,
   /checking your browser/i,
   /verifying you are human/i,
   /one more step/i,
-  /please wait.*redirecting/i,
+  /please wait.{0,200}redirecting/i,
 ];
 
 /**

@@ -105,6 +105,8 @@ const refusedFor = (
 /** "example.com" is how people write a site, so it means https://example.com. */
 const withScheme = (url: string): string => {
   const typed = url.trim();
+  // Not an address. The length check refuses it.
+  if (typed.length > 4096) return typed;
   return /^[^\s/:?#@]+\.[^\s/:?#@]+(?:[/:?#]|$)/.test(typed)
     ? `https://${typed}`
     : typed;

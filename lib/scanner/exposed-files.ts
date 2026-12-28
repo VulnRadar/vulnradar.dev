@@ -13,6 +13,7 @@ import {
   type AsyncCheckDef,
 } from "@/lib/scanner/async-check-catalog";
 import { makeVuln } from "@/lib/scanner/async-finding";
+import { CheckQueue, inputCharsOf, wasCutOff } from "@/lib/scanner/check-guard";
 import { matchesBaseline, type Soft404Baseline } from "@/lib/scanner/soft-404";
 import type { ProbeResponse } from "@/lib/scanner/packs/types";
 import type { Severity, Vulnerability } from "@/lib/scanner/types";
@@ -845,8 +846,11 @@ export function exposedFileCheckIds(): string[] {
 export async function runExposedFileTable(
   origin: string,
   site: ProbeSite,
+  /** Called when a check was stopped for taking too long. */
+  onCutOff?: () => void,
 ): Promise<Vulnerability[]> {
   const probes = exposedFileProbes();
+  const queue = new CheckQueue();
 
   const runProbe = async (probe: FileProbe): Promise<Vulnerability | null> => {
     const probeUrl = new URL(probe.path, origin).href;
@@ -854,7 +858,10 @@ export async function runExposedFileTable(
     if (matchesBaseline(res, site.baseline)) return null;
     const body = res.body;
     const ct = res.headers.get("content-type") ?? "";
-    const evidence = probe.verify(res.status, body, ct);
+    const evidence = await queue.run(
+      () => probe.verify(res.status, body, ct),
+      inputCharsOf(probeUrl, res.headers, body),
+    );
     if (!evidence) return null;
     return makeVuln(
       origin,
@@ -895,7 +902,8 @@ export async function runExposedFileTable(
       if (index >= probes.length) return;
       try {
         slots[index] = await runProbe(probes[index]);
-      } catch {
+      } catch (err) {
+        if (wasCutOff(err)) onCutOff?.();
         // A probe that throws (connection refused, timeout, a redirect off
         // the registered domain) is simply "not exposed" for this path, the
         // same outcome Promise.allSettled's rejected branch produced before.

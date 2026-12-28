@@ -1,4 +1,7 @@
 {
+  "Security Fix": "Corrección de seguridad",
+  "Security fix, please update.": "Corrección de seguridad, actualiza, por favor.",
+  "This release fixes a security problem in the scanner. Update as soon as you can.": "Esta versión corrige un problema de seguridad en el escáner. Actualiza lo antes posible.",
   "Result Titles Lose the Last Slash": "Títulos de resultados sin la barra final",
   "The title of a scan result now reads example.com instead of example.com/, in your history, on the dashboard, on shared pages and in the domain panel. The full address beside it is unchanged.": "El título de un resultado ahora dice example.com en lugar de example.com/, en tu historial, en el panel, en las páginas compartidas y en el panel de dominios. La dirección completa de al lado no cambia.",
   "Delete a Repo’s Scans": "Eliminar los análisis de un repositorio",

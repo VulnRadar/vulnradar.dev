@@ -79,6 +79,9 @@ const hasRequirement = (security: unknown): boolean =>
   Array.isArray(security) &&
   security.some((req) => isRecord(req) && Object.keys(req).length > 0);
 
+/** At most this many of an operation's `produces` types are read. */
+const MAX_MEDIA_TYPES = 50;
+
 function declaredResponses(
   op: Record<string, unknown>,
   doc: Record<string, unknown>,
@@ -101,7 +104,7 @@ function declaredResponses(
     : Array.isArray(doc.produces)
       ? doc.produces
       : [];
-  for (const type of produces)
+  for (const type of produces.slice(0, MAX_MEDIA_TYPES))
     if (typeof type === "string") mediaTypes.add(type.toLowerCase());
   return {
     statusClasses: [...statusClasses].sort(),
@@ -115,6 +118,7 @@ function serverPathsOf(servers: unknown, docUrl: string): string[] {
   const out: string[] = [];
   for (const server of servers.slice(0, 10)) {
     if (!isRecord(server) || typeof server.url !== "string") continue;
+    if (server.url.length > 2048) continue; // Longer than any real address.
     // A templated server URL ({region}) names no single place to ask.
     if (server.url.includes("{")) continue;
     try {
@@ -142,7 +146,7 @@ function servedAt(servers: unknown, docUrl: string): Served {
   const paths = serverPathsOf(servers, docUrl);
   return {
     paths,
-    base: (paths[0] ?? "").replace(/\/+$/, ""),
+    base: (paths[0] ?? "").replace(/(?<!\/)\/+$/, ""),
     elsewhere:
       Array.isArray(servers) && servers.length > 0 && paths.length === 0,
   };
