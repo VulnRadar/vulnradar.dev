@@ -103,7 +103,12 @@ import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { loadEnv, requireDatabaseUrl, ROOT } from "./_lib/_lib.env.mjs";
-import { createPool, pgToolConnection } from "./_lib/_lib.db.mjs";
+import pg from "pg";
+import {
+  createPool,
+  pgPoolOptions,
+  pgToolConnection,
+} from "./_lib/_lib.db.mjs";
 import { getProjectMeta } from "./_lib/_lib.meta.mjs";
 import { isValidKeyHex } from "./_lib/_lib.2fa-crypto-mirror.mjs";
 import {
@@ -232,31 +237,76 @@ export function describePgDumpError(err) {
 }
 
 /**
- * Is `pg_dump` on PATH?
+ * The major version of the `pg_dump` on PATH, or null when there is none.
  *
  * Probed up front rather than discovered by letting the real dump fail,
  * because the destination file is created before pg_dump writes a byte: a
  * post-hoc discovery would mean creating a file, failing, deleting it and
  * starting again, with a confusing error in the log in between.
  *
- * Only a missing binary steers the run to the JavaScript dumper. A pg_dump
- * that exists but then fails (a version mismatch, no permission, a broken
- * connection) is reported as the failure it is; silently downgrading the
- * format because a real error happened would hide a problem the operator
- * needs to see. Its message names the flag that forces the other path.
+ * Two things steer the run to the JavaScript dumper: a missing binary, and one
+ * older than the server, which pg_dump refuses to dump. Any other pg_dump
+ * failure (no permission, a broken connection) is reported as the failure it
+ * is; silently downgrading the format because a real error happened would hide
+ * a problem the operator needs to see.
  */
-export function pgDumpAvailable() {
+export function pgDumpMajor() {
   return new Promise((resolvePromise) => {
     let probe;
+    let out = "";
     try {
-      probe = spawn("pg_dump", ["--version"], { stdio: "ignore" });
+      probe = spawn("pg_dump", ["--version"], {
+        stdio: ["ignore", "pipe", "ignore"],
+      });
     } catch {
-      resolvePromise(false);
+      resolvePromise(null);
       return;
     }
-    probe.on("error", () => resolvePromise(false));
-    probe.on("close", (code) => resolvePromise(code === 0));
+    probe.stdout?.on("data", (chunk) => {
+      out += chunk;
+    });
+    probe.on("error", () => resolvePromise(null));
+    probe.on("close", (code) => {
+      const major = Number(out.match(/\(PostgreSQL\) (\d+)/)?.[1]);
+      resolvePromise(code === 0 && major ? major : null);
+    });
   });
+}
+
+/** The server's major version, or null when it cannot be read. */
+async function serverMajor(connectionString) {
+  const pool = new pg.Pool({
+    ...pgPoolOptions(connectionString),
+    connectionTimeoutMillis: 10000,
+  });
+  try {
+    const res = await pool.query("SHOW server_version_num");
+    return Math.floor(Number(res.rows[0].server_version_num) / 10000);
+  } catch {
+    return null;
+  } finally {
+    await pool.end().catch(() => {});
+  }
+}
+
+/**
+ * Which dumper this run uses, and what to tell the operator when it is not
+ * pg_dump. A server that does not answer is left to pg_dump, whose own message
+ * says what is wrong. Shared with db:migrate's backup (_lib/_lib.backup.mjs).
+ */
+export async function chooseDumper(connectionString) {
+  const client = await pgDumpMajor();
+  if (client === null) {
+    return { usePgDump: false, reason: "pg_dump is not installed here" };
+  }
+  const server = await serverMajor(connectionString);
+  if (server !== null && server > client) {
+    return {
+      usePgDump: false,
+      reason: `pg_dump ${client} cannot dump a PostgreSQL ${server} server`,
+    };
+  }
+  return { usePgDump: true, reason: null };
 }
 
 /** Inverse of createBackupCipher, for restore. Exported for tests. */
@@ -391,14 +441,16 @@ async function runBackup() {
   const allowIncomplete = args.includes("--allow-incomplete");
   // The probe runs before anything is created, so the choice of path is made
   // once and logged once rather than discovered by a failure.
-  const usePgDump = forceJs ? false : await pgDumpAvailable();
+  const { usePgDump, reason } = forceJs
+    ? { usePgDump: false, reason: null }
+    : await chooseDumper(process.env.DATABASE_URL);
   if (forceJs) {
     info("Using the built-in JavaScript dumper (--js / BACKUP_FORCE_JS=1).");
   } else if (usePgDump) {
     info("Using pg_dump.");
   } else {
     warn(
-      "pg_dump is not installed here, so the built-in JavaScript dumper is " +
+      `${reason}, so the built-in JavaScript dumper is ` +
         "being used instead. It writes plain SQL that psql, pgAdmin, DBeaver " +
         "and node scripts/restore-db.mjs can all import.",
     );

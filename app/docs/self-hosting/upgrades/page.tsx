@@ -184,7 +184,8 @@ node scripts/backup-db.mjs`}
             <InlineCode>BACKUP_FORCE_JS=1</InlineCode> when the admin panel is
             what runs it. Installing postgresql-client is still worth it where
             you can: pg_dump is the more complete tool. The official Docker
-            image already includes it.
+            image includes it for PostgreSQL 16. pg_dump refuses a server newer
+            than itself, so a newer one is dumped by the JavaScript dumper.
           </p>
         </DocsCallout>
 

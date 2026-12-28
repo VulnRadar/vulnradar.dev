@@ -6,7 +6,7 @@ import {
   createBackupCipher,
   createBackupDecipher,
   describePgDumpError,
-  pgDumpAvailable,
+  pgDumpMajor,
 } from "../../scripts/backup-db.mjs";
 
 describe("backupFileName", () => {
@@ -229,12 +229,13 @@ describe("choosing between pg_dump and the built-in dumper", () => {
     // This machine may or may not have pg_dump; the probe has to answer
     // either way rather than rejecting or hanging, because it runs before
     // anything else on every backup.
-    await expect(pgDumpAvailable()).resolves.toBeTypeOf("boolean");
+    const major = await pgDumpMajor();
+    expect(major === null || major >= 9).toBe(true);
   });
 
   it("switches on the probe, not on a flag", () => {
     expect(src).toMatch(
-      /usePgDump\s*=\s*forceJs\s*\?\s*false\s*:\s*await pgDumpAvailable\(\)/,
+      /forceJs\s*\?\s*\{ usePgDump: false, reason: null \}\s*:\s*await chooseDumper\(/,
     );
   });
 

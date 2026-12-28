@@ -183,10 +183,12 @@ COPY --from=builder /app/lib ./lib
 # container shutdown), and postgresql-client for pg_dump -- scripts/
 # migrate/migrate.mjs backs up the database to BACKUP_DIR/pre-migration
 # (/app/backups/pre-migration here, on the backup_data volume) before
-# applying any schema changes. A host without pg_dump falls back to the
-# built-in JavaScript dumper rather than skipping the backup (see
-# _lib.backup.mjs), but this image gets the real thing.
-RUN apk add --no-cache wget tini postgresql-client
+# applying any schema changes. The client is the major version docker-compose.yml
+# runs: the unversioned package follows Alpine to the newest one, whose dumps a
+# PostgreSQL 16 server refuses to load. A newer server, a managed one for
+# example, is dumped by the built-in JavaScript dumper (chooseDumper in
+# scripts/backup-db.mjs), because pg_dump refuses those.
+RUN apk add --no-cache wget tini postgresql16-client
 
 # security: the base image ships npm, npx, corepack and yarn, and the server
 # runs none of them. The image scan fails on the npm copy's own bundled

@@ -53,6 +53,7 @@ import { info, warn, success, error } from "./_lib.output.mjs";
 import { generateSqlDump } from "./_lib.sql-backup.mjs";
 import {
   backupFileName,
+  chooseDumper,
   createBackupCipher,
   selectExpiredBackups,
   ENCRYPTION_ALGORITHM,
@@ -143,14 +144,6 @@ export function describeBackupFailure(err, where) {
   return lines;
 }
 
-function commandAvailable(cmd) {
-  return new Promise((resolvePromise) => {
-    const child = spawn(cmd, ["--version"], { stdio: "ignore" });
-    child.on("error", () => resolvePromise(false));
-    child.on("exit", (code) => resolvePromise(code === 0));
-  });
-}
-
 /** "3.0.0" -> "v3". Falls back to the raw string if it doesn't look like semver. */
 function majorFolder(schemaVersion) {
   const major = schemaVersion.split(".")[0];
@@ -201,9 +194,8 @@ async function pruneOldMigrationBackups(dir) {
  * Backs up `connectionString`'s database to
  * <BACKUP_DIR or ./backups>/pre-migration/v{major}/{schemaVersion}/vulnradar-backup-{timestamp}.sql.gz
  * (plus `.enc` and a `.json` sidecar when an encryption key is available).
- * Returns the written file's path. A host without pg_dump on PATH gets the
- * built-in JavaScript dumper instead (the Docker image ships pg_dump, so the
- * fallback is for a bare Node install). Throws when the dump cannot be
+ * Returns the written file's path. A host whose pg_dump is missing or older
+ * than the server gets the built-in JavaScript dumper instead. Throws when the dump cannot be
  * written; runPreMigrationBackup is the caller that turns that into a
  * message the operator can act on.
  */
@@ -221,10 +213,10 @@ export async function backupDatabase(connectionString, schemaVersion) {
   // scripts/backup-db.mjs already had the answer: a pure-JS dumper over the
   // same pg connection the app uses, written for precisely these hosts. It
   // just was not wired in here.
-  const havePgDump = await commandAvailable("pg_dump");
-  if (!havePgDump) {
+  const { usePgDump, reason } = await chooseDumper(connectionString);
+  if (!usePgDump) {
     info(
-      "pg_dump not found on PATH: using the built-in JavaScript dumper for the pre-migration backup.",
+      `${reason}: using the built-in JavaScript dumper for the pre-migration backup.`,
     );
   }
 
@@ -265,7 +257,7 @@ export async function backupDatabase(connectionString, schemaVersion) {
   let jsClient = null;
   let releaseToolConnection = null;
 
-  if (havePgDump) {
+  if (usePgDump) {
     // Keep the DB password out of pg_dump's argv (visible via `ps` on a
     // shared host); libpq reads it from PGPASSWORD in the child env instead.
     // The same call applies the app's TLS rule, which is the difference
