@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><form method=\"post\" action=\"http://127.0.0.1:8765/print\"><input name=\"label\"><button>Print</button></form><form method=\"post\" action=\"http://localhost:3000/save\"><input name=\"note\"></form></body></html>"
+}

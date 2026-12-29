@@ -356,6 +356,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
     "the legacy pattern check is rated high, the parsed credential-in-URL check medium",
   "api-jsonp-callback":
     "legacy medium on the scanned answer, the callback probe low",
+  "timing-allow-origin-wildcard":
+    "the wildcard itself is low, the same header beside Server-Timing info",
   "hsts-max-age":
     "a short max-age is low, a max-age of zero that switches HSTS off medium",
 };

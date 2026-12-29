@@ -424,7 +424,7 @@
     "type": "header",
     "title": "Server-Timing Readable by Any Origin",
     "category": "configuration",
-    "severity": "low",
+    "severity": "info",
     "description": "The response sends Server-Timing metrics with Timing-Allow-Origin: *, so any site that loads this resource can read them through the Resource Timing API.",
     "evidence": "Server-Timing is sent with Timing-Allow-Origin: *, so any site that loads this resource can read those metrics.",
     "riskImpact": "Cross-origin attackers can read precise timing data and fingerprint the backend stack, infer database query counts, and mount cache-probing attacks to detect which pages a user has visited.",

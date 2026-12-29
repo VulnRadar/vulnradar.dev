@@ -377,7 +377,10 @@ const rawDetectors: Record<string, DetectFn> = {
   "ssn-pattern": (_url, _headers, body) => {
     const stripped = stripExampleContent(body);
     const re = /\b\d{3}-\d{2}-\d{4}\b/g;
-    const matches = stripped.match(re) || [];
+    // Area 000, 666 and 9xx, group 00 and serial 0000 are never issued.
+    const matches = (stripped.match(re) || []).filter(
+      (n) => !/^(?:000|666|9)|-00-|-0000$/.test(n),
+    );
     if (matches.length >= 3)
       return `${matches.length} US SSN-pattern value(s) found in source.`;
     return null;
@@ -454,11 +457,16 @@ const rawDetectors: Record<string, DetectFn> = {
       /latest\/meta-data/i,
       /\/metadata\/instance/i,
     ];
+    // A list of hosts to refuse names the address without calling it.
+    const code = body.replace(
+      /(["'])(?:localhost|127\.0\.0\.1|0\.0\.0\.0)\1\s*,[^\]\n]{0,120}?(["'])169\.254\.169\.254\2/g,
+      "",
+    );
     for (const p of patterns) {
-      const m = body.match(p);
+      const m = code.match(p);
       if (m) {
-        const idx = indexOfText(body, m[0]);
-        const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
+        const idx = indexOfText(code, m[0]);
+        const before = code.slice(Math.max(0, idx - 200), idx).toLowerCase();
         if (/<code|<pre|```|example|documentation/i.test(before)) continue;
         return "AWS metadata endpoint reference detected.";
       }
@@ -483,12 +491,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // The lookbehind keeps a token from starting mid-run. Without it every
     // "eyJ" inside one long base64url run was a fresh start that rescanned
     // the rest of the run, which is quadratic.
-    if (
-      /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(
-        body,
-      )
-    ) {
-      return "JWT token found embedded in HTML page source.";
+    for (const [token] of body.matchAll(
+      /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/g,
+    )) {
+      // An anon key is made to be public: secret-supabase-anon-key notes it.
+      if (jwtRole(token) !== "anon") {
+        return "JWT token found embedded in HTML page source.";
+      }
     }
     return null;
   },
@@ -1291,6 +1300,7 @@ const rawDetectors: Record<string, DetectFn> = {
  */
 let lastSecretsInput: string | null = null;
 let lastSecretsSearchText = "";
+
 function secretsSearchText(body: string): string {
   if (body !== lastSecretsInput) {
     const scripts = extractScriptContents(body);
@@ -1300,6 +1310,15 @@ function secretsSearchText(body: string): string {
     lastSecretsInput = body;
   }
   return lastSecretsSearchText;
+}
+
+function jwtRole(token: string): unknown {
+  try {
+    const payload = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).role;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

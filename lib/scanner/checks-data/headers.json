@@ -3437,7 +3437,7 @@
     "type": "header-missing",
     "title": "HTML DOCTYPE declaration is missing",
     "category": "headers",
-    "severity": "low",
+    "severity": "info",
     "description": "The HTML response does not begin with a <!DOCTYPE html> declaration, so browsers may render the page in quirks mode.",
     "seoDescription": "Your page has no <!DOCTYPE html>, so browsers may use quirks mode. What triggers the check, the false positives and the line to add.",
     "evidence": "DOCTYPE declaration absent at {{url}}.",

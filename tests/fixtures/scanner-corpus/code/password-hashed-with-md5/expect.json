@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["vibe-md5-sha1-usage"],
+  "mustNotFire": []
+}

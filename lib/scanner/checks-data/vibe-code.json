@@ -842,7 +842,7 @@
     "type": "body-pattern",
     "title": "No Password Strength Requirement Enforced",
     "category": "vibe-code",
-    "severity": "low",
+    "severity": "info",
     "description": "A form that creates a password sets no minlength or pattern on the field, and the page's script shows no length or strength check.",
     "evidence": "Password-creating form without minlength, pattern or a visible strength check.",
     "riskImpact": "Without password strength requirements, users set trivially guessable passwords ('1', 'a', 'password') that an attacker can crack in seconds with a dictionary attack. Combined with no rate limiting, accounts are trivially compromised.",

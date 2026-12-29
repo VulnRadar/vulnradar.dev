@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><h2>Terms</h2><p>Any unauthorised access violation ends the agreement.</p><p>Send us the stack trace: our team replies within a day.</p></body></html>"
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["code-deser-yaml-load"],
+  "mustNotFire": []
+}
