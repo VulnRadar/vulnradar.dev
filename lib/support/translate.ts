@@ -1,6 +1,7 @@
 import pool from "@/lib/database/db";
 import { logError } from "@/lib/logging/log";
 import { completeShortText } from "@/lib/ai/complete";
+import { askForTranslation } from "@/lib/ai/translate";
 import { resolveAiBaseUrl } from "@/lib/ai/provider";
 import { resolveServerEndpoint } from "@/lib/ai/verify-findings";
 import {
@@ -100,12 +101,17 @@ export async function translateText(
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_TRANSLATABLE_CHARS) return null;
 
-  return completeShortText(endpoint, {
-    system: translateSystem(target),
-    prompt: trimmed,
-    maxTokens: MAX_TRANSLATION_TOKENS,
-    timeoutMs: 45_000,
-  });
+  const translation = await askForTranslation(
+    endpoint,
+    {
+      system: translateSystem(target),
+      original: trimmed,
+      target,
+      maxTokens: MAX_TRANSLATION_TOKENS,
+    },
+    (answer) => answer,
+  );
+  return translation?.value ?? null;
 }
 
 export interface TicketMessageRow {

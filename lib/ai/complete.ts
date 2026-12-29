@@ -3,6 +3,7 @@ import { visibleText } from "@/lib/ai/think-parser";
 import {
   callWillReason,
   REASONING_MIN_OUTPUT_TOKENS,
+  type ReasoningPurpose,
 } from "@/lib/ai/reasoning";
 import { logSafeError, logValue } from "@/lib/logging/log-value";
 
@@ -10,7 +11,7 @@ import { logSafeError, logValue } from "@/lib/logging/log-value";
  * One short answer from the configured model, as plain text.
  *
  * For the small, mechanical asks: what language is this written in, say this
- * again in Japanese. No reasoning budget, no retries, no JSON contract, which
+ * again in Japanese. No reasoning unless the caller asks, no retries, no JSON contract, which
  * is what separates it from lib/ai/verify-findings.ts's own call path: a
  * verdict on a security finding is worth a reasoning model and a second
  * attempt, and a translation is not.
@@ -32,6 +33,7 @@ export async function completeShortText(
     prompt: string;
     maxTokens: number;
     timeoutMs?: number;
+    reasoning?: ReasoningPurpose | false;
   },
 ): Promise<string | null> {
   const controller = new AbortController();
@@ -44,7 +46,7 @@ export async function completeShortText(
       maxTokens: callWillReason(endpoint.baseUrl, endpoint.model, "summary")
         ? Math.max(input.maxTokens, REASONING_MIN_OUTPUT_TOKENS)
         : input.maxTokens,
-      reasoning: false,
+      reasoning: input.reasoning ?? false,
       scope: "AI-SHORT-TEXT",
       signal: controller.signal,
     });
