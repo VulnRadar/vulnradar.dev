@@ -45,6 +45,7 @@ export async function completeShortText(
         ? Math.max(input.maxTokens, REASONING_MIN_OUTPUT_TOKENS)
         : input.maxTokens,
       reasoning: false,
+      scope: "AI-SHORT-TEXT",
       signal: controller.signal,
     });
     if (!res.ok) {

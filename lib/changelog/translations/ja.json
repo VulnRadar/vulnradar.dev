@@ -251,5 +251,13 @@
   "Faster Checks, Fair on a Busy Server": "チェックが速くなり、混雑時も公平に",
   "The time limits on checks cost much less, so a page is checked faster. Time spent waiting for a busy server no longer counts against a check. A crawl that ran out of time looking for pages now says so.": "チェックの時間制限にかかる負荷が大きく減り、ページの確認が速くなりました。混雑したサーバーでの待ち時間は、チェックの時間に数えません。ページを探す途中で時間切れになったクロールは、そのことを表示します。",
   "Clear Answers to Bad Requests": "不正なリクエストに分かりやすく応答",
-  "A request with a malformed body or id now gets a clear error instead of a server error. Staff can no longer reset their own usage limits.": "本文や ID の形式が正しくないリクエストには、サーバーエラーではなく分かりやすいエラーを返します。スタッフは自分の利用上限をリセットできなくなりました。"
+  "A request with a malformed body or id now gets a clear error instead of a server error. Staff can no longer reset their own usage limits.": "本文や ID の形式が正しくないリクエストには、サーバーエラーではなく分かりやすいエラーを返します。スタッフは自分の利用上限をリセットできなくなりました。",
+  "Patched Image, AI That Thinks as Hard as Needed": "修正済みイメージと、必要な分だけ考えるAI",
+  "The Docker image moves to Node.js 22.24.0 with patched system packages, and the AI features use fewer tokens for the same answers.": "DockerイメージがNode.js 22.24.0と修正済みのシステムパッケージに移行し、AI機能は同じ回答をより少ないトークンで返します。",
+  "A Patched Docker Image": "修正済みのDockerイメージ",
+  "The published image moves from Node.js 22.23.5 to 22.24.0, a Node.js security release, and now takes Alpine's own fixes for OpenSSL, BusyBox and zlib when it is built. If you build from source, update Node.js too.": "公開イメージがNode.js 22.23.5からセキュリティリリースの22.24.0に移行し、ビルド時にOpenSSL、BusyBox、zlibに対するAlpineの修正も取り込むようになりました。ソースからビルドしている場合は、Node.jsも更新してください。",
+  "The Right Amount of Thinking": "ちょうどよい思考量",
+  "With a MiniMax model such as M3.1 Flash or M4, every AI request now says how hard to think: medium for checking findings, code review and chat, low for summaries, tags and translations. A critical or high finding the scanner is unsure of still gets the most. Findings on the same page can also share one copy of that page.": "M3.1 FlashやM4などのMiniMaxモデルでは、すべてのAIリクエストがどの程度考えるかを指定するようになりました。検出結果の確認、コードレビュー、チャットは中、要約、タグ、翻訳は低です。スキャナーが確信を持てない重大または高の検出結果には、これまでどおり最も多くの思考を使います。同じページの検出結果は、そのページのコピーを共有することもできます。",
+  "AI Use in the Server Log": "サーバーログでのAIの利用状況",
+  "If you host VulnRadar yourself, the server log now has one line per answered AI request with the feature, the model, the thinking level and the tokens. It never contains the text.": "VulnRadarをセルフホストしている場合、回答のあったAIリクエストごとに、機能、モデル、思考レベル、トークン数を記した行がサーバーログに残るようになりました。本文が記録されることはありません。"
 }

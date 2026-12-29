@@ -192,6 +192,16 @@ describe("resolveChatModel: an Anthropic-shaped endpoint", () => {
     });
   });
 
+  it("sends a MiniMax chat medium, not high, on its Messages route", () => {
+    const chat = (reasoning: boolean) =>
+      resolveChatModel(anthropic({ model: "MiniMax-M3.1-Flash", reasoning }));
+    expect(chat(true).providerOptions.anthropic).toMatchObject({
+      effort: "medium",
+    });
+    expect(chat(true).level).toBe("medium");
+    expect(chat(false).level).toBe("low");
+  });
+
   it("asks for a thinking budget only when reasoning is on", () => {
     expect(
       resolveChatModel(anthropic({ reasoning: true })).providerOptions,

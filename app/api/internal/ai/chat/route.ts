@@ -19,6 +19,7 @@ import {
   isAnthropicProvider,
 } from "@/lib/ai/provider";
 import { recordProviderFailure } from "@/lib/ai/provider-failure";
+import { logAiCall } from "@/lib/ai/call-log";
 import { resolveChatModel } from "@/lib/ai/chat/model";
 import { buildChatTools } from "@/lib/ai/chat/tools";
 import { ACCOUNT_TOOL_NAMES } from "@/lib/ai/chat/account-tools";
@@ -524,7 +525,7 @@ export async function POST(req: Request) {
     const inputChars =
       system.length +
       messages.reduce((n, m) => n + String(m.content).length, 0);
-    const { model, providerOptions } = resolveChatModel({
+    const { model, providerOptions, level } = resolveChatModel({
       baseUrl: baseUrl!,
       apiKey,
       model: modelId,
@@ -572,7 +573,7 @@ export async function POST(req: Request) {
       // one line per failure itself, with the user and endpoint attached.
       onError: () => {},
     });
-    return { result, inputChars, stop: () => own.abort() };
+    return { result, inputChars, level, stop: () => own.abort() };
   }
 
   // "off" for a model the operator knows cannot use tools; "on" to keep
@@ -644,6 +645,7 @@ export async function POST(req: Request) {
       let finishReason: string | undefined;
       let failure: unknown = null;
       const tools: string[] = [];
+      let steps = 0;
 
       const release = () => {
         sniffing = false;
@@ -656,6 +658,7 @@ export async function POST(req: Request) {
       const handle = (part: Part) => {
         switch (part.type) {
           case "start-step":
+            steps++;
             joiner.step();
             break;
           case "text-start":
@@ -696,6 +699,18 @@ export async function POST(req: Request) {
               inputTokens: u?.inputTokens ?? undefined,
               outputTokens: u?.outputTokens ?? undefined,
             };
+            logAiCall(
+              "AI-CHAT",
+              modelId,
+              current.level,
+              {
+                input: u?.inputTokens ?? null,
+                cached: u?.inputTokenDetails?.cacheReadTokens ?? null,
+                output: u?.outputTokens ?? null,
+                thinking: u?.outputTokenDetails?.reasoningTokens ?? null,
+              },
+              steps,
+            );
             break;
           }
           case "error":
@@ -749,6 +764,7 @@ export async function POST(req: Request) {
         // are estimated here or the operator's chat counter would miss them.
         abandonedChars += inputChars + held.length;
         current = attempt(false, printed);
+        steps = 0;
         inputChars = current.inputChars;
         withTools = false;
         sniffing = false;
@@ -784,6 +800,7 @@ export async function POST(req: Request) {
         const recovery = attempt(false, true, lastStep);
         abandonedChars += inputChars + recovery.inputChars;
         current = recovery;
+        steps = 0;
         inputChars = current.inputChars;
         withTools = false;
         failure = null;

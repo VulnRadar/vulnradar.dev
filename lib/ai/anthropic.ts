@@ -15,7 +15,10 @@
  */
 
 import { anthropicMessagesBase } from "@/lib/ai/provider";
-import { minimaxThinksAtMaxEffort } from "@/lib/ai/reasoning";
+import {
+  minimaxThinksAtMaxEffort,
+  type ReasoningEffort,
+} from "@/lib/ai/reasoning";
 
 export const ANTHROPIC_VERSION = "2023-06-01";
 
@@ -37,6 +40,8 @@ export interface AnthropicCallOptions {
    * anthropicThinkingFields); on the rest it says whether to think at all.
    */
   thinkingBudgetTokens?: number;
+  /** How hard to think, for the models that take a level instead of a budget. */
+  effort?: ReasoningEffort;
 }
 
 export interface AnthropicThinkingFields {
@@ -45,7 +50,7 @@ export interface AnthropicThinkingFields {
     | { type: "disabled" }
     | { type: "enabled"; budget_tokens: number };
   /** Sent as output_config.effort. */
-  effort?: "low" | "high";
+  effort?: ReasoningEffort;
 }
 
 /** 5.6 as 506, from "claude-opus-5-6"; null for an id not shaped like that. */
@@ -67,7 +72,8 @@ function claudeVersion(id: string): { family: string; version: number } | null {
  *   - Fable, and everything from 5.5 on except Haiku 5.5: "disabled" is
  *     refused too. They always think, and low effort is the least of it.
  *   - MiniMax M4 and M3.1 Flash: the same, and they think at "max" effort
- *     when none is given, which can spend the whole reply on thinking.
+ *     when none is given, which can spend the whole reply on thinking. The
+ *     only ones whose level depends on the caller's `effort`.
  *
  * Read from the version in the id rather than a list of ids, because an
  * account can save a model that is not in the catalog. An id that says nothing
@@ -76,13 +82,14 @@ function claudeVersion(id: string): { family: string; version: number } | null {
 export function anthropicThinkingFields(
   model: string,
   budgetTokens: number,
+  effort: ReasoningEffort = "medium",
 ): AnthropicThinkingFields {
   const wanted = budgetTokens >= 1024;
   const id = model.toLowerCase();
 
   if (minimaxThinksAtMaxEffort(id)) {
     return wanted
-      ? { thinking: { type: "adaptive" }, effort: "high" }
+      ? { thinking: { type: "adaptive" }, effort }
       : { effort: "low" };
   }
   if (id === "minimax-m3" || id === "deepseek-flash") {
@@ -138,6 +145,7 @@ export function buildAnthropicBody(
   const { thinking, effort } = anthropicThinkingFields(
     opts.model,
     Math.min(opts.thinkingBudgetTokens ?? 0, opts.maxTokens - 256),
+    opts.effort,
   );
   if (thinking) body.thinking = thinking;
   if (effort) body.output_config = { effort };
@@ -162,6 +170,8 @@ async function readErrorDetail(res: Response): Promise<string> {
 export interface AnthropicUsage {
   inputTokens: number;
   outputTokens: number;
+  /** Input read from the prompt cache, which input_tokens leaves out. */
+  cachedTokens: number;
 }
 
 /**
@@ -189,7 +199,11 @@ export async function callAnthropicMessages(
 
   const data = (await res.json()) as {
     content?: Array<{ type: string; text?: string; thinking?: string }>;
-    usage?: { input_tokens?: number; output_tokens?: number };
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_read_input_tokens?: number;
+    };
   };
   const blocks = Array.isArray(data.content) ? data.content : [];
   const text = blocks
@@ -203,6 +217,7 @@ export async function callAnthropicMessages(
   const usage: AnthropicUsage = {
     inputTokens: data.usage?.input_tokens ?? 0,
     outputTokens: data.usage?.output_tokens ?? 0,
+    cachedTokens: data.usage?.cache_read_input_tokens ?? 0,
   };
 
   return { text, thinking, usage };

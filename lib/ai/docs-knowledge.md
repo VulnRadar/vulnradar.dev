@@ -991,7 +991,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.8",
+          "version": "4.2.9",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1583,9 +1583,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.8^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.9^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.8
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.9
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1693,7 +1693,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.9 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1703,7 +1703,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1734,7 +1734,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.9 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4772,8 +4772,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/.env.example
 ```
 
 ```bash
@@ -4781,7 +4781,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.8
+git switch -c local-config v4.2.9
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -6178,7 +6178,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 
 ### Callouts
 > **WARNING: Node 22 is required, not just recommended**
-> The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
+> The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.24.0-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
 
 > **INFO: Active probes are a different kind**
 > Everything above is passive: it reads responses the scan already has, or a path from the pack probe list fetched with GET or HEAD. An active probe sends its own payload to the target (a canary in a form field, a crafted parameter), so it is opt-in, files its findings under the active-probes category and runs only when a scan asks for it by name, on a target whose domain the user has verified. A pack check can never use that category. A new probe goes in lib/scanner/active-probes/, follows the contract at the top of its shared.ts, is listed in lib/scanner/active-probe-catalog.ts and is proposed in an issue before it is written, because it is the only kind of check that puts a request on somebody else's site that the user did not make.
@@ -6285,8 +6285,8 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | API_KEY_ENCRYPTION_KEY must be a 64-character hex string | The key is unset, or not 64 hex characters | openssl rand -hex 32, paste the output into .env, then start it again. |
 
 ### Notes
-- The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
-- VulnRadar targets Node.js 22 LTS exclusively. vitest@5, the test runner, additionally enforces ^22.12.0 || ^24.0.0 || >=26.0.0 in its own engines field, which is why an odd-numbered release like 21 or 23 fails before a single test runs rather than failing with a confusing error partway through. Note that its floor is higher than this repo's own: a Node 22 older than 22.12.0 satisfies package.json and still fails vitest, which is the one gap worth knowing about before you spend time on it. The .nvmrc at the repo root pins 22.23.5, the same patch the Dockerfile and CI pin.
+- The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.24.0-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
+- VulnRadar targets Node.js 22 LTS exclusively. vitest@5, the test runner, additionally enforces ^22.12.0 || ^24.0.0 || >=26.0.0 in its own engines field, which is why an odd-numbered release like 21 or 23 fails before a single test runs rather than failing with a confusing error partway through. Note that its floor is higher than this repo's own: a Node 22 older than 22.12.0 satisfies package.json and still fails vitest, which is the one gap worth knowing about before you spend time on it. The .nvmrc at the repo root pins 22.24.0, the same patch the Dockerfile and CI pin.
 - Bug reports filed against Node 20 or earlier get closed with a request to reproduce on 22 before we look further. If a real bug exists, it reproduces on 22 too, so open it there directly and save a round trip.
 - The folder vulnradar.dev now holds the code at the tip of main.
 - .npmrc sets engine-strict=true, so an install under a Node outside engines fails instead of warning. Use npm, not pnpm or yarn: this repo's node_modules layout and lockfile assume npm. It holds no install-script allow-list: npm has no such mechanism, and the Docker build installs with --ignore-scripts because nothing in the production tree needs one (sharp and the Next SWC binaries ship prebuilt as optional dependencies).

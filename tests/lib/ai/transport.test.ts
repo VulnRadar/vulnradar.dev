@@ -845,3 +845,128 @@ describe("what leaves for the provider", () => {
     expect(body).not.toContain("Tr0ub4dor");
   });
 });
+
+/**
+ * A MiniMax model sent no level thinks at "max", which can spend the whole
+ * reply, and the plan, on thinking. Nothing the app sends may leave it out.
+ */
+describe("the thinking level a MiniMax model is sent", () => {
+  const CHAT = "https://api.minimax.io/v1";
+  const MESSAGES = "https://api.minimax.io/anthropic/v1";
+  const levels = [
+    ["hard", "high"],
+    ["verify", "medium"],
+    ["chat", "medium"],
+    ["summary", "low"],
+    [false, "low"],
+  ] as const;
+  let info: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    info = vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => info.mockRestore());
+
+  const level = (n = 0) =>
+    sent(n).body.reasoning_effort ??
+    (sent(n).body.output_config as { effort?: string } | undefined)?.effort;
+
+  it.each(
+    [CHAT, MESSAGES].flatMap((baseUrl) =>
+      ["MiniMax-M3.1-Flash", "MiniMax-M4"].flatMap((model) =>
+        levels.map(([reasoning, want]) => ({
+          baseUrl,
+          model,
+          reasoning,
+          want,
+        })),
+      ),
+    ),
+  )(
+    "$baseUrl $model for $reasoning: $want",
+    async ({ baseUrl, model, reasoning, want }) => {
+      fetchMock.mockResolvedValueOnce(
+        baseUrl === CHAT ? chatReply("ok") : anthropicReply("ok"),
+      );
+      await postChatCompletion(
+        { baseUrl, apiKey: "k", model },
+        { ...request, maxTokens: 6000, reasoning },
+      );
+      expect(level()).toBe(want);
+      expect(String(info.mock.calls[0][0])).toContain(` level=${want} `);
+    },
+  );
+
+  it.each([CHAT, MESSAGES])(
+    "never asks again without a level when %s refuses it",
+    async (baseUrl) => {
+      fetchMock.mockImplementation(async () =>
+        json(
+          { error: { message: "invalid thinking / reasoning_effort" } },
+          { status: 400 },
+        ),
+      );
+      const res = await postChatCompletion(
+        { baseUrl, apiKey: "k", model: "MiniMax-M3.1-Flash" },
+        { ...request, maxTokens: 6000, reasoning: "verify" },
+      );
+      expect(res.ok).toBe(false);
+      for (let n = 0; n < fetchMock.mock.calls.length; n++) {
+        expect(["low", "medium"]).toContain(level(n));
+      }
+    },
+  );
+
+  it("logs the tokens the provider reported, and no prompt text", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        choices: [{ message: { content: "the answer" } }],
+        usage: {
+          prompt_tokens: 900,
+          completion_tokens: 40,
+          prompt_tokens_details: { cached_tokens: 800 },
+          completion_tokens_details: { reasoning_tokens: 25 },
+        },
+      }),
+    );
+    await postChatCompletion(
+      { baseUrl: CHAT, apiKey: "k", model: "MiniMax-M3.1-Flash" },
+      { ...request, reasoning: "verify", scope: "AI-VERIFY" },
+    );
+    expect(info.mock.calls).toEqual([
+      [
+        "[AI-CALL] AI-VERIFY model=MiniMax-M3.1-Flash level=medium in=900 cached=800 out=40 thinking=25 steps=1",
+      ],
+    ]);
+  });
+
+  it("logs only numbers from the provider, so it cannot forge a line", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        choices: [{ message: { content: "ok" } }],
+        usage: { prompt_tokens: "1\n[AI-CALL] forged", total_tokens: 5 },
+      }),
+    );
+    await postChatCompletion(
+      { baseUrl: CHAT, apiKey: "k", model: "MiniMax-M3.1-Flash" },
+      request,
+    );
+    expect(String(info.mock.calls[0][0])).toContain(" in=? ");
+    expect(String(info.mock.calls[0][0])).not.toContain("forged");
+  });
+
+  it("counts what the Messages API read from its cache as input", async () => {
+    fetchMock.mockResolvedValueOnce(
+      anthropicReply("ok", {
+        input_tokens: 100,
+        cache_read_input_tokens: 800,
+        output_tokens: 40,
+      }),
+    );
+    await postChatCompletion(
+      { baseUrl: MESSAGES, apiKey: "k", model: "MiniMax-M3.1-Flash" },
+      request,
+    );
+    expect(String(info.mock.calls[0][0])).toContain("in=900 cached=800 out=40");
+  });
+});

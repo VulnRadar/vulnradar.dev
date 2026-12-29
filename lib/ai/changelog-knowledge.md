@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.9 - December 28, 2026
+**Patched Image, AI That Thinks as Hard as Needed**
+
+The Docker image moves to Node.js 22.24.0 with patched system packages, and the AI features use fewer tokens for the same answers.
+
+### Changes
+- [ShieldCheck] **[SECURITY]** **A Patched Docker Image**
+  The published image moves from Node.js 22.23.5 to 22.24.0, a Node.js security release, and now takes Alpine's own fixes for OpenSSL, BusyBox and zlib when it is built. If you build from source, update Node.js too.
+- [Sparkles] **[IMPROVED]** **The Right Amount of Thinking**
+  With a MiniMax model such as M3.1 Flash or M4, every AI request now says how hard to think: medium for checking findings, code review and chat, low for summaries, tags and translations. A critical or high finding the scanner is unsure of still gets the most. Findings on the same page can also share one copy of that page.
+- [FileText] **[ADDED]** **AI Use in the Server Log**
+  If you host VulnRadar yourself, the server log now has one line per answered AI request with the feature, the model, the thinking level and the tokens. It never contains the text.
+
+---
+
 ## v4.2.8 - December 28, 2026
 **Backups Before Updates, Less Shown to Strangers**
 
@@ -2915,7 +2930,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 93
-- **Total changes documented:** 1060
-- **Latest:** v4.2.8 (December 28, 2026) - Backups Before Updates, Less Shown to Strangers
+- **Total releases:** 94
+- **Total changes documented:** 1063
+- **Latest:** v4.2.9 (December 28, 2026) - Patched Image, AI That Thinks as Hard as Needed
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

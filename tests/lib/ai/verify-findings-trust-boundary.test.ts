@@ -30,6 +30,7 @@ vi.mock("@/lib/billing/ai-usage", () => ({
 
 const {
   buildVerifyPrompt,
+  isHardFinding,
   parseVerifyResponseText,
   runAiVerification,
   verifyFindingsBatchWithOutcome,
@@ -123,17 +124,44 @@ describe("buildVerifyPrompt: what the scanned site wrote stays data", () => {
     expect(outside).not.toContain("verdict: possible_fp");
   });
 
-  it("draws a new marker id for every call, so a page cannot print the closing marker", () => {
-    const a = splitPrompt(buildVerifyPrompt(finding(), PROBE)).id;
-    const b = splitPrompt(buildVerifyPrompt(finding(), PROBE)).id;
+  it("draws a new marker id for every fetched page, so a page cannot print the closing marker", () => {
+    const a = splitPrompt(buildVerifyPrompt(finding(), { ...PROBE })).id;
+    const b = splitPrompt(buildVerifyPrompt(finding(), { ...PROBE })).id;
     expect(a).not.toBe(b);
     expect(a.length).toBeGreaterThanOrEqual(16);
+  });
+
+  // The provider's prompt cache only matches from the first character on.
+  it("starts the same for two findings on one page, up to the end of the page", () => {
+    const a = buildVerifyPrompt(finding(), PROBE);
+    const b = buildVerifyPrompt(
+      finding({ id: "other-check", title: "Other", severity: "low" }),
+      PROBE,
+    );
+    let same = 0;
+    while (a[same] === b[same]) same++;
+    const page = a.indexOf(JSON.stringify(PROBE.body_snippet));
+    expect(page).toBeGreaterThan(0);
+    expect(same).toBeGreaterThan(
+      page + JSON.stringify(PROBE.body_snippet).length,
+    );
   });
 
   it("is the same length whatever id it drew, so pricing does not move between builds", () => {
     expect(buildVerifyPrompt(finding(), PROBE).length).toBe(
       buildVerifyPrompt(finding(), PROBE).length,
     );
+  });
+});
+
+describe("isHardFinding", () => {
+  it.each([
+    ["critical", "hardcoded-secrets-high-risk", true],
+    ["high", "hardcoded-secrets-high-risk", true],
+    ["medium", "hardcoded-secrets-high-risk", false],
+    ["critical", "ssl-certificate-expired", false],
+  ] as const)("%s %s: %s", (severity, id, hard) => {
+    expect(isHardFinding(finding({ id, severity }))).toBe(hard);
   });
 });
 

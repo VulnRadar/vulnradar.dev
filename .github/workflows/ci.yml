@@ -200,7 +200,7 @@ jobs:
           set -euo pipefail
           IMAGE_NODES=""
           while IFS= read -r line; do
-            version=$(printf '%s\n' "${line}" | sed -nE 's/^FROM node:([0-9]+\.[0-9]+\.[0-9]+)-alpine(@sha256:[0-9a-f]{64})?( .*)?$/\1/p')
+            version=$(printf '%s\n' "${line}" | sed -nE 's/^FROM node:([0-9]+\.[0-9]+\.[0-9]+)-alpine([0-9]+\.[0-9]+)?(@sha256:[0-9a-f]{64})?( .*)?$/\1/p')
             if [ -z "${version}" ]; then
               echo "::error::Dockerfile has a FROM node line that does not pin an exact patch: ${line}"
               exit 1
