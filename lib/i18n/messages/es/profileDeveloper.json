@@ -339,7 +339,9 @@
     "editAria": "Editar el análisis programado de {url}",
     "resumeAria": "Reanudar el análisis programado de {url}",
     "pauseAria": "Pausar el análisis programado de {url}",
-    "deleteAria": "Eliminar el análisis programado de {url}"
+    "deleteAria": "Eliminar el análisis programado de {url}",
+    "runNow": "Ejecutar ahora",
+    "runNowAria": "Ejecutar ahora el análisis programado de {url}"
   },
   "status": {
     "didNotFinish": "el análisis no terminó",
@@ -378,7 +380,10 @@
     "updated": "Programación actualizada",
     "updateFailed": "No se pudo actualizar la programación.",
     "removed": "Análisis programado eliminado",
-    "removeFailed": "No se pudo quitar la programación."
+    "removeFailed": "No se pudo quitar la programación.",
+    "runStarted": "En ejecución",
+    "runStartedBody": "El análisis empieza en menos de dos minutos. El resultado aparecerá en tu historial.",
+    "runFailed": "No se pudo iniciar el análisis"
   },
   "domains": {
     "loading": "Cargando tus dominios",

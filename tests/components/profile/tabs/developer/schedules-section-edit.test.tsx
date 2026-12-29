@@ -172,6 +172,8 @@ function section(
       minIntervalHours={1}
       onToggleSchedule={NOOP}
       togglingScheduleId={null}
+      onRunSchedule={NOOP}
+      startingScheduleId={null}
       currentUserId={7}
       teams={TEAMS}
       assigningTeamScheduleId={null}

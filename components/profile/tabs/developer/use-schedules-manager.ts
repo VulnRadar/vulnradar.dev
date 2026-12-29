@@ -93,6 +93,9 @@ export function useSchedulesManager() {
   const [togglingScheduleId, setTogglingScheduleId] = useState<number | null>(
     null,
   );
+  const [startingScheduleId, setStartingScheduleId] = useState<number | null>(
+    null,
+  );
   const [assigningTeamId, setAssigningTeamId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -239,6 +242,34 @@ export function useSchedulesManager() {
     }
   }
 
+  async function handleRunSchedule(id: number) {
+    setStartingScheduleId(id);
+    try {
+      const res = await fetch(API.SCHEDULE_RUN(id), { method: "POST" });
+      toast(
+        res.ok
+          ? {
+              variant: "success",
+              title: t("schedulesMgr.runStarted"),
+              description: t("schedulesMgr.runStartedBody"),
+            }
+          : {
+              variant: "error",
+              title: t("schedulesMgr.runFailed"),
+              description: statusReason(res.status, t) ?? undefined,
+            },
+      );
+    } catch {
+      toast({
+        variant: "error",
+        title: t("schedulesMgr.runFailed"),
+        description: t("schedulesMgr.unreachable"),
+      });
+    } finally {
+      setStartingScheduleId(null);
+    }
+  }
+
   /** Share a recurring scan with a team, or take it back. Owner-only on the
    *  route, so the row only offers this on the caller's own schedules. */
   async function handleAssignScheduleTeam(
@@ -362,6 +393,8 @@ export function useSchedulesManager() {
     minIntervalHours: planKnown ? (me?.scheduleMinIntervalHours ?? 1) : null,
     onToggleSchedule: handleToggleSchedule,
     togglingScheduleId,
+    onRunSchedule: handleRunSchedule,
+    startingScheduleId,
     currentUserId: me?.userId ?? null,
     teams,
     assigningTeamScheduleId: assigningTeamId,

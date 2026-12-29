@@ -127,12 +127,14 @@ const RETRY_LIMIT = 5;
  * more than once and each copy would otherwise run its own timer and flag.
  * passInFlight is what stops setInterval starting a pass while the last one is
  * still scanning; retries counts them per schedule (in memory on purpose:
- * losing it on a restart only grants a few more).
+ * losing it on a restart only grants a few more). tick is one pass, for a run
+ * someone asked for now.
  */
 const workerState = globalSingleton("vulnradar.scheduledScans.worker", () => ({
   timer: null as NodeJS.Timeout | null,
   passInFlight: false,
   retries: new Map<number, number>(),
+  tick: null as (() => Promise<void>) | null,
 }));
 
 /** Rows claimed per polling tick, admin-configurable (SCHEDULE_WORKER_CLAIM_LIMIT
@@ -1330,7 +1332,7 @@ export function schedulePeriodicScheduledScans(
       : CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS;
 
   const escalator = createFailureEscalator("scheduled_scans_worker_failing");
-  const timer = setInterval(async () => {
+  const tick = async () => {
     if (workerState.passInFlight) return;
     workerState.passInFlight = true;
     try {
@@ -1363,8 +1365,16 @@ export function schedulePeriodicScheduledScans(
     } finally {
       workerState.passInFlight = false;
     }
-  }, safeInterval);
+  };
+  const timer = setInterval(tick, safeInterval);
   timer.unref?.();
   workerState.timer = timer;
+  workerState.tick = tick;
   return timer;
+}
+
+/** Start a pass now instead of at the next poll. Does nothing while one is
+ *  running, or in a process without the worker: the next poll picks it up. */
+export function startScheduledPass(): void {
+  void workerState.tick?.();
 }

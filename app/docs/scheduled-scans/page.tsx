@@ -288,6 +288,15 @@ export default function ScheduledScansDocsPage() {
           </p>
         </DocsSubSection>
 
+        <DocsSubSection id="run-now" title="Run it now">
+          <p>
+            Press Run now, the round arrows on a row, to run your schedule
+            without waiting for its time. It starts within two minutes and uses
+            your scan allowance like any other run. The next planned run stays
+            where it was.
+          </p>
+        </DocsSubSection>
+
         <DocsSubSection
           id="auto-disable"
           title="Auto-disable on an unsafe target"

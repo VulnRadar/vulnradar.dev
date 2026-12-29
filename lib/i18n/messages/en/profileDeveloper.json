@@ -339,7 +339,9 @@
     "editAria": "Edit scheduled scan for {url}",
     "resumeAria": "Resume scheduled scan for {url}",
     "pauseAria": "Pause scheduled scan for {url}",
-    "deleteAria": "Delete scheduled scan for {url}"
+    "deleteAria": "Delete scheduled scan for {url}",
+    "runNow": "Run now",
+    "runNowAria": "Run the scheduled scan for {url} now"
   },
   "status": {
     "didNotFinish": "the scan did not finish",
@@ -378,7 +380,10 @@
     "updated": "Schedule updated",
     "updateFailed": "Failed to update schedule.",
     "removed": "Scheduled scan removed",
-    "removeFailed": "Failed to remove the schedule."
+    "removeFailed": "Failed to remove the schedule.",
+    "runStarted": "Running now",
+    "runStartedBody": "The scan starts within two minutes. The result shows in your history.",
+    "runFailed": "Could not start the scan"
   },
   "domains": {
     "loading": "Loading your domains",

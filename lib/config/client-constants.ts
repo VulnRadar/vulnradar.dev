@@ -389,6 +389,7 @@ export const API = {
   WEBHOOK_DELIVERIES: (id: number | string) =>
     int(`/webhooks/${segment(id)}/deliveries`),
   SCHEDULES: int("/schedules"),
+  SCHEDULE_RUN: (id: number | string) => int(`/schedules/${segment(id)}/run`),
   DOMAINS: int("/domains"),
   /** One domain: change its team sharing (PATCH) or remove it (DELETE). */
   DOMAIN: (id: number | string) => int(`/domains/${segment(id)}`),

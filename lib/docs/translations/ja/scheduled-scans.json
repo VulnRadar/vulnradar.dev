@@ -69,5 +69,7 @@
   "Choose where a scheduled run tells you what it found.": "スケジュール実行で見つかったものを、どこに知らせるかを選びます。",
   "Compare two runs and mark what you fixed.": "2 つの実行を比べて、修正したものに印を付けます。",
   "Give a schedule to the people who act on it.": "対応する人たちにスケジュールを渡します。",
-  "Everything on this page works from a script too. A key needs <1/> to list schedules and <2/> to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the <3>API reference</3>.": "このページの内容はすべてスクリプトからも操作できます。スケジュールの一覧には <1/>、作成、変更、一時停止、削除には <2/> がキーに必要です。どちらも、有効にするまではどのキーにもありません。呼び出しは <3>API リファレンス</3>にあります。"
+  "Everything on this page works from a script too. A key needs <1/> to list schedules and <2/> to make, change, pause or delete them, and no key has either until you turn it on. The calls are in the <3>API reference</3>.": "このページの内容はすべてスクリプトからも操作できます。スケジュールの一覧には <1/>、作成、変更、一時停止、削除には <2/> がキーに必要です。どちらも、有効にするまではどのキーにもありません。呼び出しは <3>API リファレンス</3>にあります。",
+  "Run it now": "今すぐ実行する",
+  "Press Run now, the round arrows on a row, to run your schedule without waiting for its time. It starts within two minutes and uses your scan allowance like any other run. The next planned run stays where it was.": "行にある丸い矢印の「今すぐ実行」を押すと、時刻を待たずに自分のスケジュールを実行できます。2 分以内に始まり、ほかの実行と同じようにスキャンの割り当てを使います。次回の予定は変わりません。"
 }

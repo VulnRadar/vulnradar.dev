@@ -339,7 +339,9 @@
     "editAria": "Modifier l’analyse planifiée de {url}",
     "resumeAria": "Reprendre l’analyse planifiée de {url}",
     "pauseAria": "Mettre en pause l’analyse planifiée de {url}",
-    "deleteAria": "Supprimer l’analyse planifiée de {url}"
+    "deleteAria": "Supprimer l’analyse planifiée de {url}",
+    "runNow": "Lancer maintenant",
+    "runNowAria": "Lancer maintenant l’analyse planifiée de {url}"
   },
   "status": {
     "didNotFinish": "l’analyse ne s’est pas terminée",
@@ -378,7 +380,10 @@
     "updated": "Planification mise à jour",
     "updateFailed": "Impossible de mettre à jour la planification.",
     "removed": "Analyse planifiée retirée",
-    "removeFailed": "Impossible de retirer la planification."
+    "removeFailed": "Impossible de retirer la planification.",
+    "runStarted": "Lancement en cours",
+    "runStartedBody": "L’analyse démarre dans les deux minutes. Le résultat apparaîtra dans votre historique.",
+    "runFailed": "Impossible de lancer l’analyse"
   },
   "domains": {
     "loading": "Chargement de vos domaines",

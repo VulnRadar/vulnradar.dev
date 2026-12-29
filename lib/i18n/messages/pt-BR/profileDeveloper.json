@@ -339,7 +339,9 @@
     "editAria": "Editar o escaneamento agendado de {url}",
     "resumeAria": "Retomar o escaneamento agendado de {url}",
     "pauseAria": "Pausar o escaneamento agendado de {url}",
-    "deleteAria": "Excluir o escaneamento agendado de {url}"
+    "deleteAria": "Excluir o escaneamento agendado de {url}",
+    "runNow": "Executar agora",
+    "runNowAria": "Executar agora o escaneamento agendado de {url}"
   },
   "status": {
     "didNotFinish": "o escaneamento não terminou",
@@ -378,7 +380,10 @@
     "updated": "Agendamento atualizado",
     "updateFailed": "Não foi possível atualizar o agendamento.",
     "removed": "Escaneamento agendado removido",
-    "removeFailed": "Não foi possível remover o agendamento."
+    "removeFailed": "Não foi possível remover o agendamento.",
+    "runStarted": "Executando agora",
+    "runStartedBody": "O escaneamento começa em até dois minutos. O resultado aparece no seu histórico.",
+    "runFailed": "Não foi possível iniciar o escaneamento"
   },
   "domains": {
     "loading": "Carregando seus domínios",
