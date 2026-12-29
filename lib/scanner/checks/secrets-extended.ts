@@ -255,6 +255,8 @@ const KNOWN_VENDOR_VALUE_FORMAT = new RegExp(
     String.raw`sk-[A-Za-z0-9]{20,}T3BlbkFJ[A-Za-z0-9]{20,}`,
     String.raw`sk-proj-[A-Za-z0-9_-]{40,}`,
     String.raw`sk-ant-[A-Za-z0-9_-]{40,}`,
+    String.raw`sk-or-v1-[0-9a-f]{64}`,
+    String.raw`xai-[0-9A-Za-z_]{80}`,
     String.raw`hf_[A-Za-z0-9]{34,}`,
     String.raw`r8_[A-Za-z0-9]{40}`,
     String.raw`NRAK-[A-Z0-9]{27}`,
@@ -1226,6 +1228,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-resend-api-key": (_url, _headers, body) => {
     if (!body) return null;
+    // The exact shape Resend issues (base58, 8 and 24 characters) needs no
+    // context, as long as it mixes what a run of words does not.
+    for (const [key] of body.matchAll(
+      /\bre_[1-9A-HJ-NP-Za-km-z]{8}_[1-9A-HJ-NP-Za-km-z]{24}\b/g,
+    )) {
+      if (/\d/.test(key) && /[A-Z]/.test(key) && /[a-z]/.test(key.slice(3))) {
+        return "Response contains a Resend API key (re_*).";
+      }
+    }
     // "re_" alone is too short a prefix to trust in isolation; require
     // "resend" context nearby (e.g. the RESEND_API_KEY env var name, an
     // Authorization header, or an npm import) before treating it as a hit.

@@ -8,7 +8,8 @@ import {
   type ResponseInfo,
 } from "./response-scope";
 import { safeFetch } from "./safe-fetch";
-import { safeReadBody } from "./read-bounded-body";
+import { readBoundedBody } from "./read-bounded-body";
+import { generateId } from "./_helpers";
 import type { Vulnerability } from "./types";
 
 /**
@@ -20,8 +21,13 @@ import type { Vulnerability } from "./types";
  * and critical ones: a Firebase or Sentry browser key belongs in a script.
  */
 
-export const MAX_SCRIPT_FILES = 20;
-const MAX_SCRIPT_BYTES = 1024 * 1024;
+// Plugins and code splitting put many small files on an ordinary page, so the
+// bytes below are the real limit. This one only stops a page built of tags.
+export const MAX_SCRIPT_FILES = 60;
+/** What the checks get at once: their time limit is set for 1 MB. */
+const SLICE_CHARS = 1024 * 1024;
+/** Longer than any key and the words a check looks for around it. */
+const SLICE_OVERLAP = 8192;
 const MAX_TOTAL_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 5000;
 const TOTAL_TIMEOUT_MS = 12_000;
@@ -29,8 +35,154 @@ const IN_FLIGHT = 4;
 const MAX_TAGS = 1000;
 const MAX_TAG_CHARS = 4000;
 
-const PROVIDER_KEY = /^(?:client-)?secret-/;
-const NOT_A_PROVIDER = "secret-generic-high-entropy-value";
+/**
+ * The checks a script file gets, all of them high or critical. The quiet ones
+ * (a Firebase, Maps, Sentry or Supabase anon key, a generic high-entropy value)
+ * are left out on purpose: script-secrets.test.ts asks for a decision when a
+ * provider check is added.
+ */
+export const SCRIPT_CHECKS: ReadonlySet<string> = new Set([
+  "hardcoded-secrets",
+  "aws-credentials-exposed",
+  "secret-stripe-webhook-endpoint",
+  "secret-google-oauth-client-secret",
+  "secret-aws-secret-key",
+  "secret-github-pat",
+  "secret-npm-token",
+  "secret-pypi-token",
+  "secret-cloudflare-api-key",
+  "secret-tailscale-key",
+  "secret-algolia-admin-key",
+  "secret-mapbox-secret-token",
+  "secret-pagerduty-key",
+  "secret-datadog-api-key",
+  "secret-huggingface-write-token",
+  "secret-pinecone-api-key",
+  "secret-supabase-service-role",
+  "secret-private-key-pem",
+  "secret-oracle-cloud-credentials",
+  "secret-ibm-cloud-iam-key",
+  "secret-digitalocean-pat",
+  "secret-linode-api-key",
+  "secret-vultr-api-key",
+  "secret-rubygems-api-key",
+  "secret-nuget-api-key",
+  "secret-jfrog-api-key",
+  "secret-honeycomb-write-key",
+  "secret-gitlab-deploy-token",
+  "secret-gitlab-runner-registration",
+  "secret-bitbucket-app-password",
+  "secret-paypal-client-secret",
+  "secret-braintree-token",
+  "secret-square-webhook-signature",
+  "secret-twilio-api-key-sk",
+  "secret-messagebird-access-key",
+  "secret-vonage-nexmo-key",
+  "secret-replicate-api-token",
+  "secret-cohere-api-key",
+  "secret-mistral-api-key",
+  "secret-groq-api-key",
+  "secret-meilisearch-master-key",
+  "secret-typesense-admin-key",
+  "secret-planetscale-password",
+  "secret-auth0-client-secret",
+  "secret-okta-api-token",
+  "secret-keycloak-realm-key",
+  "secret-cloudflare-r2-access-key",
+  "secret-perplexity-api-key",
+  "secret-resend-api-key",
+  "secret-linear-api-key",
+  "client-secret-slack-app-token",
+  "client-secret-openai-service-key",
+  "client-secret-shopify-admin-token",
+  "client-secret-telegram-bot-token",
+  "client-secret-digitalocean-oauth-token",
+  "client-secret-postman-api-key",
+  "client-secret-doppler-token",
+  "client-secret-atlassian-api-token",
+  "client-secret-grafana-token",
+  "client-secret-sentry-auth-token",
+  "client-secret-databricks-token",
+  "client-secret-pulumi-token",
+  "client-secret-terraform-cloud-token",
+  "client-secret-vault-token",
+  "client-secret-shippo-live-token",
+  "client-secret-contentful-management-token",
+  "client-secret-airtable-token",
+  "client-secret-figma-token",
+  "client-secret-age-secret-key",
+  "client-secret-dynatrace-token",
+  "client-secret-flutterwave-secret-key",
+  "client-secret-github-token-checksum",
+  "client-secret-discord-bot-token",
+  "client-secret-supabase-service-role-jwt",
+  "client-secret-gcp-service-account-key",
+]);
+
+/**
+ * What hardcoded-secrets may report from a script, by the name it prints. It
+ * holds many providers under one id. Left out are those a check above already
+ * reports, and the ones too loose for library code: any client_secret: "...",
+ * a bare PEM header, an account id that is public by itself.
+ */
+const SCRIPT_KINDS = new Set([
+  "Azure Storage Key",
+  "Stripe Secret Key",
+  "Stripe Restricted Key",
+  "Square Access Token",
+  "Square OAuth Secret",
+  "GitLab Token",
+  "Slack Token",
+  "SendGrid Key",
+  "Mailgun Key",
+  "MongoDB URI",
+  "PostgreSQL URI",
+  "MySQL URI",
+  "Redis URI",
+  "OpenAI Key",
+  "OpenAI Project Key",
+  "Anthropic Key",
+  "OpenRouter Key",
+  "xAI Key",
+  "New Relic Key",
+]);
+
+const DATABASE_ADDRESS =
+  /\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|rediss?):(?:\\?\/){2}([^\s"'`<>:@/]{1,256}:[^\s"'`<>@/]{1,512}@)?/g;
+// `${user}:${password}@`, {user}:{password}@, %s:%s@ or user:password@.
+const NOT_A_LOGIN =
+  /\$\{|\{[\w.]+\}|%s|\[\w+\]|:(?:(?:db|my|your)[_-]?)?(?:pass(?:word|wd)?|pwd|secret|\*+|\.+|x+)@$/i;
+
+/**
+ * Database tools carry the shape of an address in their code: a template that
+ * fills the login in, or an input's hint. Only a login written out is a leak.
+ */
+function withoutAddressTemplates(code: string): string {
+  return code.replace(DATABASE_ADDRESS, (all, login?: string) =>
+    login && !NOT_A_LOGIN.test(login) ? all : " ",
+  );
+}
+
+/**
+ * hardcoded-secrets as one finding for each provider, each with an id of its
+ * own, so that a second key is not hidden behind the first one's.
+ */
+function byProvider(finding: Vulnerability, identity: string): Vulnerability[] {
+  if (extractCheckId(finding.id) !== "hardcoded-secrets") return [finding];
+  const lines = new Map<string, string[]>();
+  for (const line of finding.evidence.split("\n")) {
+    const kind = line.split(": ", 1)[0]!;
+    if (!SCRIPT_KINDS.has(kind)) continue;
+    lines.set(kind, [...(lines.get(kind) ?? []), line]);
+  }
+  return [...lines].map(([kind, found]) => ({
+    ...finding,
+    id: generateId("hardcoded-secrets", identity, kind),
+    evidence: found.join("\n"),
+  }));
+}
+
+const FILE_PREFIX = /^Script file \S+: /;
 
 /** Only for a page the site served, and only when secrets were asked for. */
 export function readsScriptFiles(
@@ -44,13 +196,25 @@ export function readsScriptFiles(
   );
 }
 
-/** The page's own copy of a finding wins: it says where on the page it is. */
+/**
+ * The page's own copy of a finding wins: it says where on the page it is. A
+ * provider's lines from hardcoded-secrets have an id of their own here, so
+ * those are known when the page's finding quotes all of them.
+ */
 export function withoutKnownIds(
   findings: Vulnerability[],
   known: readonly Vulnerability[],
 ): Vulnerability[] {
   const ids = new Set(known.map((f) => f.id));
-  return findings.filter((f) => !ids.has(f.id));
+  const quoted = new Set(known.flatMap((f) => f.evidence.split("\n")));
+  return findings.filter(
+    (f) =>
+      !ids.has(f.id) &&
+      !f.evidence
+        .replace(FILE_PREFIX, "")
+        .split("\n")
+        .every((line) => quoted.has(line)),
+  );
 }
 
 /** The scripts a page loads from its own host, in page order, each once. */
@@ -96,16 +260,20 @@ export async function findScriptSecrets(
   opts: {
     signal?: AbortSignal;
     alreadyRead?: Set<string>;
-    /** Called when a check on a file was stopped, so that file is not clean. */
+    /**
+     * Called when a file was not read or not checked to its end, so the
+     * scripts must not count as clean. A file that is gone is not one.
+     */
     onCutOff?: () => void;
   } = {},
 ): Promise<Vulnerability[]> {
+  const cutOff = () => opts.onCutOff?.();
   const found = new Map<string, Vulnerability>();
   try {
     const read = opts.alreadyRead ?? new Set<string>();
-    const urls = ownScriptUrls(pageUrl, body)
-      .filter((u) => !read.has(u))
-      .slice(0, MAX_SCRIPT_FILES);
+    const unread = ownScriptUrls(pageUrl, body).filter((u) => !read.has(u));
+    const urls = unread.slice(0, MAX_SCRIPT_FILES);
+    if (urls.length < unread.length) cutOff();
     for (const u of urls) read.add(u);
     const deadline = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
     const signal = opts.signal
@@ -130,30 +298,44 @@ export async function findScriptSecrets(
       const type = res.headers.get("content-type") ?? "";
       // A single-page app answers a file that is gone with its HTML shell.
       if (!res.ok || isHtmlContentType(type.toLowerCase())) {
+        if (!res.ok && res.status !== 404 && res.status !== 410) cutOff();
         void res.body?.cancel().catch(() => {});
         return;
       }
-      const code = await safeReadBody(res, MAX_SCRIPT_BYTES, FETCH_TIMEOUT_MS);
-      bytes += code.length;
-      const { findings, checksErrored } = await runSyncChecksYielding(
-        identity,
-        res.headers,
-        code,
-        ["secrets-extended"],
-        undefined,
-        url,
-        describeResponse(res.status, res.headers, code),
+      const { text, truncated } = await readBoundedBody(
+        res,
+        MAX_TOTAL_BYTES - bytes,
+        FETCH_TIMEOUT_MS,
       );
-      if (checksErrored > 0) opts.onCutOff?.();
-      for (const f of findings) {
-        const check = extractCheckId(f.id);
-        if (!PROVIDER_KEY.test(check) || check === NOT_A_PROVIDER) continue;
-        if (f.severity !== "critical" && f.severity !== "high") continue;
-        if (found.has(f.id)) continue;
-        found.set(f.id, {
-          ...f,
-          evidence: `Script file ${url}: ${f.evidence}`,
-        });
+      // Files are read side by side, so what is left is only known now.
+      const room = MAX_TOTAL_BYTES - bytes;
+      if (truncated || text.length > room) cutOff();
+      const code = text.slice(0, room);
+      bytes += code.length;
+      const info = describeResponse(res.status, res.headers, code);
+      for (
+        let at = 0;
+        at === 0 || at + SLICE_OVERLAP < code.length;
+        at += SLICE_CHARS - SLICE_OVERLAP
+      ) {
+        const { findings, checksErrored } = await runSyncChecksYielding(
+          identity,
+          res.headers,
+          withoutAddressTemplates(code.slice(at, at + SLICE_CHARS)),
+          ["secrets-extended", "content", "code"],
+          undefined,
+          url,
+          info,
+          SCRIPT_CHECKS,
+        );
+        if (checksErrored > 0) cutOff();
+        for (const f of findings.flatMap((f) => byProvider(f, identity))) {
+          if (found.has(f.id)) continue;
+          found.set(f.id, {
+            ...f,
+            evidence: `Script file ${url}: ${f.evidence}`,
+          });
+        }
       }
     };
 
@@ -161,9 +343,13 @@ export async function findScriptSecrets(
     await Promise.all(
       Array.from({ length: IN_FLIGHT }, async () => {
         for (const url of next) {
-          if (refused || signal.aborted || bytes >= MAX_TOTAL_BYTES) return;
-          await readOne(url).catch(() => {
-            /* unreachable or refused: this file was not read */
+          if (refused || signal.aborted || bytes >= MAX_TOTAL_BYTES) {
+            cutOff();
+            return;
+          }
+          await readOne(url).catch((err: { code?: unknown } | null) => {
+            // Moved to another host: not the site's own file.
+            if (err?.code !== "cross_host_redirect") cutOff();
           });
         }
       }),
