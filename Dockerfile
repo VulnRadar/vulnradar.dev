@@ -13,7 +13,7 @@
 # Dependabot's docker ecosystem moves the tag and the digest together
 # (.github/dependabot.yml); tests/repo/dockerfile-pins.test.ts fails on a FROM
 # line without one.
-FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 
 WORKDIR /app
 
@@ -137,7 +137,7 @@ RUN npm prune --omit=dev --ignore-scripts
 RUN node scripts/ci/prune-glibc-natives.mjs
 
 # ── Production stage ───────────────────────────────────────────
-FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runner
 
 LABEL org.opencontainers.image.source="https://github.com/VulnRadar/vulnradar.dev"
 LABEL org.opencontainers.image.description="VulnRadar - Website Security Scanner"
