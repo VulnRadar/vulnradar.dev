@@ -110,6 +110,26 @@ export const LOOKUP_SERVICES: readonly LookupService[] = [
     build: (domain) => `https://radar.cloudflare.com/domains/domain/${domain}`,
   },
   {
+    id: "urlvoid",
+    name: "URLVoid",
+    description:
+      "Whether any of some thirty blocklists name this domain, with its hosting and registration details.",
+    group: "reputation",
+    subject: "domain",
+    build: (domain) => `https://www.urlvoid.com/scan/${domain}/`,
+  },
+  {
+    id: "gridinsoft",
+    name: "Gridinsoft",
+    description:
+      "Gridinsoft's own trust report on this domain: its score, and the reasons it gives for it.",
+    group: "reputation",
+    subject: "domain",
+    // Its report addresses spell the domain with dashes for dots.
+    build: (domain) =>
+      `https://gridinsoft.com/online-virus-scanner/url/${domain.replaceAll(".", "-")}`,
+  },
+  {
     id: "shodan",
     name: "Shodan",
     description:

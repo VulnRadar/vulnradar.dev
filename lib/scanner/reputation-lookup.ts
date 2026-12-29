@@ -58,6 +58,9 @@ import { isPrivateHostname } from "@/lib/scanner/safe-fetch";
 const WEB_RISK_ENDPOINT = "https://webrisk.googleapis.com/v1/uris:search";
 const URLHAUS_HOST_ENDPOINT = "https://urlhaus-api.abuse.ch/v1/host/";
 
+/** Marks a finding as Web Risk naming this exact address. */
+export const WEB_RISK_METHOD = "Google Web Risk uris.search";
+
 /** Web Risk's own threat-type enum, mapped to this project's check IDs. */
 const THREAT_TYPE_TO_CHECK_ID: Record<string, string> = {
   MALWARE: "url-flagged-malware",
@@ -132,7 +135,7 @@ function buildFinding(checkId: string, url: string): Vulnerability | null {
     codeExamples: def.codeExamples,
     references: def.references ?? [],
     confidence: 98,
-    detectionMethod: "Google Web Risk uris.search",
+    detectionMethod: WEB_RISK_METHOD,
     ...(def.cwe ? { cwe: def.cwe } : {}),
     ...(def.owasp ? { owasp: def.owasp } : {}),
   };
@@ -593,6 +596,19 @@ function usableHostForBlocklists(url: string): string | null {
  * a clean host.
  */
 export async function checkReputation(url: string): Promise<Vulnerability[]> {
+  const { findings, summary } = await gatherReputation(url);
+  if (summary) recordThreatIntel(summary.host, summary);
+  return findings;
+}
+
+/**
+ * The same look-ups without leaving the summary behind for a scan of the host
+ * to pick up. The link check asks about one address on a host that others may
+ * be scanning, and Web Risk's answer is about that address alone.
+ */
+export async function gatherReputation(
+  url: string,
+): Promise<{ findings: Vulnerability[]; summary: ThreatIntelSummary | null }> {
   const timeoutMs = await getSetting("SCANNER_THREAT_INTEL_API_TIMEOUT_MS");
   const host = usableHostForBlocklists(url);
 
@@ -637,8 +653,9 @@ export async function checkReputation(url: string): Promise<Vulnerability[]> {
     findings.push(buildBlocklistFinding(host, url, flaggedHostSources));
   }
 
-  // Record the structured summary whenever any source contributed a verdict,
+  // The structured summary exists whenever any source contributed a verdict,
   // so the panel can show exactly what was checked and what each source said.
+  let summary: ThreatIntelSummary | null = null;
   if (sources.length > 0) {
     const reachableCount = sources.filter(
       (s) => s.verdict === "clean" || s.verdict === "flagged",
@@ -652,16 +669,16 @@ export async function checkReputation(url: string): Promise<Vulnerability[]> {
         summaryHost = url;
       }
     }
-    recordThreatIntel(summaryHost, {
+    summary = {
       host: summaryHost,
       checkedAt: new Date().toISOString(),
       sources,
       flaggedCount,
       reachableCount,
-    });
+    };
   }
 
-  return findings;
+  return { findings, summary };
 }
 
 /** True when WEB_RISK_API_KEY is set. Web Risk is the only key-gated source;

@@ -117,6 +117,26 @@ export function checkDemoTargetScanLimit(
   );
 }
 
+/**
+ * Link checks of one site an hour, all visitors together. Higher than the
+ * demo's: a check is one request per hop, and one shortener carries many
+ * people's links.
+ */
+const LINK_TARGET_CHECKS_PER_HOUR = 60;
+
+/** `clientKey` as for checkDemoTargetScanLimit. */
+export function checkLinkTargetLimit(
+  url: string,
+  clientKey: string,
+): Promise<TargetScanLimitResult> {
+  return countTargetScan(
+    url,
+    "linktarget",
+    `ip:${clientKey}`,
+    LINK_TARGET_CHECKS_PER_HOUR,
+  );
+}
+
 async function countTargetScan(
   url: string,
   keyPrefix: string,

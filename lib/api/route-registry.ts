@@ -460,6 +460,10 @@ export const INTERNAL_ANONYMOUS: readonly { template: string; why: string }[] =
       why: "The public contact form; limited by IP and a Turnstile check.",
     },
     {
+      template: "/link-check",
+      why: "The Link Checker page's box; limited by IP, by site and a Turnstile check.",
+    },
+    {
       template: "/host/:hostname",
       why: "The public host report page loads it for anyone.",
     },

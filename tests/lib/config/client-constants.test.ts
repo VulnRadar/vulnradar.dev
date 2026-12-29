@@ -527,6 +527,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["HOST", (v) => API.HOST(v)],
     ["HOST_TREND", (v) => API.HOST_TREND(v)],
     ["HISTORY_BENCHMARK", (v) => API.HISTORY_BENCHMARK(v)],
+    ["HISTORY_SCAM_CHECK", (v) => API.HISTORY_SCAM_CHECK(v)],
     ["HISTORY_TARGET_TYPE", (v) => API.HISTORY_TARGET_TYPE(v)],
     ["ADMIN_BACKUP_TARGET", (v) => API.ADMIN_BACKUP_TARGET(v)],
     ["ADMIN_BACKUP_TARGET_OBJECTS", (v) => API.ADMIN_BACKUP_TARGET_OBJECTS(v)],

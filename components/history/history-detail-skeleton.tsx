@@ -2,6 +2,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ScanDetailBlocks } from "@/components/scanner/scan-detail-skeleton";
+import { ScamVerdict } from "@/components/scanner/scam-verdict";
 import { useScanShape } from "./scan-shape-seed";
 
 /**
@@ -51,6 +52,9 @@ export function HistoryDetailSkeleton() {
           </div>
         </div>
 
+        {!standIn && shape?.scamCheck && (
+          <ScamVerdict check={shape.scamCheck} />
+        )}
         <ScanDetailBlocks standIn={standIn} shape={shape ?? undefined} />
       </div>
     </SkeletonRegion>

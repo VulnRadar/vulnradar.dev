@@ -1,0 +1,83 @@
+{
+  "title": "Betrugsprüfung",
+  "loading": "Betrugsprüfung wird geladen",
+  "verdict": {
+    "known-scam": {
+      "headline": "Dieser Link steht auf einer Liste schädlicher Seiten",
+      "body": "Öffnen Sie den Link nicht, zahlen Sie nicht und melden Sie sich nicht an. Falls schon geschehen: Rufen Sie Ihre Bank an oder ändern Sie das Passwort."
+    },
+    "high-risk": {
+      "headline": "Hohes Risiko: Anzeichen, die oft bei Betrug vorkommen",
+      "body": "Öffnen Sie den Link nicht, zahlen Sie nicht und melden Sie sich nicht an. Suchen Sie das Unternehmen selbst und nehmen Sie auf anderem Weg Kontakt auf."
+    },
+    "be-careful": {
+      "headline": "Vorsicht bei diesem Link",
+      "body": "Hier lohnt sich ein zweiter Blick. Klären Sie, wer die Seite betreibt, bevor Sie zahlen oder sich anmelden."
+    },
+    "no-signs": {
+      "headline": "Keine Warnzeichen gefunden",
+      "body": "Das beweist nicht, dass die Seite sicher ist. Neuer Betrug zeigt oft noch keine Anzeichen."
+    },
+    "could-not-check": {
+      "headline": "Wir konnten diese Seite nicht prüfen",
+      "body": "Das sagt weder Gutes noch Schlechtes über sie. Was wir erfahren haben, steht unten."
+    }
+  },
+  "sawHeading": "Was wir gesehen haben",
+  "reason": {
+    "listed": "Von {source} als schädlich gelistet.",
+    "listedFiles": "{source} führt schädliche Dateien auf dieser Seite, jetzt oder früher.",
+    "listedSharedHost": "{source} listet etwas auf diesem Host. Hier veröffentlichen viele voneinander unabhängige Personen, es muss also nicht diese Seite sein.",
+    "asksSeedPhrase": "Die Seite fragt nach der Wiederherstellungsphrase oder dem privaten Schlüssel einer Wallet.",
+    "giftCardPayment": "Die Seite verlangt Zahlung mit Geschenkkarten.",
+    "cardFields": "Die Seite fragt nach Kartendaten, ohne einen Zahlungsdienst, den wir kennen.",
+    "personalPayment": "Die Seite verlangt Geld auf ein persönliches Konto: {method, select, crypto {eine Krypto-Adresse} other {{method}}}.",
+    "brandSignIn": "Die Seite nennt sich {brand} und fragt nach Passwort oder Karte, die Adresse gehört aber nicht zu {brand}.",
+    "lookalikeSignIn": "Die Seite fragt unter einer nachgeahmten Adresse nach Passwort oder Kartendaten.",
+    "lookalikeHost": "Die Adresse sieht aus wie die von {brand}, ist aber keine, die wir als deren kennen.",
+    "registeredDays": "{days, plural, =0 {Heute registriert.} one {Vor # Tag registriert.} other {Vor # Tagen registriert.}}",
+    "registeredYears": "{years, plural, one {Vor # Jahr registriert.} other {Vor # Jahren registriert.}}",
+    "noContact": "Auf der Seite fanden wir keinen Link zu Kontakt, Unternehmen oder Richtlinien.",
+    "genericPayment": "Auf der Seite steht nur \"{title}\", ohne ein Unternehmen zu nennen.",
+    "manyRedirects": "Der Link läuft über {count} verschiedene Seiten."
+  },
+  "notHeading": "Was wir nicht geprüft haben",
+  "notChecked": {
+    "ageNoRegistry": "Alter der Domain: Diese Registry bietet es nicht für automatische Prüfungen an.",
+    "ageFailed": "Alter der Domain: Wir konnten es nicht herausfinden.",
+    "ageSharedHost": "Alter der Domain: Die Seite liegt bei einem geteilten Dienst, dessen Alter nichts über die Seite sagt.",
+    "ageNoDomain": "Alter der Domain: Der Link hat keinen Domainnamen, den man nachschlagen könnte.",
+    "pageBlocked": "Die Seite: Die Website lehnte unsere Anfrage ab oder antwortete mit einem Fehler.",
+    "pageUnreachable": "Die Seite: Wir konnten sie nicht erreichen.",
+    "pageNotHtml": "Die Seite: Der Link führt zu einer Datei, nicht zu einer Webseite.",
+    "pageNeedsScript": "Die Seite: Sie wird von Skripten aufgebaut, und wir führen keine Skripte aus.",
+    "pageForwards": "Die Seite: Sie leitet Besucher auf eine andere Website weiter, der wir nicht gefolgt sind.",
+    "pageCut": "Der Rest einer sehr langen Seite.",
+    "lists": "Warnlisten: Keine davon hat geantwortet."
+  },
+  "scope": "Wir haben eine Seite gelesen. Wir haben ihre Skripte nicht ausgeführt, kein Formular abgeschickt und uns nicht angemeldet.",
+  "form": {
+    "heading": "Einen Link prüfen",
+    "label": "Zu prüfender Link",
+    "placeholder": "https://example.com/angebot",
+    "submit": "Link prüfen",
+    "checking": "Link wird geprüft",
+    "privacy": "Unser Server öffnet den Link, und wir speichern ihn nicht. Der Name der Website wird bei der Domain-Registry und auf Warnlisten nachgeschlagen.",
+    "invalid": "Geben Sie eine vollständige Webadresse ein, zum Beispiel https://example.com.",
+    "limited": "Zurzeit zu viele Prüfungen. Versuchen Sie es später noch einmal.",
+    "captcha": "Die Bot-Prüfung wurde nicht bestanden. Versuchen Sie es noch einmal.",
+    "failed": "Die Prüfung wurde nicht fertig. Versuchen Sie es noch einmal."
+  },
+  "chain": {
+    "heading": "Wohin der Link führt",
+    "noAnswer": "keine Antwort",
+    "refused": "Der Link führt zu einer Adresse, die wir nicht besuchen, deshalb haben wir dort aufgehört.",
+    "unreachable": "Die letzte Adresse hat nicht geantwortet.",
+    "tooManyRedirects": "Der Link leitete immer weiter, deshalb haben wir aufgehört."
+  },
+  "second": {
+    "heading": "Zweite Meinung einholen",
+    "body": "Diese Links öffnen den eigenen Bericht einer anderen Website zu {domain}. Sie erhält die Domain, nie Ihren Link.",
+    "open": "Bei {service} nachsehen"
+  }
+}

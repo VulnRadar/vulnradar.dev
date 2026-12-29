@@ -13,7 +13,11 @@ import {
 } from "@/lib/api/route-registry";
 import { VERSION_MARKER_USES, routeFileOf } from "@/lib/api/v4/operations";
 import type { OpName } from "@/lib/api/v4/types";
-import { REPO_ROOT, readPre40Routes } from "../_helpers/api-routes";
+import {
+  REPO_ROOT,
+  readPre40Routes,
+  readRouteMoves,
+} from "../_helpers/api-routes";
 
 /**
  * Invariants of the routing registry that no single unit test owns. They read
@@ -121,10 +125,12 @@ describe("S12: static beats dynamic, derived from the pre-4.0 inventory", () => 
     }
   });
 
-  it("only lists anonymous internal templates that were real routes", () => {
+  it("only lists anonymous internal templates that are real routes", () => {
+    const { newRoutes } = readRouteMoves();
     for (const entry of INTERNAL_ANONYMOUS) {
       expect(
-        v3Tails.some((tail) => tail === entry.template),
+        v3Tails.some((tail) => tail === entry.template) ||
+          newRoutes.includes(`app/api/internal${entry.template}/route.ts`),
         entry.template,
       ).toBe(true);
     }
