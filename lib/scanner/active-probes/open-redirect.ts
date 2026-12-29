@@ -6,7 +6,12 @@ import {
 import { generateId } from "../_helpers";
 import { getCheckDef } from "../registry";
 import type { Vulnerability, Category } from "../types";
-import { probeSignal, readProbeBody, USER_AGENT } from "./shared";
+import {
+  probeSignal,
+  readProbeBody,
+  USER_AGENT,
+  siteStopsProbes,
+} from "./shared";
 
 // Query-parameter names real applications commonly use for a post-action
 // redirect target (post-login continuation, logout, SSO/OAuth callbacks,
@@ -163,6 +168,7 @@ function buildFinding(
 export async function checkOpenRedirectProbe(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
   if (cancelSignal?.aborted) return [];
 
@@ -180,7 +186,10 @@ export async function checkOpenRedirectProbe(
   // looked public when the scan started but has since been rebound to an
   // internal or cloud-metadata IP is still rejected before any probe fires.
   const safety = await validateScanTarget(url);
-  if (!safety.safe) return [];
+  if (!safety.safe) {
+    onIncomplete?.();
+    return [];
+  }
 
   let html: string;
   try {
@@ -196,9 +205,13 @@ export async function checkOpenRedirectProbe(
     // Safe: pinned to the IP validateScanTarget(url) resolved above (private
     // IPs rejected); verified-owned domain. codeql[js/request-forgery]
     const res = await fetch(pageTarget.url, pageTarget.init);
-    if (!res.ok) return [];
+    if (!res.ok) {
+      onIncomplete?.();
+      return [];
+    }
     html = await readProbeBody(res);
   } catch {
+    onIncomplete?.();
     return [];
   }
 
@@ -232,6 +245,10 @@ export async function checkOpenRedirectProbe(
         // IP; only the redirect-shaped query param varies.
         // codeql[js/request-forgery]
         const res = await fetch(probeTarget.url, probeTarget.init);
+        if (siteStopsProbes(res)) {
+          onIncomplete?.();
+          return findings;
+        }
 
         if (res.status < 300 || res.status >= 400) continue;
         const location = res.headers.get("location") ?? "";
@@ -247,6 +264,7 @@ export async function checkOpenRedirectProbe(
       }
     } catch {
       // A failed request abandons this candidate, not the probe.
+      onIncomplete?.();
       continue;
     }
   }

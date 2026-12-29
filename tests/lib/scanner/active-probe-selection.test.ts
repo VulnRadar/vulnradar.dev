@@ -61,6 +61,9 @@ vi.mock("@/lib/domains/target-proof", () => ({
 }));
 
 import { runAsyncChecksDetailed } from "@/lib/scanner/async-checks";
+import { getSetting } from "@/lib/config/runtime-config";
+import { SETTINGS_REGISTRY } from "@/lib/config/registry";
+import type { Vulnerability } from "@/lib/scanner/types";
 import {
   checkActiveProbes,
   checkSqlInjectionProbe,
@@ -88,6 +91,10 @@ beforeEach(() => {
     })),
   );
   for (const probe of directoryProbes) probe.mockClear();
+  vi.mocked(getSetting).mockImplementation(
+    (async (key: keyof typeof SETTINGS_REGISTRY) =>
+      SETTINGS_REGISTRY[key].default) as never,
+  );
 });
 
 describe("active-probes branch runs only the selected probes", () => {
@@ -121,5 +128,54 @@ describe("active-probes branch runs only the selected probes", () => {
   it("legacy bare active-probes still runs all five directory probes (back-compat)", async () => {
     await runAsyncChecksDetailed("https://example.com", ["active-probes"]);
     for (const probe of directoryProbes) expect(probe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a probe that does not finish", () => {
+  const finding = { id: "proven" } as unknown as Vulnerability;
+  const run = () =>
+    runAsyncChecksDetailed("https://example.com", [
+      "active-probes:xss",
+      "active-probes:sqli",
+    ]);
+
+  it("keeps the others' findings when one hangs past the time limit", async () => {
+    // 100 ms of probing: the limit less the 2 s the branch keeps back.
+    vi.mocked(getSetting).mockImplementation((async (key: string) =>
+      key === "SCANNER_ASYNC_BRANCH_TIMEOUT_MS" ? 2100 : 0) as never);
+    vi.mocked(checkActiveProbes).mockResolvedValueOnce([finding]);
+    vi.mocked(checkSqlInjectionProbe).mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    const result = await run();
+    expect(result.findings).toEqual([finding]);
+    expect(result.incomplete).toEqual(["active-probes"]);
+    // What it was given to stop on has fired.
+    expect(vi.mocked(checkSqlInjectionProbe).mock.calls[0][1]?.aborted).toBe(
+      true,
+    );
+  });
+
+  it("reports the branch unfinished when a probe says so or throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(checkActiveProbes).mockResolvedValueOnce([finding]);
+    vi.mocked(checkSqlInjectionProbe).mockImplementationOnce(
+      async (_url, _signal, onIncomplete) => {
+        onIncomplete?.();
+        return [];
+      },
+    );
+    const said = await run();
+    vi.mocked(checkActiveProbes).mockResolvedValueOnce([finding]);
+    vi.mocked(checkSqlInjectionProbe).mockRejectedValueOnce(new Error("bug"));
+    const threw = await run();
+    for (const result of [said, threw]) {
+      expect(result.findings).toEqual([finding]);
+      expect(result.incomplete).toEqual(["active-probes"]);
+    }
+  });
+
+  it("reports nothing unfinished when every probe did finish", async () => {
+    expect((await run()).incomplete).toEqual([]);
   });
 });

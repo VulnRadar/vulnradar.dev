@@ -1,12 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { safeFetch } from "../safe-fetch";
 import type { Vulnerability } from "../types";
-import {
-  buildFinding,
-  buildProbeRequest,
-  discoverProbableForms,
-  readProbeBody,
-} from "./shared";
+import { buildFinding, discoverProbableForms } from "./shared";
 
 // Common, distinctive error-message fragments a database engine emits when
 // it chokes on a malformed query -- the same signature-matching approach
@@ -40,10 +34,15 @@ const SQL_ERROR_SIGNATURES: RegExp[] = [
 export async function checkSqlInjectionProbe(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
-  const discovered = await discoverProbableForms(url, cancelSignal);
+  const discovered = await discoverProbableForms(
+    url,
+    cancelSignal,
+    onIncomplete,
+  );
   if (!discovered) return [];
-  const { hostname, forms, baselineHtml } = discovered;
+  const { forms, submit, baselineHtml } = discovered;
 
   // A signature already present on the UNPROBED page (a database/dev-
   // tooling documentation page or Q&A thread that quotes a real SQL error
@@ -60,39 +59,32 @@ export async function checkSqlInjectionProbe(
   );
   if (liveSignatures.length === 0) return [];
 
+  // New each time, so a cache cannot answer for the site.
+  const canary = () => "vr" + randomBytes(4).toString("hex");
+  const showsError = (answer: { body: string } | null) =>
+    answer !== null && liveSignatures.some((sig) => sig.test(answer.body));
+
   const findings: Vulnerability[] = [];
 
   for (const [formIndex, form] of forms.entries()) {
     if (cancelSignal?.aborted) break;
-    const hex = randomBytes(4).toString("hex");
-    const payload = "vr" + hex + "'";
 
-    try {
-      const { url: probeUrl, init } = buildProbeRequest(
-        form.action,
-        form.method,
-        form.hiddenFields,
-        form.testableFields,
-        payload,
-        cancelSignal,
-      );
-      const res = await safeFetch(probeUrl, init, [hostname]);
-      const responseText = await readProbeBody(res);
-      if (liveSignatures.some((sig) => sig.test(responseText))) {
-        const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
-        const finding = buildFinding(
-          "sql-injection-error-based",
-          url,
-          distinguisher,
-          `Submitting a single unescaped quote through the form at ${form.action} produced a database error in the response, indicating the input reaches a query unsanitized.`,
-          85,
-          "Active canary probe (error-based SQL injection, form submission)",
-        );
-        if (finding) findings.push(finding);
-      }
-    } catch {
-      continue;
-    }
+    if (!showsError(await submit(form, canary() + "'"))) continue;
+    // A page that shows an error whatever is sent, such as a help search that
+    // quotes one, proves nothing. The quote has to be what causes it, twice.
+    const harmless = await submit(form, canary());
+    if (!harmless || showsError(harmless)) continue;
+    if (!showsError(await submit(form, canary() + "'"))) continue;
+    const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+    const finding = buildFinding(
+      "sql-injection-error-based",
+      url,
+      distinguisher,
+      `Submitting a single unescaped quote through the form at ${form.action} produced a database error in the response, twice, and the same text without the quote did not, indicating the input reaches a query unsanitized.`,
+      85,
+      "Active canary probe (error-based SQL injection, form submission)",
+    );
+    if (finding) findings.push(finding);
   }
 
   return findings;

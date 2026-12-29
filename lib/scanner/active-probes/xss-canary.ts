@@ -1,13 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { safeFetch } from "../safe-fetch";
 import { stripTagElements } from "../checks/_tag-scan";
 import type { Vulnerability } from "../types";
-import {
-  buildFinding,
-  buildProbeRequest,
-  discoverProbableForms,
-  readProbeBody,
-} from "./shared";
+import { buildFinding, discoverProbableForms } from "./shared";
 
 /**
  * Elements whose content the HTML parser reads as text, or parses but never
@@ -78,10 +72,15 @@ export function reflectsAsMarkup(html: string, marker: string): boolean {
 export async function checkActiveProbes(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
-  const discovered = await discoverProbableForms(url, cancelSignal);
+  const discovered = await discoverProbableForms(
+    url,
+    cancelSignal,
+    onIncomplete,
+  );
   if (!discovered) return [];
-  const { hostname, forms } = discovered;
+  const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
@@ -95,54 +94,42 @@ export async function checkActiveProbes(
     const canary = `vr${randomBytes(4).toString("hex")}xss`;
     const marker = `<${canary}>`;
 
-    try {
-      const { url: probeUrl, init } = buildProbeRequest(
-        form.action,
-        form.method,
-        form.hiddenFields,
-        form.testableFields,
-        marker,
-        cancelSignal,
+    const answer = await submit(form, marker);
+    if (!answer) continue;
+    // A JSON/plaintext API response can contain the literal marker (JSON
+    // string encoding doesn't escape < or >) without it ever being parsed
+    // as HTML by a browser, so only treat this as confirmed reflected XSS
+    // when the response is actually HTML.
+    const contentType = answer.headers.get("content-type") ?? "";
+    if (contentType && !/^text\/html/i.test(contentType)) {
+      continue;
+    }
+    // No Content-Type at all is a real, common backend misconfiguration
+    // (not hypothetical) -- trusting that as "possibly HTML" let a JSON
+    // API omitting the header (e.g. {"error":"invalid value for field:
+    // <canary>"}) get "confirmed" as reflected XSS even though a
+    // browser's MIME-sniffing would never render/execute it. Sniff the
+    // body's own shape instead of guessing: a response beginning with
+    // `{` or `[` (after whitespace) is JSON-shaped, not HTML, regardless
+    // of what header (or lack of one) it came with.
+    if (!contentType && /^\s*[{[]/.test(answer.body)) {
+      continue;
+    }
+    if (reflectsAsMarkup(answer.body, marker)) {
+      // form.action alone isn't a unique distinguisher: two different
+      // forms on the same page (a header search box and a body search
+      // form, say) can share the same action URL, which would collapse
+      // both findings onto the same generateId() hash -- see _helpers.ts.
+      // Folding in the form's index and field set keeps them distinct
+      // even when the action and the fields are both identical.
+      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const finding = buildFinding(
+        "reflected-input-xss",
+        url,
+        distinguisher,
+        `A canary value submitted through the form at ${form.action} was reflected unescaped in the response.`,
       );
-      const res = await safeFetch(probeUrl, init, [hostname]);
-      // A JSON/plaintext API response can contain the literal marker (JSON
-      // string encoding doesn't escape < or >) without it ever being parsed
-      // as HTML by a browser, so only treat this as confirmed reflected XSS
-      // when the response is actually HTML.
-      const contentType = res.headers.get("content-type") ?? "";
-      if (contentType && !/^text\/html/i.test(contentType)) {
-        continue;
-      }
-      const responseText = await readProbeBody(res);
-      // No Content-Type at all is a real, common backend misconfiguration
-      // (not hypothetical) -- trusting that as "possibly HTML" let a JSON
-      // API omitting the header (e.g. {"error":"invalid value for field:
-      // <canary>"}) get "confirmed" as reflected XSS even though a
-      // browser's MIME-sniffing would never render/execute it. Sniff the
-      // body's own shape instead of guessing: a response beginning with
-      // `{` or `[` (after whitespace) is JSON-shaped, not HTML, regardless
-      // of what header (or lack of one) it came with.
-      if (!contentType && /^\s*[{[]/.test(responseText)) {
-        continue;
-      }
-      if (reflectsAsMarkup(responseText, marker)) {
-        // form.action alone isn't a unique distinguisher: two different
-        // forms on the same page (a header search box and a body search
-        // form, say) can share the same action URL, which would collapse
-        // both findings onto the same generateId() hash -- see _helpers.ts.
-        // Folding in the form's index and field set keeps them distinct
-        // even when the action and the fields are both identical.
-        const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
-        const finding = buildFinding(
-          "reflected-input-xss",
-          url,
-          distinguisher,
-          `A canary value submitted through the form at ${form.action} was reflected unescaped in the response.`,
-        );
-        if (finding) findings.push(finding);
-      }
-    } catch {
-      continue; // this form's probe failed -- move on to the next candidate
+      if (finding) findings.push(finding);
     }
   }
 

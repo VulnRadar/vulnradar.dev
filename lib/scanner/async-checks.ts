@@ -60,6 +60,7 @@ import {
   checkTlsHandshakeDetails,
   checkLegacyTlsProtocolAccepted,
 } from "@/lib/scanner/checks/tls";
+import { logError } from "@/lib/logging/log";
 import {
   resolveWithin,
   type AsyncBranchScope,
@@ -216,7 +217,7 @@ type AsyncBranch = {
  */
 const EXTENDED_DNS_BUDGET_MS = 8000;
 
-/** How long before the branch's ceiling the GET-parameter probes stop. */
+/** How long before the branch's ceiling the active probes stop. */
 const PROBE_HEADROOM_MS = 2000;
 
 function buildBranches(
@@ -476,49 +477,75 @@ function buildBranches(
     if (selectedProbes.has("xss-parameter"))
       contextProbes.push(checkXssParameterProbe);
 
-    // They share one budget and stop in time to keep what they found: past the
-    // branch's ceiling its findings are dropped.
-    let contextIncomplete = false;
-    const runContextProbes = async (proof: ProvenTarget) => {
-      const branchMs = await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS");
-      const ctx = await createProbeContext(
-        url,
-        proof,
-        Date.now() + branchMs - PROBE_HEADROOM_MS,
-        signal,
-      );
-      if (!ctx) {
-        contextIncomplete = true;
-        return [];
-      }
-      const found = await Promise.all(contextProbes.map((run) => run(ctx)));
-      contextIncomplete = ctx.incomplete;
-      return found.flat();
-    };
-
+    // Every probe stops in time to keep what it found: past the branch's ceiling
+    // its findings are dropped.
     const runProbes = async (proof: ProvenTarget) => {
+      const branchMs = await getSetting("SCANNER_ASYNC_BRANCH_TIMEOUT_MS");
+      const budgetMs = branchMs - PROBE_HEADROOM_MS;
+      const late = AbortSignal.timeout(budgetMs);
+      const stop = signal ? AbortSignal.any([signal, late]) : late;
+      const findings: Vulnerability[] = [];
+      let incomplete = false;
+      const notDone = () => {
+        incomplete = true;
+      };
+
       const tasks: Promise<Vulnerability[]>[] = [];
-      if (contextProbes.length > 0) tasks.push(runContextProbes(proof));
-      if (selectedProbes.has("xss")) tasks.push(checkActiveProbes(url, signal));
+      if (contextProbes.length > 0)
+        tasks.push(
+          (async () => {
+            const deadlineAt = Date.now() + budgetMs;
+            const ctx = await createProbeContext(url, proof, deadlineAt, stop);
+            if (!ctx) {
+              notDone();
+              return [];
+            }
+            const found = await Promise.all(
+              contextProbes.map((run) => run(ctx)),
+            );
+            if (ctx.incomplete) notDone();
+            return found.flat();
+          })(),
+        );
+      if (selectedProbes.has("xss"))
+        tasks.push(checkActiveProbes(url, stop, notDone));
       if (selectedProbes.has("sqli"))
-        tasks.push(checkSqlInjectionProbe(url, signal));
-      if (selectedProbes.has("ssti")) tasks.push(checkSstiProbe(url, signal));
+        tasks.push(checkSqlInjectionProbe(url, stop, notDone));
+      if (selectedProbes.has("ssti"))
+        tasks.push(checkSstiProbe(url, stop, notDone));
       if (selectedProbes.has("command-injection"))
-        tasks.push(checkCommandInjectionProbe(url, signal));
+        tasks.push(checkCommandInjectionProbe(url, stop, notDone));
       if (selectedProbes.has("open-redirect"))
-        tasks.push(checkOpenRedirectProbe(url, signal));
+        tasks.push(checkOpenRedirectProbe(url, stop, notDone));
       if (selectedProbes.has("graphql"))
-        tasks.push(checkGraphQLIntrospection(origin, url));
-      if (selectedProbes.has("cors")) tasks.push(checkActiveCORS(url, signal));
+        tasks.push(checkGraphQLIntrospection(origin, url, stop, notDone));
+      if (selectedProbes.has("cors"))
+        tasks.push(checkActiveCORS(url, stop, notDone));
       if (selectedProbes.has("http-methods"))
-        tasks.push(checkActiveHttpMethods(origin, signal));
+        tasks.push(checkActiveHttpMethods(origin, stop, notDone));
       if (selectedProbes.has("x-forwarded-host"))
-        tasks.push(checkXForwardedHostInjection(url, signal));
-      const findings = (await Promise.allSettled(tasks)).flatMap((r) =>
-        r.status === "fulfilled" ? r.value : [],
+        tasks.push(checkXForwardedHostInjection(url, stop, notDone));
+
+      // Kept as each one settles, so one that hangs past its signal cannot take
+      // the others' findings with it.
+      const all = Promise.all(
+        tasks.map((task) =>
+          task.then(
+            (found) => void findings.push(...found),
+            (err) => {
+              logError("scanner", "an active probe failed", err, { url });
+              notDone();
+            },
+          ),
+        ),
+      ).then(() => true);
+      const finished = await resolveWithin(
+        all,
+        budgetMs + PROBE_HEADROOM_MS / 2,
+        false,
       );
-      return contextIncomplete
-        ? { findings, incomplete: true as const }
+      return incomplete || !finished || late.aborted
+        ? { findings: [...findings], incomplete: true as const }
         : findings;
     };
     branches.push({
