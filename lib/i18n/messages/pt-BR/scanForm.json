@@ -7,7 +7,7 @@
   "familiesRawIp": "As verificações web ficam desligadas para um IP puro",
   "probesAria": "Sondagem ativa, {enabled} de {total} ativas",
   "probesHeading": "Sondagem ativa (grava no alvo)",
-  "probesNote": "Cada uma envia cargas reais ao alvo e exige um domínio verificado. Desligada por padrão.",
+  "probesNote": "Cada uma envia cargas reais ao alvo e exige um domínio verificado. Desligada por padrão. Formulários de contato e de comentários são enviados de verdade: até 6 mensagens de teste por formulário em cada escaneamento.",
   "noteIp": "Alvo IPv4. O DNS roda, as verificações web precisam de um nome de host.",
   "noteHttp": "Alvo em HTTP puro. As verificações de certificado e de TLS são puladas nesta execução.",
   "noteFamilies": "{enabled} de {total} famílias de verificações vão rodar.",

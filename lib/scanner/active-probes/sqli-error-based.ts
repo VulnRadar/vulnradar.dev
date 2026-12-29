@@ -35,11 +35,14 @@ export async function checkSqlInjectionProbe(
   url: string,
   cancelSignal?: AbortSignal,
   onIncomplete?: () => void,
+  testedForms?: Set<string>,
 ): Promise<Vulnerability[]> {
   const discovered = await discoverProbableForms(
     url,
     cancelSignal,
     onIncomplete,
+    "sqli",
+    testedForms,
   );
   if (!discovered) return [];
   const { forms, submit, baselineHtml } = discovered;
@@ -66,7 +69,7 @@ export async function checkSqlInjectionProbe(
 
   const findings: Vulnerability[] = [];
 
-  for (const [formIndex, form] of forms.entries()) {
+  for (const form of forms) {
     if (cancelSignal?.aborted) break;
 
     if (!showsError(await submit(form, canary() + "'"))) continue;
@@ -75,7 +78,7 @@ export async function checkSqlInjectionProbe(
     const harmless = await submit(form, canary());
     if (!harmless || showsError(harmless)) continue;
     if (!showsError(await submit(form, canary() + "'"))) continue;
-    const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+    const distinguisher = `${form.action}#${form.index}:${form.testableFields.join(",")}`;
     const finding = buildFinding(
       "sql-injection-error-based",
       url,

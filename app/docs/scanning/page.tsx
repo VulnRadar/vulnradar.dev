@@ -511,6 +511,10 @@ export default function ScanningDocsPage() {
               token file.
             </li>
             <li>
+              Contact and comment forms really get submitted: up to 6 test
+              messages per form in each scan.
+            </li>
+            <li>
               A User-Agent proves nothing, because anyone can send one. The
               hosted service does not publish its scan addresses, so there is no
               allowlist to build; filter your logs on the token instead, or use

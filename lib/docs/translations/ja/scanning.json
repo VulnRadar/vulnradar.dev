@@ -128,5 +128,6 @@
   "What VulnRadar does not test": "VulnRadar がテストしないもの",
   "Decide what to do about each finding, and track it.": "各検出結果の扱いを決めて追跡します。",
   "Run the same scan on a schedule and hear about changes.": "同じスキャンをスケジュール実行し、変化を通知で受け取ります。",
-  "Every failure message, with its cause and fix.": "すべての失敗メッセージと、原因、対処法。"
+  "Every failure message, with its cause and fix.": "すべての失敗メッセージと、原因、対処法。",
+  "Contact and comment forms really get submitted: up to 6 test messages per form in each scan.": "お問い合わせフォームやコメントフォームは実際に送信されます。テストメッセージは 1 回のスキャンにつき、フォーム 1 つあたり最大 6 件です。"
 }

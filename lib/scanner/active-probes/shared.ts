@@ -151,7 +151,8 @@ export function buildProbeRequest(
 
 export interface ProbableForm {
   hostname: string;
-  forms: ReturnType<typeof findAllForms>;
+  /** `index` is the form's place among the page's testable forms. */
+  forms: (ReturnType<typeof findAllForms>[number] & { index: number })[];
   /** The unprobed page's own HTML, before any payload was submitted --
    *  lets a probe distinguish "the target's response CONTAINS this text
    *  because our payload provoked it" from "this text was already on the
@@ -173,6 +174,10 @@ export interface ProbableForm {
  * testable field (capped at MAX_FORMS_TO_PROBE). Returns null on any
  * failure so each probe can fail open with a one-line check.
  *
+ * `tested` is the scan's memory, so a form repeated across pages is sent once
+ * for each `probe`. One that got no answer is not sent again: the message may
+ * have arrived, and people are told how many to expect.
+ *
  * `onIncomplete` is called when the page or a submission could not be judged,
  * so an unanswered probe is not reported as a clean one. A page without forms
  * and a form that belongs to another host are not failures.
@@ -181,6 +186,8 @@ export async function discoverProbableForms(
   url: string,
   cancelSignal?: AbortSignal,
   onIncomplete?: () => void,
+  probe = "",
+  tested = new Set<string>(),
 ): Promise<ProbableForm | null> {
   const notRead = () => {
     onIncomplete?.();
@@ -214,12 +221,33 @@ export async function discoverProbableForms(
     return notRead();
   }
 
+  const keyOf = (form: ReturnType<typeof findAllForms>[number]) => {
+    const { origin, pathname } = new URL(form.action);
+    const names = [...Object.keys(form.hiddenFields), ...form.testableFields];
+    return JSON.stringify([
+      probe,
+      form.method,
+      origin + pathname,
+      [...new Set(names)].sort(),
+    ]);
+  };
+  const onPage = new Set<string>();
   const forms = findAllForms(html, url)
     .filter((f) => f.testableFields.length > 0)
+    .map((f, index) => ({ ...f, index }))
+    .filter((f) => {
+      const key = keyOf(f);
+      if (tested.has(key) || onPage.has(key)) return false;
+      onPage.add(key);
+      return true;
+    })
     .slice(0, MAX_FORMS_TO_PROBE);
   if (forms.length === 0) return null;
 
   let stopped = false;
+  // The forms this call sent first, so its follow-ups still go out while a page
+  // scanned alongside sends nothing.
+  const reserved = new Set<string>();
   return {
     hostname,
     forms,
@@ -227,6 +255,10 @@ export async function discoverProbableForms(
     async submit(form, value) {
       if (new URL(form.action).hostname !== hostname) return null;
       if (stopped || cancelSignal?.aborted) return notRead();
+      const key = keyOf(form);
+      if (tested.has(key) && !reserved.has(key)) return null;
+      tested.add(key);
+      reserved.add(key);
       const { url: probeUrl, init } = buildProbeRequest(
         form.action,
         form.method,

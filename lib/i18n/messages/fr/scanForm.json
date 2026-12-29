@@ -7,7 +7,7 @@
   "familiesRawIp": "Les vérifications web sont désactivées pour une IP brute",
   "probesAria": "Sondage actif, {enabled} sur {total} activés",
   "probesHeading": "Sondage actif (écrit sur la cible)",
-  "probesNote": "Chacun envoie de vraies charges à la cible et exige un domaine vérifié. Désactivé par défaut.",
+  "probesNote": "Chacun envoie de vraies charges à la cible et exige un domaine vérifié. Désactivé par défaut. Les formulaires de contact et de commentaire sont réellement envoyés : jusqu'à 6 messages de test par formulaire à chaque analyse.",
   "noteIp": "Cible IPv4. Le DNS s'exécute, les vérifications web ont besoin d'un nom d'hôte.",
   "noteHttp": "Cible en HTTP simple. Les vérifications du certificat et de TLS sont ignorées pour cette exécution.",
   "noteFamilies": "{enabled} familles de vérifications sur {total} vont s'exécuter.",

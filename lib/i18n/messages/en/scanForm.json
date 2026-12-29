@@ -7,7 +7,7 @@
   "familiesRawIp": "Web checks are off for a raw IP",
   "probesAria": "Active probing, {enabled} of {total} enabled",
   "probesHeading": "Active probing (writes to target)",
-  "probesNote": "Each sends real payloads to the target and needs a verified domain. Off by default.",
+  "probesNote": "Each sends real payloads to the target and needs a verified domain. Off by default. Contact and comment forms really get submitted: up to 6 test messages per form in each scan.",
   "noteIp": "IPv4 target. DNS runs, web checks need a hostname.",
   "noteHttp": "Plain HTTP target. Certificate and TLS checks are skipped for this run.",
   "noteFamilies": "{enabled} of {total} check families will run.",

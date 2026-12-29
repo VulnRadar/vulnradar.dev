@@ -94,6 +94,7 @@ describe("proveTargetControl: a server that answers", () => {
       ip: PUBLIC_IP,
       domainId: 3,
       domain: "example.com",
+      testedForms: new Set(),
     });
     expect(h.pins[0].url).toBe(
       `https://app.example.com/.well-known/vulnradar-verify/${TOKEN}`,

@@ -508,13 +508,17 @@ function buildBranches(
           })(),
         );
       if (selectedProbes.has("xss"))
-        tasks.push(checkActiveProbes(url, stop, notDone));
+        tasks.push(checkActiveProbes(url, stop, notDone, proof.testedForms));
       if (selectedProbes.has("sqli"))
-        tasks.push(checkSqlInjectionProbe(url, stop, notDone));
+        tasks.push(
+          checkSqlInjectionProbe(url, stop, notDone, proof.testedForms),
+        );
       if (selectedProbes.has("ssti"))
-        tasks.push(checkSstiProbe(url, stop, notDone));
+        tasks.push(checkSstiProbe(url, stop, notDone, proof.testedForms));
       if (selectedProbes.has("command-injection"))
-        tasks.push(checkCommandInjectionProbe(url, stop, notDone));
+        tasks.push(
+          checkCommandInjectionProbe(url, stop, notDone, proof.testedForms),
+        );
       if (selectedProbes.has("open-redirect"))
         tasks.push(checkOpenRedirectProbe(url, stop, notDone));
       if (selectedProbes.has("graphql"))

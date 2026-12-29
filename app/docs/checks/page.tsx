@@ -150,6 +150,10 @@ export default function ChecksDocsPage() {
           </Link>
           .
         </p>
+        <p>
+          Contact and comment forms really get submitted: up to 6 test messages
+          per form in each scan.
+        </p>
       </DocsSection>
 
       <DocsSection id="port-sweep" title="The port sweep">

@@ -57,7 +57,11 @@ vi.mock("@/lib/scanner/active-probes", () => ({
 // which has its own suite). This file is about which probes it picks, so the
 // proof is taken as given.
 vi.mock("@/lib/domains/target-proof", () => ({
-  onProvenTarget: (_proof: unknown, _url: string, fn: () => unknown) => fn(),
+  onProvenTarget: (
+    _proof: unknown,
+    _url: string,
+    fn: (proof: unknown) => unknown,
+  ) => fn({ testedForms: new Set() }),
 }));
 
 import { runAsyncChecksDetailed } from "@/lib/scanner/async-checks";

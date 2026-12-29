@@ -29,7 +29,7 @@ const WRITTEN: GlossaryEntry[] = [
   {
     term: "Active probes",
     meaning:
-      "Checks that send real requests which write to the target. Off by default, and they need a verified domain.",
+      "Checks that send real requests which write to the target. Off by default, and they need a verified domain. Contact and comment forms really get submitted: up to 6 test messages per form in each scan.",
     href: "/docs/scanning#options",
   },
   {

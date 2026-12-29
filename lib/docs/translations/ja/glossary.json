@@ -1,7 +1,7 @@
 {
   "One line for each term these docs use about VulnRadar, in alphabetical order. Each links to the page that explains it properly.": "このドキュメントで使う VulnRadar の用語を、(英語の) アルファベット順に 1 行ずつまとめています。それぞれ、詳しく説明するページにリンクしています。",
   "Active probes": "アクティブプローブ",
-  "Checks that send real requests which write to the target. Off by default, and they need a verified domain.": "対象に書き込みを行う実際のリクエストを送るチェックです。初期設定はオフで、検証済みドメインが必要です。",
+  "Checks that send real requests which write to the target. Off by default, and they need a verified domain. Contact and comment forms really get submitted: up to 6 test messages per form in each scan.": "対象に書き込みを行う実際のリクエストを送るチェックです。初期設定はオフで、検証済みドメインが必要です。お問い合わせフォームやコメントフォームは実際に送信されます。テストメッセージは 1 回のスキャンにつき、フォーム 1 つあたり最大 6 件です。",
   "A credit balance you buy once your plan's allowance is spent. AI verification: the pass that reads a finding and tells you whether it is real before you go and fix it.": "プランの利用枠を使い切ったあとに購入するクレジット残高です。AI 検証は、検出項目を読み、直しに行く前にそれが本物かを教える処理です。",
   "Allowance": "利用枠",
   "What your plan lets you use of a metered feature before credits are spent.": "クレジットを消費する前に、計量対象の機能をプランの範囲で使える量です。",

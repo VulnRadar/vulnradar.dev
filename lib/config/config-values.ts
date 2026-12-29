@@ -206,7 +206,10 @@ export const CONFIG_KNOWN_SCHEMA_VERSIONS = ["1.0.0", "2.0.0", "3.0.0"];
 // 3.9.1: a refused or slow active test is said to be unfinished, a quoted
 // database error is no longer an injection, and keys of every provider are
 // found in script files. Scan results change, so a patch bump.
-export const CONFIG_ENGINE_VERSION = "3.9.1";
+//
+// 3.9.2: the form tests also fill textareas and send selects, so forms made of
+// those are now tested. Scan results change, so a patch bump.
+export const CONFIG_ENGINE_VERSION = "3.9.2";
 // The most syndicated sentence in the product: it is the root meta
 // description, the OpenGraph and Twitter description, the PWA manifest
 // description, all three JSON-LD description fields, and the opening line of
