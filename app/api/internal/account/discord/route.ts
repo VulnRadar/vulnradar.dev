@@ -5,6 +5,8 @@ import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { deleteAvatarFilesIfLocal } from "@/lib/uploads/avatar-storage";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
+import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
+import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { revokeDiscordTokens } from "@/lib/discord/revoke";
 import { noticeProfileNameChanged } from "@/lib/notifications/profile-name-changed";
 import {
@@ -420,6 +422,18 @@ export const PATCH = withErrorHandling(async (req: Request) => {
       return NextResponse.json(
         { error: "This VulnRadar server has no Discord bot set up." },
         { status: 503 },
+      );
+    }
+    // Every change is several calls with the one bot everybody shares.
+    const rl = await checkRateLimit({
+      key: `discord-role-sync:${session.userId}`,
+      maxAttempts: 10,
+      windowSeconds: 600,
+    });
+    if (!rl.allowed) {
+      return ApiResponse.tooManyRequests(
+        TOO_MANY_ATTEMPTS("attempts", rl.retryAfterSeconds),
+        rl.retryAfterSeconds,
       );
     }
     const outcome = await setDiscordRoleSync(session.userId, body.roleSync);

@@ -71,6 +71,11 @@ const roles = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/discord/roles", () => roles);
 
+const mockRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limiting/rate-limit", () => ({
+  checkRateLimit: mockRateLimit,
+}));
+
 const { GET, POST, PATCH, DELETE } =
   await import("@/app/api/internal/account/discord/route");
 
@@ -92,6 +97,7 @@ beforeEach(() => {
   mockNotice.mockReset();
   roles.discordRoleStatus.mockReset().mockResolvedValue(null);
   roles.setDiscordRoleSync.mockReset().mockResolvedValue("done");
+  mockRateLimit.mockReset().mockResolvedValue({ allowed: true });
   delete process.env.DISCORD_BOT_TOKEN;
   delete process.env.DISCORD_GUILD_ID;
   process.env.DISCORD_CLIENT_ID = "client-1";
@@ -644,6 +650,15 @@ describe("PATCH /api/v3/account/discord", () => {
       expect((await left.json()).leftServer).toBe(true);
       roles.setDiscordRoleSync.mockResolvedValueOnce(null);
       expect((await PATCH(patchRequest({ roleSync: true }))).status).toBe(404);
+    });
+
+    it("stops somebody flipping it fast enough to use up the shared bot", async () => {
+      mockRateLimit.mockResolvedValueOnce({
+        allowed: false,
+        retryAfterSeconds: 60,
+      });
+      expect((await PATCH(patchRequest({ roleSync: true }))).status).toBe(429);
+      expect(roles.setDiscordRoleSync).not.toHaveBeenCalled();
     });
 
     it("cannot be turned on without a bot, and can always be turned off", async () => {

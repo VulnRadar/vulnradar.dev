@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.11 - December 29, 2026
+**Badges on Discord**
+
+You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.
+
+### Changes
+- [Crown] **[ADDED]** **Your Badges as Discord Roles**
+  Turn on "Show my badges as roles in the Discord server" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.
+- [UserCheck] **[FIXED]** **Connecting Discord No Longer Adds You to the Server**
+  Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.
+- [Newspaper] **[ADDED]** **Release Notes in Your Discord Channel**
+  If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.
+
+---
+
 ## v4.2.10 - December 29, 2026
 **Truer Results and Better Answers**
 
@@ -2959,7 +2974,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 95
-- **Total changes documented:** 1073
-- **Latest:** v4.2.10 (December 29, 2026) - Truer Results and Better Answers
+- **Total releases:** 96
+- **Total changes documented:** 1076
+- **Latest:** v4.2.11 (December 29, 2026) - Badges on Discord
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

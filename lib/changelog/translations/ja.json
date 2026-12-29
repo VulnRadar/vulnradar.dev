@@ -1,4 +1,12 @@
 {
+  "Badges on Discord": "Discord でバッジを表示",
+  "You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.": "バッジを Discord サーバーのロールとして表示できるようになりました。また、Discord を連携しただけでサーバーに追加されることはなくなりました。",
+  "Your Badges as Discord Roles": "バッジを Discord のロールに",
+  "Turn on \"Show my badges as roles in the Discord server\" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.": "プロフィールのソーシャルで「バッジをDiscordサーバーのロールとして表示する」をオンにすると、ロールのあるバッジがサーバーに表示されます。オンにするまでは無効です。バッジやプランが終了したとき、設定をオフにしたとき、Discord の連携を解除したとき、アカウントを削除したときに、ロールは外れます。",
+  "Connecting Discord No Longer Adds You to the Server": "Discord を連携してもサーバーに追加されません",
+  "Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.": "これまでは、Discord でサインインまたは連携すると、確認なしでサーバーに追加されていました。今後は「サーバーに参加」を押したとき、またはロールをオンにする際に同意したときだけ参加します。",
+  "Release Notes in Your Discord Channel": "リリースノートを Discord チャンネルに",
+  "If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.": "VulnRadar をセルフホストしている場合、管理設定に Discord の Webhook を設定できます。更新後、そのバージョンのリリースノートをサーバーが一回だけ投稿します。",
   "Truer Results and Better Answers": "より正確な結果と、より的確な回答",
   "Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.": "引用されただけのデータベースエラーをインジェクションと判定したり、拒否されたテストを問題なしと表示したりしなくなりました。AI チャットも質問そのものに答えます。",
   "Stripe, OpenAI and Other Keys in Scripts": "スクリプト内の Stripe や OpenAI などのキー",

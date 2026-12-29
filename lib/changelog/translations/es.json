@@ -1,4 +1,12 @@
 {
+  "Badges on Discord": "Insignias en Discord",
+  "You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.": "Puedes mostrar tus insignias como roles en nuestro servidor de Discord, y conectar Discord ya no te añade a él.",
+  "Your Badges as Discord Roles": "Tus insignias como roles de Discord",
+  "Turn on \"Show my badges as roles in the Discord server\" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.": "Activa «Mostrar mis insignias como roles en el servidor de Discord» en Perfil, Social, y cada insignia que tenga un rol aparecerá allí. Está desactivado hasta que lo actives. Los roles se quitan cuando termina una insignia o un plan, cuando lo desactivas y cuando desconectas Discord o eliminas tu cuenta.",
+  "Connecting Discord No Longer Adds You to the Server": "Conectar Discord ya no te añade al servidor",
+  "Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.": "Iniciar sesión con Discord o conectarlo te añadía a nuestro servidor sin preguntar. Ahora solo entras cuando pulsas «Unirse al servidor» o lo aceptas al activar los roles.",
+  "Release Notes in Your Discord Channel": "Notas de versión en tu canal de Discord",
+  "If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.": "Si alojas VulnRadar tú mismo, puedes poner un webhook de Discord en los ajustes de administración. Después de una actualización, el servidor publica allí una vez las notas de esa versión.",
   "Truer Results and Better Answers": "Resultados más fiables y mejores respuestas",
   "Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.": "Los análisis ya no toman un error de base de datos citado por una inyección ni una prueba rechazada por un resultado limpio, y el chat de IA responde a lo que preguntaste.",
   "Stripe, OpenAI and Other Keys in Scripts": "Claves de Stripe, OpenAI y otras en los scripts",

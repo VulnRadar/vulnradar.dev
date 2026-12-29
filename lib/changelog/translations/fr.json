@@ -1,4 +1,12 @@
 {
+  "Badges on Discord": "Des badges sur Discord",
+  "You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.": "Vous pouvez afficher vos badges comme rôles sur notre serveur Discord, et connecter Discord ne vous y ajoute plus.",
+  "Your Badges as Discord Roles": "Vos badges comme rôles Discord",
+  "Turn on \"Show my badges as roles in the Discord server\" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.": "Activez « Afficher mes badges comme rôles sur le serveur Discord » dans Profil, Social, et chaque badge qui a un rôle y apparaît. C'est désactivé tant que vous ne l'activez pas. Les rôles sont retirés quand un badge ou un forfait prend fin, quand vous désactivez l'option et quand vous déconnectez Discord ou supprimez votre compte.",
+  "Connecting Discord No Longer Adds You to the Server": "Connecter Discord ne vous ajoute plus au serveur",
+  "Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.": "Se connecter avec Discord ou le relier vous ajoutait à notre serveur sans rien demander. Vous n'y entrez maintenant que si vous cliquez sur « Rejoindre le serveur » ou l'acceptez en activant les rôles.",
+  "Release Notes in Your Discord Channel": "Les notes de version dans votre salon Discord",
+  "If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.": "Si vous hébergez VulnRadar vous-même, vous pouvez indiquer un webhook Discord dans les paramètres d'administration. Après une mise à jour, le serveur y publie une fois les notes de cette version.",
   "Truer Results and Better Answers": "Des résultats plus justes et de meilleures réponses",
   "Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.": "Les analyses ne prennent plus une erreur de base de données citée pour une injection ni un test refusé pour un résultat sans problème, et le chat IA répond à ce que vous avez demandé.",
   "Stripe, OpenAI and Other Keys in Scripts": "Clés Stripe, OpenAI et autres dans les scripts",
