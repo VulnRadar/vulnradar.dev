@@ -3,8 +3,10 @@
  *
  * Off until the person turns it on in Profile > Social. A badge gives the
  * role with the same name; the owner creates the roles and this never creates,
- * renames or edits one. A role that carries any power on the server is ignored
- * whatever it is called, so a badge can never hand out moderation rights.
+ * renames or edits one. The first match is kept by id (badges.discord_role_id),
+ * so a role can be renamed; the name counts again only once that role is
+ * deleted. A role that carries any power on the server is ignored whatever it
+ * is called, so a badge can never hand out moderation rights.
  *
  * Two rules hold everything else up:
  *
@@ -166,13 +168,23 @@ async function badgeRoles(): Promise<Map<number, BadgeRole> | null> {
     id: number;
     name: string;
     display_name: string;
-  }>("SELECT id, name, display_name FROM badges");
+    discord_role_id: string | null;
+  }>("SELECT id, name, display_name, discord_role_id FROM badges");
   const map = new Map<number, BadgeRole>();
   for (const badge of rows) {
-    const roleId = byName.get(
-      normalized(ROLE_NAMES[badge.name] ?? badge.display_name),
-    );
-    if (roleId) map.set(badge.id, { roleId, badge: badge.display_name });
+    const known = roles.find((role) => role.id === badge.discord_role_id);
+    if (known && !isHarmless(known, config.guildId)) continue;
+    const roleId =
+      known?.id ??
+      byName.get(normalized(ROLE_NAMES[badge.name] ?? badge.display_name));
+    if (!roleId) continue;
+    if (!known) {
+      await pool.query("UPDATE badges SET discord_role_id = $2 WHERE id = $1", [
+        badge.id,
+        roleId,
+      ]);
+    }
+    map.set(badge.id, { roleId, badge: badge.display_name });
   }
   return map;
 }

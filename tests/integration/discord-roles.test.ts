@@ -113,6 +113,13 @@ describeIntegration("badges as Discord roles", () => {
       on: true,
       badges: expect.arrayContaining(["Premium"]),
     });
+    const { rows } = await pool.query(
+      "SELECT name, discord_role_id FROM badges WHERE discord_role_id IS NOT NULL ORDER BY name",
+    );
+    expect(rows).toEqual([
+      { name: "founder", discord_role_id: "10" },
+      { name: "premium", discord_role_id: "20" },
+    ]);
     calls.length = 0;
     await runDiscordRolePass();
     expect(calls).toEqual([]);

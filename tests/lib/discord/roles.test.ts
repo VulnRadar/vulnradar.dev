@@ -23,6 +23,7 @@ interface Row {
 const db = vi.hoisted(() => ({
   row: null as unknown,
   badges: [] as number[],
+  roleIds: new Map<number, string>(),
   queue: [] as { discord_id: string; role_id: string; expired: boolean }[],
   events: [] as string[],
 }));
@@ -33,7 +34,17 @@ vi.mock("@/lib/database/db", () => ({
     query: async (sql: string, p: unknown[] = []) => {
       const r = db.row as Row | null;
       const none = { rows: [] as unknown[] };
-      if (sql.includes("FROM badges")) return { rows: BADGES };
+      if (sql.includes("FROM badges"))
+        return {
+          rows: BADGES.map((b) => ({
+            ...b,
+            discord_role_id: db.roleIds.get(b.id) ?? null,
+          })),
+        };
+      if (sql.startsWith("UPDATE badges")) {
+        db.roleIds.set(p[0] as number, p[1] as string);
+        return none;
+      }
       if (sql.includes("FROM discord_role_removals ORDER"))
         return { rows: [...db.queue] };
       if (sql.startsWith("DELETE FROM discord_role_removals")) {
@@ -194,6 +205,7 @@ beforeEach(() => {
     synced_role_ids: [],
   };
   db.badges = [1, 2];
+  db.roleIds.clear();
   db.queue = [];
   db.events = [];
   Object.assign(memory, { roles: null, rolesUntil: 0, pausedUntil: 0 });
@@ -212,6 +224,40 @@ describe("which role a badge gives", () => {
     await sync.runDiscordRolePass();
     expect(memberRoles).toEqual(["10", "20"]);
     expect(row().synced_role_ids).toEqual(["10", "20"]);
+  });
+
+  /** A later pass, once the server's role list is read again. */
+  const passWith = async (next: typeof roles) => {
+    roles = next;
+    vi.advanceTimersByTime(11 * 60 * 1000);
+    await sync.runDiscordRolePass();
+  };
+
+  it("keeps a role that is renamed, even when another takes its name", async () => {
+    await sync.runDiscordRolePass();
+    db.events = [];
+    await passWith([
+      role("5", "Premium"),
+      role("10", "The Founders"),
+      role("20", "VIP"),
+    ]);
+    expect(changes()).toEqual([]);
+    expect(memberRoles).toEqual(["10", "20"]);
+  });
+
+  it("goes by the name again once the role is deleted", async () => {
+    db.badges = [2];
+    await sync.runDiscordRolePass();
+    await passWith([role("30", "Premium")]);
+    expect(memberRoles).toContain("30");
+    expect(db.roleIds.get(2)).toBe("30");
+  });
+
+  it("takes a remembered role back once it is given any power", async () => {
+    db.badges = [2];
+    await sync.runDiscordRolePass();
+    await passWith([role("20", "Premium", "8"), role("30", "Premium")]);
+    expect(memberRoles).toEqual([]);
   });
 
   it.each([
