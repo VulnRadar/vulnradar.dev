@@ -122,6 +122,10 @@ export const SCAN_KEYS = {
   subdomainsSkipped: { v4: "kept", readBy: "API clients, SDKs" },
   portScanSkipped: { v4: "kept", readBy: "port-scan-panel, SDKs" },
   threatIntel: { v4: "kept", readBy: "threat-intel-panel, /host" },
+  scamCheck: {
+    v4: "dropped",
+    why: "What the scam check made of the site. The owner's own pages read it from an internal route; it is not part of the public contract",
+  },
   softwareInventory: {
     v4: "kept",
     readBy: "software-inventory-panel, /host",

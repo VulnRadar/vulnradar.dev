@@ -140,6 +140,8 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
   "app/api/internal/billing/plan-limits/route.ts": { GET: "public-read" },
   "app/api/v3/config/client/route.ts": { GET: "public-read" },
   "app/api/v3/contact/route.ts": { POST: "public-read" },
+  // The Link Checker page's box: IP and site limits plus Turnstile.
+  "app/api/internal/link-check/route.ts": { POST: "public-read" },
   "app/api/v3/demo-scan/route.ts": { POST: "public-read" },
   "app/api/v3/finding-types/route.ts": { GET: "public-read" },
   "app/api/v3/health/route.ts": { GET: "health" },

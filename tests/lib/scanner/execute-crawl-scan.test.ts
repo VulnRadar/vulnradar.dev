@@ -614,6 +614,8 @@ describe("executeCrawlScan", () => {
       (completedCall![1] as unknown[])[6] as string,
     );
     expect(resultMeta.incomplete).toEqual(["dns"]);
+    // The start page is read for the scam check, once for the whole crawl.
+    expect(resultMeta.scamCheck).toHaveProperty("verdict");
   });
 
   it("marks the tracker row failed with a real reason when every pre-selected URL is off-origin", async () => {
@@ -913,6 +915,7 @@ describe("executeCrawlScan (authenticated)", () => {
     // the signed-in view was never checked, although every page after the
     // drop was scanned as an anonymous visitor.
     expect(resultMeta.incomplete).toContain("authenticated-session");
+    expect(resultMeta).not.toHaveProperty("scamCheck");
     expect(resultMeta.engineConfidence).toBeLessThan(100);
   });
 

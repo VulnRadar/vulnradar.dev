@@ -37,6 +37,8 @@ import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
+import { readPage, scamCheckForScan } from "./scam/check";
+import { domainAge } from "./scam/domain-age";
 import { readDnsRecords } from "./dns-records";
 import {
   readSubdomains,
@@ -873,6 +875,13 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         : Promise.resolve(undefined);
     autoSubdomainsPromise.catch(() => {});
 
+    // The one request the scam check adds to a scan: when the domain was
+    // registered. Never rejects, and answers within its own few seconds.
+    const domainAgePromise =
+      protocolType === "http" && !isRawIpTarget
+        ? domainAge(new URL(normalizedUrl).hostname)
+        : null;
+
     // Start async checks immediately (DNS, TLS, live-fetch) while running sync
     // checks. Each branch already races its own ceiling, so the phase's outer
     // ceiling is a safety net; when it does fire, incomplete[] below lists
@@ -1276,6 +1285,20 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       /* malformed URL: no summary */
     }
 
+    const pageUrl = finalScanUrl ?? normalizedUrl;
+    const scamCheck = domainAgePromise
+      ? scamCheckForScan({
+          url: pageUrl,
+          read: () =>
+            response
+              ? readPage(pageUrl, response.status, headers, bodyForChecks)
+              : { page: null, unread: "pageUnreachable" },
+          findings,
+          threatIntel,
+          age: await domainAgePromise,
+        })
+      : undefined;
+
     // Auto-discovered subdomains, captured concurrently above and left in the
     // per-host side channel (lib/scanner/subdomain-auto.ts). autoDiscover
     // never rejects, so this await is safe; it settles once the cache lookup
@@ -1358,6 +1381,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...(portScanResult ? { portScan: portScanResult } : {}),
         ...(portScan && !portScanResult ? { portScanSkipped: true } : {}),
         ...(threatIntel ? { threatIntel } : {}),
+        ...(scamCheck ? { scamCheck } : {}),
         ...(softwareInventory?.inventory
           ? { softwareInventory: softwareInventory.inventory }
           : {}),

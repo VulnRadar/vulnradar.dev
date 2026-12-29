@@ -8,6 +8,7 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import type { ScamCheck } from "@/lib/scanner/scam/verdict";
 import type { Severity, Vulnerability } from "@/lib/scanner/types";
 import { getScanResourceAccess } from "@/lib/teams/scan-teams";
 
@@ -23,6 +24,8 @@ export interface ScanShape {
   /** Whether the line naming the target type is there: scans from before 4.0
    *  have none. */
   target: boolean;
+  /** The saved scam check, drawn as it is: the server already has it. */
+  scamCheck?: ScamCheck;
 }
 
 /** The cells ScanSummary draws for a stored result (its `readings`). */
@@ -74,5 +77,6 @@ export async function loadScanShape(
     counts,
     readings: readingCount(meta, total),
     target: readResultTarget(meta) !== null,
+    ...(meta.scamCheck ? { scamCheck: meta.scamCheck as ScamCheck } : {}),
   };
 }

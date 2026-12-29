@@ -164,6 +164,7 @@ describe("upsertHostReputation", () => {
         engineConfidence: 97,
         diffAgainst: { previousScanId: 41, newIds: [], fixedIds: ["x--1"] },
         previousGrade: "A",
+        scamCheck: { verdict: "high-risk", reasons: [], notChecked: [] },
       },
     });
 
@@ -177,6 +178,7 @@ describe("upsertHostReputation", () => {
     expect(meta.checksRun).toBe(300);
     expect(meta).not.toHaveProperty("diffAgainst");
     expect(meta).not.toHaveProperty("previousGrade");
+    expect(meta).not.toHaveProperty("scamCheck");
   });
 
   it("defaults missing severity fields to 0", async () => {

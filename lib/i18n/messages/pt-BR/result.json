@@ -291,6 +291,8 @@
   "lookServiceUrlscan": "Escaneamentos públicos existentes deste endereço: o que carregou, com quem se comunicou e como era na época.",
   "lookServiceGoogleSafeBrowsing": "Se Chrome, Safari e Firefox mostrariam uma página de aviso antes de deixar alguém entrar neste site.",
   "lookServiceCloudflareRadar": "A visão da própria Cloudflare sobre o domínio: ranking de tráfego, categorias de segurança e DNS atual.",
+  "lookServiceUrlvoid": "Se alguma de cerca de trinta listas de bloqueio cita este domínio, com dados de hospedagem e registro.",
+  "lookServiceGridinsoft": "O relatório de confiança da Gridinsoft sobre este domínio: a nota e os motivos apresentados.",
   "lookServiceShodan": "Todos os serviços que o Shodan encontrou escutando nos endereços deste host, com os banners que leu.",
   "lookServiceCrtsh": "Todos os certificados já emitidos para este domínio, dos logs públicos de Certificate Transparency. A forma mais rápida de achar subdomínios que ninguém queria publicar.",
   "lookServiceDnsviz": "A cadeia DNSSEC desenhada nó a nó, a única forma legível de ver onde uma cadeia quebrada se rompe.",

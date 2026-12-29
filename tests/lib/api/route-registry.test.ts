@@ -30,7 +30,7 @@ describe("registry data", () => {
     expect(V4_ROUTES).toHaveLength(35);
     expect(PERMALINKS).toHaveLength(12);
     expect(V3_PERMALINKS).toHaveLength(10);
-    expect(INTERNAL_ANONYMOUS).toHaveLength(26);
+    expect(INTERNAL_ANONYMOUS).toHaveLength(27);
     expect(DOCUMENTED_SESSION_ONLY).toHaveLength(18);
     // Every v3 file has moved but the v3 document, so no path is left to the
     // 3.9.1 rules and the migration lists are gone. 158 moved in the first

@@ -291,6 +291,8 @@
   "lookServiceUrlscan": "Bestehende öffentliche Scans dieser Adresse: was sie geladen hat, mit wem sie kommuniziert hat und wie sie damals aussah.",
   "lookServiceGoogleSafeBrowsing": "Ob Chrome, Safari und Firefox eine Warnseite zeigen würden, bevor jemand zu dieser Website durchgelassen wird.",
   "lookServiceCloudflareRadar": "Cloudflares eigene Sicht auf die Domain: Traffic-Ranking, Sicherheitskategorien und aktuelles DNS.",
+  "lookServiceUrlvoid": "Ob eine von rund dreißig Sperrlisten diese Domain nennt, dazu Angaben zu Hosting und Registrierung.",
+  "lookServiceGridinsoft": "Gridinsofts eigener Vertrauensbericht zu dieser Domain: die Bewertung und die Gründe dafür.",
   "lookServiceShodan": "Jeder Dienst, den Shodan auf den Adressen dieses Hosts gefunden hat, samt der gelesenen Banner.",
   "lookServiceCrtsh": "Jedes jemals für diese Domain ausgestellte Zertifikat aus den öffentlichen Certificate-Transparency-Logs. Der schnellste Weg, Subdomains zu finden, die niemand veröffentlichen wollte.",
   "lookServiceDnsviz": "Die DNSSEC-Kette Knoten für Knoten gezeichnet, die einzige gut lesbare Möglichkeit zu sehen, wo eine kaputte Kette bricht.",

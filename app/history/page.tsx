@@ -15,6 +15,8 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { useToast } from "@/components/ui/use-toast";
 import { ScanResultDetail } from "@/components/scanner/scan-result-detail";
+import { ScamVerdict, fetchScamCheck } from "@/components/scanner/scam-verdict";
+import type { ScamCheck } from "@/lib/scanner/scam/verdict";
 import {
   PaginationControl,
   usePagination,
@@ -171,6 +173,8 @@ export default function HistoryPage() {
     parseScanId(searchParams?.get("scan")),
   );
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
+  // Read beside the scan and shown with it, so nothing moves down afterwards.
+  const [scamCheck, setScamCheck] = useState<ScamCheck | null>(null);
   const [detailLoading, setDetailLoading] = useState(
     () => selectedScanId !== null,
   );
@@ -285,9 +289,10 @@ export default function HistoryPage() {
           setSelectedScanId(id);
           updateUrlWithScan(id, true);
         }
-        const [res, resolved] = await Promise.all([
+        const [res, resolved, scam] = await Promise.all([
           fetch(historyItemPath(id)),
           access ?? resolveScanAccess(id),
+          fetchScamCheck(id),
         ]);
         access = resolved;
         if (isStale()) return;
@@ -303,6 +308,7 @@ export default function HistoryPage() {
         const detail = parseHistoryDetail((await res.json()) as V4Scan);
         if (isStale()) return;
         setScanDetail(detail.result);
+        setScamCheck(scam);
         setCrawlInfo(detail.crawl);
         setScanOwned(access.kind === "ok" && access.owned);
         setScanCanWrite(access.kind === "ok" && access.canWrite);
@@ -862,6 +868,7 @@ export default function HistoryPage() {
                           onPrivacyChanged={handlePrivacyChanged}
                         />
 
+                        {scamCheck && <ScamVerdict check={scamCheck} />}
                         <ScanResultDetail
                           result={scanDetail}
                           onSelectIssue={setSelectedIssue}
