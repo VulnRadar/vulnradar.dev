@@ -149,7 +149,7 @@ describe("the toolchain it quotes", () => {
     expect(page).toContain(nvmrc);
     const pins = new Set(
       [
-        ...read("Dockerfile").matchAll(/^FROM node:(\d+\.\d+\.\d+)-alpine\b/gm),
+        ...read("Dockerfile").matchAll(/^FROM node:(\d+\.\d+\.\d+)-alpine/gm),
       ].map((m) => m[1]),
     );
     expect([...pins], "every stage agrees").toHaveLength(1);
