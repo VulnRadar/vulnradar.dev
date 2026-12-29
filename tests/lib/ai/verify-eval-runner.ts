@@ -6,7 +6,7 @@ import { VERIFY_SYSTEM_PROMPT } from "@/lib/ai/verify-context";
  * reads as a scorecard rather than as HTTP plumbing.
  *
  * It asks the same question production asks: the same system prompt, the same
- * request builder (postChatCompletion) and the same "verify" reasoning effort.
+ * request builder (postChatCompletion) and the same reasoning effort.
  * It does NOT reuse verifyFindings itself, because that function resolves the
  * endpoint from the database, meters tokens against a user's quota and writes
  * verdicts back to a scan. The eval has no user and no scan; it wants one
@@ -26,12 +26,13 @@ const MAX_TOKENS = 1600;
 export async function callVerifyForEval(
   endpoint: EvalEndpoint,
   userPrompt: string,
+  hard = false,
 ): Promise<string> {
   const res = await postChatCompletion(endpoint, {
     system: VERIFY_SYSTEM_PROMPT,
     prompt: userPrompt,
     maxTokens: MAX_TOKENS,
-    reasoning: "verify",
+    reasoning: hard ? "hard" : "verify",
     scope: "AI-VERIFY-EVAL",
   });
 

@@ -25,9 +25,10 @@ import { resolveAiCallTimeoutMs } from "@/lib/ai/reasoning";
 import { CALL_FRAMING_TOKENS, maxInputTokens } from "@/lib/ai/token-ceiling";
 import { getSettings } from "@/lib/config/runtime-config";
 import { APP_NAME } from "@/lib/config/constants";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { logSafeError, logValue } from "@/lib/logging/log-value";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
-import { untrustedBlock } from "./untrusted-block";
+import { newBlockId, untrustedBlock } from "./untrusted-block";
 import { visibleText } from "./think-parser";
 import { UNREADABLE_AI_KEY_MESSAGE } from "./unreadable-key";
 import {
@@ -454,6 +455,35 @@ export function parseVerifyResponseText(
   };
 }
 
+/**
+ * One marker id per fetched page, drawn after the page was fetched, so every
+ * finding about that page starts with the same text. The provider then reads
+ * the page from its prompt cache instead of being sent it again at full price.
+ */
+const pageBlockIds = globalSingleton(
+  "vulnradar.verify-findings.pageBlockIds",
+  () => new WeakMap<ProbeData, string>(),
+);
+
+function blockIdFor(probe: ProbeData): string {
+  const id = pageBlockIds.get(probe) ?? newBlockId();
+  pageBlockIds.set(probe, id);
+  return id;
+}
+
+/**
+ * The findings that get the most thinking: a critical or high one that rests
+ * on a pattern or a weak signal, where the scanner is most often wrong and a
+ * wrong verdict costs most.
+ */
+export function isHardFinding(finding: Vulnerability): boolean {
+  if (finding.severity !== "critical" && finding.severity !== "high") {
+    return false;
+  }
+  const evidenceClass = resolvedEvidenceClass(finding);
+  return evidenceClass === "inferred" || evidenceClass === "heuristic";
+}
+
 export function buildVerifyPrompt(
   finding: Vulnerability,
   probe: ProbeData,
@@ -478,12 +508,11 @@ export function buildVerifyPrompt(
   // already extracted (e.g. the exact script src or matched pattern), much
   // smaller and more targeted than body_snippet, which may not contain the
   // match at all for content deep in a large document.
+  //
+  // The page comes first and the finding last: what is the same for every
+  // finding has to be the start of the prompt to be cached (blockIdFor).
   const data = {
-    title: String(finding.title),
-    evidence: String(finding.evidence),
-    ...(finding.evidenceExcerpts && finding.evidenceExcerpts.length > 0
-      ? { evidence_excerpts: finding.evidenceExcerpts }
-      : {}),
+    live_probe: liveProbe,
     // What the scan itself received, so the model can tell a site that
     // answers the scanner and the probe differently from a finding that is
     // wrong.
@@ -491,17 +520,21 @@ export function buildVerifyPrompt(
       ? { scanner_response_headers: extra.scannerSaw.response_headers }
       : {}),
     ...(extra.dnsContext ? { dns_context: extra.dnsContext } : {}),
+    title: String(finding.title),
+    evidence: String(finding.evidence),
+    ...(finding.evidenceExcerpts && finding.evidenceExcerpts.length > 0
+      ? { evidence_excerpts: finding.evidenceExcerpts }
+      : {}),
     ...engineContext(finding),
-    live_probe: liveProbe,
   };
 
-  return `Verify this ${APP_NAME} finding using the live probe data below.
+  return `Verify the ${APP_NAME} finding below using its live probe data.
+
+${untrustedBlock(data, blockIdFor(probe))}
 
 finding_id: ${finding.id}
 category: ${finding.category}
 severity: ${finding.severity}
-
-${untrustedBlock(data)}
 
 Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-${AI_CONFIDENCE_MAX},"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it","checked":[{"text":"what you looked at and what you saw, at most 160 characters","kind":"probe|header|body|scanner_saw","ref":"the field, header, line or exact text you read"}]}`;
 }
@@ -723,10 +756,11 @@ async function callVerify(
   // A reasoning model spends most of its wall clock before the first token,
   // and a finding that overruns lands as "no verdict" rather than
   // "uncertain", so the ceiling has to know what kind of call this is.
+  const purpose = isHardFinding(finding) ? "hard" : "verify";
   const callTimeoutMs = resolveAiCallTimeoutMs(
     endpoint.baseUrl,
     endpoint.model,
-    "verify",
+    purpose,
     settings.callTimeoutMs,
     settings.reasoningTimeoutMultiplier,
   );
@@ -743,7 +777,7 @@ async function callVerify(
       system: VERIFY_SYSTEM_PROMPT,
       prompt,
       maxTokens: settings.maxTokens,
-      reasoning: "verify",
+      reasoning: purpose,
       scope: "AI-VERIFY",
       signal: controller.signal,
     });

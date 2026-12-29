@@ -76,14 +76,19 @@ export function resolveAnthropicThinkingBudget(maxTokens: number): number {
  * The allowlist is deliberate rather than a catch-all. A strict endpoint
  * rejects an unknown body field with a 400, so guessing would break working
  * configurations; callers additionally retry once without the field if a
- * request is refused for it, which covers a model we get wrong here.
+ * request is refused for it, which covers a model we get wrong here (never
+ * for minimaxThinksAtMaxEffort, whose default is the most thinking there is).
  *
- * "verify" asks for the most reasoning, because a wrong verdict is shown to
- * the user as a judgement about their security. "summary" asks for less: it
- * restates findings that have already been decided, and latency there is
- * visible on every completed scan.
+ * "verify" asks for a lot of reasoning, because a wrong verdict is shown to
+ * the user as a judgement about their security. MiniMax gets medium for it and
+ * high only for "hard", a finding the scanner itself is unsure of and that
+ * matters most: it is the model our own instance runs, and high on every
+ * finding spent the plan without better verdicts. "summary" asks for little:
+ * it restates findings that have already been decided.
  */
-export type ReasoningPurpose = "verify" | "summary" | "chat";
+export type ReasoningPurpose = "verify" | "hard" | "summary" | "chat";
+
+export type ReasoningEffort = "low" | "medium" | "high";
 
 /** Take reasoning_effort at low, medium and high, by the provider's own docs. */
 const TAKES_REASONING_EFFORT = [
@@ -108,7 +113,7 @@ function bareModelId(model: string): string {
 export function resolveOpenAiReasoningEffort(
   model: string,
   purpose: ReasoningPurpose,
-): "low" | "medium" | "high" | null {
+): ReasoningEffort | null {
   const id = bareModelId(model);
   const reasons =
     TAKES_REASONING_EFFORT.some((family) => family.test(id)) ||
@@ -116,7 +121,10 @@ export function resolveOpenAiReasoningEffort(
     // Claude through OpenRouter, which turns the field into a thinking field.
     /^anthropic\/claude-[a-z]+-(4\.[6-9]|[5-9])/i.test(model);
   if (!reasons) return null;
-  if (purpose === "verify") return "high";
+  if (purpose === "hard") return "high";
+  if (purpose === "verify") {
+    return minimaxThinksAtMaxEffort(model) ? "medium" : "high";
+  }
   if (purpose === "summary") return "low";
   // Chat sits between the two: a support answer benefits from some thought,
   // but the reply streams to someone watching it appear.

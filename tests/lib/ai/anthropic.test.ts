@@ -120,9 +120,9 @@ describe("anthropicThinkingFields", () => {
     ["claude-sonnet-5", adaptive, disabled],
     ["claude-opus-4-8", adaptive, disabled],
     ["claude-sonnet-4-6", adaptive, disabled],
-    ["MiniMax-M4", { ...adaptive, effort: "high" }, low],
-    ["MiniMax-M4-Highspeed", { ...adaptive, effort: "high" }, low],
-    ["MiniMax-M3.1-Flash", { ...adaptive, effort: "high" }, low],
+    ["MiniMax-M4", { ...adaptive, effort: "medium" }, low],
+    ["MiniMax-M4-Highspeed", { ...adaptive, effort: "medium" }, low],
+    ["MiniMax-M3.1-Flash", { ...adaptive, effort: "medium" }, low],
     ["MiniMax-M3", adaptive, disabled],
     ["DeepSeek-Flash", adaptive, disabled],
   ])("%s", (model, thinking, notThinking) => {
@@ -227,7 +227,11 @@ describe("callAnthropicMessages", () => {
       }),
     });
     const result = await callAnthropicMessages(baseOpts);
-    expect(result.usage).toEqual({ inputTokens: 120, outputTokens: 45 });
+    expect(result.usage).toEqual({
+      inputTokens: 120,
+      outputTokens: 45,
+      cachedTokens: 0,
+    });
   });
 
   it("defaults usage to zero when the response omits it", async () => {
@@ -236,7 +240,11 @@ describe("callAnthropicMessages", () => {
       json: async () => ({ content: [{ type: "text", text: "hi there" }] }),
     });
     const result = await callAnthropicMessages(baseOpts);
-    expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(result.usage).toEqual({
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedTokens: 0,
+    });
   });
 
   it("throws AnthropicApiError with the upstream error message on a non-ok response", async () => {

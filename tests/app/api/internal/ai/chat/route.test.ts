@@ -638,6 +638,27 @@ describe("POST /api/v3/ai/chat: usage", () => {
     );
   });
 
+  it("logs one line per reply with the counts, and not what was said", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    fetchMock.mockResolvedValue(
+      textReply("a private answer", {
+        prompt_tokens: 100,
+        completion_tokens: 20,
+        total_tokens: 120,
+      }),
+    );
+    await (await ask("a private question")).text();
+    const lines = log.mock.calls
+      .map((c) => String(c[0]))
+      .filter((l) => l.startsWith("[AI-CALL]"));
+    log.mockRestore();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(
+      /^\[AI-CALL\] AI-CHAT .* in=100 .* out=20 .* steps=1$/,
+    );
+    expect(lines[0]).not.toContain("private");
+  });
+
   it("falls back to an estimate when the provider reports no usage", async () => {
     fetchMock.mockResolvedValue(textReply("Hello"));
     await (await ask("hi")).text();

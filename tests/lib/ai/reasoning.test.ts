@@ -120,8 +120,6 @@ describe("resolveOpenAiReasoningEffort", () => {
       "qwen/qwen3.8-27b",
       "mistral-large-latest",
       "zai-org/GLM-5.3",
-      "MiniMax-M4",
-      "minimax/minimax-m4",
       "deepseek-v4-pro",
       "anthropic/claude-opus-5.6",
     ]) {
@@ -130,6 +128,20 @@ describe("resolveOpenAiReasoningEffort", () => {
         `${id} should request reasoning`,
       ).toBe("high");
     }
+  });
+
+  it("keeps high for MiniMax's hard findings, and medium for the rest", () => {
+    for (const id of [
+      "MiniMax-M3.1-Flash",
+      "MiniMax-M4",
+      "minimax/minimax-m4",
+    ]) {
+      expect(resolveOpenAiReasoningEffort(id, "verify")).toBe("medium");
+      expect(resolveOpenAiReasoningEffort(id, "hard")).toBe("high");
+      expect(resolveOpenAiReasoningEffort(id, "chat")).toBe("medium");
+      expect(resolveOpenAiReasoningEffort(id, "summary")).toBe("low");
+    }
+    expect(resolveOpenAiReasoningEffort("gpt-5.4", "hard")).toBe("high");
   });
 
   it("strips a gateway vendor prefix before matching", () => {
@@ -275,7 +287,7 @@ describe("production config: MiniMax M3.1 Flash over the Anthropic-compatible ro
   it("requests thinking in the dialect this model accepts", () => {
     // It rejects {type: "enabled", budget_tokens}, and how hard it thinks is
     // the effort sent beside it.
-    expect(anthropicThinkingFields(MODEL, 2000)).toEqual({
+    expect(anthropicThinkingFields(MODEL, 2000, "high")).toEqual({
       thinking: { type: "adaptive" },
       effort: "high",
     });

@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 
+/** An id for the marker lines, which the text between them cannot know. */
+export const newBlockId = () => randomBytes(8).toString("hex");
+
 /**
  * Text the scanned site (or a repository, or whoever ran the scan) chose,
  * wrapped so a model reads it as data.
@@ -16,7 +19,6 @@ import { stripHiddenText } from "@/lib/ai/chat/untrusted";
  * string is stripped of those first, the same way the chat's own tool results
  * are.
  */
-export function untrustedBlock(data: unknown): string {
-  const id = randomBytes(8).toString("hex");
+export function untrustedBlock(data: unknown, id = newBlockId()): string {
   return `<<<SCAN_DATA ${id}>>>\n${JSON.stringify(data, (_key, value) => (typeof value === "string" ? stripHiddenText(value) : value), 2)}\n<<<END_SCAN_DATA ${id}>>>`;
 }

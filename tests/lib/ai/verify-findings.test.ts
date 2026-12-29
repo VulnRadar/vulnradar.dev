@@ -566,6 +566,37 @@ describe("verifyFindingsBatchWithOutcome: reasoning on an OpenAI-compatible endp
     expect(sentBody(0).reasoning_effort).toBe("high");
   });
 
+  it("asks MiniMax for high only on a hard finding", async () => {
+    process.env.AI_MODEL = "MiniMax-M3.1-Flash";
+    (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(async () =>
+      confirmedResponse("f1"),
+    );
+
+    await verifyFindingsBatchWithOutcome(
+      "https://example.com",
+      [
+        makeFinding("f1"),
+        {
+          ...makeFinding("hardcoded-secrets-high-risk"),
+          severity: "critical",
+        },
+      ],
+      null,
+      null,
+    );
+
+    const levels = [0, 1].map((n) => {
+      const body = sentBody(n);
+      const prompt = JSON.stringify(body.messages);
+      return [
+        prompt.includes("finding_id: hardcoded-secrets-high-risk"),
+        body.reasoning_effort,
+      ];
+    });
+    expect(levels).toContainEqual([true, "high"]);
+    expect(levels).toContainEqual([false, "medium"]);
+  });
+
   it("sends nothing extra to a model that takes no reasoning field", async () => {
     process.env.AI_MODEL = "gpt-4o-mini";
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(

@@ -15,7 +15,7 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: vi.fn().mockResolvedValue({ rows: [] }) },
 }));
 
-const { buildVerifyPrompt, parseVerifyResponseText } =
+const { buildVerifyPrompt, isHardFinding, parseVerifyResponseText } =
   await import("@/lib/ai/verify-findings");
 
 /**
@@ -270,6 +270,7 @@ describe.skipIf(!liveEval)("live verification eval", () => {
         const text = await callVerifyForEval(
           { baseUrl, apiKey, model },
           buildVerifyPrompt(c.finding, c.probe),
+          isHardFinding(c.finding),
         );
         // Null means the reply had no id to attach a verdict to at all. That
         // is a transport or format failure rather than a wrong judgement, and

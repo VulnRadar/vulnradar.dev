@@ -26,7 +26,12 @@
  */
 
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
-import { AnthropicApiError, callAnthropicMessages } from "@/lib/ai/anthropic";
+import {
+  AnthropicApiError,
+  anthropicThinkingFields,
+  callAnthropicMessages,
+} from "@/lib/ai/anthropic";
+import { logAiCall, type AiCallUsage } from "@/lib/ai/call-log";
 import { isAnthropicProvider } from "@/lib/ai/provider";
 import {
   featureOfScope,
@@ -37,9 +42,11 @@ import { logValue } from "@/lib/logging/log-value";
 import { maskSecrets } from "@/lib/scanner/mask-secrets.mjs";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
+  minimaxThinksAtMaxEffort,
   noteReasoningRefusal,
   resolveAnthropicThinkingBudget,
   resolveOpenAiCompatReasoningExtras,
+  resolveOpenAiReasoningEffort,
   type ReasoningPurpose,
 } from "@/lib/ai/reasoning";
 
@@ -56,7 +63,7 @@ export interface ChatCompletionRequest {
   maxTokens: number;
   /**
    * How hard the model should think before it answers, named by what the call
-   * is for ("verify" asks for the most, "summary" for little), or false for a
+   * is for ("hard" asks for the most, "summary" for little), or false for a
    * call that must not think at all, such as a translation that is sent to a
    * customer as written. The purpose decides what goes on the wire:
    * reasoning_effort for an OpenAI-compatible endpoint, a thinking field for
@@ -71,8 +78,8 @@ export interface ChatCompletionRequest {
   thinkingBudget?: number;
   signal?: AbortSignal;
   /**
-   * Names the feature in the notice that an endpoint refused the reasoning
-   * field, for example "AI-VERIFY". Only used when reasoning is on.
+   * Names the feature in the call log and in the notice that an endpoint
+   * refused the reasoning field, for example "AI-VERIFY".
    */
   scope?: string;
 }
@@ -122,6 +129,15 @@ async function readText(res: Response): Promise<string> {
   }
 }
 
+function logCall(
+  request: ChatCompletionRequest,
+  endpoint: AiEndpoint,
+  level: string | null,
+  usage: AiCallUsage,
+): void {
+  logAiCall(request.scope ?? "AI", endpoint.model, level, usage);
+}
+
 /** Models that have refused the thinking field this process, so it is logged once. */
 const thinkingRefusals = globalSingleton(
   "vulnradar.ai-transport.thinkingRefusals",
@@ -136,6 +152,10 @@ async function postToMessagesApi(
   const thinkingBudget =
     request.thinkingBudget ??
     (request.reasoning ? resolveAnthropicThinkingBudget(request.maxTokens) : 0);
+  const effort =
+    (request.reasoning &&
+      resolveOpenAiReasoningEffort(endpoint.model, request.reasoning)) ||
+    undefined;
   const post = (thinkingBudgetTokens: number) =>
     callAnthropicMessages(
       {
@@ -146,11 +166,13 @@ async function postToMessagesApi(
         messages: [{ role: "user", content: request.prompt }],
         maxTokens: request.maxTokens,
         thinkingBudgetTokens,
+        effort,
       },
       request.signal,
     );
   try {
     let reply: Awaited<ReturnType<typeof post>>;
+    let budget = thinkingBudget;
     try {
       reply = await post(thinkingBudget);
     } catch (err) {
@@ -173,12 +195,23 @@ async function postToMessagesApi(
           `[${request.scope ?? "AI"}] ${logValue(endpoint.model)} refused the thinking field; retrying without it (logged once per process).`,
         );
       }
+      budget = 0;
       reply = await post(0);
     }
+    const { inputTokens, outputTokens, cachedTokens } = reply.usage;
+    const sent = anthropicThinkingFields(endpoint.model, budget, effort);
+    logCall(request, endpoint, sent.effort ?? sent.thinking?.type ?? null, {
+      input: inputTokens + cachedTokens,
+      cached: cachedTokens,
+      output: outputTokens,
+      thinking: null,
+    });
     return {
       ok: true,
       text: reply.text,
-      tokensUsed: reply.usage.inputTokens + reply.usage.outputTokens,
+      // Input read from the cache is left out, so a pass over one page is not
+      // charged for that page again with every finding.
+      tokensUsed: inputTokens + outputTokens,
     };
   } catch (err) {
     if (err instanceof AnthropicApiError) {
@@ -258,6 +291,8 @@ async function postToChatCompletionsApi(
   //     max_completion_tokens. Sent that way from then on.
   //   - reasoning, an optional quality knob that the allowlist in
   //     resolveOpenAiReasoningEffort cannot get right for every model.
+  //     Never for the MiniMax models that think at "max" without it: there
+  //     the retry is the most expensive request there is.
   // Only when the 400 says it is about that field, and only when the field was
   // sent, so an unrelated 400 is not repeated into the same wall. Each is
   // fixed at most once, in either order.
@@ -266,7 +301,11 @@ async function postToChatCompletionsApi(
     if (!completionTokens && /max_completion_tokens/i.test(refusal)) {
       completionTokens = true;
       wantsCompletionTokens.add(modelKey);
-    } else if (withReasoning && /reasoning/i.test(refusal)) {
+    } else if (
+      withReasoning &&
+      !minimaxThinksAtMaxEffort(endpoint.model) &&
+      /reasoning/i.test(refusal)
+    ) {
       noteReasoningRefusal(request.scope ?? "AI", endpoint.model);
       withReasoning = false;
     } else {
@@ -285,6 +324,8 @@ async function postToChatCompletionsApi(
       prompt_tokens?: number;
       completion_tokens?: number;
       total_tokens?: number;
+      prompt_tokens_details?: { cached_tokens?: number };
+      completion_tokens_details?: { reasoning_tokens?: number };
     };
   };
   const content = data?.choices?.[0]?.message?.content;
@@ -293,6 +334,17 @@ async function postToChatCompletionsApi(
     typeof usage?.total_tokens === "number"
       ? usage.total_tokens
       : (usage?.prompt_tokens ?? 0) + (usage?.completion_tokens ?? 0);
+  logCall(
+    request,
+    endpoint,
+    (withReasoning && extras.reasoning_effort) || null,
+    {
+      input: usage?.prompt_tokens ?? null,
+      cached: usage?.prompt_tokens_details?.cached_tokens ?? null,
+      output: usage?.completion_tokens ?? null,
+      thinking: usage?.completion_tokens_details?.reasoning_tokens ?? null,
+    },
+  );
   return {
     ok: true,
     text: contentText(content),

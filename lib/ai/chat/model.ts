@@ -12,6 +12,7 @@ import { anthropicMessagesBase, isAnthropicProvider } from "@/lib/ai/provider";
 import {
   resolveAnthropicThinkingBudget,
   resolveOpenAiCompatReasoningExtras,
+  resolveOpenAiReasoningEffort,
 } from "@/lib/ai/reasoning";
 import { openRouterAttributionHeaders } from "@/lib/ai/transport";
 import { maskSecrets, maskStrings } from "@/lib/scanner/mask-secrets.mjs";
@@ -29,6 +30,8 @@ export interface ChatModelConfig {
 export interface ResolvedChatModel {
   model: LanguageModel;
   providerOptions: Record<string, Record<string, unknown>>;
+  /** The thinking level this sends, for the call log. */
+  level: string | null;
 }
 
 /**
@@ -111,6 +114,7 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
     const { thinking, effort } = anthropicThinkingFields(
       cfg.model,
       cfg.reasoning ? resolveAnthropicThinkingBudget(cfg.maxTokens) : 0,
+      resolveOpenAiReasoningEffort(cfg.model, "chat") ?? undefined,
     );
     const options: Record<string, unknown> = {
       ...(thinking && {
@@ -130,6 +134,7 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
       providerOptions: Object.keys(options).length
         ? { anthropic: options }
         : {},
+      level: effort ?? thinking?.type ?? null,
     };
   }
 
@@ -154,5 +159,6 @@ export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
       middleware: MIDDLEWARE,
     }),
     providerOptions: {},
+    level: extras.reasoning_effort ?? null,
   };
 }
