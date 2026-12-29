@@ -8,6 +8,7 @@ import {
 } from "ai";
 
 import { anthropicThinkingFields } from "@/lib/ai/anthropic";
+import { NOT_LATIN, TRANSLATES_WITH } from "@/lib/ai/translate";
 import { anthropicMessagesBase, isAnthropicProvider } from "@/lib/ai/provider";
 import {
   resolveAnthropicThinkingBudget,
@@ -93,6 +94,34 @@ const MIDDLEWARE = [
   maskOutgoing,
   extractReasoningMiddleware({ tagName: "think" }),
 ];
+
+/** Accented letters and marks that English is rarely written with. */
+const NOT_ENGLISH_LATIN = /[¿¡ßäöüàâãáçèêëéìîïíñòôõóùûúœ]/i;
+
+/**
+ * The model that answers one conversation. MiniMax M3.1 Flash mixes Chinese
+ * words into other languages (see translate.ts), so a conversation that is not
+ * in English goes to M4. `earlier` is the model that already replied in this
+ * conversation: it stays, which keeps the provider's prompt cache warm.
+ */
+// shortcut: Spanish, French, German or Portuguese typed without one accent on
+// an English site reads as English; use a real language detector if that shows.
+export function conversationModel(input: {
+  configured: string;
+  earlier: string | null;
+  locale: string;
+  firstMessage: string;
+}): string {
+  const { configured, earlier, locale, firstMessage } = input;
+  const steady = TRANSLATES_WITH[configured];
+  if (!steady) return configured;
+  if (earlier === steady || earlier === configured) return earlier;
+  const english =
+    locale === "en" &&
+    firstMessage.search(NOT_LATIN) === -1 &&
+    !NOT_ENGLISH_LATIN.test(firstMessage);
+  return english ? configured : steady;
+}
 
 /**
  * The model for one chat request, behind the reasoning extractor.

@@ -718,3 +718,96 @@ describe("POST /api/v3/ai/chat: the record of each reply", () => {
     expect(mockRecordChatEvent).not.toHaveBeenCalled();
   });
 });
+
+describe("the chat model for a conversation", () => {
+  const sessionId = "11111111-2222-3333-4444-555555555555";
+  let recorded: string | null;
+
+  beforeEach(() => {
+    process.env.AI_BASE_URL = "https://api.minimax.io/v1";
+    recorded = null;
+    fetchMock.mockImplementation(async () => textReply("ok"));
+    const user = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) =>
+      String(sql).includes("ai_chat_events")
+        ? { rows: recorded ? [{ model: recorded }] : [] }
+        : user(sql, params),
+    );
+  });
+
+  async function modelFor(
+    messages: string[],
+    headers: Record<string, string> = {},
+    configured = "MiniMax-M3.1-Flash",
+  ) {
+    mockGetSettings.mockResolvedValue({
+      AI_CHAT_MAX_TOKENS: 2048,
+      AI_CHAT_MAX_INPUT_LENGTH: 4000,
+      AI_MODEL: configured,
+    });
+    const res = await POST(
+      new Request("http://localhost/api/v3/ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({
+          sessionId,
+          messageIndex: 1,
+          messages: messages.map((content, i) => ({
+            role: i % 2 ? "assistant" : "user",
+            content,
+          })),
+        }),
+      }),
+    );
+    await res.text();
+    const init = fetchMock.mock.calls.at(-1)![1] as RequestInit;
+    const sent = JSON.parse(String(init.body)) as {
+      model: string;
+      reasoning_effort?: string;
+    };
+    expect(res.headers.get("X-AI-Model")).toBe(sent.model);
+    expect(mockRecordChatEvent.mock.calls.at(-1)![0].model).toBe(sent.model);
+    expect(sent.reasoning_effort).toBe("medium");
+    return sent.model;
+  }
+
+  it("keeps an English conversation on Flash", async () => {
+    expect(await modelFor(["How do I scan?"])).toBe("MiniMax-M3.1-Flash");
+  });
+
+  it("uses M4 for a site read in another language", async () => {
+    expect(
+      await modelFor(["How do I scan?"], { cookie: "a=1; vr_locale=de" }),
+    ).toBe("MiniMax-M4");
+  });
+
+  it("uses M4 for a first question that is not English", async () => {
+    expect(await modelFor(["¿Cómo escaneo mi sitio?"])).toBe("MiniMax-M4");
+    expect(await modelFor(["スキャンするには"])).toBe("MiniMax-M4");
+  });
+
+  it("stays on M4 through later English turns", async () => {
+    expect(await modelFor(["スキャンするには", "ok", "thanks"])).toBe(
+      "MiniMax-M4",
+    );
+  });
+
+  it("stays with the first reply's model when the site language changes", async () => {
+    recorded = "MiniMax-M3.1-Flash";
+    expect(await modelFor(["How do I scan?"], { cookie: "vr_locale=ja" })).toBe(
+      "MiniMax-M3.1-Flash",
+    );
+    recorded = "MiniMax-M4";
+    expect(await modelFor(["How do I scan?"])).toBe("MiniMax-M4");
+  });
+
+  it("leaves any other model alone", async () => {
+    expect(
+      await modelFor(
+        ["¿Qué es?"],
+        { cookie: "vr_locale=es" },
+        "MiniMax-M4-Highspeed",
+      ),
+    ).toBe("MiniMax-M4-Highspeed");
+  });
+});

@@ -57,6 +57,23 @@ export async function ownedConversationId(
   return res.rows[0]?.id ?? null;
 }
 
+/** The model of this conversation's first recorded reply, if it has one. */
+export async function firstReplyModel(
+  sessionId: string,
+  userId: number,
+): Promise<string | null> {
+  const res = await pool.query<{ model: string }>(
+    `SELECT e.model
+       FROM ai_chat_events e
+       JOIN ai_conversations c ON c.id = e.conversation_id
+      WHERE c.session_id = $1 AND c.user_id = $2
+      ORDER BY e.id
+      LIMIT 1`,
+    [sessionId, userId],
+  );
+  return res.rows[0]?.model ?? null;
+}
+
 export interface ChatEvent {
   sessionId: string;
   userId: number;
