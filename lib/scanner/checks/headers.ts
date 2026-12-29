@@ -1323,7 +1323,9 @@ export const detectors: Record<string, DetectFn> = {
     return null;
   },
   "doctype-missing": (_url, _headers, body) => {
-    if (!body) return null;
+    // JSON and a bare "Not found" are not documents, whatever they are served as.
+    if (!body || !/<(?:!doctype|html|head|title|body)[\s>]/i.test(body))
+      return null;
     if (!/^\s*<!doctype\s+html/i.test(afterProlog(body))) {
       return "Missing <!DOCTYPE html> (triggers quirks mode).";
     }

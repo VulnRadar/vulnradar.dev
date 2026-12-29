@@ -163,7 +163,7 @@ const fixtures: PageCheckFixtures = {
       url: "https://example.com/",
       body: `<form action="https://payments.example.net/charge" method="post"><input name="amount"></form>`,
       expect: "fire",
-      evidenceIncludes: "third-party",
+      evidenceIncludes: "a different origin",
     },
     {
       description: "form posts to the same origin",
@@ -195,7 +195,19 @@ const fixtures: PageCheckFixtures = {
       url: "https://example.com/login",
       body: `<form action="https://auth.other.net/login" method="post"><input type="password" name="pw"></form>`,
       expect: "fire",
-      evidenceIncludes: "third-party",
+      evidenceIncludes: "a different origin",
+    },
+    {
+      description: "password field posts to the site's own host over http",
+      url: "https://example.com/login",
+      body: `<form action="http://example.com/login" method="post"><input type="password" name="pw"></form>`,
+      expect: "skip",
+    },
+    {
+      description: "password field posts to another host over http",
+      url: "https://example.com/login",
+      body: `<form action="http://auth.other.net/login" method="post"><input type="password" name="pw"></form>`,
+      expect: "fire",
     },
     {
       description: "password field posts to the same origin",

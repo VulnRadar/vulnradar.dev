@@ -257,6 +257,6 @@ describe("response scopes in the engine", () => {
       false,
     );
     expect(without.checksRun).toBeGreaterThan(withInfo.checksRun);
-    expect(ids(without).has("doctype-missing")).toBe(true);
+    expect(ids(without).has("clickjack-missing")).toBe(true);
   });
 });

@@ -140,7 +140,7 @@ export const formChecks: PageCheck[] = [
       );
       if (offending.length === 0) return null;
       return {
-        evidence: `${offending.length} form(s) submit to a third-party origin.`,
+        evidence: `${offending.length} form(s) submit to a different origin.`,
         excerpts: offending.map((f) =>
           excerpt("form action", f.resolvedAction ?? f.action ?? "(unset)"),
         ),
@@ -212,11 +212,15 @@ export const formChecks: PageCheck[] = [
     needs: ["forms"],
     run(ctx) {
       const offending = ctx.forms.filter(
-        (f) => f.crossOrigin && f.passwordFields.length > 0,
+        (f) =>
+          f.crossOrigin &&
+          f.passwordFields.length > 0 &&
+          // Its own host over http is page-form-password-over-http.
+          !(f.submitsOverHttp && new URL(f.resolvedAction!).host === ctx.host),
       );
       if (offending.length === 0) return null;
       return {
-        evidence: `${offending.length} form(s) with a password field submit to a third-party origin.`,
+        evidence: `${offending.length} form(s) with a password field submit to a different origin.`,
         excerpts: offending.map((f) =>
           excerpt("form action", f.resolvedAction ?? f.action ?? "(unset)"),
         ),

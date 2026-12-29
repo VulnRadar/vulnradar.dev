@@ -114,8 +114,14 @@ const CASES: [id: string, quiet: string[], reports: string[]][] = [
     [
       `<!-- a --><!-- b -->\n<!DOCTYPE html><html></html>`,
       `<?xml version="1.0"?>\n<!DOCTYPE html PUBLIC "x"><html></html>`,
+      `{"error":"not found"}`,
+      `Not found`,
     ],
-    [`<!-- a --><html></html>`, `<!-- never closed <!DOCTYPE html>`],
+    [
+      `<!-- a --><html></html>`,
+      `<!-- never closed <!DOCTYPE html>`,
+      `<title>Home</title><p>No html tag at all`,
+    ],
   ],
 ];
 
