@@ -223,6 +223,70 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.10",
+    date: "December 29, 2026",
+    title: "Truer Results and Better Answers",
+    highlights: false,
+    summary:
+      "Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.",
+    changes: [
+      {
+        icon: KeyRound,
+        label: "Stripe, OpenAI and Other Keys in Scripts",
+        desc: "A scan now also finds Stripe, OpenAI, Anthropic, OpenRouter, xAI, SendGrid, Slack and other secret keys and database passwords in a site's own script files, each provider as its own finding. It reads up to 60 files per page and says when it could not read them all.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Fewer False SQL Injection Alarms",
+        desc: "A page that only quotes a database error, such as a help article, could be reported as a critical SQL injection. The scan now reports one only when a quote mark causes the error twice and the same text without it does not.",
+        category: "fixed",
+      },
+      {
+        icon: AlertTriangle,
+        label: "A Blocked Test Is Not a Clean Result",
+        desc: "When a site refuses an active test or does not answer it, the scan now says the active tests did not finish, where it used to look as if nothing was found. One slow test also no longer hides what the others found.",
+        category: "fixed",
+      },
+      {
+        icon: MessageSquare,
+        label: "Vera Answers What You Asked",
+        desc: 'The AI chat now reads the whole conversation before it answers, and gives server settings only when you ask for a fix. It gets every finding\'s fix steps in one look-up, so "fix everything" no longer runs out halfway, and it links only to guides that exist.',
+        category: "improved",
+      },
+      {
+        icon: CalendarClock,
+        label: "Run a Schedule Now",
+        desc: "The round arrows on a scheduled scan now run it straight away. It uses one of your scans, and the next planned run still comes. Resume a paused schedule first.",
+        category: "added",
+      },
+      {
+        icon: Languages,
+        label: "Translations Without Stray Words",
+        desc: "Some AI translations of findings and support replies came back with a word from another language. Each one is now checked, asked for again once if needed, and left in English if it is still wrong. If you host VulnRadar yourself with MiniMax M3.1 Flash, translations now use M4, which costs about five times as much per word, and stored finding translations are made again when needed.",
+        category: "fixed",
+      },
+      {
+        icon: Bell,
+        label: "Notices Reach Visitors Too",
+        desc: "Pop-ups and small notices that staff write for people who are not signed in never appeared. They do now, and a visitor still gets only the ones meant for everyone or for guests.",
+        category: "fixed",
+      },
+      {
+        icon: Tag,
+        label: "No AI Tags on API Scans",
+        desc: "A scan started with an API key, such as one from CI or the command line, no longer asks your AI provider for a tag. It keeps the tags the rules give it.",
+        category: "changed",
+      },
+      {
+        icon: Wrench,
+        label: "Two Smaller False Alarms",
+        desc: "A missing doctype is no longer reported on JSON or a plain-text answer. A login form that posts to the site's own address over HTTP is no longer also said to post to another site.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.9",
     date: "December 28, 2026",
     title: "Patched Image, AI That Thinks as Hard as Needed",
@@ -340,7 +404,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Keys in a Site's Own Script Files",
-        desc: "A scan now also reads the scripts a page loads from its own address and looks for keys in them, such as a Stripe or AWS secret key. That is where build tools put a leaked key. The finding names the file. It reads up to 20 files per page and says nothing about keys that belong in a browser.",
+        desc: "A scan now also reads the scripts a page loads from its own address and looks for keys in them, such as a GitHub token or an AWS secret key. That is where build tools put a leaked key. The finding names the file. It reads up to 20 files per page and says nothing about keys that belong in a browser.",
         category: "added",
       },
       {

@@ -541,6 +541,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - Each schedule gets a small, fixed per-schedule offset added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
 - A scheduled run is a normal scan. It shows up in your history, in reports, and in the diff against the previous scan of that URL. Nobody is watching a run, so it is private unless you set Who can see the results to Public on that schedule. Your account default does not apply, and making a schedule public asks you to confirm first.
 - Press the pause button on a row to skip it until you resume it. Nothing else about the schedule changes, and flipping it back on is one press.
+- Press Run now, the round arrows on a row, to run your schedule without waiting for its time. It starts within two minutes and uses your scan allowance like any other run. The next planned run stays where it was.
 - The safe-target check runs before every scan, not just when you add the schedule. If a target that was public later resolves to a private or blocked address (an infrastructure change, DNS rebinding), the schedule is switched off and you are emailed why. That is deliberate: unlike a transient network blip, this describes the target itself and will not clear on its own. Point the URL back at a public host and resume it.
 - A run that something temporary stops before it begins (a name that does not resolve, a database hiccup) is tried again a few times, 2 minutes apart. If it still cannot run, it is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 - A schedule can be given to a team so a co-member can manage it and the team's webhooks fire for its runs. Each row on the Scheduled Scans page carries the same picker the webhooks have: pick a team, or none to stop sharing. Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. The list shows your own schedules plus every schedule on a team you belong to.
@@ -991,7 +992,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.9",
+          "version": "4.2.10",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1583,9 +1584,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.9^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.10^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.9
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.10
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1693,7 +1694,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.9 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.10 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1703,7 +1704,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.10/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1734,7 +1735,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.9 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.10 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4772,8 +4773,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.9/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.10/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.10/.env.example
 ```
 
 ```bash
@@ -4781,7 +4782,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.9
+git switch -c local-config v4.2.10
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

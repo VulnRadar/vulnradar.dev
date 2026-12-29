@@ -20,6 +20,33 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.10 - December 29, 2026
+**Truer Results and Better Answers**
+
+Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.
+
+### Changes
+- [KeyRound] **[ADDED]** **Stripe, OpenAI and Other Keys in Scripts**
+  A scan now also finds Stripe, OpenAI, Anthropic, OpenRouter, xAI, SendGrid, Slack and other secret keys and database passwords in a site's own script files, each provider as its own finding. It reads up to 60 files per page and says when it could not read them all.
+- [ShieldCheck] **[FIXED]** **Fewer False SQL Injection Alarms**
+  A page that only quotes a database error, such as a help article, could be reported as a critical SQL injection. The scan now reports one only when a quote mark causes the error twice and the same text without it does not.
+- [AlertTriangle] **[FIXED]** **A Blocked Test Is Not a Clean Result**
+  When a site refuses an active test or does not answer it, the scan now says the active tests did not finish, where it used to look as if nothing was found. One slow test also no longer hides what the others found.
+- [MessageSquare] **[IMPROVED]** **Vera Answers What You Asked**
+  The AI chat now reads the whole conversation before it answers, and gives server settings only when you ask for a fix. It gets every finding's fix steps in one look-up, so "fix everything" no longer runs out halfway, and it links only to guides that exist.
+- [CalendarClock] **[ADDED]** **Run a Schedule Now**
+  The round arrows on a scheduled scan now run it straight away. It uses one of your scans, and the next planned run still comes. Resume a paused schedule first.
+- [Languages] **[FIXED]** **Translations Without Stray Words**
+  Some AI translations of findings and support replies came back with a word from another language. Each one is now checked, asked for again once if needed, and left in English if it is still wrong. If you host VulnRadar yourself with MiniMax M3.1 Flash, translations now use M4, which costs about five times as much per word, and stored finding translations are made again when needed.
+- [Bell] **[FIXED]** **Notices Reach Visitors Too**
+  Pop-ups and small notices that staff write for people who are not signed in never appeared. They do now, and a visitor still gets only the ones meant for everyone or for guests.
+- [Tag] **[CHANGED]** **No AI Tags on API Scans**
+  A scan started with an API key, such as one from CI or the command line, no longer asks your AI provider for a tag. It keeps the tags the rules give it.
+- [Wrench] **[FIXED]** **Two Smaller False Alarms**
+  A missing doctype is no longer reported on JSON or a plain-text answer. A login form that posts to the site's own address over HTTP is no longer also said to post to another site.
+
+---
+
 ## v4.2.9 - December 28, 2026
 **Patched Image, AI That Thinks as Hard as Needed**
 
@@ -80,7 +107,7 @@ Ordinary library code is no longer reported as a flaw, leaked keys are found in 
 - [ShieldCheck] **[FIXED]** **Fewer False Alarms on Library Code**
   We ran every page check over 540 script files of common libraries and apps, core-js among them. Eleven checks took harmless code in them for a flaw, one of them for a critical one. Each now needs real evidence before it reports.
 - [KeyRound] **[ADDED]** **Keys in a Site's Own Script Files**
-  A scan now also reads the scripts a page loads from its own address and looks for keys in them, such as a Stripe or AWS secret key. That is where build tools put a leaked key. The finding names the file. It reads up to 20 files per page and says nothing about keys that belong in a browser.
+  A scan now also reads the scripts a page loads from its own address and looks for keys in them, such as a GitHub token or an AWS secret key. That is where build tools put a leaked key. The finding names the file. It reads up to 20 files per page and says nothing about keys that belong in a browser.
 - [Timer] **[ADDED]** **Blind SQL Injection by Timing**
   Some pages run a visitor’s value as SQL without showing any sign of it. The probe asks MySQL, MariaDB or PostgreSQL to pause for up to 2 seconds through a page’s parameters. It reports a page only when the time it takes follows five pauses in a row, so a slow server does not cause a report. Each pause happens once per query, never once per row. It sends only GET requests, is off by default and needs a verified domain. SQL Server and Oracle are not covered.
 - [RefreshCw] **[FIXED]** **Schedules That Do Not Miss a Day**
@@ -2930,7 +2957,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 94
-- **Total changes documented:** 1063
-- **Latest:** v4.2.9 (December 28, 2026) - Patched Image, AI That Thinks as Hard as Needed
+- **Total releases:** 95
+- **Total changes documented:** 1072
+- **Latest:** v4.2.10 (December 29, 2026) - Truer Results and Better Answers
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
