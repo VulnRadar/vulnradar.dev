@@ -363,7 +363,7 @@ export const CONFIG_TERMS_REVISION_SUMMARY =
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-28";
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-29";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.

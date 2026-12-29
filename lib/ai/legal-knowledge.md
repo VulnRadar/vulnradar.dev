@@ -440,7 +440,11 @@ its own copy.
 service for transactional emails. Only your email and name are
 shared.
 - Discord OAuth (Optional): If you sign in with
-Discord, we receive basic account information.
+Discord, we receive basic account information. If you turn on
+Discord roles, we store that choice and the IDs of the roles we
+gave you; we remove those roles when you turn it off, unlink
+Discord or delete your account, and may keep your Discord ID for
+up to 7 days to finish removing them.
 - GitHub OAuth (Optional): If you sign in with
 GitHub, we receive basic account information (email address and
 profile). If you additionally connect a GitHub account for
