@@ -1958,7 +1958,7 @@ function shownScript(
  */
 const dockerAvailable =
   spawnSync("docker", ["info"], { timeout: 30_000 }).status === 0;
-const ALPINE_IMAGE = /^FROM (node:\S+-alpine@sha256:[0-9a-f]{64})/m.exec(
+const ALPINE_IMAGE = /^FROM (node:\S+-alpine[\d.]*@sha256:[0-9a-f]{64})/m.exec(
   read("Dockerfile"),
 )?.[1];
 
