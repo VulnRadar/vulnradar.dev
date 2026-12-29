@@ -235,6 +235,7 @@ import {
   CONFIG_BADGE_CACHE_MAX_AGE_SECONDS,
   CONFIG_ADMIN_ALERT_WEBHOOK_URL,
   CONFIG_ADMIN_ALERT_WEBHOOK_SECRET,
+  CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL,
   CONFIG_ENFORCE_STAFF_2FA,
   CONFIG_NEW_ACCOUNT_SCANS_PRIVATE,
   CONFIG_STAFF_OIDC_ISSUER_URL,
@@ -366,6 +367,7 @@ import {
   CONFIG_BILLING_BUSINESS_VERIFIED_DOMAINS,
   CONFIG_BILLING_PLAN_CHANGES_EFFECTIVE_DATE,
 } from "./config-values";
+import { isDiscordWebhookUrl } from "@/lib/net/discord-webhook";
 import { envSupportEmail } from "./support-email";
 
 /**
@@ -3800,6 +3802,16 @@ export const SETTINGS_REGISTRY = {
     max: 256,
     secret: true,
   },
+  DISCORD_CHANGELOG_WEBHOOK_URL: {
+    tier: "runtime",
+    type: "string",
+    default: CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL,
+    group: "Advanced",
+    label: "Discord changelog webhook URL",
+    help: "Optional. When set, the first start after an update posts that version's release note (title, summary, what changed and a link to the changelog) to this Discord channel, once per version. Nothing is posted on a first install or when you go back to an older version, and the message cannot mention anyone. Only a Discord webhook URL is accepted. Write-only, because the URL is itself the credential. Reset it to stop posting.",
+    max: 2048,
+    secret: true,
+  },
   ENFORCE_STAFF_2FA: {
     tier: "runtime",
     type: "bool",
@@ -4287,7 +4299,13 @@ function schemaFor(key: SettingKey): z.ZodType {
       let text = z.string();
       if (def.min !== undefined) text = text.min(def.min);
       if (def.max !== undefined) text = text.max(def.max);
-      schema = text;
+      schema =
+        key === "DISCORD_CHANGELOG_WEBHOOK_URL"
+          ? text.refine(
+              (url) => url === "" || isDiscordWebhookUrl(url),
+              "Not a Discord webhook URL",
+            )
+          : text;
       break;
     }
   }

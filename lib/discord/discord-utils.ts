@@ -54,19 +54,17 @@ export async function updateDiscordTokens(
   accessToken: string,
   refreshToken: string,
   tokenExpiresAt: Date,
-  guildJoined: boolean,
 ): Promise<void> {
   // crypto: tokens encrypted at rest via encryptApiKey.
   await pool.query(
     `UPDATE discord_connections SET 
      access_token = $1, refresh_token = $2, token_expires_at = $3,
-     guild_joined = $4, updated_at = NOW()
-     WHERE discord_id = $5`,
+     updated_at = NOW()
+     WHERE discord_id = $4`,
     [
       encryptApiKey(accessToken),
       encryptApiKey(refreshToken),
       tokenExpiresAt,
-      guildJoined,
       discordId,
     ],
   );

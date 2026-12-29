@@ -159,8 +159,8 @@ const EGRESS_KEY_GATED: KeyedEgressRow[] = [
   {
     host: "discord.com",
     needs:
-      "DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET; DISCORD_BOT_TOKEN and DISCORD_GUILD_ID for the server auto-join",
-    sent: "The OAuth code exchange, the user lookup and, with the bot token, the request that adds the user to your server.",
+      "DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET; DISCORD_BOT_TOKEN and DISCORD_GUILD_ID for joining your server and badge roles",
+    sent: "The OAuth code exchange, the user lookup and, with the bot token, the requests that add a user to your server when they ask for it and that give or take off the roles of their badges.",
     blocked:
       "Discord sign-in and Profile, Connections, Discord fail with an OAuth error. Password sign-in is unaffected.",
   },

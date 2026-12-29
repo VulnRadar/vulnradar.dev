@@ -32,6 +32,7 @@ import {
   stripeAppearance,
 } from "./checkout-status";
 import { useCreditFormat } from "./credit-format";
+import { DiscordRoleOffer } from "./discord-role-offer";
 import { usePaymentSubmit } from "./use-payment-submit";
 
 const stripePromise = loadStripe(
@@ -203,7 +204,9 @@ export function DonateForm({ returned }: { returned: string | null }) {
             <Link href={ROUTES.CHANGELOG}>{t("thanksLink")}</Link>
           </Button>
         }
-      />
+      >
+        <DiscordRoleOffer />
+      </CheckoutStatus>
     );
   }
 

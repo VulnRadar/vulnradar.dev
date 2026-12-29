@@ -78,6 +78,7 @@ import { looksLikeTotpSecret } from "./_lib.2fa-crypto-mirror.mjs";
 export const SECRET_SETTING_KEYS = [
   "ADMIN_ALERT_WEBHOOK_URL",
   "ADMIN_ALERT_WEBHOOK_SECRET",
+  "DISCORD_CHANGELOG_WEBHOOK_URL",
   "STAFF_OIDC_CLIENT_SECRET",
 ];
 

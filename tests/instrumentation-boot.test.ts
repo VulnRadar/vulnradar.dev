@@ -57,8 +57,10 @@ vi.mock("@/lib/database/boot/workers", () => ({
   stopBackgroundWorkers: h.step("stopBackgroundWorkers"),
 }));
 vi.mock("@/lib/database/boot/safety-nets", () => ({
-  runBootSafetyNets: h.step("runBootSafetyNets"),
+  runBootSafetyNets: vi.fn(h.step("runBootSafetyNets")),
 }));
+const announceRelease = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/changelog/announce", () => ({ announceRelease }));
 vi.mock("@/lib/scanner/scan-jobs", () => ({
   staleScanGraceSeconds: vi.fn(async () => 1800),
 }));
@@ -110,6 +112,15 @@ afterEach(() => {
 });
 
 describe("register()", () => {
+  it("hands the version that ran before to the release note, and a first install has none", async () => {
+    await register();
+    expect(announceRelease).not.toHaveBeenCalled();
+    const nets = await import("@/lib/database/boot/safety-nets");
+    vi.mocked(nets.runBootSafetyNets).mockResolvedValueOnce("4.2.0");
+    await register();
+    expect(announceRelease).toHaveBeenCalledWith("4.2.0");
+  });
+
   it("takes the boot lock before the version gate creates the meta table", async () => {
     // Two first boots on an empty database both ran CREATE TABLE IF NOT
     // EXISTS on the meta table outside the lock, and that statement is not

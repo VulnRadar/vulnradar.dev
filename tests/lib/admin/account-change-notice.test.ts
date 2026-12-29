@@ -25,6 +25,7 @@ const CHANGES: Record<AccountChange, Record<string, string | number>> = {
   apiKeysRevoked: {},
   enabled: {},
   badgeAwarded: { value: "Founder" },
+  badgeAwardedRole: { value: "Founder" },
   badgeRevoked: { value: "Founder" },
   recoveryCode: {},
   scansDeleted: { count: 3 },
@@ -65,6 +66,13 @@ describe("noticeAccountChange", () => {
     expect(params[3]).toBe("3 scans were deleted from your account.");
     expect(params[8]).toBe("accountChange");
     expect(JSON.parse(params[9])).toEqual({ count: 3, change: "scansDeleted" });
+  });
+
+  it("opens the Discord switch when the badge can be a role there", async () => {
+    await noticeAccountChange(5, "badgeAwarded", { value: "Founder" });
+    await noticeAccountChange(5, "badgeAwardedRole", { value: "Founder" });
+    expect(mockQuery.mock.calls[0][1]).toContain("/profile");
+    expect(mockQuery.mock.calls[1][1]).toContain("/profile?tab=social");
   });
 
   it("never throws: the change it reports has already been made", async () => {

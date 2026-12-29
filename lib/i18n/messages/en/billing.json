@@ -193,5 +193,10 @@
     "bodyMonths": "From {date}, your plan keeps {count, plural, one {# month} other {# months}} of scan history, and older scans are deleted. Until then nothing changes and nothing is deleted. Take a copy of your data first if you want to keep all of it.",
     "export": "Export my data",
     "plans": "See the plans"
+  },
+  "discordRoles": {
+    "question": "Do you want your badges to show as roles in our Discord server?",
+    "setUp": "Set it up in your profile",
+    "never": "Don't ask again"
   }
 }

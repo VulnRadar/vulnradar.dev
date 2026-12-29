@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "No pudimos desconectar tu cuenta de Discord. Inténtalo de nuevo.",
     "disconnectDiscordTitle": "¿Desconectar Discord?",
     "disconnectDiscordDescription": "{name} dejará de iniciar tu sesión y de sincronizar tu avatar. Puedes volver a conectar la misma cuenta u otra en cualquier momento.",
-    "thisDiscordAccount": "Esta cuenta de Discord"
+    "thisDiscordAccount": "Esta cuenta de Discord",
+    "roleSync": "Mostrar mis insignias como roles en el servidor de Discord",
+    "roleSyncBadges": "Tus insignias con rol: {badges}.",
+    "roleSyncNoBadges": "Ninguna de tus insignias tiene un rol todavía.",
+    "roleSyncReconnect": "Para mostrar tus insignias como roles en el servidor de Discord, reconecta antes la cuenta.",
+    "roleSyncFailed": "No se guardó. Inténtalo de nuevo.",
+    "roleSyncJoinTitle": "¿Unirte a nuestro servidor de Discord?",
+    "roleSyncJoinDescription": "Los roles solo se ven dentro del servidor, y no estás en él. Esto añade tu cuenta de Discord a nuestro servidor de Discord y le da los roles de tus insignias. Puedes salir cuando quieras.",
+    "roleSyncJoinConfirm": "Unirme y mostrar los roles"
   },
   "security": {
     "nudgeTitle": "Por qué activarlo",

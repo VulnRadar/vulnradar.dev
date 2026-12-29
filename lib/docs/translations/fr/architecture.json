@@ -41,7 +41,7 @@
   "Server-added version checks: their storage, the boot pass, the scan-time pass, and the advisory readers and matcher.": "Tests de version ajoutés par le serveur : leur stockage, la passe au démarrage, la passe pendant l'analyse, et les lecteurs et le comparateur d'avis.",
   "Every tunable: config-values.ts, the settings registry, env validation.": "Tout ce qui est réglable : config-values.ts, le registre des réglages, la validation de l'environnement.",
   "The connection pool, query helpers, boot steps and schema files.": "Le pool de connexions, les aides de requêtes, les étapes de démarrage et les fichiers de schéma.",
-  "Discord sign-in and profile helpers.": "Connexion Discord et aides de profil.",
+  "Discord sign-in, profile and badge role helpers.": "Connexion Discord, aides de profil et rôles liés aux badges.",
   "The docs site's redirects, moved anchors and typed click paths.": "Les redirections du site de documentation, les ancres déplacées et les chemins de clics typés.",
   "Domain ownership checks, scope rules and the re-verify worker.": "Vérifications de propriété de domaine, règles de périmètre et processus de revérification.",
   "Transactional email: sending, layouts and campaigns.": "E-mails transactionnels : envoi, mises en page et campagnes.",

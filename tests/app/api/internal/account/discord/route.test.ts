@@ -64,6 +64,13 @@ const discordUtils = vi.hoisted(() => {
 });
 vi.mock("@/lib/discord/discord-utils", () => discordUtils);
 
+// Its own behaviour: tests/lib/discord/roles.test.ts.
+const roles = vi.hoisted(() => ({
+  discordRoleStatus: vi.fn(),
+  setDiscordRoleSync: vi.fn(),
+}));
+vi.mock("@/lib/discord/roles", () => roles);
+
 const { GET, POST, PATCH, DELETE } =
   await import("@/app/api/internal/account/discord/route");
 
@@ -83,6 +90,8 @@ beforeEach(() => {
   mockDeleteAvatarFilesIfLocal.mockReset();
   mockDeleteAvatarFilesIfLocal.mockResolvedValue(undefined);
   mockNotice.mockReset();
+  roles.discordRoleStatus.mockReset().mockResolvedValue(null);
+  roles.setDiscordRoleSync.mockReset().mockResolvedValue("done");
   delete process.env.DISCORD_BOT_TOKEN;
   delete process.env.DISCORD_GUILD_ID;
   process.env.DISCORD_CLIENT_ID = "client-1";
@@ -142,6 +151,13 @@ describe("GET /api/v3/account/discord", () => {
     expect(res.status).toBe(200);
     expect(json.connected).toBe(true);
     expect(json.discordUsername).toBe("vulnbot");
+  });
+
+  it("passes on what can be shown as roles, connected or not", async () => {
+    const roleSync = { on: false, badges: ["Premium"] };
+    roles.discordRoleStatus.mockResolvedValue(roleSync);
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    expect(await (await GET()).json()).toEqual({ connected: false, roleSync });
   });
 
   it("returns 500 on a database error", async () => {
@@ -598,6 +614,46 @@ describe("POST /api/v3/account/discord: expired access tokens", () => {
 });
 
 describe("PATCH /api/v3/account/discord", () => {
+  describe("badges as roles", () => {
+    beforeEach(() => {
+      process.env.DISCORD_BOT_TOKEN = "bot-token";
+      process.env.DISCORD_GUILD_ID = "guild-1";
+    });
+
+    it("stores the choice for the signed-in account", async () => {
+      const res = await PATCH(patchRequest({ roleSync: true }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        success: true,
+        roleSync: true,
+        leftServer: false,
+      });
+      expect(roles.setDiscordRoleSync).toHaveBeenCalledWith(3, true);
+    });
+
+    it("is refused during an impersonation", async () => {
+      mockGetSession.mockResolvedValue({ userId: 3, impersonatedBy: 1 });
+      const res = await PATCH(patchRequest({ roleSync: true }));
+      expect((await res.json()).impersonationBlocked).toBe(true);
+      expect(roles.setDiscordRoleSync).not.toHaveBeenCalled();
+    });
+
+    it("says so when they are not in the server, or nothing is connected", async () => {
+      roles.setDiscordRoleSync.mockResolvedValueOnce("left");
+      const left = await PATCH(patchRequest({ roleSync: true }));
+      expect((await left.json()).leftServer).toBe(true);
+      roles.setDiscordRoleSync.mockResolvedValueOnce(null);
+      expect((await PATCH(patchRequest({ roleSync: true }))).status).toBe(404);
+    });
+
+    it("cannot be turned on without a bot, and can always be turned off", async () => {
+      delete process.env.DISCORD_BOT_TOKEN;
+      expect((await PATCH(patchRequest({ roleSync: true }))).status).toBe(503);
+      expect(roles.setDiscordRoleSync).not.toHaveBeenCalled();
+      expect((await PATCH(patchRequest({ roleSync: false }))).status).toBe(200);
+    });
+  });
+
   it("requires authentication", async () => {
     mockGetSession.mockResolvedValue(null);
     const res = await PATCH(patchRequest({ syncAvatar: true }));

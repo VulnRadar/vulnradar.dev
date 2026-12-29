@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "Dein Discord-Konto konnte nicht getrennt werden. Versuche es erneut.",
     "disconnectDiscordTitle": "Discord trennen?",
     "disconnectDiscordDescription": "{name} meldet dich nicht mehr an und synchronisiert deinen Avatar nicht mehr. Du kannst jederzeit dasselbe oder ein anderes Konto wieder verbinden.",
-    "thisDiscordAccount": "Dieses Discord-Konto"
+    "thisDiscordAccount": "Dieses Discord-Konto",
+    "roleSync": "Meine Abzeichen als Rollen auf dem Discord-Server zeigen",
+    "roleSyncBadges": "Deine Abzeichen mit Rolle: {badges}.",
+    "roleSyncNoBadges": "Noch keines deiner Abzeichen hat eine Rolle.",
+    "roleSyncReconnect": "Verbinde das Konto zuerst erneut, um deine Abzeichen als Rollen auf dem Discord-Server zu zeigen.",
+    "roleSyncFailed": "Das wurde nicht gespeichert. Versuche es noch einmal.",
+    "roleSyncJoinTitle": "Unserem Discord-Server beitreten?",
+    "roleSyncJoinDescription": "Rollen gibt es nur auf dem Server, und dort bist du nicht. Damit wird dein Discord-Konto zu unserem Discord-Server hinzugefügt und bekommt die Rollen deiner Abzeichen. Du kannst ihn jederzeit wieder verlassen.",
+    "roleSyncJoinConfirm": "Beitreten und Rollen zeigen"
   },
   "security": {
     "nudgeTitle": "Warum du das einschalten solltest",

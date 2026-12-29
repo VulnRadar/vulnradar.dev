@@ -54,6 +54,9 @@ export async function loadAccountShape(): Promise<AccountShape | null> {
         : "app",
     backupCodes: countCodes(row.backup_codes),
     discordConnected: Boolean(row.discord),
+    discordBot: Boolean(
+      process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_GUILD_ID,
+    ),
     plan: plan === "staff" ? "pro" : (plan ?? "free"),
     referral,
     scansPrivate: Boolean(row.scans_private_by_default),

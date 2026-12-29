@@ -212,7 +212,9 @@
     "heading": "Dein Konto wurde aktualisiert",
     "lead": "Hallo {name}, unser Team hat am {date} einige Angaben in deinem {app}-Konto geändert.",
     "footer": "Wenn dir etwas davon falsch vorkommt, erreichst du das Team unter {support}.",
-    "noticeLead": "Hallo {name}, unser Team hat am {date} diese Änderung an deinem {app}-Konto vorgenommen:"
+    "noticeLead": "Hallo {name}, unser Team hat am {date} diese Änderung an deinem {app}-Konto vorgenommen:",
+    "discordRole": "Das Abzeichen {badge} kann auch eine Rolle auf unserem Discord-Server sein. Schalte das unter {link} ein.",
+    "discordRoleLink": "Profil > Soziales"
   },
   "adminMessage": {
     "preheader": "Von {admin} aus dem {app}-Team.",

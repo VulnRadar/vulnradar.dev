@@ -133,8 +133,13 @@ describe("runBootSafetyNets: the boot's audit rows", () => {
   });
 
   it("says the version changed when the last boot ran another one", async () => {
-    await runBootSafetyNets(bootPool({ previousVersion: "3.9.0" }), "App");
+    const previous = await runBootSafetyNets(
+      bootPool({ previousVersion: "3.9.0" }),
+      "App",
+    );
 
+    // Handed back for the release note posted to Discord.
+    expect(previous).toBe("3.9.0");
     expect(events()).toEqual(["boot.started", "boot.version_changed"]);
     expect(eventNamed("boot.version_changed")?.metadata).toEqual({
       from: "3.9.0",

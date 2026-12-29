@@ -121,6 +121,7 @@ const HOMES: Record<string, string> = {
   "lib/changelog/data.ts": "release notes quote the URLs of their time",
   "lib/ai/model-catalog.ts": "OpenRouter's API, not ours",
   "lib/ai/provider.ts": "OpenRouter's API, not ours",
+  "lib/discord/roles.ts": "Discord's API, not ours",
   "app/docs/reports/page.tsx":
     "a DefectDojo import sample: that URL is DefectDojo's API, not ours",
   "lib/scanner/subdomain-discovery-engine.ts": "OTX and urlscan APIs, not ours",

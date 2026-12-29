@@ -29,6 +29,7 @@ import {
 import { startImpersonation } from "@/lib/auth/impersonation";
 import { revokeStoredGithubToken } from "@/lib/github/github-connections";
 import { revokeStoredDiscordTokens } from "@/lib/discord/revoke";
+import { offersDiscordRole } from "@/lib/discord/roles";
 import {
   checkRateLimit,
   RATE_LIMITS,
@@ -1365,9 +1366,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         `Awarded badge "${badgeInfo.rows[0].display_name}" to ${targetUser.email}`,
         ip,
       );
-      await noticeAccountChange(userId, "badgeAwarded", {
-        value: badgeInfo.rows[0].display_name,
-      });
+      const offersRole = await offersDiscordRole(
+        userId,
+        badgeInfo.rows[0].display_name,
+      );
+      await noticeAccountChange(
+        userId,
+        offersRole ? "badgeAwardedRole" : "badgeAwarded",
+        { value: badgeInfo.rows[0].display_name },
+      );
 
       // Send email notification
       if (notifyUser) {
@@ -1382,6 +1389,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
             },
           ],
           timestamp: new Date(),
+          ...(offersRole && {
+            discordRoleBadge: badgeInfo.rows[0].display_name,
+          }),
         });
         await sendNotificationIfEnabled(
           true,
@@ -2730,11 +2740,23 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       if (changes.length === 0) {
         return NextResponse.json({ success: true });
       }
+      // One line, for the first awarded badge that has a Discord role.
+      let discordRoleBadge: string | undefined;
+      for (const change of changes) {
+        if (
+          change.field === "Badge Awarded" &&
+          (await offersDiscordRole(userId, change.newValue))
+        ) {
+          discordRoleBadge = change.newValue;
+          break;
+        }
+      }
       const userNameC = await getUserName(userId);
       const emailPayloadC = await adminAccountChangeEmail(recipientLocale, {
         userName: userNameC,
         changes,
         timestamp: new Date(),
+        discordRoleBadge,
       });
       await sendNotificationIfEnabled(
         notifyUser,

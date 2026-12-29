@@ -49,3 +49,22 @@ export function discordWebhookPattern(
     global ? "gi" : "i",
   );
 }
+
+const DISCORD_WEBHOOK_URL_PATH = discordWebhookPattern(
+  "^",
+  String.raw`\d+\/[\w-]+\/?$`,
+);
+
+/** A whole webhook address: https, one of Discord's hosts, an id and a token. */
+export function isDiscordWebhookUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      isDiscordHost(url.hostname) &&
+      DISCORD_WEBHOOK_URL_PATH.test(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}

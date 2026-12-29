@@ -13,6 +13,8 @@ export interface AccountShape {
   twoFactor: "app" | "email" | null;
   backupCodes: number;
   discordConnected: boolean;
+  /** A Discord bot is set up, so the connected card has the role switch. */
+  discordBot: boolean;
   /** The plan whose limits apply (staff read as the plan they are floored to). */
   plan: string;
   /** The referral program's numbers, or null while it is off. */

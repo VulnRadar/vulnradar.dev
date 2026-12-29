@@ -22,6 +22,9 @@ import {
 process.env.DISCORD_CLIENT_ID = "test-discord-client-id";
 process.env.DISCORD_CLIENT_SECRET = "test-discord-client-secret";
 process.env.API_KEY_ENCRYPTION_KEY = "e".repeat(64);
+// A bot is set up, so a callback that still joined people would do it here.
+process.env.DISCORD_BOT_TOKEN = "test-bot-token";
+process.env.DISCORD_GUILD_ID = "test-guild";
 
 const queries: { sql: string; params: unknown[] }[] = [];
 let sessionRow: Record<string, unknown> | null = null;
@@ -812,6 +815,29 @@ describe("GET /api/v3/auth/discord/callback", () => {
       expect(sessionInsertCalls).toHaveLength(1);
       expect(locationOf(res).pathname).toBe("/dashboard");
     });
+  });
+
+  it("never adds anyone to the Discord server, on connect or on sign-in", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
+    sessionRow = defaultSessionRow({ user_id: 42 });
+    const state = signDiscordState({ action: "connect", userId: 42 });
+    await GET(callbackRequest({ code: "somecode", state }));
+    expect(connectionUpsertCalls).toHaveLength(1);
+    // What was known about membership stays, unless the account is another one.
+    const upsert = queries.find((q) =>
+      q.sql.startsWith("INSERT INTO discord_connections"),
+    )!;
+    expect(upsert.sql).toContain(
+      "guild_joined = discord_connections.guild_joined AND discord_connections.discord_id = $2",
+    );
+
+    existingConnectionUserId = 42;
+    await GET(callbackRequest({ code: "somecode", state: loginState() }));
+    expect(tokenUpdateCalls).toHaveLength(1);
+
+    const urls = mockFetch.mock.calls.map(([input]) => String(input));
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => url.includes("/guilds/"))).toEqual([]);
   });
 
   describe("when Discord OAuth isn't configured", () => {

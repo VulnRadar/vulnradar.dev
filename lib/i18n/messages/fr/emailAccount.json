@@ -212,7 +212,9 @@
     "heading": "Votre compte a été mis à jour",
     "lead": "Bonjour {name}, notre équipe a modifié certaines informations de votre compte {app} le {date}.",
     "footer": "Si quelque chose vous semble incorrect, contactez l'équipe à {support}.",
-    "noticeLead": "Bonjour {name}, notre équipe a apporté cette modification à votre compte {app} le {date} :"
+    "noticeLead": "Bonjour {name}, notre équipe a apporté cette modification à votre compte {app} le {date} :",
+    "discordRole": "Le badge {badge} peut aussi être un rôle sur notre serveur Discord. Activez-le dans {link}.",
+    "discordRoleLink": "Profil > Social"
   },
   "adminMessage": {
     "preheader": "De {admin}, de l'équipe {app}.",

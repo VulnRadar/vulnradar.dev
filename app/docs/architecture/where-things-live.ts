@@ -114,7 +114,7 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/architecture#database",
   },
   "lib/discord": {
-    what: "Discord sign-in and profile helpers.",
+    what: "Discord sign-in, profile and badge role helpers.",
     doc: "/docs/account-security",
   },
   "lib/docs": {

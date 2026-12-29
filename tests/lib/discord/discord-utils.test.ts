@@ -166,18 +166,18 @@ describe("updateDiscordTokens", () => {
       "access-tok",
       "refresh-tok",
       expiresAt,
-      true,
     );
 
     expect(mockQuery).toHaveBeenCalledTimes(1);
     const [sql, params] = mockQuery.mock.calls[0];
     expect(sql).toContain("UPDATE discord_connections");
-    const [encAccess, encRefresh, exp, guildJoined, discordId] = params;
+    const [encAccess, encRefresh, exp, discordId] = params;
 
     expect(decryptApiKey(encAccess)).toBe("access-tok");
     expect(decryptApiKey(encRefresh)).toBe("refresh-tok");
     expect(exp).toBe(expiresAt);
-    expect(guildJoined).toBe(true);
+    // Signing in says nothing about the Discord server.
+    expect(sql).not.toContain("guild_joined");
     expect(discordId).toBe("discord-123");
 
     // The ciphertext must not leak the plaintext.

@@ -193,5 +193,10 @@
     "bodyMonths": "Ab {date} behält dein Tarif {count, plural, one {# Monat} other {# Monate}} Scan-Verlauf, ältere Scans werden gelöscht. Bis dahin ändert sich nichts und nichts wird gelöscht. Lade vorher eine Kopie deiner Daten herunter, wenn du alles behalten möchtest.",
     "export": "Meine Daten exportieren",
     "plans": "Tarife ansehen"
+  },
+  "discordRoles": {
+    "question": "Möchtest du deine Abzeichen als Rollen auf unserem Discord-Server zeigen?",
+    "setUp": "Im Profil einrichten",
+    "never": "Nicht mehr fragen"
   }
 }

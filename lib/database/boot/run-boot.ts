@@ -53,7 +53,13 @@ export async function runDatabaseBoot(
   const cleanup = runInitialCleanup(appName);
 
   const { runBootSafetyNets } = await import("./safety-nets");
-  await runBootSafetyNets(pool, appName);
+  const previousVersion = await runBootSafetyNets(pool, appName);
+
+  // Not awaited, and never from a copy of production data.
+  if (startWorkers && previousVersion) {
+    const { announceRelease } = await import("@/lib/changelog/announce");
+    void announceRelease(previousVersion);
+  }
 
   return { pending: Promise.all([triage, cleanup]) };
 }

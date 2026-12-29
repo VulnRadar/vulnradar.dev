@@ -688,6 +688,10 @@ export const CONFIG_DB_HEALTHCHECK_TIMEOUT_MS = 3000;
 export const CONFIG_ADMIN_ALERT_WEBHOOK_URL = "";
 export const CONFIG_ADMIN_ALERT_WEBHOOK_SECRET = "";
 
+// Posts this instance's release note to one Discord channel, once per version,
+// after an update (lib/changelog/announce.ts). Empty means off.
+export const CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL = "";
+
 // A staff or admin account without two-factor is refused by every admin
 // route (requireStaff/requireAdmin in lib/auth/authorization.ts). On by
 // default from 4.0.0: off, one stolen staff password reached impersonation,

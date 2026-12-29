@@ -212,7 +212,9 @@
     "heading": "アカウントが更新されました",
     "lead": "{name} さん、{date} にスタッフが {app} アカウントの情報を一部変更しました。",
     "footer": "内容に誤りがある場合は、{support} までご連絡ください。",
-    "noticeLead": "{name} さん、{date} にスタッフが {app} アカウントに次の変更を行いました。"
+    "noticeLead": "{name} さん、{date} にスタッフが {app} アカウントに次の変更を行いました。",
+    "discordRole": "{badge} バッジは Discord サーバーのロールとしても表示できます。{link} で有効にしてください。",
+    "discordRoleLink": "「プロフィール > ソーシャル」"
   },
   "adminMessage": {
     "preheader": "{app} チームの {admin} より。",

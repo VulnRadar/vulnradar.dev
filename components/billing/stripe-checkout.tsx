@@ -19,6 +19,7 @@ import {
   PaymentFormSkeleton,
   stripeAppearance,
 } from "./checkout-status";
+import { DiscordRoleOffer } from "./discord-role-offer";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   BillingAddressElement,
@@ -136,7 +137,9 @@ function VerifiedStatus({ plan }: { plan: string }) {
           <Link href={ROUTES.DASHBOARD}>{t("startScanning")}</Link>
         </Button>
       }
-    />
+    >
+      <DiscordRoleOffer />
+    </CheckoutStatus>
   );
 }
 
