@@ -286,9 +286,9 @@ describe("contributor docs quote the real toolchain", () => {
  */
 describe("the Node pin the contributing page states", () => {
   const pins = new Set(
-    [
-      ...read("Dockerfile").matchAll(/^FROM node:(\d+\.\d+\.\d+)-alpine\b/gm),
-    ].map((m) => m[1]),
+    [...read("Dockerfile").matchAll(/^FROM node:(\d+\.\d+\.\d+)-alpine/gm)].map(
+      (m) => m[1],
+    ),
   );
   const setup = read("app/docs/contributing/page.tsx");
 

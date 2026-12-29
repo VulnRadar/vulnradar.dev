@@ -51,7 +51,7 @@ describe("the Dockerfile", () => {
     expect(fromLines.length).toBeGreaterThanOrEqual(2);
     for (const line of fromLines) {
       const match = line.match(
-        /^FROM node:(\d+\.\d+\.\d+)-alpine(@sha256:[0-9a-f]{64})?( .*)?$/,
+        /^FROM node:(\d+\.\d+\.\d+)-alpine(?:\d+\.\d+)?(@sha256:[0-9a-f]{64})?( .*)?$/,
       );
       expect(
         match,
