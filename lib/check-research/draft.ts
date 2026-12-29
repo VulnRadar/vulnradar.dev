@@ -408,7 +408,7 @@ export async function askModel(
     system: string;
     prompt: string;
     maxTokens: number;
-    /** Left out, the call does not think: writing prose needs none. */
+    /** Left out, the call thinks as little as the model allows. */
     reasoning?: ReasoningPurpose;
   },
   meter: TokenMeter,
@@ -527,7 +527,12 @@ export async function draftAdvisory(
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await askModel(
       ctx.endpoint,
-      { system: DRAFT_SYSTEM_PROMPT, prompt, maxTokens: DRAFT_MAX_TOKENS },
+      {
+        system: DRAFT_SYSTEM_PROMPT,
+        prompt,
+        maxTokens: DRAFT_MAX_TOKENS,
+        reasoning: "chat",
+      },
       ctx.meter,
       ctx.call,
     );
