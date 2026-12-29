@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "We could not disconnect your Discord account. Try again.",
     "disconnectDiscordTitle": "Disconnect Discord?",
     "disconnectDiscordDescription": "{name} will no longer sign you in or sync your avatar. You can reconnect the same or a different account any time.",
-    "thisDiscordAccount": "This Discord account"
+    "thisDiscordAccount": "This Discord account",
+    "roleSync": "Show my badges as roles in the Discord server",
+    "roleSyncBadges": "Your badges with a role: {badges}.",
+    "roleSyncNoBadges": "None of your badges has a role yet.",
+    "roleSyncReconnect": "To show your badges as roles in the Discord server, reconnect the account first.",
+    "roleSyncFailed": "That did not save. Try again.",
+    "roleSyncJoinTitle": "Join our Discord server?",
+    "roleSyncJoinDescription": "Roles only show inside the server, and you are not in it. This adds your Discord account to our Discord server and gives it the roles of your badges. You can leave whenever you like.",
+    "roleSyncJoinConfirm": "Join and show roles"
   },
   "security": {
     "nudgeTitle": "Why turn this on",

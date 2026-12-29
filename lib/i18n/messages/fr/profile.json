@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "Nous n’avons pas pu déconnecter votre compte Discord. Réessayez.",
     "disconnectDiscordTitle": "Déconnecter Discord ?",
     "disconnectDiscordDescription": "{name} ne vous connectera plus et ne synchronisera plus votre avatar. Vous pouvez reconnecter le même compte ou un autre à tout moment.",
-    "thisDiscordAccount": "Ce compte Discord"
+    "thisDiscordAccount": "Ce compte Discord",
+    "roleSync": "Afficher mes badges comme rôles sur le serveur Discord",
+    "roleSyncBadges": "Vos badges associés à un rôle : {badges}.",
+    "roleSyncNoBadges": "Aucun de vos badges n’a encore de rôle.",
+    "roleSyncReconnect": "Pour afficher vos badges comme rôles sur le serveur Discord, reconnectez d’abord le compte.",
+    "roleSyncFailed": "L’enregistrement a échoué. Réessayez.",
+    "roleSyncJoinTitle": "Rejoindre notre serveur Discord ?",
+    "roleSyncJoinDescription": "Les rôles ne s’affichent que sur le serveur, et vous n’y êtes pas. Votre compte Discord sera ajouté à notre serveur Discord et recevra les rôles de vos badges. Vous pouvez le quitter quand vous voulez.",
+    "roleSyncJoinConfirm": "Rejoindre et afficher les rôles"
   },
   "security": {
     "nudgeTitle": "Pourquoi l’activer",

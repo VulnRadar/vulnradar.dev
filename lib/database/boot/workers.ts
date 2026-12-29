@@ -219,6 +219,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Badges as Discord roles, for the people who turned that on. Always armed;
+  // each tick does nothing without DISCORD_BOT_TOKEN and DISCORD_GUILD_ID. See
+  // lib/discord/roles.ts.
+  try {
+    const { schedulePeriodicDiscordRoles } =
+      await import("@/lib/discord/roles");
+    schedulePeriodicDiscordRoles();
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the Discord role pass:`,
+      scheduleError,
+    );
+  }
+
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
   // without a restart, same as posture digests above.
@@ -311,6 +325,8 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/billing/trial-reminders")
       ).stopPeriodicTrialReminders(),
+    async () =>
+      (await import("@/lib/discord/roles")).stopPeriodicDiscordRoles(),
     async () =>
       (await import("@/lib/check-research/worker")).stopPeriodicCheckResearch(),
   ];

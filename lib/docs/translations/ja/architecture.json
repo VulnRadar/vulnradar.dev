@@ -41,7 +41,7 @@
   "Server-added version checks: their storage, the boot pass, the scan-time pass, and the advisory readers and matcher.": "サーバーが追加するバージョンチェック。保存、起動時の処理、スキャン時の処理、アドバイザリの読み込みと照合。",
   "Every tunable: config-values.ts, the settings registry, env validation.": "調整できるすべての値: config-values.ts、設定レジストリ、環境変数の検証。",
   "The connection pool, query helpers, boot steps and schema files.": "接続プール、クエリの補助、起動手順、スキーマファイル。",
-  "Discord sign-in and profile helpers.": "Discord サインインとプロフィールの補助。",
+  "Discord sign-in, profile and badge role helpers.": "Discord サインイン、プロフィール、バッジのロールの補助。",
   "The docs site's redirects, moved anchors and typed click paths.": "ドキュメントサイトのリダイレクト、移動したアンカー、型付きのクリック経路。",
   "Domain ownership checks, scope rules and the re-verify worker.": "ドメイン所有の確認、スコープのルール、再確認ワーカー。",
   "Transactional email: sending, layouts and campaigns.": "トランザクションメール: 送信、レイアウト、キャンペーン。",

@@ -1,4 +1,12 @@
 {
+  "Badges on Discord": "Abzeichen auf Discord",
+  "You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.": "Du kannst deine Abzeichen als Rollen auf unserem Discord-Server zeigen, und wer Discord verbindet, wird nicht mehr automatisch hinzugefügt.",
+  "Your Badges as Discord Roles": "Deine Abzeichen als Discord-Rollen",
+  "Turn on \"Show my badges as roles in the Discord server\" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.": "Schalte unter Profil, Soziales „Meine Abzeichen als Rollen auf dem Discord-Server zeigen“ ein, und jedes Abzeichen mit einer Rolle erscheint dort. Es ist aus, bis du es einschaltest. Die Rollen verschwinden, wenn ein Abzeichen oder Tarif endet, wenn du es ausschaltest und wenn du Discord trennst oder dein Konto löschst.",
+  "Connecting Discord No Longer Adds You to the Server": "Discord zu verbinden fügt dich nicht mehr dem Server hinzu",
+  "Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.": "Wer sich mit Discord angemeldet oder es verbunden hat, wurde bisher ungefragt unserem Server hinzugefügt. Jetzt trittst du nur bei, wenn du auf „Server beitreten“ drückst oder beim Einschalten der Rollen zustimmst.",
+  "Release Notes in Your Discord Channel": "Versionshinweise in deinem Discord-Kanal",
+  "If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.": "Wenn du VulnRadar selbst hostest, kannst du in den Admin-Einstellungen einen Discord-Webhook hinterlegen. Nach einem Update schickt der Server die Hinweise zu dieser Version einmal dorthin.",
   "Truer Results and Better Answers": "Genauere Ergebnisse und bessere Antworten",
   "Scans no longer call a quoted database error an injection or a refused test a clean result, and the AI chat answers what you asked.": "Scans halten einen zitierten Datenbankfehler nicht mehr für eine Injection und einen abgelehnten Test nicht mehr für ein sauberes Ergebnis, und der KI-Chat beantwortet, was du gefragt hast.",
   "Stripe, OpenAI and Other Keys in Scripts": "Stripe-, OpenAI- und andere Schlüssel in Skripten",

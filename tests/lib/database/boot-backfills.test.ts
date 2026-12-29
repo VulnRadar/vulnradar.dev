@@ -281,6 +281,7 @@ describe("redactSecretSettingAuditRows", () => {
       [
         "ADMIN_ALERT_WEBHOOK_URL",
         "ADMIN_ALERT_WEBHOOK_SECRET",
+        "DISCORD_CHANGELOG_WEBHOOK_URL",
         "STAFF_OIDC_CLIENT_SECRET",
       ].flatMap((key) => [
         [

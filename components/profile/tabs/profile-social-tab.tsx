@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { AvatarPicture } from "@/components/shared/avatar-picture";
 import { FaGithub } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useConfirm } from "@/components/shared/use-confirm";
 import {
   Check,
   RefreshCw,
@@ -46,7 +48,10 @@ import { socialErrorKey } from "./social-error-copy";
 import {
   CommunityCard,
   DiscordIcon,
+  DiscordRoleRow,
 } from "@/components/profile/community-card";
+import { useAccountShape } from "@/components/profile/account-shape";
+import { SkeletonBlock, SkeletonText } from "@/components/shared/skeleton";
 import type { ProfileTabProps } from "../types";
 
 /**
@@ -181,6 +186,10 @@ type DiscordConnection = {
    *  can still fix itself on the next check. */
   reauthRequired: boolean;
 };
+
+/** Badges shown as roles in the Discord server. Null where the deployment has
+ *  no bot, or no role named after a badge. */
+type RoleSync = { on: boolean; badges: string[] } | null;
 
 /** Shared identity for the Connections list's account-linking rows below --
  *  everything comes straight off the /api/v3/auth/me payload (no extra
@@ -635,6 +644,8 @@ export function ProfileSocialTab({
   const t = useTranslations("profile.social");
   const tRoot = useTranslations();
   const fmt = useFormatters();
+  const locale = useLocale();
+  const accountShape = useAccountShape();
   const providers = useOAuthProviders();
   const hasPassword = user?.hasPassword !== false;
 
@@ -647,6 +658,9 @@ export function ProfileSocialTab({
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
   const [discordAsked, setDiscordAsked] = useState(false);
+  const [roleSync, setRoleSync] = useState<RoleSync>(null);
+  const [savingRoleSync, setSavingRoleSync] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   // Load extended Discord connection details when account is linked
   useEffect(() => {
@@ -654,13 +668,14 @@ export function ProfileSocialTab({
     fetch(API.ACCOUNT_DISCORD)
       .then((r) => r.json())
       .then((d) => {
+        setRoleSync(d.roleSync ?? null);
         if (d.connected) {
           // Discord had a newer name or picture than this page loaded with.
           if (d.profileChanged) refreshAuthCache();
           setDiscordData({
             guildJoined: !!d.guildJoined,
             canJoin: !!d.canJoin,
-            connectedAt: d.updatedAt ?? null,
+            connectedAt: d.connectedAt ?? null,
             reauthRequired: !!d.reauthRequired,
           });
         }
@@ -698,6 +713,66 @@ export function ProfileSocialTab({
     // setSuccess are stable setters from the parent's useState.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Null when it is saved, otherwise the reason it is not. */
+  const saveRoleSync = async (on: boolean): Promise<string | null> => {
+    setSavingRoleSync(true);
+    try {
+      const res = await fetch(API.ACCOUNT_DISCORD, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roleSync: on }),
+      });
+      const data = await res.json().catch(() => ({}) as { error?: string });
+      if (!res.ok) return data.error || t("roleSyncFailed");
+      setRoleSync((current) => current && { ...current, on });
+      if (data.leftServer) {
+        setDiscordData(
+          (current) => current && { ...current, guildJoined: false },
+        );
+      }
+      return null;
+    } catch {
+      return t("networkError");
+    } finally {
+      setSavingRoleSync(false);
+    }
+  };
+
+  const joinWithRoles = async () => {
+    const res = await fetch(API.ACCOUNT_DISCORD, { method: "POST" });
+    const data = await res.json().catch(() => ({}) as { error?: string });
+    if (!res.ok || !data.guildJoined) {
+      if (data.reauthRequired) {
+        setDiscordData(
+          (current) => current && { ...current, reauthRequired: true },
+        );
+      }
+      throw new Error(
+        data.reauthRequired
+          ? t("discordReauth")
+          : data.error || t("joinFailed"),
+      );
+    }
+    setDiscordData((current) => current && { ...current, guildJoined: true });
+    const failed = await saveRoleSync(true);
+    if (failed) throw new Error(failed);
+  };
+
+  const handleRoleSync = async (on: boolean) => {
+    // Roles only exist inside the server, and nobody is added to it unasked.
+    if (on && !discordData?.guildJoined) {
+      confirm({
+        title: t("roleSyncJoinTitle"),
+        description: t("roleSyncJoinDescription"),
+        confirmLabel: t("roleSyncJoinConfirm"),
+        onConfirm: joinWithRoles,
+      });
+      return;
+    }
+    const failed = await saveRoleSync(on);
+    if (failed) setError(failed);
+  };
 
   const handleJoinServer = async () => {
     setJoiningServer(true);
@@ -891,6 +966,44 @@ export function ProfileSocialTab({
                   </Button>
                 </div>
 
+                {/* Its place, held: arriving late it pushed the rest down. */}
+                {!discordAsked && accountShape?.discordBot && (
+                  <DiscordRoleRow hint={<SkeletonText width={180} />}>
+                    <SkeletonBlock
+                      width={44}
+                      height={24}
+                      className="rounded-full"
+                    />
+                  </DiscordRoleRow>
+                )}
+                {roleSync && discordData && (
+                  <DiscordRoleRow
+                    hint={
+                      roleSync.badges.length > 0
+                        ? t("roleSyncBadges", {
+                            badges: new Intl.ListFormat(locale).format(
+                              roleSync.badges,
+                            ),
+                          })
+                        : t("roleSyncNoBadges")
+                    }
+                  >
+                    <Switch
+                      checked={roleSync.on}
+                      onCheckedChange={handleRoleSync}
+                      disabled={savingRoleSync}
+                      aria-labelledby="discord-role-sync"
+                    />
+                  </DiscordRoleRow>
+                )}
+                {/* Signed up with Discord: there is no connection to hang the
+                    choice on until the account is connected once. */}
+                {roleSync && !discordData && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("roleSyncReconnect")}
+                  </p>
+                )}
+
                 {/* Only ever on request: this page used to rejoin anyone who
                     had left the server just by being opened. */}
                 {discordData?.canJoin &&
@@ -1023,6 +1136,7 @@ export function ProfileSocialTab({
         onConfirm={handleDisconnect}
         onCancel={() => setShowDisconnectConfirm(false)}
       />
+      {confirmDialog}
     </div>
   );
 }

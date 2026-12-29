@@ -33,6 +33,8 @@ export type AccountChange =
   | "apiKeysRevoked"
   | "enabled"
   | "badgeAwarded"
+  /** The same, for a badge this account could also show as a Discord role. */
+  | "badgeAwardedRole"
   | "badgeRevoked"
   | "recoveryCode"
   | "scansDeleted"
@@ -78,7 +80,10 @@ export async function noticeAccountChange(
       key: "accountChange",
       params,
       actionLabel: t("notifications.accountChange.action"),
-      actionUrl: ROUTES.PROFILE,
+      actionUrl:
+        change === "badgeAwardedRole"
+          ? `${ROUTES.PROFILE}?tab=social`
+          : ROUTES.PROFILE,
     });
   } catch (err) {
     logError("admin", "could not notify an account of a staff change", err, {

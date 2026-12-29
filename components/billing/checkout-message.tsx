@@ -85,6 +85,7 @@ export function CheckoutMessage({
   description,
   action,
   footnote,
+  children,
 }: {
   tone?: CheckoutMessageTone;
   title: React.ReactNode;
@@ -93,6 +94,8 @@ export function CheckoutMessage({
   action?: React.ReactNode;
   /** Small print under the actions, e.g. where to get help. */
   footnote?: React.ReactNode;
+  /** Something extra under everything else, e.g. the Discord role offer. */
+  children?: React.ReactNode;
 }) {
   const styles = TONE[tone];
   const Icon = styles.icon;
@@ -135,6 +138,7 @@ export function CheckoutMessage({
         {footnote && (
           <p className="text-xs text-muted-foreground mt-8">{footnote}</p>
         )}
+        {children}
       </div>
     </div>
   );

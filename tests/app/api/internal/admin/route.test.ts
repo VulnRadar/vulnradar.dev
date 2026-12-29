@@ -219,6 +219,14 @@ vi.mock("@/lib/admin/account-change-notice", () => ({
   noticeAccountChange: (...args: unknown[]) => mockNotice(...args),
 }));
 
+// Asked before the notice and the mail; its own suite is
+// tests/lib/discord/roles.test.ts.
+const mockOffersRole = vi.fn(async (_userId: number, _badge: string) => false);
+vi.mock("@/lib/discord/roles", () => ({
+  offersDiscordRole: (userId: number, badge: string) =>
+    mockOffersRole(userId, badge),
+}));
+
 // Mocked at this module boundary (not the filesystem below it): the
 // real fs behavior of deleteAvatarFilesIfLocal has its own dedicated
 // suite (tests/lib/uploads/avatar-storage.test.ts). This suite only
@@ -2190,6 +2198,61 @@ describe("PATCH /api/v3/admin — spot checks across other actions (audit loggin
       "127.0.0.1",
     );
   });
+
+  it.each([true, false])(
+    "award_badge: offers the Discord role in the notice and the mail only when there is one (%s)",
+    async (offers) => {
+      const { adminAccountChangeEmail } = await import("@/lib/email/email");
+      vi.mocked(adminAccountChangeEmail).mockClear();
+      mockNotice.mockClear();
+      mockOffersRole.mockResolvedValue(offers);
+      const target = {
+        email: "t@example.com",
+        role: "user",
+        unsubscribe_token: null,
+      };
+
+      queueRole("admin");
+      queueTarget(target);
+      mockQuery.mockResolvedValueOnce({ rows: [{ display_name: "Founder" }] });
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // not awarded yet
+      await PATCH(
+        patchRequest({
+          action: "award_badge",
+          userId: 5,
+          badgeId: 3,
+          notifyUser: true,
+        }),
+      );
+      expect(mockNotice).toHaveBeenCalledWith(
+        5,
+        offers ? "badgeAwardedRole" : "badgeAwarded",
+        { value: "Founder" },
+      );
+
+      // The panel's Save sends one mail for everything at the end instead.
+      queueRole("admin");
+      queueTarget(target);
+      await PATCH(
+        patchRequest({
+          action: "notify_account_changes",
+          userId: 5,
+          changes: [
+            { field: "Badge Awarded", oldValue: "None", newValue: "Founder" },
+          ],
+        }),
+      );
+      mockOffersRole.mockResolvedValue(false);
+      const badges = vi
+        .mocked(adminAccountChangeEmail)
+        .mock.calls.map(
+          ([, input]) =>
+            (input as { discordRoleBadge?: string }).discordRoleBadge,
+        );
+      const expected = offers ? "Founder" : undefined;
+      expect(badges).toEqual([expected, expected]);
+    },
+  );
 
   it("gift_subscription rejects an invalid plan", async () => {
     queueRole("admin");

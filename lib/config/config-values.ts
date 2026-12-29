@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.2.10";
+export const CONFIG_APP_VERSION = "4.2.11";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
@@ -363,7 +363,7 @@ export const CONFIG_TERMS_REVISION_SUMMARY =
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-28";
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-29";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
@@ -687,6 +687,10 @@ export const CONFIG_DB_HEALTHCHECK_TIMEOUT_MS = 3000;
 // one yet). See lib/admin/alert-webhook.ts.
 export const CONFIG_ADMIN_ALERT_WEBHOOK_URL = "";
 export const CONFIG_ADMIN_ALERT_WEBHOOK_SECRET = "";
+
+// Posts this instance's release note to one Discord channel, once per version,
+// after an update (lib/changelog/announce.ts). Empty means off.
+export const CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL = "";
 
 // A staff or admin account without two-factor is refused by every admin
 // route (requireStaff/requireAdmin in lib/auth/authorization.ts). On by

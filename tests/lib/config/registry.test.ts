@@ -239,7 +239,16 @@ describe("credential settings", () => {
     "ADMIN_ALERT_WEBHOOK_URL",
     "ADMIN_ALERT_WEBHOOK_SECRET",
     "STAFF_OIDC_CLIENT_SECRET",
+    "DISCORD_CHANGELOG_WEBHOOK_URL",
   ];
+
+  it("takes only a Discord webhook address for the changelog post", () => {
+    const check = (value: string) =>
+      validateSettingValue("DISCORD_CHANGELOG_WEBHOOK_URL", value).ok;
+    expect(check("")).toBe(true);
+    expect(check("https://discord.com/api/webhooks/1/abc")).toBe(true);
+    expect(check("https://hooks.example.com/api/webhooks/1/abc")).toBe(false);
+  });
 
   it.each(CREDENTIALS)("marks %s secret", (key) => {
     expect(isSecretSetting(key)).toBe(true);

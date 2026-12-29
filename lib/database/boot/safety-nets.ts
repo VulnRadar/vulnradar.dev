@@ -8,7 +8,8 @@
  * a sequence left behind by a bulk import.
  *
  * Then the boot's audit rows, last because only here is the audit table
- * certain to have the columns a system row needs.
+ * certain to have the columns a system row needs. They also hold the version
+ * that ran before this one, which is handed back.
  */
 
 import type { Pool } from "pg";
@@ -16,11 +17,11 @@ import type { Pool } from "pg";
 export async function runBootSafetyNets(
   pool: Pool,
   appName: string,
-): Promise<void> {
+): Promise<string | undefined> {
   await sweepStaleScansOnce(appName);
   await verifyRequiredTables(pool, appName);
   const repaired = await repairSequences(pool, appName);
-  await recordBoot(pool, appName, repaired);
+  return recordBoot(pool, appName, repaired);
 }
 
 /** The four incident switches, as the admin panel's Operations group names them. */
@@ -50,7 +51,7 @@ async function recordBoot(
   pool: Pool,
   appName: string,
   repaired: string[],
-): Promise<void> {
+): Promise<string | undefined> {
   try {
     const { APP_VERSION, ENGINE_VERSION } =
       await import("@/lib/config/constants");
@@ -134,11 +135,13 @@ async function recordBoot(
       });
     }
     await flushAuditEvents(BOOT_AUDIT_FLUSH_MS);
+    return previous;
   } catch (err) {
     console.error(
       `[${appName}] Failed to record the boot in the audit log (non-fatal):`,
       err,
     );
+    return undefined;
   }
 }
 

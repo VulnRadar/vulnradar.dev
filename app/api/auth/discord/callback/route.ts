@@ -42,8 +42,6 @@ import { linkWouldTakeCreatingSlot } from "@/lib/auth/creating-identity";
 
 const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID;
 const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
-const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
-const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID;
 
 interface DiscordTokenResponse {
   access_token: string;
@@ -153,8 +151,7 @@ export async function GET(request: Request) {
     }
     // The start route refuses this too, but a state issued to the real owner
     // is still good for its whole lifetime, and this is the branch that
-    // writes. Checked before Discord is called: the guild join is a side
-    // effect as well.
+    // writes.
     if (refuseWhileImpersonating(session, "Linking a sign-in provider")) {
       return NextResponse.redirect(
         `${baseUrl}/profile?tab=social&error=discord_impersonation_blocked`,
@@ -240,28 +237,6 @@ export async function GET(request: Request) {
     // Calculate token expiry
     const tokenExpiresAt = new Date(Date.now() + tokens.expires_in * 1000);
 
-    // Try to auto-join Discord server if configured
-    let guildJoined = false;
-    if (DISCORD_BOT_TOKEN && DISCORD_GUILD_ID) {
-      try {
-        const joinResponse = await fetch(
-          `https://discord.com/api/guilds/${DISCORD_GUILD_ID}/members/${discordUser.id}`,
-          {
-            method: "PUT",
-            headers: {
-              Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ access_token: tokens.access_token }),
-            signal: AbortSignal.timeout(DISCORD_TOKEN_TIMEOUT_MS),
-          },
-        );
-        guildJoined = joinResponse.ok || joinResponse.status === 204;
-      } catch (e) {
-        console.error("[Discord] Guild join failed:", e);
-      }
-    }
-
     if (action === "connect") {
       // Connect Discord to the account the state was issued for, which the
       // check above already matched to this session. Repeated only so the
@@ -300,14 +275,19 @@ export async function GET(request: Request) {
       // pipeline that protects API keys. A read-only DB compromise
       // must not yield Discord refresh tokens (which grant
       // indefinite access to the linked Discord account).
+      //
+      // Connecting never adds anyone to the server: that takes the "Join
+      // server" button. So what is known about membership stays, unless this
+      // is a different Discord account.
       await pool.query(
         `INSERT INTO discord_connections 
-         (user_id, discord_id, discord_username, discord_discriminator, discord_avatar, discord_email, access_token, refresh_token, token_expires_at, guild_joined)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         (user_id, discord_id, discord_username, discord_discriminator, discord_avatar, discord_email, access_token, refresh_token, token_expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (user_id) DO UPDATE SET
            discord_id = $2, discord_username = $3, discord_discriminator = $4, discord_avatar = $5,
            discord_email = $6, access_token = $7, refresh_token = $8, token_expires_at = $9,
-           guild_joined = $10, updated_at = NOW()`,
+           guild_joined = discord_connections.guild_joined AND discord_connections.discord_id = $2,
+           updated_at = NOW()`,
         [
           session.userId,
           discordUser.id,
@@ -318,7 +298,6 @@ export async function GET(request: Request) {
           encryptApiKey(tokens.access_token),
           encryptApiKey(tokens.refresh_token),
           tokenExpiresAt,
-          guildJoined,
         ],
       );
 
@@ -362,7 +341,6 @@ export async function GET(request: Request) {
         tokens.access_token,
         tokens.refresh_token,
         tokenExpiresAt,
-        guildJoined,
       );
       await refreshDiscordProfile(
         discordUser.id,

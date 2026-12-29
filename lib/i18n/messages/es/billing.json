@@ -193,5 +193,10 @@
     "bodyMonths": "Desde el {date}, tu plan conserva {count, plural, one {# mes} other {# meses}} de historial de escaneos y los escaneos más antiguos se eliminan. Hasta entonces no cambia nada y no se elimina nada. Descarga antes una copia de tus datos si quieres conservarlos todos.",
     "export": "Exportar mis datos",
     "plans": "Ver los planes"
+  },
+  "discordRoles": {
+    "question": "¿Quieres que tus insignias se vean como roles en nuestro servidor de Discord?",
+    "setUp": "Configurarlo en tu perfil",
+    "never": "No volver a preguntar"
   }
 }

@@ -5,6 +5,8 @@ import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { deleteAvatarFilesIfLocal } from "@/lib/uploads/avatar-storage";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
+import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
+import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { revokeDiscordTokens } from "@/lib/discord/revoke";
 import { noticeProfileNameChanged } from "@/lib/notifications/profile-name-changed";
 import {
@@ -14,6 +16,7 @@ import {
   refreshDiscordAccessToken,
   refreshDiscordProfile,
 } from "@/lib/discord/discord-utils";
+import { discordRoleStatus, setDiscordRoleSync } from "@/lib/discord/roles";
 
 /** What a join attempt concluded, plus whether the stored authorization is
  *  dead and only the user can fix it. */
@@ -99,7 +102,7 @@ interface DiscordProfile {
  * Read-only as far as Discord is concerned. This used to PUT anyone it found
  * outside the server straight back in, spending the refresh token to do it, so
  * opening the Social tab undid leaving and the only way out was to disconnect
- * entirely. Joining is POST below and the connect callback, nothing else.
+ * entirely. Joining is POST below, nothing else.
  */
 async function checkGuildMembership(
   userId: number,
@@ -155,14 +158,17 @@ async function checkGuildMembership(
   return { guildJoined, profile };
 }
 
-/** Leaves updated_at alone: it is what the page prints as "Connected" and what
- *  says the connection was made just now, and a membership change is neither. */
+/** Leaves updated_at alone: it says the connection was made just now, and a
+ *  membership change is not that. Discord drops a member's roles when they
+ *  leave, so the ones we added are forgotten with it. */
 async function recordGuildJoined(
   userId: number,
   guildJoined: boolean,
 ): Promise<void> {
   await pool.query(
-    `UPDATE discord_connections SET guild_joined = $1 WHERE user_id = $2`,
+    `UPDATE discord_connections SET guild_joined = $1,
+            synced_role_ids = CASE WHEN $1 THEN synced_role_ids ELSE '{}' END
+      WHERE user_id = $2`,
     [guildJoined, userId],
   );
 }
@@ -245,21 +251,30 @@ export const GET = withErrorHandling(async () => {
 
   try {
     const result = await pool.query(
-      `SELECT discord_id, discord_username, discord_avatar, guild_joined, updated_at
+      `SELECT discord_id, discord_username, discord_avatar, guild_joined, connected_at, updated_at
        FROM discord_connections WHERE user_id = $1`,
       [session.userId],
     );
 
+    // Absent where there is nothing to offer: no bot, or no role named after
+    // a badge.
     if (!result.rows[0]) {
-      return NextResponse.json({ connected: false });
+      const roleSync = await discordRoleStatus(session.userId);
+      return NextResponse.json({
+        connected: false,
+        ...(roleSync && { roleSync }),
+      });
     }
 
     const connection = result.rows[0];
-    const { guildJoined, profile } = await checkGuildMembership(
-      session.userId,
-      connection.discord_id,
-      connection.guild_joined,
-    );
+    const [{ guildJoined, profile }, roleSync] = await Promise.all([
+      checkGuildMembership(
+        session.userId,
+        connection.discord_id,
+        connection.guild_joined,
+      ),
+      discordRoleStatus(session.userId),
+    ]);
     const username = profile?.username ?? connection.discord_username;
     const avatar = profile ? profile.avatar : connection.discord_avatar;
     const profileChanged =
@@ -288,7 +303,9 @@ export const GET = withErrorHandling(async () => {
       // Whether the post-connect sync dialog may open, decided on this clock
       // rather than the browser's.
       justConnected: connectedJustNow(connection.updated_at),
+      connectedAt: connection.connected_at,
       updatedAt: connection.updated_at,
+      ...(roleSync && { roleSync }),
     });
   } catch (error) {
     console.error("Discord connection check error:", error);
@@ -342,8 +359,9 @@ export const POST = withErrorHandling(async () => {
       connection.access_token,
       connection.token_expires_at,
     );
-    if (guildJoined !== connection.guild_joined) {
-      await recordGuildJoined(session.userId, guildJoined);
+    // A join that failed says nothing about whether they are in the server.
+    if (guildJoined && !connection.guild_joined) {
+      await recordGuildJoined(session.userId, true);
     }
 
     if (!guildJoined && !reauthRequired) {
@@ -366,7 +384,8 @@ export const POST = withErrorHandling(async () => {
   }
 });
 
-// PATCH /api/v3/account/discord - Sync avatar/name from connected Discord account
+// PATCH /api/v3/account/discord - Sync avatar/name from connected Discord
+// account, or turn badges as Discord roles on or off
 export const PATCH = withErrorHandling(async (req: Request) => {
   const session = await getSession();
   if (!session) {
@@ -380,7 +399,11 @@ export const PATCH = withErrorHandling(async (req: Request) => {
   );
   if (refused) return refused;
 
-  let body: { syncAvatar?: boolean; syncName?: boolean } | null;
+  let body: {
+    syncAvatar?: boolean;
+    syncName?: boolean;
+    roleSync?: boolean;
+  } | null;
   try {
     body = await req.json();
   } catch {
@@ -388,6 +411,43 @@ export const PATCH = withErrorHandling(async (req: Request) => {
       { error: "Invalid request body." },
       { status: 400 },
     );
+  }
+
+  if (typeof body?.roleSync === "boolean") {
+    // Off always works, also after the bot has gone.
+    if (
+      body.roleSync &&
+      !(process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_GUILD_ID)
+    ) {
+      return NextResponse.json(
+        { error: "This VulnRadar server has no Discord bot set up." },
+        { status: 503 },
+      );
+    }
+    // Every change is several calls with the one bot everybody shares.
+    const rl = await checkRateLimit({
+      key: `discord-role-sync:${session.userId}`,
+      maxAttempts: 10,
+      windowSeconds: 600,
+    });
+    if (!rl.allowed) {
+      return ApiResponse.tooManyRequests(
+        TOO_MANY_ATTEMPTS("attempts", rl.retryAfterSeconds),
+        rl.retryAfterSeconds,
+      );
+    }
+    const outcome = await setDiscordRoleSync(session.userId, body.roleSync);
+    if (outcome === null) {
+      return NextResponse.json(
+        { error: "No Discord connection found." },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json({
+      success: true,
+      roleSync: body.roleSync,
+      leftServer: outcome === "left",
+    });
   }
 
   const { syncAvatar, syncName } = body ?? {};

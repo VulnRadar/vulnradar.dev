@@ -39,6 +39,12 @@ vi.mock("@/app/actions/donate", () => ({
   createDonationPaymentIntent: (...args: unknown[]) => pay.start(...args),
 }));
 
+// A donor needs no account, so nobody is signed in here.
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => ({ me: null }),
+  refreshAuthCache: vi.fn(),
+}));
+
 import { DonateForm } from "@/components/billing/donate-form";
 
 const show = (returned: string | null = null) => {

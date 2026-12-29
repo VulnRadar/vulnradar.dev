@@ -433,7 +433,7 @@ export const POST = withErrorHandling(async (_request: NextRequest) => {
         pool.query(
           `
         SELECT discord_id, discord_username, discord_discriminator, discord_avatar, 
-               discord_email, guild_joined, connected_at, updated_at
+               discord_email, guild_joined, role_sync, connected_at, updated_at
         FROM discord_connections WHERE user_id = $1
       `,
           [session.userId],

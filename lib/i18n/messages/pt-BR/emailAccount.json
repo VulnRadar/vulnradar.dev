@@ -212,7 +212,9 @@
     "heading": "Sua conta foi atualizada",
     "lead": "Olá, {name}: nossa equipe alterou alguns dados da sua conta do {app} em {date}.",
     "footer": "Se algo parecer errado, fale com a equipe em {support}.",
-    "noticeLead": "Olá, {name}: nossa equipe fez esta alteração na sua conta do {app} em {date}:"
+    "noticeLead": "Olá, {name}: nossa equipe fez esta alteração na sua conta do {app} em {date}:",
+    "discordRole": "O selo {badge} também pode ser um cargo no nosso servidor do Discord. Ative em {link}.",
+    "discordRoleLink": "Perfil > Social"
   },
   "adminMessage": {
     "preheader": "De {admin}, da equipe do {app}.",

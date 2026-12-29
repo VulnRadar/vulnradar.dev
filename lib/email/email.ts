@@ -3408,6 +3408,8 @@ export interface AdminChangeNotification {
   userName: string;
   changes: { field: string; oldValue: string; newValue: string }[];
   timestamp: Date;
+  /** A badge among the changes this account could also show as a Discord role. */
+  discordRoleBadge?: string;
 }
 
 export async function adminAccountChangeEmail(
@@ -3436,6 +3438,24 @@ export async function adminAccountChangeEmail(
     )
     .join("\n");
 
+  const socialUrl = `${APP_URL}${ROUTES.PROFILE}?tab=social`;
+  const roleLine = (badge: string, link: string) =>
+    t("emailAccount.adminChange.discordRole", { badge, link });
+  const roleText = input.discordRoleBadge
+    ? `${roleLine(input.discordRoleBadge, `${t("emailAccount.adminChange.discordRoleLink")} (${socialUrl})`)}\n\n`
+    : "";
+  const roleHtml = input.discordRoleBadge
+    ? emailParagraph(
+        roleLine(
+          escapeHtml(input.discordRoleBadge),
+          emailLink(
+            socialUrl,
+            escapeHtml(t("emailAccount.adminChange.discordRoleLink")),
+          ),
+        ),
+      )
+    : "";
+
   return {
     template: "adminAccountChange",
     locale,
@@ -3443,7 +3463,7 @@ export async function adminAccountChangeEmail(
       count: input.changes.length,
     }),
     subject: t("emailAccount.adminChange.subject", { app: APP_NAME }),
-    text: `${t("emailAccount.adminChange.lead", { name: input.userName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${t("emailAccount.adminChange.footer", { support: supportEmail() })}`,
+    text: `${t("emailAccount.adminChange.lead", { name: input.userName, app: APP_NAME, date: timestamp })}\n\n${t("email.label.changes")}:\n${changesText}\n\n${roleText}${t("emailAccount.adminChange.footer", { support: supportEmail() })}`,
     html: `
       ${emailHeading(t("emailAccount.adminChange.heading"))}
       ${emailLead(
@@ -3454,6 +3474,7 @@ export async function adminAccountChangeEmail(
         }),
       )}
       ${changesHtml}
+      ${roleHtml}
       ${emailParagraph(
         t("emailAccount.adminChange.footer", { support: supportLink() }),
       )}

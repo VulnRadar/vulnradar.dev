@@ -1174,9 +1174,25 @@ export default function ConfigPage() {
             <li>
               <InlineCode>DISCORD_BOT_TOKEN</InlineCode>,{" "}
               <InlineCode>DISCORD_GUILD_ID</InlineCode>: optional. If both are
-              set, the bot auto-adds connecting users to the guild
+              set, Profile, Connections, Discord offers a button to join your
+              server and a switch that shows a person&apos;s badges as roles
+              there. Nobody is added to the server without agreeing to it.
             </li>
           </ul>
+          <p className="text-sm text-muted-foreground">
+            For the switch, create one role in your server for each badge you
+            want to show, with the badge&apos;s name: Beta Tester, Early
+            Supporter, Contributor, Bug Hunter, Verified, Premium and Referral
+            Partner. The Founder badge uses a role called Founding Member. A
+            badge without a role is left out.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            The bot needs the Create Invite permission to add people and Manage
+            Roles to give roles, and its own role has to sit above the badge
+            roles in the server&apos;s list. A role that can manage, moderate,
+            kick, ban or mention everyone is ignored, so a badge never hands out
+            power. The bot only takes off roles it added itself.
+          </p>
         </DocsSubSection>
 
         <DocsSubSection id="google-github" title="GitHub sign-in">

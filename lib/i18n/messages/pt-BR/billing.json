@@ -193,5 +193,10 @@
     "bodyMonths": "A partir de {date}, seu plano mantém {count, plural, one {# mês} other {# meses}} de histórico de varreduras, e as varreduras mais antigas são excluídas. Até lá nada muda e nada é excluído. Baixe antes uma cópia dos seus dados se quiser manter tudo.",
     "export": "Exportar meus dados",
     "plans": "Ver os planos"
+  },
+  "discordRoles": {
+    "question": "Quer que seus emblemas apareçam como cargos no nosso servidor do Discord?",
+    "setUp": "Configurar no seu perfil",
+    "never": "Não perguntar de novo"
   }
 }

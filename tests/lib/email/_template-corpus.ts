@@ -752,6 +752,7 @@ export async function buildTemplateCorpus(
           { field: "Daily scan limit", oldValue: "25", newValue: "500" },
         ],
         timestamp: WHEN,
+        discordRoleBadge: "Premium",
       })),
     },
     {

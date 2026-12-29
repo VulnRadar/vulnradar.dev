@@ -212,7 +212,9 @@
     "heading": "Your account was updated",
     "lead": "Hi {name}, our staff changed some details on your {app} account on {date}.",
     "footer": "If any of this looks wrong, reach the team at {support}.",
-    "noticeLead": "Hi {name}, our staff made this change to your {app} account on {date}:"
+    "noticeLead": "Hi {name}, our staff made this change to your {app} account on {date}:",
+    "discordRole": "The {badge} badge can also be a role in our Discord server. Turn it on in {link}.",
+    "discordRoleLink": "Profile > Social"
   },
   "adminMessage": {
     "preheader": "From {admin} on the {app} team.",

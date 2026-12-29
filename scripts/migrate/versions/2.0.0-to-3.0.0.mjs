@@ -237,6 +237,7 @@ import {
   PUBLIC_HOST_SQL,
   URL_ORIGIN_PATH_SQL,
 } from "../../../lib/database/schema/sql-fragments.mjs";
+import { DISCORD_ROLE_REMOVALS_SQL } from "../../../lib/database/schema/01-core.mjs";
 import {
   BACKUP_TARGETS_SQL,
   CHECK_OVERRIDES_SQL,
@@ -1000,7 +1001,9 @@ export const upgrade = {
     "plus the email_referrals preference. trial_claims, the free trial " +
     "ledger that holds each person to one trial. instance_checks, " +
     "check_research_runs and check_research_advisories: the version checks " +
-    "an admin approved on this server and the research behind them. Also CLEARS the " +
+    "an admin approved on this server and the research behind them. " +
+    "discord_role_removals plus role_sync and synced_role_ids on " +
+    "discord_connections: badges shown as Discord roles. Also CLEARS the " +
     "stored Google sign-in data (google_id, google_email, google_name, " +
     "google_avatar_url) and marks every account whose only way in was " +
     "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
@@ -1075,6 +1078,8 @@ export const upgrade = {
     { name: "check_research_runs", sql: CHECK_RESEARCH_RUNS_SQL },
     { name: "instance_checks", sql: INSTANCE_CHECKS_SQL },
     { name: "check_research_advisories", sql: CHECK_RESEARCH_ADVISORIES_SQL },
+    // Discord roles waiting to be taken off (lib/discord/roles.ts).
+    { name: "discord_role_removals", sql: DISCORD_ROLE_REMOVALS_SQL },
   ],
 
   addColumns: [
@@ -1844,6 +1849,18 @@ export const upgrade = {
       table: "users",
       column: "ui_state",
       definition: "JSONB NOT NULL DEFAULT '{}'::jsonb",
+    },
+    {
+      // Badges as Discord roles (lib/discord/roles.ts): the person's choice,
+      // and the roles this app added itself.
+      table: "discord_connections",
+      column: "role_sync",
+      definition: "BOOLEAN NOT NULL DEFAULT false",
+    },
+    {
+      table: "discord_connections",
+      column: "synced_role_ids",
+      definition: "TEXT[] NOT NULL DEFAULT '{}'",
     },
   ],
 
@@ -2816,7 +2833,10 @@ export const downgrade = {
     "approved with the research runs and advisories behind them " +
     "(instance_checks, check_research_runs, check_research_advisories), " +
     "and each " +
-    "account's tour and getting-started state (users.ui_state). Also DELETES what kind of " +
+    "account's tour and getting-started state (users.ui_state). Also DELETES who shows " +
+    "badges as Discord roles and which roles were added (discord_connections, " +
+    "discord_role_removals), so those roles stay on Discord until somebody " +
+    "takes them off by hand. Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
@@ -2867,6 +2887,7 @@ export const downgrade = {
     "instance_checks",
     "check_research_runs",
     "check_research_advisories",
+    "discord_role_removals",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
@@ -3025,6 +3046,8 @@ export const downgrade = {
     { table: "notification_preferences", column: "email_cert_expiry" },
     { table: "notification_preferences", column: "email_referrals" },
     { table: "users", column: "ui_state" },
+    { table: "discord_connections", column: "role_sync" },
+    { table: "discord_connections", column: "synced_role_ids" },
   ],
 
   // AUDIT-011#drift-17: the five dead columns the upgrade drops existed at

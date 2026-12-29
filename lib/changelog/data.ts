@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.11",
+    date: "December 29, 2026",
+    title: "Badges on Discord",
+    highlights: false,
+    summary:
+      "You can show your badges as roles in our Discord server, and connecting Discord no longer adds you to it.",
+    changes: [
+      {
+        icon: Crown,
+        label: "Your Badges as Discord Roles",
+        desc: 'Turn on "Show my badges as roles in the Discord server" in Profile, Social, and each badge that has a role shows there. It is off until you turn it on. The roles come off when a badge or plan ends, when you turn it off, and when you disconnect Discord or delete your account.',
+        category: "added",
+      },
+      {
+        icon: UserCheck,
+        label: "Connecting Discord No Longer Adds You to the Server",
+        desc: "Signing in with Discord or connecting it used to add you to our server without asking. Now you join only when you press Join server or agree to it while turning on roles.",
+        category: "fixed",
+      },
+      {
+        icon: Newspaper,
+        label: "Release Notes in Your Discord Channel",
+        desc: "If you host VulnRadar yourself, you can set a Discord webhook in the admin settings. After an update, the server posts that version's release note there once.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.10",
     date: "December 29, 2026",
     title: "Truer Results and Better Answers",

@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "Discordアカウントの連携を解除できませんでした。もう一度お試しください。",
     "disconnectDiscordTitle": "Discordの連携を解除しますか?",
     "disconnectDiscordDescription": "{name}ではサインインやアバターの同期ができなくなります。同じアカウントでも別のアカウントでも、いつでも再連携できます。",
-    "thisDiscordAccount": "このDiscordアカウント"
+    "thisDiscordAccount": "このDiscordアカウント",
+    "roleSync": "バッジをDiscordサーバーのロールとして表示する",
+    "roleSyncBadges": "ロールがあるバッジ: {badges}",
+    "roleSyncNoBadges": "ロールがあるバッジはまだありません。",
+    "roleSyncReconnect": "バッジをDiscordサーバーのロールとして表示するには、先にアカウントを再連携してください。",
+    "roleSyncFailed": "保存できませんでした。もう一度お試しください。",
+    "roleSyncJoinTitle": "Discordサーバーに参加しますか？",
+    "roleSyncJoinDescription": "ロールはサーバー内でのみ表示されますが、まだ参加していません。続けると、あなたのDiscordアカウントが当サービスのDiscordサーバーに追加され、バッジのロールが付与されます。サーバーからはいつでも退出できます。",
+    "roleSyncJoinConfirm": "参加してロールを表示"
   },
   "security": {
     "nudgeTitle": "オンにする理由",

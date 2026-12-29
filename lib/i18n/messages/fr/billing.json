@@ -193,5 +193,10 @@
     "bodyMonths": "À partir du {date}, votre offre conserve {count, plural, one {# mois} other {# mois}} d'historique d'analyses, et les analyses plus anciennes sont supprimées. D'ici là, rien ne change et rien n'est supprimé. Téléchargez d'abord une copie de vos données si vous voulez tout garder.",
     "export": "Exporter mes données",
     "plans": "Voir les offres"
+  },
+  "discordRoles": {
+    "question": "Voulez-vous afficher vos badges comme rôles sur notre serveur Discord ?",
+    "setUp": "Configurer dans votre profil",
+    "never": "Ne plus demander"
   }
 }

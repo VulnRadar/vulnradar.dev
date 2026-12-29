@@ -44,3 +44,29 @@ export function CommunityCard() {
     </section>
   );
 }
+
+/** "Show my badges as roles", drawn by the connected card and its skeleton. */
+export function DiscordRoleRow({
+  hint,
+  children,
+}: {
+  hint: React.ReactNode;
+  /** The switch, or its place holder. */
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("profile.social");
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p
+          id="discord-role-sync"
+          className="text-sm font-medium text-foreground"
+        >
+          {t("roleSync")}
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}

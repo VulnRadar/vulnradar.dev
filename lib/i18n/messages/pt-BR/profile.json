@@ -482,7 +482,15 @@
     "discordDisconnectFailed": "Não foi possível desconectar sua conta do Discord. Tente novamente.",
     "disconnectDiscordTitle": "Desconectar o Discord?",
     "disconnectDiscordDescription": "{name} não fará mais seu login nem sincronizará seu avatar. Você pode reconectar a mesma conta ou outra a qualquer momento.",
-    "thisDiscordAccount": "Esta conta do Discord"
+    "thisDiscordAccount": "Esta conta do Discord",
+    "roleSync": "Mostrar meus emblemas como cargos no servidor do Discord",
+    "roleSyncBadges": "Seus emblemas com cargo: {badges}.",
+    "roleSyncNoBadges": "Nenhum dos seus emblemas tem um cargo ainda.",
+    "roleSyncReconnect": "Para mostrar seus emblemas como cargos no servidor do Discord, reconecte a conta primeiro.",
+    "roleSyncFailed": "Não foi salvo. Tente de novo.",
+    "roleSyncJoinTitle": "Entrar no nosso servidor do Discord?",
+    "roleSyncJoinDescription": "Os cargos só aparecem dentro do servidor, e você não está nele. Isso adiciona sua conta do Discord ao nosso servidor do Discord e dá a ela os cargos dos seus emblemas. Você pode sair quando quiser.",
+    "roleSyncJoinConfirm": "Entrar e mostrar os cargos"
   },
   "security": {
     "nudgeTitle": "Por que ativar",

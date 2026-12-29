@@ -88,12 +88,15 @@ export function CheckoutStatus({
   title,
   description,
   action,
+  children,
 }: {
   tone: CheckoutStatusTone;
   title: React.ReactNode;
   description: React.ReactNode;
   /** Rendered under the copy. One or two Buttons. */
   action?: React.ReactNode;
+  /** Something extra under everything else, e.g. the Discord role offer. */
+  children?: React.ReactNode;
 }) {
   const styles = TONE[tone];
   const Icon = styles.icon;
@@ -134,6 +137,7 @@ export function CheckoutStatus({
           {action}
         </div>
       )}
+      {children}
     </div>
   );
 }

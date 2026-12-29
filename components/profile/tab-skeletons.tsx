@@ -23,6 +23,7 @@ import { useAccountShape } from "@/components/profile/account-shape";
 import {
   CommunityCard,
   DiscordIcon,
+  DiscordRoleRow,
 } from "@/components/profile/community-card";
 import { LanguageSection } from "@/components/profile/language-section";
 import { getFreePlan, getPaidPlans, getPlanById } from "@/lib/billing/catalog";
@@ -325,7 +326,8 @@ function ActiveBone({ label }: { label: string }) {
  *  community link are drawn by every one. */
 function SocialSkeleton() {
   const t = useTranslations("profile.social");
-  const connected = useAccountShape()?.discordConnected ?? false;
+  const shape = useAccountShape();
+  const connected = shape?.discordConnected ?? false;
   return (
     <div className="flex flex-col gap-8">
       <section data-skeleton-section="discord">
@@ -371,6 +373,15 @@ function SocialSkeleton() {
                   </div>
                   <SkeletonBlock width={40} height={40} />
                 </div>
+                {shape?.discordBot && (
+                  <DiscordRoleRow hint={<SkeletonText width={180} />}>
+                    <SkeletonBlock
+                      width={44}
+                      height={24}
+                      className="rounded-full"
+                    />
+                  </DiscordRoleRow>
+                )}
                 <SkeletonGhost className="flex">
                   <Button type="button" variant="outline" className="w-full">
                     <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />

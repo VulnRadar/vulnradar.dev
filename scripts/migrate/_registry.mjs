@@ -196,7 +196,7 @@ export const VERSIONS = [
   },
   {
     name: "3.0.0",
-    label: "v3.0 / production schema (86 tables)",
+    label: "v3.0 / production schema (87 tables)",
     // Squashed target: this used to be reached via nine intermediate
     // schema versions (3.0.0 through 5.9.0 under the old numbering), none
     // of which ever ran in production. This fingerprint is the exact NET
@@ -229,6 +229,7 @@ export const VERSIONS = [
         "check_overrides",
         "check_research_advisories",
         "check_research_runs",
+        "discord_role_removals",
         "finding_translations",
         "instance_checks",
         "lifecycle_emails",
@@ -280,6 +281,7 @@ export const VERSIONS = [
         "data_requests",
         "device_trust",
         "discord_connections",
+        "discord_role_removals",
         "domains",
         "email_2fa_codes",
         "email_logs",
