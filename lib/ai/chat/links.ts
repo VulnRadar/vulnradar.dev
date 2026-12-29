@@ -1,4 +1,5 @@
-import { APP_REPO } from "@/lib/config/client-constants";
+import { APP_REPO, ROUTES } from "@/lib/config/client-constants";
+import { CHECK_PAGE_IDS } from "@/lib/seo/check-page-ids.generated";
 
 /**
  * Which links in an assistant reply are rendered as links, and to what.
@@ -51,6 +52,19 @@ const REFERENCE_HOSTS = new Set([
  * it serves OAuth consent pages and anybody's repository.
  */
 const GITHUB_OWNER = APP_REPO.split("/")[0]?.toLowerCase() ?? "";
+
+const CHECK_PAGES: ReadonlySet<string> = new Set(CHECK_PAGE_IDS);
+
+/** A fix guide the app does not have: a model writes one from a check id. */
+function isMissingGuide(url: URL): boolean {
+  const [base, id, more] = url.pathname.split("/").slice(1);
+  return (
+    `/${base}` === ROUTES.CHECKS &&
+    !!id &&
+    !more &&
+    !CHECK_PAGES.has(id.replace(/\.md$/, ""))
+  );
+}
 
 export type ChatLink =
   | { kind: "internal"; href: string }
@@ -107,6 +121,8 @@ export function classifyChatLink(
       return plain;
     }
     if (url.origin !== "https://app.invalid") return plain;
+    // Without its address: that leads nowhere, so there is nothing to copy.
+    if (isMissingGuide(url)) return { kind: "plain", href: "" };
     const inApp = internalHref(url);
     return inApp ? { kind: "internal", href: inApp } : plain;
   }
@@ -119,6 +135,7 @@ export function classifyChatLink(
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return plain;
   if (appOrigin && url.origin === appOrigin) {
+    if (isMissingGuide(url)) return { kind: "plain", href: "" };
     const inApp = internalHref(url);
     return inApp ? { kind: "internal", href: inApp } : plain;
   }

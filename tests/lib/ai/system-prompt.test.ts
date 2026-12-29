@@ -342,3 +342,18 @@ describe("reply language", () => {
     expect(prompt).toMatch(/too short or ambiguous[^.]*answer in English/);
   });
 });
+
+describe("the rules a real conversation showed were missing", () => {
+  const prompt = buildSystemPrompt({ name: "Alex" }, { tools: true });
+
+  it.each([
+    ["a pasted address is not a scan request", "A pasted URL is not by itself"],
+    ["game results are refused", "Casino, betting, lottery and game results"],
+    ["the refusal is in the reader's language", "say in the reader's language"],
+    ["a repeated question is not answered the same way", "missed the point"],
+    ["the extension comes up in the browsing answer", "Site Alerts"],
+    ["guide links come from a tool", "never build one from a check id"],
+  ])("%s", (_name, words) => {
+    expect(prompt.replace(/\s+/g, " ")).toContain(words);
+  });
+});

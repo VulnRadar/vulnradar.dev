@@ -569,7 +569,7 @@ describe("chat runtime: what tools can reach", () => {
     });
     script((_req, n) =>
       n < 2
-        ? calls({ name: "list_my_scans", args: {} })
+        ? calls({ name: "list_my_scans", args: { limit: n + 5 } })
         : text("You have one scan."),
     );
     const evs = await events(await ask("show my recent scans"));

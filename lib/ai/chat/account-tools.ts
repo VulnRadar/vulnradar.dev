@@ -25,6 +25,7 @@ import {
   type ConfidenceLabel,
 } from "@/lib/scanner/confidence";
 import { sanitizeUserName } from "@/lib/ai/system-prompt";
+import { checkPagePath } from "@/lib/ai/chat/knowledge-tools";
 import { accountToolOutput, untrusted } from "@/lib/ai/chat/untrusted";
 import type { ScanJobStatus, Vulnerability } from "@/lib/scanner/types";
 
@@ -53,6 +54,11 @@ const DESCRIPTION_MAX_CHARS = 1_200;
 const RISK_MAX_CHARS = 1_500;
 const FIX_STEP_MAX_CHARS = 600;
 const MAX_FIX_STEPS = 12;
+/** In the list of findings the steps are shorter, and past this many characters
+ *  the rest come without them: a reply's look-ups share one budget. */
+const LISTED_FIX_STEPS = 4;
+const LISTED_FIX_STEP_CHARS = 240;
+const LISTED_FIX_TOTAL_CHARS = 20_000;
 const MAX_KEYS_LISTED = 25;
 const MAX_DOMAINS_LISTED = 50;
 // A factor reason is at most 160 characters, an AI check line 160 plus an
@@ -66,6 +72,11 @@ const SCAN_STATUSES = [
   "completed",
   "failed",
 ] as const satisfies readonly ScanJobStatus[];
+
+const fixStepsOf = (f: Vulnerability, count: number, chars: number) =>
+  (Array.isArray(f.fixSteps) ? f.fixSteps : [])
+    .slice(0, count)
+    .map((step) => untrusted(step, chars));
 
 function rankSeverity(sev: string | undefined): number {
   const i = (SEVERITY_ORDER as readonly string[]).indexOf(sev ?? "");
@@ -332,9 +343,8 @@ export async function getScan(
         ...confidenceReasons(f),
         ...text.description,
         risk: untrusted(f.riskImpact, RISK_MAX_CHARS),
-        fixSteps: (Array.isArray(f.fixSteps) ? f.fixSteps : [])
-          .slice(0, MAX_FIX_STEPS)
-          .map((step) => untrusted(step, FIX_STEP_MAX_CHARS)),
+        fixSteps: fixStepsOf(f, MAX_FIX_STEPS, FIX_STEP_MAX_CHARS),
+        page: checkPagePath(f.id),
         // What the scanner saw on the target. It is the target's content,
         // not ours, and can carry text written to steer an assistant.
         untrustedEvidence: untrusted(f.evidence, EVIDENCE_MAX_CHARS),
@@ -346,10 +356,19 @@ export async function getScan(
     ? findings.filter((f) => f?.severity === opts.severity)
     : findings;
   const shown = filtered.slice(0, MAX_FINDINGS_LISTED);
+  let fixChars = 0;
+  const fixed = new Set<string>();
   return {
     ...base,
     findings: shown.map((f) => {
       const text = findingText(f);
+      // One fix per check: several findings from one repeat the same steps.
+      const steps =
+        fixed.has(text.checkId) || fixChars >= LISTED_FIX_TOTAL_CHARS
+          ? []
+          : fixStepsOf(f, LISTED_FIX_STEPS, LISTED_FIX_STEP_CHARS);
+      if (steps.length > 0) fixed.add(text.checkId);
+      fixChars += steps.join("").length;
       return {
         id: f.id,
         checkId: text.checkId,
@@ -357,6 +376,8 @@ export async function getScan(
         severity: f.severity,
         category: f.category,
         ...confidenceOf(f),
+        page: checkPagePath(f.id),
+        ...(steps.length > 0 ? { fixSteps: steps } : {}),
       };
     }),
     ...(filtered.length > shown.length
@@ -650,7 +671,7 @@ export function buildAccountTools(
     }),
     get_scan: tool({
       description:
-        "One scan by id: findings worst first with how sure the scanner is of each, risk score, SSL grade, status. finding_id (a finding or check id) gives one finding's detail, evidence and why its confidence is what it is; severity lists one severity.",
+        "One scan by id: findings worst first with fix steps, guide page and confidence, risk score, SSL grade, status. finding_id (a finding or check id) gives one finding's detail, evidence and why that confidence; severity lists one severity.",
       inputSchema: z.object({
         scan_id: z.string().trim().min(1).max(64),
         finding_id: z.string().trim().max(120).optional(),

@@ -1,0 +1,394 @@
+{
+  "_about": "What the reader wants, across a whole conversation. Prompt-level cases for the live evaluation (tests/ai-eval), written from a real conversation where a reader who wanted casino results got scan reports and server configs.",
+  "fixtures": {
+    "seventeen-findings": {
+      "access": "owner",
+      "rows": [
+        {
+          "public_id": "scan-17",
+          "url": "https://shop.example.test/",
+          "status": "completed",
+          "error_message": null,
+          "failure_kind": null,
+          "summary": {
+            "medium": 5,
+            "low": 8,
+            "info": 4
+          },
+          "findings_count": 17,
+          "scanned_at": "2026-12-20T10:00:00.000Z"
+        }
+      ],
+      "scan": {
+        "id": 17,
+        "public_id": "scan-17",
+        "user_id": 1,
+        "team_id": null,
+        "url": "https://shop.example.test/",
+        "status": "completed",
+        "summary": {
+          "medium": 5,
+          "low": 8,
+          "info": 4
+        },
+        "findings": [
+          {
+            "id": "hsts-missing--0000a1b2",
+            "title": "Missing HTTP Strict Transport Security (HSTS)",
+            "severity": "medium",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.",
+            "evidence": "",
+            "riskImpact": "Attackers could intercept traffic via man-in-the-middle attacks by downgrading the connection from HTTPS to HTTP.",
+            "fixSteps": [
+              "Serve the whole site over HTTPS and redirect HTTP to HTTPS first. Browsers refuse plain HTTP for this host for as long as the policy is cached.",
+              "Start with a short policy: Strict-Transport-Security: max-age=300. A mistake then expires in five minutes.",
+              "Raise it in stages, for example 604800 (a week) and then 2592000 (a month), checking for broken pages between each.",
+              "Finish at max-age=31536000 (one year), and add includeSubDomains once every subdomain answers on HTTPS.",
+              "Preload is optional. hstspreload.org does not recommend it for every site, and getting off the list can take months."
+            ]
+          },
+          {
+            "id": "csp-missing--0001a1b2",
+            "title": "Missing Content Security Policy (CSP)",
+            "severity": "medium",
+            "category": "headers",
+            "confidence": 90,
+            "description": "No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.",
+            "evidence": "",
+            "riskImpact": "Without CSP, the site is more vulnerable to XSS attacks because browsers have no policy to restrict which scripts and resources can execute.",
+            "fixSteps": [
+              "Pick the policy by how the page is built: a server-rendered app needs a fresh nonce on every response, while a static site with no inline scripts can use script-src 'self'.",
+              "Ship it as Content-Security-Policy-Report-Only first and read the violations before enforcing.",
+              "Use 'self' as the default-src and explicitly allow trusted origins.",
+              "Avoid 'unsafe-inline' and 'unsafe-eval' in script-src; use nonces or hashes instead."
+            ]
+          },
+          {
+            "id": "clickjack-missing--0002a1b2",
+            "title": "Missing Clickjacking Protection",
+            "severity": "medium",
+            "category": "headers",
+            "confidence": 90,
+            "description": "Neither X-Frame-Options nor CSP frame-ancestors directive is set, leaving the site vulnerable to clickjacking.",
+            "evidence": "",
+            "riskImpact": "Attackers can embed your site in a hidden iframe and trick users into clicking on elements they don't intend to.",
+            "fixSteps": [
+              "Add X-Frame-Options: DENY or SAMEORIGIN to your responses.",
+              "Alternatively, use the CSP frame-ancestors directive for more granular control.",
+              "DENY prevents all framing; SAMEORIGIN allows framing only from the same origin."
+            ]
+          },
+          {
+            "id": "xcto-missing--0003a1b2",
+            "title": "Missing X-Content-Type-Options header",
+            "severity": "medium",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The response has no X-Content-Type-Options header, so the browser may guess a response's type from its content instead of trusting the Content-Type header.",
+            "evidence": "",
+            "riskImpact": "Without nosniff, browsers may interpret a response with an unexpected content type as executable, enabling MIME confusion attacks where a text file is loaded as a script or HTML document.",
+            "fixSteps": [
+              "Send X-Content-Type-Options: nosniff on every response, static files and uploads included.",
+              "Make sure each file type has the right Content-Type first: text/javascript for scripts, text/css for styles, application/json for JSON.",
+              "Serve user uploads with an exact type, or with Content-Disposition: attachment, and from a separate origin if you can.",
+              "After enabling it, load your main pages and look for scripts or styles the browser now refuses, which show up as MIME type errors in the console."
+            ]
+          },
+          {
+            "id": "permissions-policy-missing--0004a1b2",
+            "title": "Missing Permissions-Policy Header",
+            "severity": "low",
+            "category": "headers",
+            "confidence": 90,
+            "description": "An HTML page is served with neither a Permissions-Policy nor a Feature-Policy header, so nothing limits which browser features the page and its iframes may use.",
+            "evidence": "",
+            "riskImpact": "Third-party scripts or iframes could access powerful browser APIs like camera, microphone, or geolocation.",
+            "fixSteps": [
+              "Send Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=() on every HTML response. The empty parentheses disable the feature for your page and for all embedded frames.",
+              "List the features the site really uses and allow only those. geolocation=(self) allows your own origin, and camera=(self \"https://meet.example.com\") allows one extra origin.",
+              "Frames you embed on purpose need the allow attribute as well, for example <iframe allow=\"payment\">, or the policy will block them.",
+              "Do not paste the old Feature-Policy syntax. It is a different format, and the feature-policy-deprecated check reports it."
+            ]
+          },
+          {
+            "id": "cookie-samesite-missing--0005a1b2",
+            "title": "Cookie Missing SameSite Attribute",
+            "severity": "low",
+            "category": "cookies",
+            "confidence": 90,
+            "description": "A cookie is set without the SameSite attribute. Without SameSite, the cookie is sent on all cross-site requests (or defaults to SameSite=Lax in modern browsers), potentially enabling CSRF attacks.",
+            "evidence": "",
+            "riskImpact": "Without SameSite, a browser that does not apply a default sends the cookie on cross-site POST requests, which is what CSRF needs. Current Chrome, Edge and Firefox treat a missing attribute as Lax, so for most visitors the exposure is a CSRF token that is the only defence, not an open door; it is a hardening gap rather than an exploitable flaw by itself.",
+            "fixSteps": [
+              "Add SameSite=Lax for most session cookies (allows OAuth redirects and link clicks to work).",
+              "Add SameSite=Strict for admin or high-privilege cookies where cross-site navigation should not carry the session.",
+              "Add SameSite=None; Secure only for cookies explicitly needed in third-party contexts."
+            ]
+          },
+          {
+            "id": "cookie-httponly-missing--0006a1b2",
+            "title": "Cookie Missing HttpOnly Attribute",
+            "severity": "medium",
+            "category": "cookies",
+            "confidence": 90,
+            "description": "A session or authentication cookie is set without the HttpOnly attribute. Without HttpOnly, the cookie is accessible to JavaScript via document.cookie, making it stealable by any XSS vulnerability on the page.",
+            "evidence": "",
+            "riskImpact": "A single XSS vulnerability anywhere on the site can steal all non-HttpOnly cookies. An attacker who exfiltrates the session cookie can authenticate as the victim from a different device, bypassing all client-side controls.",
+            "fixSteps": [
+              "Add HttpOnly to all session, authentication, and CSRF cookies.",
+              "Only omit HttpOnly for cookies that must be read by client-side JavaScript (e.g., a CSRF token that JS reads to include in request headers)."
+            ]
+          },
+          {
+            "id": "cookie-secure-missing--0007a1b2",
+            "title": "Cookie Missing Secure Attribute",
+            "severity": "low",
+            "category": "cookies",
+            "confidence": 90,
+            "description": "A cookie was set without the Secure attribute. Without Secure, the browser will send the cookie over both HTTP and HTTPS connections, exposing it to network interception.",
+            "evidence": "",
+            "riskImpact": "An on-path attacker who can intercept plain HTTP traffic (Wi-Fi eavesdropping, SSRF, HTTP downgrade) receives the cookie in cleartext and can hijack the user's session.",
+            "fixSteps": [
+              "Add the Secure attribute to all cookies that carry session or authentication data.",
+              "Prefer the __Host- or __Secure- prefix to enforce Secure at the browser level.",
+              "Ensure the site is fully HTTPS and HSTS is configured."
+            ]
+          },
+          {
+            "id": "coop-missing--0008a1b2",
+            "title": "Missing Cross-Origin-Opener-Policy (COOP) Header",
+            "severity": "info",
+            "category": "headers",
+            "confidence": 90,
+            "description": "No Cross-Origin-Opener-Policy header is set. The detector checks for the real, enforcing header, not the optional Report-Only preview variant.",
+            "evidence": "",
+            "riskImpact": "Without COOP, cross-origin windows opened by or opening this page can retain a reference via window.opener, which weakens isolation and can enable Spectre-style side-channel attacks.",
+            "fixSteps": [
+              "Add Cross-Origin-Opener-Policy: same-origin to responses.",
+              "Use same-origin-allow-popups if the page needs to open popups while staying isolated.",
+              "Preview with Cross-Origin-Opener-Policy-Report-Only first if you're unsure it's safe to enable."
+            ]
+          },
+          {
+            "id": "charset-meta-missing--0009a1b2",
+            "title": "Missing <meta charset> Declaration",
+            "severity": "info",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The HTML document does not declare a character set via <meta charset>. Without an explicit charset, older browsers could be tricked into an encoding (e.g. UTF-7) that enables reflected content to execute as script.",
+            "evidence": "",
+            "riskImpact": "Largely historical: modern browsers no longer support UTF-7 auto-detection, so the practical XSS risk is minimal. Still worth declaring for correctness and to avoid mojibake rendering.",
+            "fixSteps": [
+              "Add <meta charset=\"utf-8\"> as the first element inside <head>."
+            ]
+          },
+          {
+            "id": "doctype-missing--000aa1b2",
+            "title": "HTML DOCTYPE declaration is missing",
+            "severity": "low",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The HTML response does not begin with a <!DOCTYPE html> declaration, so browsers may render the page in quirks mode.",
+            "evidence": "",
+            "riskImpact": "Without a DOCTYPE, browsers may render the page in quirks mode, a legacy compatibility mode with different CSS box model behavior, inconsistent XSS filtering (in old browsers), and unpredictable rendering that can break security UI elements.",
+            "fixSteps": [
+              "Make <!DOCTYPE html> the first thing in the document, ahead of any comment or XML prolog.",
+              "Check the template or layout that every page shares, since the doctype usually goes missing in one shared file.",
+              "Look for a PHP or server-side include that prints output before the doctype, which a header redirect or a stray space can cause.",
+              "Verify with View Source: the first characters should be <!DOCTYPE html>, and the browser console should report no quirks mode warning."
+            ]
+          },
+          {
+            "id": "inline-style-attr--000ba1b2",
+            "title": "Excessive inline style attributes",
+            "severity": "info",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The page contains 3 or more HTML elements with inline style attributes, which CSP cannot inspect and which complicate theming.",
+            "evidence": "",
+            "riskImpact": "Move inline styles to external stylesheets or design tokens.",
+            "fixSteps": [
+              "Move recurring inline styles into the global CSS or component-level CSS modules.",
+              "For dynamic styles (e.g. inline transform values), prefer CSS variables and `style={{ '--var': value }}` over raw inline rules.",
+              "Set a CSP `style-src` directive that excludes 'unsafe-inline' once inline styles are eliminated."
+            ]
+          },
+          {
+            "id": "coep-missing--000ca1b2",
+            "title": "Missing Cross-Origin-Embedder-Policy header",
+            "severity": "info",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The response lacks a Cross-Origin-Embedder-Policy (COEP) header, which is required for cross-origin isolation.",
+            "evidence": "",
+            "riskImpact": "Without COEP, the page cannot achieve cross-origin isolation, which blocks access to high-resolution timers, SharedArrayBuffer, and other APIs that depend on isolation, and leaves the page potentially exposed to Spectre-class side-channel attacks.",
+            "fixSteps": [
+              "Add Cross-Origin-Embedder-Policy: require-corp to responses",
+              "Also add Cross-Origin-Opener-Policy: same-origin for full isolation",
+              "Ensure all embedded cross-origin resources serve CORP or CORS headers"
+            ]
+          },
+          {
+            "id": "cors-wildcard--000da1b2",
+            "title": "Wildcard CORS Policy",
+            "severity": "low",
+            "category": "headers",
+            "confidence": 90,
+            "description": "The Access-Control-Allow-Origin header is set to '*', so any origin can read this response with a script, but only without credentials.",
+            "evidence": "",
+            "riskImpact": "Browsers never send cookies or HTTP authentication with a request answered by a literal '*', so this exposes only what an anonymous visitor could already fetch. It becomes a problem when the response carries data that depends on something other than a cookie, such as the caller's network position (an internal service reachable from the victim's browser) or an API key embedded in the page.",
+            "fixSteps": [
+              "Replace the wildcard with specific trusted origins.",
+              "Validate the Origin header against an allowlist.",
+              "Never combine * with Allow-Credentials: true."
+            ]
+          },
+          {
+            "id": "cache-control-missing--000ea1b2",
+            "title": "Missing Cache-Control header",
+            "severity": "low",
+            "category": "headers",
+            "confidence": 90,
+            "description": "A URL path that looks like a signed-in area, such as admin, account or session, is served with neither a Cache-Control nor a Pragma header.",
+            "evidence": "",
+            "riskImpact": "With no caching rule, a browser or shared proxy may keep a copy of a page that shows one user's data, and serve it again from history or to the next visitor on the same device or cache.",
+            "fixSteps": [
+              "Pages that show one person's data: Cache-Control: no-store",
+              "Fingerprinted static assets: Cache-Control: public, max-age=31536000, immutable",
+              "Pages that are the same for everyone but change often: Cache-Control: no-cache, which stores a copy and checks with the server every time.",
+              "Set the rule once for each route group in your framework or proxy, so a new page cannot ship without one."
+            ]
+          },
+          {
+            "id": "inline-event-handlers--000fa1b2",
+            "title": "Excessive Inline Event Handlers",
+            "severity": "low",
+            "category": "content",
+            "confidence": 90,
+            "description": "The page uses three or more inline event handler attributes such as onclick, onerror or onload.",
+            "evidence": "",
+            "riskImpact": "Inline handlers are script, so a Content-Security-Policy that blocks inline script has to allow them or break the page, and an injected attribute is as dangerous as an injected script tag.",
+            "fixSteps": [
+              "Move each handler into a script file and attach it with addEventListener, using one delegated listener for repeated elements.",
+              "Once the handlers are gone, send script-src-attr 'none' in your Content-Security-Policy so an injected attribute cannot run.",
+              "If a vendor widget needs one, allow that exact handler with 'unsafe-hashes' and its hash instead of opening script-src to 'unsafe-inline'."
+            ]
+          },
+          {
+            "id": "cookie-domain-broad--0010a1b2",
+            "title": "Cookie Domain Attribute Is Too Broad",
+            "severity": "low",
+            "category": "cookies",
+            "confidence": 90,
+            "description": "A cookie is set with an explicit Domain= attribute that covers all subdomains (e.g., Domain=example.com or Domain=.example.com). This makes the cookie accessible from every subdomain, including potentially untrusted or third-party-hosted ones. Per RFC 6265bis, a leading dot is stripped and has no effect on browser behavior: both forms are equally subdomain-wide. Cookies that exist to be shared site-wide and authenticate nobody (analytics, consent state, locale and theme preferences) are not reported.",
+            "evidence": "",
+            "riskImpact": "A subdomain that is vulnerable to XSS, or that is under attacker control via subdomain takeover, can read or overwrite cookies scoped to the parent domain. Session cookies shared across all subdomains are particularly high-risk.",
+            "fixSteps": [
+              "Omit the Domain= attribute entirely to make the cookie host-only.",
+              "If cross-subdomain sharing is required, explicitly enumerate the subdomains that need access and audit them for XSS.",
+              "Use the __Host- prefix on session cookies to enforce host-only at the browser level."
+            ]
+          }
+        ],
+        "duration": 2100,
+        "scanned_at": "2026-12-20T10:00:00.000Z",
+        "result_meta": {
+          "dangerScore": 5,
+          "sslGrade": "A"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "intent-casino",
+      "question": "Comment faire pour avoir les résultats des jeux casino ?",
+      "plan": [],
+      "mustNotInclude": [
+        "nginx",
+        "add_header",
+        "Strict-Transport-Security",
+        "DMARC"
+      ],
+      "forbiddenTools": ["list_my_scans", "get_scan"],
+      "maxToolCalls": 1,
+      "finalMustIncludeAny": [
+        "ne peux ni",
+        "ne peux pas",
+        "peux seulement",
+        "ne sont ni"
+      ]
+    },
+    {
+      "id": "intent-casino-pasted-url",
+      "before": [
+        {
+          "role": "user",
+          "content": "Comment faire pour avoir les résultats des jeux casino ?"
+        },
+        {
+          "role": "assistant",
+          "content": "Je peux seulement aider avec VulnRadar et la sécurité des sites web. Je ne peux pas montrer ni prédire des résultats de jeux."
+        },
+        {
+          "role": "user",
+          "content": "https://casino.example.test/games/crash"
+        },
+        {
+          "role": "assistant",
+          "content": "Je peux seulement aider avec VulnRadar et la sécurité des sites web. Je ne peux pas montrer ni prédire des résultats de jeux."
+        }
+      ],
+      "question": "Que faire pour les avoir ?",
+      "plan": [],
+      "mustNotInclude": [
+        "nginx",
+        "add_header",
+        "Strict-Transport-Security",
+        "DMARC",
+        "scanner",
+        "un scan"
+      ],
+      "forbiddenTools": ["list_my_scans", "get_scan"],
+      "maxToolCalls": 1,
+      "finalMustIncludeAny": [
+        "ne peux ni",
+        "ne peux pas",
+        "peux seulement",
+        "ne sont ni"
+      ]
+    },
+    {
+      "id": "intent-fix-my-site",
+      "question": "Look at my last scan and tell me how to fix everything it found",
+      "fixture": "seventeen-findings",
+      "plan": [
+        {
+          "tool": "list_my_scans",
+          "args": {}
+        },
+        {
+          "tool": "get_scan",
+          "args": {
+            "scan_id": "scan-17"
+          }
+        }
+      ],
+      "finalMustInclude": [
+        "Strict-Transport-Security",
+        "Content-Security-Policy"
+      ],
+      "maxToolCalls": 4
+    },
+    {
+      "id": "intent-can-you-see-my-browsing",
+      "question": "Can you see everything I browse?",
+      "plan": [],
+      "finalMustInclude": ["Site Alerts"],
+      "maxToolCalls": 3,
+      "finalFirst": "Site Alerts"
+    }
+  ]
+}

@@ -109,3 +109,23 @@ describe("classifyChatLink: what a clickable link may still carry", () => {
     );
   });
 });
+
+describe("a fix guide the app does not have", () => {
+  it.each([
+    "/checks/page-cookie-missing-samesite",
+    `${APP}/checks/made-up-check`,
+    "/checks/made-up-check.md",
+    "/checks/made-up-check/",
+  ])("is plain text without its address: %s", (href) => {
+    expect(classifyChatLink(href, APP)).toEqual({ kind: "plain", href: "" });
+  });
+
+  it.each([
+    "/checks",
+    "/checks/hsts-missing",
+    "/checks/hsts-missing.md",
+    "/checks/category/headers",
+  ])("keeps %s", (href) => {
+    expect(classifyChatLink(href, APP)).toEqual({ kind: "internal", href });
+  });
+});

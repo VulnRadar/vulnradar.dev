@@ -10,8 +10,7 @@ import { getCheckDef } from "@/lib/scanner/registry";
 import { LEGACY_DEDUPE_GROUPS } from "@/lib/scanner/dedupe";
 import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
 import { extractCheckId } from "@/lib/scanner/check-id";
-import { getCheckById } from "@/lib/seo/checks-content";
-import { checkPageId } from "@/lib/seo/check-page-href";
+import { checkPageHref, checkPageId } from "@/lib/seo/check-page-href";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { APP_VERSION, SEVERITY_ORDER } from "@/lib/config/client-constants";
 import type { Category } from "@/lib/scanner/types";
@@ -144,22 +143,23 @@ export function searchKnowledge(
 }
 
 /**
- * The public fix guide for a check, or null when it has none. The page route
+ * The public fix guide for a check or finding id, or null when it has none. The page route
  * 404s an id the SEO catalogue does not list, so a link built from the id
  * alone sent people to a dead page for every check written against the newer
  * PageCheck interface. Those that merge into a legacy check (same dedupe
  * group) point at that sibling's guide instead, which is what the scan
  * reports them under.
  */
-function checkPagePath(id: string): string | null {
-  if (getCheckById(id)) return `/checks/${id}`;
-  const group = pageCheckGroups[id];
+export function checkPagePath(id: string): string | null {
+  const own = checkPageHref(id);
+  if (own) return own;
+  const group = pageCheckGroups[extractCheckId(id)];
   if (!group) return null;
   const sibling = Object.keys(LEGACY_DEDUPE_GROUPS).find(
     (legacyId) =>
-      LEGACY_DEDUPE_GROUPS[legacyId] === group && getCheckById(legacyId),
+      LEGACY_DEDUPE_GROUPS[legacyId] === group && checkPageHref(legacyId),
   );
-  return sibling ? `/checks/${sibling}` : null;
+  return sibling ? checkPageHref(sibling) : null;
 }
 
 /** The definition for a check id or for a finding id from a scan
@@ -233,7 +233,11 @@ export function findChecksTool(opts: {
       note: "No check matched. Try other words, or drop the category or severity filter.",
     };
   }
-  return { found: true as const, count: rows.length, checks: rows };
+  return {
+    found: true as const,
+    count: rows.length,
+    checks: rows.map((row) => ({ ...row, page: checkPagePath(row.id) })),
+  };
 }
 
 const RELEASE_HEADING = /^## v(\d+\.\d+(?:\.\d+)?)\b.*$/gm;
@@ -373,7 +377,7 @@ export function buildKnowledgeTools() {
     }),
     find_checks: tool({
       description:
-        "List scanner checks by topic, category or severity, for example cookies, tls or high. Returns id, title, severity and category only. Use get_check for the fix.",
+        "List scanner checks by topic, category or severity, for example cookies, tls or high. Returns id, title, severity, category and guide page. Use get_check for the fix.",
       inputSchema: z.object({
         query: z.string().trim().max(200).optional(),
         category: z.enum(CATEGORIES).optional(),

@@ -10,7 +10,12 @@ import {
 } from "@/lib/ai/chat/tool-runtime";
 
 let seq = 0;
-async function run(tools: ToolSet, name: string, input: unknown = {}) {
+/** A new question every time unless the test names one: a repeat is free. */
+async function run(
+  tools: ToolSet,
+  name: string,
+  input: unknown = { query: `q${seq}` },
+) {
   const execute = tools[name].execute!;
   return execute(
     input as never,
@@ -90,6 +95,43 @@ describe("tool runtime budget", () => {
     expect(
       results.filter((r) => JSON.stringify(r).includes("budget")),
     ).toHaveLength(4);
+  });
+});
+
+describe("the same call twice in one reply", () => {
+  const same = { id: "hsts-missing" };
+
+  it("runs once, costs nothing the second time, and points at the first result", async () => {
+    const lookup = vi.fn(() => ({ ok: true }));
+    const rt = createToolRuntime(5);
+    const tools = rt.wrap(fakeTools(lookup));
+    expect(await run(tools, "get_check", same)).toEqual({ ok: true });
+    for (let i = 0; i < 10; i++)
+      expect(await run(tools, "get_check", same)).toHaveProperty("note");
+    expect(lookup).toHaveBeenCalledTimes(1);
+    // Seven of the eight calls are still there.
+    for (let i = 0; i < 7; i++)
+      expect(await run(tools, "get_check")).toEqual({ ok: true });
+    expect(await run(tools, "get_check")).toHaveProperty("error");
+  });
+
+  it("keeps the same input to another tool apart", async () => {
+    const rt = createToolRuntime(5);
+    const tools = rt.wrap(fakeTools());
+    await run(tools, "get_check", same);
+    expect(await run(tools, "find_checks", same)).toEqual({ ok: true });
+  });
+
+  it("runs again after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const lookup = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue({ ok: true });
+    const tools = createToolRuntime(5).wrap(fakeTools(lookup));
+    expect(await run(tools, "get_check", same)).toHaveProperty("error");
+    expect(await run(tools, "get_check", same)).toEqual({ ok: true });
+    vi.restoreAllMocks();
   });
 });
 
