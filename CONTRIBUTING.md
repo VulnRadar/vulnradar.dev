@@ -194,7 +194,8 @@ it does not list.
 weekly. Each result lives in one open issue titled "Scheduled report: ...",
 edited in place: the dependency audit, the outdated packages and waiting pull
 requests, the live headers and TLS check of vulnradar.dev, the published image's
-vulnerabilities and the secret scan of the whole history.
+vulnerabilities, the secret scan of the whole history, and whether NVD and
+OSV.dev still give the known answers the scanner relies on.
 
 ### Exceptions carry a reason, and a stale one fails
 
