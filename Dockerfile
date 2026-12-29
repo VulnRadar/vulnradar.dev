@@ -7,13 +7,16 @@
 # two FROM node lines in this file, .nvmrc and .node-version. CI and
 # tests/repo/ci-node-pin.test.ts fail when they drift, so bump them together.
 #
+# The Alpine release is pinned too: 3.25 no longer packages the PostgreSQL 16
+# client the runner stage installs for backups.
+#
 # security: and to a digest, because a tag can be republished and a build
 # pinned only by tag is not reproducible from this repository. The digest is
 # the multi-architecture index, so one value serves the amd64 and arm64 builds.
 # Dependabot's docker ecosystem moves the tag and the digest together
 # (.github/dependabot.yml); tests/repo/dockerfile-pins.test.ts fails on a FROM
 # line without one.
-FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS builder
 
 WORKDIR /app
 
@@ -137,7 +140,7 @@ RUN npm prune --omit=dev --ignore-scripts
 RUN node scripts/ci/prune-glibc-natives.mjs
 
 # ── Production stage ───────────────────────────────────────────
-FROM node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS runner
 
 LABEL org.opencontainers.image.source="https://github.com/VulnRadar/vulnradar.dev"
 LABEL org.opencontainers.image.description="VulnRadar - Website Security Scanner"
@@ -188,7 +191,10 @@ COPY --from=builder /app/lib ./lib
 # PostgreSQL 16 server refuses to load. A newer server, a managed one for
 # example, is dumped by the built-in JavaScript dumper (chooseDumper in
 # scripts/backup-db.mjs), because pg_dump refuses those.
-RUN apk add --no-cache wget tini postgresql16-client
+#
+# The base image is rebuilt with Node releases, not with Alpine's fixes, so
+# the upgrade brings in the patched OpenSSL, BusyBox and zlib.
+RUN apk upgrade --no-cache && apk add --no-cache wget tini postgresql16-client
 
 # security: the base image ships npm, npx, corepack and yarn, and the server
 # runs none of them. The image scan fails on the npm copy's own bundled

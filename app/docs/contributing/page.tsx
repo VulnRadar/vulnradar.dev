@@ -284,7 +284,7 @@ export default function ContributingPage() {
             <InlineCode>package.json</InlineCode> is{" "}
             <InlineCode>{`{ "node": ">=22.0.0 <23.0.0" }`}</InlineCode>. There
             is no fallback to Node 20 and no jump to 24 either: the Dockerfile
-            builds and runs on <InlineCode>node:22.23.5-alpine</InlineCode>, and
+            builds and runs on <InlineCode>node:22.24.0-alpine</InlineCode>, and
             CI runs the full lint, typecheck, test, and build matrix on Node 22
             only. Match that locally. Building from source also needs a platform
             Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or
@@ -309,7 +309,7 @@ export default function ContributingPage() {
             <InlineCode>package.json</InlineCode> and still fails vitest, which
             is the one gap worth knowing about before you spend time on it. The{" "}
             <InlineCode>.nvmrc</InlineCode> at the repo root pins{" "}
-            <InlineCode>22.23.5</InlineCode>, the same patch the Dockerfile and
+            <InlineCode>22.24.0</InlineCode>, the same patch the Dockerfile and
             CI pin.
           </p>
           <CodeBlock
