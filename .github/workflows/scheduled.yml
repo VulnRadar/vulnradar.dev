@@ -6,8 +6,9 @@ name: Scheduled checks
 #
 # Daily: the dependency audit. Weekly (Monday): the audit again, the outdated
 # and waiting-pull-request report, the live header and TLS check of
-# vulnradar.dev, the vulnerability scan of the published image, and the secret
-# scan of the whole history.
+# vulnradar.dev, the vulnerability scan of the published image, the secret scan
+# of the whole history, and the CVE databases asked about versions with a known
+# answer.
 #
 # Each job writes a markdown report. One last job, the only one that can write
 # anything, puts each report in a single open issue titled "Scheduled report:
@@ -18,8 +19,9 @@ name: Scheduled checks
 # owner can create.
 #
 # The live check reads one HEAD response and one TLS handshake from
-# vulnradar.dev and nothing else. Every other job analyses VulnRadar's own
-# repository, its published image or the public registries on the runner.
+# vulnradar.dev and nothing else. The CVE check asks NVD and OSV.dev the
+# questions a scan does. Every other job analyses VulnRadar's own repository,
+# its published image or the public registries on the runner.
 # tests/repo/external-targets.test.ts holds all of that to what is written
 # here.
 
@@ -491,9 +493,52 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
 
+  cve-sources:
+    name: CVE database answers
+    if: github.event.schedule == '47 6 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.which != 'daily')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # security: nothing is cached or restored in a job that installs.
+          package-manager-cache: false
+
+      - name: Install the tree, without running install scripts
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          mkdir -p "$RUNNER_TEMP/report"
+
+      - name: Ask about versions with a known answer
+        # About seven minutes: NVD allows five requests in thirty seconds.
+        run: |
+          set -euo pipefail
+          CVE_SOURCES_REPORT="$RUNNER_TEMP/report/cve-sources.md" \
+            npx vitest run --config tests/cve-sources/vitest.config.ts
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-cve-sources
+          path: ${{ runner.temp }}/report/cve-sources.md
+          retention-days: 3
+          if-no-files-found: warn
+
   report:
     name: Update the report issues
-    needs: [audit, outdated, live, image-scan, secrets-history]
+    needs: [audit, outdated, live, image-scan, secrets-history, cve-sources]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -532,10 +577,11 @@ jobs:
               live) echo "Live headers and TLS (vulnradar.dev)" ;;
               image-scan) echo "Published image vulnerabilities" ;;
               secrets-history) echo "Secret scan (full history)" ;;
+              cve-sources) echo "CVE database answers" ;;
             esac
           }
 
-          for id in audit outdated live image-scan secrets-history; do
+          for id in audit outdated live image-scan secrets-history cve-sources; do
             result=$(jq -r --arg id "$id" '.[$id].result // "skipped"' <<< "$NEEDS")
             if [ "$result" = "skipped" ]; then
               echo "${id}: skipped in this run, its issue is left as it is."

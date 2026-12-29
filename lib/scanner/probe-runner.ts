@@ -246,6 +246,14 @@ export function stopReasonOf(
     : null;
 }
 
+/** Whether an answer whose body nobody reads limits or challenges the scanner. */
+export function siteStopsProbes(res: Response): boolean {
+  return (
+    stopReasonOf({ status: res.status, headers: res.headers, body: "" }) !==
+    null
+  );
+}
+
 function hitsOf(id: string, result: unknown): CheckHit[] {
   if (!result) return [];
   if (Array.isArray(result)) return result as CheckHit[];

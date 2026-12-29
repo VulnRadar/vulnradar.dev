@@ -9,6 +9,7 @@ import {
   isPrivateHostname,
   validateScanTarget,
 } from "@/lib/scanner/safe-fetch";
+import { siteStopsProbes } from "@/lib/scanner/probe-runner";
 import { makeVuln } from "@/lib/scanner/async-finding";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
 import {
@@ -32,9 +33,19 @@ export function activeProbeSignal(cancelSignal?: AbortSignal): AbortSignal {
     : timeoutSignal;
 }
 
+// These probes read a redirect as the answer and never follow it, so none of
+// them can be sent on to a private address.
+
+/** No findings, and said to be unchecked rather than clean. */
+function notChecked(onIncomplete?: () => void): Vulnerability[] {
+  onIncomplete?.();
+  return [];
+}
+
 export async function checkActiveCORS(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
   try {
     const parsed = new URL(url);
@@ -45,7 +56,7 @@ export async function checkActiveCORS(
     // public when the scan started but has since been rebound to an internal
     // or cloud-metadata IP is still rejected before this probe fires.
     const safety = await validateScanTarget(url);
-    if (!safety.safe) return [];
+    if (!safety.safe) return notChecked(onIncomplete);
 
     // .test TLD is IANA-reserved — never a real domain
     const testOrigin = "https://cors-probe.vulnradar.test";
@@ -55,6 +66,7 @@ export async function checkActiveCORS(
     // and SNI.
     const { url: fetchUrl, init: fetchInit } = applyPinnedTarget(url, safety, {
       ...FETCH_OPTS,
+      redirect: "manual",
       signal: activeProbeSignal(cancelSignal),
       headers: {
         ...FETCH_OPTS.headers,
@@ -67,6 +79,7 @@ export async function checkActiveCORS(
     // and the connection is pinned to the resolved public IP.
     // codeql[js/request-forgery]
     const res = await fetch(fetchUrl, fetchInit);
+    if (siteStopsProbes(res)) return notChecked(onIncomplete);
 
     const acao = res.headers.get("access-control-allow-origin") ?? "";
     // Only fire on exact reflection; wildcard is caught by passive cors-wildcard check
@@ -106,7 +119,7 @@ export async function checkActiveCORS(
       ),
     ];
   } catch {
-    return [];
+    return notChecked(onIncomplete);
   }
 }
 
@@ -115,6 +128,7 @@ export async function checkActiveCORS(
 export async function checkActiveHttpMethods(
   origin: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
   try {
     const parsed = new URL(origin);
@@ -125,18 +139,20 @@ export async function checkActiveHttpMethods(
     // public when the scan started but has since been rebound to an internal
     // or cloud-metadata IP is still rejected before either probe below fires.
     const safety = await validateScanTarget(origin);
-    if (!safety.safe) return [];
+    if (!safety.safe) return notChecked(onIncomplete);
 
     // Pin to the IP validateScanTarget just resolved so a DNS rebind can't
     // redirect the connect to a private/metadata IP, for http and https.
     const optionsTarget = applyPinnedTarget(origin, safety, {
       method: "OPTIONS",
       ...FETCH_OPTS,
+      redirect: "manual",
       signal: activeProbeSignal(cancelSignal),
     });
     // Safe: pinned to the IP validateScanTarget(origin) resolved above; target
     // is a verified-owned domain (route gate). codeql[js/request-forgery]
     const res = await fetch(optionsTarget.url, optionsTarget.init);
+    if (siteStopsProbes(res)) return notChecked(onIncomplete);
 
     const allow = res.headers.get("allow") ?? "";
     if (!allow) return [];
@@ -150,6 +166,7 @@ export async function checkActiveHttpMethods(
         const traceTarget = applyPinnedTarget(origin, safety, {
           method: "TRACE",
           ...FETCH_OPTS,
+          redirect: "manual",
           signal: activeProbeSignal(cancelSignal),
         });
         // Safe: same origin as the OPTIONS probe, pinned to the validated IP;
@@ -210,7 +227,7 @@ export async function checkActiveHttpMethods(
 
     return findings;
   } catch {
-    return [];
+    return notChecked(onIncomplete);
   }
 }
 
@@ -219,6 +236,7 @@ export async function checkActiveHttpMethods(
 export async function checkXForwardedHostInjection(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
   try {
     const parsed = new URL(url);
@@ -229,7 +247,7 @@ export async function checkXForwardedHostInjection(
     // public when the scan started but has since been rebound to an internal
     // or cloud-metadata IP is still rejected before this probe fires.
     const safety = await validateScanTarget(url);
-    if (!safety.safe) return [];
+    if (!safety.safe) return notChecked(onIncomplete);
 
     const testHost = "vulnradar-host-probe.invalid";
 
@@ -237,6 +255,7 @@ export async function checkXForwardedHostInjection(
     // point the connect at a private/metadata IP, for http and https.
     const hostProbeTarget = applyPinnedTarget(url, safety, {
       ...FETCH_OPTS,
+      redirect: "manual",
       headers: {
         ...FETCH_OPTS.headers,
         "X-Forwarded-Host": testHost,
@@ -246,6 +265,7 @@ export async function checkXForwardedHostInjection(
     // Safe: pinned to the IP validateScanTarget(url) resolved above;
     // verified-owned domain (route gate). codeql[js/request-forgery]
     const res = await fetch(hostProbeTarget.url, hostProbeTarget.init);
+    if (siteStopsProbes(res)) return notChecked(onIncomplete);
 
     const body = await safeReadBody(res, 8192, 5000);
     const locationHeader = res.headers.get("location") ?? "";
@@ -279,7 +299,7 @@ export async function checkXForwardedHostInjection(
       ),
     ];
   } catch {
-    return [];
+    return notChecked(onIncomplete);
   }
 }
 
@@ -288,6 +308,8 @@ export async function checkXForwardedHostInjection(
 export async function checkGraphQLIntrospection(
   origin: string,
   url: string,
+  cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
   try {
     const parsed = new URL(origin);
@@ -299,7 +321,7 @@ export async function checkGraphQLIntrospection(
     // across all endpoint probes below) and rejects a hostname that has
     // since been rebound to an internal or cloud-metadata IP.
     const pinned = await validateAndPinOrigin(origin);
-    if (!pinned.safe) return [];
+    if (!pinned.safe) return notChecked(onIncomplete);
 
     const endpoints = ["/graphql", "/api/graphql", "/graphql/v1", "/query"];
     const introspectionQuery = JSON.stringify({
@@ -325,11 +347,12 @@ export async function checkGraphQLIntrospection(
               "Content-Type": "application/json",
             },
             body: introspectionQuery,
-            signal: AbortSignal.timeout(6000),
-            redirect: "error",
+            signal: activeProbeSignal(cancelSignal),
+            redirect: "manual",
           },
         );
         const res = await fetch(fetchUrl, fetchInit);
+        if (siteStopsProbes(res)) return notChecked(onIncomplete);
 
         if (!res.ok) continue;
         const ct = res.headers.get("content-type") ?? "";
@@ -375,11 +398,12 @@ export async function checkGraphQLIntrospection(
           ),
         ];
       } catch {
+        onIncomplete?.();
         continue;
       }
     }
   } catch {
-    /* skip */
+    return notChecked(onIncomplete);
   }
   return [];
 }

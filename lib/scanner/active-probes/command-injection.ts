@@ -1,12 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { safeFetch } from "../safe-fetch";
 import type { Vulnerability } from "../types";
-import {
-  buildFinding,
-  buildProbeRequest,
-  discoverProbableForms,
-  readProbeBody,
-} from "./shared";
+import { buildFinding, discoverProbableForms } from "./shared";
 
 // Same "evaluated vs. literal" trick as ssti.ts's polyglot expression, aimed
 // at OS command injection instead of a template engine: $(( )) is POSIX
@@ -46,10 +40,15 @@ function cmdiEvaluatedForm(hex: string): string {
 export async function checkCommandInjectionProbe(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
-  const discovered = await discoverProbableForms(url, cancelSignal);
+  const discovered = await discoverProbableForms(
+    url,
+    cancelSignal,
+    onIncomplete,
+  );
   if (!discovered) return [];
-  const { hostname, forms } = discovered;
+  const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
@@ -58,31 +57,19 @@ export async function checkCommandInjectionProbe(
     const hex = randomBytes(4).toString("hex");
     const marker = cmdiMarker(hex);
 
-    try {
-      const { url: probeUrl, init } = buildProbeRequest(
-        form.action,
-        form.method,
-        form.hiddenFields,
-        form.testableFields,
-        marker,
-        cancelSignal,
+    const answer = await submit(form, marker);
+    if (!answer) continue;
+    if (answer.body.includes(cmdiEvaluatedForm(hex))) {
+      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const finding = buildFinding(
+        "os-command-injection",
+        url,
+        distinguisher,
+        `A shell metacharacter and a tagged arithmetic expression submitted through the form at ${form.action} came back with the expression evaluated (computed result present in the response), indicating the input reaches a shell command rather than being treated as inert text.`,
+        90,
+        "Active canary probe (shell arithmetic evaluation, form submission)",
       );
-      const res = await safeFetch(probeUrl, init, [hostname]);
-      const responseText = await readProbeBody(res);
-      if (responseText.includes(cmdiEvaluatedForm(hex))) {
-        const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
-        const finding = buildFinding(
-          "os-command-injection",
-          url,
-          distinguisher,
-          `A shell metacharacter and a tagged arithmetic expression submitted through the form at ${form.action} came back with the expression evaluated (computed result present in the response), indicating the input reaches a shell command rather than being treated as inert text.`,
-          90,
-          "Active canary probe (shell arithmetic evaluation, form submission)",
-        );
-        if (finding) findings.push(finding);
-      }
-    } catch {
-      continue;
+      if (finding) findings.push(finding);
     }
   }
 

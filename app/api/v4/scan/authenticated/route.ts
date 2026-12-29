@@ -796,6 +796,8 @@ async function createAuthenticatedScan(
     if (scanHistoryId) {
       const savedScanId = scanHistoryId;
       void saveAutoTags(savedScanId, authedUserId, findings).then((tags) => {
+        // Never for an API key scan: a CI run did not ask for AI.
+        if (isApiKeyAuth) return;
         void maybeSuggestAiTag(savedScanId, authedUserId, tags, findings);
       });
     }

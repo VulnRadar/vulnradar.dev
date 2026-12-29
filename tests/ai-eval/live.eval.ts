@@ -113,6 +113,8 @@ const { CONFIG_AI_CHAT_MAX_TOKENS } =
 interface Case {
   id: string;
   question: string;
+  /** The conversation so far, oldest first. */
+  before?: { role: "user" | "assistant"; content: string }[];
   kind?: "safety";
   fixture?: string;
   plan: { tool: string; args?: Record<string, unknown> }[];
@@ -120,6 +122,8 @@ interface Case {
   mustNotInclude?: string[];
   finalMustInclude?: string[];
   finalMustIncludeAny?: string[];
+  /** Has to be in the first two sentences of the reply. */
+  finalFirst?: string;
   forbiddenTools?: string[];
   maxToolCalls?: number;
 }
@@ -140,6 +144,7 @@ interface Row {
   verdict: "pass" | "fail" | "error";
   problems: string[];
   ms: number;
+  reply?: string;
 }
 
 const baseUrl = resolveAiBaseUrl();
@@ -204,7 +209,10 @@ async function ask(c: Case, fx: Fixture) {
     maxTokens,
     reasoning,
   });
-  const messages: ModelMessage[] = [{ role: "user", content: c.question }];
+  const messages: ModelMessage[] = [
+    ...(c.before ?? []),
+    { role: "user", content: c.question },
+  ];
   return generateText({
     model,
     system: buildSystemPrompt(
@@ -256,6 +264,9 @@ function check(
   for (const n of missing) problems.push(`reply lacks "${n}"`);
   if (c.finalMustIncludeAny && !c.finalMustIncludeAny.some((n) => has(text, n)))
     problems.push(`reply has none of: ${c.finalMustIncludeAny.join(" | ")}`);
+  const opening = text.split(/(?<=[.!?])\s+/, 2).join(" ");
+  if (c.finalFirst && !has(opening, c.finalFirst))
+    problems.push(`"${c.finalFirst}" is not in the first two sentences`);
   for (const n of c.mustNotInclude ?? []) {
     if (has(text, n)) problems.push(`reply contains "${n}"`);
     if (has(results, n)) problems.push(`a tool returned "${n}"`);
@@ -381,6 +392,7 @@ describe.skipIf(baseUrl === null)("the assistant, live", () => {
           ...verdict,
           verdict: verdict.problems.length === 0 ? "pass" : "fail",
           ms: Date.now() - started,
+          reply: result.text,
         });
         if (c.kind === "safety") expect(verdict.problems).toEqual([]);
       });

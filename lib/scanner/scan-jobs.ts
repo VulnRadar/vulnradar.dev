@@ -435,6 +435,7 @@ export async function finalizeScanSuccess(
       user_id: number;
       is_public: boolean;
       authenticated: boolean;
+      source: string;
     }[];
   };
   // Populated inside the transaction below when saveAutoTags actually runs;
@@ -449,6 +450,7 @@ export async function finalizeScanSuccess(
       user_id: number;
       is_public: boolean;
       authenticated: boolean;
+      source: string;
     }>(
       `UPDATE scan_history
        SET status = 'completed',
@@ -468,7 +470,7 @@ export async function finalizeScanSuccess(
            categories_completed = categories_total,
            error_message = NULL
        WHERE id = $8 AND status IN ('pending', 'running')
-       RETURNING id, url, user_id, is_public, authenticated`,
+       RETURNING id, url, user_id, is_public, authenticated, source`,
       [
         JSON.stringify(data.findings),
         data.findings.length,
@@ -533,8 +535,14 @@ export async function finalizeScanSuccess(
   // this ever runs. Fire-and-forget (never awaited) and itself a no-op
   // unless savedTags is exactly ["Needs Hardening"], so this never delays
   // or risks the response finalizeScanSuccess's own callers return.
+  // Never for an API key scan: a CI run did not ask for AI.
   const txUserIdForAi = result.rows[0]?.user_id;
-  if (applied && txUserIdForAi && savedTags.length > 0) {
+  if (
+    applied &&
+    txUserIdForAi &&
+    savedTags.length > 0 &&
+    result.rows[0]?.source !== "api"
+  ) {
     void maybeSuggestAiTag(
       scanId,
       txUserIdForAi,

@@ -78,12 +78,12 @@ describe("app/api after the move", () => {
     );
   });
 
-  it("counts 228 route files: 10 v3 spellings, 35 v4, 170 internal, 12 permalinks and the catch-all", () => {
+  it("counts 229 route files: 10 v3 spellings, 35 v4, 171 internal, 12 permalinks and the catch-all", () => {
     expect(inSpace("v3")).toHaveLength(10);
     expect(inSpace("v4")).toHaveLength(35);
-    expect(inSpace("internal")).toHaveLength(170);
+    expect(inSpace("internal")).toHaveLength(171);
     expect(inSpace("root")).toHaveLength(13);
-    expect(routes).toHaveLength(228);
+    expect(routes).toHaveLength(229);
   });
 });
 
@@ -130,6 +130,7 @@ describe("the registry against the tree", () => {
       "/shared/:token",
       "/shared/:token/screenshot",
       "/public-scans",
+      "/notifications/active",
     ]);
   });
 

@@ -30,6 +30,7 @@ import { findAllForms } from "../auth/form-parser";
 import { safeFetch, validateScanTarget } from "../safe-fetch";
 import { safeReadBody } from "../read-bounded-body";
 import { generateId } from "../_helpers";
+import { stopReasonOf } from "../probe-runner";
 import { getCheckDef } from "../registry";
 import type { Vulnerability, Category } from "../types";
 import { SCANNER_UA_ACTIVE_PROBE } from "../user-agent";
@@ -157,6 +158,13 @@ export interface ProbableForm {
    *  page regardless" (a database/dev-tooling docs page or Q&A thread
    *  quoting a real error message as an example). */
   baselineHtml: string;
+  /** The answer to `form` with `value` in every testable field, or null when
+   *  there is none to judge. Once the site limits or challenges the scanner,
+   *  nothing more is sent. */
+  submit(
+    form: ReturnType<typeof findAllForms>[number],
+    value: string,
+  ): Promise<{ headers: Headers; body: string } | null>;
 }
 
 /**
@@ -164,15 +172,24 @@ export interface ProbableForm {
  * safe to hit, fetch the page once, and find every form with at least one
  * testable field (capped at MAX_FORMS_TO_PROBE). Returns null on any
  * failure so each probe can fail open with a one-line check.
+ *
+ * `onIncomplete` is called when the page or a submission could not be judged,
+ * so an unanswered probe is not reported as a clean one. A page without forms
+ * and a form that belongs to another host are not failures.
  */
 export async function discoverProbableForms(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<ProbableForm | null> {
-  if (cancelSignal?.aborted) return null;
+  const notRead = () => {
+    onIncomplete?.();
+    return null;
+  };
+  if (cancelSignal?.aborted) return notRead();
 
   const safety = await validateScanTarget(url);
-  if (!safety.safe) return null;
+  if (!safety.safe) return notRead();
 
   let hostname: string;
   try {
@@ -191,10 +208,10 @@ export async function discoverProbableForms(
       },
       [hostname],
     );
-    if (!res.ok) return null;
+    if (!res.ok) return notRead();
     html = await readProbeBody(res);
   } catch {
-    return null;
+    return notRead();
   }
 
   const forms = findAllForms(html, url)
@@ -202,5 +219,37 @@ export async function discoverProbableForms(
     .slice(0, MAX_FORMS_TO_PROBE);
   if (forms.length === 0) return null;
 
-  return { hostname, forms, baselineHtml: html };
+  let stopped = false;
+  return {
+    hostname,
+    forms,
+    baselineHtml: html,
+    async submit(form, value) {
+      if (new URL(form.action).hostname !== hostname) return null;
+      if (stopped || cancelSignal?.aborted) return notRead();
+      const { url: probeUrl, init } = buildProbeRequest(
+        form.action,
+        form.method,
+        form.hiddenFields,
+        form.testableFields,
+        value,
+        cancelSignal,
+      );
+      try {
+        const res = await safeFetch(probeUrl, init, [hostname]);
+        const { status, headers } = res;
+        const body = await readProbeBody(res);
+        if (stopReasonOf({ status, headers, body })) {
+          stopped = true;
+          return notRead();
+        }
+        return { headers, body };
+      } catch (err) {
+        // The form worked and then sent the visitor to another site.
+        if ((err as { code?: string }).code === "cross_host_redirect")
+          return null;
+        return notRead();
+      }
+    },
+  };
 }

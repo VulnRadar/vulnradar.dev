@@ -401,13 +401,14 @@ describe("scheduled.yml", () => {
   const scheduled = files.find((f) => f.file === "scheduled.yml")!;
   const job = (id: string) => scheduled.jobs.find((j) => j.id === id)!;
 
-  it("has the six jobs the report issues are made from", () => {
+  it("has the seven jobs the report issues are made from", () => {
     expect(scheduled.jobs.map((j) => j.id)).toEqual([
       "audit",
       "outdated",
       "live",
       "image-scan",
       "secrets-history",
+      "cve-sources",
       "report",
     ]);
   });

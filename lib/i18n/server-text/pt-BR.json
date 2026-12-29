@@ -540,6 +540,7 @@
   "Your AI allowance ran out before any finding on this page could be verified. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing.": "Sua cota de IA acabou antes que algum resultado desta página pudesse ser verificado. Faça upgrade do plano, aguarde a renovação do período, conecte a chave do seu próprio provedor de IA em Perfil > IA ou compre créditos de IA em Perfil > Cobrança.",
   "A schedule's team can only be changed on the website.": "A equipe de um agendamento só pode ser alterada no site.",
   "Schedule not found": "Agendamento não encontrado",
+  "Resume this schedule first.": "Retome este agendamento primeiro.",
   "Unsupported format. Use one of: json, sarif, pdf, md, compliance, csv.": "Formato não suportado. Use um destes: json, sarif, pdf, md, compliance, csv.",
   "PDF reports are disabled on this deployment.": "Os relatórios em PDF estão desativados nesta instalação.",
   "That scan did not finish (status: {0}). Export it once it has completed.": "Esse escaneamento não terminou (status: {0}). Exporte quando ele for concluído.",

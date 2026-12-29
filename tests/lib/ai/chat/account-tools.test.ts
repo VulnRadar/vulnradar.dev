@@ -53,6 +53,7 @@ vi.mock("@/lib/auth/team-resource-access", () => ({
 }));
 
 const account = await import("@/lib/ai/chat/account-tools");
+const { TOOL_LIMITS } = await import("@/lib/ai/chat/tool-runtime");
 
 type Tools = Record<
   string,
@@ -148,6 +149,52 @@ describe("getScan", () => {
     ]);
     expect(out.link).toBe("/history?scan=abc123");
     expect(out).not.toHaveProperty("sharedFromTeammate");
+  });
+
+  it("gives every finding its fix steps and a guide that exists, so one call answers a fix question", async () => {
+    const steps = Array.from(
+      { length: 6 },
+      (_, i) => `${i} ${"x".repeat(400)}`,
+    );
+    const findings = [
+      "hsts-missing--1",
+      "hsts-missing--2",
+      // An id the app has no page for: the guide is the check it merges into.
+      "page-cookie-missing-samesite--3",
+      "no-such-check--4",
+    ].map((id) => ({ ...row.findings[1], id, fixSteps: steps }));
+    mockResolveScanRow.mockResolvedValue({ ...row, findings });
+    mockAccess.mockResolvedValue({ canRead: true, canWrite: true });
+    const out = await account.getScan(42, "abc123");
+    if (!("findings" in out)) throw new Error("no findings");
+    expect(out.findings!.map((f) => f.page)).toEqual([
+      "/checks/hsts-missing",
+      "/checks/hsts-missing",
+      "/checks/cookie-samesite-missing",
+      null,
+    ]);
+    // Short, and once per check.
+    expect(out.findings!.map((f) => f.fixSteps?.length)).toEqual([
+      4,
+      undefined,
+      4,
+      4,
+    ]);
+    expect(out.findings![0].fixSteps![0].length).toBeLessThan(260);
+  });
+
+  it("stays well inside the reply's budget for a scan with many findings", async () => {
+    const findings = Array.from({ length: 40 }, (_, i) => ({
+      ...row.findings[1],
+      id: `check-${i}--a`,
+      fixSteps: Array(6).fill("x".repeat(600)),
+    }));
+    mockResolveScanRow.mockResolvedValue({ ...row, findings });
+    mockAccess.mockResolvedValue({ canRead: true, canWrite: true });
+    const out = await account.getScan(42, "abc123");
+    expect(JSON.stringify(out).length).toBeLessThan(
+      TOOL_LIMITS.resultChars / 1.5,
+    );
   });
 
   it("labels a title it did not write: an unknown check's title is untrusted", async () => {

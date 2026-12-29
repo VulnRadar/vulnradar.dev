@@ -2,6 +2,7 @@ import { it, expect, afterAll } from "vitest";
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { describeIntegration, unique } from "./_db";
+import { integrationSchemaSteps } from "@/lib/database/schema/03-integrations.mjs";
 
 /**
  * finding_translations against the real boot schema.
@@ -94,5 +95,27 @@ describeIntegration("finding_translations", () => {
         [checkId, hash("x")],
       ),
     ).rejects.toThrow(/null value/i);
+  });
+
+  it("removes what MiniMax M3.1 Flash translated at boot, and nothing else", async () => {
+    const checkId = unique("check");
+    checks.push(checkId);
+    const models = ["MiniMax-M3.1-Flash", "MiniMax-M4", null];
+    for (const [i, model] of models.entries()) {
+      await pool.query(
+        `INSERT INTO finding_translations (check_id, locale, source_hash, fields, model)
+         VALUES ($1, 'ja', $2, '{}', $3)`,
+        [checkId, hash(String(i)), model],
+      );
+    }
+    const step = integrationSchemaSteps.find(
+      ({ id }) => id === "finding-translations-flash",
+    );
+    await pool.query(step!.sql as string);
+    const { rows } = await pool.query(
+      "SELECT model FROM finding_translations WHERE check_id = $1 ORDER BY model",
+      [checkId],
+    );
+    expect(rows.map((row) => row.model)).toEqual(["MiniMax-M4", null]);
   });
 });

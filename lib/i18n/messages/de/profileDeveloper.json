@@ -339,7 +339,9 @@
     "editAria": "Geplanten Scan für {url} bearbeiten",
     "resumeAria": "Geplanten Scan für {url} fortsetzen",
     "pauseAria": "Geplanten Scan für {url} pausieren",
-    "deleteAria": "Geplanten Scan für {url} löschen"
+    "deleteAria": "Geplanten Scan für {url} löschen",
+    "runNow": "Jetzt ausführen",
+    "runNowAria": "Geplanten Scan für {url} jetzt ausführen"
   },
   "status": {
     "didNotFinish": "der Scan wurde nicht abgeschlossen",
@@ -378,7 +380,10 @@
     "updated": "Zeitplan aktualisiert",
     "updateFailed": "Der Zeitplan konnte nicht aktualisiert werden.",
     "removed": "Geplanter Scan entfernt",
-    "removeFailed": "Der Zeitplan konnte nicht entfernt werden."
+    "removeFailed": "Der Zeitplan konnte nicht entfernt werden.",
+    "runStarted": "Wird jetzt ausgeführt",
+    "runStartedBody": "Der Scan startet innerhalb von zwei Minuten. Das Ergebnis erscheint in deinem Verlauf.",
+    "runFailed": "Der Scan konnte nicht gestartet werden"
   },
   "domains": {
     "loading": "Domains werden geladen",

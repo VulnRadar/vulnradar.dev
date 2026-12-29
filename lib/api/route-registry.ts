@@ -479,6 +479,10 @@ export const INTERNAL_ANONYMOUS: readonly { template: string; why: string }[] =
       template: "/public-scans",
       why: "The public scan directory is open by design.",
     },
+    {
+      template: "/notifications/active",
+      why: "Site notices for everyone and for guests; the handler picks the audience from the session.",
+    },
   ];
 
 /**

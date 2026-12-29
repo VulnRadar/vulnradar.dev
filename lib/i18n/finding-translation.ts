@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { logError } from "@/lib/logging/log";
-import { completeShortText } from "@/lib/ai/complete";
+import { askForTranslation } from "@/lib/ai/translate";
 import { resolveServerEndpoint } from "@/lib/ai/verify-findings";
 import { LOCALE_ENGLISH_NAMES, type Locale } from "@/lib/i18n/config";
 import type { CheckDef } from "@/lib/scanner/registry";
@@ -210,15 +210,18 @@ export async function generateFindingTranslation(
   const endpoint = await resolveServerEndpoint();
   if (!endpoint) return null;
 
-  const answer = await completeShortText(endpoint, {
-    system: translateSystem(locale),
-    prompt: JSON.stringify(english),
-    maxTokens: MAX_TRANSLATION_TOKENS,
-    timeoutMs: 45_000,
-  });
-  if (!answer) return null;
-  const fields = parseTranslation(answer, english);
-  if (!fields) return null;
+  const translation = await askForTranslation(
+    endpoint,
+    {
+      system: translateSystem(locale),
+      original: JSON.stringify(english),
+      target: locale,
+      maxTokens: MAX_TRANSLATION_TOKENS,
+    },
+    (answer) => parseTranslation(answer, english),
+  );
+  if (!translation) return null;
+  const { value: fields, model } = translation;
 
   try {
     const inserted = await pool.query(
@@ -226,7 +229,7 @@ export async function generateFindingTranslation(
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (check_id, locale, source_hash) DO NOTHING
        RETURNING check_id`,
-      [checkId, locale, hash, JSON.stringify(fields), endpoint.model],
+      [checkId, locale, hash, JSON.stringify(fields), model],
     );
     if (inserted.rowCount === 0) {
       return (

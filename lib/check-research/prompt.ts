@@ -26,8 +26,8 @@ export const PROMPT_VERSION = 1;
 
 export { FIELD_LIMITS, MAX_FIX_STEPS };
 
-/** The answer's token ceiling: the prose above fits well inside it. */
-export const DRAFT_MAX_TOKENS = 1500;
+/** The answer's token ceiling: thinking first, then the prose above. */
+export const DRAFT_MAX_TOKENS = 4000;
 export const REASON_MAX_TOKENS = 400;
 
 /** What the model may write for productKey when the advisory is not about any offered product. */

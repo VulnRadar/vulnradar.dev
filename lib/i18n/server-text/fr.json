@@ -540,6 +540,7 @@
   "Your AI allowance ran out before any finding on this page could be verified. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing.": "Votre quota d'IA s'est épuisé avant qu'un seul résultat de cette page puisse être vérifié. Passez à une offre supérieure, attendez la réinitialisation de la période, connectez la clé de votre propre fournisseur d'IA dans Profil > Paramètres IA, ou achetez des crédits IA dans Profil > Facturation.",
   "A schedule's team can only be changed on the website.": "L'équipe d'une planification ne peut être modifiée que sur le site web.",
   "Schedule not found": "Planification introuvable",
+  "Resume this schedule first.": "Reprenez d’abord cette planification.",
   "Unsupported format. Use one of: json, sarif, pdf, md, compliance, csv.": "Format non pris en charge. Utilisez l'un de ceux-ci : json, sarif, pdf, md, compliance, csv.",
   "PDF reports are disabled on this deployment.": "Les rapports PDF sont désactivés sur ce déploiement.",
   "That scan did not finish (status: {0}). Export it once it has completed.": "Cette analyse n'est pas allée à son terme (statut : {0}). Exportez-la une fois qu'elle sera terminée.",

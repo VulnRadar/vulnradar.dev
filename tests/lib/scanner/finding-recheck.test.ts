@@ -135,6 +135,45 @@ describe("rerunFindingCheck", () => {
     ).resolves.toEqual({ kind: "checked", stillPresent: false });
   });
 
+  describe("a key that was in a script file", () => {
+    const answer = (status = 200) =>
+      mockSafeFetch.mockImplementation(async (url: string) =>
+        url === URL
+          ? new Response(`<script src="/main.js"></script>`, {
+              headers: { "content-type": "text/html" },
+            })
+          : new Response("a=1", {
+              status,
+              headers: { "content-type": "text/javascript" },
+            }),
+      );
+    const recheck = () =>
+      rerunFindingCheck(URL, "secret-github-pat--a", "secrets-extended");
+
+    it("is looked for there, not only on the page", async () => {
+      answer();
+      await expect(recheck()).resolves.toEqual({
+        kind: "checked",
+        stillPresent: false,
+      });
+      mockRunSync.mockResolvedValueOnce(syncResult([]));
+      mockRunSync.mockResolvedValueOnce(
+        syncResult([
+          { id: "secret-github-pat--a", evidence: "a token" } as Vulnerability,
+        ]),
+      );
+      await expect(recheck()).resolves.toEqual({
+        kind: "checked",
+        stillPresent: true,
+      });
+    });
+
+    it("is not called gone when the file could not be read", async () => {
+      answer(503);
+      await expect(recheck()).resolves.toMatchObject({ kind: "inconclusive" });
+    });
+  });
+
   it.each([
     [
       "the page could not be fetched",

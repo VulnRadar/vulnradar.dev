@@ -72,6 +72,10 @@ config, and skips unless a provider endpoint is set. See
 npx vitest run --config tests/ai-eval/vitest.config.ts
 ```
 
+`tests/cve-sources` is a fourth. It asks NVD and OSV.dev about versions with a
+known answer, through the scanner's own lookup, and runs weekly from
+`.github/workflows/scheduled.yml`.
+
 ## Coverage thresholds
 
 `vitest.config.ts` sets per-file thresholds and only lists files that actually

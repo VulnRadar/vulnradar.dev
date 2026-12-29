@@ -339,6 +339,19 @@ describe("draftAdvisory", () => {
     expect(m.record).toHaveBeenCalledWith(321);
   });
 
+  it("lets a model that thinks do so at medium, with room left to answer", async () => {
+    const call = vi.fn(async () => ({
+      ok: true as const,
+      text: JSON.stringify(goodAnswer()),
+      tokensUsed: 321,
+    }));
+    await draftAdvisory(baseAdvisory(), ctx(meter(), { call }));
+    expect(call).toHaveBeenCalledWith(
+      endpoint,
+      expect.objectContaining({ reasoning: "chat", maxTokens: 4000 }),
+    );
+  });
+
   it("retries once on an unparseable reply, then fails with the reason", async () => {
     const calls = stubFetch(() => completion("I cannot help with that."));
     const outcome = await draftAdvisory(baseAdvisory(), ctx());

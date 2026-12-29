@@ -132,6 +132,12 @@ export function answerOnlyMessages(messages: ModelMessage[]): ModelMessage[] {
   return out;
 }
 
+/** What a call already made in this reply gets instead of the same result
+ *  again. The first one is still in front of the model. */
+const REPEATED_CALL = {
+  note: "Same call as before in this reply. Use the result you already have.",
+};
+
 const isNotFound = (result: unknown) =>
   !!result &&
   typeof result === "object" &&
@@ -144,6 +150,7 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
   const perTool = new Map<string, number>();
   const audit: ToolAuditEntry[] = [];
   const recorded = new Set<string>();
+  const made = new Set<string>();
   let lastStepMessages: ModelMessage[] | null = null;
 
   // Keyed by call id, so a call the SDK timed out and the late return of its
@@ -210,6 +217,16 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
                   step: step + 1,
                   arg: describeCall(name, input),
                 };
+                const call = `${name} ${JSON.stringify(input)}`;
+                if (made.has(call)) {
+                  record(options.toolCallId, {
+                    ...base,
+                    ms: 0,
+                    outcome: "ok",
+                    resultChars: JSON.stringify(REPEATED_CALL).length,
+                  });
+                  return REPEATED_CALL;
+                }
                 if (overBudget(name)) {
                   record(options.toolCallId, {
                     ...base,
@@ -219,6 +236,7 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
                   });
                   return { error: "tool budget used" };
                 }
+                made.add(call);
                 calls++;
                 perTool.set(name, (perTool.get(name) ?? 0) + 1);
                 const started = performance.now();
@@ -235,6 +253,7 @@ export function createToolRuntime(maxSteps: number, limits = TOOL_LIMITS) {
                   });
                   return result;
                 } catch (err) {
+                  made.delete(call);
                   record(options.toolCallId, {
                     ...base,
                     ms: ms(),

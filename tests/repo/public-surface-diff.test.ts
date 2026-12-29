@@ -151,6 +151,8 @@ function maintenanceAllowed391(pathname: string): boolean {
 const ANONYMOUS: Record<string, string> = {
   "/api/v3/account/language":
     "made public after 3.9.1 so a signed-out visitor can change the site language",
+  "/api/v3/notifications/active":
+    "3.9.1 refused the visitors its own guest notices were for; the handler shows them only those",
   "/api/v3/badge/scans":
     "session JSON that sat under the public /badge prefix; the handler refused it anyway",
   "/api/v3/badge/site":

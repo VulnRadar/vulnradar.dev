@@ -256,6 +256,7 @@ export async function runSyncChecksYielding(
   onProgress?: ScanProgressHook,
   fetchedUrl?: string,
   responseInfo?: ResponseInfo,
+  only?: ReadonlySet<string>,
 ): Promise<SyncCheckResult> {
   const pass = checkPasses(
     url,
@@ -265,6 +266,7 @@ export async function runSyncChecksYielding(
     onProgress,
     fetchedUrl,
     responseInfo,
+    only,
   );
   let step = pass.next();
   while (!step.done) {
@@ -307,14 +309,18 @@ function* checkPasses(
    * every check runs, as before.
    */
   responseInfo?: ResponseInfo,
+  /** Run these check ids and no others of the chosen categories. */
+  only?: ReadonlySet<string>,
 ): Generator<void, SyncCheckResult, void> {
   if (runsNoPageChecks(responseInfo)) return noPageChecks();
   const detectUrl = fetchedUrl ?? url;
   const allowedCategories =
     categories && categories.length > 0 ? new Set(categories) : null;
-  const applicablePageChecks = allowedCategories
-    ? pageChecks.filter((c) => allowedCategories.has(c.category))
-    : pageChecks;
+  const applicablePageChecks = pageChecks.filter(
+    (c) =>
+      (!allowedCategories || allowedCategories.has(c.category)) &&
+      (!only || only.has(c.id)),
+  );
   const iterCategories = getPlannedSyncCategories(categories);
 
   // Only built when at least one PageCheck will actually run, same as
@@ -390,7 +396,9 @@ function* checkPasses(
   }
 
   for (const category of iterCategories) {
-    const catLegacyChecks = getChecksByCategory([category]);
+    const catLegacyChecks = getChecksByCategory([category]).filter(
+      (check) => !only || only.has(check.checkId ?? ""),
+    );
     const catPageChecks = applicablePageChecks.filter(
       (c) => c.category === category,
     );

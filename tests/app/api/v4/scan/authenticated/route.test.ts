@@ -7,7 +7,7 @@
  * the request body's `auth` material must never reach a persisted row, a
  * logged audit record, or an error message.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SCAN_ID, expectSchema, inSpace } from "../../_contract";
 
@@ -251,6 +251,27 @@ vi.mock("@/lib/scanner/remediation-store", () => ({
 vi.mock("@/lib/ai/user-ai-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/user-ai-config")>()),
   isAiDisabledForUser: async () => true,
+}));
+
+const mockSuggestTags = vi.fn(async (..._args: unknown[]) => [] as string[]);
+vi.mock("@/lib/ai/auto-tag-suggest", () => ({
+  generateAutoTagSuggestions: (...args: unknown[]) => mockSuggestTags(...args),
+}));
+
+const mockKeyAuth = vi.fn();
+vi.mock("@/lib/api/api-key-auth", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/api/api-key-auth")>();
+  return {
+    ...actual,
+    authenticateApiKey: (
+      ...args: Parameters<typeof actual.authenticateApiKey>
+    ) => mockKeyAuth(...args) ?? actual.authenticateApiKey(...args),
+  };
+});
+vi.mock("@/lib/api/api-keys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/api-keys")>()),
+  checkRateLimit: async () => ({ allowed: true }),
 }));
 
 const { POST } = await import("@/app/api/v4/scan/authenticated/route");
@@ -1346,6 +1367,57 @@ describe("POST /api/v3/scan/authenticated - the owner's verdicts", () => {
     expect(meta.safetyRating).toBe(expected.safetyRating);
     expect(meta.engineConfidence).toBe(expected.engineConfidence);
     expect(json.dangerScore).toBe(expected.dangerScore);
+  });
+});
+
+describe("POST /api/v4/scan/authenticated - the AI tag suggestion", () => {
+  afterEach(() => mockKeyAuth.mockReset());
+
+  // A CI run did not ask for AI; a scan started in the app keeps the feature.
+  it.each([
+    ["the app", 1],
+    ["an API key", 0],
+  ])("runs for a scan from %s %i time(s)", async (from, calls) => {
+    mockSuggestTags.mockClear();
+    mockEstablishScanSession.mockResolvedValue({
+      ok: true,
+      session: { lost: false, reason: null },
+    });
+    mockRunAsyncChecksDetailed.mockResolvedValue({
+      findings: [
+        {
+          id: "zz-unmatched",
+          title: "Zz unmatched",
+          severity: "medium",
+          category: "zz",
+        },
+      ],
+      incomplete: [],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 995 }] });
+    const request = postRequest(HEADER_AUTH_BODY);
+    if (calls === 0) {
+      request.headers.set("authorization", "Bearer test-key");
+      mockKeyAuth.mockResolvedValue({
+        ok: true,
+        auth: { userId: 42, keyId: 7, dailyLimit: 100 },
+      });
+    }
+
+    const res = await POST(request);
+
+    expect(res.status).toBe(200);
+    await vi.waitFor(() =>
+      expect(
+        mockQuery.mock.calls.some(
+          ([sql, params]) =>
+            String(sql).includes("INSERT INTO scan_tags") &&
+            (params as unknown[]).includes("Needs Hardening"),
+        ),
+      ).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mockSuggestTags).toHaveBeenCalledTimes(calls);
   });
 });
 

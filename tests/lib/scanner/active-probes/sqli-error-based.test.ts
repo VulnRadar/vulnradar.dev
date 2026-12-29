@@ -60,6 +60,22 @@ const TWO_SEARCH_FORMS_SAME_ACTION_PAGE = `
 </body></html>
 `;
 
+/** What the probe sent in `field`, in the query of a GET or the body of a POST. */
+function sentValue(url: string, init: RequestInit | undefined, field: string) {
+  return init?.method === "POST"
+    ? new URLSearchParams(String(init.body)).get(field)
+    : new URL(url).searchParams.get(field);
+}
+
+/** A form that breaks on a quote, as an injectable one does, and only then. */
+function breaksOnQuote(page: string, field: string, error: string) {
+  mockSafeFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    const value = sentValue(url, init, field);
+    if (value === null) return htmlResponse(page);
+    return htmlResponse(value.includes("'") ? error : "<p>No results.</p>");
+  });
+}
+
 beforeEach(() => {
   mockSafeFetch.mockReset();
   mockValidateScanTarget.mockReset();
@@ -68,13 +84,11 @@ beforeEach(() => {
 
 describe("checkSqlInjectionProbe", () => {
   it("flags a form whose canary quote produces a database error", async () => {
-    mockSafeFetch
-      .mockResolvedValueOnce(htmlResponse(SEARCH_PAGE))
-      .mockResolvedValueOnce(
-        htmlResponse(
-          "<p>Error: You have an error in your SQL syntax; check the manual</p>",
-        ),
-      );
+    breaksOnQuote(
+      SEARCH_PAGE,
+      "q",
+      "<p>Error: You have an error in your SQL syntax; check the manual</p>",
+    );
 
     const findings = await checkSqlInjectionProbe("https://example.com/search");
     expect(findings).toHaveLength(1);
@@ -84,11 +98,11 @@ describe("checkSqlInjectionProbe", () => {
   });
 
   it("recognizes a PostgreSQL error signature", async () => {
-    mockSafeFetch
-      .mockResolvedValueOnce(htmlResponse(CONTACT_PAGE))
-      .mockResolvedValueOnce(
-        htmlResponse('{"error": "syntax error at or near \\"vr1234\\""}'),
-      );
+    breaksOnQuote(
+      CONTACT_PAGE,
+      "name",
+      '{"error": "syntax error at or near \\"vr1234\\""}',
+    );
 
     const findings = await checkSqlInjectionProbe(
       "https://example.com/contact",
@@ -134,12 +148,14 @@ describe("checkSqlInjectionProbe", () => {
 
   it("fails open on one form's probe error but still checks the next form", async () => {
     const TWO_FORMS_PAGE = `${SEARCH_PAGE}${CONTACT_PAGE}`;
+    breaksOnQuote(
+      TWO_FORMS_PAGE,
+      "name",
+      "ORA-01756: quoted string not properly terminated",
+    );
     mockSafeFetch
       .mockResolvedValueOnce(htmlResponse(TWO_FORMS_PAGE))
-      .mockRejectedValueOnce(new Error("first form's probe failed"))
-      .mockResolvedValueOnce(
-        htmlResponse("ORA-01756: quoted string not properly terminated"),
-      );
+      .mockRejectedValueOnce(new Error("first form's probe failed"));
 
     const findings = await checkSqlInjectionProbe("https://example.com");
     expect(findings).toHaveLength(1);
@@ -178,16 +194,41 @@ malformed query. See our troubleshooting guide.</p>
 </form>
 </body></html>
 `;
-    mockSafeFetch
-      .mockResolvedValueOnce(htmlResponse(DOCS_PAGE_MENTIONS_MYSQL_ONLY))
-      .mockResolvedValueOnce(
-        // A genuinely different (PostgreSQL) signature, not present on
-        // the baseline page at all -- this one is real, live evidence.
-        htmlResponse('ERROR: syntax error at or near "vr1234\'"'),
-      );
+    // A different (PostgreSQL) signature, not on the page itself.
+    breaksOnQuote(
+      DOCS_PAGE_MENTIONS_MYSQL_ONLY,
+      "q",
+      'ERROR: syntax error at or near "vr1234\'"',
+    );
 
     const findings = await checkSqlInjectionProbe("https://example.com/search");
     expect(findings).toHaveLength(1);
+  });
+});
+
+describe("a database error the quote did not cause", () => {
+  const ERROR = "<p>You have an error in your SQL syntax</p>";
+
+  it("does not flag a form that answers every submission with the error", async () => {
+    mockSafeFetch
+      .mockResolvedValueOnce(htmlResponse(SEARCH_PAGE))
+      .mockImplementation(async () => htmlResponse(ERROR));
+    expect(await checkSqlInjectionProbe("https://example.com/")).toEqual([]);
+  });
+
+  it("does not flag an error that does not come back the second time", async () => {
+    mockSafeFetch
+      .mockResolvedValueOnce(htmlResponse(SEARCH_PAGE))
+      .mockResolvedValueOnce(htmlResponse(ERROR))
+      .mockImplementation(async () => htmlResponse("<p>No results.</p>"));
+    expect(await checkSqlInjectionProbe("https://example.com/")).toEqual([]);
+    expect(mockSafeFetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("sends nothing extra to a form that shows no error", async () => {
+    breaksOnQuote(SEARCH_PAGE, "q", "<p>No results.</p>");
+    await checkSqlInjectionProbe("https://example.com/");
+    expect(mockSafeFetch).toHaveBeenCalledTimes(2);
   });
 });
 

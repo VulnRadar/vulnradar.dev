@@ -341,6 +341,8 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   },
   { name: "OpenAI Project Key", pattern: /sk-proj-[A-Za-z0-9_-]{40,}/g },
   { name: "Anthropic Key", pattern: /sk-ant-[A-Za-z0-9_-]{40,}/g },
+  { name: "OpenRouter Key", pattern: /\bsk-or-v1-[0-9a-f]{64}\b/g },
+  { name: "xAI Key", pattern: /\bxai-[0-9A-Za-z_]{80}\b/g },
   // NRAK- is the New Relic full account/user API key (manage alerts,
   // users, query data via NerdGraph) — not to be confused with the
   // NRBR- browser monitoring key, which vendors embed client-side by

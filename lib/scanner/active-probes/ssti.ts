@@ -1,12 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { safeFetch } from "../safe-fetch";
 import type { Vulnerability } from "../types";
-import {
-  buildFinding,
-  buildProbeRequest,
-  discoverProbableForms,
-  readProbeBody,
-} from "./shared";
+import { buildFinding, discoverProbableForms } from "./shared";
 
 // Two literal syntaxes covering the two broad SSTI engine families: Jinja2 /
 // Twig / Nunjucks ({{ }}) and FreeMarker / ERB / JSP-EL-style (${ }). A
@@ -62,10 +56,15 @@ function sstiEvaluatedForms(hex: string): string[] {
 export async function checkSstiProbe(
   url: string,
   cancelSignal?: AbortSignal,
+  onIncomplete?: () => void,
 ): Promise<Vulnerability[]> {
-  const discovered = await discoverProbableForms(url, cancelSignal);
+  const discovered = await discoverProbableForms(
+    url,
+    cancelSignal,
+    onIncomplete,
+  );
   if (!discovered) return [];
-  const { hostname, forms } = discovered;
+  const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
@@ -74,35 +73,23 @@ export async function checkSstiProbe(
     const hex = randomBytes(4).toString("hex");
     const marker = sstiMarker(hex);
 
-    try {
-      const { url: probeUrl, init } = buildProbeRequest(
-        form.action,
-        form.method,
-        form.hiddenFields,
-        form.testableFields,
-        marker,
-        cancelSignal,
+    const answer = await submit(form, marker);
+    if (!answer) continue;
+    if (
+      sstiEvaluatedForms(hex).some((evaluated) =>
+        answer.body.includes(evaluated),
+      )
+    ) {
+      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const finding = buildFinding(
+        "server-side-template-injection",
+        url,
+        distinguisher,
+        `A tagged arithmetic expression submitted through the form at ${form.action} came back evaluated (computed result present in the response), indicating the input is rendered as template code rather than inert text.`,
+        92,
+        "Active canary probe (arithmetic template evaluation, form submission)",
       );
-      const res = await safeFetch(probeUrl, init, [hostname]);
-      const responseText = await readProbeBody(res);
-      if (
-        sstiEvaluatedForms(hex).some((evaluated) =>
-          responseText.includes(evaluated),
-        )
-      ) {
-        const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
-        const finding = buildFinding(
-          "server-side-template-injection",
-          url,
-          distinguisher,
-          `A tagged arithmetic expression submitted through the form at ${form.action} came back evaluated (computed result present in the response), indicating the input is rendered as template code rather than inert text.`,
-          92,
-          "Active canary probe (arithmetic template evaluation, form submission)",
-        );
-        if (finding) findings.push(finding);
-      }
-    } catch {
-      continue;
+      if (finding) findings.push(finding);
     }
   }
 

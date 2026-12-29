@@ -378,7 +378,7 @@ describe("the same limit outside the page checks", () => {
     await read();
     expect(onCutOff).not.toHaveBeenCalled();
     extraChecks.category = "secrets-extended";
-    extraChecks.list = [named("test-never-ends", () => (neverEnds(), null))];
+    extraChecks.list = [named("secret-github-pat", () => (neverEnds(), null))];
     await read();
     expect(onCutOff).toHaveBeenCalled();
   });

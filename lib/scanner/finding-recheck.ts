@@ -30,6 +30,11 @@ import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
 import { detectUnusablePage } from "./response-classifier";
 import { describeResponse } from "./response-scope";
+import {
+  SCRIPT_CHECKS,
+  findScriptSecrets,
+  readsScriptFiles,
+} from "./script-secrets";
 import { SCANNER_UA } from "./user-agent";
 import type { RemediationStatus } from "./remediation";
 import { combineConfidence } from "./confidence";
@@ -100,7 +105,10 @@ export async function rerunFindingCheck(
     provenTarget,
   });
 
+  const checkId = extractCheckId(findingId);
   let sync = noPageChecks();
+  let scriptFindings: Vulnerability[] = [];
+  let scriptsCutOff = false;
   let pageProblem: string | null = null;
   if (!skipPage) {
     try {
@@ -115,6 +123,7 @@ export async function rerunFindingCheck(
       if (detectUnusablePage(response.status, headers, body)) {
         pageProblem = "The site refused the scanner its page.";
       } else {
+        const info = describeResponse(response.status, headers, body);
         sync = await runSyncChecksYielding(
           url,
           headers,
@@ -122,8 +131,17 @@ export async function rerunFindingCheck(
           [category],
           undefined,
           response.url && response.url !== url ? response.url : undefined,
-          describeResponse(response.status, headers, body),
+          info,
         );
+        // The key may have been in a script file, which the page never shows.
+        if (SCRIPT_CHECKS.has(checkId) && readsScriptFiles(null, info)) {
+          scriptFindings = await findScriptSecrets(
+            url,
+            response.url || url,
+            body,
+            { onCutOff: () => (scriptsCutOff = true) },
+          );
+        }
       }
     } catch {
       pageProblem = "The scanner could not fetch the page.";
@@ -132,7 +150,11 @@ export async function rerunFindingCheck(
 
   const asyncResult = await asyncPhase;
   if (pageProblem) return { kind: "inconclusive", reason: pageProblem };
-  if (asyncResult.incomplete.length > 0 || sync.checksErrored > 0) {
+  if (
+    asyncResult.incomplete.length > 0 ||
+    sync.checksErrored > 0 ||
+    scriptsCutOff
+  ) {
     return {
       kind: "inconclusive",
       reason: "Part of the check did not finish.",
@@ -140,10 +162,11 @@ export async function rerunFindingCheck(
   }
   // The sync engine dedupes, so a sibling that won this finding's dedupe group
   // carries its check id in alsoReportedBy: that is the finding still there.
-  const checkId = extractCheckId(findingId);
-  const stillPresent = [...sync.findings, ...asyncResult.findings].some(
-    (f) => f.id === findingId || !!f.alsoReportedBy?.includes(checkId),
-  );
+  const stillPresent = [
+    ...sync.findings,
+    ...scriptFindings,
+    ...asyncResult.findings,
+  ].some((f) => f.id === findingId || !!f.alsoReportedBy?.includes(checkId));
   return { kind: "checked", stillPresent };
 }
 
