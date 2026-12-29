@@ -51,6 +51,11 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: (...args: unknown[]) => mockGetSettings(...args),
 }));
 
+const mockSuggestTags = vi.fn(async (..._args: unknown[]) => [] as string[]);
+vi.mock("@/lib/ai/auto-tag-suggest", () => ({
+  generateAutoTagSuggestions: (...args: unknown[]) => mockSuggestTags(...args),
+}));
+
 const {
   ScanCancelledError,
   requestCancel,
@@ -516,6 +521,39 @@ describe("finalizeScanSuccess", () => {
     // collapse to the root domain.
     expect(upsertParams[0]).toBe("example.com");
     expect(upsertParams[4]).toBe(5);
+  });
+
+  // A CI run did not ask for AI; a scan started in the app keeps the feature.
+  it.each([
+    ["web", 1],
+    ["api", 0],
+  ])("asks AI for a tag on a %s scan %i time(s)", async (source, calls) => {
+    mockSuggestTags.mockClear();
+    mockUpdateResult({
+      rows: [{ id: 5, url: "https://example.com", user_id: 42, source }],
+      rowCount: 1,
+    });
+
+    await finalizeScanSuccess(5, {
+      summary: { critical: 0, high: 0, medium: 1, low: 0, info: 0 },
+      findings: [
+        {
+          id: "zz-unmatched",
+          severity: "medium",
+          title: "Zz unmatched",
+          category: "zz",
+        },
+      ],
+      duration: 1234,
+      scannedAt: "2026-01-01T00:00:00.000Z",
+      responseHeaders: {},
+      resultMeta: {},
+    });
+
+    expect(mockClientQuery.mock.calls[1][0]).toMatch(/RETURNING .*\bsource\b/);
+    expect(mockClientQuery.mock.calls[3][1]).toContain("Needs Hardening");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mockSuggestTags).toHaveBeenCalledTimes(calls);
   });
 
   it("saves auto tags from the RETURNING user_id once the row applies, on the same transactional client as the UPDATE", async () => {

@@ -248,7 +248,9 @@ export default function AiDocsPage() {
           exactly <InlineCode>[&quot;Needs Hardening&quot;]</InlineCode>,
           meaning the scan has real findings but none matched any of the roughly
           50 hardcoded tag rules. The model is asked to name the concept those
-          leftover findings share.
+          leftover findings share. A scan started with an API key, which covers
+          the CLI, CI jobs, the SDKs and the browser extension, never asks the
+          model: it keeps the tags the rules gave it.
         </p>
         <ul>
           <li>
