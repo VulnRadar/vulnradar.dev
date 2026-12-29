@@ -540,6 +540,7 @@
   "Your AI allowance ran out before any finding on this page could be verified. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing.": "このページの検出を検証する前に、AIの利用枠を使い切りました。プランをアップグレードするか、枠がリセットされるまで待つか、プロフィール > AI で自分のAIプロバイダーのキーを接続するか、プロフィール > 請求 でAIクレジットを購入してください。",
   "A schedule's team can only be changed on the website.": "スケジュールのチームはWebサイトでのみ変更できます。",
   "Schedule not found": "スケジュールが見つかりません",
+  "Resume this schedule first.": "先にこのスケジュールを再開してください。",
   "Unsupported format. Use one of: json, sarif, pdf, md, compliance, csv.": "対応していない形式です。json、sarif、pdf、md、compliance、csv のいずれかを指定してください。",
   "PDF reports are disabled on this deployment.": "このデプロイではPDFレポートが無効になっています。",
   "That scan did not finish (status: {0}). Export it once it has completed.": "そのスキャンは完了しませんでした(ステータス: {0})。完了してからエクスポートしてください。",

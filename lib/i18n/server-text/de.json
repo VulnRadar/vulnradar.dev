@@ -540,6 +540,7 @@
   "Your AI allowance ran out before any finding on this page could be verified. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing.": "Dein KI-Kontingent war aufgebraucht, bevor ein Fund auf dieser Seite verifiziert werden konnte. Erhöhe deinen Tarif, warte auf das Zurücksetzen des Zeitraums, verbinde deinen eigenen Schlüssel eines KI-Anbieters unter Profil > KI oder kaufe KI-Guthaben unter Profil > Abrechnung.",
   "A schedule's team can only be changed on the website.": "Das Team eines Zeitplans kann nur auf der Website geändert werden.",
   "Schedule not found": "Zeitplan nicht gefunden",
+  "Resume this schedule first.": "Setze diesen Zeitplan zuerst fort.",
   "Unsupported format. Use one of: json, sarif, pdf, md, compliance, csv.": "Nicht unterstütztes Format. Verwende eines der folgenden: json, sarif, pdf, md, compliance, csv.",
   "PDF reports are disabled on this deployment.": "PDF-Berichte sind in dieser Installation deaktiviert.",
   "That scan did not finish (status: {0}). Export it once it has completed.": "Dieser Scan wurde nicht abgeschlossen (Status: {0}). Exportiere ihn, sobald er fertig ist.",
