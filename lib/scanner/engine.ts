@@ -20,6 +20,7 @@ import {
   inputCharsOf,
   PAGE_TIME_LIMIT_MS,
   PARSE_TIME_LIMIT_MS,
+  type Outcome,
   wasCutOff,
   yieldToEventLoop,
 } from "./check-guard";
@@ -359,26 +360,96 @@ function* checkPasses(
     erroredChecks.push(checkId);
     notReached.push(checkId);
   };
-  // Category boundaries alone are not fine-grained enough to bound the pause:
-  // the categories are very unevenly sized, and the largest one on its own was
-  // measured at 279ms of uninterrupted work on a 1MB body. So checks run in
-  // small groups, with a yield after each. ref: AUDIT-011#scan-06
-  function* runInGroups<T>(
-    checks: readonly { id: string; run: () => T }[],
-    onValue: (value: T) => void,
-  ): Generator<void, void, void> {
-    const calls = checks.map((c) => c.run);
-    for (let next = 0; next < checks.length;) {
-      if (clock.isUp) {
-        checks.slice(next).forEach((c) => didNotRun(c.id));
-        return;
+  const inScope = (id: string, checkCategory: Category): boolean => {
+    if (scopeApplies(scopeOf(id, checkCategory), responseInfo)) return true;
+    checksSkipped++;
+    return false;
+  };
+
+  type Job = {
+    id: string;
+    category: Category;
+    run: () => Vulnerability[] | "skipped";
+  };
+  const jobs: Job[] = [];
+  // Null only when no page check runs, or the page could not be read in time.
+  const page = ctx;
+  for (const category of iterCategories) {
+    const catLegacyChecks = getChecksByCategory([category]).filter(
+      (check) => !only || only.has(check.checkId ?? ""),
+    );
+    legacyRun += catLegacyChecks.length;
+    for (const check of catLegacyChecks) {
+      if (!inScope(check.checkId ?? "", category)) continue;
+      jobs.push({
+        id: check.checkId ?? "unknown",
+        category,
+        run: () => {
+          const finding = check(detectUrl, headers, body, url);
+          return finding ? [finding] : [];
+        },
+      });
+    }
+    for (const check of applicablePageChecks) {
+      if (check.category !== category || !inScope(check.id, category)) continue;
+      if (!page) {
+        didNotRun(check.id);
+        continue;
       }
-      for (const outcome of clock.runSome(calls, next, inputChars)) {
-        const { id } = checks[next++]!;
-        if ("value" in outcome) {
-          onValue(outcome.value);
+      jobs.push({
+        id: check.id,
+        category,
+        run: () => {
+          if (!requirementsMet(check, page)) return "skipped";
+          const result = check.run(page);
+          if (!result) return [];
+          // A check that reports several things on one page returns an array,
+          // and an array always gets each hit folded into its id, even when
+          // it holds one hit this run. Deciding by the hit count instead
+          // changed a hit's id the moment a second one appeared or went
+          // away, so its false-positive mark and remediation status stopped
+          // applying and the regression email reported it as new. A check
+          // that returns a single CheckHit (the overwhelming majority) keeps
+          // the id it always had. The shape of the return value is the
+          // per-check declaration: a check that can return several hits
+          // returns an array every time.
+          const distinguish = Array.isArray(result);
+          return (distinguish ? result : [result]).map((hit) =>
+            hitToVulnerability(check, hit, url, distinguish),
+          );
+        },
+      });
+    }
+  }
+
+  // The checks of every category run as one list, in groups of up to 50 ms
+  // with a yield after each. A group per category started a guard thread for
+  // each, which cost a small page several times what its checks did.
+  // ref: AUDIT-011#scan-06
+  const calls = jobs.map((job) => job.run);
+  let outcomes: Outcome<ReturnType<Job["run"]>>[] = [];
+  let next = 0;
+  let ranTo = 0;
+  for (const category of iterCategories) {
+    onProgress?.(category, "start");
+    // Where this category's own findings begin, so the "done" event below can
+    // report exactly what it turned up without the consumer having to diff
+    // anything. ref: AUDIT-014#scanui-02
+    const categoryFindingsFrom = findings.length;
+
+    for (; jobs[next]?.category === category; next++) {
+      const { id } = jobs[next]!;
+      if (next >= ranTo) {
+        if (clock.isUp) {
+          didNotRun(id);
           continue;
         }
+        outcomes = clock.runSome(calls, next, inputChars);
+        ranTo = next + outcomes.length;
+        yield;
+      }
+      const outcome = outcomes[outcomes.length - (ranTo - next)]!;
+      if ("error" in outcome) {
         // One bad detector must not take the scan down with it, but it must
         // not disappear either: a throwing check reached no conclusion, so it
         // is neither a finding nor evidence of a clean result.
@@ -390,79 +461,9 @@ function* checkPasses(
           outcome.error,
           { scanId: currentScanId() ?? undefined, url },
         );
-      }
-      yield;
+      } else if (outcome.value === "skipped") checksSkipped++;
+      else findings.push(...outcome.value);
     }
-  }
-
-  for (const category of iterCategories) {
-    const catLegacyChecks = getChecksByCategory([category]).filter(
-      (check) => !only || only.has(check.checkId ?? ""),
-    );
-    const catPageChecks = applicablePageChecks.filter(
-      (c) => c.category === category,
-    );
-
-    onProgress?.(category, "start");
-    // Where this category's own findings begin, so the "done" event below can
-    // report exactly what it turned up without the consumer having to diff
-    // anything. ref: AUDIT-014#scanui-02
-    const categoryFindingsFrom = findings.length;
-
-    const inScope = (id: string, checkCategory: Category): boolean => {
-      if (scopeApplies(scopeOf(id, checkCategory), responseInfo)) return true;
-      checksSkipped++;
-      return false;
-    };
-
-    yield* runInGroups(
-      catLegacyChecks
-        .filter((check) => inScope(check.checkId ?? "", category))
-        .map((check) => ({
-          id: check.checkId ?? "unknown",
-          run: () => check(detectUrl, headers, body, url),
-        })),
-      (finding) => {
-        if (finding) findings.push(finding);
-      },
-    );
-    legacyRun += catLegacyChecks.length;
-
-    const pageChecksInScope = catPageChecks.filter((check) =>
-      inScope(check.id, check.category),
-    );
-    const page = ctx;
-    // Null here only when the page could not be read in time.
-    if (!page) pageChecksInScope.forEach((check) => didNotRun(check.id));
-    else
-      yield* runInGroups(
-        pageChecksInScope.map((check) => ({
-          id: check.id,
-          run: () => {
-            if (!requirementsMet(check, page)) return "skipped" as const;
-            const result = check.run(page);
-            if (!result) return [];
-            // A check that reports several things on one page returns an array,
-            // and an array always gets each hit folded into its id, even when
-            // it holds one hit this run. Deciding by the hit count instead
-            // changed a hit's id the moment a second one appeared or went
-            // away, so its false-positive mark and remediation status stopped
-            // applying and the regression email reported it as new. A check
-            // that returns a single CheckHit (the overwhelming majority) keeps
-            // the id it always had. The shape of the return value is the
-            // per-check declaration: a check that can return several hits
-            // returns an array every time.
-            const distinguish = Array.isArray(result);
-            return (distinguish ? result : [result]).map((hit) =>
-              hitToVulnerability(check, hit, url, distinguish),
-            );
-          },
-        })),
-        (found) => {
-          if (found === "skipped") checksSkipped++;
-          else findings.push(...found);
-        },
-      );
 
     // Built only when something is listening: an unused slice per category is
     // pure allocation on the path runSyncChecks drives with no hook at all.
@@ -473,12 +474,6 @@ function* checkPasses(
           .map((f) => ({ severity: f.severity, title: f.title })),
       });
     }
-
-    // Yield point. runSyncChecks drives straight past it; the yielding
-    // driver awaits a macrotask here so the process can serve other work
-    // between categories. Placed after "done" so a progress consumer sees
-    // the category completed before the pause, not after it.
-    yield;
   }
 
   // One line for all of them: a line each would fill the error log.
