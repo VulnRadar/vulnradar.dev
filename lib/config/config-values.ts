@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.2.7";
+export const CONFIG_APP_VERSION = "4.2.8";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
@@ -350,7 +350,7 @@ export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
 // and it also signs out the browser extension until they do.
 // The Effective date shown on the Terms and the Privacy Policy, and the date
 // the one-time notice compares against. Set it to the release date before
-// shipping: it is the one place to change (the privacy date reads it too).
+// shipping. A privacy-only edit moves CONFIG_PRIVACY_UPDATED_AT instead.
 export const CONFIG_TERMS_REVISED_AT = "2026-12-23";
 export const CONFIG_TERMS_REVISION_SUMMARY =
   "We updated the privacy policy and terms. The product, your account, your data and the free plan stay the same.";
@@ -359,7 +359,7 @@ export const CONFIG_TERMS_REVISION_SUMMARY =
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
 // until they do), so a privacy-only edit moves this date and leaves the terms
 // date alone.
-export const CONFIG_PRIVACY_UPDATED_AT = CONFIG_TERMS_REVISED_AT;
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-12-28";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
@@ -696,11 +696,11 @@ export const CONFIG_ENFORCE_STAFF_2FA = true;
 // When on, an account created from then on starts with
 // users.scans_private_by_default = true, so its scans stay off the public
 // /host/<hostname> page until the owner turns the account setting off.
-// Existing accounts are never changed by this. Off by default so a deployment
-// chooses when new sign-ups change behaviour. Read at every place that
+// Existing accounts are never changed by this; those whose scans are public
+// see ScanPrivacyNotice once on the dashboard. Read at every place that
 // inserts a users row: createUser and createOAuthUser in lib/auth/auth.ts,
 // and app/api/v3/auth/staff-invite/[token]/route.ts.
-export const CONFIG_NEW_ACCOUNT_SCANS_PRIVATE = false;
+export const CONFIG_NEW_ACCOUNT_SCANS_PRIVATE = true;
 
 // Staff SSO: a generic OIDC login path for staff/admin accounts (AUDIT-010,
 // admin-feature-gap: "privileged accounts authenticate the same as
@@ -1757,12 +1757,10 @@ export const CONFIG_POSTURE_DIGEST_MAX_FINDINGS_LISTED = 15;
 // space and pg_dump-availability preconditions an operator should opt into
 // deliberately, not discover after the fact.
 export const CONFIG_SCHEDULED_BACKUP_ENABLED = false;
-// How old the newest backup in BACKUP_DIR may get before the in-process
-// worker takes another; it checks shortly after boot and every few minutes
-// after. NOT admin-configurable (see NEVER_CONFIGURABLE in registry.ts): read
-// once when the worker is registered, so a runtime change would not take
-// effect.
-export const CONFIG_SCHEDULED_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
+// How old, in hours, the newest backup in BACKUP_DIR may get before the
+// in-process worker takes another ("12" or "24"); it checks shortly after boot
+// and every few minutes after.
+export const CONFIG_SCHEDULED_BACKUP_INTERVAL_HOURS = "24";
 
 // BILLING / PREMIUM CONFIGURATION - UPDATE IF NEEDED
 

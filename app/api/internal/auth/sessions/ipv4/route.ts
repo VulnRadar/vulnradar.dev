@@ -3,7 +3,11 @@ import { cookies } from "next/headers";
 import { isIP } from "node:net";
 import { getSession, hashSessionId } from "@/lib/auth";
 import { sessionCookieName } from "@/lib/auth/cookie-names";
-import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { verifyIpv4Token } from "@/lib/auth/ipv4-echo-token";
 import pool from "@/lib/database/db";
 
@@ -22,7 +26,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   const session = await getSession();
   if (!session?.userId) return ApiResponse.unauthorized();
 
-  const { token } = await req.json().catch(() => ({}));
+  const parsed = await readJsonObject(req, { allowEmpty: true });
+  if (!parsed.ok) return parsed.response;
+  const { token } = parsed.data;
   const ip = verifyIpv4Token(
     typeof token === "string" ? token : null,
     Date.now(),

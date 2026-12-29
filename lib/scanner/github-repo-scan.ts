@@ -19,6 +19,7 @@ import {
   type Outcome,
 } from "./check-guard";
 import type { CheckDef } from "./registry";
+import { maskSecrets } from "./mask-secrets.mjs";
 import type { Severity, Vulnerability } from "./types";
 import { getBlobContent, type GithubTreeEntry } from "@/lib/github/github-api";
 
@@ -222,7 +223,7 @@ export async function runPatternSecretsScan(
         severity: (def.severity as string).toLowerCase() as Severity,
         category: def.category,
         description: def.description,
-        evidence,
+        evidence: maskSecrets(evidence),
         riskImpact: def.riskImpact,
         explanation: def.explanation,
         fixSteps: def.fixSteps,

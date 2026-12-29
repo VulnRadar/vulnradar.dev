@@ -6,7 +6,7 @@ import {
   createBackupCipher,
   createBackupDecipher,
   describePgDumpError,
-  pgDumpAvailable,
+  pgDumpMajor,
 } from "../../scripts/backup-db.mjs";
 
 describe("backupFileName", () => {
@@ -162,14 +162,14 @@ describe("a failed backup leaves no artefact", () => {
       src,
       "discardPartial removes the half-written file and its sidecar",
     ).toContain("const discardPartial =");
-    expect(src).toMatch(/unlink\(finalPath\)/);
-    expect(src).toMatch(/unlink\(`\$\{finalPath\}\.json`\)/);
+    expect(src).toMatch(/unlink\(partialPath\)/);
+    expect(src).toMatch(/unlink\(`\$\{partialPath\}\.json`\)/);
   });
 
   it("every throw after the file exists cleans up first", () => {
     // The window runs from createWriteStream to the success() call. Every
     // `throw` inside it must be preceded by a discardPartial() await.
-    const from = src.indexOf("createWriteStream(finalPath)");
+    const from = src.indexOf("createWriteStream(partialPath)");
     const to = src.indexOf("success(");
     expect(from, "createWriteStream not found").toBeGreaterThan(-1);
     expect(to, "success() not found").toBeGreaterThan(from);
@@ -229,12 +229,13 @@ describe("choosing between pg_dump and the built-in dumper", () => {
     // This machine may or may not have pg_dump; the probe has to answer
     // either way rather than rejecting or hanging, because it runs before
     // anything else on every backup.
-    await expect(pgDumpAvailable()).resolves.toBeTypeOf("boolean");
+    const major = await pgDumpMajor();
+    expect(major === null || major >= 9).toBe(true);
   });
 
   it("switches on the probe, not on a flag", () => {
     expect(src).toMatch(
-      /usePgDump\s*=\s*forceJs\s*\?\s*false\s*:\s*await pgDumpAvailable\(\)/,
+      /forceJs\s*\?\s*\{ usePgDump: false, reason: null \}\s*:\s*await chooseDumper\(/,
     );
   });
 

@@ -18,5 +18,6 @@
   "findingsCount": "{count, plural, one {# résultat} other {# résultats}}",
   "unknownDate": "Date inconnue",
   "errorTitle": "Impossible de charger l'annuaire des analyses publiques",
-  "errorDescription": "Un problème est survenu lors du chargement des analyses publiques récentes. Réessayez dans un instant."
+  "errorDescription": "Un problème est survenu lors du chargement des analyses publiques récentes. Réessayez dans un instant.",
+  "limited": "Détails non affichés"
 }

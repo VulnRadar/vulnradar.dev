@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import pool from "@/lib/database/db";
 import { clearAiProviderConfig } from "@/lib/ai/user-ai-config";
 import { encryptApiKey, decryptApiKey } from "@/lib/auth/crypto";
@@ -66,22 +70,16 @@ export const PUT = withErrorHandling(async (req: Request) => {
   const session = await getSession();
   if (!session) return ApiResponse.unauthorized();
 
-  let body: {
+  const parsed = await readJsonObject<{
     useVulnradarAi?: boolean;
     aiDisabled?: boolean;
     provider?: string;
     modelId?: string;
     apiKey?: string;
     baseUrl?: string;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  }>(req);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const { useVulnradarAi, aiDisabled, provider, modelId, apiKey, baseUrl } =
     body;

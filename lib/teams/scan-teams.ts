@@ -1,3 +1,4 @@
+import type { Pool } from "pg";
 import pool from "@/lib/database/db";
 import { APP_NAME, hasTeamPermission } from "@/lib/config/constants";
 import { hasGodMode } from "@/lib/auth/permissions-client";
@@ -306,6 +307,60 @@ export async function setScanTeams(
      UPDATE scan_history SET team_id = $3 WHERE id = $1`,
     [scanId, teamIds, teamIds[0] ?? null],
   );
+}
+
+/**
+ * Stop sharing `userId`'s scans with a team they are leaving. The scans stay
+ * theirs, and stay shared with any other team they gave them to.
+ *
+ * Takes the caller's client, so it commits with the membership delete.
+ */
+export async function unshareScansWithTeam(
+  executor: Pick<Pool, "query">,
+  userId: number,
+  teamId: number,
+): Promise<void> {
+  await executor.query(
+    `DELETE FROM scan_history_teams sht
+      USING scan_history sh
+      WHERE sht.scan_id = sh.id AND sht.team_id = $2 AND sh.user_id = $1`,
+    [userId, teamId],
+  );
+  await executor.query(
+    `UPDATE scan_history sh
+        SET team_id = (SELECT MIN(o.team_id) FROM scan_history_teams o
+                        WHERE o.scan_id = sh.id)
+      WHERE sh.user_id = $1 AND sh.team_id = $2`,
+    [userId, teamId],
+  );
+}
+
+/**
+ * The same for everyone who left before 4.2.8, when their scans stayed with
+ * the team. Run at every start: it finds nothing once it has run, and it also
+ * catches a scan that was still running while its owner left.
+ */
+export async function unshareScansOfFormerMembers(
+  executor: Pick<Pool, "query">,
+): Promise<number> {
+  await executor.query(
+    `DELETE FROM scan_history_teams sht
+      USING scan_history sh
+      WHERE sht.scan_id = sh.id
+        AND NOT EXISTS (SELECT 1 FROM team_members tm
+                         WHERE tm.team_id = sht.team_id
+                           AND tm.user_id = sh.user_id)`,
+  );
+  const { rowCount } = await executor.query(
+    `UPDATE scan_history sh
+        SET team_id = (SELECT MIN(o.team_id) FROM scan_history_teams o
+                        WHERE o.scan_id = sh.id)
+      WHERE sh.team_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM team_members tm
+                         WHERE tm.team_id = sh.team_id
+                           AND tm.user_id = sh.user_id)`,
+  );
+  return rowCount ?? 0;
 }
 
 /**

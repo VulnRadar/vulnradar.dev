@@ -27,6 +27,7 @@ function hostRow(over: Record<string, unknown>) {
     last_scanned_at: "2026-10-20T12:00:00Z",
     site_grade: null,
     findings: null,
+    owner_verified: true,
     ...over,
   };
 }
@@ -63,7 +64,8 @@ describe("host summary grade", () => {
     await getHostSummary("example.com");
     const sql = String(query.mock.calls[0]![0]);
     expect(sql).toContain("result_meta->>'siteGrade'");
-    expect(sql).toMatch(/CASE WHEN result_meta->>'siteGrade' IN/);
+    // Only on a verified site: the other kind is counted from its findings.
+    expect(sql).toMatch(/AND result_meta->>'siteGrade' IN[^]*THEN NULL/);
   });
 });
 

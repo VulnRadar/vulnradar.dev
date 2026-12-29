@@ -15,14 +15,11 @@
  * often than the interval, and every deploy reset the clock.
  */
 
-import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
 import { getSetting } from "@/lib/config/runtime-config";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
-import { backupDir } from "./backup-dir";
 import { createJob, getActiveJobId } from "./job-store";
+import { newestBackupMtimeMs } from "./newest-backup";
 import { runBackupJob } from "./run-backup";
-import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values";
 import { APP_NAME } from "@/lib/config/constants";
 
 export type ScheduledBackupOutcome =
@@ -42,34 +39,11 @@ export const BACKUP_TICK_MS = 15 * 60 * 1000;
  */
 export const BACKUP_BOOT_CHECK_DELAY_MS = 60 * 1000;
 
-/**
- * The mtime of the newest dump in BACKUP_DIR, or null when there is none yet.
- * Same directory and name filter as the admin backup listing; an encryption
- * sidecar is written beside its dump and is not a backup of its own.
- */
-async function newestBackupMtimeMs(): Promise<number | null> {
-  const dir = backupDir();
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return null;
-  }
-  const stamps = await Promise.all(
-    names
-      .filter(
-        (name) =>
-          name.startsWith("vulnradar-backup-") && !name.endsWith(".json"),
-      )
-      .map((name) =>
-        stat(join(dir, name)).then(
-          (s) => s.mtimeMs,
-          () => null,
-        ),
-      ),
+/** The interval an admin picked, read on every look so a change applies at once. */
+export async function scheduledBackupIntervalMs(): Promise<number> {
+  return (
+    Number(await getSetting("SCHEDULED_BACKUP_INTERVAL_HOURS")) * 60 * 60 * 1000
   );
-  const found = stamps.filter((t): t is number => t !== null);
-  return found.length > 0 ? Math.max(...found) : null;
 }
 
 /**
@@ -78,9 +52,7 @@ async function newestBackupMtimeMs(): Promise<number | null> {
  * as sendWeeklyDigests/runDueSchedules, so a "force a run now" caller (or a
  * test) has something to call without waiting for the interval.
  */
-export async function runScheduledBackupPass(
-  intervalMs: number = CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
-): Promise<ScheduledBackupOutcome> {
+export async function runScheduledBackupPass(): Promise<ScheduledBackupOutcome> {
   if (!(await getSetting("SCHEDULED_BACKUP_ENABLED"))) return "disabled";
 
   // Don't fight an admin's manual run (or a previous scheduled run that's
@@ -89,7 +61,10 @@ export async function runScheduledBackupPass(
   if (getActiveJobId()) return "skipped_job_active";
 
   const newest = await newestBackupMtimeMs();
-  if (newest !== null && Date.now() - newest < intervalMs) {
+  if (
+    newest !== null &&
+    Date.now() - newest < (await scheduledBackupIntervalMs())
+  ) {
     return "skipped_recent";
   }
 
@@ -109,19 +84,13 @@ export async function runScheduledBackupPass(
 let activeBackupTimer: NodeJS.Timeout | null = null;
 let activeBootCheck: NodeJS.Timeout | null = null;
 
-export function schedulePeriodicBackup(
-  intervalMs: number = CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
-): NodeJS.Timeout {
+export function schedulePeriodicBackup(): NodeJS.Timeout {
   stopPeriodicBackup();
-  const safeInterval =
-    Number.isFinite(intervalMs) && intervalMs > 0
-      ? intervalMs
-      : CONFIG_SCHEDULED_BACKUP_INTERVAL_MS;
 
   const escalator = createFailureEscalator("scheduled_backup_worker_failing");
   const tick = async () => {
     try {
-      const outcome = await runScheduledBackupPass(safeInterval);
+      const outcome = await runScheduledBackupPass();
       if (outcome === "started") {
         console.log(`[${APP_NAME}] Scheduled backup worker: backup started.`);
       }

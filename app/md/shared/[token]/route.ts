@@ -31,6 +31,7 @@ export const GET = withErrorHandling(
       suppressed: undefined,
     }));
     const { dangerScore } = report as { dangerScore?: unknown };
+    const { limited } = report;
     const markdown = generateMarkdownReport({
       url: report.url,
       scannedAt: report.scannedAt,
@@ -38,6 +39,7 @@ export const GET = withErrorHandling(
       summary: report.summary,
       findings,
       ...(typeof dangerScore === "number" ? { dangerScore } : {}),
+      ...(limited ? { limited } : {}),
     });
     return markdownResponse(markdown, "private, no-store", HEADERS);
   },

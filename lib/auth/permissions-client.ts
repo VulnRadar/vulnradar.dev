@@ -371,6 +371,10 @@ export const SELF_BLOCKED_ACTIONS: readonly string[] = [
   "set_role",
   "grant_credits",
   "clear_rate_limits",
+  "reset_ai_usage",
+  "reset_daily_limit",
+  "reset_github_review_usage",
+  "reset_free_github_trial",
 ];
 
 /** The account that owns the instance: only it may act on itself or others. */

@@ -1,6 +1,6 @@
 {
   "name": "vulnradar",
-  "version": "4.2.7",
+  "version": "4.2.8",
   "description": "Professional open-source web vulnerability scanner",
   "license": "GPL-3.0",
   "repository": {
@@ -50,6 +50,7 @@
     "db:repair-sequences": "node scripts/maintenance/db-repair-sequences.mjs",
     "db:rotate-key": "node scripts/maintenance/db-rotate-key.mjs",
     "db:privatize-extension-scans": "node scripts/maintenance/privatize-extension-scans.mjs",
+    "db:mask-saved-secrets": "node scripts/maintenance/mask-saved-secrets.mjs",
     "db:backup": "node scripts/backup-db.mjs",
     "db:restore": "node scripts/restore-db.mjs",
     "audit:new": "node scripts/audit/new.mjs",

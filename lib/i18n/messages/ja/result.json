@@ -579,5 +579,9 @@
   "apiQualityScanWithProbe": "このプローブで再スキャンする",
   "apiQualityVerifyDomain": "ドメインを検証する",
   "apiQualityNotCheckedNoReason": "このスキャンでは確認していません。",
-  "apiQualityNotApplicableNoReason": "この API には当てはまりません。"
+  "apiQualityNotApplicableNoReason": "この API には当てはまりません。",
+  "limitedNotice": "このサイトは誰も所有確認をしていないため、このページには評価と、ヘッダー、TLS、DNS の結果だけを表示しています。自分のサイトなら、ドメインを確認してスキャンすると完全なレポートを公開できます。",
+  "limitedLink": "表示されない内容",
+  "limitedVerdictDetail": "ここに表示されていないものも含め、スキャンのすべての検出結果を反映しています。",
+  "limitedEmptyTitle": "ヘッダー、TLS、DNS の検出結果はありません"
 }

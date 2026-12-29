@@ -165,6 +165,7 @@ describe("GET /api/v3/public-scans", () => {
           findings: [
             { severity: "critical", title: "SQL Injection", cwe: "CWE-89" },
           ],
+          owner_verified: true,
           findings_count: 1,
           scanned_by: "Alice",
           scanned_by_avatar: "https://example.com/a.png",
@@ -204,6 +205,7 @@ describe("GET /api/v3/public-scans", () => {
           share_token: "b".repeat(64),
           summary: null,
           findings: null,
+          owner_verified: true,
           findings_count: 0,
           scanned_by: null,
           scanned_by_avatar: null,

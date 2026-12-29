@@ -689,8 +689,8 @@ describe("GET /api/v3/auth/oauth/[provider]/callback", () => {
         idpUser.email,
         idpUser.name,
         idpUser.picture,
-        // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships off.
-        false,
+        // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships on.
+        true,
       ]);
       expect(locationOf(res).pathname).toBe("/dashboard");
       expect(sessionInsertCalls).toHaveLength(1);

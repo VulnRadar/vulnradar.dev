@@ -223,6 +223,64 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.8",
+    date: "December 28, 2026",
+    title: "Backups Before Updates, Less Shown to Strangers",
+    highlights: false,
+    summary:
+      "VulnRadar now backs up its database before every update, shows strangers less about sites nobody verified, and masks passwords and keys in results.",
+    changes: [
+      {
+        icon: Database,
+        label: "A Backup Before Every Update",
+        desc: "Every way of updating now backs up the database first: the Updater page, npm run db:migrate and the first start of a new Docker image. If that backup fails, the update stops and says why. You can also choose how often automatic backups run.",
+        category: "added",
+      },
+      {
+        icon: Eye,
+        label: "Strangers See Less of Unverified Sites",
+        desc: "Anyone can scan a public website, so its owner may not know about the report. Until the person who ran the scan verifies the domain, public pages, badges, the API and search previews show the grade, the risk score and the header, TLS, DNS and email results. Exposed files, secrets, code findings, software with known CVEs and active test results stay hidden, for old scans too.",
+        category: "security",
+      },
+      {
+        icon: Lock,
+        label: "New Accounts Start Private",
+        desc: "Scans on a new account are private until you choose otherwise. Existing accounts keep their setting and see one notice about it, with a button to go private.",
+        category: "changed",
+      },
+      {
+        icon: KeyRound,
+        label: "Passwords and Keys Are Masked",
+        desc: "A finding now shows only the first and last characters of a password, key or token. The same goes for everything sent to an AI provider, including tokens inside links. Self-hosters can mask older results with npm run db:mask-saved-secrets, which only counts them until you add --apply.",
+        category: "security",
+      },
+      {
+        icon: Users,
+        label: "Your Scans Leave a Team With You",
+        desc: "When you leave a team or are removed, it can no longer open the scans you shared with it. They stay in your own History. This also covers people who left earlier.",
+        category: "fixed",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Common Passwords With an Ending",
+        desc: "A new password like Password123! or Welcome2024! is now refused. Existing passwords keep working.",
+        category: "security",
+      },
+      {
+        icon: Gauge,
+        label: "Faster Checks, Fair on a Busy Server",
+        desc: "The time limits on checks cost much less, so a page is checked faster. Time spent waiting for a busy server no longer counts against a check. A crawl that ran out of time looking for pages now says so.",
+        category: "improved",
+      },
+      {
+        icon: Wrench,
+        label: "Clear Answers to Bad Requests",
+        desc: "A request with a malformed body or id now gets a clear error instead of a server error. Staff can no longer reset their own usage limits.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.7",
     date: "December 27, 2026",
     title: "Security Fix",

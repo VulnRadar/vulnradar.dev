@@ -783,6 +783,13 @@ jobs:
             code=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/health/ready 2>/dev/null || true)
             if [ "$code" = "200" ]; then
               echo "compose quick start healthy after $((i * 5))s"
+              # A backup is only one if it goes back in, with the image's own
+              # tools and into the database compose runs.
+              docker compose exec -T app node scripts/backup-db.mjs
+              docker compose stop app
+              # shellcheck disable=SC2016 # expanded in the container
+              docker compose run --rm --no-deps -T app sh -c \
+                'node scripts/restore-db.mjs --file="$(ls backups/vulnradar-backup-*.enc)" --replace --yes'
               exit 0
             fi
             sleep 5

@@ -80,26 +80,21 @@ export default function SharingDocsPage() {
           data={[
             {
               surface: "Share link",
-              who: "Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off.",
+              who: "Anyone who has the URL, no account needed. It is listed in the directory below only if you turn that on.",
               sees: "The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private.",
               control:
                 "Created from the scan's menu, revoked there or on the Shared reports page.",
             },
             {
               surface: "Public Scans directory",
-              who: "Anyone, browsable. On by default for a new share link.",
-              sees: "The same report as the link it points to.",
-              control: (
-                <>
-                  <DocsUiPath to="profile.privacy" />, List new shares in the
-                  Public Scans directory, or the listing switch on one link.
-                </>
-              ),
+              who: "Anyone, browsable. Off until you turn it on for a link.",
+              sees: "The report the link points to, or less of it on a site its owner has not verified.",
+              control: "The listing switch on that link.",
             },
             {
               surface: "Host page, /host/<hostname>",
-              who: "Anyone, no account. On by default.",
-              sees: "The host's latest public scan: score, findings, headers and the rest of the result panels. Never a private scan.",
+              who: "Anyone, no account. Off by default for a new account.",
+              sees: "The host's latest public scan: score, findings, headers and the rest of the result panels, or less on a site its owner has not verified. Never a private scan.",
               control: (
                 <>
                   <DocsUiPath to="profile.privacy" />, Scans are public by
@@ -111,21 +106,37 @@ export default function SharingDocsPage() {
             },
           ]}
         />
-        <DocsCallout
-          variant="warning"
-          title="Redaction only happens for a foreign badge scan"
-        >
+        <DocsCallout variant="warning" title="A foreign badge scan is redacted">
           <p>
-            There is exactly one path where {APP_NAME} redacts. A live security
-            badge set to update from anyone&apos;s scan can show a public scan
-            someone <em>else</em> ran. That person never consented to being
-            named because a stranger&apos;s badge picked up their scan, so for a
-            foreign scan the viewer shows only the aggregate findings: the note
-            is blanked, the identity becomes &quot;Community scan&quot; with no
-            avatar and a plain user role, and profile badges are skipped. A
-            share link you create for your own scan redacts nothing.
+            A live security badge set to update from anyone&apos;s scan can show
+            a public scan someone <em>else</em> ran. That person never consented
+            to being named because a stranger&apos;s badge picked up their scan,
+            so for a foreign scan the viewer shows only the aggregate findings:
+            the note is blanked, the identity becomes &quot;Community scan&quot;
+            with no avatar and a plain user role, and profile badges are
+            skipped. A share link you create for your own scan redacts nothing.
           </p>
         </DocsCallout>
+
+        <DocsSubSection id="unverified-sites" title="Sites nobody verified">
+          <p>
+            Anyone can scan a public website, so a report can exist before the
+            site&apos;s owner has heard of it. Until the person who ran the scan
+            verifies the domain, a stranger sees the grade, the risk score and
+            the results for headers, TLS, DNS and email records. Exposed files,
+            secrets, code findings, software with known CVEs, the results of
+            active tests and the scan&apos;s notes and tags stay hidden, and the
+            page says so.
+          </p>
+          <p>
+            This covers the host page, links listed in Public Scans, badge
+            pages, the public lists, the API and search previews, for old scans
+            too. The person who ran the scan and its teams still see everything,
+            and so does anyone they send an unlisted share link. A badge page
+            also shows the whole report once the badge&apos;s owner has verified
+            the domain.
+          </p>
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="share-links" title="Share one scan with a link">
@@ -138,9 +149,9 @@ export default function SharingDocsPage() {
           </DocsStep>
           <DocsStep title="Decide whether it is listed">
             <p>
-              List in Public Scans starts on, from your account setting. Turn it
-              off and only someone with this exact link can open the report.
-              Leave it on and the scan is also browsable in the directory below.
+              List in Public Scans starts off, so only someone with this exact
+              link can open the report. Turn it on and the scan is also
+              browsable in the directory below.
             </p>
           </DocsStep>
           <DocsStep title="Set the expiry and copy the link">
@@ -269,6 +280,10 @@ export default function SharingDocsPage() {
           , and the exports of a report are on{" "}
           <Link href="/docs/reports" className={LINK}>
             Reports and exports
+          </Link>
+          . On a site its owner has not verified, the page shows less: see{" "}
+          <Link href="#unverified-sites" className={LINK}>
+            Sites nobody verified
           </Link>
           .
         </p>

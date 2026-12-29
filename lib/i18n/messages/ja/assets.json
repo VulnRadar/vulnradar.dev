@@ -39,5 +39,6 @@
   "publicReport": "公開レポート",
   "noFindings": "検出項目0件",
   "truncatedAll": "{shown, plural, other {公開スキャンのある、最近スキャンされた#件のホストを表示しています。それより古いものは一覧になく、検索もこの一覧だけが対象です。}}",
-  "truncatedMine": "{total, plural, other {#件のホスト}}のうち、最近スキャンした{shown, number}件を表示しています。検索はこの一覧だけが対象で、残りは履歴にあります。"
+  "truncatedMine": "{total, plural, other {#件のホスト}}のうち、最近スキャンした{shown, number}件を表示しています。検索はこの一覧だけが対象で、残りは履歴にあります。",
+  "limited": "詳細は非表示"
 }

@@ -121,6 +121,7 @@ const STEP_IDS = [
   "extract",
   "previous-release",
   "local-edits",
+  "backup",
   "copy",
   "prune",
 ] as const;

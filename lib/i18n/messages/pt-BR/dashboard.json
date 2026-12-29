@@ -142,5 +142,10 @@
   "trialEndingBody": "Em {date}, seu cartão será cobrado em {amount} pelo {plan}, {interval}. Cancele antes e você não paga nada.",
   "trialEndingAction": "Ver ou cancelar",
   "trialIntervalMonthly": "mensal",
-  "trialIntervalYearly": "anual"
+  "trialIntervalYearly": "anual",
+  "scanPrivacyTitle": "Suas novas análises são públicas",
+  "scanPrivacyBody": "Cada análise que você inicia atualiza a página pública daquele site. Se você verificou o site, a página mostra o relatório completo; se não, mostra a nota e os resultados de cabeçalhos, TLS e DNS. Contas novas agora começam privadas; a sua manteve a configuração. A mudança vale só para novas análises.",
+  "scanPrivacyAction": "Manter as novas privadas",
+  "scanPrivacySettings": "Configurações de privacidade",
+  "scanPrivacyFailed": "Não foi salvo. Tente de novo."
 }

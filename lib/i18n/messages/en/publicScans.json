@@ -18,5 +18,6 @@
   "findingsCount": "{count, plural, one {# finding} other {# findings}}",
   "unknownDate": "Unknown date",
   "errorTitle": "Couldn’t load the public scan directory",
-  "errorDescription": "Something went wrong while loading recent public scans. Try again in a moment."
+  "errorDescription": "Something went wrong while loading recent public scans. Try again in a moment.",
+  "limited": "Details held back"
 }

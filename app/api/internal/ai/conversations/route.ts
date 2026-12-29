@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { parseIdParam } from "@/lib/api/path-id";
 import pool from "@/lib/database/db";
 import { getSession } from "@/lib/auth";
 import { logAuditAction, requirePermission } from "@/lib/auth/authorization";
@@ -162,8 +163,8 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
   const id = searchParams.get("id");
 
   if (id) {
-    const convId = parseInt(id, 10);
-    if (!Number.isFinite(convId)) {
+    const convId = parseIdParam(id);
+    if (convId === null) {
       return NextResponse.json({ error: "Invalid id." }, { status: 400 });
     }
     const result = await pool.query(

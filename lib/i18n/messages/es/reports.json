@@ -107,5 +107,6 @@
     "unmappedBody": "{count, plural, one {# hallazgo no se relacionó} other {# hallazgos no se relacionaron}} con ninguno de los marcos anteriores. Eso no significa que el riesgo sea bajo: significa que las tablas de correspondencia no tienen un control defendible para ellos (por ejemplo, hallazgos de DNS, correo o reputación que estos marcos para aplicaciones web no regulan directamente). Revísalos por sus propios méritos.",
     "how": "Cómo funciona esta correspondencia",
     "howBody": "Cada hallazgo se encamina por su categoría del OWASP Top 10 (2021), ya sea a partir de la etiqueta que le asignó la comprobación o de una tabla de equivalencias de CWE a categoría, y después a los controles que cada marco usa para regular ese tipo de debilidad. Los hallazgos sin una correspondencia defendible aparecen arriba, en «Hallazgos sin relacionar», en lugar de encajarse a la fuerza. Las correspondencias son indicativas y no sustituyen el criterio de un evaluador cualificado."
-  }
+  },
+  "limited": "Nadie ha verificado este sitio, así que este informe incluye solo los hallazgos de cabeceras, TLS y DNS. La valoración tiene en cuenta todos los hallazgos del análisis."
 }

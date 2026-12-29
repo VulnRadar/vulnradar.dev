@@ -831,6 +831,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // dropped without a word, so the result looked like it covered them.
     const refusedPages = new Map<string, string>();
     let pageLimitHit = false;
+    // Reading a sitemap or a page for links ran out of time, so there may be
+    // pages nobody knows about.
+    let discoveryCutOff = false;
     if (selectedUrls && selectedUrls.length > 0) {
       const checkedUrls: string[] = [];
       // One page per address, not one per spelling of it: /landing and
@@ -877,7 +880,11 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       // One more than will be read, which is how a capped crawl knows it.
       const found = await discoverPages(
         normalizedMainUrl,
-        { ...crawlSettings, maxPages: maxPages + 1 },
+        {
+          ...crawlSettings,
+          maxPages: maxPages + 1,
+          onCutOff: () => (discoveryCutOff = true),
+        },
         session,
       );
       pageLimitHit = found.length > maxPages;
@@ -1158,7 +1165,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // Pages the crawl found and did not read. Neither used to say so:
         // a crawl cut short by the quota reported the same coverage and the
         // same engine confidence as one that read every page it discovered.
-        ...(timeLimitHit ? [CRAWL_TIME_LIMIT_INCOMPLETE] : []),
+        ...(timeLimitHit || discoveryCutOff
+          ? [CRAWL_TIME_LIMIT_INCOMPLETE]
+          : []),
         ...(quotaLimited ? [CRAWL_QUOTA_LIMIT_INCOMPLETE] : []),
         ...(pageLimitHit ? [CRAWL_PAGE_LIMIT_INCOMPLETE] : []),
         ...(refusedPages.size > 0 ? [CRAWL_NAMED_PAGES_INCOMPLETE] : []),

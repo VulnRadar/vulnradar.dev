@@ -21,28 +21,20 @@ import { listApiRouteFiles, readRouteMoves } from "../_helpers/api-routes";
  * so moving a route to /api/v4 or /api/internal keeps its entry.
  */
 const BASELINE: readonly string[] = [
-  "app/api/v3/account/ai-config/route.ts",
   "app/api/v3/account/discord/route.ts",
-  "app/api/v3/account/github/repos/route.ts",
-  "app/api/v3/account/unsubscribe/route.ts",
   "app/api/v3/admin/activity/route.ts",
-  "app/api/v3/admin/engine-feedback/ai-tag-candidates/route.ts",
   "app/api/v3/admin/queue-status/cancel/route.ts",
   "app/api/v3/admin/route.ts",
   "app/api/v3/ai/chat/route.ts",
-  "app/api/v3/ai/feedback/route.ts",
   "app/api/v3/auth/2fa/email-send/route.ts",
   "app/api/v3/auth/2fa/email-setup/route.ts",
   "app/api/v3/auth/discord/route.ts",
   "app/api/v3/auth/oauth/[provider]/route.ts",
-  "app/api/v3/auth/sessions/ipv4/route.ts",
   "app/api/v3/badge/site/route.ts",
   "app/api/v3/history/[id]/share/publicly-listed/route.ts",
   "app/api/v3/history/[id]/share/route.ts",
   "app/api/v3/scan/authenticated/route.ts",
   "app/api/v3/scan/feedback/route.ts",
-  "app/api/v3/scan/github-issue/route.ts",
-  "app/api/v3/scan/github/route.ts",
   "app/api/v3/scan/import-spec/route.ts",
   // Stripe signs the exact bytes it sent, so the signature check needs the
   // raw body. The front server's cap still holds it like any API body.

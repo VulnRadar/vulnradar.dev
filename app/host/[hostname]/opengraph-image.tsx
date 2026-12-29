@@ -55,7 +55,7 @@ export default async function OpengraphImage({
           ? "Risk score not yet rated"
           : `Risk score ${summary.dangerScore} of 10`
       }${scanned ? `, last scanned ${scanned}` : ""}`}
-      severities={severityRow(summary)}
+      severities={summary.limited ? undefined : severityRow(summary)}
     />,
     options,
   );

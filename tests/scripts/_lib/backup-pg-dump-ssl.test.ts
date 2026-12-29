@@ -50,7 +50,8 @@ vi.mock("node:child_process", async (importOriginal) => {
           return child;
         }
         if (args[0] === "--version") {
-          setImmediate(() => child.emit("exit", 0));
+          child.stdout = Readable.from(["pg_dump (PostgreSQL) 16.16\n"]);
+          child.stdout.on("end", () => child.emit("close", 0));
           return child;
         }
         const cert = options.env.PGSSLROOTCERT;

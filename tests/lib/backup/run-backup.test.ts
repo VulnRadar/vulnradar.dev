@@ -62,6 +62,16 @@ describe("runBackupJob", () => {
     expect(options).toMatchObject({ cwd: "/app", shell: false });
   });
 
+  it("lets the upload fail only for an update, which needs the local file", async () => {
+    const job = createJob(1)!;
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+    const promise = runBackupJob(job.id, "/app", "update");
+    child.emit("close", 0);
+    await promise;
+    expect(mockSpawn.mock.calls[0][1]).toContain("--upload-may-fail");
+  });
+
   it("marks the job successful and captures stdout when the script exits 0", async () => {
     const job = createJob(1)!;
     const child = fakeChild();

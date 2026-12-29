@@ -34,6 +34,7 @@ import {
 } from "@/components/dashboard/getting-started";
 import { fetchSchedules } from "@/components/scanner/watch-site-card";
 import { useDashboardSeed } from "@/components/dashboard/dashboard-seed";
+import { ScanPrivacyNotice } from "@/components/dashboard/scan-privacy-notice";
 import { TrialEndingNotice } from "@/components/dashboard/trial-ending-notice";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { useCheckText } from "@/components/scanner/use-check-text";
@@ -205,6 +206,7 @@ export function DashboardPanelsSkeleton() {
       {seed && (
         <div inert className="contents">
           <TrialEndingNotice initial={seed.trial} />
+          <ScanPrivacyNotice />
         </div>
       )}
       <section data-skeleton-section="totals" className={PANEL}>
@@ -506,6 +508,7 @@ export function Dashboard() {
   return (
     <div className="flex w-full flex-col gap-4 pt-4">
       <TrialEndingNotice />
+      <ScanPrivacyNotice />
       {/* The four totals as one panel of linked cells. Scans run, hosts and
           the API count are all-time and say so by what they count; the
           critical and high number is the latest scan per host, which the cell

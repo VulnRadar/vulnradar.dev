@@ -3,6 +3,7 @@ import { decryptApiKey } from "@/lib/auth/crypto";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { AI_CONFIDENCE_MAX, combineConfidence } from "@/lib/scanner/confidence";
 import { evidenceOf } from "@/lib/scanner/adaptive-confidence";
+import { maskFinding, maskSecrets } from "@/lib/scanner/mask-secrets.mjs";
 import type {
   EvidenceClass,
   ResolvedEvidence,
@@ -285,7 +286,12 @@ function lineCount(text: string): number {
 }
 
 function quotes(text: string | undefined, ref: string): boolean {
-  return ref.length >= MIN_QUOTED_REF_CHARS && !!text?.includes(ref);
+  // The model was sent the text masked (transport.ts), so that is what it quotes.
+  return (
+    ref.length >= MIN_QUOTED_REF_CHARS &&
+    !!text &&
+    maskSecrets(text).includes(ref)
+  );
 }
 
 const PROBE_FIELDS: Record<string, (p: ProbeData) => boolean> = {
@@ -1152,7 +1158,7 @@ async function syncFeedbackFromAiVerdicts(
     feedbackVerdicts.push(feedbackVerdict);
     // The model's text can carry a NUL, which a TEXT column refuses for the
     // whole statement.
-    reasons.push(v.reason.replaceAll("\u0000", ""));
+    reasons.push(maskSecrets(v.reason.replaceAll("\u0000", "")));
     probeStatuses.push(v.probeStatus ?? "ok");
   }
   if (findingIds.length === 0) return;
@@ -1220,7 +1226,9 @@ function applyVerdicts(
     // failed. Each comes back as it was sent, whatever its id.
     const v = verdicts.get(position);
     if (!v) return f;
-    const judged: Vulnerability = {
+    // The model read the page itself, so its answer can quote what the
+    // finding no longer does.
+    const judged: Vulnerability = maskFinding({
       ...f,
       aiVerdict: v.verdict,
       aiConfidence: v.confidence,
@@ -1228,7 +1236,7 @@ function applyVerdicts(
       aiChecks: v.checks,
       aiModel: v.model,
       aiCheckedAt: v.checkedAt,
-    };
+    });
     // The verdict moves the confidence shown on the finding and its reasons,
     // nothing else: no score or grade is recomputed here, and the grade's own
     // confidence reads no AI factor (owner decision T2), because the site

@@ -54,6 +54,10 @@ import {
   finishJob,
   type UpdaterStepStatus,
 } from "@/lib/updater/job-store";
+import {
+  backUpBeforeUpdate,
+  updateBackupSkipped,
+} from "@/lib/backup/update-backup";
 import { getSettings } from "@/lib/config/runtime-config";
 import { APP_VERSION } from "@/lib/config/constants";
 import { compareVersions } from "@/lib/updater/version-compare";
@@ -369,6 +373,23 @@ export async function runUpdateJob(
     }
     setStep(jobId, "local-edits", "done", `${edits.length} merged`);
 
+    // The last moment before the install changes, so a backup that cannot be
+    // taken leaves everything as it was.
+    startStep("backup");
+    if (updateBackupSkipped()) {
+      setStep(jobId, "backup", "skipped", "SKIP_UPDATE_BACKUP");
+      log("SKIP_UPDATE_BACKUP is set: updating without a database backup.");
+    } else {
+      const backup = await backUpBeforeUpdate();
+      if (!backup.ok) {
+        throw new UpdaterError(
+          `The database backup failed, so the update stopped before changing anything: ${backup.error}`,
+        );
+      }
+      setStep(jobId, "backup", "done");
+      log("Database backed up.");
+    }
+
     startStep("copy");
 
     // Read the CURRENT start script before the overlay copy below replaces
@@ -509,7 +530,7 @@ export async function runUpdateJob(
     setStep(jobId, "db-migrate", "done");
 
     log(
-      `Update to ${release.tagName} applied: files updated, dependencies installed, database migrated (backed up first). Run \`npm run build\`, then restart your server process, to finish.`,
+      `Update to ${release.tagName} applied: files updated, dependencies installed, database migrated. Run \`npm run build\`, then restart your server process, to finish.`,
     );
     finishJob(jobId, "completed");
     audit((writer) =>

@@ -238,7 +238,7 @@
     "scansHintPublic": "Désactivez ceci pour que les nouvelles analyses restent privées, sauf indication contraire pour chacune. Les analyses de l’extension de navigateur et les analyses planifiées restent privées, quel que soit ce réglage.",
     "scansUnknown": "Nous n’avons pas pu charger ce paramètre, il n’est donc pas affiché. Le deviner dans un sens ou dans l’autre vous dirait l’inverse de ce que votre compte fait réellement d’une nouvelle analyse. Rechargez la page pour réessayer.",
     "scansPrivateNow": "Les nouvelles analyses ne sont pas publiées sur la page publique {path}.",
-    "scansPublicNow": "Les nouvelles analyses que vous lancez sont publiées sur la page publique {path} dès qu’elles se terminent, et n’importe qui peut y lire leurs résultats sans se connecter.",
+    "scansPublicNow": "Les nouvelles analyses que vous lancez sont publiées sur la page publique {path} dès qu’elles se terminent, et n’importe qui peut les y lire sans se connecter. Pour un site que vous n’avez pas vérifié, cette page n’affiche que la note et les résultats d’en-têtes, TLS et DNS.",
     "unknown": "Inconnu",
     "loading": "Chargement des paramètres de confidentialité"
   },

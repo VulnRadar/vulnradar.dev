@@ -81,6 +81,11 @@ describe("resolveScanRow", () => {
     expect(params).toEqual(["55", 55]);
   });
 
+  it("answers a zero byte itself, since Postgres refuses one with an error", async () => {
+    expect(await resolveScanRow("a\0b")).toBeNull();
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
   it("returns null when nothing matches", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
 

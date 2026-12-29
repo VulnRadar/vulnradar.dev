@@ -71,6 +71,15 @@ describe("the offsite copy", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it("stops an upload that takes too long, when given a limit", async () => {
+    const path = await encryptedBackup();
+    server.removeAllListeners("request");
+    await expect(
+      uploadOffsite(path, `${baseUrl}/x`, AbortSignal.timeout(200)),
+    ).rejects.toThrow(/timeout/i);
+    server.closeAllConnections();
+  });
+
   /** The bytes runBackup produces: reserved header, ciphertext, then the stamp. */
   async function encryptedBackup(): Promise<string> {
     const path = join(dir, "vulnradar-backup-x.sql.gz.enc");

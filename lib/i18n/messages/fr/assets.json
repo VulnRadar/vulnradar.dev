@@ -39,5 +39,6 @@
   "publicReport": "Rapport public",
   "noFindings": "0 constat",
   "truncatedAll": "{shown, plural, one {Affichage de l'hôte public analysé le plus récemment. Les plus anciens ne sont pas listés, et la recherche ne porte que sur cette liste.} other {Affichage des # hôtes publics analysés le plus récemment. Les plus anciens ne sont pas listés, et la recherche ne porte que sur cette liste.}}",
-  "truncatedMine": "Affichage des {shown, number} hôtes analysés le plus récemment parmi vos {total, plural, one {# hôte} other {# hôtes}}. La recherche ne porte que sur cette liste, et les autres restent dans l'Historique."
+  "truncatedMine": "Affichage des {shown, number} hôtes analysés le plus récemment parmi vos {total, plural, one {# hôte} other {# hôtes}}. La recherche ne porte que sur cette liste, et les autres restent dans l'Historique.",
+  "limited": "Détails non affichés"
 }

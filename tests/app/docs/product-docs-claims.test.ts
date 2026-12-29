@@ -27,9 +27,14 @@ describe("/docs/sharing site-owner controls", () => {
     expect(page).toContain('title="Verified domains and site-owner controls"');
   });
 
-  it("does not call a share link private when it is listed by default", () => {
+  it("says a share link is listed only when its owner turns that on", () => {
+    expect(read("lib/database/schema/02-features.mjs")).toContain(
+      "ALTER COLUMN share_publicly_listed_by_default SET DEFAULT false",
+    );
     expect(page).not.toContain("Only people you give the URL to");
-    expect(page).toContain("listed in the directory below unless you turn");
+    expect(page).toContain(
+      "listed in the directory below only if you turn that on",
+    );
   });
 
   it("says what a staff block answers", () => {

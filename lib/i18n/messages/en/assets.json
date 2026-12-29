@@ -39,5 +39,6 @@
   "publicReport": "Public report",
   "noFindings": "0 findings",
   "truncatedAll": "{shown, plural, one {Showing the most recently scanned public host. Older ones are not listed, and search only covers this list.} other {Showing the # most recently scanned public hosts. Older ones are not listed, and search only covers this list.}}",
-  "truncatedMine": "Showing the {shown, number} most recently scanned of your {total, plural, one {# host} other {# hosts}}. Search only covers this list, and the rest are still in History."
+  "truncatedMine": "Showing the {shown, number} most recently scanned of your {total, plural, one {# host} other {# hosts}}. Search only covers this list, and the rest are still in History.",
+  "limited": "Details held back"
 }

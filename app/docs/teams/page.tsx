@@ -225,9 +225,9 @@ export default function TeamsPage() {
             cannot change your own role), and Withdraw cancels a pending invite.
             A member who is not the owner can leave from the Team actions menu.
             Leaving or being removed stops sharing that member&apos;s verified
-            domains, scheduled scans and webhooks with the team in the same
-            step, so nobody on it keeps a scan grant through a domain whose
-            owner has gone.
+            domains, scheduled scans, webhooks and scans with the team in the
+            same step. Nothing is deleted: the scans stay in that member&apos;s
+            own History.
           </li>
         </ul>
 

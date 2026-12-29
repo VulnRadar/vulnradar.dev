@@ -19,4 +19,6 @@ export interface AssetRow {
   };
   safetyRating: SafetyRating;
   isPublic: boolean;
+  /** Nobody verified the site: the counts cover header, TLS and DNS results only. */
+  limited?: boolean;
 }

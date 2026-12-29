@@ -23,8 +23,15 @@
 
 import { isIP } from "net";
 import pool from "@/lib/database/db";
-import { URL_ORIGIN_PATH_SQL } from "@/lib/database/sql-fragments";
-import { WHOLE_SCAN_SQL } from "@/lib/shared/publishable-scan-sql";
+import {
+  hostOfUrlSql,
+  URL_ORIGIN_PATH_SQL,
+} from "@/lib/database/sql-fragments";
+import {
+  ownerVerifiedSql,
+  WHOLE_SCAN_SQL,
+} from "@/lib/shared/publishable-scan-sql";
+import { strangerVisible } from "@/lib/shared/stranger-view";
 import { RATING_FINDINGS_SQL } from "./rating-findings-sql";
 import {
   getDangerScore,
@@ -50,7 +57,9 @@ export interface SeverityCounts {
   info: number;
 }
 
-export function countSeverities(findings: Vulnerability[]): SeverityCounts {
+export function countSeverities(
+  findings: readonly Pick<Vulnerability, "severity">[],
+): SeverityCounts {
   const counts: SeverityCounts = {
     critical: 0,
     high: 0,
@@ -329,6 +338,8 @@ export interface ExactUrlReputationResult {
  */
 export async function getExactUrlReputation(
   rawUrl: string,
+  /** The caller, who sees the full counts of a scan they ran themselves. */
+  viewerId: number | null = null,
 ): Promise<ExactUrlReputationResult | null> {
   const variants = originPathVariants(rawUrl);
   if (!variants) return null;
@@ -340,16 +351,18 @@ export async function getExactUrlReputation(
       origin_path: string;
       findings: unknown;
       scanned_at: string | Date;
+      full_view: boolean;
     }>(
       `SELECT id, public_id, ${URL_ORIGIN_PATH_SQL} AS origin_path,
-              ${RATING_FINDINGS_SQL} AS findings, scanned_at
+              ${RATING_FINDINGS_SQL} AS findings, scanned_at,
+              (user_id = $2::int OR ${ownerVerifiedSql("scan_history.user_id", hostOfUrlSql("url"))}) AS full_view
        FROM scan_history
        WHERE ${URL_ORIGIN_PATH_SQL} = ANY($1::text[])
          AND is_public = true AND status = 'completed'
          AND ${WHOLE_SCAN_SQL}
        ORDER BY scanned_at DESC, (crawl_parent_id IS NOT NULL)
        LIMIT 1`,
-      [variants],
+      [variants, viewerId],
     );
 
     const row = result.rows[0];
@@ -372,7 +385,9 @@ export async function getExactUrlReputation(
       url: row.origin_path,
       dangerScore: getDangerScore(findings),
       verdict: getSafetyRating(findings),
-      severityCounts: countSeverities(findings),
+      severityCounts: countSeverities(
+        row.full_view === true ? findings : strangerVisible(findings),
+      ),
       lastScannedAt:
         row.scanned_at instanceof Date
           ? row.scanned_at.toISOString()

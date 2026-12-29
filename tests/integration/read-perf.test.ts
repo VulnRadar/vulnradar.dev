@@ -15,6 +15,7 @@ import {
   setSettings,
   clearSettings,
   unique,
+  verifyDomain,
 } from "./_db";
 
 /**
@@ -42,6 +43,12 @@ const SQLI = {
   severity: "critical",
 };
 const CSP = { title: "Missing CSP", severity: "high" };
+const HSTS = {
+  id: "hsts-missing--1",
+  title: "Missing HSTS",
+  severity: "high",
+  category: "headers",
+};
 const NOISE = {
   description: "x".repeat(200),
   explanation: "y".repeat(200),
@@ -200,6 +207,9 @@ describeIntegration("read paths against real SQL", () => {
       );
     }
 
+    const ids = (body: { findings: Array<{ id?: string }> }) =>
+      body.findings.map((f) => f.id);
+
     async function report(host: string) {
       const res = await hostGET(
         new NextRequest(`http://localhost/api/v3/host/${host}`),
@@ -212,6 +222,7 @@ describeIntegration("read paths against real SQL", () => {
     it("prefers the live public scan's findings", async () => {
       const host = site("hostrep-live");
       const owner = await newUser();
+      await verifyDomain(owner, host);
       const scanId = await insertScan(owner, `https://${host}/`, {
         findings: [CSP],
       });
@@ -230,16 +241,17 @@ describeIntegration("read paths against real SQL", () => {
         findings: [CSP],
         isPublic: false,
       });
-      await snapshot(host, [SQLI], scanId);
+      await snapshot(host, [SQLI, HSTS], scanId);
 
-      expect((await report(host)).findings).toEqual([SQLI]);
+      // No public scan vouches for the site now, so what is left is cut down.
+      expect(ids(await report(host))).toEqual([HSTS.id]);
     });
 
     it("reads the snapshot when no source scan is recorded", async () => {
       const host = site("hostrep-nosource");
-      await snapshot(host, [SQLI], null);
+      await snapshot(host, [SQLI, HSTS], null);
 
-      expect((await report(host)).findings).toEqual([SQLI]);
+      expect(ids(await report(host))).toEqual([HSTS.id]);
     });
   });
 
@@ -418,12 +430,19 @@ describeIntegration("read paths against real SQL", () => {
 
     it("rates scope=all from the projected fields", async () => {
       const host = site("hostrep-all");
+      const owner = await newUser();
+      await verifyDomain(owner, host);
       await pool.query(
         `INSERT INTO host_reputation
            (host, danger_score, severity_counts, findings, scanned_url,
-            last_scanned_at)
-         VALUES ($1, 9, '{"critical":1}'::jsonb, $2::jsonb, $3, NOW())`,
-        [host, JSON.stringify([{ ...SQLI, ...NOISE }]), `https://${host}/`],
+            source_scan_id, last_scanned_at)
+         VALUES ($1, 9, '{"critical":1}'::jsonb, $2::jsonb, $3, $4, NOW())`,
+        [
+          host,
+          JSON.stringify([{ ...SQLI, ...NOISE }]),
+          `https://${host}/`,
+          await insertScan(owner, `https://${host}/`),
+        ],
       );
       auth.userId = await newUser();
 
@@ -473,6 +492,9 @@ describeIntegration("read paths against real SQL", () => {
         {
           id: SQLI.id,
           severity: SQLI.severity,
+          // What decides which of them a stranger may see.
+          category: null,
+          cveIds: null,
           aiVerdict: null,
           aiConfidence: null,
           // The grade weighs a finding by how sure the scanner is, so the

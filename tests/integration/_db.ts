@@ -84,6 +84,18 @@ export async function createUser(
   return { id: rows[0].id, email };
 }
 
+/** A stranger sees a site's whole public report only once this is done. */
+export async function verifyDomain(
+  userId: number,
+  domain: string,
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO domains (user_id, domain, status, verification_token)
+     VALUES ($1, $2, 'verified', $3)`,
+    [userId, domain, unique("tok").slice(-60)],
+  );
+}
+
 export async function createTeam(ownerId: number): Promise<number> {
   const { rows } = await pool.query<{ id: number }>(
     `INSERT INTO teams (name, slug, owner_id) VALUES ($1, $2, $3) RETURNING id`,

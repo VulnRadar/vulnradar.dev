@@ -101,7 +101,7 @@ export function AssetRowItem({
       <div className="flex flex-wrap items-center gap-1">
         {asset.findingsCount === 0 ? (
           <span className="text-xs text-muted-foreground">
-            {t("noFindings")}
+            {t(asset.limited ? "limited" : "noFindings")}
           </span>
         ) : (
           <>

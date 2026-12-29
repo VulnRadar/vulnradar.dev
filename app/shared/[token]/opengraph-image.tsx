@@ -56,9 +56,13 @@ export default async function OpengraphImage({
       headline={summary.hostname}
       grade={summary.grade}
       subline={`${
-        clean ? "Nothing above info" : pluralize(summary.total, "finding")
+        summary.limited
+          ? "Header, TLS and DNS results"
+          : clean
+            ? "Nothing above info"
+            : pluralize(summary.total, "finding")
       }${scanned ? `, scanned ${scanned}` : ""}`}
-      severities={severityRow(summary)}
+      severities={summary.limited ? undefined : severityRow(summary)}
     />,
     options,
   );

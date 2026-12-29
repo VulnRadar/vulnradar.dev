@@ -238,7 +238,7 @@
     "scansHintPublic": "Turn this off to keep new scans private unless you say otherwise per scan. Scans from the browser extension and scheduled scans stay private whichever way this is set.",
     "scansUnknown": "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new scan. Reload the page to try again.",
     "scansPrivateNow": "New scans skip the public page at {path}.",
-    "scansPublicNow": "New scans you start publish to the public page at {path} as soon as they finish, and anyone can read their findings there without signing in.",
+    "scansPublicNow": "New scans you start publish to the public page at {path} as soon as they finish, for anyone to read without signing in. On a site you have not verified, that page shows the grade and the header, TLS and DNS results only.",
     "unknown": "Unknown",
     "loading": "Loading privacy settings"
   },

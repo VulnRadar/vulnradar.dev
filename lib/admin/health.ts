@@ -1,5 +1,3 @@
-import { join } from "node:path";
-import { readdir, stat } from "node:fs/promises";
 import pool from "@/lib/database/db";
 import {
   getRoleLevel,
@@ -8,9 +6,9 @@ import {
   type StaffPermission,
 } from "@/lib/auth/permissions-client";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
-import { backupDir } from "@/lib/backup/backup-dir";
+import { newestBackupMtimeMs } from "@/lib/backup/newest-backup";
 import { getSetting } from "@/lib/config/runtime-config";
-import { CONFIG_SCHEDULED_BACKUP_INTERVAL_MS } from "@/lib/config/config-values";
+import { scheduledBackupIntervalMs } from "@/lib/backup/scheduled-backup-worker";
 import { logError } from "@/lib/logging/log";
 import {
   BACKGROUND_WORKERS,
@@ -39,27 +37,6 @@ const REFUSED_KINDS = new Set<string>([
   "quota_refused",
   "not_run",
 ] satisfies FailureKind[]);
-
-/** Newest backup file's mtime, or null when none exists. Only the newest is
- *  needed here, so this stats the directory rather than building the full
- *  listing GET /api/v3/admin/backup returns. */
-async function newestBackupAt(dir: string): Promise<string | null> {
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return null;
-  }
-  let newest: number | null = null;
-  for (const name of names) {
-    if (!name.startsWith("vulnradar-backup-")) continue;
-    const s = await stat(join(dir, name)).catch(() => null);
-    if (!s) continue;
-    const t = s.mtime.getTime();
-    if (newest === null || t > newest) newest = t;
-  }
-  return newest === null ? null : new Date(newest).toISOString();
-}
 
 /**
  * One failing metric must not take the whole health view down with it: the
@@ -269,12 +246,11 @@ export async function readHealth(role: string) {
       : Promise.resolve(undefined),
     wantsMaintenance
       ? safe("backup", async () => ({
-          lastBackupAt: await newestBackupAt(backupDir()),
+          lastBackupAt: await newestBackupMtimeMs().then((t) =>
+            t === null ? null : new Date(t).toISOString(),
+          ),
           scheduledEnabled: await getSetting("SCHEDULED_BACKUP_ENABLED"),
-          // Source-only setting (see registry.ts's non-editable list: the
-          // timer reads it once at registration), so the compiled constant
-          // is the live value.
-          intervalMs: CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
+          intervalMs: await scheduledBackupIntervalMs(),
         }))
       : Promise.resolve(undefined),
     wantsErrors

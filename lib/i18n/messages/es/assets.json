@@ -39,5 +39,6 @@
   "publicReport": "Informe público",
   "noFindings": "0 hallazgos",
   "truncatedAll": "{shown, plural, one {Se muestra el host público analizado más recientemente. Los más antiguos no aparecen y la búsqueda solo cubre esta lista.} other {Se muestran los # hosts públicos analizados más recientemente. Los más antiguos no aparecen y la búsqueda solo cubre esta lista.}}",
-  "truncatedMine": "Se muestran los {shown, number} analizados más recientemente de tus {total, plural, one {# host} other {# hosts}}. La búsqueda solo cubre esta lista y el resto sigue en el Historial."
+  "truncatedMine": "Se muestran los {shown, number} analizados más recientemente de tus {total, plural, one {# host} other {# hosts}}. La búsqueda solo cubre esta lista y el resto sigue en el Historial.",
+  "limited": "Detalles no mostrados"
 }

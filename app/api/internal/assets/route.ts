@@ -6,6 +6,9 @@ import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { visibleHistoryDays } from "@/lib/billing/plan-limits";
 import { PUBLIC_HOST_SQL } from "@/lib/database/sql-fragments";
+import { countSeverities } from "@/lib/scanner/host-reputation";
+import { HOST_ROW_VERIFIED_SQL } from "@/lib/shared/publishable-scan-sql";
+import { strangerVisible } from "@/lib/shared/stranger-view";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
   RATING_FINDINGS_SQL,
@@ -53,6 +56,11 @@ export interface AssetRow {
   // linking a private scan to a page that will insist the host "hasn't
   // been scanned yet."
   isPublic: boolean;
+  /**
+   * On the all-hosts list, a site nobody verified: the counts cover its
+   * header, TLS and DNS results only (lib/shared/stranger-view.ts).
+   */
+  limited?: boolean;
 }
 
 interface HostRow {
@@ -130,6 +138,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       findings: RatingFinding[] | null;
       last_scanned_at: string | Date;
       source_scan_id: number | null;
+      owner_verified: boolean;
     }>(
       // Deliberately NOT selecting scanned_url (AUDIT-009#reputation-01, and
       // the same null-out already applied at app/api/v3/scan/reputation).
@@ -142,14 +151,18 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       //
       // One past the cap, so `truncated` can tell "exactly the cap" from "more
       // than the cap".
-      `SELECT host, severity_counts, ${RATING_FINDINGS_SQL} AS findings, last_scanned_at, source_scan_id
-       FROM host_reputation
+      `SELECT host, severity_counts, ${RATING_FINDINGS_SQL} AS findings, last_scanned_at, source_scan_id,
+              ${HOST_ROW_VERIFIED_SQL} AS owner_verified
+       FROM host_reputation hr
        ORDER BY last_scanned_at DESC
        LIMIT $1`,
       [ALL_HOSTS_MAX + 1],
     );
     const assets: AssetRow[] = res.rows.slice(0, ALL_HOSTS_MAX).map((r) => {
-      const counts = r.severity_counts || {};
+      const limited = r.owner_verified !== true;
+      const counts: Record<string, number> = limited
+        ? { ...countSeverities(strangerVisible(r.findings || [])) }
+        : r.severity_counts || {};
       const findingsCount =
         (counts.critical ?? 0) +
         (counts.high ?? 0) +
@@ -169,6 +182,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         safetyRating: getSafetyRating(r.findings || []),
         // Every host_reputation row is a public scan by construction.
         isPublic: true,
+        ...(limited ? { limited } : {}),
       };
     });
     // totalHosts/totalScans are counted over the rows this request returned,

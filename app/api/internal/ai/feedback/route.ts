@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import pool from "@/lib/database/db";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
@@ -43,20 +43,14 @@ export const POST = withErrorHandling(async (req: Request) => {
     );
   }
 
-  let body: {
+  const parsed = await readJsonObject<{
     sessionId?: unknown;
     messageIndex?: unknown;
     rating?: unknown;
     comment?: unknown;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  }>(req);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const { sessionId, messageIndex, rating } = body;
   if (!isSessionId(sessionId) || !isMessageIndex(messageIndex)) {

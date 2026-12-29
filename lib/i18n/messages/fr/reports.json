@@ -107,5 +107,6 @@
     "unmappedBody": "{count, plural, one {# résultat n’a été rattaché} other {# résultats n’ont été rattachés}} à aucun des référentiels ci-dessus. Cela ne veut pas dire que le risque est faible : les tables de correspondance n’ont pas de contrôle défendable pour eux (par exemple des résultats liés au DNS, à la messagerie ou à la réputation, que ces référentiels pour applications web n’encadrent pas directement). Examinez-les pour eux-mêmes.",
     "how": "Comment fonctionne cette correspondance",
     "howBody": "Chaque résultat est orienté selon sa catégorie de l’OWASP Top 10 (2021), issue soit de l’étiquette que la vérification lui a attribuée, soit d’une table de passage des CWE vers les catégories, puis vers les contrôles que chaque référentiel emploie pour encadrer ce type de faiblesse. Les résultats sans correspondance défendable figurent ci-dessus sous « Résultats non rattachés » au lieu d’être rattachés de force. Les correspondances sont indicatives et ne remplacent pas le jugement d’un évaluateur qualifié."
-  }
+  },
+  "limited": "Personne n'a vérifié ce site : ce rapport ne contient donc que les résultats d'en-têtes, TLS et DNS. L'évaluation tient compte de tous les résultats de l'analyse."
 }

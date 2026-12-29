@@ -281,6 +281,7 @@ import {
   CONFIG_DOMAIN_REVERIFY_BATCH_SIZE,
   CONFIG_POSTURE_DIGEST_ENABLED,
   CONFIG_SCHEDULED_BACKUP_ENABLED,
+  CONFIG_SCHEDULED_BACKUP_INTERVAL_HOURS,
   CONFIG_BILLING_ENABLED,
   CONFIG_BILLING_FREE_LIMIT,
   CONFIG_BILLING_PRO_LIMIT,
@@ -1237,6 +1238,15 @@ export const SETTINGS_REGISTRY = {
     group: "Features",
     label: "Scheduled database backups",
     help: "Take an automatic pg_dump backup whenever the newest one in BACKUP_DIR is older than the backup interval, independent of migrations and the admin-triggered manual backup. It looks shortly after the app starts and every few minutes after, so a deployment that restarts often still gets backups. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.",
+  },
+  SCHEDULED_BACKUP_INTERVAL_HOURS: {
+    tier: "runtime",
+    type: "enum",
+    default: CONFIG_SCHEDULED_BACKUP_INTERVAL_HOURS,
+    group: "Features",
+    label: "Hours between scheduled backups",
+    help: "How old the newest backup may get before the next automatic one: 12 for twice a day, 24 for once a day. Only used while scheduled database backups are on. Twice a day keeps twice as many files for the same BACKUP_RETENTION_DAYS.",
+    options: ["12", "24"],
   },
 
   // BILLING
@@ -4088,8 +4098,6 @@ export const NEVER_CONFIGURABLE = {
     "Read once when the scheduled-scans worker timer is registered, so a runtime change would not take effect.",
   POSTURE_DIGEST_POLL_INTERVAL_MS:
     "Read once when the posture-digest worker timer is registered, so a runtime change would not take effect.",
-  SCHEDULED_BACKUP_INTERVAL_MS:
-    "Read once when the scheduled-backup worker timer is registered, so a runtime change would not take effect.",
   PORT_SCAN_CACHE_TTL_MS:
     "components/scanner/port-scan-panel.tsx hardcodes the same window to render 'available to refresh in Xm', and a client component cannot reach the settings resolver. A runtime edit would leave the button promising a fresh sweep the server answers from cache. The sweep's own network bounds ARE configurable (PORT_SCAN_CONCURRENCY and friends).",
   SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT:

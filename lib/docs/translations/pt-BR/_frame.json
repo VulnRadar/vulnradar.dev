@@ -633,8 +633,8 @@
   "Examples for POST /scan": "Exemplos de POST /scan",
   "Differs from v3": "Diferenças em relação à v3",
   "How scan.create differs from v3": "Como scan.create difere da v3",
-  "New scans are public by default": "Novos escaneamentos são públicos por padrão",
-  "A finished scan publishes a read-only snapshot at <1/> unless you turn it off. <2>Profile > Privacy > Scans are public by default</2> switches that off for new scans, and <3>Keep this scan private</3> on the scan form does it for one scan. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Um escaneamento concluído publica uma cópia somente leitura em <1/>, a menos que você desative isso. <2>Perfil > Privacidade > As análises são públicas por padrão</2> desativa para novos escaneamentos, e <3>Manter este escaneamento privado</3>, no formulário de escaneamento, faz isso para um só. Um link de compartilhamento é diferente: ele é privado e só aparece no diretório Escaneamentos públicos se você ativar a listagem para esse link.",
+  "A new account keeps its scans private": "Uma conta nova mantém seus escaneamentos privados",
+  "A public scan publishes a read-only page at <1/>. <2>Profile > Privacy > Scans are public by default</2> turns that on or off for new scans, and <3>Keep this scan private</3> on the scan form decides it for one scan. An account made before version 4.2.8 kept its setting, which was public unless its owner changed it. A share link is different: it is private, and it appears in the Public Scans directory only if you turn on listing for that link.": "Um escaneamento público publica uma página somente leitura em <1/>. <2>Perfil > Privacidade > As análises são públicas por padrão</2> liga ou desliga isso para novos escaneamentos, e <3>Manter este escaneamento privado</3>, no formulário de escaneamento, decide para um só. Uma conta criada antes da versão 4.2.8 manteve sua configuração, que era pública a menos que o dono a tivesse mudado. Um link de compartilhamento é diferente: ele é privado e só aparece no diretório Escaneamentos públicos se você ativar a listagem para esse link.",
   "Manage this in the app. There is no public API for it yet.": "Isso é gerenciado no app. Ainda não existe uma API pública para isso.",
   "Manage this in the app. There is no public API for it yet. The routes the app itself calls are <1>internal and unsupported</1>: they can change in any release, so do not build on them.": "Isso é gerenciado no app. Ainda não existe uma API pública para isso. As rotas que o próprio app chama são <1>internas e sem suporte</1>: elas podem mudar em qualquer versão, então não construa nada em cima delas.",
   "Value": "Valor",
@@ -656,5 +656,6 @@
   "AI": "IA",
   "Compare two scans": "Comparar dois escaneamentos",
   "Get a scan's screenshot": "Obter a captura de tela de um escaneamento",
-  "Set what you did about a finding": "Registrar o que você fez com um achado"
+  "Set what you did about a finding": "Registrar o que você fez com um achado",
+  "Sites nobody verified": "Sites que ninguém verificou"
 }

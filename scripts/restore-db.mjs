@@ -113,6 +113,45 @@ export async function* psqlRestoreInput(dump, { replace }) {
   yield "\nCOMMIT;\n";
 }
 
+const TRANSACTION_TIMEOUT = "SET transaction_timeout = 0;";
+/** pg_dump writes its SET lines at the very top, long before any row. */
+const PREAMBLE_BYTES = 4096;
+
+/**
+ * The dump without the one SET line that PostgreSQL 16 and older refuse.
+ *
+ * A pg_dump from PostgreSQL 17 or newer writes it whatever server it dumps,
+ * and with ON_ERROR_STOP that single line stopped the whole restore. The
+ * published image shipped such a pg_dump beside a PostgreSQL 16 compose file,
+ * so the backups it made could not be restored where they came from. The line
+ * only sets the default. Looked for at the top alone, so a stored value that
+ * happens to hold the same text is never touched.
+ */
+export async function* withoutTransactionTimeout(dump) {
+  let head = Buffer.alloc(0);
+  let done = false;
+  const strip = (buf) => {
+    const at = buf.subarray(0, PREAMBLE_BYTES).indexOf(TRANSACTION_TIMEOUT);
+    return at < 0
+      ? buf
+      : Buffer.concat([
+          buf.subarray(0, at),
+          buf.subarray(at + TRANSACTION_TIMEOUT.length),
+        ]);
+  };
+  for await (const chunk of dump) {
+    if (done) {
+      yield chunk;
+      continue;
+    }
+    head = Buffer.concat([head, chunk]);
+    if (head.length < PREAMBLE_BYTES) continue;
+    done = true;
+    yield strip(head);
+  }
+  if (!done) yield strip(head);
+}
+
 /**
  * Read a whole gzip file and throw if it is damaged, so a bad copy is refused
  * before psql has locked anything. It would roll back without this, but only
@@ -623,6 +662,12 @@ async function runRestore() {
     await assertGzipIntact(plaintextPath);
 
     const source = createReadStream(plaintextPath);
+    const serverVersion = await psqlQuery(
+      connArg,
+      env,
+      "SHOW server_version_num",
+    );
+    const knowsTimeout = Number(serverVersion.value) >= 170000;
 
     section("Restoring");
     const psql = spawn("psql", restorePsqlArgs(connArg), {
@@ -639,7 +684,11 @@ async function runRestore() {
       await pipeline(
         source,
         createGunzip(),
-        (dump) => psqlRestoreInput(dump, { replace }),
+        (dump) =>
+          psqlRestoreInput(
+            knowsTimeout ? dump : withoutTransactionTimeout(dump),
+            { replace },
+          ),
         psql.stdin,
       );
     } catch (err) {

@@ -88,6 +88,9 @@ vi.mock("@/lib/database/boot/schema-lock", () => ({
   acquireBootSchemaLock: vi.fn(async () => null),
   releaseBootSchemaLock: vi.fn(async () => {}),
 }));
+vi.mock("@/lib/backup/update-backup", () => ({
+  requireUpdateBackup: vi.fn(async () => {}),
+}));
 vi.mock("@/lib/database/boot/apply-boot-schema", () => ({
   applyBootSchema: vi.fn(async () => {}),
 }));

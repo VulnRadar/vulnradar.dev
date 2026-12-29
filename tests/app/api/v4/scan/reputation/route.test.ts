@@ -177,6 +177,7 @@ describe("GET /api/v3/scan/reputation", () => {
     const [, params] = mockQuery.mock.calls[0];
     expect(params).toEqual([
       ["https://example.com/account", "https://example.com/account/"],
+      7,
     ]);
   });
 
@@ -184,7 +185,8 @@ describe("GET /api/v3/scan/reputation", () => {
     await GET(getRequest("https://www.Example.com:8443/some/path"));
     const [sql, params] = mockQuery.mock.calls[0];
     expect(sql).toContain("FROM host_reputation");
-    expect(params).toEqual(["example.com"]);
+    // The host, and the caller, who sees the full counts of their own scan.
+    expect(params).toEqual(["example.com", 7]);
   });
 
   it("returns known: false with all-null fields when the host has never been scanned", async () => {
@@ -211,6 +213,7 @@ describe("GET /api/v3/scan/reputation", () => {
           danger_score: 8,
           severity_counts: { critical: 1, high: 2, medium: 0, low: 3, info: 5 },
           last_scanned_at: "2026-01-01T00:00:00.000Z",
+          full_view: true,
           source_scan_id: 42,
           source_scan_public_id: "0123456789abcdef0123456789abcdef",
           scanned_url: "https://bad-site.com/some/page",
@@ -250,6 +253,7 @@ describe("GET /api/v3/scan/reputation", () => {
           danger_score: 1,
           severity_counts: { critical: 0, high: 1, medium: 0, low: 0, info: 0 },
           last_scanned_at: "2026-01-01T00:00:00.000Z",
+          full_view: true,
           source_scan_id: 55,
           scanned_url: null,
           findings: [{ severity: "high", id: "csp-missing--t" }],
@@ -270,6 +274,7 @@ describe("GET /api/v3/scan/reputation", () => {
           danger_score: 3,
           severity_counts: { critical: 0, high: 0, medium: 1, low: 0, info: 0 },
           last_scanned_at: "2026-01-01T00:00:00.000Z",
+          full_view: true,
           source_scan_id: null,
         },
       ],
@@ -301,6 +306,7 @@ describe("GET /api/v4/scan/reputation - the v4 contract", () => {
           danger_score: 8,
           severity_counts: { critical: 1, high: 2, medium: 0, low: 3, info: 5 },
           last_scanned_at: "2026-01-01T00:00:00.000Z",
+          full_view: true,
           source_scan_id: 42,
           source_scan_public_id: PUBLIC_ID,
           scanned_url: "https://bad-site.com/some/page",

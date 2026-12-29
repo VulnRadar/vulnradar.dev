@@ -611,6 +611,7 @@
       "extract": "Extract tarball",
       "previous-release": "Fetch the running release to compare against",
       "local-edits": "Merge your config edits",
+      "backup": "Back up the database",
       "copy": "Copy files into app directory",
       "prune": "Remove files the new release dropped"
     },

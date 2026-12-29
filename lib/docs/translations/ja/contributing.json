@@ -66,6 +66,7 @@
   "Re-encrypt every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key. Dry run by default, --apply writes": "PREVIOUS_API_KEY_ENCRYPTION_KEY のままの値をすべて現在のキーで暗号化し直します。既定はドライランで、--apply で書き込みます",
   "npm run db:privatize-extension-scans": "npm run db:privatize-extension-scans",
   "Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply": "任意の一度きりの作業。指定日より前に API キーで開始した公開スキャンを非公開にします。--apply を渡さない限りドライランです",
+  "One-off: blank the passwords and tokens that findings saved before 4.2.8 still quote. A dry run that prints counts only, unless you pass --apply": "一度だけ実行: 4.2.8 より前に保存された検出結果にまだ残っているパスワードとトークンを伏せます。--apply を付けない限り、件数だけを表示する試行です",
   "npm run db:backup": "npm run db:backup",
   "Write a full dump. Run this before any upgrade or repair": "完全なダンプを書き出します。アップグレードや修復の前に必ず実行してください",
   "npm run db:restore": "npm run db:restore",

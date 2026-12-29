@@ -26,6 +26,7 @@ import {
   type AiEndpoint,
 } from "./verify-findings";
 import { visibleText } from "./think-parser";
+import { maskSecrets } from "@/lib/scanner/mask-secrets.mjs";
 import { getSettings } from "@/lib/config/runtime-config";
 import { APP_NAME } from "@/lib/config/constants";
 import { postChatCompletion } from "@/lib/ai/transport";
@@ -62,6 +63,8 @@ Do NOT report:
 
 PLACEHOLDERS AND FAKE SECRETS
 Before calling a value in .env, .env.example, a sample config, a docker-compose file, or a test a leaked secret, ask whether it is a placeholder: "your_key_here", "changeme", "xxxxxxxx", "REPLACE_ME", "sk-test-...", "password", "example", an empty string, or an obviously fabricated repeating pattern. Placeholders are not findings. Report a value only when it is shaped like a real credential: right length, right prefix, right alphabet, high entropy.
+
+Real-looking values are blanked before you see them: "sk_l****uVwX" or "Tr****" stands for the value that is really in the file. Judge it by its name, its place and the characters left, and quote it as you see it. The blanking alone never makes a value a placeholder.
 
 SEVERITY
 critical: remote attacker gets code execution, data exfiltration, or auth bypass with no preconditions. A live production credential in a public repo.
@@ -383,7 +386,7 @@ function parseFindings(text: string, files: RepoFile[]): Vulnerability[] {
       severity,
       category: REVIEW_CATEGORY,
       description,
-      evidence,
+      evidence: maskSecrets(evidence),
       riskImpact,
       explanation,
       fixSteps,
@@ -569,7 +572,13 @@ export async function runGithubAiReview(
     "GITHUB_REVIEW_MAX_TOKENS_PER_CALL",
     "GITHUB_REVIEW_PER_CALL_CHAR_BUDGET",
   ] as const);
-  const batches = batchFiles(files, perCallCharBudget);
+  // Masked here as well as in transport.ts, so the code a quote is checked
+  // against (evidenceIsAtLine) is the code the model was shown, and a key
+  // spread over several lines is still in one piece when the rule reads it.
+  const batches = batchFiles(
+    files.map((f) => ({ ...f, content: maskSecrets(f.content) })),
+    perCallCharBudget,
+  );
 
   const endpoint = await resolveEndpointFor(userId);
   if (!endpoint) {

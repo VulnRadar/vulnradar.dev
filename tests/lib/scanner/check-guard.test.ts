@@ -120,6 +120,36 @@ describe("guardedCheck", () => {
     expect(wasCutOff(new Error("broken"))).toBe(false);
   });
 
+  it("gives a check that was mostly waiting one more go", () => {
+    // A busy server: the clock runs on, this thread hardly works.
+    const wait = (ms: number) =>
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+    let goes = 0;
+    const slowOnce = () => {
+      if (++goes > 1) return "found";
+      for (;;) wait(10);
+    };
+    expect(guardedCheck(slowOnce, 5000)).toBe("found");
+
+    // Not for ever, and not for one that was working all along.
+    goes = 0;
+    const alwaysWaits = () => {
+      goes++;
+      for (;;) wait(10);
+    };
+    expect(() => guardedCheck(alwaysWaits, 5000)).toThrow();
+    expect(goes).toBe(2);
+  });
+
+  it("does not count waiting towards the page's time", () => {
+    const clock = new CheckClock(50);
+    clock.run(
+      () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150),
+      5000,
+    );
+    expect(clock.isUp).toBe(false);
+  });
+
   it("works inside another guarded check", () => {
     expect(
       guardedCheck(() => `${guardedCheck(() => "in", 5000)}ner`, 5000),
@@ -233,11 +263,16 @@ describe("indexOfText", () => {
 
 describe("the time limit for one page", () => {
   it("stops after its limit, and lists what did not run as not run", () => {
-    const real = performance.now.bind(performance);
+    const real = process.threadCpuUsage.bind(process);
+    const now = performance.now.bind(performance);
     let skipped = 0;
-    const clock = vi
+    const wall = vi
       .spyOn(performance, "now")
-      .mockImplementation(() => real() + skipped);
+      .mockImplementation(() => now() + skipped);
+    const clock = vi.spyOn(process, "threadCpuUsage").mockImplementation(() => {
+      const { user, system } = real();
+      return { user: user + skipped * 1000, system };
+    });
     extraChecks.list = [
       named("test-takes-long", () => {
         skipped += PAGE_TIME_LIMIT_MS;
@@ -247,6 +282,7 @@ describe("the time limit for one page", () => {
     ];
     const result = runSyncChecks(PAGE, html(), BODY);
     clock.mockRestore();
+    wall.mockRestore();
     expect(result.erroredChecks).not.toContain("test-takes-long");
     expect(result.erroredChecks).toContain("test-after-the-limit");
     expect(result.checksErrored).toBe(result.erroredChecks.length);
@@ -257,8 +293,8 @@ describe("the time limit for one page", () => {
   it("adds up the time of every check, not of the longest", () => {
     const clock = new CheckClock(60);
     const busy = () => {
-      const until = performance.now() + 25;
-      while (performance.now() < until);
+      const from = process.threadCpuUsage().user;
+      while (process.threadCpuUsage().user - from < 25_000);
     };
     let ran = 0;
     while (!clock.isUp && ran < 50) {
@@ -379,15 +415,13 @@ describe("the same limit outside the page checks", () => {
       );
     await read(BODY);
     expect(onCutOff).not.toHaveBeenCalled();
-    let slow = true;
+    let slow = 2;
     await read({
       length: 5000,
       toString: () => {
-        // Once is enough, the table has a lot of checks.
-        if (slow) {
-          slow = false;
-          neverEnds();
-        }
+        // Twice, because a busy machine gives a stopped check another go. The
+        // table has too many checks to be slow in every one.
+        if (slow-- > 0) neverEnds();
         return "";
       },
     } as unknown as string);

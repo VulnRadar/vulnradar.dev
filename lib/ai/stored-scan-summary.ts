@@ -1,5 +1,6 @@
 import pool from "@/lib/database/db";
 import { generateScanSummary } from "./scan-summary";
+import { maskSecrets } from "@/lib/scanner/mask-secrets.mjs";
 import type { ScanResult } from "@/lib/scanner/types";
 
 /** What a summary reads off a scan_history row. */
@@ -26,7 +27,7 @@ export async function summarizeStoredScan(
   userId: number,
   usingOwnAi: boolean,
 ): Promise<string | null> {
-  const text = await generateScanSummary(
+  const summary = await generateScanSummary(
     {
       url: row.url,
       scannedAt: row.scanned_at,
@@ -40,7 +41,8 @@ export async function summarizeStoredScan(
     userId,
     usingOwnAi,
   );
-  if (!text) return null;
+  if (!summary) return null;
+  const text = maskSecrets(summary);
   // Merged, not overwritten: result_meta already holds the scan's extras.
   await pool.query(
     `UPDATE scan_history

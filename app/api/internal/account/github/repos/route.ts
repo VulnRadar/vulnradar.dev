@@ -5,7 +5,11 @@ import {
   saveSelectedRepos,
 } from "@/lib/github/github-connections";
 import { isGithubTimeout, listUserRepos } from "@/lib/github/github-api";
-import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
+import {
+  ApiResponse,
+  readJsonObject,
+  withErrorHandling,
+} from "@/lib/api/api-utils";
 import { logError } from "@/lib/logging/log";
 
 // Same bound listUserRepos itself enforces (3 pages x 100 per_page) -- a
@@ -66,15 +70,9 @@ export const PUT = withErrorHandling(async (request: Request) => {
     return ApiResponse.unauthorized();
   }
 
-  let body: { selected?: unknown };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonObject<{ selected?: unknown }>(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   if (!Array.isArray(body.selected)) {
     return NextResponse.json(

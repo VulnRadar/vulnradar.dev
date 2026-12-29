@@ -39,5 +39,6 @@
   "publicReport": "Öffentlicher Bericht",
   "noFindings": "0 Befunde",
   "truncatedAll": "{shown, plural, one {Angezeigt wird der zuletzt gescannte öffentliche Host. Ältere stehen nicht in der Liste, und die Suche durchsucht nur diese Liste.} other {Angezeigt werden die # zuletzt gescannten öffentlichen Hosts. Ältere stehen nicht in der Liste, und die Suche durchsucht nur diese Liste.}}",
-  "truncatedMine": "Angezeigt werden die {shown, number} zuletzt gescannten deiner {total, plural, one {# Host} other {# Hosts}}. Die Suche durchsucht nur diese Liste, die übrigen findest du im Verlauf."
+  "truncatedMine": "Angezeigt werden die {shown, number} zuletzt gescannten deiner {total, plural, one {# Host} other {# Hosts}}. Die Suche durchsucht nur diese Liste, die übrigen findest du im Verlauf.",
+  "limited": "Details zurückgehalten"
 }

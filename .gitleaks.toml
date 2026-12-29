@@ -1,10 +1,9 @@
 # gitleaks configuration for the Secret scan job in .github/workflows/ci.yml
 # (the commits a pull request or push adds) and the weekly full-history scan.
 #
-# gitleaks' own rules, plus two for VulnRadar's own secret shapes. Every
+# gitleaks' own rules, plus four for VulnRadar's own secret shapes. Every
 # allowlist below says why it exists. tests/repo/no-committed-secrets.test.ts
-# runs the two VulnRadar rules over every tracked file, the allowlisted paths
-# included, and fails if its patterns stop matching the ones written here.
+# runs the VulnRadar rules over every tracked file and fails if its patterns stop matching the ones written here.
 #
 # Patterns use [.] and POSIX classes rather than backslash escapes, so this
 # file reads the same in every tool that copies it.
@@ -33,20 +32,49 @@ paths = [
 ]
 
 [[allowlists]]
-description = "Documented placeholders a self-hoster replaces: the example environment file and the self-hosting docs page."
-paths = [
-  '''^[.]env[.]example$''',
-  '''^app/docs/self-hosting/page[.]tsx$''',
+description = "Documented placeholders a self-hoster replaces, in the example environment file, the Dockerfile and the docs. The exact values, never the files: a real password pasted into .env.example or the self-hosting page is what this scan is for."
+regexes = [
+  '''^your-strong-password$''',
+  '''^your-strong-password-here$''',
+  '''^your-64-character-hex-auth-secret$''',
+  '''^your-app-specific-password$''',
+  '''^your-github-client-secret$''',
+  '''^your-discord-client-secret$''',
+  '''^your-discord-bot-token$''',
+  '''^your-turnstile-secret-key$''',
+  '''^sk_test_x{28}$''',
+  '''^whsec_x{28}$''',
+  '''^sk_live_[.]{3}$''',
+  '''^vr_live_[.]{3}$''',
+  '''^whsec_[.]{3}$''',
+  '''^password$''',
+  '''^placeholder$''',
 ]
 
 [[allowlists]]
-description = "Values CI sets on purpose. Two fixed encryption keys the smoke tests and the build use, the Build job's sentinels that the client-bundle check searches for, and the fixed string the scan-gate stand-in API accepts. None is a credential anywhere."
+description = "Fakes the tests and the chat's eval cases use, exact values again."
+regexes = [
+  '''^sk_live_YOUR_KEY_HERE$''',
+  '''^Vt7pq2Lw$''',
+  '''^hunter2-must-not-leave$''',
+  '''^hunter2secret$''',
+  '''^s3cr3t%40pw$''',
+  '''^p%40ss%2Fw$''',
+  '''^disabled$''',
+  '''^vr_live_\\[.]\\[.]\\[.]$''',
+]
+
+[[allowlists]]
+description = "Values CI sets on purpose. Two fixed encryption keys the smoke tests and the build use, the passwords of its throwaway databases, the Build job's sentinels that the client-bundle check searches for, and the fixed string the scan-gate stand-in API accepts. None is a credential anywhere."
 regexes = [
   '''^0{64}$''',
   '''^(00112233445566778899aabbccddeeff){2}$''',
   '''^(5e){32}$''',
   '''^vrci-sentinel-[a-z-]+$''',
   '''^vr-ci-not-a-key$''',
+  '''^ci_(smoke_test|golden_replay|integration|site|compose_config|compose_quickstart)_password$''',
+  '''^ci_secret$''',
+  '''^[.][*]/POSTGRES_PASSWORD[=]ci_compose_quickstart_password/$''',
 ]
 
 [[rules]]
@@ -73,3 +101,15 @@ regexes = [
   '''[:=][[:space:]]*["']?(00112233445566778899aabbccddeeff){2}$''',
   '''[:=][[:space:]]*["']?(5e){32}$''',
 ]
+
+[[rules]]
+id = "vulnradar-setting-secret"
+description = "A value given to a password, secret or token setting, the way an .env or a YAML file writes it."
+regex = '''(?m)[A-Z][A-Z0-9_]*(?:_PASS|_PASSWORD|_SECRET|_SECRET_KEY|_TOKEN)(?:=["']?([^[:space:]"'`$<>{}()\[\],;|&]{8,})|["']?:[ \t]+["']?([^[:space:]"'`$<>{}()\[\],;|&]{8,})["']?[ \t]*$)'''
+keywords = ["_PASS", "_SECRET", "_TOKEN"]
+
+[[rules]]
+id = "vulnradar-database-url"
+description = "A PostgreSQL address with its password in it."
+regex = '''postgres(?:ql)?://[^[:space:]:@/"'`<>]+:([^[:space:]@/"'`<>${}\[\]]{8,})@'''
+keywords = ["postgres"]

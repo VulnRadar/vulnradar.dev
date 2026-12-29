@@ -193,7 +193,9 @@ export const jwtChecks: PageCheck[] = [
         if ("exp" in decoded.payload) continue;
         return {
           evidence: "A JWT in the response has no exp claim in its payload.",
-          excerpts: [excerpt("JWT payload", JSON.stringify(decoded.payload))],
+          excerpts: [
+            excerpt("JWT claims", Object.keys(decoded.payload).join(", ")),
+          ],
         };
       }
       return null;

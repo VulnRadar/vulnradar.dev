@@ -55,6 +55,15 @@ export const PATCH = versioned(
       // Kept by finding and address, so a made-up id would be stored and
       // never shown. It has to be one this scan reported.
       const { id, findingId } = await params;
+      const noSuchFinding = () =>
+        ApiResponse.fail({
+          code: "SCAN_NOT_FOUND",
+          message: "No such finding on a scan of yours.",
+          status: 404,
+          request,
+        });
+      // Postgres refuses a zero byte in text, which came back as a 500.
+      if (`${id}${findingId}`.includes("\0")) return noSuchFinding();
       const scan = await pool.query<{ url: string }>(
         `SELECT url FROM scan_history
           WHERE public_id = $1 AND user_id = $2
@@ -62,12 +71,7 @@ export const PATCH = versioned(
         [id, caller.userId, findingId],
       );
       if (scan.rows.length === 0) {
-        return ApiResponse.fail({
-          code: "SCAN_NOT_FOUND",
-          message: "No such finding on a scan of yours.",
-          status: 404,
-          request,
-        });
+        return noSuchFinding();
       }
 
       const row = await setFindingStatus(

@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { parseIdParam } from "@/lib/api/path-id";
 import { getSession } from "@/lib/auth";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { resetApiKeyBinding } from "@/lib/api/api-keys";
@@ -41,8 +42,8 @@ export const POST = withErrorHandling(
     if (refused) return refused;
 
     const { id } = await params;
-    const keyId = parseInt(id, 10);
-    if (isNaN(keyId)) {
+    const keyId = parseIdParam(id);
+    if (keyId === null) {
       return NextResponse.json({ error: "Invalid key ID" }, { status: 400 });
     }
 

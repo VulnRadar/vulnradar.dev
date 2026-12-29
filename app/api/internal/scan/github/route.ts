@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
@@ -71,17 +71,16 @@ export const POST = withErrorHandling(async (request: Request) => {
     }
     const userId = session.userId;
 
-    let body: { repoFullName?: string; ref?: string; teamId?: number | null };
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid request body." },
-        { status: 400 },
-      );
-    }
+    const parsed = await readJsonObject<{
+      repoFullName?: string;
+      ref?: string;
+      teamId?: number | null;
+    }>(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
 
-    const repoFullName = body.repoFullName?.trim();
+    const repoFullName =
+      typeof body.repoFullName === "string" ? body.repoFullName.trim() : "";
     if (!repoFullName || !REPO_FULL_NAME_RE.test(repoFullName)) {
       return NextResponse.json(
         { error: "repoFullName is required and must look like 'owner/repo'." },

@@ -772,12 +772,12 @@ export default function AdministrationPage() {
           </p>
         </DocsSubSection>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Scheduled backups are off by default and run daily when enabled. A
-          dump holds everything the app stores, uploaded avatars and scan
-          screenshots included, because those live in the database. It does not
-          hold your environment file or any edits you made to{" "}
-          <InlineCode>lib/config/config-values.ts</InlineCode>, so keep those
-          somewhere safe as well. The same goes for the encryption key: an
+          Scheduled backups are off by default and run every 24 or 12 hours when
+          enabled, whichever you pick. A dump holds everything the app stores,
+          uploaded avatars and scan screenshots included, because those live in
+          the database. It does not hold your environment file or any edits you
+          made to <InlineCode>lib/config/config-values.ts</InlineCode>, so keep
+          those somewhere safe as well. The same goes for the encryption key: an
           encrypted backup is useless without the key that wrote it.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">

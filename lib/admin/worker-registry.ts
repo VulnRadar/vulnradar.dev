@@ -19,7 +19,6 @@ import {
   CONFIG_DB_CLEANUP_INTERVAL_MS,
   CONFIG_DOMAIN_REVERIFY_TICK_INTERVAL_MS,
   CONFIG_POSTURE_DIGEST_POLL_INTERVAL_MS,
-  CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
   CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
   CONFIG_STALE_SCAN_SWEEP_INTERVAL_MS,
 } from "@/lib/config/config-values";
@@ -66,7 +65,8 @@ export const BACKGROUND_WORKERS: readonly BackgroundWorker[] = [
   {
     event: "scheduled_backup_worker_failing",
     label: "Scheduled backups",
-    intervalMs: CONFIG_SCHEDULED_BACKUP_INTERVAL_MS,
+    // It looks far more often; a dump of a large database can outlast a look.
+    intervalMs: 24 * 60 * 60 * 1000,
   },
   {
     event: "lifecycle_mail_worker_failing",

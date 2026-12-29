@@ -32,6 +32,8 @@ const audit = vi.hoisted(() => ({
   emitAuditEvent: vi.fn(),
 }));
 vi.mock("@/lib/audit/record", () => audit);
+// Its own query runs on the boot's pool; the module opens the app's.
+vi.mock("@/lib/database/db", () => ({ default: {} }));
 
 /**
  * The unit tier fakes the pool, so this proves which rows the backfill

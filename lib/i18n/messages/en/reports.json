@@ -107,5 +107,6 @@
     "unmappedBody": "{count, plural, one {# finding} other {# findings}} did not map to any of the frameworks above. That does not mean they are low risk: it means the mapping tables do not have a defensible control for them (for example DNS, email, or reputation findings that these web-application frameworks do not directly govern). Review them on their own merits.",
     "how": "How this mapping works",
     "howBody": "Each finding is routed through its OWASP Top 10 (2021) category, either from the tag the check assigned it or from a CWE-to-category crosswalk, then to the controls each framework uses to govern that class of weakness. Findings with no defensible mapping are listed under Unmapped findings above rather than force-fit. The mappings are indicative and are not a substitute for a qualified assessor's judgement."
-  }
+  },
+  "limited": "Nobody has verified this site, so this report lists its header, TLS and DNS findings only. The rating counts every finding of the scan."
 }

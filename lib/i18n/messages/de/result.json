@@ -579,5 +579,9 @@
   "apiQualityScanWithProbe": "Mit dieser Probe erneut scannen",
   "apiQualityVerifyDomain": "Domain verifizieren",
   "apiQualityNotCheckedNoReason": "Dieser Punkt wurde in diesem Scan nicht geprüft.",
-  "apiQualityNotApplicableNoReason": "Dieser Punkt gilt für diese API nicht."
+  "apiQualityNotApplicableNoReason": "Dieser Punkt gilt für diese API nicht.",
+  "limitedNotice": "Niemand hat diese Website verifiziert, deshalb zeigt diese Seite nur die Note und die Ergebnisse zu Headern, TLS und DNS. Gehört die Website dir, verifiziere die Domain und scanne sie, um den vollständigen Bericht zu veröffentlichen.",
+  "limitedLink": "Was zurückgehalten wird",
+  "limitedVerdictDetail": "Das berücksichtigt alle Funde des Scans, auch die hier nicht gezeigten.",
+  "limitedEmptyTitle": "Keine Funde bei Headern, TLS oder DNS"
 }

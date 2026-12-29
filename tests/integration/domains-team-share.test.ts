@@ -57,6 +57,8 @@ vi.mock("@/lib/notifications/notifications", () => ({
 const { getTeamResourceAccess } =
   await import("@/lib/auth/team-resource-access");
 const { findVerifiedDomainForHost } = await import("@/lib/domains/scope");
+const { getScanTeamIds, setScanTeams, unshareScansOfFormerMembers } =
+  await import("@/lib/teams/scan-teams");
 const { DELETE: removeMember } =
   await import("@/app/api/internal/teams/members/route");
 const { PATCH: patchTeam } = await import("@/app/api/internal/teams/route");
@@ -105,7 +107,24 @@ async function sharedSetup() {
      RETURNING id`,
     [u.id, teamId],
   );
+  // One scan shared with this team alone and one that another team U is on
+  // sees as well. The second team has the higher id, so the first is primary.
+  const otherTeamId = await createTeam(u.id);
+  await addMember(otherTeamId, u.id, "owner");
+  const scan = async (userId: number, teams: number[]) => {
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO scan_history (user_id, url, team_id) VALUES ($1, $2, $3)
+       RETURNING id`,
+      [userId, `https://${host}/`, teams[0]],
+    );
+    await setScanTeams(rows[0].id, teams);
+    return rows[0].id;
+  };
   return {
+    otherTeamId,
+    scanId: await scan(u.id, [teamId]),
+    sharedTwiceId: await scan(u.id, [teamId, otherTeamId]),
+    teammatesScanId: await scan(x.id, [teamId]),
     owner,
     u,
     x,
@@ -186,6 +205,49 @@ describeIntegration(
       expect(
         (await findVerifiedDomainForHost(`app.${s.host}`, s.u.id))?.id,
       ).toBe(s.domainId);
+    });
+
+    it.each(["removed", "leaving"])(
+      "takes the member's own scans off that team, and only those, when %s",
+      async (how) => {
+        const s = await sharedSetup();
+        const actor = how === "removed" ? s.owner.id : s.u.id;
+        mockGetSession.mockResolvedValue({ userId: actor });
+
+        const res = await removeMember(
+          memberRequest({ teamId: s.teamId, userId: s.u.id }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(await getScanTeamIds(s.scanId)).toEqual([]);
+        expect(await getScanTeamIds(s.sharedTwiceId)).toEqual([s.otherTeamId]);
+        expect(await teamIdOf("scan_history", s.sharedTwiceId)).toBe(
+          s.otherTeamId,
+        );
+        expect(await getScanTeamIds(s.teammatesScanId)).toEqual([s.teamId]);
+        // Still U's: the row is there, under their account.
+        const { rows } = await pool.query(
+          "SELECT user_id FROM scan_history WHERE id = $1",
+          [s.scanId],
+        );
+        expect(rows).toEqual([{ user_id: s.u.id }]);
+      },
+    );
+
+    it("does the same at the next start for someone who had already left", async () => {
+      const s = await sharedSetup();
+      await pool.query(
+        `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`,
+        [s.teamId, s.u.id],
+      );
+      expect(await getScanTeamIds(s.scanId)).toEqual([s.teamId]);
+
+      expect(await unshareScansOfFormerMembers(pool)).toBeGreaterThanOrEqual(2);
+
+      expect(await getScanTeamIds(s.scanId)).toEqual([]);
+      expect(await getScanTeamIds(s.sharedTwiceId)).toEqual([s.otherTeamId]);
+      expect(await getScanTeamIds(s.teammatesScanId)).toEqual([s.teamId]);
+      expect(await unshareScansOfFormerMembers(pool)).toBe(0);
     });
 
     it("is un-shared, with the schedule and the webhook, when an admin removes the member", async () => {

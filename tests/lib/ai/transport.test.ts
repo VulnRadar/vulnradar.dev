@@ -819,3 +819,29 @@ describe("postChatCompletion: a model that wants max_completion_tokens", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("what leaves for the provider", () => {
+  const TOKEN = "q8Zr2LpX7vKd93NfTbWc61HsYmJg40Ua";
+  it.each([
+    ["an OpenAI-compatible endpoint", OPENAI, () => chatReply("ok")],
+    [
+      "an Anthropic-shaped one",
+      { ...OPENAI, baseUrl: "https://api.anthropic.com/v1" },
+      () => anthropicReply("ok"),
+    ],
+  ])("holds no password or token, on %s", async (_name, endpoint, reply) => {
+    const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) =>
+      reply(),
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    await postChatCompletion(endpoint, {
+      ...request,
+      system: `Context: api_key=${TOKEN}`,
+      prompt: `See https://a.test/?token=${TOKEN} and password: Tr0ub4dor-Zebra`,
+    });
+    const body = String(fetchMock.mock.calls[0][1]?.body);
+    expect(body).toContain("https://a.test/?token=q8Zr****40Ua");
+    expect(body).not.toContain(TOKEN);
+    expect(body).not.toContain("Tr0ub4dor");
+  });
+});

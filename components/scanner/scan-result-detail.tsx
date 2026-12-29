@@ -339,6 +339,23 @@ export function ScanResultDetail({
         </InlineAlert>
       )}
 
+      {result.limited && (
+        <InlineAlert
+          tone="info"
+          live="off"
+          actions={
+            <Link
+              href="/docs/sharing#unverified-sites"
+              className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-[hsl(var(--primary-text))] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
+            >
+              {t("limitedLink")}
+            </Link>
+          }
+        >
+          {t("limitedNotice")}
+        </InlineAlert>
+      )}
+
       <ScanSummary
         result={result}
         hideHeader
@@ -435,7 +452,13 @@ export function ScanResultDetail({
             />
           ) : (
             (emptyFindings ??
-            (incompleteAreas.length > 0 ? (
+            (result.limited ? (
+              <EmptyState
+                icon={AlertTriangle}
+                title={t("limitedEmptyTitle")}
+                description={t("limitedVerdictDetail")}
+              />
+            ) : incompleteAreas.length > 0 ? (
               /* A no-findings result is only a clean result if everything
                  actually ran. ScanResult.incomplete lists branches that did not
                  finish inside the time budget, and its contract (lib/scanner/

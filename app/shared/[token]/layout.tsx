@@ -41,13 +41,17 @@ export async function generateMetadata({
     summary.medium ? `${summary.medium} medium` : null,
   ].filter(Boolean);
 
-  const description = counts.length
-    ? `${counts.join(", ")} findings on ${summary.hostname}${
+  const description = summary.limited
+    ? `Header, TLS and DNS results for ${summary.hostname}${
         scanned ? `, scanned ${scanned}` : ""
-      } by ${APP_NAME}. Open the full report.`
-    : `No critical, high or medium findings on ${summary.hostname}${
-        scanned ? `, scanned ${scanned}` : ""
-      } by ${APP_NAME}. Open the full report.`;
+      } by ${APP_NAME}.`
+    : counts.length
+      ? `${counts.join(", ")} findings on ${summary.hostname}${
+          scanned ? `, scanned ${scanned}` : ""
+        } by ${APP_NAME}. Open the full report.`
+      : `No critical, high or medium findings on ${summary.hostname}${
+          scanned ? `, scanned ${scanned}` : ""
+        } by ${APP_NAME}. Open the full report.`;
 
   return pageMetadata({
     title: `Security scan of ${summary.hostname}`,

@@ -155,13 +155,13 @@ describeIntegration("new-account scan privacy default", () => {
     return rows[0].scans_private_by_default;
   }
 
-  it("keeps the column default while NEW_ACCOUNT_SCANS_PRIVATE is off", async () => {
-    await clearSettings();
+  it("starts a new account public once NEW_ACCOUNT_SCANS_PRIVATE is off", async () => {
+    await setSettings({ NEW_ACCOUNT_SCANS_PRIVATE: false });
     expect(await createdDefault()).toBe(false);
   });
 
-  it("starts a new account private once NEW_ACCOUNT_SCANS_PRIVATE is on", async () => {
-    await setSettings({ NEW_ACCOUNT_SCANS_PRIVATE: true });
+  it("starts a new account private when nobody changed the setting", async () => {
+    await clearSettings();
     expect(await createdDefault()).toBe(true);
   });
 });

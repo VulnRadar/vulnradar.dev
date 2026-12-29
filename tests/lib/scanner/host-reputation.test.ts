@@ -292,6 +292,7 @@ describe("getExactUrlReputation", () => {
       findings: [],
       summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
       scanned_at: scannedAt,
+      full_view: true,
       ...overrides,
     };
   }

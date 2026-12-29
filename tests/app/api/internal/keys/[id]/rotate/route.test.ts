@@ -130,12 +130,15 @@ describe("POST /api/v3/keys/[id]/rotate", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it("rejects a non-numeric key id before touching the database", async () => {
-    const res = await POST(postRequest(), params("nope"));
+  it.each(["not-a-number", "12abc", "99999999999"])(
+    "rejects the malformed key id %s before touching the database",
+    async (id) => {
+      const res = await POST(postRequest(), params(id));
 
-    expect(res.status).toBe(400);
-    expect(mockQuery).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
 
   it("looks up the caller's own keys scoped by user_id", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });

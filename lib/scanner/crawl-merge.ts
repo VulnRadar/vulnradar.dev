@@ -1,6 +1,8 @@
 import type { Vulnerability } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
 import { generateId } from "./_helpers";
+import { maskFinding } from "./mask-secrets.mjs";
+import { UNMASKED_EVIDENCE, type WithUnmaskedEvidence } from "./dedupe";
 
 /**
  * Merge a crawl's per-page findings into one list where each problem appears
@@ -83,7 +85,11 @@ export function mergeFindingsAcrossPages(
 
   for (const { url, findings } of groups) {
     for (const finding of findings) {
-      const evidence = evidenceKey(finding.evidence, url);
+      // Masked, two different keys can read the same, and every id moves.
+      const quote =
+        (finding as WithUnmaskedEvidence)[UNMASKED_EVIDENCE] ??
+        finding.evidence;
+      const evidence = evidenceKey(quote, url);
       const key = JSON.stringify([
         checkIdOf(finding.id),
         withoutCount(evidence),
@@ -120,10 +126,11 @@ export function mergeFindingsAcrossPages(
     const [checkId, uncounted] = JSON.parse(key) as [string, string];
     // Pages that agree keep the id they always had, and the marks on it.
     const evidence = evidenceByKey.get(key) ?? uncounted;
-    const merged: Vulnerability = {
+    const merged: WithUnmaskedEvidence = {
       ...finding,
       id: generateId(checkId, mainUrl, evidence),
     };
+    delete merged[UNMASKED_EVIDENCE];
     if (surest && surest !== finding) {
       merged.confidence = surest.confidence;
       if (surest.confidenceFactors) {
@@ -132,6 +139,8 @@ export function mergeFindingsAcrossPages(
         delete merged.confidenceFactors;
       }
     }
-    return pages.length > 1 ? { ...merged, affectedPages: pages } : merged;
+    // The host's own findings come here straight from their checks, unmasked.
+    const safe = maskFinding(merged);
+    return pages.length > 1 ? { ...safe, affectedPages: pages } : safe;
   });
 }

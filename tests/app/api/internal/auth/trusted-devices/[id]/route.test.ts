@@ -82,16 +82,19 @@ describe("DELETE /api/v3/auth/trusted-devices/[id]", () => {
     ).toBe(false);
   });
 
-  it("rejects a non-numeric id before touching the database", async () => {
-    cookieState.set(AUTH_SESSION_COOKIE_NAME, "raw-session-1");
-    sessionRow = defaultSessionRow({ user_id: 33 });
+  it.each(["not-a-number", "12abc", "99999999999"])(
+    "rejects the malformed id %s before touching the database",
+    async (id) => {
+      cookieState.set(AUTH_SESSION_COOKIE_NAME, "raw-session-1");
+      sessionRow = defaultSessionRow({ user_id: 33 });
 
-    const res = await DELETE(deleteRequest(), params("not-a-number"));
-    expect(res.status).toBe(400);
-    expect(
-      queries.some((q) => q.sql.startsWith("DELETE FROM device_trust")),
-    ).toBe(false);
-  });
+      const res = await DELETE(deleteRequest(), params(id));
+      expect(res.status).toBe(400);
+      expect(
+        queries.some((q) => q.sql.startsWith("DELETE FROM device_trust")),
+      ).toBe(false);
+    },
+  );
 
   it("IDOR: a device id owned by another user is rejected with 404, scoped by the caller's own user_id", async () => {
     cookieState.set(AUTH_SESSION_COOKIE_NAME, "raw-session-1");

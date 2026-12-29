@@ -449,7 +449,9 @@ granted OAuth scopes, and an encrypted copy of the access token.
 GitHub's OAuth apps have no read-only scope for private
 repositories, so the token is technically capable of read/write
 access to whatever repos you authorize, even though the feature
-itself only reads the files you select.
+itself only reads the files you select, with one exception: when
+you choose to create a GitHub issue from a scan, we use the token
+to write that issue to the repository you pick.
 - Cloudflare (proxy and CDN): traffic to the
 Service passes through Cloudflare, which acts as a proxy and a
 subprocessor. It handles the requests you make, including your IP

@@ -75,7 +75,9 @@
  *                               one object: an encrypted file carries its own
  *                               IV and auth tag (see BACKUP_HEADER_BYTES),
  *                               because a presigned URL authorises exactly
- *                               one path. A failed upload fails the run.
+ *                               one path. A failed upload fails the run,
+ *                               unless --upload-may-fail is given, which the
+ *                               backup before an update does.
  *   BACKUP_FORCE_JS            "1" forces the built-in JavaScript dumper even
  *                               where pg_dump exists. The env var exists as
  *                               well as --js because the admin panel spawns
@@ -94,6 +96,7 @@ import {
   mkdir,
   open,
   readdir,
+  rename,
   stat,
   unlink,
   writeFile,
@@ -103,7 +106,12 @@ import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { loadEnv, requireDatabaseUrl, ROOT } from "./_lib/_lib.env.mjs";
-import { createPool, pgToolConnection } from "./_lib/_lib.db.mjs";
+import pg from "pg";
+import {
+  createPool,
+  pgPoolOptions,
+  pgToolConnection,
+} from "./_lib/_lib.db.mjs";
 import { getProjectMeta } from "./_lib/_lib.meta.mjs";
 import { isValidKeyHex } from "./_lib/_lib.2fa-crypto-mirror.mjs";
 import {
@@ -232,31 +240,76 @@ export function describePgDumpError(err) {
 }
 
 /**
- * Is `pg_dump` on PATH?
+ * The major version of the `pg_dump` on PATH, or null when there is none.
  *
  * Probed up front rather than discovered by letting the real dump fail,
  * because the destination file is created before pg_dump writes a byte: a
  * post-hoc discovery would mean creating a file, failing, deleting it and
  * starting again, with a confusing error in the log in between.
  *
- * Only a missing binary steers the run to the JavaScript dumper. A pg_dump
- * that exists but then fails (a version mismatch, no permission, a broken
- * connection) is reported as the failure it is; silently downgrading the
- * format because a real error happened would hide a problem the operator
- * needs to see. Its message names the flag that forces the other path.
+ * Two things steer the run to the JavaScript dumper: a missing binary, and one
+ * older than the server, which pg_dump refuses to dump. Any other pg_dump
+ * failure (no permission, a broken connection) is reported as the failure it
+ * is; silently downgrading the format because a real error happened would hide
+ * a problem the operator needs to see.
  */
-export function pgDumpAvailable() {
+export function pgDumpMajor() {
   return new Promise((resolvePromise) => {
     let probe;
+    let out = "";
     try {
-      probe = spawn("pg_dump", ["--version"], { stdio: "ignore" });
+      probe = spawn("pg_dump", ["--version"], {
+        stdio: ["ignore", "pipe", "ignore"],
+      });
     } catch {
-      resolvePromise(false);
+      resolvePromise(null);
       return;
     }
-    probe.on("error", () => resolvePromise(false));
-    probe.on("close", (code) => resolvePromise(code === 0));
+    probe.stdout?.on("data", (chunk) => {
+      out += chunk;
+    });
+    probe.on("error", () => resolvePromise(null));
+    probe.on("close", (code) => {
+      const major = Number(out.match(/\(PostgreSQL\) (\d+)/)?.[1]);
+      resolvePromise(code === 0 && major ? major : null);
+    });
   });
+}
+
+/** The server's major version, or null when it cannot be read. */
+async function serverMajor(connectionString) {
+  const pool = new pg.Pool({
+    ...pgPoolOptions(connectionString),
+    connectionTimeoutMillis: 10000,
+  });
+  try {
+    const res = await pool.query("SHOW server_version_num");
+    return Math.floor(Number(res.rows[0].server_version_num) / 10000);
+  } catch {
+    return null;
+  } finally {
+    await pool.end().catch(() => {});
+  }
+}
+
+/**
+ * Which dumper this run uses, and what to tell the operator when it is not
+ * pg_dump. A server that does not answer is left to pg_dump, whose own message
+ * says what is wrong. Shared with db:migrate's backup (_lib/_lib.backup.mjs).
+ */
+export async function chooseDumper(connectionString) {
+  const client = await pgDumpMajor();
+  if (client === null) {
+    return { usePgDump: false, reason: "pg_dump is not installed here" };
+  }
+  const server = await serverMajor(connectionString);
+  if (server !== null && server > client) {
+    return {
+      usePgDump: false,
+      reason: `pg_dump ${client} cannot dump a PostgreSQL ${server} server`,
+    };
+  }
+  return { usePgDump: true, reason: null };
 }
 
 /** Inverse of createBackupCipher, for restore. Exported for tests. */
@@ -270,6 +323,26 @@ export function createBackupDecipher(hexKey, ivHex, authTagHex) {
   });
   decipher.setAuthTag(Buffer.from(authTagHex, "hex"));
   return decipher;
+}
+
+/**
+ * A dump is written under this prefix and renamed when it is whole. Nothing
+ * that lists backups matches the prefix, so a run killed halfway cannot leave
+ * a file that passes for one.
+ */
+const PARTIAL_PREFIX = "partial-";
+/** A dump still being written is touched all the time. */
+const PARTIAL_LEFT_BEHIND_MS = 10 * 60 * 1000;
+
+/** Delete what a killed run left behind. Exported for tests. */
+export async function removeAbandonedPartials(dir, now = Date.now()) {
+  for (const name of await readdir(dir)) {
+    if (!name.startsWith(`${PARTIAL_PREFIX}vulnradar-backup-`)) continue;
+    const s = await stat(join(dir, name)).catch(() => null);
+    if (s && now - s.mtimeMs > PARTIAL_LEFT_BEHIND_MS) {
+      await unlink(join(dir, name)).catch(() => {});
+    }
+  }
 }
 
 async function pruneOldBackups(dir, retentionDays) {
@@ -333,12 +406,13 @@ export async function finishEncryptedBackup(filePath, cipherInfo) {
  * chunked, and S3 answers a chunked PUT with 501, on the presigned URLs this
  * setting exists for.
  */
-export async function uploadOffsite(filePath, url) {
+export async function uploadOffsite(filePath, url, signal) {
   const { size } = await stat(filePath);
   const res = await fetch(url, {
     method: "PUT",
     body: createReadStream(filePath),
     duplex: "half",
+    signal,
     headers: { "content-length": String(size) },
   });
   if (!res.ok) {
@@ -378,6 +452,8 @@ async function runBackup() {
   const baseName = backupFileName();
   const finalName = encryptionKey ? `${baseName}.enc` : baseName;
   const finalPath = join(backupDir, finalName);
+  const partialPath = join(backupDir, `${PARTIAL_PREFIX}${finalName}`);
+  await removeAbandonedPartials(backupDir);
 
   section("Dumping");
   // Deliberately logs the filename, not the full finalPath: this stdout
@@ -391,14 +467,16 @@ async function runBackup() {
   const allowIncomplete = args.includes("--allow-incomplete");
   // The probe runs before anything is created, so the choice of path is made
   // once and logged once rather than discovered by a failure.
-  const usePgDump = forceJs ? false : await pgDumpAvailable();
+  const { usePgDump, reason } = forceJs
+    ? { usePgDump: false, reason: null }
+    : await chooseDumper(process.env.DATABASE_URL);
   if (forceJs) {
     info("Using the built-in JavaScript dumper (--js / BACKUP_FORCE_JS=1).");
   } else if (usePgDump) {
     info("Using pg_dump.");
   } else {
     warn(
-      "pg_dump is not installed here, so the built-in JavaScript dumper is " +
+      `${reason}, so the built-in JavaScript dumper is ` +
         "being used instead. It writes plain SQL that psql, pgAdmin, DBeaver " +
         "and node scripts/restore-db.mjs can all import.",
     );
@@ -418,16 +496,16 @@ async function runBackup() {
   }
   // Opened after the key is known to be usable, so a malformed key cannot
   // leave an empty file for the admin panel to list as a backup.
-  const dest = createWriteStream(finalPath);
+  const dest = createWriteStream(partialPath);
   if (cipherInfo) dest.write(Buffer.alloc(BACKUP_HEADER_BYTES));
   tail.push(dest);
 
   // Removes the half-written artefact and its sidecar. Every throw below has
   // to go through this: the file already exists by the time any of them can
-  // fire, because createWriteStream(finalPath) created it above.
+  // fire, because createWriteStream(partialPath) created it above.
   const discardPartial = async () => {
-    await unlink(finalPath).catch(() => {});
-    await unlink(`${finalPath}.json`).catch(() => {});
+    await unlink(partialPath).catch(() => {});
+    await unlink(`${partialPath}.json`).catch(() => {});
   };
 
   if (usePgDump) {
@@ -516,14 +594,14 @@ async function runBackup() {
 
   if (cipherInfo) {
     try {
-      await finishEncryptedBackup(finalPath, cipherInfo);
+      await finishEncryptedBackup(partialPath, cipherInfo);
     } catch (err) {
       await discardPartial();
       throw err;
     }
   }
 
-  const written = await stat(finalPath);
+  const written = await stat(partialPath);
 
   // A dump can succeed and still leave nothing worth keeping (an empty
   // database, a dump that produced only a gzip header, a truncated stream that
@@ -542,6 +620,10 @@ async function runBackup() {
     );
   }
 
+  // The backup last: its name appearing is what says it is whole.
+  if (cipherInfo) await rename(`${partialPath}.json`, `${finalPath}.json`);
+  await rename(partialPath, finalPath);
+
   success(
     `Wrote ${finalName} (${(written.size / 1024 / 1024).toFixed(2)} MB)${
       cipherInfo ? ", encrypted" : ""
@@ -550,8 +632,20 @@ async function runBackup() {
 
   if (offsiteUrl) {
     section("Offsite upload");
-    await uploadOffsite(finalPath, offsiteUrl);
-    success("Offsite upload complete.");
+    // An update waits for this run, which is stopped after 30 minutes
+    // (lib/backup/run-backup.ts), so its upload gets a short time.
+    const mayFail = args.includes("--upload-may-fail");
+    try {
+      await uploadOffsite(
+        finalPath,
+        offsiteUrl,
+        mayFail ? AbortSignal.timeout(5 * 60 * 1000) : undefined,
+      );
+      success("Offsite upload complete.");
+    } catch (err) {
+      if (!mayFail) throw err;
+      warn(`${err.message}. The local backup is complete.`);
+    }
   }
 
   section("Retention");

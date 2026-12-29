@@ -16,6 +16,7 @@ import {
   assertGzipIntact,
   preflightTarget,
   psqlRestoreInput,
+  withoutTransactionTimeout,
 } from "../../scripts/restore-db.mjs";
 import {
   DUMP_FORMAT,
@@ -543,5 +544,32 @@ describe("restoreSqlDump with a reset", () => {
     const { queries, client } = recorder();
     await restoreSqlDump({ client, lines: minimalDump() });
     expect(queries.join("\n")).not.toContain("DROP SCHEMA");
+  });
+});
+
+describe("withoutTransactionTimeout", () => {
+  const LINE = "SET transaction_timeout = 0;";
+  const run = async (chunks: string[]) => {
+    async function* dump() {
+      for (const c of chunks) yield Buffer.from(c);
+    }
+    const out: Buffer[] = [];
+    for await (const c of withoutTransactionTimeout(dump())) out.push(c);
+    return Buffer.concat(out).toString();
+  };
+
+  it("drops the line PostgreSQL 16 refuses, even split across reads", async () => {
+    const head = "SET lock_timeout = 0;\n";
+    const tail = "\nSET client_encoding = 'UTF8';\n";
+    expect(await run([head + LINE + tail])).toBe(head + tail);
+    expect(await run([head + "SET transac", "tion_timeout = 0;" + tail])).toBe(
+      head + tail,
+    );
+  });
+
+  it("leaves the same words alone where they are a stored value", async () => {
+    const row = "x".repeat(5000) + `\n1\t${LINE}\n`;
+    expect(await run([row])).toBe(row);
+    expect(await run(["CREATE TABLE a ();\n"])).toBe("CREATE TABLE a ();\n");
   });
 });

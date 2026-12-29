@@ -60,11 +60,14 @@ describe("GET /api/v3/admin/teams/[id]", () => {
     expect(res.status).toBe(403);
   });
 
-  it("rejects a non-numeric id", async () => {
-    withRole("admin");
-    const res = await GET(getRequest(), ctx("not-a-number"));
-    expect(res.status).toBe(400);
-  });
+  it.each(["not-a-number", "12abc", "99999999999"])(
+    "rejects the malformed id %s",
+    async (id) => {
+      withRole("admin");
+      const res = await GET(getRequest(), ctx(id));
+      expect(res.status).toBe(400);
+    },
+  );
 
   it("returns 404 for an unknown team", async () => {
     withRole("admin");

@@ -100,6 +100,7 @@ function reputationRow(host: string) {
     findings: CRITICAL_EXPLOIT_FINDINGS,
     last_scanned_at: "2024-02-01T00:00:00Z",
     source_scan_id: 55,
+    owner_verified: true,
   };
 }
 
@@ -424,8 +425,10 @@ describe("GET /api/v3/assets", () => {
       await GET(allRequest());
 
       const hostSql = reputationSql();
-      expect(hostSql).not.toContain("scan_history");
-      expect(hostSql).not.toContain("status");
+      // Its one look at scan_history asks who verified a public source scan.
+      expect(hostSql.match(/scan_history/g)).toHaveLength(1);
+      expect(hostSql).toContain("src.is_public = true");
+      expect(hostSql).not.toContain("status = 'completed'");
     });
   });
 

@@ -586,6 +586,12 @@ export default function AiDocsPage() {
 
         <ul>
           <li>
+            <strong className="text-foreground">Masked first</strong>:
+            passwords, keys and tokens are blanked in everything that is sent,
+            including tokens inside links. The model sees the first and last
+            characters of a long one.
+          </li>
+          <li>
             <strong className="text-foreground">Where it goes</strong>: with the
             managed AI, calls go to the deployment&rsquo;s configured provider.
             For verification, summaries, auto-tags and repo review, your own key

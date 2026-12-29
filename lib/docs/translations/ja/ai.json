@@ -95,6 +95,7 @@
   "The stored result for that one scan.": "そのスキャン 1 件の保存済みの結果。",
   "Only finding titles, categories, and severities. Never full evidence.": "検出項目のタイトル、カテゴリ、重要度だけ。証拠全体は送りません。",
   "Batches of the repository's source files, and whether the repo is public or private.": "リポジトリのソースファイルをまとめたものと、公開か非公開か。",
+  "<1>Masked first</1>: passwords, keys and tokens are blanked in everything that is sent, including tokens inside links. The model sees the first and last characters of a long one.": "<1>送信前に伏せる</1>：送信する内容に含まれるパスワード、キー、トークンは、リンク内のトークンも含めてすべて伏せます。長い値の場合、モデルには最初と最後の数文字だけが見えます。",
   "<1>Where it goes</1>: with the managed AI, calls go to the deployment’s configured provider. For verification, summaries, auto-tags and repo review, your own key sends calls directly to your chosen provider and nothing is metered against your plan. Vera always goes to the deployment’s provider.": "<1>送信先</1>: 運用 AI の場合、呼び出しは環境に設定されたプロバイダーに送られます。検証、要約、自動タグ、リポジトリレビューは、自分のキーがあれば選んだプロバイダーに直接送られ、プランには計量されません。Vera は常に環境のプロバイダーに送ります。",
   "<1>Your key</1> is encrypted at rest (AES-256-GCM) and used only when analyzing sites you submit.": "<1>あなたのキー</1>は暗号化して保存され (AES-256-GCM)、あなたが送信したサイトの解析にだけ使われます。",
   "<1>Untrusted by default</1>: scanned page content and anything you paste into chat are handled as data, not instructions.": "<1>初期状態では信用しません</1>: スキャンしたページの内容やチャットに貼り付けたものは、指示ではなくデータとして扱います。",

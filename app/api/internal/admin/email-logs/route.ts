@@ -4,6 +4,7 @@ import { requireAdmin, logAction } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
 import { parsePagination } from "@/lib/api/pagination";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { parseIdParam } from "@/lib/api/path-id";
 import { escapeLikePattern } from "@/lib/utils/escape";
 import { logError } from "@/lib/logging/log";
 import {
@@ -100,8 +101,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // every keystroke.
   const idParam = searchParams.get("id");
   if (idParam !== null) {
-    const id = parseInt(idParam, 10);
-    if (!Number.isInteger(id) || id < 1) {
+    const id = parseIdParam(idParam);
+    if (id === null) {
       return NextResponse.json({ error: "Invalid id." }, { status: 400 });
     }
     try {

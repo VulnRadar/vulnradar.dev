@@ -770,8 +770,8 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - **Next** (`#next`)
 
 ### Callouts
-> **WARNING: Redaction only happens for a foreign badge scan**
-> There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+> **WARNING: A foreign badge scan is redacted**
+> A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
 
 > **INFO: Directory rate limit**
 > The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
@@ -790,9 +790,9 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 
 | Surface | Who can reach it | What they see | What controls it |
 |---|---|---|---|
-| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private. | Created from the scan's menu, revoked there or on the Shared reports page. |
-| Public Scans directory | Anyone, browsable. On by default for a new share link. | The same report as the link it points to. | Profile > Privacy, List new shares in the Public Scans directory, or the listing switch on one link. |
-| Host page, /host/<hostname> | Anyone, no account. On by default. | The host's latest public scan: score, findings, headers and the rest of the result panels. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
+| Share link | Anyone who has the URL, no account needed. It is listed in the directory below only if you turn that on. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, who ran it, and any finding note you switched on for shared pages. The rest of your remediation tracking stays private. | Created from the scan's menu, revoked there or on the Shared reports page. |
+| Public Scans directory | Anyone, browsable. Off until you turn it on for a link. | The report the link points to, or less of it on a site its owner has not verified. | The listing switch on that link. |
+| Host page, /host/<hostname> | Anyone, no account. Off by default for a new account. | The host's latest public scan: score, findings, headers and the rest of the result panels, or less on a site its owner has not verified. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
 
 **Table: The conditions a scan must meet to appear in the Public Scans directory**
 
@@ -839,9 +839,11 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 | Badge image cache | 5 minutes | A fresh scan can take that long to show through a CDN. |
 
 ### Notes
-- There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+- A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+- Anyone can scan a public website, so a report can exist before the site's owner has heard of it. Until the person who ran the scan verifies the domain, a stranger sees the grade, the risk score and the results for headers, TLS, DNS and email records. Exposed files, secrets, code findings, software with known CVEs, the results of active tests and the scan's notes and tags stay hidden, and the page says so.
+- This covers the host page, links listed in Public Scans, badge pages, the public lists, the API and search previews, for old scans too. The person who ran the scan and its teams still see everything, and so does anyone they send an unlisted share link. A badge page also shows the whole report once the badge's owner has verified the domain.
 - Only the person who ran a scan can publish it. The scan has to be finished: one that has not completed cannot be shared.
-- List in Public Scans starts on, from your account setting. Turn it off and only someone with this exact link can open the report. Leave it on and the scan is also browsable in the directory below.
+- List in Public Scans starts off, so only someone with this exact link can open the report. Turn it on and the scan is also browsable in the directory below.
 - Link expires offers 7 days, 30 days, 90 days, Never. A link made without choosing never expires, and choosing an expiry is free on every plan. Press Copy and send it. Anyone with it reads the report without logging in.
 - Open Shared and use Revoke in the row menu. The link stops working at once for everyone who has it, and the scan leaves the directory with it.
 - An expired link behaves exactly like a revoked one: its findings never reach a response. Sharing again a scan that still has a live link gives you the same link, so one you already handed out stays valid. Only once a link has lapsed does the next share replace it with a fresh one.
@@ -851,7 +853,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - A new link starts unlisted. There is no account setting that lists new links for you: a link appears in Public Scans only when the request that makes it asks for listing, or when you turn on List in Public Scans for that link afterwards.
 - After that, the listing only changes through the switch on that link, in the share modal or the row menu on the Shared reports page. It needs a live link, and only the person who ran the scan can flip it.
 - The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
-- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one. What the score and grade mean is on How a scan is scored , and the exports of a report are on Reports and exports .
+- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one. What the score and grade mean is on How a scan is scored , and the exports of a report are on Reports and exports . On a site its owner has not verified, the page shows less: see Sites nobody verified .
 - A private scan never feeds the host page, and flipping a scan from public to private removes what it published. A scan with a login attached lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned shows as unknown, and a bare IP address is not a valid host page.
 - The report also charts the host's danger score over time, from up to its 30 most recent public, completed scans, oldest to newest. It matches the host with its www. form, so example.com and www.example.com both count while evil.example.com does not.
 - Two signed-in views sit next to History and Public Scans and roll per-scan data up to the host and portfolio level.
@@ -989,7 +991,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.7",
+          "version": "4.2.8",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1347,7 +1349,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 - VulnRadar encrypts your data at rest and in transit and handles it under GDPR and other applicable data-protection law. The controls for seeing and removing that data are in Profile > Data, and who can see your scans is set in Profile > Privacy. For the full policy, see the Privacy Policy .
 - Export your data in Profile > Data downloads a single JSON file with everything tied to your account: profile, sessions, trusted devices, API keys and their usage logs, scan history and findings, tags, webhooks, teams, billing history, notifications, and more. It is the fastest and most complete answer to "what do you actually hold about me".
 - The file is named vulnradar-data-export-YYYY-MM-DD.json.
-- Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing and public pages . Read it before your first scan: new scans are public by default.
+- Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing and public pages . A new account starts with private scans.
 - Delete account in Profile > Data permanently deletes your account and everything attached: API keys, scan history, exports, and the rest. To confirm you type DELETE and re-enter your password (an account with no password, created through a provider, skips the password step). The purge runs as one transaction, and there is no recovery afterwards. Every live Stripe subscription on the account is cancelled at once rather than at the end of its period, and if Stripe cannot confirm that, the account is kept and you are asked to try again in a minute; a super admin cannot delete their own account.
 - Payment records are the exception. A record of each payment outlives the account in anonymised form, kept for accounting: the amount, currency, dates, plan and the Stripe ids, with no name, no email and no link to the deleted account.
 - There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later.
@@ -1581,9 +1583,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.7^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.8^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.7
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.8
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1691,7 +1693,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.7 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1701,7 +1703,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1732,7 +1734,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.7 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.8 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4770,8 +4772,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.7/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.8/.env.example
 ```
 
 ```bash
@@ -4779,7 +4781,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.7
+git switch -c local-config v4.2.8
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5043,13 +5045,16 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 
 ### Callouts
 > **INFO: postgresql-client is preferred, not required**
-> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with node scripts/restore-db.mjs, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with node scripts/restore-db.mjs, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image includes it for PostgreSQL 16. pg_dump refuses a server newer than itself, so a newer one is dumped by the JavaScript dumper.
 
 > **WARNING: Use a persistent volume**
 > BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
 
 > **INFO: Encryption and restore**
 > Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
+
+> **INFO: Every update starts with a backup**
+> The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater does it earlier, before it copies a file. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database. If the backup cannot be written, the new version does not start and the log says why. Fix the cause, or go back to the version you ran before. SKIP_UPDATE_BACKUP=true in the environment updates without one, for when you already hold a backup of your own.
 
 > **INFO: Migrations take their own backup**
 > node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
@@ -5119,6 +5124,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 | npm run db:repair-sequences | node scripts/maintenance/db-repair-sequences.mjs |
 | npm run db:rotate-key | node scripts/maintenance/db-rotate-key.mjs |
 | npm run db:privatize-extension-scans | node scripts/maintenance/privatize-extension-scans.mjs |
+| npm run db:mask-saved-secrets | node scripts/maintenance/mask-saved-secrets.mjs |
 
 **Table: The status values of the version check**
 
@@ -5160,15 +5166,17 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 ### Notes
 - VulnRadar ships a backup script: a SQL dump, gzipped, encrypted with AES-256-GCM, written to a local file, with optional pruning and offsite upload. This is the one place that describes taking, scheduling and keeping a backup. A backup made by 4.0.0 or later is a single file: it carries its own IV and auth tag, so restoring it needs that file and the key and nothing else. Only a backup made before 4.0.0 still needs the .json sidecar written beside it.
 - The file is named vulnradar-backup-<timestamp>.sql.gz.enc . The Backup button in /admin runs the same script and streams the same log to the panel, and only one backup runs at a time.
-- Scheduled backups in the admin panel are off by default and run daily when you turn them on. If you would rather own the schedule, a crontab line does the same job. -T turns off the terminal that cron does not have:
+- Scheduled backups in the admin panel are off by default. Once you turn them on they run every 24 hours, or every 12 if you pick that in the settings. If you would rather own the schedule, a crontab line does the same job. -T turns off the terminal that cron does not have:
 - A backup that stays on the host that failed is not a backup. Set BACKUP_OFFSITE_UPLOAD_URL, or copy the folder out with docker compose cp app:/app/backups ./backups-copy , and test a restore from the copy.
 - A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well, and it is useless without the key that wrote it.
 - The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with node scripts/restore-db.mjs, psql, pgAdmin, or a managed provider's importer.
-- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with node scripts/backup-db.mjs --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image includes it for PostgreSQL 16. pg_dump refuses a server newer than itself, so a newer one is dumped by the JavaScript dumper.
 - All optional; set them in .env. Full reference on the Configuration page.
 - BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
 - Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file.
 - Rehearse a restore against a throwaway database before you rely on it.
+- The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater does it earlier, before it copies a file. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database.
+- If the backup cannot be written, the new version does not start and the log says why. Fix the cause, or go back to the version you ran before. SKIP_UPDATE_BACKUP=true in the environment updates without one, for when you already hold a backup of your own.
 - node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
 - If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
 - Prefer to manage backups outside the app? A managed Postgres (Neon, Supabase, RDS) with built-in automated backups, or a plain cron job, both work:
@@ -5193,7 +5201,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - Do these with yourdomain.com replaced by your app URL. The new release sends the new redirect address to GitHub, Discord and your identity provider from its first sign-in, and a provider refuses an address it does not know, so register the new ones before step 5 above and keep the old ones beside them until the upgrade is done. A sign-in started on the old release comes back to the old address and still completes.
 - Nothing else needs you. Stored avatar addresses are rewritten when the new release first boots, new mail carries the new unsubscribe link, and the badge builder hands out the new badge address. A badge already pasted somewhere keeps working until v3 retires; copy it again from the badge builder when you can.
 - The server tells you what you missed. While an outside system still calls an old address, the server log gets one line an hour for it, for example [old-address] Stripe is still calling /api/v3/webhooks/stripe: change the webhook endpoint URL in the Stripe dashboard to /api/webhooks/stripe before API v3 retires , and the admin Overview shows an Old v3 addresses row for 30 days after the last such call.
-- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
+- Installs that run from a source checkout can update from the Updater page in the admin panel instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
 - It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
 - Without the cosign binary on the host the update stops before downloading anything. On a hosting panel, where you have no root and only the app folder is kept, put the binary at data/bin/cosign in that folder and make it executable; updates leave it alone. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
 - It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
@@ -5508,7 +5516,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - The /demo page lets unauthenticated visitors run scans. Rate-limited per IP.
 - Disable demo mode entirely with CONFIG_FEATURE_DEMO_MODE = false.
 - Plan catalogs (limits per plan) live in lib/billing/catalog.ts. The values below only configure the upper bounds and the retention window.
-- 351 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there (Operations, General, Social, Branding, SEO, Features, Billing, Referrals, Rate Limits, Scanning, Authentication, AI, Demo, Advanced) and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
+- 352 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there (Operations, General, Social, Branding, SEO, Features, Billing, Referrals, Rate Limits, Scanning, Authentication, AI, Demo, Advanced) and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
 - Every setting on the page is one of two tiers:
 - This page used to say build-tier changes "show up after the next build and deploy". That is false and it is worth being blunt about, because it is the kind of thing an operator only finds out after a deploy that changed nothing. No build step reads system_settings: prebuild only compiles the knowledge files, and next build compiles the literals in lib/config/config-values.ts. So a rebuild reads the source constant again and the saved row stays ignored, forever.
 - To change a build-tier value for real, edit config-values.ts (or set the NEXT_PUBLIC_* variable named in that field's help text) and rebuild.
@@ -5661,6 +5669,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `DOMAIN_REVERIFY_BATCH_SIZE` (runtime tier; int; default 50; min 1; max 1000): Domain re-verify batch size. Caps how many domains one worker tick re-checks, so a large domains table can't turn a single tick into an unbounded burst of DNS lookups.
 - `POSTURE_DIGEST_ENABLED` (runtime tier; bool; default true): Posture digest emails. Weekly cross-site summary email for users who opt in. Turning this off pauses the worker for everyone without changing anyone's individual opt-in.
 - `SCHEDULED_BACKUP_ENABLED` (runtime tier; bool; default false): Scheduled database backups. Take an automatic pg_dump backup whenever the newest one in BACKUP_DIR is older than the backup interval, independent of migrations and the admin-triggered manual backup. It looks shortly after the app starts and every few minutes after, so a deployment that restarts often still gets backups. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.
+- `SCHEDULED_BACKUP_INTERVAL_HOURS` (runtime tier; enum; default "24"; one of 12, 24): Hours between scheduled backups. How old the newest backup may get before the next automatic one: 12 for twice a day, 24 for once a day. Only used while scheduled database backups are on. Twice a day keeps twice as many files for the same BACKUP_RETENTION_DAYS.
 
 ### Settings: Billing
 - `BILLING_ENABLED` (runtime tier; bool; default true): Billing enabled. Turning this off gives every user the unlimited-mode limit and unlocks the plan-gated scan features. That half is live within the resolver TTL. The UI half is not: the pricing page and its nav link, the auth-page plan panel, the upgrade prompts and the /checkout guards all read the compiled CONFIG_BILLING_ENABLED, so they stay up until you set that to false in lib/config/config-values.ts and rebuild.
@@ -5846,7 +5855,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `SCAN_AUTH_BROWSER_MAX_WAIT_MS` (runtime tier; int; default 25000; min 1000; max 180000): Browser login max wait (ms). Hard ceiling on the whole wait-for-load step, load event plus settle window included.
 - `SCAN_AUTH_BROWSER_SESSION_TIMEOUT_SECONDS` (runtime tier; int; default 90; min 30; max 600): Browser login session TTL (seconds). BrowserBase session lifetime requested for the login handshake. Short: the browser only needs to render the login page and read its cookies.
 - `SCAN_AUTH_BROWSER_MAX_HTML_CHARS` (runtime tier; int; default 500000; min 1024; max 5000000): Browser login HTML capture limit (characters). Characters of rendered HTML read from the browser for form detection and post-submit verification.
-- `NEW_ACCOUNT_SCANS_PRIVATE` (runtime tier; bool; default false): New accounts keep scans private. When on, accounts created from now on start with 'Scans are public by default' switched off, so their scans stay off the public /host page until they choose otherwise. Existing accounts are not changed.
+- `NEW_ACCOUNT_SCANS_PRIVATE` (runtime tier; bool; default true): New accounts keep scans private. When on, accounts created from now on start with 'Scans are public by default' switched off, so their scans stay off the public /host page until they choose otherwise. Existing accounts are not changed.
 
 ### Settings: Authentication
 - `SESSION_TIMEOUT_DAYS` (runtime tier; int; default 7; min 1; max 365): Session lifetime (days). How long a session stays valid server-side before the user must sign in again.
@@ -6137,7 +6146,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 - A backup is a full logical dump of the database, gzipped and then encrypted by default with AES-256-GCM. Old files are pruned past the retention window, and an optional pre-signed upload URL sends each one offsite without the application ever holding long-lived cloud credentials.
 - A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump node scripts/migrate/migrate.mjs takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
 - Restore is a command-line operation and it is destructive, so it refuses to do anything without an explicit confirmation flag and refuses to restore into a database that already has tables unless you force it. An encrypted file is fully decrypted and its authentication tag verified before a single byte reaches the database. Afterwards it prints row counts for the main tables so you have evidence the restore actually landed rather than a silent zero-row success. The command and its flags are under Restore a backup .
-- Scheduled backups are off by default and run daily when enabled. A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well. The same goes for the encryption key: an encrypted backup is useless without the key that wrote it.
+- Scheduled backups are off by default and run every 24 or 12 hours when enabled, whichever you pick. A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well. The same goes for the encryption key: an encrypted backup is useless without the key that wrote it.
 - Migrations take their own dump before they change the schema, into a pre-migration folder under the backup directory, and prune those on a separate clock ( MIGRATION_BACKUP_RETENTION_DAYS, 90 days by default). Rotating the encryption key is its own procedure; see Backups, upgrades and rollback, Rotating the encryption key .
 - Broadcasts go to verified accounts only, never to unverified ones, and never to a disabled account, even one named as the single address. You can target everyone, a specific plan, all paid users, or a single address. Each broadcast also has a category, and only people who have that notification preference switched on receive it. General announcement uses Product Updates, so unsubscribing from one announcement stops the next. The one exception is a single address sent as a General announcement, which reaches that person whatever their preferences.
 - Delivery walks the user list in pages with a small number of sends in flight at a time, and each recipient is claimed atomically before their email is sent. A double-click on Send, or a resend racing an in-flight send, cannot deliver twice. Failed recipients are recorded as failed so a later resend picks up exactly those.
@@ -6201,6 +6210,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | npm run db:repair-sequences | Reset the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore |
 | npm run db:rotate-key | Re-encrypt every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key. Dry run by default, --apply writes |
 | npm run db:privatize-extension-scans | Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply |
+| npm run db:mask-saved-secrets | One-off: blank the passwords and tokens that findings saved before 4.2.8 still quote. A dry run that prints counts only, unless you pass --apply |
 | npm run db:backup | Write a full dump. Run this before any upgrade or repair |
 | npm run db:restore | Restore a dump written by db:backup |
 | npm run build:knowledge | Regenerate every AI knowledge file. CI fails the PR if the committed output does not match, so run this after editing docs, changelog, checks, or legal pages |

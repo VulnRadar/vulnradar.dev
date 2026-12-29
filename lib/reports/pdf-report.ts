@@ -515,7 +515,7 @@ export function generatePdfReport(
   addSpacer(16);
 
   // Safety Rating: prominent
-  const rating = getSafetyRating(result.findings);
+  const rating = result.limited?.verdict ?? getSafetyRating(result.findings);
   const ratingConfig = {
     safe: {
       label: upper(t("safety.safe")),
@@ -539,7 +539,7 @@ export function generatePdfReport(
   addSpacer(4);
   addText(rc.label, 20, true, rc.color);
   addSpacer(2);
-  addText(rc.desc, 10, false, TEXT_SECONDARY);
+  addText(result.limited ? t("limited") : rc.desc, 10, false, TEXT_SECONDARY);
 
   addSpacer(24);
   addLine();

@@ -26,7 +26,7 @@ async function seedScan(
     targetTypeSource?: "detected" | "user";
     resultMeta?: Record<string, unknown>;
   } = {},
-): Promise<{ id: number; publicId: string }> {
+): Promise<{ id: number; publicId: string; ownerId: number }> {
   const owner = await createUser();
   const { rows } = await pool.query<{ id: number; public_id: string }>(
     `INSERT INTO scan_history (user_id, url, status, started_at, scanned_at, scan_type, is_public, findings, target_type, target_type_source, result_meta)
@@ -45,7 +45,7 @@ async function seedScan(
     ],
   );
   seeded.push(rows[0].id);
-  return { id: rows[0].id, publicId: rows[0].public_id };
+  return { id: rows[0].id, publicId: rows[0].public_id, ownerId: owner.id };
 }
 
 function site(prefix: string): string {
@@ -167,7 +167,7 @@ describeIntegration("exact-page reputation lookup", () => {
 
   it("rates the page from the four projected finding fields as it would from the full findings", async () => {
     const host = site("rating");
-    await seedScan(`https://${host}/`, {
+    const scan = await seedScan(`https://${host}/`, {
       findings: [
         {
           id: "sqli",
@@ -183,7 +183,10 @@ describeIntegration("exact-page reputation lookup", () => {
       ],
     });
 
-    const result = await getExactUrlReputation(`https://${host}/`);
+    const result = await getExactUrlReputation(
+      `https://${host}/`,
+      scan.ownerId,
+    );
 
     expect(result?.severityCounts).toEqual({
       critical: 1,

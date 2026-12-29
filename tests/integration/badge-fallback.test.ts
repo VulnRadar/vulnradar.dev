@@ -1,8 +1,8 @@
-import { it, expect, vi } from "vitest";
+import { afterAll, it, expect, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { describeIntegration, createUser, unique } from "./_db";
+import { describeIntegration, createUser, unique, verifyDomain } from "./_db";
 
 // The badge route's per-IP limiter reads the caller's address from
 // next/headers, which only exists inside a request.
@@ -122,6 +122,18 @@ function req(path: string) {
 const OLD = "2026-01-10T12:00:00Z";
 const NEW = "2026-03-20T12:00:00Z";
 
+// domain-reverify-rotation.test.ts checks every verified domain it finds.
+const verified: string[] = [];
+async function verify(userId: number, url: string): Promise<void> {
+  const host = new URL(url).hostname;
+  verified.push(host);
+  await verifyDomain(userId, host);
+}
+afterAll(async () => {
+  if (verified.length > 0)
+    await pool.query("DELETE FROM domains WHERE domain = ANY($1)", [verified]);
+});
+
 describeIntegration("badge fallback publishes only publishable scans", () => {
   it.each([
     ["private and logged in", { isPublic: false, authenticated: true }],
@@ -132,6 +144,7 @@ describeIntegration("badge fallback publishes only publishable scans", () => {
     async (_label, later) => {
       const owner = await createUser();
       const url = `https://${unique("badge")}.example.test/`;
+      await verify(owner.id, url);
       const s1 = await insertScan({
         userId: owner.id,
         url,
@@ -229,6 +242,7 @@ describeIntegration("global badge tags", () => {
     const badgeOwner = await createUser();
     const stranger = await createUser();
     const url = `https://${unique("global")}.example.test/`;
+    await verify(badgeOwner.id, url);
     const foreign = await insertScan({
       userId: stranger.id,
       url,

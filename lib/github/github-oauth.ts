@@ -8,8 +8,8 @@
  * repository contents — `public_repo` would be narrower but silently
  * excludes private repos from listing and reading entirely, which is not
  * what a user connecting "their GitHub account" expects. `repo`'s write
- * half is simply never exercised by this feature (every call this app
- * makes with the token is a GET). A GitHub App with fine-grained
+ * half is used for one thing: creating an issue when the user asks for one
+ * (createIssue in github-api.ts). Every other call is a GET. A GitHub App with fine-grained
  * `contents:read` permission would be the tighter alternative if this
  * needs revisiting later.
  */

@@ -142,5 +142,10 @@
   "trialEndingBody": "Am {date} wird deine Karte mit {amount} für {plan} belastet, {interval}. Kündige vorher, dann wird nichts abgebucht.",
   "trialEndingAction": "Ansehen oder kündigen",
   "trialIntervalMonthly": "monatlich",
-  "trialIntervalYearly": "jährlich"
+  "trialIntervalYearly": "jährlich",
+  "scanPrivacyTitle": "Deine neuen Scans sind öffentlich",
+  "scanPrivacyBody": "Jeder Scan, den du startest, aktualisiert die öffentliche Seite dieser Website. Hast du die Website verifiziert, zeigt die Seite den vollständigen Bericht, sonst nur die Note und die Ergebnisse zu Headern, TLS und DNS. Neue Konten starten jetzt privat, deines hat seine Einstellung behalten. Umstellen wirkt sich nur auf neue Scans aus.",
+  "scanPrivacyAction": "Neue Scans privat halten",
+  "scanPrivacySettings": "Datenschutz-Einstellungen",
+  "scanPrivacyFailed": "Das wurde nicht gespeichert. Versuche es noch einmal."
 }
