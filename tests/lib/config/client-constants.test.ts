@@ -482,6 +482,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["AUTH.STAFF_INVITE", (v) => API.AUTH.STAFF_INVITE(v)],
     ["AUTH.SESSION_REVOKE", (v) => API.AUTH.SESSION_REVOKE(v)],
     ["AUTH.TRUSTED_DEVICE_REVOKE", (v) => API.AUTH.TRUSTED_DEVICE_REVOKE(v)],
+    ["SCHEDULE_RUN", (v) => API.SCHEDULE_RUN(v)],
     ["HISTORY_ITEM", (v) => API.HISTORY_ITEM(v)],
     ["HISTORY_SHARE", (v) => API.HISTORY_SHARE(v)],
     [

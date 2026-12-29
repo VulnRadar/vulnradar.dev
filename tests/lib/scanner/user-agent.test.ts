@@ -133,13 +133,7 @@ describe("no scanner module sets a User-Agent without the product token", () => 
   // no header to read. A call whose options are built away from the call
   // names where, and why that is still the scanner's string.
   const HEADERS_BUILT_ELSEWHERE: Record<string, string> = {
-    "scanner/active-probes/command-injection.ts: probeUrl, init, [hostname]":
-      "init is buildProbeRequest's, which sets USER_AGENT",
-    "scanner/active-probes/sqli-error-based.ts: probeUrl, init, [hostname]":
-      "init is buildProbeRequest's, which sets USER_AGENT",
-    "scanner/active-probes/ssti.ts: probeUrl, init, [hostname]":
-      "init is buildProbeRequest's, which sets USER_AGENT",
-    "scanner/active-probes/xss-canary.ts: probeUrl, init, [hostname]":
+    "scanner/active-probes/shared.ts: probeUrl, init, [hostname]":
       "init is buildProbeRequest's, which sets USER_AGENT",
     'scanner/auth/browser-login.ts: form.action, { method: form.method, headers, body: form.method === "POST" ? body.toString() : undefined, signal: AbortSignal.timeout(timings.navTimeoutMs), }, [hostnameOf(origin)], session':
       "headers is built just above the call with SCANNER_UA_AUTHENTICATED",

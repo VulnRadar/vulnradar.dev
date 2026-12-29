@@ -149,9 +149,11 @@ const SCRIPT_KINDS = new Set([
 
 const DATABASE_ADDRESS =
   /\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|rediss?):(?:\\?\/){2}([^\s"'`<>:@/]{1,256}:[^\s"'`<>@/]{1,512}@)?/g;
-// `${user}:${password}@`, {user}:{password}@, %s:%s@ or user:password@.
-const NOT_A_LOGIN =
-  /\$\{|\{[\w.]+\}|%s|\[\w+\]|:(?:(?:db|my|your)[_-]?)?(?:pass(?:word|wd)?|pwd|secret|\*+|\.+|x+)@$/i;
+/** `${user}:${password}@`, {user}:{password}@ or %s:%s@. */
+const LOGIN_SLOT = /\$\{|\{[\w.]+\}|%s|\[\w+\]/i;
+/** user:password@, where the password is the word for one. */
+const LOGIN_HINT =
+  /:(?:(?:db|my|your)[_-]?)?(?:pass(?:word|wd)?|pwd|secret|\*+|\.+|x+)@$/i;
 
 /**
  * Database tools carry the shape of an address in their code: a template that
@@ -159,7 +161,7 @@ const NOT_A_LOGIN =
  */
 function withoutAddressTemplates(code: string): string {
   return code.replace(DATABASE_ADDRESS, (all, login?: string) =>
-    login && !NOT_A_LOGIN.test(login) ? all : " ",
+    login && !LOGIN_SLOT.test(login) && !LOGIN_HINT.test(login) ? all : " ",
   );
 }
 

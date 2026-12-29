@@ -6,12 +6,8 @@ import {
 import { generateId } from "../_helpers";
 import { getCheckDef } from "../registry";
 import type { Vulnerability, Category } from "../types";
-import {
-  probeSignal,
-  readProbeBody,
-  USER_AGENT,
-  siteStopsProbes,
-} from "./shared";
+import { probeSignal, readProbeBody, USER_AGENT } from "./shared";
+import { siteStopsProbes } from "../probe-runner";
 
 // Query-parameter names real applications commonly use for a post-action
 // redirect target (post-login continuation, logout, SSO/OAuth callbacks,

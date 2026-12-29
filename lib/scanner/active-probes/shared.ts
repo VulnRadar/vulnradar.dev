@@ -46,14 +46,6 @@ export const REQUEST_TIMEOUT_MS = 6000;
  */
 export const PROBE_BODY_MAX_BYTES = 1_000_000;
 
-/** Whether an answer whose body nobody reads limits or challenges the scanner. */
-export function siteStopsProbes(res: Response): boolean {
-  return (
-    stopReasonOf({ status: res.status, headers: res.headers, body: "" }) !==
-    null
-  );
-}
-
 /** A probe response's body, read with the size cap and the request timeout. */
 export function readProbeBody(res: Response): Promise<string> {
   return safeReadBody(res, PROBE_BODY_MAX_BYTES, REQUEST_TIMEOUT_MS);

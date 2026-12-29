@@ -193,6 +193,7 @@
     "app/api/internal/history/resolve/route.ts",
     "app/api/internal/referrals/route.ts",
     "app/api/internal/scan/finding-recheck/route.ts",
+    "app/api/internal/schedules/[scheduleId]/run/route.ts",
     "app/api/v4/badges/[token]/route.ts",
     "app/api/v4/badges/route.ts",
     "app/api/v4/domains/[domainId]/verify/route.ts",

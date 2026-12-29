@@ -9,7 +9,7 @@ import {
   isPrivateHostname,
   validateScanTarget,
 } from "@/lib/scanner/safe-fetch";
-import { siteStopsProbes } from "@/lib/scanner/active-probes/shared";
+import { siteStopsProbes } from "@/lib/scanner/probe-runner";
 import { makeVuln } from "@/lib/scanner/async-finding";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
 import {

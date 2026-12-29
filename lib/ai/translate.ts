@@ -3,6 +3,7 @@ import { minimaxThinksAtMaxEffort } from "@/lib/ai/reasoning";
 import type { AiEndpoint } from "@/lib/ai/transport";
 import type { Locale } from "@/lib/i18n/config";
 import { logValue } from "@/lib/logging/log-value";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /**
  * MiniMax M3.1 Flash puts Chinese words into Spanish, German and Japanese
@@ -19,21 +20,19 @@ const TRANSLATES_WITH: Record<string, string> = {
 const NOT_LATIN =
   /(?![\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}])\p{L}/gu;
 
-let japanese: Set<string> | null = null;
-
 /** Every character Shift_JIS can write, which leaves out Chinese-only ones. */
 function japaneseCharacters(): Set<string> {
-  if (japanese) return japanese;
-  const bytes: number[] = [];
-  for (let lead = 0x81; lead <= 0xfc; lead++) {
-    if (lead >= 0xa0 && lead <= 0xdf) continue;
-    for (let trail = 0x40; trail <= 0xfc; trail++) bytes.push(lead, trail);
-  }
-  const text = new TextDecoder("shift_jis").decode(new Uint8Array(bytes));
-  japanese = new Set(
-    text.match(/[\p{Script=Han}\p{Script=Kana}\p{Script=Hira}]/gu),
-  );
-  return japanese;
+  return globalSingleton("vulnradar.ai.translate.japanese", () => {
+    const bytes: number[] = [];
+    for (let lead = 0x81; lead <= 0xfc; lead++) {
+      if (lead >= 0xa0 && lead <= 0xdf) continue;
+      for (let trail = 0x40; trail <= 0xfc; trail++) bytes.push(lead, trail);
+    }
+    const text = new TextDecoder("shift_jis").decode(new Uint8Array(bytes));
+    return new Set<string>(
+      text.match(/[\p{Script=Han}\p{Script=Kana}\p{Script=Hira}]/gu),
+    );
+  });
 }
 
 /**
