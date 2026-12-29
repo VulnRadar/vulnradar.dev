@@ -284,6 +284,12 @@ const CHANGELOG: Release[] = [
         desc: "A missing doctype is no longer reported on JSON or a plain-text answer. A login form that posts to the site's own address over HTTP is no longer also said to post to another site.",
         category: "fixed",
       },
+      {
+        icon: Gauge,
+        label: "Less Waiting on a Busy Server",
+        desc: "The time limit that stops a stuck check is now shared by the checks on a page. Setting it again for every small group of checks could take longer on a busy server than the checks themselves, so scans of many pages should finish sooner. The checks and their limits have not changed.",
+        category: "improved",
+      },
     ],
   },
   {
