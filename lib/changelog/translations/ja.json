@@ -19,6 +19,8 @@
   "A scan started with an API key, such as one from CI or the command line, no longer asks your AI provider for a tag. It keeps the tags the rules give it.": "CI やコマンドラインなどから API キーで開始したスキャンは、AI プロバイダーにタグを問い合わせなくなりました。ルールで付いたタグはそのまま残ります。",
   "Two Smaller False Alarms": "小さな誤検知を二件修正",
   "A missing doctype is no longer reported on JSON or a plain-text answer. A login form that posts to the site's own address over HTTP is no longer also said to post to another site.": "JSON やプレーンテキストの応答に対して、doctype がないと報告しなくなりました。また、サイト自身のアドレスに HTTP で送信するログインフォームを、別のサイトに送信しているとは報告しなくなりました。",
+  "Less Waiting on a Busy Server": "混雑したサーバーでの待ち時間を短縮",
+  "The time limit that stops a stuck check is now shared by the checks on a page. Setting it again for every small group of checks could take longer on a busy server than the checks themselves, so scans of many pages should finish sooner. The checks and their limits have not changed.": "止まったチェックを打ち切る制限時間を、ページ内のチェックで共有するようにしました。小さなグループごとに設定し直すと、混雑したサーバーではチェック自体より時間がかかることがあったため、多くのページのスキャンは早く終わるようになる見込みです。チェックの内容と制限は変わっていません。",
   "Security Fix": "セキュリティ修正",
   "Security fix, please update.": "セキュリティ修正です。更新をお願いします。",
   "This release fixes a security problem in the scanner. Update as soon as you can.": "このリリースでは、スキャナーのセキュリティ上の問題を修正しました。できるだけ早く更新してください。",

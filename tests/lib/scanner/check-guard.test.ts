@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CheckClock,
@@ -229,6 +230,20 @@ describe("CheckClock.runSome", () => {
     const [first] = clock.runSome(checks, 1, 5000);
     expect("error" in first! && wasCutOff(first.error)).toBe(true);
     expect(clock.runSome(checks, 2, 5000)).toEqual([{ value: "c" }]);
+  });
+});
+
+describe("the guards of one page", () => {
+  it("are shared by the categories: each one starts a thread", () => {
+    const guards = vi.spyOn(vm.Script.prototype, "runInThisContext");
+    const { checksRun } = runSyncChecks(PAGE, html(), BODY);
+    const started = guards.mock.calls.length;
+    guards.mockRestore();
+    expect(checksRun).toBeGreaterThan(300);
+    expect(started).toBeGreaterThan(0);
+    // One reads the page and one runs the checks. The rest is room for a busy
+    // machine, which gets fewer checks into a group.
+    expect(started).toBeLessThan(10);
   });
 });
 

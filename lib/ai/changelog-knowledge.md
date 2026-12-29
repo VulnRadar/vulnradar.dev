@@ -44,6 +44,8 @@ Scans no longer call a quoted database error an injection or a refused test a cl
   A scan started with an API key, such as one from CI or the command line, no longer asks your AI provider for a tag. It keeps the tags the rules give it.
 - [Wrench] **[FIXED]** **Two Smaller False Alarms**
   A missing doctype is no longer reported on JSON or a plain-text answer. A login form that posts to the site's own address over HTTP is no longer also said to post to another site.
+- [Gauge] **[IMPROVED]** **Less Waiting on a Busy Server**
+  The time limit that stops a stuck check is now shared by the checks on a page. Setting it again for every small group of checks could take longer on a busy server than the checks themselves, so scans of many pages should finish sooner. The checks and their limits have not changed.
 
 ---
 
@@ -2958,6 +2960,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 95
-- **Total changes documented:** 1072
+- **Total changes documented:** 1073
 - **Latest:** v4.2.10 (December 29, 2026) - Truer Results and Better Answers
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
