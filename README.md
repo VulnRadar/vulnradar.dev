@@ -88,7 +88,7 @@ scan, not the scan you happened to pick when you made it.
 ## Getting Started (Hosted)
 
 1. **Try it without an account** at [/demo](https://vulnradar.dev/demo)
-2. **Sign up** at [vulnradar.dev/signup](https://vulnradar.dev/signup) for 25 scans a day, free
+2. **Sign up** at [vulnradar.dev/signup](https://vulnradar.dev/signup) for 20 scans a day, free
 3. **Read the docs** at [/docs](https://vulnradar.dev/docs) for the API and advanced features
 
 ## Self-Hosting

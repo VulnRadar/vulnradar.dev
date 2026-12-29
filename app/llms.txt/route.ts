@@ -7,8 +7,10 @@ import {
   SEO_LICENSE,
   SEO_GITHUB_URL,
   DISCORD_INVITE_URL,
+  BILLING_ENABLED,
   CHECKS_SPLIT_LABEL,
 } from "@/lib/config/constants";
+import { PLANS } from "@/lib/billing/catalog";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import {
@@ -157,6 +159,13 @@ function buildLlmsTxt(): string {
   lines.push(
     `- [Pricing](${abs("/pricing")}): A free tier with no card, then paid plans that raise daily scan quotas and account limits such as API keys, webhooks and scheduled scans. The same detection engine runs on every plan.`,
   );
+  if (BILLING_ENABLED) {
+    for (const plan of PLANS) {
+      lines.push(
+        `- ${plan.name}: $${plan.priceInCents / 100} a month, ${plan.limits.dailyScans.toLocaleString("en-US")} scans a day`,
+      );
+    }
+  }
   lines.push("");
 
   // Product
