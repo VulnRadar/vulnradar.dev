@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/reset",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Reset your password</title>\n<!-- <meta name=\"referrer\" content=\"unsafe-url\"> broke the partner report, see the ticket -->\n<meta name=\"referrer\" content=\"no-referrer-when-downgrade\">\n<meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n<meta name=\"twitter:label1\" content=\"unsafe-url\">\n</head>\n<body>\n<main>\n<h1>Reset your password</h1>\n<p>Choose a new password.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the values belong to no account.",
+  "url": "https://www.example.test/welcome",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Welcome back</title>\n</head>\n<body>\n<main>\n<h1>Welcome back</h1>\n<p><a href=\"/login?email=mia%40example.test&amp;remember_token={{fake1}}\">Sign in on this device</a></p>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["", "ZrrU83QaC9qU8dLtm2WihaqxH6GLp70uHhHjY0dY"]
+  }
+}

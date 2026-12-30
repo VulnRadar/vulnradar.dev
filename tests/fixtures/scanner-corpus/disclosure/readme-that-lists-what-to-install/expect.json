@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A guide for people who use the package. The blocks are lines to copy, not the server's own files.",
+  "mustFire": [],
+  "mustNotFire": [
+    "supply-chain-gemfile-exposed",
+    "supply-chain-requirements-exposed",
+    "supply-chain-composer-json-exposed"
+  ]
+}

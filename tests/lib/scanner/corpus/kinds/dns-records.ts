@@ -45,6 +45,7 @@ const EMITS = [
   "async-dnssec-validation-failing",
   "async-single-authoritative-nameserver",
   "async-dns-zone-transfer-axfr-allowed-from-public-ips",
+  "async-missing-spf-record",
   "async-weak-spf-record-all-",
   "async-spf-exceeds-10-dns-lookup-limit",
   "async-spf-redirect-loop",
@@ -137,8 +138,8 @@ for (const c of casesWith("dns.json")) {
                 return { open: count >= 2, recordCount: count };
               },
             }),
-            checkSPF(host, url),
-            checkSPFChain(host, url),
+            checkSPF(mailDomain, url),
+            checkSPFChain(mailDomain, url),
             checkCAAPermissive(host, url),
             checkDMARC(mailDomain, url),
             checkDMARCSubdomainPolicy(mailDomain, url),

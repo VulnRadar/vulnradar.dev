@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The App Router has no folder called development: the build is named in the page's data, and the files have a time instead of a hash.",
+  "mustFire": ["nextjs-dev-mode-exposed"],
+  "mustNotFire": []
+}

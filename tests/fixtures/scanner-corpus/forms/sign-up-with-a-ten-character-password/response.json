@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/register",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Create an account</title>\n</head>\n<body>\n<main>\n<h1>Create an account</h1>\n<form action=\"/register\" method=\"post\">\n<label for=\"email\">Email</label><input id=\"email\" name=\"email\" type=\"email\" autocomplete=\"username\">\n<label for=\"passcode\">Password</label><input id=\"passcode\" name=\"passcode\" type=password maxlength=10 autocomplete=\"new-password\">\n<button>Create account</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

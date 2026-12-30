@@ -1,0 +1,7 @@
+"use strict";
+
+// obj['__proto__'] is how old engines name the parent
+module.exports = function mark(target, key, value) {
+  target["__proto__"][key] = value;
+  return target;
+};

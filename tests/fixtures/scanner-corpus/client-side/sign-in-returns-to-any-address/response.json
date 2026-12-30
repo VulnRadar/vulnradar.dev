@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/signing-in",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Signing in</title>\n</head>\n<body>\n<main>\n<h1>Signing in</h1>\n<p>One moment.</p>\n</main>\n<script>\nconst params = new URLSearchParams(window.location.search);\nconst next = params.get(\"next\") || \"/home\";\nfetch(\"/api/session\").then((answer) => {\n  if (answer.ok) location.href = next;\n});\n</script>\n</body>\n</html>\n"
+}

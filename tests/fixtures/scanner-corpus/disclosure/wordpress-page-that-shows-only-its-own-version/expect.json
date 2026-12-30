@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A plugin that gives no version gets WordPress's own, and one uses the time its file was saved.",
+  "mustFire": [],
+  "mustNotFire": ["wordpress-plugin-version-disclosed"]
+}

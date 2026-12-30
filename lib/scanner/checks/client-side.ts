@@ -26,6 +26,7 @@ import {
   rawVueBinding,
   withoutStrings,
 } from "./_sinks";
+import { opensAnyAddress } from "./code";
 import { openTags } from "./_tag-scan";
 
 // Example/test credentials a vendor publishes in its own docs and that get
@@ -47,6 +48,10 @@ function isPlausibleApiKeyValue(value: string): boolean {
     return false;
   return true;
 }
+
+/** Sends the page to an address, by assignment or by a call. */
+const NAVIGATES =
+  /(?<![\w$.])(?:(?:window|document|self|top|parent|globalThis)\.location(?:\.href)?\s*=(?!=)|location\.href\s*=(?!=)|(?:(?:window|document|self|top|parent|globalThis)\.)?location\.(?:assign|replace)\s*\()/g;
 
 /** Text ending in `ws.`, `serviceWorker.` and the like, before a listener. */
 const NON_WINDOW_MESSAGE_TARGET =
@@ -214,8 +219,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "source-map-exposed-production": (_url, _headers, body) => {
-    // Check for external sourceMappingURL (not data: URIs)
-    const pattern = /\/\/[#@]\s*sourceMappingURL\s*=\s*(?!data:)([^\s]+\.map)/i;
+    // Check for external sourceMappingURL (not data: URIs). The comment ends
+    // its line, which a bundler's code that writes one does not.
+    const pattern =
+      /\/\/[#@]\s*sourceMappingURL\s*=\s*(?!data:)([^\s\x22\x27\x60]{1,500}\.map)(?:\?[^\s\x22\x27\x60]{0,200})?[ \t]*(?=\r?$|<\/script)/im;
     const m = pattern.exec(body);
     if (m) {
       return `JavaScript source map reference detected: ${m[1]}. Exposes original un-minified source code.`;
@@ -239,12 +246,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "open-redirect-client-js": (_url, _headers, body) => {
-    const patterns = [
-      /window\.location\s*=\s*(?:searchParams|location\.hash|params|query)\./i,
-      /location\.(?:href|assign|replace)\s*\([^)]*(?:searchParams|hash|params\.get|query)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
+    for (const { args } of callsTo(body, NAVIGATES, { lines: true })) {
+      // Two arguments is a string's replace, on a field called location.
+      if (args.length === 1 && opensAnyAddress(body, args[0])) {
         return "Client-side location assignment from URL parameters without validation: open redirect risk.";
       }
     }

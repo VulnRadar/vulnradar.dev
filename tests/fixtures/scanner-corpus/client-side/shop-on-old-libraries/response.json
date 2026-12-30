@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Our shop</title>\n<script src=\"https://ajax.example.test/ajax/libs/jquery/1.12.4/jquery.min.js\"></script>\n<script src=\"/js/prototype/prototype.js\"></script>\n<script src=\"/js/mootools/1.6.0/mootools.min.js\"></script>\n</head>\n<body>\n<main>\n<h1>Our shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

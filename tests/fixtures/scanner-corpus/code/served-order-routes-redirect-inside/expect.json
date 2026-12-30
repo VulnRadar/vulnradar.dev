@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A fixed path with an id in it, and a return address that is checked first.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-open-redirect"]
+}

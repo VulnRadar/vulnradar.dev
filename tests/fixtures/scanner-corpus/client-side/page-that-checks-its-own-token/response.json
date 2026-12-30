@@ -1,0 +1,8 @@
+{
+  "url": "https://preview.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Preview</title>\n</head>\n<body>\n<main>\n<h1>Preview</h1>\n<p>Private preview.</p>\n</main>\n<script>\n  // TODO: validate the token on the server\n  const expectedToken = document.body.dataset.preview;\n  const token = new URLSearchParams(location.search).get(\"t\");\n  if (token === expectedToken) show();\n  const session = crypto.randomUUID();\n  document.cookie = \"preview_session=\" + session + \"; path=/; domain=.example.test; secure\";\n  document.querySelector(\"#photo\").addEventListener(\"change\", (event) => {\n    const filename = event.target.files[0].name;\n    if (filename.indexOf(\".jpg\") === -1) warn(\"Choose a JPG file\");\n  });\n</script>\n</body>\n</html>\n"
+}

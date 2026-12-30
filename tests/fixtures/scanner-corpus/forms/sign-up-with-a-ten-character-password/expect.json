@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["input-maxlength-short"],
+  "mustNotFire": []
+}

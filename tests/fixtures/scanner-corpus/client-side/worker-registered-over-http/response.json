@@ -1,0 +1,8 @@
+{
+  "url": "http://reader.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Offline reader</title>\n</head>\n<body>\n<main>\n<h1>Offline reader</h1>\n<p>Saved articles.</p>\n</main>\n<script>\nif (\"serviceWorker\" in navigator) {\n  const worker = `/sw.js?build=${window.BUILD}`;\n  navigator.serviceWorker.register(worker, { scope: \"/\" });\n}\n</script>\n</body>\n</html>\n"
+}

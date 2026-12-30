@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A tool that writes and removes the comment. Its own map is in the file.",
+  "mustFire": [],
+  "mustNotFire": ["source-map-exposed-production"]
+}

@@ -16,6 +16,13 @@ import { tagsWith, tagElements } from "./_tag-scan";
 // expensive case this protects against is the other 99.9% of scans, where the
 // body is a 1 MiB HTML page and the marker is simply absent.
 
+/** One package in requirements.txt: a name, extras, versions, a marker or a note. */
+const REQUIREMENT =
+  /^[A-Za-z0-9][\w.-]{0,100}(?:\[[\w,\s.-]{1,100}\])?\s{0,5}(?:(?:[=~!<>]=|===|[<>])\s{0,5}\d[\w.*+!-]{0,40}\s{0,5}(?:,\s{0,5})?){1,6}(?:;.*|\\|#.*|--hash.*)?$/;
+
+/** A guide in Markdown shows files for its reader to copy. */
+const isGuide = (body: string): boolean => /^\x60{3}/m.test(body);
+
 /** The src/href URL of an opening tag, or null. */
 function tagUrl(tag: string): string | null {
   return /\b(?:src|href)\s*=\s*["']([^"']{1,600})["']/i.exec(tag)?.[1] ?? null;
@@ -78,14 +85,29 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "supply-chain-requirements-exposed": (_url, _headers, body) => {
-    // Python requirements.txt: lines of "package==version" or "package>=version"
-    const lines = body.split("\n").slice(0, 20);
-    const reqLines = lines.filter((l) =>
-      /^[\w.-]+==[0-9]+\.[0-9]/.test(l.trim()),
-    );
-    if (reqLines.length >= 3) {
-      return `Python requirements file exposed with ${reqLines.length}+ pinned dependencies.`;
+  "supply-chain-requirements-exposed": (url, _headers, body) => {
+    if (isGuide(body)) return null;
+    // Python requirements.txt: lines of "package==version" or "package>=version".
+    // Hashes and notes stand between them, so the first 20 lines hold too few.
+    const reqLines = body
+      .slice(0, 50_000)
+      .split("\n", 500)
+      .filter((l) => REQUIREMENT.test(l.trim()));
+    const pinned = reqLines.filter((l) => l.includes("==")).length;
+    if (pinned >= 3) {
+      return `Python requirements file exposed with ${pinned}+ pinned dependencies.`;
+    }
+    if (
+      reqLines.length > 0 &&
+      /\/requirements[\w-]*\.txt(?:$|[?#])/i.test(url)
+    ) {
+      return `Python requirements file exposed, listing ${reqLines[0].trim().slice(0, 80)}.`;
+    }
+    if (
+      /"pipfile-spec"\s*:\s*\d/.test(body) &&
+      /"default"\s*:\s*\{/.test(body)
+    ) {
+      return "Python Pipfile.lock exposed: reveals exact package versions including transitive dependencies.";
     }
     // Pipfile
     if (/^\[packages\]/m.test(body) && /^\[dev-packages\]/m.test(body)) {
@@ -95,12 +117,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "supply-chain-gemfile-exposed": (_url, _headers, body) => {
-    if (/^GEM\s*$/m.test(body) && /BUNDLED WITH/i.test(body)) {
+    if (isGuide(body)) return null;
+    if (/^GEM[ \t\r]*\n[ \t]+(?:remote|specs):/m.test(body)) {
       return "Ruby Gemfile.lock exposed: reveals gem versions including transitive dependencies.";
     }
     if (
-      /^source\s+["']https:\/\/rubygems\.org["']/m.test(body) &&
-      /^gem\s+/m.test(body)
+      /^source[ \t(]+(?:["']https?:\/\/|:rubygems\b)/m.test(body) &&
+      /^[ \t]*gem[ \t(]+["']/m.test(body)
     ) {
       return "Ruby Gemfile exposed: reveals gem dependencies.";
     }
@@ -119,14 +142,21 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "supply-chain-composer-json-exposed": (_url, _headers, body) => {
+    if (isGuide(body)) return null;
+    // Packages are vendor/name, php or ext-*. A schema of the file has an object
+    // there, and a Node package's exports have a "require" of their own.
     if (
-      /"require"\s*:\s*\{/.test(body) &&
-      /"require-dev"\s*:\s*\{/.test(body)
+      /"require(?:-dev)?"\s*:\s*\{\s*"(?:php|ext-[\w-]+|[\w.-]+\/[\w.-]+)"\s*:\s*"/.test(
+        body,
+      )
     ) {
       return "PHP composer.json exposed: reveals package dependencies and dev requirements.";
     }
     // composer.lock fingerprint
-    if (/"content-hash"\s*:/.test(body) && /"packages"\s*:\s*\[/.test(body)) {
+    if (
+      /"content-hash"\s*:/.test(body) &&
+      /"packages(?:-dev)?"\s*:\s*\[\s*\{\s*"name"\s*:\s*"[\w.-]+\//.test(body)
+    ) {
       return "PHP composer.lock exposed: reveals exact package versions including transitive dependencies.";
     }
     return null;

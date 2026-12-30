@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The old keyword always means unsafe-url, and the last tag on the page wins.",
+  "mustFire": ["meta-referrer-unsafe"],
+  "mustNotFire": []
+}

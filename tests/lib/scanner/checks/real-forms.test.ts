@@ -6,7 +6,9 @@ import { detectors as configuration } from "@/lib/scanner/checks/configuration";
 import { detectors as content } from "@/lib/scanner/checks/content";
 import { detectors as cookies } from "@/lib/scanner/checks/cookies";
 import { detectors as headerChecks } from "@/lib/scanner/checks/headers";
+import { detectors as disclosure } from "@/lib/scanner/checks/information-disclosure";
 import { detectors as secrets } from "@/lib/scanner/checks/secrets-extended";
+import { detectors as supplyChain } from "@/lib/scanner/checks/supply-chain";
 import { detectors as vibe } from "@/lib/scanner/checks/vibe-code";
 
 /**
@@ -20,6 +22,8 @@ const all = {
   ...headerChecks,
   ...configuration,
   ...content,
+  ...disclosure,
+  ...supplyChain,
   ...secrets,
   ...vibe,
   ...clientSide,
@@ -368,6 +372,64 @@ const SERVED: Record<string, string[]> = {
     `<VirtualHost *:80>\n  Options -Indexes\n</VirtualHost>\n`,
     `php_value upload_max_filesize 64M\nOptions -Indexes\n`,
   ],
+  "rust-panic-trace-exposed": [
+    "thread 'main' panicked at 'index out of bounds', src/main.rs:4:5",
+    "thread '<unnamed>' panicked at src/pool.rs:41:9:\nbusy",
+    "thread 'actix-rt|system:0|arbiter:1' (81) panicked at src/a.rs:1:2:",
+  ],
+  "phoenix-debug-error-exposed": [
+    "** (MatchError) no match\n    lib/shop_web/router.ex:12: ShopWeb.Router",
+    "** (Ecto.NoResultsError) none\n    lib/shop_web/controllers/item_controller.ex:9: x",
+  ],
+  "nodejs-unhandled-rejection-exposed": [
+    "(node:1) UnhandledPromiseRejectionWarning: Error: x\n    at run (/srv/app.js:1:2)",
+    "UnhandledPromiseRejectionWarning: x\n    at async /srv/app.mjs:1:2",
+  ],
+  "perl-cgi-error-exposed": [
+    "<h1>Software error:</h1><pre>Died at /srv/cgi-bin/a.pl line 3.</pre>",
+  ],
+  "ldap-error-exposed": [
+    "javax.naming.NamingException: no such object",
+    "javax.naming.AuthenticationException\n\tat a.b.C.d(C.java:1)",
+    "com.unboundid.ldap.sdk.LDAPException(resultCode=49 (invalid credentials))",
+    '{"exception":"javax.naming.NamingException"}',
+    "<h1>javax.naming.NamingException</h1>",
+    "System.DirectoryServices.Protocols.LdapException: The LDAP server is unavailable.",
+  ],
+  "xml-error-exposed": [
+    "System.Xml.XmlException: Root element is missing.",
+    "org.xml.sax.SAXParseException; lineNumber: 1; columnNumber: 1; x",
+    "libxml2 error: x",
+    "libxml error (76)",
+    "Warning: simplexml_load_file(): I/O warning",
+    "javax.xml.parsers.ParserConfigurationException: x",
+  ],
+  "supply-chain-requirements-exposed": [
+    "a==1.0\nb==2.1.3\nc==0.9 # why\n",
+    "flask==3.0.2\r\ngunicorn==21.2.0\r\npsycopg2-binary==2.9.9\r\n",
+    '[packages]\nflask = "*"\n[dev-packages]\npytest = "*"\n',
+  ],
+  "supply-chain-gemfile-exposed": [
+    "source 'https://rubygems.org'\ngem 'rails'\n",
+    'source "https://rubygems.org"\n\ngem "pg"\n',
+    "GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (2.2.3)\n\nBUNDLED WITH\n   2.4.1\n",
+  ],
+  "supply-chain-composer-json-exposed": [
+    '{"require":{"php":"^8.1"},"require-dev":{"phpunit/phpunit":"^10"}}',
+    '{"require": {"laravel/framework": "^11.0"}, "require-dev": {}}',
+    '{"content-hash": "a", "packages": [{"name": "a/b", "version": "1"}]}',
+  ],
+  "source-map-exposed-production": [
+    "x();\n//# sourceMappingURL=a.js.map",
+    "x();//@ sourceMappingURL=/maps/a.js.map\n",
+    "x();\n//# sourceMappingURL=https://cdn.example.test/a.js.map?v=3\r\n",
+  ],
+  "nextjs-dev-mode-exposed": [
+    '<script src="/_next/static/development/pages/_app.js"></script>',
+    '<!doctype html><script id="__NEXT_DATA__" type="application/json">{"buildId":"development"}</script>',
+    '<link rel="preload" href="/_next/static/development/_ssgManifest.js" as="script">',
+    '{"props":{},"buildId":"development"}',
+  ],
 };
 
 const IN_PAGE: Record<string, string[]> = {
@@ -520,6 +582,118 @@ const IN_PAGE: Record<string, string[]> = {
     `const ws = new WebSocket(u); ws.onmessage = (m) => new Function(m.data)()`,
     `const ws = new WebSocket(u); ws.onmessage = (m) => { const job = JSON.parse(m.data); eval(job.code) }`,
   ],
+  "open-redirect-client-js": [
+    "window.location = params.next",
+    "window.location = query.returnTo;",
+    "window.location = location.hash.slice(1);",
+    'location.assign(searchParams.get("u"))',
+    'window.location.replace(params.get("next"));',
+    'location.href = new URL(location.href).searchParams.get("next");',
+    'const q = new URLSearchParams(location.search); const to = q.get("to"); const { next } = query; document.location = next;',
+  ],
+  "vibe-open-redirect": [
+    'location.href = searchParams.get("next")',
+    "window.location = query.next;",
+    "location.href = req.query.next",
+    'app.get("/", (req, res) => res.redirect(req.query.next))',
+    'router.push(searchParams.get("next") ?? "/")',
+    "redirect(searchParams.next)",
+    'return NextResponse.redirect(req.nextUrl.searchParams.get("to"))',
+  ],
+  "sessionstorage-tokens": [
+    'sessionStorage.setItem("token", v)',
+    "sessionStorage.setItem('jwt', v)",
+    'sessionStorage.setItem("auth", v)',
+    'sessionStorage.setItem("access_token", v)',
+    'sessionStorage.setItem("authToken", v)',
+    'sessionStorage.setItem("authUser", v)',
+    'sessionStorage.setItem("auth_data", v)',
+    'sessionStorage.setItem("jwtPayload", v)',
+    'sessionStorage.setItem("tokens", v)',
+    "sessionStorage.setItem(`token_${id}`, v)",
+    'sessionStorage.setItem("refresh", tokens.refresh)',
+    'const KEY = "token"; sessionStorage.setItem(KEY, t)',
+  ],
+  "storage-api-usage": [
+    'localStorage.setItem("token", v)',
+    'localStorage.setItem("jwt", v)',
+    'localStorage.setItem("auth", v)',
+    'localStorage.setItem("password", v)',
+    'localStorage.setItem("session", v)',
+    'localStorage.setItem("sessionId", v)',
+    'localStorage.setItem("secret", v)',
+    'localStorage.setItem("api_key", v)',
+    'localStorage.setItem("apiKey", v)',
+    'localStorage.setItem("credit_card", v)',
+    'localStorage.setItem("creditCardNumber", v)',
+    'localStorage.setItem("tokenData", v)',
+    'localStorage.getItem("token")',
+    "const t = sessionStorage.getItem('authToken');",
+  ],
+  "window-name-storage": [
+    "window.name = token",
+    "window.name = user.id;",
+    'window.name = "token=" + t;',
+    "window.name = JSON.stringify({ password: p })",
+    "window.name = userData",
+  ],
+  "window-opener-abuse": [
+    'window.opener.location = "/x"',
+    "window.opener.location.href = u;",
+    "window.opener.document.title = t",
+    "if (window.opener) window.opener.refresh();",
+    "var c = window.opener.config;",
+  ],
+  "sw-insecure": [
+    'navigator.serviceWorker.register("http://cdn.example.test/sw.js")',
+    "navigator.serviceWorker.register('http://a.test/sw.js', { scope: '/' })",
+  ],
+  "vibe-todo-security-comment": [
+    "// TODO: add authentication\n",
+    "// TODO add auth check here\n",
+    "//TODO: validate input\n",
+    "// TODO: sanitize this before saving\n",
+    "// TODO: csrf\n",
+    "// TODO: SQL injection possible here\n",
+    "// TODO: check permissions\n",
+    "// TODO: add access control\n",
+    "// TODO: this is not secure\n",
+    "// TODO: add validation\n",
+    "/* FIXME: security hole, anyone can delete */",
+    "// TODO(sam): authorization\n",
+    "// TODO: we should secure this page\n",
+    "// TODO: must sanitise the text first\n",
+    "// TODO: this route needs an admin auth check\n",
+    "// TODO: works for now, but anyone gets in without authentication\n",
+  ],
+  "vibe-timing-attack-risk": [
+    "if (token === expectedToken) ok()",
+    "if (event.key === expectedKey) next(); if (token === expectedToken) ok()",
+    "if (password === storedPassword) ok()",
+    "return secret === req.body.secret",
+    "if (apiKey === storedKey) ok()",
+    "provided.token === token",
+    "if (input.apiKey === key) ok()",
+    "if (key === expected) ok()",
+    "if (req.query.token == process.env.TOKEN) ok()",
+  ],
+  "vibe-insecure-cookie-domain": [
+    "document.cookie = `session=${id}; domain=.example.com; path=/`",
+    "document.cookie = 'sid=1; domain=.shop.example.co.uk'",
+    'document.cookie = "auth_token=" + t + "; domain=.example.com"',
+  ],
+  "vibe-prompt-injection-risk": [
+    "generateText({ model, prompt: `Sum up: ${userInput}` })",
+    "ask({ messages: [{ role: 'user', content: `Answer: ${req.body.q}` }] })",
+    "openai(`Do ${input}`)",
+    "client.chat.completions.create({ prompt: `As ${user.bio}` })",
+    'generateText({ prompt: "Sum up: " + req.body.text })',
+  ],
+  "vibe-weak-file-extension-check": [
+    "if (!filename.includes('.jpg')) rejectUpload()",
+    'const f = input.files[0]; if (filename.indexOf(".pdf") > 0) send(f)',
+    "if (file.name.includes('.png')) upload(file)",
+  ],
 };
 
 const MARKUP: Record<string, string[]> = {
@@ -581,6 +755,62 @@ const MARKUP: Record<string, string[]> = {
     `<p v-html="post.body"></p>`,
     `<p v-html='render(post)'></p>`,
     `<p v-html="a > b ? x : y"></p>`,
+  ],
+  "iframe-sandbox-missing": [
+    "<iframe src='https://a.partner.test/'></iframe><iframe src='https://a.partner.test/'></iframe><iframe src='https://a.partner.test/'></iframe>",
+    '<iframe src="//a.partner.test/x"></iframe><iframe src="//a.partner.test/x"></iframe><iframe src="//a.partner.test/x"></iframe>',
+    '<iframe width=1 src="http://a.partner.test:8080/x" allowfullscreen></iframe><iframe width=1 src="http://a.partner.test:8080/x" allowfullscreen></iframe><iframe width=1 src="http://a.partner.test:8080/x" allowfullscreen></iframe>',
+  ],
+  "iframe-srcdoc-no-sandbox": [
+    '<iframe srcdoc="Hello"></iframe>',
+    "<iframe srcdoc='&lt;p&gt;Hello&lt;/p&gt;'></iframe>",
+    "<iframe srcdoc=\"<p title='a'>Hello</p>\"></iframe>",
+  ],
+  "input-maxlength-short": [
+    '<input type="password" name="password" maxlength="8">',
+    "<input name=pw type='password' maxlength='10'>",
+    '<input type="PASSWORD" id="passcode" maxlength=11>',
+  ],
+  "meta-referrer-unsafe": [
+    '<meta name="referrer" content="unsafe-url">',
+    "<meta name='referrer' content='no-referrer-when-downgrade'>",
+    '<meta content="Unsafe-URL" name="referrer">',
+  ],
+  "outdated-jquery": [
+    '<script src="/js/jquery-1.12.4.min.js"></script>',
+    '<script src="https://code.example.test/jquery-3.4.1.slim.min.js"></script>',
+    '<script src="/js/jquery.1.9.1.js"></script>',
+    '<script src="/js/jquery2.2.4.js"></script>',
+    '<script src="/js/jQuery-v2.1.0.js"></script>',
+    '<script src="/npm/jquery@3.3.1/dist/jquery.min.js"></script>',
+    '<script src="/libs/jquery/2.1.4/jquery.js"></script>',
+    "<script defer src='/js/jquery-1.8.3.js'></script>",
+  ],
+  "prototype-js-outdated": [
+    '<script src="/js/prototype.js"></script>',
+    '<script src="/js/prototype-1.7.3.js"></script>',
+    '<script src="/javascripts/prototype.js?1294876543"></script>',
+    '<script src="/ajax/libs/prototype/1.7.3.0/prototype.js"></script>',
+    '<script src="/js/prototype.min.js"></script>',
+    '<script src="/assets/prototype-0a1b2c3d4e5f60718293a4b5c6d7e8f9.js"></script>',
+    '<script src="/js/combined.php?f=prototype.js,effects.js"></script>',
+  ],
+  "mootools-outdated": [
+    '<script src="/js/mootools.js"></script>',
+    '<script src="/js/mootools-core-1.6.0.js"></script>',
+    '<script src="/media/system/js/mootools-more.js"></script>',
+    '<script src="/ajax/libs/mootools/1.6.0/mootools-yui-compressed.js"></script>',
+    '<script src="/js/MooTools-1.2.js"></script>',
+  ],
+  "wordpress-plugin-version-disclosed": [
+    '<script src="https://a.test/wp-content/plugins/a-b/x.js?ver=1.2.3"></script>',
+    "<link href='/wp-content/plugins/a/x.css?ver=5.0' rel='stylesheet'>",
+  ],
+  "remember-me-token": [
+    '<a href="/login?remember_token=4f3a9c21d08b">x</a>',
+    '<a href="/login?a=1&rememberme=Q2hhcmxpZTpyZWFk">x</a>',
+    '<script>go("/login?remember_token=" + token)</script>',
+    "<script>go(`/login?remember_token=${t}`)</script>",
   ],
 };
 
@@ -782,6 +1012,60 @@ describe("checks that read a call's arguments stay linear", () => {
       "api-openapi-default-values-sensitive",
       `"openapi":"3","role":{"default":`,
     ],
+    ["iframe-sandbox-missing", '<iframe srcdoc="<iframe '],
+    ["iframe-sandbox-missing", "<!--<iframe>"],
+    ["iframe-srcdoc-no-sandbox", "<iframe><!-- "],
+    ["meta-referrer-unsafe", "<script><!--<meta "],
+    ["outdated-jquery", "<script src=/jquery/1.1.1.1.1>"],
+    ["prototype-js-outdated", "<script src=/prototype-1.1.1.1.1.1>"],
+    ["prototype-js-outdated", "/prototype.1"],
+    ["ldap-error-exposed", "LDAPException LDAPException"],
+    ["ldap-error-exposed", ':"a.a.a.a.a.a'],
+    ["ldap-error-exposed", "<p><p a.a.a"],
+    ["xml-error-exposed", "org.xml.sax.SAXParseException   "],
+    ["rust-panic-trace-exposed", "thread 'a panicked at a.rs:1 "],
+    ["phoenix-debug-error-exposed", "** (a.a.a lib/a_web/router"],
+    [
+      "nodejs-unhandled-rejection-exposed",
+      "UnhandledPromiseRejectionWarning at a:1:",
+    ],
+    ["perl-cgi-error-exposed", "Software error: at a line "],
+    ["remember-me-token", "?remember=a"],
+    ["storage-api-usage", 'localStorage.setItem("a",'],
+    ["storage-api-usage", 'localStorage["a'],
+    ["sessionstorage-tokens", "sessionStorage.setItem(a,b);a=1;"],
+    ["window-name-storage", "window.name='"],
+    ["window-opener-abuse", "'window.opener.a "],
+    ["window-opener-abuse", "window.opener.a`${"],
+    ["sw-insecure", "serviceWorker.register("],
+    ["wordpress-plugin-version-disclosed", '"wp-content/plugins/a/'],
+    ["wordpress-plugin-version-disclosed", "(wp-includes/css/&ver="],
+    ["open-redirect-client-js", "location.href=a;a=params.get(b);"],
+    ["vibe-open-redirect", "redirect(a);const{a}=req.query;"],
+    ["vibe-todo-security-comment", "// TODO a "],
+    ["vibe-todo-security-comment", "\n"],
+    ["vibe-todo-security-comment", "// TODO  "],
+    ["vibe-todo-security-comment", "// TODO add add a "],
+    ["vibe-todo-security-comment", "// TODO we to we to "],
+    ["vibe-todo-security-comment", "// TODO auth modal "],
+    ["vibe-timing-attack-risk", "req.a.a.token==="],
+    ["vibe-timing-attack-risk", "token===expected("],
+    ["vibe-timing-attack-risk", "event.key===expectedA;expectedA=1;"],
+    ["vibe-timing-attack-risk", "token===expectedA;"],
+    ["vibe-timing-attack-risk", "a.a.a.a.token"],
+    ["vibe-insecure-cookie-domain", 'document.cookie="session=a;'],
+    ["vibe-prompt-injection-risk", "messages:[`${input"],
+    ["vibe-weak-file-extension-check", "filename.includes('.a"],
+    ["supply-chain-requirements-exposed", "a>=1,>=1,>=1,"],
+    ["supply-chain-requirements-exposed", "a==1\n"],
+    ["supply-chain-gemfile-exposed", "GEM\n\n source "],
+    ["supply-chain-composer-json-exposed", '"require":{"a.a.a'],
+    ["nextjs-dev-mode-exposed", 'self.__next_f.push([1,"0:'],
+    ["nextjs-dev-mode-exposed", "<script src=/_next/static/chunks/a%5B"],
+    ["source-map-exposed-production", "//# sourceMappingURL=a.map"],
+    ["code-sqli-mongodb-regex", "$regex:q;const {q:{q}}=req;"],
+    ["code-sqli-mongodb-regex", "const {q,"],
+    ["prototype-pollution", 'a["__proto__"]'],
   ];
   it.each(UNITS)("%s on %j", (id, unit) => {
     const text = unit.repeat(Math.ceil((256 * 1024) / unit.length));
@@ -794,5 +1078,15 @@ describe("checks that read a call's arguments stay linear", () => {
     // The first run also pays for the shared view of the page, and a busy
     // runner gets one retry.
     expect(Math.min(run(), run())).toBeLessThan(1500);
+  });
+
+  // The check for a look at the address runs only once a page navigates to one.
+  it.each(["valid", "allow_", "isA"])("a redirect before %j", (unit) => {
+    const body = inPage(
+      `const next = params.get("next"); location.href = next;\n${unit.repeat(50_000)}`,
+    );
+    const started = performance.now();
+    expect(fires("open-redirect-client-js", body)).toBeTruthy();
+    expect(performance.now() - started).toBeLessThan(1500);
   });
 });

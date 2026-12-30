@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "No development packages, as in any small project.",
+  "mustFire": ["supply-chain-composer-json-exposed"],
+  "mustNotFire": []
+}

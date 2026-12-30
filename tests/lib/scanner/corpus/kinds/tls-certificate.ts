@@ -1,5 +1,6 @@
 import { certificateFindings } from "@/lib/scanner/async/tls";
 import { extractCheckId } from "@/lib/scanner/check-id";
+import { chainFindings } from "@/lib/scanner/checks/tls";
 import tlsChecks from "@/lib/scanner/checks-data/tls.json";
 // Types only: the harness imports every kind, so a value import would be a cycle.
 import type { CorpusCase, CorpusKind, Firing } from "../_harness";
@@ -14,6 +15,8 @@ const documents = new Map<string, string[]>();
 for (const check of tlsChecks as { id: string; emittedAs?: string[] }[])
   for (const id of check.emittedAs ?? [])
     documents.set(id, [...(documents.get(id) ?? []), check.id]);
+// This one is reported under the id it is documented by.
+documents.set("tls-cert-chain-incomplete", ["tls-cert-chain-incomplete"]);
 
 export const kind: CorpusKind = {
   name: "tls-certificate",
@@ -21,12 +24,12 @@ export const kind: CorpusKind = {
   applies: (c: CorpusCase) => c.tls !== undefined,
   run(c: CorpusCase) {
     const { url } = c.response;
-    const fired: Firing[] = certificateFindings(
-      handshakeOf(c.tls as Parameters<typeof handshakeOf>[0]),
-      new URL(url).hostname,
-      url,
-      "tls",
-    ).flatMap((f) =>
+    const handshake = handshakeOf(c.tls as Parameters<typeof handshakeOf>[0]);
+    const host = new URL(url).hostname;
+    const fired: Firing[] = [
+      ...certificateFindings(handshake, host, url, "tls"),
+      ...chainFindings(handshake, host, url),
+    ].flatMap((f) =>
       (documents.get(extractCheckId(f.id)) ?? []).map((checkId) => ({
         checkId,
         severity: f.severity,

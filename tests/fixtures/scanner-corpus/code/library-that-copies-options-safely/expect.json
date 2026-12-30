@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only a comment spells out the key in brackets, to say why the code does not use it.",
+  "mustFire": [],
+  "mustNotFire": ["prototype-pollution"]
+}

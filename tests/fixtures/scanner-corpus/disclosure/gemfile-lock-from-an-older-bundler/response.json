@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/Gemfile.lock",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (2.2.3)\n    sinatra (2.1.0)\n      rack (~> 2.2)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  sinatra\n"
+}

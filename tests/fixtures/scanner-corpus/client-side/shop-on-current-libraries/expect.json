@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Plugins count their own versions, ?ver=1.0.3 is the theme's, the old copy is for Internet Explorer 8 only, and two pages are about a prototype and about MooTools.",
+  "mustFire": [],
+  "mustNotFire": [
+    "outdated-jquery",
+    "prototype-js-outdated",
+    "mootools-outdated"
+  ]
+}

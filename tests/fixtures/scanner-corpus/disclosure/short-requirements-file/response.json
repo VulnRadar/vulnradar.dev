@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/requirements.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "Django>=4.2,<5\ngunicorn\npsycopg2-binary~=2.9\n"
+}

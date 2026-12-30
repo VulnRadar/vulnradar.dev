@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Orders</title>\n</head>\n<body>\n<main>\n<h1>Orders</h1>\n<p>Your orders.</p>\n</main>\n<script>\nconst params = new URLSearchParams(location.search);\nconst next = params.get(\"next\") ?? \"\";\ndocument.querySelector(\"#sort\").addEventListener(\"change\", (event) => {\n  params.set(\"sort\", event.target.value);\n  location.href = \"/orders?\" + params;\n});\ndocument.querySelector(\"#next-page\").addEventListener(\"click\", () => {\n  location.assign(\"/orders?page=\" + encodeURIComponent(params.get(\"page\")) + location.hash);\n});\nif (next.startsWith(\"/\") && !next.startsWith(\"//\")) window.location = next;\nfunction openOrder(router, params) {\n  router.push(`/orders/${params.id}`);\n  router.push(\"/orders?\" + new URLSearchParams({ query: params.query }));\n}\n</script>\n</body>\n</html>\n"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "The key is compared in constant time, the ending is taken off the name, the ticket is a message of its own, and the note is fenced off.",
+  "mustFire": [],
+  "mustNotFire": [
+    "vibe-todo-security-comment",
+    "vibe-timing-attack-risk",
+    "vibe-weak-file-extension-check",
+    "vibe-prompt-injection-risk"
+  ]
+}

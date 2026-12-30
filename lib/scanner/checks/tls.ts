@@ -298,7 +298,15 @@ export async function checkTlsCertChainCompleteness(
   port: number = 443,
 ): Promise<Vulnerability[]> {
   const hs = await readTlsHandshake(hostname, url, port);
-  if (!hs) return [];
+  return hs ? chainFindings(hs, hostname, url) : [];
+}
+
+/** What the handshake alone says about the chain, with nothing requested. */
+export function chainFindings(
+  hs: TlsHandshake,
+  hostname: string,
+  url: string,
+): Vulnerability[] {
   const findings: Vulnerability[] = [];
   try {
     const authorized = hs.authorized;

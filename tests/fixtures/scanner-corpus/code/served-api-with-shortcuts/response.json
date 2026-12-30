@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/src/server.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

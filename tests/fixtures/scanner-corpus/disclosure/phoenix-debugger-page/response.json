@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/orders/9",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Ecto.NoResultsError at GET /orders/9</title>\n</head>\n<body>\n<header class=\"exception-info\">\n<h5 class=\"struct\">Ecto.NoResultsError<small> at GET <span class=\"path\">/orders/9</span></small></h5>\n<h1 class=\"title\">expected at least one result but got none in query</h1>\n</header>\n<textarea class=\"copy-markdown\" readonly># Ecto.NoResultsError at GET /orders/9\n\nException:\n\n    ** (Ecto.NoResultsError) expected at least one result but got none in query:\n        (ecto 3.11.1) lib/ecto/repo/queryable.ex:164: Ecto.Repo.Queryable.one!/3\n        (shop 0.1.0) lib/shop_web/controllers/order_controller.ex:12: ShopWeb.OrderController.show/2\n        (shop 0.1.0) lib/shop_web/endpoint.ex:1: ShopWeb.Endpoint.plug_builder_call/2\n</textarea>\n</body>\n</html>\n"
+}

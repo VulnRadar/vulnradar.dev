@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "The request is unpacked in the same way, but what reaches the template, the loader and the import comes from the app's own settings, and the search term is escaped.",
+  "mustFire": [],
+  "mustNotFire": [
+    "insecure-deserialization",
+    "vibe-template-injection",
+    "vibe-dynamic-import-user-input",
+    "code-sqli-mongodb-regex"
+  ]
+}

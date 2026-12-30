@@ -13,7 +13,7 @@ import {
   parseCookieName,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { hasTagWith } from "./_tag-scan";
+import { hasTagWith, tagElements } from "./_tag-scan";
 
 const h = getHeader;
 
@@ -24,6 +24,14 @@ function originOf(url: string): string | null {
     return null;
   }
 }
+
+/**
+ * An address only "next dev" serves: the development folder, a hot update, the
+ * Turbopack client, or a fixed file name with the time after it. A build puts
+ * a hash in every name.
+ */
+const NEXT_DEV_ASSET =
+  /\/_next\/static\/(?:development\/|webpack\/[\w./-]{0,200}\.hot-update\.|chunks\/(?:webpack|main-app|react-refresh|main)\.js\?(?:v|ts)=\d{10,}|chunks\/[\w./%[\]-]{0,200}(?:\[|%5B)turbopack(?:\]|%5D)_(?:browser_)?dev)/i;
 
 /**
  * A URL whose response body is the same bytes for every visitor. One pattern
@@ -325,10 +333,18 @@ export const detectors: Record<string, DetectFn> = {
   // ── Framework dev-mode / debug-console exposure ─────────────────────────
 
   "nextjs-dev-mode-exposed": (_url, _headers, body) => {
-    if (
-      /\/_next\/static\/development\//i.test(body) ||
-      /"buildId"\s*:\s*"development"/i.test(body)
-    ) {
+    // What the page loads and the data it was built with. A guide says the same
+    // in its text, and its flight payload repeats the text with escaped quotes.
+    const dev =
+      /^\s*\{[\s\S]*"buildId"\s*:\s*"development"/i.test(body) ||
+      hasTagWith(body, "script", NEXT_DEV_ASSET) ||
+      hasTagWith(body, "link", NEXT_DEV_ASSET) ||
+      tagElements(body, "script").some((script) =>
+        /^<script[^>]{0,500}__NEXT_DATA__[^>]{0,500}>[\s\S]*"buildId"\s*:\s*"development"|self\.__next_f\.push\(\[1,\s*"0:[\s\S]{0,2000}\\"b\\"\s*:\s*\\"development\\"/i.test(
+          script,
+        ),
+      );
+    if (dev) {
       return "Next.js development build artifacts detected in response. The app appears to be running 'next dev' (or an unoptimized dev build) in a publicly reachable environment.";
     }
     return null;

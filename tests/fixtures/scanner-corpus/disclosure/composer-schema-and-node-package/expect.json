@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A schema that describes the file, with a Node package beside it whose exports have a require condition.",
+  "mustFire": [],
+  "mustNotFire": ["supply-chain-composer-json-exposed"]
+}

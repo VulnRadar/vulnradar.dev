@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The address goes through a variable first.",
+  "mustFire": ["open-redirect-client-js"],
+  "mustNotFire": []
+}

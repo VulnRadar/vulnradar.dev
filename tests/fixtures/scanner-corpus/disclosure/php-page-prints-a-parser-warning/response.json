@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/feed",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Partner feed</title>\n</head>\n<body>\n<main>\n<h1>Partner feed</h1>\n<br />\n<b>Warning</b>:  simplexml_load_string(): Entity: line 3: parser error : Opening and ending tag mismatch: price line 3 and item in <b>/var/www/shop/feed.php</b> on line <b>27</b><br />\n<p>There are no offers today.</p>\n</main>\n</body>\n</html>\n"
+}

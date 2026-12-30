@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "What the CGI module prints when a script dies. These scripts are named .cgi more often than .pl.",
+  "mustFire": ["perl-cgi-error-exposed"],
+  "mustNotFire": []
+}

@@ -30,7 +30,9 @@ import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
   assignmentsOf,
+  isInString,
   isPage,
+  pickedFrom,
   rawVueBinding,
   readsRequest,
   REQUEST_DATA,
@@ -47,6 +49,7 @@ import {
   withoutStrings,
   PROTO_WRITE,
   looksBundled,
+  storedCredentials,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -677,7 +680,11 @@ const NAMED_AFTER_REQUEST =
 
 /** The page's own address read as data: its query string or its fragment. */
 const STARTS_WITH_ADDRESS =
-  /^(?:(?:new\s+URLSearchParams\s*\([^)]*\)|[\w$]{0,40}[pP]arams)\s*\.get\s*\(|(?:window\.|document\.|self\.)?location\.(?:hash|search)\s*\.)/;
+  /^(?:(?:new\s+URLSearchParams\s*\([^)]*\)|(?:[\w$]{1,40}\.|(?:window\.|document\.)?(?:location(?:\.href)?|document\.URL)\s*\)\s*\.\s*)?searchParams|[\w$]{0,40}[pP]arams)\s*\.get\s*\(|(?:window\.|document\.|self\.)?location\.(?:hash|search)\s*\.)/;
+
+/** Parts of a request that a link to this site does not choose freely. */
+const OWN_REQUEST_PART =
+  /^(?:ctx\.)?(?:req|request)\s*\??\.\s*(?:originalUrl|url|path|baseUrl|session|user|host|hostname|headers|protocol|secure|app|route|get)\b/;
 
 /** Where the page already is, so going there again changes nothing. */
 const OWN_ADDRESS =
@@ -794,6 +801,7 @@ function navigatesToInput(code: string, expr: string): boolean {
     STARTS_WITH_ADDRESS.test(part) ||
     NAMED_AFTER_REQUEST.test(part.trim()) ||
     (STARTS_WITH_REQUEST.test(part) &&
+      !OWN_REQUEST_PART.test(part) &&
       !(part.startsWith("body") && FETCHED_BODY.test(code)));
   return outcomes(expr).some((outcome) => {
     // "/" + "/other.site" is another site, so a lone slash is still open.
@@ -815,6 +823,37 @@ function navigatesToInput(code: string, expr: string): boolean {
     return !(
       values.length > 0 &&
       values.every((v) => OWN_ADDRESS.test(v.trim()) || !isComputed(v))
+    );
+  });
+}
+
+/** Whether anything in the script looks at the address before it is used. */
+function isCheckedAddress(code: string, name: string): boolean {
+  const id = escapeRegExp(name);
+  return new RegExp(
+    `(?<![\\w$.])${id}\\s*\\??\\.\\s*(?:startsWith|match|indexOf|includes|origin|host)|(?:\\.(?:test|has|includes)|new\\s+URL|\\b\\w{0,40}(?:[vV]alid|[sS]afe|[aA]llow|[cC]heck|[lL]ocal|[rR]elative|[iI]nternal|[sS]ame|[tT]rust|[sS]anit)\\w{0,40}|\\bis[A-Z]\\w{0,40})\\s*\\(\\s*${id}(?![\\w$])`,
+  ).test(code);
+}
+
+/**
+ * {@link navigatesToInput}, and the same address kept in a variable first:
+ * `const next = params.get("next"); location.href = next`. In a variable it
+ * can be checked on the way, and then it is not reported.
+ */
+export function opensAnyAddress(code: string, expr: string): boolean {
+  // The page's own query as Next.js hands it to a server component.
+  if (/^\s*searchParams\s*\??\.\s*(?!get\b)\w/.test(expr)) return true;
+  if (navigatesToInput(code, expr)) return true;
+  return outcomes(expr).some((outcome) => {
+    const name = /^\s*([A-Za-z_$][\w$]{0,59})\s*(?:\?\?|\|\||$)/.exec(
+      outcome,
+    )?.[1];
+    return (
+      name !== undefined &&
+      [...assignmentsOf(code, name), ...pickedFrom(code, name)].some((value) =>
+        navigatesToInput(code, value),
+      ) &&
+      !isCheckedAddress(code, name)
     );
   });
 }
@@ -1017,15 +1056,19 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "prototype-pollution": (_url, _headers, body) => {
     const patterns = [
-      // Only a __proto__ occurrence written as an object-literal/bracket key
-      // (["__proto__"]: / __proto__":) or a write through the property counts
-      // as a pollution sink. This naturally excludes defensive guards like
-      // `key === '__proto__'`, which never put a `:` or `]` after the literal.
-      new RegExp(`["'\`]__proto__["'\`]\\s*[:\\]]|${PROTO_WRITE.source}`, "g"),
+      new RegExp(PROTO_WRITE.source, "g"),
       /Object\.assign\s*\(\s*{}\s*,\s*(?:req|request|params|query|body)\./gi,
       /constructor\s*\[\s*["']prototype["']\s*\]/gi,
     ];
     const found: string[] = [];
+    // Only a __proto__ occurrence written as an object-literal/bracket key
+    // (["__proto__"]: / __proto__":) or a write through the property counts
+    // as a pollution sink. This naturally excludes defensive guards like
+    // `key === '__proto__'`, which never put a `:` or `]` after the literal,
+    // and callsTo leaves out a comment that explains one.
+    const keys = [...callsTo(body, /["'`]__proto__["'`]\s*[:\]]/g)];
+    if (keys.length > 0)
+      found.push(`${keys[0].callee.slice(0, 25)} (${keys.length})`);
     for (const p of patterns) {
       const matches = body.match(p);
       if (matches) found.push(`${matches[0].slice(0, 25)} (${matches.length})`);
@@ -1461,9 +1504,11 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "sessionstorage-tokens": (_url, _headers, body) => {
     if (
-      /sessionStorage\.setItem\s*\(\s*["'](?:token|jwt|auth|access[_-]?token|refresh)/i.test(
+      storedCredentials(
         body,
-      )
+        "sessionStorage",
+        /(?:^|_)(?:tokens?|jwt|auth)(?:_|$)/,
+      ).length > 0
     ) {
       return "Authentication tokens stored in sessionStorage.";
     }
@@ -1485,8 +1530,20 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "window-name-storage": (_url, _headers, body) => {
-    if (/window\.name\s*=\s*[^;]*(?:token|password|secret|user)/i.test(body)) {
-      return "Sensitive data assigned to window.name - cross-origin readable.";
+    const names = /token|password|secret|user/i;
+    for (const { args, index } of callsTo(
+      body,
+      /(?<![\w$.])window\.name\s*=(?!=)/g,
+      { lines: true },
+    )) {
+      const value = args.join(",");
+      // "user-panel-" + id is the name of a window. "token=" + t is not.
+      if (!isComputed(value) || isInString(body, index)) continue;
+      if (
+        names.test(withoutStrings(value)) ||
+        /(?:token|password|secret|user)\w{0,20}["']?\s*[=:]/i.test(value)
+      )
+        return "Sensitive data assigned to window.name - cross-origin readable.";
     }
     // Removed: "window.name assignment - avoid storing any cross-origin
     // transferable data." Any window.name = ... fired this, including
