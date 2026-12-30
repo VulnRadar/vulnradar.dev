@@ -89,6 +89,8 @@
   "Rebuild the search index over the knowledge files, lib/ai/knowledge-index.json": "ナレッジファイルの検索インデックス lib/ai/knowledge-index.json を再構築",
   "npm run i18n:catalog": "npm run i18n:catalog",
   "Rewrite the static list of translation files, lib/i18n/messages/catalog.ts. CI checks it is current": "翻訳ファイルの静的な一覧 lib/i18n/messages/catalog.ts を書き直します。CI が最新かを確認します",
+  "npm run corpus:report": "npm run corpus:report",
+  "Run the scanner over the saved example pages and print what each check found, right and wrong": "保存済みのサンプルページに対してスキャナーを実行し、各チェックの正しい検出と誤った検出を表示します",
   "npm run eval:verify": "npm run eval:verify",
   "Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case": ".env.local のエンドポイントに対して AI 検証の評価を実行します。実際のトークンを消費し、1 ケースにつき 1 回呼び出します",
   "npm run check:ai-models": "npm run check:ai-models",

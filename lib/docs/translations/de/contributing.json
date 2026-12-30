@@ -89,6 +89,8 @@
   "Rebuild the search index over the knowledge files, lib/ai/knowledge-index.json": "Den Suchindex über die Wissensdateien neu bauen, lib/ai/knowledge-index.json",
   "npm run i18n:catalog": "npm run i18n:catalog",
   "Rewrite the static list of translation files, lib/i18n/messages/catalog.ts. CI checks it is current": "Die statische Liste der Übersetzungsdateien neu schreiben, lib/i18n/messages/catalog.ts. Die CI prüft, ob sie aktuell ist",
+  "npm run corpus:report": "npm run corpus:report",
+  "Run the scanner over the saved example pages and print what each check found, right and wrong": "Den Scanner über die gespeicherten Beispielseiten laufen lassen und ausgeben, was jede Prüfung richtig und falsch gefunden hat",
   "npm run eval:verify": "npm run eval:verify",
   "Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case": "Die KI-Verifizierungs-Eval gegen den Endpunkt in .env.local ausführen. Sie verbraucht echte Tokens, ein Aufruf pro Fall",
   "npm run check:ai-models": "npm run check:ai-models",

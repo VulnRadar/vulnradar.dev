@@ -86,6 +86,11 @@ const EGRESS_EVERY_SCAN: EgressRow[] = [
       "Quad9 shows as unavailable in the threat intelligence panel, never clean.",
   },
   {
+    host: "data.iana.org and the registry it names",
+    sent: "For the scam check: IANA's public list of domain registries is fetched with nothing about the site in it. The registry it names for that ending is then sent the site's domain name, to ask when it was registered.",
+    blocked: "The domain's age shows as not checked, never as a good sign.",
+  },
+  {
     host: "urlhaus-api.abuse.ch",
     sent: "The scanned hostname and URLHAUS_AUTH_KEY, in a POST. abuse.ch refuses every request without a free Auth-Key, so with no key set nothing is sent and the panel shows URLhaus as needing a key.",
     blocked:
@@ -152,7 +157,7 @@ const EGRESS_KEY_GATED: KeyedEgressRow[] = [
   {
     host: "challenges.cloudflare.com",
     needs: "TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY",
-    sent: "The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms and when a support ticket is created.",
+    sent: "The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms, in the link check and when a support ticket is created.",
     blocked:
       "Those forms cannot be submitted, because the check cannot pass without an answer from Cloudflare.",
   },
