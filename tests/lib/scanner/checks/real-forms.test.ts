@@ -613,11 +613,13 @@ const IN_PAGE: Record<string, string[]> = {
     "sessionStorage.setItem(`token_${id}`, v)",
     'sessionStorage.setItem("refresh", tokens.refresh)',
     'const KEY = "token"; sessionStorage.setItem(KEY, t)',
+    'sessionStorage.setItem("userAuth", v)',
   ],
   "storage-api-usage": [
     'localStorage.setItem("token", v)',
     'localStorage.setItem("jwt", v)',
     'localStorage.setItem("auth", v)',
+    'localStorage.setItem("user_auth", v)',
     'localStorage.setItem("password", v)',
     'localStorage.setItem("session", v)',
     'localStorage.setItem("sessionId", v)',

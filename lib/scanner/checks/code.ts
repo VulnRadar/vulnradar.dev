@@ -1507,7 +1507,7 @@ const rawDetectors: Record<string, DetectFn> = {
       storedCredentials(
         body,
         "sessionStorage",
-        /(?:^|_)(?:tokens?|jwt|auth)(?:_|$)/,
+        /(?:^|_)(?:tokens?|jwt)(?:_|$)|^auth(?:_|$)|_auth$/,
       ).length > 0
     ) {
       return "Authentication tokens stored in sessionStorage.";
