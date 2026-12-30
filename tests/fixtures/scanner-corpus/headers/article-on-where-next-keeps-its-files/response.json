@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Where the files are</title>\n</head>\n<body>\n<main>\n<h1>Where the files are</h1>\n<p>Next.js serves them from /_next/static and Nuxt from /_nuxt/. Angular writes ng-version on its root element, and the older router leaves __NEXT_DATA__ in the page.</p>\n<pre>&lt;script src=\"/_next/static/chunks/main.js\"&gt;</pre>\n</main>\n</body>\n</html>\n"
+}

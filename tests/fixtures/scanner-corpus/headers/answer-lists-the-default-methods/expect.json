@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "What a web server with no methods of its own answers for every file.",
+  "mustFire": [],
+  "mustNotFire": ["api-rest-allow-methods-options-exposed"]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "note": "Attributes without quotes, and two data attributes that end like the ones that are missing.",
+  "mustFire": [
+    "form-action-mailto-scheme",
+    "form-target-blank",
+    "file-upload-no-restrictions",
+    "password-input-no-name",
+    "password-no-paste",
+    "form-formnovalidate-bypass",
+    "form-action-tel-scheme"
+  ],
+  "mustNotFire": []
+}

@@ -409,7 +409,7 @@ const wordsOf = (key: string): string =>
     .toLowerCase();
 
 /** The text of a key written out, or kept in a constant of the same script. */
-function keyText(script: string, expr: string): string | null {
+export function keyText(script: string, expr: string): string | null {
   const literal = /^["'`]([^"'`$]{1,80})/;
   const named = /^[A-Za-z_$][\w$]{0,59}$/.test(expr)
     ? assignmentsOf(script, expr).map((v) => literal.exec(v.trim())?.[1])
@@ -467,6 +467,13 @@ export function storedCredentials(
 export function isPage(body: string): boolean {
   return /^\s*<(?!\?)/.test(body);
 }
+
+/**
+ * A web address written out in code that goes over plain HTTP. Not one on this
+ * machine, which browsers treat as secure without a certificate.
+ */
+export const OVER_HTTP =
+  /^["'`]?(?:http|ws):\/\/(?!(?:localhost|127\.[\d.]{1,11}|\[::1\])(?:[:/?#"'`]|$))/i;
 
 /** Names that say the value was already made safe; "unsafeHtml" says it was not. */
 const VOUCHED_FOR =

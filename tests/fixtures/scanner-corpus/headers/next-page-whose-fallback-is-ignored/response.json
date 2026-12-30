@@ -1,0 +1,13 @@
+{
+  "comment": "A nonce made up for this page.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-r4nd0mN0nce7Qz' 'strict-dynamic' 'unsafe-inline' https:; style-src 'self' 'nonce-r4nd0mN0nce7Qz' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<div id=\"__next\"><p>Open.</p></div>\n</main>\n<script src=\"/_next/static/chunks/main-app.js\" async nonce=\"{{fake1}}\"></script>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["r4nd0m", "N0nce7Qz"]
+  }
+}

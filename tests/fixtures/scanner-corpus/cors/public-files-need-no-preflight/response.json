@@ -1,0 +1,11 @@
+{
+  "url": "https://static.example.test/fonts/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET, HEAD, OPTIONS",
+    "access-control-expose-headers": "Content-Length, X-Authorization-Expires, X-Request-Id"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Fonts</title>\n</head>\n<body>\n<main>\n<h1>Fonts</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

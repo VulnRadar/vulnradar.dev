@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "The records that say whether it sends mail did not arrive, the serial is a count and no date, and the catch-all has no address.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-null-mx-recommended",
+    "dns-soa-serial-stale",
+    "dns-wildcard-record-present",
+    "dnssec-enabled"
+  ]
+}

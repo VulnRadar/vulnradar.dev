@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; script-src 'self'; script-src-elem 'self' https://js.pay.example.test; connect-src 'self' https://report-uri.example.test"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Orders</title>\n</head>\n<body>\n<main>\n<h1>Orders</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

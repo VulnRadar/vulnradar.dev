@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "report-uri is part of a host here, and script files may also come from the payment host.",
+  "mustFire": [],
+  "mustNotFire": ["csp-report-uri-deprecated", "csp-script-src-self-only"]
+}

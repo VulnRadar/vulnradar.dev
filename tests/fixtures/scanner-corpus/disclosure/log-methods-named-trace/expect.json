@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A logger's levels and its calls share a word with the HTTP method, and the second list is of methods that need no token.",
+  "mustFire": [],
+  "mustNotFire": ["api-rest-allow-methods-trace"]
+}

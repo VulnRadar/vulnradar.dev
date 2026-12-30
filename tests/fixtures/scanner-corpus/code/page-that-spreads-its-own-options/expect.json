@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Every object here was made by the page itself.",
+  "mustFire": [],
+  "mustNotFire": ["code-spread-into-globals"]
+}

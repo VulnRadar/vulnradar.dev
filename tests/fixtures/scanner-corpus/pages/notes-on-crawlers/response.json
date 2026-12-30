@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/notes.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "Notes on crawlers\n\nThe file has two lines:\n\nUser-agent: *\nDisallow: /cart/\n"
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "look-alike",
+  "note": "It says that it takes no mail, and it has a second provider for its names.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-ns-single-provider-concentration",
+    "dns-null-mx-recommended",
+    "dns-soa-serial-stale",
+    "dns-wildcard-record-present",
+    "dnssec-enabled",
+    "dns-tlsa-record-missing",
+    "mta-sts",
+    "tls-rpt",
+    "email-dmarc-rua-missing"
+  ]
+}

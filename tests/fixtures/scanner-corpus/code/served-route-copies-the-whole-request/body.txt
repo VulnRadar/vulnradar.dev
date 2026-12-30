@@ -1,0 +1,13 @@
+import { db } from "../db.mjs";
+
+export async function updateProfile(req, res) {
+  const changes = { ...req.body };
+  await db.users.update(req.user.id, changes);
+  res.json({ ok: true });
+}
+
+export async function search(req, res) {
+  const params = req.query;
+  const filter = { ...params, limit: 20 };
+  res.json(await db.items.find(filter));
+}

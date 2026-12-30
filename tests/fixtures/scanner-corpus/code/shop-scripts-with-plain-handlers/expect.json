@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Data for a handler, a key combination and a plain function are not selectors. One cookie is read and one is removed. The policy is in a meta tag.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-jquery-global-event",
+    "code-cookie-write-via-jquery",
+    "debugger-statement",
+    "code-service-worker-no-csp"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/blog/openapi-3-1-explained?from=/openapi3",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>OpenAPI 3.1 is here</title>\n</head>\n<body>\n<main>\n<h1>OpenAPI 3.1 is here</h1>\n<p>The first line changes:</p>\n<pre>{ \"openapi\": \"3.1.0\", \"paths\": {} }</pre>\n</main>\n</body>\n</html>\n"
+}

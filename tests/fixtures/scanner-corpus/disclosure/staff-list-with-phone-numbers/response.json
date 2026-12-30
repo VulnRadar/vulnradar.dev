@@ -1,0 +1,8 @@
+{
+  "url": "https://intranet.example.test/staff",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Staff directory</title>\n</head>\n<body>\n<main>\n<h1>Staff directory</h1>\n<ul>\n<li>Desk 1: 312-555-4587</li>\n<li>Desk 2: 312-555-1155</li>\n<li>Desk 3: 312-555-9487</li>\n<li>Desk 4: 312-555-2687</li>\n<li>Desk 5: 312-555-2339</li>\n<li>Desk 6: 312-555-6835</li>\n<li>Desk 7: 312-555-3942</li>\n<li>Desk 8: 312-555-2681</li>\n</ul>\n</main>\n</body>\n</html>\n"
+}

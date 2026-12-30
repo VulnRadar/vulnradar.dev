@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "tls-tls-1-3-not-supported",
+    "tls-cert-key-size-ecdsa",
+    "tls-ocsp-stapling-disabled"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["sandbox-allow-scripts", "srcdoc-iframe"]
+}

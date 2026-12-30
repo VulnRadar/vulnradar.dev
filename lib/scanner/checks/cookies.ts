@@ -41,6 +41,27 @@ function hasJwtHeader(value: string): boolean {
   }
 }
 
+/** What an attribute of a cookie is set to. A value can hold `path=` itself. */
+function attributeOf(cookie: string, attribute: string): string | undefined {
+  return cookie
+    .split(";")
+    .slice(1)
+    .map((part) => part.split("="))
+    .findLast(([name]) => name.trim().toLowerCase() === attribute)?.[1]
+    ?.trim();
+}
+
+/** Whether the header takes the cookie away instead of setting it. */
+function isRemoved(cookie: string): boolean {
+  const maxAge = attributeOf(cookie, "max-age");
+  if (maxAge) return Number(maxAge) <= 0;
+  return Date.parse(attributeOf(cookie, "expires") ?? "") < Date.now();
+}
+
+/** What a remote access gateway sets for the visitor's own sign-in. */
+const GATEWAY_COOKIE =
+  /^NSC_(?:AAAC|TMA[ACPS]|EPAC|USER|TEMP|PERS|CERT|DLGE|FSSO|SAMS|TASS|LDAP|ESNS|BASEURL|VPNERR|CLIENTTYPE)$/i;
+
 export const detectors: Record<string, DetectFn> = {
   "cookie-httponly-missing": (_url, headers) => {
     const cookies = getSetCookies(headers);
@@ -310,24 +331,26 @@ export const detectors: Record<string, DetectFn> = {
   "cookie-samesite-invalid-value": (_url, headers) => {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
-      const m = c.match(/samesite\s*=\s*([^;,\s]*)/i);
-      if (m && m[1]) {
-        const v = m[1].toLowerCase();
-        if (!["strict", "lax", "none"].includes(v)) {
-          return `Cookie '${parseCookieName(c)}' has invalid SameSite value '${m[1]}' — browsers ignore or reinterpret unrecognized values instead of applying the intended protection.`;
-        }
+      const value = attributeOf(c, "samesite")?.split(/[,\s]/)[0];
+      if (value && !["strict", "lax", "none"].includes(value.toLowerCase())) {
+        return `Cookie '${parseCookieName(c)}' has invalid SameSite value '${value}' — browsers ignore or reinterpret unrecognized values instead of applying the intended protection.`;
       }
     }
     return null;
   },
 
-  "cookie-duplicate-name-different-path": (_url, headers) => {
-    const cookies = getSetCookies(headers);
+  "cookie-duplicate-name-different-path": (url, headers) => {
+    // Clearing the old path while the new one is set leaves one cookie.
+    const cookies = getSetCookies(headers).filter((c) => !isRemoved(c));
+    // Without a path the browser takes the folder of the page.
+    const folder = URL.canParse(url)
+      ? new URL(url).pathname.replace(/\/[^/]*$/, "") || "/"
+      : "/";
     const byName = new Map<string, Set<string>>();
     for (const c of cookies) {
       const name = parseCookieName(c);
-      const pathMatch = c.match(/path\s*=\s*([^;,\s]+)/i);
-      const path = pathMatch ? pathMatch[1] : "/";
+      const stated = attributeOf(c, "path")?.split(/[,\s]/)[0] ?? "";
+      const path = stated.startsWith("/") ? stated : folder;
       if (!byName.has(name)) byName.set(name, new Set());
       byName.get(name)!.add(path);
     }
@@ -382,6 +405,7 @@ export const detectors: Record<string, DetectFn> = {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
       const name = parseCookieName(c);
+      if (GATEWAY_COOKIE.test(name)) continue;
       if (/^NSC_/i.test(name) || /^citrix_ns_id/i.test(name)) {
         return `Cookie '${name}' is a Citrix NetScaler/ADC persistence cookie — depending on configuration its value can encode the backend server's internal IP and port.`;
       }

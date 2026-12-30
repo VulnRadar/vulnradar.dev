@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/contact",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Contact us</title>\n<script type=\"application/ld+json\">{\"@type\":\"Store\",\"telephone\":\"+1-312-555-0142\",\"contactPoint\":{\"telephone\":\"+1-312-555-0142\"}}</script>\n</head>\n<body>\n<main>\n<h1>Contact us</h1>\n<p>Call us on <a href=\"tel:+1-312-555-0142\">(312) 555-0142</a>.</p>\n<p>Orders: 312-555-0142. Returns: 312.555.0142. Outside the US: +1 312 555 0142.</p>\n<svg viewBox=\"0 0 900 900\"><path d=\"M310.120-4410.250-118.5310.220 501.555.7710 611.440.8820z\"/></svg>\n<p>Order 7781-204-551-8830-1, part 1204-331-402-9911, part 1204-331-402-9912.</p>\n<footer>(312) 555-0142 | 312-555-0142</footer>\n</main>\n</body>\n</html>\n"
+}

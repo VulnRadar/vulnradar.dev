@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "permissions-policy": "accelerometer=(), ambient-light-sensor=(self), attribution-reporting=(self \"https://pay.example.test\"), bluetooth=self, clipboard-read=(), clipboard-write=(self), display-capture=(self \"https://pay.example.test\"), geolocation=self, gyroscope=(), interest-cohort=(self), magnetometer=(self \"https://pay.example.test\"), microphone=self, midi=(), otp-credentials=(self), payment=(self \"https://pay.example.test\"), picture-in-picture=self, publickey-credentials-get=(), screen-wake-lock=(self), serial=(self \"https://pay.example.test\"), storage-access=self, unload=(), usb=(self), window-management=(self \"https://pay.example.test\"), fullscreen=*, usb-unrestricted=*, x-geolocation=*"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Map</title>\n</head>\n<body>\n<main>\n<h1>Map</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,20 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "txt": null,
+    "soa": {
+      "nsname": "ns1.dns.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2351846213,
+      "refresh": 7200,
+      "retry": 3600,
+      "expire": 1209600,
+      "minttl": 300
+    },
+    "dnskey": null,
+    "validated": null
+  },
+  "*.example.test": {
+    "txt": ["v=none"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "true-positive",
+  "note": "The address for reports is named and left empty.",
+  "mustFire": [
+    "dns-ns-single-provider-concentration",
+    "dns-null-mx-recommended",
+    "dns-soa-serial-stale",
+    "dns-wildcard-record-present",
+    "dnssec-enabled",
+    "email-dmarc-rua-missing"
+  ],
+  "mustNotFire": []
+}

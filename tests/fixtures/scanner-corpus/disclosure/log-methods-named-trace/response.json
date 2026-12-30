@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/diagnostics",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Diagnostics</title>\n</head>\n<body>\n<main>\n<h1>Diagnostics</h1>\n<div id=\"log\"></div>\n</main>\n<script>\nvar logMethods = [\"trace\", \"debug\", \"info\", \"warn\", \"error\"];\nvar safeMethods = [\"GET\", \"HEAD\", \"OPTIONS\", \"TRACE\"];\nlogMethods.forEach(function (name) {\n  sink[name] = function (text) { send({ method: \"trace-\" + name, text: text }); };\n});\nsend({ method: \"stackTrace\", text: \"ready\" });\nsend({ method: \"trace\", text: \"ready\" });\n</script>\n</body>\n</html>\n"
+}

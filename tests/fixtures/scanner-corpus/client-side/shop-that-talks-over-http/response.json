@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the values belong to no account.",
+  "url": "https://www.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Checkout</title>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<p>Open.</p>\n</main>\n<script>\nconst stripe = Stripe(\"{{fake1}}\");\naxios.defaults[\"baseURL\"] = \"https://api.example.test/v2\";\nif (\"serviceWorker\" in navigator) navigator.serviceWorker?.register(`http://static.example.test/sw.js`);\nconst feed = new WebSocket(`ws://feed.example.test/prices`);\nconst put = new XMLHttpRequest();\nput.open(\"PUT\", \"http://stock.example.test/reserve\");\nfetch(\"http://localhost.example.test/stock\").then((r) => r.json());\n</script>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["pk_live_", "51dSA360azNTM0nyk4qMR1x7PgCvlLmT"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://play.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Playground</title>\n</head>\n<body>\n<main>\n<h1>Playground</h1>\n<!-- <iframe sandbox=\"allow-scripts\" srcdoc=\"<p>Old</p>\"></iframe> -->\n<iframe title=\"Terms, no allow-scripts here\" sandbox=\"allow-forms allow-popups\" src=\"/terms\"></iframe>\n<iframe title=\"Result\" sandbox=\"\" src=\"/empty\" data-srcdoc=\"<p>Later</p>\" data-sandbox=\"allow-scripts\"></iframe>\n</main>\n</body>\n</html>\n"
+}

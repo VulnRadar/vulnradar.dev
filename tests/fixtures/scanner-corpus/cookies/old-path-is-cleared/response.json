@@ -1,0 +1,17 @@
+{
+  "url": "https://app.example.test/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "sid=; Path=/portal; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly",
+      "sid=deleted; Path=/old; Max-Age=0; Secure; HttpOnly",
+      "sid=s2ile1atau0547uxt006vl5mp5; Path=/; Secure; HttpOnly; SameSite=LAX",
+      "seen=1; Secure; SameSite=Lax",
+      "seen=2; Path=/; Secure; SameSite=Lax",
+      "last=path=/cart&samesite=any; Path=/; Secure; SameSite=Strict",
+      "last=path=/home; Path=/; Secure; SameSite=Strict"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

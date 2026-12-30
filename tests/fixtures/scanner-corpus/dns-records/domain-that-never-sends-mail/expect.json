@@ -1,0 +1,17 @@
+{
+  "kind": "look-alike",
+  "note": "It says so in its records, so no mail server or signing key is missing.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-mx-record-missing",
+    "dns-mx-backup-record",
+    "dns-soa-refresh-high",
+    "dns-caa-wildcard-only-restriction",
+    "email-tls-rpt-rua-missing",
+    "email-dmarc-pct-not-100",
+    "email-dmarc-p-none",
+    "dkim-record",
+    "email-spf-ptr-mechanism",
+    "email-bimi-logo-invalid"
+  ]
+}

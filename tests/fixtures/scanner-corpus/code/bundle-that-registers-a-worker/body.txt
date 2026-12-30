@@ -1,0 +1,10 @@
+/*! shop 4.1.0 */
+export function start() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(report);
+  }
+}
+export function request(path, params) {
+  const query = { ...params, locale: "en" };
+  return fetch(path + "?" + new URLSearchParams(query), { ...body, headers: { accept: "application/json" } });
+}

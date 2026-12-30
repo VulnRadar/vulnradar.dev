@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/robots.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "﻿# Shop\n\nSitemap: https://www.example.test/sitemap.xml\n\nUser-agent: *\nDisallow: /cart/\nDisallow: /checkout/\nDisallow: /account/\nDisallow: /search/\nDisallow: /compare/\nDisallow: /wishlist/\nDisallow: /filter/0/\nDisallow: /filter/1/\nDisallow: /filter/2/\nDisallow: /filter/3/\nDisallow: /filter/4/\nDisallow: /filter/5/\nDisallow: /filter/6/\nDisallow: /filter/7/\nDisallow: /filter/8/\nDisallow: /filter/9/\nDisallow: /filter/10/\nDisallow: /filter/11/\nDisallow: /filter/12/\nDisallow: /filter/13/\nDisallow: /filter/14/\nDisallow: /filter/15/\nDisallow: /filter/16/\nDisallow: /filter/17/\nDisallow: /filter/18/\nDisallow: /filter/19/\nDisallow: /filter/20/\nDisallow: /filter/21/\nDisallow: /filter/22/\nDisallow: /filter/23/\nDisallow: /filter/24/\nDisallow: /filter/25/\nDisallow: /filter/26/\nDisallow: /filter/27/\nDisallow: /filter/28/\nDisallow: /filter/29/\nDisallow: /filter/30/\nDisallow: /filter/31/\nDisallow: /filter/32/\nDisallow: /filter/33/\nDisallow: /filter/34/\nDisallow: /filter/35/\nDisallow: /filter/36/\nDisallow: /filter/37/\nDisallow: /filter/38/\nDisallow: /filter/39/\nDisallow: /filter/40/\nDisallow: /filter/41/\nDisallow: /filter/42/\nDisallow: /filter/43/\nDisallow: /filter/44/\nDisallow: /filter/45/\nDisallow: /filter/46/\nDisallow: /filter/47/\nDisallow: /filter/48/\nDisallow: /filter/49/\nDisallow: /filter/50/\nDisallow: /filter/51/\nDisallow: /filter/52/\nDisallow: /filter/53/\nDisallow: /filter/54/\nDisallow: /filter/55/\nDisallow: /filter/56/\nDisallow: /filter/57/\nDisallow: /filter/58/\nDisallow: /filter/59/\n"
+}

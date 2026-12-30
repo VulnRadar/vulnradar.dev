@@ -207,7 +207,7 @@ export async function checkSPF(
           ),
     );
   }
-  if (spf && /\bptr\b/.test(spf)) {
+  if (spf && SPF_PTR.test(spf)) {
     findings.push(
       makeVuln(
         url,
@@ -224,6 +224,22 @@ export async function checkSPF(
     );
   }
   return findings;
+}
+
+/** The ptr mechanism, and not a sender with ptr in its name. */
+const SPF_PTR = /(?<!\S)[+?~-]?ptr(?=[:\s]|$)/i;
+
+/** What a tag of a `v=...; tag=value` record is set to. */
+function recordTag(record: string, name: string): string | undefined {
+  return new Map(
+    record.split(";").map((tag) => {
+      const at = tag.indexOf("=");
+      return [
+        tag.slice(0, Math.max(at, 0)).trim().toLowerCase(),
+        tag.slice(at + 1).trim(),
+      ];
+    }),
+  ).get(name);
 }
 
 /** How every SPF record in a chain is told from the other TXT records. */
@@ -531,7 +547,7 @@ export async function checkDMARC(
   }
 
   // Check for missing aggregate (rua) and forensic (ruf) report endpoints
-  if (!/\brua\s*=/.test(dmarc)) {
+  if (!recordTag(dmarc, "rua")) {
     findings.push(
       makeVuln(
         url,
@@ -555,9 +571,10 @@ export async function checkDMARC(
       ),
     );
   }
-  const pctMatch = dmarc.match(/\bpct=(\d+)/);
-  if (pctMatch) {
-    const pctValue = parseInt(pctMatch[1], 10);
+  const pct = dmarcTag(dmarc, "pct");
+  // A share of p=none is still nothing, and that policy is reported above.
+  if (pct && policy !== "none") {
+    const pctValue = parseInt(pct, 10);
     if (pctValue < 100) {
       findings.push(
         makeVuln(
@@ -709,7 +726,15 @@ export async function checkDKIM(
         DKIM_QUERY_TIMEOUT_MS,
       );
       const flat = records.map((r) => r.join(""));
-      if (flat.some((r) => r.includes("v=DKIM1") || r.includes("p="))) {
+      // A wildcard record answers here with the domain's SPF or DMARC text.
+      if (
+        flat.some(
+          (r) =>
+            r.includes("v=DKIM1") ||
+            (/^(?:DKIM1)?$/i.test(recordTag(r, "v") ?? "") &&
+              recordTag(r, "p") !== undefined),
+        )
+      ) {
         return { found: true, selector: sel };
       }
     } catch {
@@ -1130,7 +1155,7 @@ export async function checkTLSRPT(
     const flat = records.map((r) => r.join(""));
     const tlsRptRecord = flat.find((r) => r.includes("v=TLSRPTv1"));
     if (!tlsRptRecord) return [missingVuln()];
-    if (!tlsRptRecord.includes("rua=")) {
+    if (!recordTag(tlsRptRecord, "rua")) {
       return [
         makeVuln(
           url,
@@ -1192,10 +1217,10 @@ export async function checkBIMI(
   }
   if (!record) return [];
 
-  const lMatch = record.match(/\bl=([^;]*)/);
-  if (!lMatch) return []; // no l= tag at all -- rare, not confidently a bug
-  const logoUrl = lMatch[1].trim();
-  if (!logoUrl) return []; // explicitly empty l= is valid BIMI (opts out of a logo)
+  // No l= tag at all is rare and not confidently a bug, and an empty one is
+  // valid BIMI (opts out of a logo).
+  const logoUrl = recordTag(record, "l");
+  if (!logoUrl) return [];
 
   // All three failure modes below share one check id on purpose: they are
   // the same "the l= logo will not validate" finding, told three ways.
@@ -1353,11 +1378,24 @@ export async function checkMX(
 export async function checkBackupMX(
   domain: string,
   url: string,
+  resolve = {
+    a: (name: string) => dns.resolve4(name),
+    aaaa: (name: string) => dns.resolve6(name),
+  },
 ): Promise<Vulnerability[]> {
   try {
     const records = await withDeadline(resolveMxOnce(domain), 4000);
     // No MX at all is dns-mx-record-missing's job, not this check's.
     if (records.length !== 1) return [];
+    // Mail providers give one name with several servers behind it, and a
+    // sender tries each of its addresses (RFC 5321 5.1).
+    const addresses = await Promise.allSettled(
+      [resolve.a, resolve.aaaa].map((ask) =>
+        withDeadline(ask(records[0].exchange), DNS_LOOKUP_TIMEOUT_MS),
+      ),
+    );
+    if (addresses.some((r) => r.status === "fulfilled" && r.value?.length > 1))
+      return [];
     return [
       makeVuln(
         url,

@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/shop/api/items/7",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "allow": "GET, HEAD, PUT, PATCH, DELETE, OPTIONS"
+  },
+  "body": "{\"id\":7,\"name\":\"Lamp\"}"
+}

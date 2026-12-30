@@ -364,12 +364,24 @@ export async function checkNSCount(
   }
 }
 
+/** The zone's SOA record. It is at the top of the zone: www has none. */
+function readZoneSoa(domain: string) {
+  return withDeadline(
+    resolveSoaOnce(domain).catch((err: unknown) => {
+      const zone = extractRootDomain(domain);
+      if (zone === domain) throw err;
+      return resolveSoaOnce(zone);
+    }),
+    4000,
+  );
+}
+
 export async function checkSOARefresh(
   domain: string,
   url: string,
 ): Promise<Vulnerability[]> {
   try {
-    const soa = await withDeadline(resolveSoaOnce(domain), 4000);
+    const soa = await readZoneSoa(domain);
     if (soa.refresh <= 86400) return [];
     return [
       makeVuln(
@@ -408,7 +420,7 @@ export async function checkSOASerialStale(
   url: string,
 ): Promise<Vulnerability[]> {
   try {
-    const soa = await withDeadline(resolveSoaOnce(domain), 4000);
+    const soa = await readZoneSoa(domain);
     const serial = String(soa.serial);
     const m = serial.match(/^(\d{4})(\d{2})(\d{2})(\d{2})$/);
     if (!m) return []; // not a 10-digit YYYYMMDDnn shape -- can't infer a date
@@ -715,6 +727,7 @@ export async function checkDSRecord(
 export async function checkTLSARecord(
   domain: string,
   url: string,
+  hasAnswer = dohHasAnswer,
 ): Promise<Vulnerability[]> {
   let exchanges: string[];
   try {
@@ -737,12 +750,16 @@ export async function checkTLSARecord(
   if (exchanges.length === 0) return [];
 
   // DANE without DNSSEC is unverifiable, so "publish a TLSA record" is not
-  // yet the right next step for an unsigned zone.
-  const signed = await dohHasAnswer(domain, "DNSKEY");
-  if (signed === null || !signed) return [];
+  // yet the right next step for an unsigned zone. Neither is it for a signed
+  // zone with no DS record, which every resolver reads as unsigned.
+  const [signed, delegated] = await Promise.all([
+    hasAnswer(domain, "DNSKEY"),
+    hasAnswer(domain, "DS"),
+  ]);
+  if (!signed || delegated === false) return [];
 
   const results = await Promise.all(
-    exchanges.map((mx) => dohHasAnswer(`_25._tcp.${mx}`, "TLSA")),
+    exchanges.map((mx) => hasAnswer(`_25._tcp.${mx}`, "TLSA")),
   );
   // Any inconclusive lookup and the check says nothing: a resolver that did
   // not answer is not evidence that a record is absent.

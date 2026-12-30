@@ -1,0 +1,15 @@
+{
+  "kind": "true-positive",
+  "note": "The record under _domainkey is another kind of record that answers for every name. The refresh time is in the zone, not at www.",
+  "mustFire": [
+    "dns-mx-backup-record",
+    "dns-soa-refresh-high",
+    "dns-caa-wildcard-only-restriction",
+    "email-tls-rpt-rua-missing",
+    "email-dmarc-pct-not-100",
+    "dkim-record",
+    "email-spf-ptr-mechanism",
+    "email-bimi-logo-invalid"
+  ],
+  "mustNotFire": []
+}

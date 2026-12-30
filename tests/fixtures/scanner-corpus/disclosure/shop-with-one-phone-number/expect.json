@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One number, written eight times. Part numbers and drawings hold runs of digits too.",
+  "mustFire": [],
+  "mustNotFire": ["phone-number-leak"]
+}

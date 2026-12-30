@@ -10,6 +10,7 @@
  */
 
 import { pluralize } from "@/lib/ui/plural";
+import { registrableDomain } from "../root-domain";
 import {
   indexOfText,
   cookieHasAttribute,
@@ -299,34 +300,53 @@ export const detectors: Record<string, DetectFn> = {
 
   "open-api-schema-version-leak": (url, _headers, body) => {
     // Only fire when the URL is an actual OpenAPI/Swagger schema endpoint
-    // AND the version number appears in the path itself.
-    if (/\/openapi[.\-_]?v?\d+/i.test(url)) {
+    // AND the version number appears in the path itself. On a web page the
+    // name has to be the whole of its part of the path: a post can be called
+    // /blog/openapi-3-explained.
+    const path = url.split(/[?#]/)[0];
+    const isPage = /^\s*</.test(body);
+    if (
+      (isPage
+        ? /\/openapi[.\-_]?v?\d+(?:[._]\d+){0,3}(?:\.(?:json|ya?ml))?(?:\/|$)/i
+        : /\/openapi[.\-_]?v?\d+/i
+      ).test(path)
+    ) {
       return "OpenAPI schema version is embedded in the URL. Serve it at a generic path like /api/schema.";
     }
-    // Or when the response body looks like a literal OpenAPI document
-    // (has "openapi": "3.x.x" or "swagger": "2.x" at root)
+    // Or when the response body looks like a literal OpenAPI document: a
+    // version with paths beside it, in JSON or in YAML. A package.json that
+    // depends on a tool of that name has only the version.
+    const text = isPage ? stripProse(body) : body;
     if (
-      /"openapi"\s*:\s*"\d+\.\d+/i.test(body) ||
-      /"swagger"\s*:\s*"\d+\.\d+/i.test(body)
+      (/"(?:openapi|swagger)"\s*:\s*"\d+\.\d+/i.test(text) &&
+        /"(?:paths|components|webhooks|definitions)"\s*:\s*\{/.test(text)) ||
+      (!isPage &&
+        /^(?:openapi|swagger):[ \t]{1,20}["']?\d+\.\d+/m.test(text) &&
+        /^(?:paths|components|webhooks|definitions):/m.test(text))
     ) {
       return "OpenAPI/Swagger schema document is publicly accessible. Restrict access to authenticated users.";
     }
     return null;
   },
 
-  "cdn-cors-exposes-internal": (_url, headers) => {
+  "cdn-cors-exposes-internal": (url, headers) => {
     const acao = getHeader(headers, "access-control-allow-origin");
-    if (acao) {
-      // cloudfront.net / cdn-*.amazonaws.com removed: these are frequently
-      // the site's own legitimate, publicly known asset domain (raw
-      // CloudFront distribution URLs are common for smaller apps/static
-      // sites), not internal-only infrastructure like .internal/.local/.corp.
-      const internalHints = [/\.internal\b/i, /\.local\b/i, /\.corp\b/i];
-      for (const p of internalHints) {
-        if (p.test(acao)) {
-          return `Access-Control-Allow-Origin '${acao}' exposes an internal CDN/host. Restrict to the customer-facing origin.`;
-        }
-      }
+    // cloudfront.net / cdn-*.amazonaws.com removed: these are frequently
+    // the site's own legitimate, publicly known asset domain (raw
+    // CloudFront distribution URLs are common for smaller apps/static
+    // sites), not internal-only infrastructure like .internal/.local/.corp.
+    const own = URL.canParse(url) ? new URL(url).hostname : "";
+    for (const origin of (acao ?? "").split(/[\s,]+/)) {
+      if (!URL.canParse(origin)) continue;
+      const host = new URL(origin).hostname.toLowerCase();
+      // A company can be called local or corp, so its own domain is left out.
+      const inside = host.slice(0, -registrableDomain(host).length);
+      if (
+        host !== own &&
+        (/\.(?:internal|local|corp)$/.test(host) ||
+          /(?<![^.])(?:internal|local|corp)\b/.test(inside))
+      )
+        return `Access-Control-Allow-Origin '${acao}' exposes an internal CDN/host. Restrict to the customer-facing origin.`;
     }
     // Removed second branch: absence of CORS headers on an API subdomain is the safe default,
     // not a vulnerability. Firing on every api.* URL with no ACAO generated FPs on every API.

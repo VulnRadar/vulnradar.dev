@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/reports",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Reports</title>\n</head>\n<body>\n<main>\n<h1>Reports</h1>\n<div id=\"tools\"></div>\n</main>\n<script>\nvar user = window.currentUser;\nif (user.role == \"admin\") { $(\"#tools\").load(\"/reports/tools\"); }\nif (\"k3Y-7781-harbour\" == token) { unlock(); }\n</script>\n</body>\n</html>\n"
+}

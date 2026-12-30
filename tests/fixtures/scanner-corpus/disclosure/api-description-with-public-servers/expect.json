@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One host is about how the product works inside and one name starts with a number. The staging address is a link and not a server.",
+  "mustFire": [],
+  "mustNotFire": ["api-openapi-server-url-leak", "api-rest-allow-methods-trace"]
+}

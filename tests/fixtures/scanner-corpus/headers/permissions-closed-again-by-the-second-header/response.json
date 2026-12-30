@@ -1,0 +1,13 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "permissions-policy": [
+      "accelerometer=*, ambient-light-sensor=*, attribution-reporting=*, bluetooth=*, clipboard-read=*, clipboard-write=*, display-capture=*, geolocation=*, gyroscope=*, interest-cohort=*, magnetometer=*, microphone=*, midi=*, otp-credentials=*, payment=*, picture-in-picture=*, publickey-credentials-get=*, screen-wake-lock=*, serial=*, storage-access=*, unload=*, usb=*, window-management=*",
+      "accelerometer=(), ambient-light-sensor=(), attribution-reporting=(), bluetooth=(), clipboard-read=(), clipboard-write=(), display-capture=(), geolocation=(), gyroscope=(), interest-cohort=(), magnetometer=(), microphone=(), midi=(), otp-credentials=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), storage-access=(), unload=(), usb=(), window-management=()"
+    ],
+    "feature-policy": "accelerometer *; ambient-light-sensor *; attribution-reporting *; bluetooth *; clipboard-read *; clipboard-write *; display-capture *; geolocation *; gyroscope *; interest-cohort *; magnetometer *; microphone *; midi *; otp-credentials *; payment *; picture-in-picture *; publickey-credentials-get *; screen-wake-lock *; serial *; storage-access *; unload *; usb *; window-management *"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Map</title>\n</head>\n<body>\n<main>\n<h1>Map</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

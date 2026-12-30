@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"openapi\": \"3.0.1\",\n  \"info\": { \"title\": \"Orders\", \"version\": \"v2\" },\n  \"servers\": [\n    { \"url\": \"https:\\/\\/api.example.test\\/v2\", \"description\": \"Production\" },\n    { \"url\": \"http:\\/\\/192.168.14.20:8080\\/v2\", \"description\": \"Test\" }\n  ],\n  \"paths\": { \"/orders\": { \"get\": { \"responses\": { \"200\": { \"description\": \"OK\" } } } } }\n}\n"
+}

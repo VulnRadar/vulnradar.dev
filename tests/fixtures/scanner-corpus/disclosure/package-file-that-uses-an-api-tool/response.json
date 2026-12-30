@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/package.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"name\": \"orders\",\n  \"version\": \"1.4.0\",\n  \"dependencies\": {\n    \"openapi\": \"1.0.1\",\n    \"swagger\": \"0.7.5\"\n  }\n}\n"
+}

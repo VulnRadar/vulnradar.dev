@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/projects",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Projects</title>\n</head>\n<body>\n<main>\n<h1>Projects</h1>\n<nav id=\"admin\" style=\"display:none\"><a href=\"/admin\">Admin</a></nav><button id=\"erase\" hidden>Erase</button>\n</main>\n<script>\nconst user = window.currentUser;\nif (user && user.role === \"admin\") {\n  document.getElementById(\"admin\").style.display = \"block\";\n}\nif (user.isAdmin) document.getElementById(\"erase\").hidden = false;\nconst db = \"auth-tokens\";\nconst open = indexedDB.open(db, 2);\n</script>\n</body>\n</html>\n"
+}

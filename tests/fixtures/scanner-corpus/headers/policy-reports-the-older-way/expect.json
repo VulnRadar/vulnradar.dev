@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The address of the collector has the name of the newer directive in it.",
+  "mustFire": ["csp-report-uri-deprecated", "csp-script-src-self-only"],
+  "mustNotFire": []
+}

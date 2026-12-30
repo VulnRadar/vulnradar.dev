@@ -372,7 +372,16 @@ export async function checkOcspStapling(
   port: number = 443,
 ): Promise<Vulnerability[]> {
   const hs = await readTlsHandshake(hostname, url, port);
-  if (!hs) return [];
+  return hs ? staplingFindings(hs, hostname, url, port) : [];
+}
+
+/** What the handshake says about OCSP stapling. */
+export function staplingFindings(
+  hs: TlsHandshake,
+  hostname: string,
+  url: string,
+  port: number = 443,
+): Vulnerability[] {
   const findings: Vulnerability[] = [];
   try {
     const authorized = hs.authorized;

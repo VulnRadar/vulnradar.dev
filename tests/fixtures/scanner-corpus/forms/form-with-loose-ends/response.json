@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/apply",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Apply for a place</title>\n</head>\n<body>\n<main>\n<h1>Apply for a place</h1>\n<form action=mailto:places@example.test method=post enctype=text/plain target=_blank>\n<label for=\"cv\">CV</label><input id=\"cv\" name=\"cv\" type=file data-accept=\".pdf\">\n<label for=\"pw\">Password</label><input id=\"pw\" data-name=\"password\" type=\"password\" onpaste=\"event.preventDefault(); warn()\">\n<button type=\"submit\" formnovalidate>Apply</button>\n</form>\n<form action=tel:+13125550142><input name=\"topic\"><button>Call me</button></form>\n</main>\n</body>\n</html>\n"
+}

@@ -30,8 +30,9 @@ import type { CorpusResponse, Firing, KnownFp } from "./_harness";
  *
  * dns.json maps a name to its records ({ "a": [...], "cname": [...] }, the
  * shapes lib/scanner/dns-records.ts holds). A name it does not list does not
- * exist; a type it does not list has no records. "ds" and "dnskey" list what
- * the zone and its parent publish, and null means no resolver answered.
+ * exist, unless "*.example.test" answers for it; a type it does not list has no
+ * records. "ds", "dnskey" and "tlsa" list what is published, and null means no
+ * resolver answered.
  */
 
 export const CORPUS_ROOT = path.resolve(
@@ -198,6 +199,7 @@ type DnsFixture = Record<
   Partial<Omit<DnsRecords, "hostname" | "resolvedAt">> & {
     ds?: string[] | null;
     dnskey?: string[] | null;
+    tlsa?: string[] | null;
     /** Whether a validating resolver accepts the name, or null for an outage. */
     validated?: boolean | null;
     /** What an mta-sts host answers for its policy file. */
@@ -232,7 +234,8 @@ export function storedDns(c: StoredCase): {
     soa: own.soa ?? null,
   };
   const lookup = (async (name: string, type: keyof DnsFixture[string]) => {
-    const entry = table[name.toLowerCase()];
+    const entry =
+      table[name.toLowerCase()] ?? table[name.replace(/^[^.]+/, "*")];
     if (!entry) throw Object.assign(new Error(name), { code: "ENOTFOUND" });
     const value = entry[type];
     if (value === undefined)
@@ -242,7 +245,8 @@ export function storedDns(c: StoredCase): {
     return value;
   }) as DnsLookup;
   const hasAnswer = async (name: string, type: string) => {
-    const published = table[name]?.[type.toLowerCase() as "ds" | "dnskey"];
+    const published =
+      table[name]?.[type.toLowerCase() as "ds" | "dnskey" | "tlsa"];
     return published === null ? null : (published ?? []).length > 0;
   };
   return { records, lookup, hasAnswer, table };

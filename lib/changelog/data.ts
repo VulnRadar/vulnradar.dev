@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.15",
+    date: "December 30, 2026",
+    title: "100 Smaller Checks Tested Both Ways",
+    highlights: false,
+    summary:
+      "100 low and info checks went through the same test as the serious ones: a page with the problem and a page without it.",
+    changes: [
+      {
+        icon: CheckCheck,
+        label: "100 Low and Info Checks Proven",
+        desc: "Each one now has a stored page it must report and a harmless one it must stay quiet on. Every new version has to pass the same pages.",
+        category: "engine",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Fewer Small False Alarms",
+        desc: "A cookie being deleted, drawing coordinates that look like phone numbers, a Cancel button that skips a form's checks and a tag that is commented out no longer count as findings.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Details We Missed",
+        desc: "Scans now read form and viewport tags written without quotes, OpenAPI files in YAML, a second kind of New Relic browser key and the DNS zone settings behind a www address.",
+        category: "improved",
+      },
+      {
+        icon: Lock,
+        label: "Stricter About Unsafe Script Rules",
+        desc: "A page that only mentions Next.js, Nuxt or Angular in its text no longer gets the exception meant for sites built with them, so an unsafe Content-Security-Policy there is now reported.",
+        category: "improved",
+      },
+      {
+        icon: Pencil,
+        label: "A Finding With the Wrong Title",
+        desc: "The finding called Excessive Third-Party Domain Connections was really about scripts that use plain HTTP. Its title, explanation and fix now say so.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.14",
     date: "December 30, 2026",
     title: "70 More Checks Tested Both Ways",

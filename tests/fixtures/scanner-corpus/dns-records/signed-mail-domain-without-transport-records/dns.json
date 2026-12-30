@@ -1,0 +1,34 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      },
+      {
+        "exchange": "mx.provider.test",
+        "priority": 20
+      }
+    ],
+    "txt": ["v=spf1 mx -all"],
+    "dnskey": ["257 3 13 (key)"],
+    "ds": ["2371 13 2 (digest)"],
+    "validated": true
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "mx.provider.test": {
+    "a": ["192.0.2.31"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; ruf=mailto:rua=me@example.test"]
+  },
+  "_mta-sts.example.test": {
+    "txt": ["v=spf1 -all"]
+  },
+  "_smtp._tls.example.test": {
+    "txt": ["v=spf1 -all"]
+  }
+}

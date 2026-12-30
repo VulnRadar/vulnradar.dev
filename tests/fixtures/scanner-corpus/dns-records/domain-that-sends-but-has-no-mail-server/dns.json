@@ -1,0 +1,12 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "txt": ["v=spf1 include:_spf.sender.test ~all"]
+  },
+  "_spf.sender.test": {
+    "txt": ["v=spf1 ip4:192.0.2.0/24 -all"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=none; rua=mailto:reports@example.test"]
+  }
+}

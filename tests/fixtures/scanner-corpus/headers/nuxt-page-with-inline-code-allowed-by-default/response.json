@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<div id=\"__nuxt\"><p>Open.</p></div>\n</main>\n<script type=\"module\" src=\"/_nuxt/entry.js\"></script>\n</body>\n</html>\n"
+}

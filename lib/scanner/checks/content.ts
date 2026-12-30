@@ -37,7 +37,13 @@ import { isSessionLikeName } from "../cookie-names";
 import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
-import { callsTo, isInString, looksBundled, storedCredentials } from "./_sinks";
+import {
+  callsTo,
+  isInString,
+  looksBundled,
+  OVER_HTTP,
+  storedCredentials,
+} from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
@@ -137,6 +143,22 @@ function framesOf(body: string): Record<string, string>[] {
     return [attrs];
   });
 }
+
+/** The attributes of each tag of one name that is not commented out. */
+function liveTags(body: string, name: string): Record<string, string>[] {
+  return liveTagsAt(body, name).map(({ tag }) => startTagAttributes(tag));
+}
+
+/** What a button that is meant to skip a form's checks calls itself. */
+const SKIPS_ON_PURPOSE =
+  /\b(?:cancel|draft|skip|back|previous|later|discard|reset|remove|delete)\b/i;
+
+/** A name attribute, or what a framework writes one from. */
+const NAMES_A_FIELD = /^(?:(?:v-bind:|:|\[|ng-attr-)?name\]?|formcontrolname)$/;
+
+/** The address a meta refresh goes to, with or without `url=` before it. */
+const REFRESH_TARGET =
+  /^\s{0,20}[\d.]{0,20}(?:\s{0,20}[;,]\s{0,20}|\s{1,20})(?:url\s{0,20}=\s{0,20})?["']?([^"'\s].{0,2000})/i;
 
 /** Host of an absolute web address, or null for any other. */
 function hostOf(address: string | undefined): string | null {
@@ -486,7 +508,9 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Forms ────────────────────────────────────────────────────────────────
 
   "form-target-blank": (_url, _headers, body) => {
-    const forms = tagsWith(body, "form", /target=["']_blank["']/i);
+    const forms = liveTags(body, "form").filter(
+      (attrs) => attrs.target?.toLowerCase() === "_blank",
+    );
     return forms.length > 0
       ? `Found ${pluralize(forms.length, "form")} with target="_blank".`
       : null;
@@ -637,8 +661,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // alone is already fully covered by autocomplete-sensitive, so keeping
     // it here too meant every password field missing both attributes
     // produced two findings for one underlying defect.
-    const pwInputs = tagsWith(body, "input", /type=["']password["']/i);
-    const noName = pwInputs.filter((t) => !/name\s*=\s*["']/i.test(t));
+    const noName = liveTags(body, "input").filter(
+      (attrs) =>
+        attrs.type?.toLowerCase() === "password" &&
+        !Object.keys(attrs).some(
+          (name) => NAMES_A_FIELD.test(name) && attrs[name],
+        ),
+    );
     return noName.length > 0
       ? `Found ${pluralize(noName.length, "password field")} missing name attribute.`
       : null;
@@ -666,17 +695,21 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── HTML structure / accessibility ───────────────────────────────────────
 
   "viewport-user-scalable-no": (_url, _headers, body) => {
-    const viewports = tagsWith(body, "meta", /name=["']viewport["']/i);
-    if (
-      viewports.some((t) => /content=["'][^"']*user-scalable\s*=\s*no/i.test(t))
-    )
-      return "Viewport sets user-scalable=no.";
-    if (
-      viewports.some((t) =>
-        /content=["'][^"']*maximum-scale\s*=\s*1(?:\.0)?/i.test(t),
-      )
-    )
-      return "Viewport sets maximum-scale=1.";
+    const settings = liveTags(body, "meta")
+      .filter((attrs) => attrs.name?.trim().toLowerCase() === "viewport")
+      .map((attrs) => attrs.content ?? "");
+    const zoom = /user-scalable\s{0,20}=\s{0,20}(no|0(?![.\d]))/i;
+    const most =
+      /maximum-scale\s{0,20}=\s{0,20}(1(?:\.0{0,9})?|0?\.\d{1,9})(?![.\d])/i;
+    for (const [setting, name] of [
+      [zoom, "user-scalable"],
+      [most, "maximum-scale"],
+    ] as const) {
+      const value = settings
+        .map((content) => setting.exec(content)?.[1])
+        .find(Boolean);
+      if (value) return `Viewport sets ${name}=${value}.`;
+    }
     return null;
   },
 
@@ -730,17 +763,17 @@ const rawDetectors: Record<string, DetectFn> = {
       : null;
   },
 
-  "meta-refresh": (_url, _headers, body) => {
-    const metaRefresh = tagsWith(
-      body,
-      "meta",
-      /http-equiv=["']refresh["']/i,
-      /content=["'][^"']+["']/i,
-    )[0];
-    if (!metaRefresh) return null;
-    const content = /content=["']([^"']+)["']/i.exec(metaRefresh)?.[1] ?? "";
-    if (content.toLowerCase().includes("url="))
+  "meta-refresh": (url, _headers, body) => {
+    for (const attrs of liveTags(body, "meta")) {
+      if (attrs["http-equiv"]?.toLowerCase() !== "refresh") continue;
+      const content = attrs.content ?? "";
+      const target = REFRESH_TARGET.exec(content)?.[1].replace(/["'].*$/, "");
+      if (!target || /^url\s{0,20}=/i.test(target)) continue;
+      // A page that opens itself again is reloaded and goes nowhere.
+      if (URL.canParse(target, url) && new URL(target, url).href === url)
+        continue;
       return `Meta refresh redirect detected: ${content}`;
+    }
     return null;
   },
 
@@ -1006,13 +1039,16 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Robots / sensitive endpoints in body ────────────────────────────────
 
   "robots-txt-exposure": (_url, _headers, body) => {
-    // Only fire when the body looks like an actual robots.txt file (contains
-    // User-agent: / Disallow: directives). A mere mention of "/robots.txt" in
-    // a footer link or meta tag is legitimate and fires on most sites.
+    // Only fire when the body is an actual robots.txt file: its first line that
+    // is not a comment is one of the file's own fields. A page that shows such
+    // a file starts with something else.
+    const start = /^[^\S\r\n]*([^#\s].*)/m.exec(body)?.[1] ?? "";
+    const field =
+      /^(?:user-agent|allow|disallow|sitemap|host|crawl-delay|content-signal|clean-param|noindex)[ \t]{0,20}:/i;
     if (
-      /^user-agent\s*:/im.test(body) &&
-      /^(?:disallow|allow)\s*:/im.test(body) &&
-      body.trim().split("\n").length < 50
+      field.test(start) &&
+      /^[ \t]{0,20}user-agent[ \t]{0,20}:/im.test(body) &&
+      /^[ \t]{0,20}(?:disallow|allow)[ \t]{0,20}:/im.test(body)
     ) {
       return "Response body appears to be robots.txt content. Verify no sensitive paths are listed.";
     }
@@ -1266,14 +1302,20 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "unencrypted-connections": (_url, _headers, body) => {
-    const wsInsecure = body.match(/new\s+WebSocket\s*\(\s*["']ws:\/\//gi) || [];
-    const fetchHttp =
-      body.match(/fetch\s*\(\s*["']http:\/\/(?!localhost)/gi) || [];
-    const xhrHttp =
-      body.match(
-        /\.open\s*\(\s*["'](?:GET|POST)["']\s*,\s*["']http:\/\/(?!localhost)/gi,
-      ) || [];
-    const total = wsInsecure.length + fetchHttp.length + xhrHttp.length;
+    const overHttp = (callee: RegExp) =>
+      [...callsTo(body, callee)].filter(({ args }) =>
+        OVER_HTTP.test(args[0] ?? ""),
+      ).length;
+    const opened = [...callsTo(body, /\.open\s*\(/g)].filter(
+      ({ args }) =>
+        /^["'`](?:get|post|put|patch|delete|head|options)["'`]$/i.test(
+          args[0] ?? "",
+        ) && OVER_HTTP.test(args[1] ?? ""),
+    );
+    const total =
+      overHttp(/\bnew\s+WebSocket\s*\(/g) +
+      overHttp(/fetch\s*\(/gi) +
+      opened.length;
     return total > 0
       ? `Found ${pluralize(total, "unencrypted connection")} in JavaScript.`
       : null;
@@ -2117,10 +2159,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const calls = [
       ...callsTo(body, /\bserviceWorker\s*\??\.\s*register\s*\(/g),
     ];
-    // Browsers treat this machine as secure without a certificate.
-    const overHttp =
-      /^["'`]?http:\/\/(?!(?:localhost|127\.[\d.]+|\[::1\])(?:[:/]|$))/i;
-    const insecure = calls.filter(({ args }) => overHttp.test(args[0]));
+    const insecure = calls.filter(({ args }) => OVER_HTTP.test(args[0]));
     if (insecure.length > 0)
       return `${pluralize(insecure.length, "service worker registration")} using insecure URL.`;
     // A page that asks for a secure context first registers nothing here.
@@ -2130,7 +2169,7 @@ const rawDetectors: Record<string, DetectFn> = {
           body.slice(Math.max(0, index - 500), index),
         ),
     );
-    if (overHttp.test(url) && unguarded) {
+    if (OVER_HTTP.test(url) && unguarded) {
       return "Service worker registered over an insecure HTTP page.";
     }
     // Removed: "Plain-HTTP page — verify no service worker is registered
@@ -2170,9 +2209,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "password-no-paste": (url, _headers, body) => {
-    const fields = tagsWith(body, "input", /type\s*=\s*["']password["']/i);
-    const blocksPaste = fields.filter((f) =>
-      /onpaste\s*=\s*["'][^"']*(?:return\s+false|preventDefault)/i.test(f),
+    const blocksPaste = liveTags(body, "input").filter(
+      (attrs) =>
+        attrs.type?.toLowerCase() === "password" &&
+        /\breturn\s{1,5}false|preventDefault/i.test(attrs.onpaste ?? ""),
     );
     if (blocksPaste.length > 0)
       return `Found ${pluralize(blocksPaste.length, "password field")} blocking paste.`;
@@ -2357,9 +2397,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "twilio-credentials-exposed": (url, _headers, body) => {
-    if (/\bAC[0-9a-f]{32}\b/.test(body)) {
-      return "Twilio Account SID pattern detected in source.";
-    }
+    for (const [sid] of body.matchAll(/\bAC[0-9a-f]{32}\b/g))
+      if (!isFillerValue(sid.slice(2)))
+        return "Twilio Account SID pattern detected in source.";
     return null;
   },
 
@@ -2549,14 +2589,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "json-hijacking-vulnerable": (url, _headers, body) => {
     const trimmed = body.trim();
-    if (
-      trimmed.startsWith("[") &&
-      trimmed.endsWith("]") &&
-      trimmed.length > 2
-    ) {
-      return "Top-level JSON array response: vulnerable to JSON hijacking without CSRF/origin check.";
+    if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null;
+    // A settings file starts with [section], and a log line with its time.
+    try {
+      return JSON.parse(trimmed).length > 0
+        ? "Top-level JSON array response: vulnerable to JSON hijacking without CSRF/origin check."
+        : null;
+    } catch {
+      return null;
     }
-    return null;
   },
 
   "dom-clobbering-vulnerable": (url, _headers, body) => {
@@ -2584,15 +2625,16 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "srcdoc-iframe": (url, _headers, body) => {
-    const iframes = tagsWith(body, "iframe", /srcdoc\s*=\s*["'][^"']+["']/i);
+    const iframes = framesOf(body).filter((attrs) => attrs.srcdoc);
     if (iframes.length > 0)
       return `Found ${pluralize(iframes.length, "iframe")} using srcdoc attribute.`;
     return null;
   },
 
   "sandbox-allow-scripts": (url, _headers, body) => {
-    const iframes = tagsWith(body, "iframe", /sandbox\s*=\s*["'][^"']+["']/i);
-    const bad = iframes.filter((f) => /\ballow-scripts\b/.test(f));
+    const bad = framesOf(body).filter((attrs) =>
+      attrs.sandbox?.toLowerCase().split(/\s+/).includes("allow-scripts"),
+    );
     if (bad.length > 0)
       return `Found ${pluralize(bad.length, "sandboxed iframe")} with allow-scripts.`;
     return null;
@@ -2638,8 +2680,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "form-autocomplete-off": (url, _headers, body) => {
-    const forms = body.match(/<form[^>]{0,2000}>/gi) || [];
-    const off = forms.filter((f) => /autocomplete\s*=\s*["']off["']/i.test(f));
+    const off = liveTags(body, "form").filter(
+      (attrs) => attrs.autocomplete?.trim().toLowerCase() === "off",
+    );
     if (off.length > 0)
       return `Found ${pluralize(off.length, "form")} with autocomplete="off".`;
     return null;
@@ -2725,8 +2768,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "file-upload-no-restrictions": (url, _headers, body) => {
-    const inputs = tagsWith(body, "input", /type\s*=\s*["']file["']/i);
-    const unrestricted = inputs.filter((f) => !/\baccept\s*=/i.test(f));
+    const unrestricted = liveTags(body, "input").filter(
+      (attrs) =>
+        attrs.type?.toLowerCase() === "file" &&
+        !attrs.accept?.trim() &&
+        // A field for a folder takes no list of types.
+        !("webkitdirectory" in attrs),
+    );
     if (unrestricted.length > 0)
       return `Found ${pluralize(unrestricted.length, "file upload")} without accept attribute.`;
     return null;
@@ -2762,10 +2810,25 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "form-formnovalidate-bypass": (url, _headers, body) => {
-    const buttons = [
-      ...tagsWith(body, "button", /formnovalidate/i),
-      ...tagsWith(body, "input", /formnovalidate/i),
-    ];
+    const buttons = ["button", "input"].flatMap((name) =>
+      liveTagsAt(body, name).filter(({ index, tag }) => {
+        if (!/formnovalidate/i.test(tag)) return false;
+        const attrs = startTagAttributes(tag);
+        const type = attrs.type?.toLowerCase() ?? "submit";
+        if (!("formnovalidate" in attrs) || !/^(?:submit|image)$/.test(type))
+          return false;
+        const from = index + tag.length;
+        const label =
+          name === "button"
+            ? body.slice(from, from + 300).split(/<\/button/i)[0]
+            : "";
+        const about = `${attrs.name} ${attrs.id} ${attrs.value} ${attrs.formaction} ${label}`;
+        // The checks are in the way of a draft, a step back and a cancel.
+        return !SKIPS_ON_PURPOSE.test(
+          about.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "),
+        );
+      }),
+    );
     if (buttons.length > 0)
       return `Found ${pluralize(buttons.length, "submit control")} with formnovalidate attribute.`;
     return null;
@@ -2782,14 +2845,18 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "form-action-mailto-scheme": (url, _headers, body) => {
-    const forms = tagsWith(body, "form", /action\s*=\s*["']mailto:[^"']+["']/i);
+    const forms = liveTags(body, "form").filter((attrs) =>
+      /^\s{0,20}mailto:./i.test(attrs.action ?? ""),
+    );
     if (forms.length > 0)
       return `Found ${pluralize(forms.length, "form")} using mailto: action scheme.`;
     return null;
   },
 
   "form-action-tel-scheme": (url, _headers, body) => {
-    const forms = tagsWith(body, "form", /action\s*=\s*["']tel:[^"']+["']/i);
+    const forms = liveTags(body, "form").filter((attrs) =>
+      /^\s{0,20}tel:./i.test(attrs.action ?? ""),
+    );
     if (forms.length > 0)
       return `Found ${pluralize(forms.length, "form")} using tel: action scheme.`;
     return null;

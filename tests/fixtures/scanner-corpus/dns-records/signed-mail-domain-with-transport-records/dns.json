@@ -1,0 +1,43 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      },
+      {
+        "exchange": "mail2.example.test",
+        "priority": 20
+      }
+    ],
+    "txt": ["v=spf1 mx -all"],
+    "dnskey": ["257 3 13 (key)"],
+    "ds": ["2371 13 2 (digest)"],
+    "validated": true
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "mail2.example.test": {
+    "a": ["192.0.2.26"]
+  },
+  "_25._tcp.mail.example.test": {
+    "tlsa": ["3 1 1 (digest)"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:reports@example.test"]
+  },
+  "_mta-sts.example.test": {
+    "txt": ["v=STSv1; id=20260101000000Z"]
+  },
+  "mta-sts.example.test": {
+    "policy": {
+      "status": 200,
+      "body": "version: STSv1\nmode: enforce\nmx: *.example.test\nmax_age: 604800\n"
+    }
+  },
+  "_smtp._tls.example.test": {
+    "txt": ["v=TLSRPTv1; rua=mailto:tls@example.test"]
+  }
+}

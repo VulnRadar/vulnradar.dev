@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "A record of another kind answers under both names.",
+  "mustFire": [
+    "dns-tlsa-record-missing",
+    "mta-sts",
+    "tls-rpt",
+    "email-dmarc-rua-missing"
+  ],
+  "mustNotFire": []
+}

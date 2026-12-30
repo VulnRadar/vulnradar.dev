@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<!-- <meta name=\"viewport\" content=\"width=device-width, user-scalable=no\"> -->\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=10.0, user-scalable=yes\">\n<meta name=\"description\" content=\"Why user-scalable=no and maximum-scale=1 are a bad idea\">\n<title>Search</title>\n</head>\n<body>\n<!-- <form autocomplete=\"off\"> -->\n<form action=\"/search\" data-autocomplete=\"off\" autocomplete=\"on\"><input name=\"q\" type=\"search\" autocomplete=\"off\"></form>\n</body>\n</html>\n"
+}

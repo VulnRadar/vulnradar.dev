@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.15 - December 30, 2026
+**100 Smaller Checks Tested Both Ways**
+
+100 low and info checks went through the same test as the serious ones: a page with the problem and a page without it.
+
+### Changes
+- [CheckCheck] **[ENGINE]** **100 Low and Info Checks Proven**
+  Each one now has a stored page it must report and a harmless one it must stay quiet on. Every new version has to pass the same pages.
+- [ShieldCheck] **[FIXED]** **Fewer Small False Alarms**
+  A cookie being deleted, drawing coordinates that look like phone numbers, a Cancel button that skips a form's checks and a tag that is commented out no longer count as findings.
+- [ScanSearch] **[IMPROVED]** **Details We Missed**
+  Scans now read form and viewport tags written without quotes, OpenAPI files in YAML, a second kind of New Relic browser key and the DNS zone settings behind a www address.
+- [Lock] **[IMPROVED]** **Stricter About Unsafe Script Rules**
+  A page that only mentions Next.js, Nuxt or Angular in its text no longer gets the exception meant for sites built with them, so an unsafe Content-Security-Policy there is now reported.
+- [Pencil] **[FIXED]** **A Finding With the Wrong Title**
+  The finding called Excessive Third-Party Domain Connections was really about scripts that use plain HTTP. Its title, explanation and fix now say so.
+
+---
+
 ## v4.2.14 - December 30, 2026
 **70 More Checks Tested Both Ways**
 
@@ -3031,7 +3050,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 99
-- **Total changes documented:** 1091
-- **Latest:** v4.2.14 (December 30, 2026) - 70 More Checks Tested Both Ways
+- **Total releases:** 100
+- **Total changes documented:** 1096
+- **Latest:** v4.2.15 (December 30, 2026) - 100 Smaller Checks Tested Both Ways
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

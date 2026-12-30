@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/routes",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"routes\": [\n    { \"path\": \"/orders\", \"methods\": [\"GET\", \"POST\", \"TRACE\"], \"handler\": \"orders\" },\n    { \"path\": \"/health\", \"methods\": [\"GET\"], \"handler\": \"health\" }\n  ]\n}\n"
+}

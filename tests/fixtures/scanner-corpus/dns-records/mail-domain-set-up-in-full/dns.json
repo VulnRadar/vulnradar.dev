@@ -1,0 +1,58 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "example-test.mail.provider.test",
+        "priority": 0
+      }
+    ],
+    "txt": [
+      "v=spf1 include:ptr.provider.test include:_spf.ptr-hosting.test -all"
+    ],
+    "caa": [
+      {
+        "critical": 0,
+        "issue": "ca.test"
+      },
+      {
+        "critical": 0,
+        "issuewild": ";"
+      }
+    ],
+    "soa": {
+      "nsname": "ns1.dns.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026120101,
+      "refresh": 86400,
+      "retry": 3600,
+      "expire": 1209600,
+      "minttl": 300
+    }
+  },
+  "example-test.mail.provider.test": {
+    "a": ["192.0.2.31", "192.0.2.32", "198.51.100.31"]
+  },
+  "ptr.provider.test": {
+    "txt": ["v=spf1 ip4:192.0.2.0/24 -all"]
+  },
+  "_spf.ptr-hosting.test": {
+    "txt": ["v=spf1 ip4:198.51.100.0/24 -all"]
+  },
+  "_dmarc.example.test": {
+    "txt": [
+      "v=DMARC1; p=reject; sp=none; pct=100; rua=mailto:reports@example.test"
+    ]
+  },
+  "selector2._domainkey.example.test": {
+    "cname": ["selector2-example-test._domainkey.provider.test"]
+  },
+  "_smtp._tls.example.test": {
+    "txt": ["v=TLSRPTv1; rua = https://reports.example.test/tls"]
+  },
+  "default._bimi.example.test": {
+    "txt": [
+      "v=BIMI1; a=https://example.test/brand/mark.pem?l=2; l=https://example.test/brand/logo.svg"
+    ]
+  }
+}

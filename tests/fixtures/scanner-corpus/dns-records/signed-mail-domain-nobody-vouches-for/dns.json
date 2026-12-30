@@ -1,0 +1,16 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      }
+    ],
+    "txt": ["v=spf1 mx -all"],
+    "dnskey": ["257 3 13 (key)"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  }
+}

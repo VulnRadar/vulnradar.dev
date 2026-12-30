@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/calendars/team/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "allow": "OPTIONS, GET, HEAD, POST, PROPFIND, PROPPATCH, REPORT, MKCALENDAR"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Calendar</title>\n</head>\n<body>\n<main>\n<h1>Calendar</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

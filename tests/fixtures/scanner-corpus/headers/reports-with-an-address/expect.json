@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "coop-unsafe-none",
+    "reporting-api-endpoints-missing",
+    "csp-too-long"
+  ]
+}
