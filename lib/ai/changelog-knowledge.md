@@ -32,8 +32,10 @@ admin, cli, extension, accessibility, selfhost.
   Frames from your own site, a cookie that remembers a theme, a PIN field with a short limit, an ordinary to-do note in code and a manual that names an error no longer count as findings.
 - [ScanSearch] **[IMPROVED]** **Old Libraries and Open Redirects We Missed**
   Scans now find an old jQuery by the version in its folder name, a redirect that keeps the address in a variable first, and crash reports from Rust and Phoenix servers that we could not read before.
+- [Tag] **[CHANGED]** **Three Ratings Lowered**
+  An external entity in a SOAP message or an SVG is now medium instead of critical, because a scan can't see whether your server would read it. A Twilio key ID is now low, because it does nothing without its secret. Ten other checks now say more exactly what they found.
 - [Gauge] **[IMPROVED]** **Less Time Spent Reading Pages**
-  Checking the code of a page takes about a quarter less time in our tests.
+  Checking the code of a page takes about a fifth less time in our tests.
 
 ---
 
@@ -3030,6 +3032,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 99
-- **Total changes documented:** 1090
+- **Total changes documented:** 1091
 - **Latest:** v4.2.14 (December 30, 2026) - 70 More Checks Tested Both Ways
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

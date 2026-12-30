@@ -215,7 +215,8 @@ export const CONFIG_KNOWN_SCHEMA_VERSIONS = ["1.0.0", "2.0.0", "3.0.0"];
 // a patch bump.
 //
 // 3.9.4: 70 medium checks got the same two pages as the serious ones, and most
-// of them changed for it. Scan results change, so a patch bump.
+// of them changed for it. Three ratings are lower: an external entity seen in
+// SOAP or SVG, and a Twilio key ID. Scan results change, so a patch bump.
 export const CONFIG_ENGINE_VERSION = "3.9.4";
 // The most syndicated sentence in the product: it is the root meta
 // description, the OpenGraph and Twitter description, the PWA manifest

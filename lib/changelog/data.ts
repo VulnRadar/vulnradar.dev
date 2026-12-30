@@ -249,9 +249,15 @@ const CHANGELOG: Release[] = [
         category: "improved",
       },
       {
+        icon: Tag,
+        label: "Three Ratings Lowered",
+        desc: "An external entity in a SOAP message or an SVG is now medium instead of critical, because a scan can't see whether your server would read it. A Twilio key ID is now low, because it does nothing without its secret. Ten other checks now say more exactly what they found.",
+        category: "changed",
+      },
+      {
         icon: Gauge,
         label: "Less Time Spent Reading Pages",
-        desc: "Checking the code of a page takes about a quarter less time in our tests.",
+        desc: "Checking the code of a page takes about a fifth less time in our tests.",
         category: "improved",
       },
     ],

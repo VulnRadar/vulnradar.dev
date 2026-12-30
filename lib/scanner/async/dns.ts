@@ -793,7 +793,7 @@ const TAKEOVER_PLATFORMS: Array<[RegExp, string]> = [
   [/\.strikingly\.com$/i, "Strikingly"],
   [/\.zendesk\.com$/i, "Zendesk"],
   [/\.helpscout\.net$/i, "HelpScout"],
-  [/\.custhelp\.com$/i, "Intercom"],
+  [/\.custhelp\.com$/i, "Oracle Service Cloud"],
   [/\.intercom\.io$/i, "Intercom"],
   [/\.drift\.com$/i, "Drift"],
   [/\.statuspage\.io$/i, "statuspage.io"],
