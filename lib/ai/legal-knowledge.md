@@ -489,6 +489,18 @@ first and last address, without anything after a question mark.
 Those lookups also send the hostname to Cloudflare's public
 DNS resolver. We do not store the link. To limit abuse, we keep a
 short-lived count of checks by IP address and by site.
+- Scam reports: you can report a link as a scam, or
+tell us that a site we warned about is not one, without an
+account. We store the link without anything after a question mark,
+the type of scam you picked, your note if you write one, and the
+date. We do not ask for your name or email, and we do not store
+your IP address or your account with the report; a short-lived
+count of reports by IP address limits abuse. If you are signed in
+and have verified the site's domain, the report says that it
+came from the site's owner. Only our staff see reports, and
+they are deleted after 180 days. When our staff confirm a scam or
+clear a site, we keep that decision with the link or site name and
+the date.
 - Vulnerability databases (OSV.dev and the NVD):
 when a scan fingerprints a server, framework, or library version,
 that component name and version is sent to OSV.dev and the NVD
