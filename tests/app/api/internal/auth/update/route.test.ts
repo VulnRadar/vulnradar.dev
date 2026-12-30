@@ -6,6 +6,7 @@ import {
   afterEach,
   beforeAll,
   beforeEach,
+  onTestFinished,
   vi,
 } from "vitest";
 import { NextRequest } from "next/server";
@@ -939,6 +940,10 @@ describe("PATCH /api/v3/auth/update", () => {
     );
 
     it("holds each account to five change requests an hour, taken or not", async () => {
+      // The answer says how many minutes are left, so both have to be asked for
+      // in the same one.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      onTestFinished(() => void vi.useRealTimers());
       for (let i = 0; i < 5; i += 1) {
         const res = await requestChange(
           `address-${i}@example.com`,

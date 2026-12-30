@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.17",
+    date: "December 30, 2026",
+    title: "Every Skipped Version on Discord",
+    highlights: false,
+    summary:
+      "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.",
+    changes: [
+      {
+        icon: MessageSquare,
+        label: "Skipped Versions Are Posted Too",
+        desc: "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.",
+        category: "improved",
+      },
+      {
+        icon: Bell,
+        label: "Ping a Role or Everyone",
+        desc: "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.",
+        category: "added",
+      },
+      {
+        icon: Palette,
+        label: "A Colour on Every Post",
+        desc: "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.2.16",
     date: "December 30, 2026",
     title: "Report a Scam Link",

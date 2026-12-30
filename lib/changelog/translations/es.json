@@ -1,4 +1,12 @@
 {
+  "Every Skipped Version on Discord": "Cada versión que te saltaste, en Discord",
+  "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Si te saltas varias versiones al actualizar, tu canal de Discord para el registro de cambios recibe las notas de cada una, con un color y, si quieres, una mención.",
+  "Skipped Versions Are Posted Too": "Las versiones saltadas también se publican",
+  "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.": "Una actualización que se salta versiones ahora publica en Discord las notas de todas, primero la más antigua. Publica como máximo las 10 más recientes y enlaza al registro de cambios para el resto.",
+  "Ping a Role or Everyone": "Menciona a un rol o a todos",
+  "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.": "En Administración, Ajustes, Avanzado, la mención del registro de cambios de Discord admite everyone, here o el ID de un rol. Está desactivada hasta que la definas, y cada actualización avisa una sola vez.",
+  "A Colour on Every Post": "Un color en cada publicación",
+  "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.": "Cada versión lleva el color de lo que más trae: verde para novedades, ámbar para correcciones, rojo para seguridad, naranja para cambios incompatibles y azul para el resto.",
   "Report a Scam Link": "Denuncia un enlace de estafa",
   "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.": "Cualquiera puede denunciar un enlace como estafa o decirnos que un aviso es incorrecto, y nuestro equipo revisa cada denuncia.",
   "Report a Link as a Scam": "Denuncia un enlace como estafa",

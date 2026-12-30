@@ -250,6 +250,23 @@ describe("credential settings", () => {
     expect(check("https://hooks.example.com/api/webhooks/1/abc")).toBe(false);
   });
 
+  it("takes everyone, here or one role ID as the changelog ping", () => {
+    const check = (value: string) =>
+      validateSettingValue("DISCORD_CHANGELOG_PING", value).ok;
+    for (const value of ["", "everyone", "here", "123456789012345678"]) {
+      expect(check(value), value).toBe(true);
+    }
+    for (const value of [
+      "@everyone",
+      "Members",
+      "123",
+      "123456789012345678 here",
+      "<@&12345678901234567>",
+    ]) {
+      expect(check(value), value).toBe(false);
+    }
+  });
+
   it.each(CREDENTIALS)("marks %s secret", (key) => {
     expect(isSecretSetting(key)).toBe(true);
   });

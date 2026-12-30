@@ -1,4 +1,12 @@
 {
+  "Every Skipped Version on Discord": "Chaque version sautée, sur Discord",
+  "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Si tu sautes plusieurs versions en mettant à jour, ton salon Discord du journal des modifications reçoit les notes de chacune, avec une couleur et, si tu le veux, une mention.",
+  "Skipped Versions Are Posted Too": "Les versions sautées sont publiées aussi",
+  "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.": "Une mise à jour qui saute des versions publie désormais les notes de toutes sur Discord, la plus ancienne d'abord. Elle publie au plus les 10 plus récentes et renvoie au journal des modifications pour le reste.",
+  "Ping a Role or Everyone": "Mentionne un rôle ou tout le monde",
+  "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.": "Dans Administration, Paramètres, Avancé, la mention du journal des modifications Discord accepte everyone, here ou l'ID d'un rôle. Elle est désactivée tant que tu ne la définis pas, et une mise à jour ne mentionne qu'une fois.",
+  "A Colour on Every Post": "Une couleur sur chaque publication",
+  "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.": "Chaque version porte la couleur de ce qu'elle apporte le plus : vert pour les nouveautés, ambre pour les corrections, rouge pour la sécurité, orange pour les changements incompatibles et bleu pour le reste.",
   "Report a Scam Link": "Signaler un lien d'arnaque",
   "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.": "Tout le monde peut signaler un lien comme arnaque ou nous dire qu'un avertissement est faux, et notre équipe examine chaque signalement.",
   "Report a Link as a Scam": "Signaler un lien comme arnaque",

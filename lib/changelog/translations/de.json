@@ -1,4 +1,12 @@
 {
+  "Every Skipped Version on Discord": "Jede übersprungene Version auf Discord",
+  "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Überspringst du beim Update mehrere Versionen, bekommt dein Discord-Kanal für das Änderungsprotokoll die Hinweise zu jeder davon, mit einer Farbe und auf Wunsch mit einem Ping.",
+  "Skipped Versions Are Posted Too": "Auch übersprungene Versionen werden gepostet",
+  "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.": "Ein Update, das Versionen überspringt, postet jetzt die Hinweise zu allen davon auf Discord, die älteste zuerst. Es sind höchstens die neuesten 10, für den Rest gibt es einen Link zum Änderungsprotokoll.",
+  "Ping a Role or Everyone": "Eine Rolle oder alle anpingen",
+  "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.": "Unter Admin, Einstellungen, Erweitert nimmt der Ping für das Discord-Änderungsprotokoll everyone, here oder die ID einer Rolle an. Er ist aus, bis du ihn einstellst, und ein Update pingt nur einmal.",
+  "A Colour on Every Post": "Eine Farbe für jeden Post",
+  "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.": "Jede Version hat die Farbe dessen, was sie am meisten bringt: Grün für Neues, Bernstein für Korrekturen, Rot für Sicherheit, Orange für inkompatible Änderungen und Blau für den Rest.",
   "Report a Scam Link": "Einen Betrugslink melden",
   "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.": "Alle können einen Link als Betrug melden oder uns sagen, dass eine Warnung falsch ist, und unser Team sieht sich jede Meldung an.",
   "Report a Link as a Scam": "Einen Link als Betrug melden",
