@@ -1670,7 +1670,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "storage-api-usage": (_url, _headers, body) => {
     const names =
-      /^(?:session|password|credit_?card)(?:_|$)|(?:^|_)(?:tokens?|jwt|auth|api_?key)(?:_|$)|^secret(?:_(?:key|token|value))?$|_secret$/;
+      /^(?:session|password|credit_?card)(?:_|$)|(?:^|_)(?:tokens?|jwt|api_?key)(?:_|$)|^auth(?:_|$)|_auth$|^secret(?:_(?:key|token|value))?$|_secret$/;
     const matches = [
       ...storedCredentials(body, "localStorage", names, { reads: true }),
       ...storedCredentials(body, "sessionStorage", names, { reads: true }),

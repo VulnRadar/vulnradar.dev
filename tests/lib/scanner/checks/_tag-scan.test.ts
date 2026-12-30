@@ -17,9 +17,18 @@ import {
   openingTagOf,
   tagElements,
   tagsWith,
+  liveTagsAt,
 } from "@/lib/scanner/checks/_tag-scan";
 
 describe("_tag-scan helpers", () => {
+  it("ends a comment at --!> too, as browsers do", () => {
+    const body = "<!-- <meta a> --!><meta b><!-- <meta c> --><meta d>";
+    expect(liveTagsAt(body, "meta").map(({ tag }) => tag)).toEqual([
+      "<meta b>",
+      "<meta d>",
+    ]);
+  });
+
   const page = `
     <form id="a" method="POST"><input type="password" name="p"></form>
     <form id="b"><input type="text"></form>
