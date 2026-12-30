@@ -224,7 +224,7 @@ interface Release {
 const CHANGELOG: Release[] = [
   {
     version: "4.2.16",
-    date: "December 31, 2026",
+    date: "December 30, 2026",
     title: "Report a Scam Link",
     highlights: false,
     summary:

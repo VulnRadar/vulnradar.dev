@@ -20,7 +20,7 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
-## v4.2.16 - December 31, 2026
+## v4.2.16 - December 30, 2026
 **Report a Scam Link**
 
 Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.
@@ -3071,5 +3071,5 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 - **Total releases:** 101
 - **Total changes documented:** 1101
-- **Latest:** v4.2.16 (December 31, 2026) - Report a Scam Link
+- **Latest:** v4.2.16 (December 30, 2026) - Report a Scam Link
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
