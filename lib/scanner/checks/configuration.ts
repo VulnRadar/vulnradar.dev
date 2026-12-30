@@ -339,10 +339,14 @@ export const detectors: Record<string, DetectFn> = {
       /^\s*\{[\s\S]*"buildId"\s*:\s*"development"/i.test(body) ||
       hasTagWith(body, "script", NEXT_DEV_ASSET) ||
       hasTagWith(body, "link", NEXT_DEV_ASSET) ||
-      tagElements(body, "script").some((script) =>
-        /^<script[^>]{0,500}__NEXT_DATA__[^>]{0,500}>[\s\S]*"buildId"\s*:\s*"development"|self\.__next_f\.push\(\[1,\s*"0:[\s\S]{0,2000}\\"b\\"\s*:\s*\\"development\\"/i.test(
-          script,
-        ),
+      tagElements(body, "script").some(
+        (script) =>
+          /^<script[^>]{0,500}__NEXT_DATA__[^>]{0,500}>[\s\S]*"buildId"\s*:\s*"development"/i.test(
+            script,
+          ) ||
+          /self\.__next_f\.push\(\[1,\s*"0:[\s\S]{0,2000}\\"b\\"\s*:\s*\\"development\\"/i.test(
+            script,
+          ),
       );
     if (dev) {
       return "Next.js development build artifacts detected in response. The app appears to be running 'next dev' (or an unoptimized dev build) in a publicly reachable environment.";

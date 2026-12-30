@@ -433,7 +433,7 @@ const commentRanges = remembered("comment-ranges", 3, (body) => {
   let open: RegExpExecArray | null;
   while ((open = opener.exec(body))) {
     const comment = open[0] === "<!--";
-    const closer = comment ? /-->/g : /<\/script/gi;
+    const closer = comment ? /--!?>/g : /<\/script/gi;
     closer.lastIndex = opener.lastIndex;
     const close = closer.exec(body);
     if (!close) break;
