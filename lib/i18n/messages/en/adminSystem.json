@@ -311,7 +311,8 @@
       "resetAccessRules": "<num>{count}</num> access rule counters reset",
       "oldAiUsage": "<num>{count}</num> old ai usage",
       "oldBrowserbaseUsage": "<num>{count}</num> old browserbase usage",
-      "oldStripeEvents": "<num>{count}</num> old stripe events"
+      "oldStripeEvents": "<num>{count}</num> old stripe events",
+      "oldScamReports": "<num>{count}</num> old scam reports"
     },
     "valueStored": "(stored)",
     "valueNotSet": "(not set)",

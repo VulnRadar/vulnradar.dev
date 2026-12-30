@@ -4,7 +4,7 @@ import React, { type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import "../../_helpers/dom";
-import { ScamVerdict } from "@/components/scanner/scam-verdict";
+import { ScamVerdict, ScanScamCheck } from "@/components/scanner/scam-verdict";
 import { LinkCheckBox } from "@/components/tools/link-check-box";
 import { getMessages } from "@/lib/i18n/messages";
 import type { ScamCheck } from "@/lib/scanner/scam/verdict";
@@ -25,6 +25,7 @@ const RESULT = {
   domain: "shop-order.example",
   chain: [{ address: "https://shop-order.example/pay/sam?...", status: 200 }],
   stopped: null,
+  end: "https://shop-order.example/pay/sam?",
 };
 let reply: () => Response;
 const fetchMock = vi.fn(async () => reply());
@@ -74,6 +75,19 @@ describe("LinkCheckBox", () => {
     }
   });
 
+  it("offers a report under every result, and a correction under a warning", async () => {
+    const first = await view(<LinkCheckBox />);
+    await submit();
+    await screen.findByRole("button", { name: "Report as a scam" });
+    screen.getByRole("button", { name: "This isn't a scam" });
+    first.unmount();
+    reply = () => Response.json({ ...RESULT, verdict: "no-signs" });
+    await view(<LinkCheckBox />);
+    await submit();
+    await screen.findByRole("button", { name: "Report as a scam" });
+    expect(screen.queryByRole("button", { name: /isn't/ })).toBeNull();
+  });
+
   it("sends the link in the body, not in the address", async () => {
     await view(<LinkCheckBox />);
     await submit();
@@ -103,7 +117,71 @@ describe("LinkCheckBox", () => {
   });
 });
 
+describe("a scan's own check", () => {
+  const check = (verdict: ScamCheck["verdict"]) => (
+    <ScanScamCheck
+      check={{ verdict, reasons: [], notChecked: [] }}
+      link="https://shop.example/"
+    />
+  );
+  it("takes a correction under a warning only", async () => {
+    for (const verdict of ["known-scam", "high-risk", "be-careful"] as const) {
+      const { unmount } = await view(check(verdict));
+      expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "This isn't a scam",
+      ]);
+      unmount();
+    }
+    await view(check("no-signs"));
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("ScamVerdict", () => {
+  it("dates a staff decision", async () => {
+    await view(
+      <ScamVerdict
+        check={{
+          verdict: "known-scam",
+          reasons: [
+            {
+              id: "staffConfirmed",
+              values: { at: "2026-12-01T00:00:00.000Z" },
+            },
+          ],
+          notChecked: [],
+        }}
+      />,
+    );
+    screen.getByText(/^Our staff confirmed this as a scam on .*2026\.$/);
+  });
+
+  it("names a list in the headline only when a list has the link", async () => {
+    const staff = {
+      id: "staffConfirmed" as const,
+      values: { at: "2026-12-01T00:00:00.000Z" },
+    };
+    const listed = { id: "listed" as const, values: { source: "URLhaus" } };
+    await view(
+      <>
+        <ScamVerdict
+          check={{ verdict: "known-scam", reasons: [staff], notChecked: [] }}
+        />
+        <ScamVerdict
+          check={{
+            verdict: "known-scam",
+            reasons: [staff, listed],
+            notChecked: [],
+          }}
+        />
+      </>,
+    );
+    screen.getByText("Our staff confirmed this as a scam");
+    expect(
+      screen.getAllByText("This link is on a list of harmful sites"),
+    ).toHaveLength(1);
+  });
+
   it("does not call a quiet page safe", async () => {
     await view(
       <ScamVerdict
@@ -130,6 +208,7 @@ describe("ScamVerdict", () => {
           years: 2,
           title: "Payment",
           count: 5,
+          at: "2026-12-01T00:00:00.000Z",
         },
       })),
       notChecked: Object.keys(notChecked!),

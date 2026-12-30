@@ -158,6 +158,12 @@
     "purge_host_reputation": "Informe de host purgado",
     "revoke_public_share": "Enlace compartido revocado",
     "unlist_public_share": "Compartido retirado de la lista",
+    "scam_report": {
+      "confirmed": "Estafa confirmada",
+      "cleared": "Sitio descartado como estafa",
+      "dismissed": "Denuncia de estafa desestimada",
+      "withdrawn": "Decisión sobre estafa retirada"
+    },
     "boot": {
       "started": "Aplicación iniciada",
       "version_changed": "Versión cambiada",

@@ -158,6 +158,12 @@
     "purge_host_reputation": "Relatório de host expurgado",
     "revoke_public_share": "Compartilhamento revogado",
     "unlist_public_share": "Compartilhamento deslistado",
+    "scam_report": {
+      "confirmed": "Golpe confirmado",
+      "cleared": "Site liberado",
+      "dismissed": "Denúncia de golpe descartada",
+      "withdrawn": "Decisão sobre golpe retirada"
+    },
     "boot": {
       "started": "App iniciado",
       "version_changed": "Versão alterada",

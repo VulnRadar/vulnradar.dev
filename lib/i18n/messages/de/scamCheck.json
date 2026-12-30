@@ -4,6 +4,7 @@
   "verdict": {
     "known-scam": {
       "headline": "Dieser Link steht auf einer Liste schädlicher Seiten",
+      "headlineStaff": "Unser Team hat das als Betrug bestätigt",
       "body": "Öffne den Link nicht, zahle nicht und melde dich nicht an. Falls schon geschehen: Ruf deine Bank an oder ändere das Passwort."
     },
     "high-risk": {
@@ -25,6 +26,8 @@
   },
   "sawHeading": "Was wir gesehen haben",
   "reason": {
+    "staffConfirmed": "Unser Team hat dies am {date} als Betrug bestätigt.",
+    "staffCleared": "Unser Team hat sich diese Website am {date} angesehen und keinen Betrug gefunden.",
     "listed": "Von {source} als schädlich gelistet.",
     "listedFiles": "{source} führt schädliche Dateien auf dieser Seite, jetzt oder früher.",
     "listedSharedHost": "{source} listet etwas auf diesem Host. Hier veröffentlichen viele voneinander unabhängige Personen, es muss also nicht diese Seite sein.",
@@ -79,5 +82,39 @@
     "heading": "Zweite Meinung einholen",
     "body": "Diese Links öffnen den eigenen Bericht einer anderen Website zu {domain}. Sie erhält die Domain, nie deinen Link.",
     "open": "Bei {service} nachsehen"
+  },
+  "report": {
+    "scam": {
+      "button": "Als Betrug melden",
+      "title": "Diesen Link als Betrug melden",
+      "description": "Unser Team sieht es sich an. Bis dahin ändert sich am Ergebnis nichts.",
+      "note": "Was ist passiert? (optional)"
+    },
+    "not-scam": {
+      "button": "Das ist kein Betrug",
+      "title": "Uns sagen, dass das kein Betrug ist",
+      "description": "Unser Team sieht es sich an. Bis dahin ändert sich am Ergebnis nichts.",
+      "note": "Warum denkst du das? (optional)"
+    },
+    "link": "Link",
+    "type": "Was für ein Betrug ist es?",
+    "choose": "Bitte auswählen",
+    "types": {
+      "fake-shop": "Falscher Shop",
+      "phishing": "Falsche Anmelde- oder Bankseite",
+      "investment": "Geldanlage oder Krypto-Angebot",
+      "support": "Falscher Support",
+      "advance-fee": "Verlangt zuerst eine Gebühr (Paket, Gewinn, Kredit)",
+      "other": "Etwas anderes"
+    },
+    "noteHint": "Bis zu {max} Zeichen. Bitte keine Passwörter, Kartennummern oder Namen.",
+    "privacy": "Wir speichern den Link ohne alles nach einem Fragezeichen, deine Angaben hier, das Datum und ob dein Konto diese Website bestätigt hat. Nicht deinen Namen, deine E-Mail oder deine IP-Adresse. Nach 180 Tagen löschen wir es.",
+    "send": "Meldung senden",
+    "sending": "Wird gesendet",
+    "thanks": "Danke. Unser Team sieht es sich an. Bis dahin ändert sich nichts.",
+    "invalid": "Dieser Link kann nicht gemeldet werden. Prüfe den Link und versuche es noch einmal.",
+    "limited": "Zurzeit zu viele Meldungen. Versuche es später noch einmal.",
+    "captcha": "Die Bot-Prüfung wurde nicht bestanden. Versuche es noch einmal.",
+    "failed": "Die Meldung wurde nicht gesendet. Versuche es noch einmal."
   }
 }

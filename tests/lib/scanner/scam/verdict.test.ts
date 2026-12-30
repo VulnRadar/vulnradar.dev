@@ -5,7 +5,11 @@ import { claimedBrand, lookalikeOf } from "@/lib/scanner/scam/brands";
 import { readPage } from "@/lib/scanner/scam/check";
 import { readPageSigns, type PageSigns } from "@/lib/scanner/scam/page-signs";
 import { isSharedHost } from "@/lib/scanner/scam/shared-hosts";
-import { judge, type ScamFacts } from "@/lib/scanner/scam/verdict";
+import {
+  CLEARED_DAYS,
+  judge,
+  type ScamFacts,
+} from "@/lib/scanner/scam/verdict";
 
 vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
 
@@ -183,6 +187,83 @@ describe("where the verdicts change", () => {
   it("does not hold a missing contact link against a page it cut short", () => {
     const half = { cut: true, hasIdentity: false, cardFields: true };
     expect(verdict({ age: ago(5) }, half)).toBe("no-signs");
+  });
+});
+
+describe("what staff decided", () => {
+  const at = (days: number) => ago(days).registeredAt;
+  /** Everything our own rules can hold against a site. */
+  const ugly = (over: Partial<ScamFacts> = {}) =>
+    judge(
+      {
+        listings: [],
+        listsReached: true,
+        age: ago(2),
+        lookalike: "PayPal",
+        sites: 5,
+        page: { ...QUIET, asksSeedPhrase: true, hasIdentity: false },
+        unread: null,
+        ...over,
+      },
+      NOW,
+    );
+  const clear = (days: number) => ({
+    staff: { verdict: "clear" as const, at: at(days) },
+  });
+
+  it("is a known scam once confirmed, whatever the page shows", () => {
+    const got = judge(
+      {
+        staff: { verdict: "scam", at: at(400) },
+        listings: [],
+        listsReached: true,
+        age: ago(3000),
+        lookalike: null,
+        sites: 1,
+        page: QUIET,
+        unread: null,
+      },
+      NOW,
+    );
+    expect(got.verdict).toBe("known-scam");
+    expect(got.reasons[0]).toEqual({
+      id: "staffConfirmed",
+      values: { at: at(400) },
+    });
+  });
+
+  it("leaves our own rules out once cleared, and never calls it safe", () => {
+    expect(ugly().verdict).toBe("high-risk");
+    const got = ugly(clear(3));
+    expect(got.verdict).toBe("no-signs");
+    expect(got.reasons.map((r) => r.id)).toEqual([
+      "staffCleared",
+      "manyRedirects",
+    ]);
+  });
+
+  it("never beats a warning list", () => {
+    const listed = (names: "host" | "files") =>
+      ugly({
+        ...clear(3),
+        listings: [{ source: "A list", names, shared: false }],
+      }).verdict;
+    expect(listed("host")).toBe("known-scam");
+    expect(listed("files")).toBe("be-careful");
+  });
+
+  it("runs out after 180 days", () => {
+    expect(CLEARED_DAYS).toBe(180);
+    expect(ugly(clear(179)).verdict).toBe("no-signs");
+    const over = ugly(clear(180));
+    expect(over).toEqual(ugly());
+    expect(over.verdict).toBe("high-risk");
+  });
+
+  it("still says when the page could not be read", () => {
+    const got = ugly({ ...clear(3), page: null, unread: "pageBlocked" });
+    expect(got.verdict).toBe("could-not-check");
+    expect(got.notChecked).toEqual(["pageBlocked"]);
   });
 });
 

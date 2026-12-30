@@ -311,7 +311,8 @@
       "resetAccessRules": "リセットしたアクセスルールのカウンター: <num>{count}</num>",
       "oldAiUsage": "古い AI 使用状況データ: <num>{count}</num>",
       "oldBrowserbaseUsage": "古い Browserbase 使用状況データ: <num>{count}</num>",
-      "oldStripeEvents": "古い Stripe イベント: <num>{count}</num>"
+      "oldStripeEvents": "古い Stripe イベント: <num>{count}</num>",
+      "oldScamReports": "古い詐欺の報告: <num>{count}</num>"
     },
     "valueStored": "(保存済み)",
     "valueNotSet": "(未設定)",

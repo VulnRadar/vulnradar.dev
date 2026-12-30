@@ -181,6 +181,11 @@ const ContentManager = panel("content", () =>
     default: m.ContentManager,
   })),
 );
+const ScamReportsManager = panel("scam-reports", () =>
+  import("@/components/admin/features/scam-reports-manager").then((m) => ({
+    default: m.ScamReportsManager,
+  })),
+);
 const SecurityAlertsManager = panel("security-alerts", () =>
   import("@/components/admin/features/security-alerts-manager").then((m) => ({
     default: m.SecurityAlertsManager,
@@ -1823,6 +1828,7 @@ function AdminContent() {
               {activeTab === "access-rules" && <IPRulesManager />}
               {activeTab === "blocked-data" && <BlockedDataManager />}
               {activeTab === "content" && <ContentManager />}
+              {activeTab === "scam-reports" && <ScamReportsManager />}
               {activeTab === "security-alerts" && <SecurityAlertsManager />}
               {activeTab === "settings" && <SystemSettingsManager />}
               {activeTab === "broadcast" && <MassEmailManager />}

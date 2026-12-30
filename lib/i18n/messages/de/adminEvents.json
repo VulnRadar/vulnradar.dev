@@ -158,6 +158,12 @@
     "purge_host_reputation": "Host-Bericht gelöscht",
     "revoke_public_share": "Freigabe widerrufen",
     "unlist_public_share": "Freigabe nicht mehr gelistet",
+    "scam_report": {
+      "confirmed": "Betrug bestätigt",
+      "cleared": "Entwarnung gegeben",
+      "dismissed": "Betrugsmeldung verworfen",
+      "withdrawn": "Entscheidung zurückgenommen"
+    },
     "boot": {
       "started": "App gestartet",
       "version_changed": "Version geändert",

@@ -309,6 +309,17 @@ export function normalizeConflictTarget(text) {
 }
 
 /**
+ * A unique target with the predicate of its partial index, which PostgreSQL
+ * only infers when the ON CONFLICT clause repeats it.
+ */
+export function conflictTargetKey(columns, where) {
+  const key = normalizeConflictTarget(columns);
+  if (!key || !where) return key;
+  const predicate = normalizeConflictTarget(where).replace(/^\((.*)\)$/, "$1");
+  return `${key} where ${predicate}`;
+}
+
+/**
  * The text inside the parenthesis that opens at `open`, respecting nesting,
  * or null when it never closes.
  */
@@ -327,24 +338,23 @@ function balancedParens(text, open) {
 /**
  * Every column tuple an `ON CONFLICT (...)` clause may legally name, per
  * table: PRIMARY KEY, inline `col ... UNIQUE`, table-level `UNIQUE (a, b)`,
- * `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (...)`, and non-partial CREATE
- * UNIQUE INDEX, including expression indexes.
+ * `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (...)`, and CREATE UNIQUE INDEX,
+ * including expression indexes.
  *
  * PostgreSQL rejects an ON CONFLICT target that matches no unique index with
  * "there is no unique or exclusion constraint matching the ON CONFLICT
- * specification", at execution time, on the write path. Partial unique
- * indexes are deliberately excluded: inferring one needs the ON CONFLICT
- * clause to repeat the predicate, which this does not read. An expression
- * index is included under its normalized expression, so it only matches a
- * clause that repeats the same expression, which is what PostgreSQL needs.
+ * specification", at execution time, on the write path. A partial unique
+ * index is included with its predicate, and an expression index under its
+ * normalized expression, so each only matches a clause that repeats it, which
+ * is what PostgreSQL needs.
  *
  * Returns Map<table, Set<target>> with each target normalized by
- * normalizeConflictTarget.
+ * conflictTargetKey.
  */
 export function parseUniqueTargets(statements) {
   const targets = new Map();
-  const add = (table, columns) => {
-    const key = normalizeConflictTarget(columns);
+  const add = (table, columns, where = null) => {
+    const key = conflictTargetKey(columns, where);
     if (!key) return;
     if (!targets.has(table)) targets.set(table, new Set());
     targets.get(table).add(key);
@@ -391,8 +401,8 @@ export function parseUniqueTargets(statements) {
     }
 
     const index = parseCreateIndex(stmt);
-    if (index && index.unique && !index.where) {
-      add(index.table, index.columns);
+    if (index && index.unique) {
+      add(index.table, index.columns, index.where);
     }
   }
 
@@ -400,7 +410,8 @@ export function parseUniqueTargets(statements) {
 }
 
 /**
- * Every `INSERT INTO <table> ... ON CONFLICT (<cols>)` in a source file.
+ * Every `INSERT INTO <table> ... ON CONFLICT (<cols>) [WHERE ...]` in a source
+ * file.
  *
  * The `[^;\`]` bound matters: an unbounded match runs past the end of one
  * SQL string and pairs an INSERT with the ON CONFLICT of a LATER statement,
@@ -417,11 +428,15 @@ export function findOnConflictTargets(source) {
   while ((m = re.exec(source)) !== null) {
     // Read to the matching parenthesis: an expression target such as
     // LOWER(name) closes its own parenthesis first.
-    const inner = balancedParens(source, m.index + m[0].length - 1);
+    const open = m.index + m[0].length - 1;
+    const inner = balancedParens(source, open);
     if (inner === null) continue;
+    const where = /^\s*WHERE\s+([^`]*?)\s+DO\s/i.exec(
+      source.slice(open + inner.length + 2),
+    );
     out.push({
       table: m[1],
-      columns: normalizeConflictTarget(inner),
+      columns: conflictTargetKey(inner, where?.[1]),
       line: source.slice(0, m.index).split("\n").length,
     });
   }

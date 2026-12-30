@@ -97,6 +97,7 @@ export const ADMIN_TABS = Object.freeze([
   "access-rules",
   "blocked-data",
   "content",
+  "scam-reports",
   "broadcast",
   "notifications",
   "api-key-versions",

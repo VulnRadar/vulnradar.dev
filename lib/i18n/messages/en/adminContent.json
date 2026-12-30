@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, one {# finding} other {# findings}}, scanned {date}",
     "unknownDate": "Unknown date"
   },
+  "scamReports": {
+    "loading": "Loading scam reports",
+    "loadFailed": "Couldn't load this list",
+    "loadFailedBody": "Use Refresh to try again.",
+    "reportsTitle": "Open reports",
+    "reportsSubtitle": "What people sent from the scam check. From the site's owner first, then the oldest.",
+    "noReports": "No open reports",
+    "noReportsBody": "New ones show up here.",
+    "kind": {
+      "scam": "Reported as a scam",
+      "not-scam": "Says it isn't a scam"
+    },
+    "fromOwner": "From the site's owner",
+    "count": "{count, plural, one {# report} other {# reports}}",
+    "sent": "Sent {date}",
+    "coversSite": "All of {target}",
+    "coversLink": "Only the page {target}",
+    "check": "Check this link",
+    "checking": "Checking the link",
+    "checkFailed": "The check did not finish. Try again.",
+    "confirm": {
+      "button": "Confirm as a scam",
+      "title": "Confirm this as a scam?",
+      "description": "Every check of {target} will say that our staff confirmed it as a scam, until someone withdraws the decision.",
+      "done": "Confirmed as a scam."
+    },
+    "clear": {
+      "button": "Clear the site",
+      "title": "Clear this site?",
+      "description": "For {days} days, checks of {target} leave out our own rules about the address, its age and the page. Warning lists still count, and the result never says the site is safe.",
+      "done": "Site cleared."
+    },
+    "dismiss": {
+      "button": "Dismiss",
+      "title": "Dismiss this report?",
+      "description": "It leaves the queue. Nothing about the check of {target} changes.",
+      "done": "Report dismissed."
+    },
+    "withdraw": {
+      "button": "Withdraw",
+      "title": "Withdraw this decision?",
+      "description": "Checks of {target} go back to what they find by themselves.",
+      "done": "Decision withdrawn."
+    },
+    "reasonLabel": "Internal reason (optional). Only staff see it.",
+    "decisionsTitle": "Decisions",
+    "decisionsSubtitle": "What the scam check follows. A cleared site runs out after {days} days.",
+    "search": "Search sites",
+    "noDecisions": "No decisions yet",
+    "noDecisionsBody": "Confirmed and cleared sites show up here.",
+    "noMatch": "No matching sites",
+    "noMatchBody": "No decision contains \"{query}\".",
+    "verdict": {
+      "scam": "Confirmed scam",
+      "clear": "Cleared"
+    },
+    "ranOut": "Ran out",
+    "decided": "{date}, {name}",
+    "formerStaff": "former staff",
+    "actionFailed": "That did not go through. Nothing was changed. Try again.",
+    "refusal": {
+      "gone": "This was deleted or withdrawn in the meantime. Nothing was changed.",
+      "alreadyDecided": "Somebody else already decided this report. Nothing was changed.",
+      "justDecided": "Somebody else decided about the same site just now. Nothing was changed.",
+      "ownSite": "This is our own site, so it can only be dismissed.",
+      "notOnePage": "Many people publish on this host, and the part that named the page was after the question mark. It can only be dismissed."
+    }
+  },
   "feedback": {
     "title": "Engine feedback",
     "aboutLabel": "About engine feedback",

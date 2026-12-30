@@ -60,6 +60,12 @@ const BROWSERBASE_USAGE_MIN_RETENTION_DAYS = 62;
  */
 const PROCESSED_STRIPE_EVENTS_RETENTION_DAYS = 30;
 
+/**
+ * How long a scam report is kept from the day it was sent, decided or not.
+ * People are told the number before they send one, so it is not a setting.
+ */
+export const SCAM_REPORTS_RETENTION_DAYS = 180;
+
 /** The `old*` stats that are TTL expiries rather than a retention window. */
 const TTL_EXPIRY_STATS = new Set([
   "oldBrowserSessions",
@@ -103,6 +109,7 @@ export interface CleanupStats {
   oldAiUsage: number;
   oldBrowserbaseUsage: number;
   oldStripeEvents: number;
+  oldScamReports: number;
 }
 
 /**
@@ -309,6 +316,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     oldAiUsage: 0,
     oldBrowserbaseUsage: 0,
     oldStripeEvents: 0,
+    oldScamReports: 0,
   };
 
   // Resolve the admin-configurable per-plan retention windows once up front.
@@ -829,6 +837,14 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     stats.oldStripeEvents = res.rowCount || 0;
   });
 
+  await runPrune("scam_reports", async () => {
+    const res = await pool.query(
+      "DELETE FROM scam_reports WHERE created_at < NOW() - ($1 * INTERVAL '1 day')",
+      [SCAM_REPORTS_RETENTION_DAYS],
+    );
+    stats.oldScamReports = res.rowCount || 0;
+  });
+
   // webhook_deliveries: one row per outbound delivery attempt, written by
   // lib/webhooks/delivery.ts. See WEBHOOK_DELIVERIES_RETENTION_DAYS above
   // for why the window is a constant rather than a setting.
@@ -948,6 +964,8 @@ export function formatCleanupStats(stats: CleanupStats): string {
     items.push(`${stats.oldBrowserbaseUsage} browser usage rows`);
   if (stats.oldStripeEvents > 0)
     items.push(`${stats.oldStripeEvents} Stripe event markers`);
+  if (stats.oldScamReports > 0)
+    items.push(`${stats.oldScamReports} scam reports`);
   if (archivedAuditLogs > 0)
     items.push(`${archivedAuditLogs} audit logs archived`);
 

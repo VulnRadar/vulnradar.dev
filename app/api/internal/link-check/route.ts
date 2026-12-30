@@ -12,20 +12,10 @@ import { TURNSTILE_ENABLED } from "@/lib/config/constants";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { checkLinkTargetLimit } from "@/lib/rate-limiting/target-limits";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
-import { HAS_SCHEME } from "@/lib/scanner/scan-identity";
 import { checkLink } from "@/lib/scanner/scam/check";
-import { followable } from "@/lib/scanner/scam/trace";
+import { followable, parseLink } from "@/lib/scanner/scam/trace";
 
 const LINK_CHECKS_PER_HOUR = 20;
-
-function readLink(value: unknown): URL | null {
-  if (typeof value !== "string") return null;
-  const typed = value.trim();
-  const full = HAS_SCHEME.test(typed) ? typed : `https://${typed}`;
-  if (typed === "" || !URL.canParse(full)) return null;
-  const url = new URL(full);
-  return followable(url) ? url : null;
-}
 
 /**
  * POST /api/internal/link-check { url, turnstileToken? }
@@ -65,8 +55,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     if (!captcha.ok) return ApiResponse.error(captcha.error, captcha.status);
   }
 
-  const url = readLink(parsed.data.url);
-  if (!url) {
+  const url = parseLink(parsed.data.url);
+  if (!url || !followable(url)) {
     return ApiResponse.fail({
       code: "INVALID_REQUEST",
       message: "Enter a web address that starts with http:// or https://.",

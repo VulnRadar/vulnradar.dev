@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, one {# hallazgo} other {# hallazgos}}, analizado el {date}",
     "unknownDate": "Fecha desconocida"
   },
+  "scamReports": {
+    "loading": "Cargando denuncias de estafa",
+    "loadFailed": "No se pudo cargar esta lista",
+    "loadFailedBody": "Usa Actualizar para intentarlo de nuevo.",
+    "reportsTitle": "Denuncias abiertas",
+    "reportsSubtitle": "Lo que la gente envió desde la comprobación de estafas. Primero las del dueño del sitio y luego las más antiguas.",
+    "noReports": "No hay denuncias abiertas",
+    "noReportsBody": "Las nuevas aparecerán aquí.",
+    "kind": {
+      "scam": "Denunciado como estafa",
+      "not-scam": "Dice que no es una estafa"
+    },
+    "fromOwner": "Del dueño del sitio",
+    "count": "{count, plural, one {# denuncia} other {# denuncias}}",
+    "sent": "Enviada el {date}",
+    "coversSite": "Todo {target}",
+    "coversLink": "Solo la página {target}",
+    "check": "Comprobar este enlace",
+    "checking": "Comprobando el enlace",
+    "checkFailed": "La comprobación no terminó. Inténtalo de nuevo.",
+    "confirm": {
+      "button": "Confirmar como estafa",
+      "title": "¿Confirmar que es una estafa?",
+      "description": "Cada comprobación de {target} dirá que nuestro equipo confirmó que es una estafa, hasta que alguien retire la decisión.",
+      "done": "Confirmado como estafa."
+    },
+    "clear": {
+      "button": "Descartar estafa",
+      "title": "¿Descartar que este sitio sea una estafa?",
+      "description": "Durante {days} días, las comprobaciones de {target} no aplican nuestras propias reglas sobre la dirección, su antigüedad y la página. Las listas de aviso siguen contando, y el resultado nunca dice que el sitio sea seguro.",
+      "done": "Estafa descartada."
+    },
+    "dismiss": {
+      "button": "Desestimar",
+      "title": "¿Desestimar esta denuncia?",
+      "description": "Sale de la cola. La comprobación de {target} no cambia.",
+      "done": "Denuncia desestimada."
+    },
+    "withdraw": {
+      "button": "Retirar",
+      "title": "¿Retirar esta decisión?",
+      "description": "Las comprobaciones de {target} vuelven a mostrar lo que encuentran por sí mismas.",
+      "done": "Decisión retirada."
+    },
+    "reasonLabel": "Motivo interno (opcional). Solo lo ve el personal.",
+    "decisionsTitle": "Decisiones",
+    "decisionsSubtitle": "Lo que sigue la comprobación de estafas. Un sitio descartado vuelve a evaluarse a los {days} días.",
+    "search": "Buscar sitios",
+    "noDecisions": "Aún no hay decisiones",
+    "noDecisionsBody": "Los sitios confirmados y descartados aparecerán aquí.",
+    "noMatch": "No hay sitios coincidentes",
+    "noMatchBody": "Ninguna decisión contiene \"{query}\".",
+    "verdict": {
+      "scam": "Estafa confirmada",
+      "clear": "Estafa descartada"
+    },
+    "ranOut": "Caducada",
+    "decided": "{date}, {name}",
+    "formerStaff": "antiguo miembro del personal",
+    "actionFailed": "No se pudo completar. No se cambió nada. Inténtalo de nuevo.",
+    "refusal": {
+      "gone": "Mientras tanto se borró o se retiró. No se cambió nada.",
+      "alreadyDecided": "Otra persona ya decidió esta denuncia. No se cambió nada.",
+      "justDecided": "Otra persona acaba de decidir sobre el mismo sitio. No se cambió nada.",
+      "ownSite": "Es nuestro propio sitio, así que la denuncia solo se puede desestimar.",
+      "notOnePage": "Mucha gente publica en este host, y la parte que identificaba la página iba tras el signo de interrogación. La denuncia solo se puede desestimar."
+    }
+  },
   "feedback": {
     "title": "Comentarios sobre el motor",
     "aboutLabel": "Acerca de los comentarios sobre el motor",

@@ -28,7 +28,7 @@ const EXTRA_DDL = [
 ];
 
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email|referrer_user_id|referee_user_id|actor_user_id|disabled_by|extra_granted_by)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email|referrer_user_id|referee_user_id|actor_user_id|disabled_by|extra_granted_by|decided_by)$/;
 
 /**
  * Columns where leaving the row behind with a null person is the intended
@@ -124,6 +124,14 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "trial_claims.extra_granted_by",
     "the staff member who allowed a person one more trial; the claim belongs to that person, this only names staff, and the extra flag and reason keep the row an extra once the id is gone",
+  ],
+  [
+    "scam_reports.decided_by",
+    "the staff member who decided a scam report; the report is deleted after 180 days and never says who sent it",
+  ],
+  [
+    "scam_decisions.decided_by",
+    "the staff member who confirmed or cleared a site; the decision has to outlive the account, and only names staff",
   ],
   [
     "sessions.impersonated_by",

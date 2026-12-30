@@ -158,6 +158,12 @@
     "purge_host_reputation": "Rapport d’hôte purgé",
     "revoke_public_share": "Partage révoqué",
     "unlist_public_share": "Partage retiré de l’annuaire",
+    "scam_report": {
+      "confirmed": "Arnaque confirmée",
+      "cleared": "Site mis hors de cause",
+      "dismissed": "Signalement d'arnaque écarté",
+      "withdrawn": "Décision sur une arnaque retirée"
+    },
     "boot": {
       "started": "Application démarrée",
       "version_changed": "Version modifiée",

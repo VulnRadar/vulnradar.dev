@@ -276,12 +276,12 @@ describe("Turnstile", () => {
   );
 
   it("counts the endpoints that really verify a token", () => {
-    expect(verifying).toHaveLength(4);
+    expect(verifying).toHaveLength(5);
 
     const section = flat(
       between('title="Cloudflare Turnstile"', 'title="Threat reputation'),
     );
-    expect(section).toContain("the four write endpoints");
+    expect(section).toContain("the five write endpoints");
     expect(section).not.toContain("landing-page contact form");
   });
 });

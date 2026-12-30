@@ -263,7 +263,7 @@ export function DashboardResults({
       )}
 
       {scanId && !result.authenticated && (
-        <ScanScamVerdict key={scanId} scanId={scanId} />
+        <ScanScamVerdict key={scanId} scanId={scanId} link={result.url} />
       )}
       <ScanResultDetail
         result={{ ...displayResult, findings: findingsWithRemediation }}

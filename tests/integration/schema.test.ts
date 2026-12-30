@@ -18,12 +18,8 @@ import { createUser, describeIntegration } from "./_db";
  * exists because the DDL ran at all, so a statement that no longer parses
  * fails the bootstrap before any assertion is reached.
  */
-const {
-  findOnConflictTargets,
-  normalizeConflictTarget,
-  readBootSchema,
-  REPO_ROOT,
-} = await import("@/scripts/_lib/_lib.schema-parity.mjs");
+const { conflictTargetKey, findOnConflictTargets, readBootSchema, REPO_ROOT } =
+  await import("@/scripts/_lib/_lib.schema-parity.mjs");
 
 /**
  * What lib/database/schema says the database should contain. `npm run
@@ -53,24 +49,28 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 describeIntegration("the schema the boot path builds", () => {
-  /** table -> set of "a,b" column tuples with a plain unique index. */
+  /** table -> set of "a,b" column tuples with a unique index. */
   let uniqueTargets: Map<string, Set<string>>;
 
   beforeAll(async () => {
-    // Partial (indpred) unique indexes are excluded for the same reason the
-    // static parity test excludes them: PostgreSQL will not infer one from
-    // `ON CONFLICT (...)` unless the clause repeats the predicate. Expression
+    // A partial index is keyed with its predicate, as in the static parity
+    // test: PostgreSQL will not infer one from `ON CONFLICT (...)` unless the
+    // clause repeats it. Expression
     // indexes are read from their definition and normalized the same way the
     // static half normalizes source and schema, so LOWER(name) in the clause
     // matches lower((name)::text) in the catalog.
-    const { rows } = await pool.query<{ table_name: string; def: string }>(
+    const { rows } = await pool.query<{
+      table_name: string;
+      def: string;
+      predicate: string | null;
+    }>(
       `SELECT c.relname AS table_name,
-              pg_get_indexdef(i.indexrelid) AS def
+              pg_get_indexdef(i.indexrelid) AS def,
+              pg_get_expr(i.indpred, i.indrelid) AS predicate
          FROM pg_index i
          JOIN pg_class c ON c.oid = i.indrelid
          JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE i.indisunique
-          AND i.indpred IS NULL
           AND n.nspname = 'public'`,
     );
     uniqueTargets = new Map();
@@ -88,7 +88,7 @@ describeIntegration("the schema the boot path builds", () => {
       }
       if (close === -1) continue;
       const set = uniqueTargets.get(row.table_name) ?? new Set<string>();
-      set.add(normalizeConflictTarget(row.def.slice(open + 1, close)));
+      set.add(conflictTargetKey(row.def.slice(open + 1, close), row.predicate));
       uniqueTargets.set(row.table_name, set);
     }
   });

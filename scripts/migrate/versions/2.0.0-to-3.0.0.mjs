@@ -265,6 +265,10 @@ import {
   CHECK_RESEARCH_RUNS_SQL,
   INSTANCE_CHECKS_SQL,
 } from "../../../lib/database/schema/08-check-research.mjs";
+import {
+  SCAM_DECISIONS_SQL,
+  SCAM_REPORTS_SQL,
+} from "../../../lib/database/schema/09-scam-reports.mjs";
 
 export const from = "2.0.0";
 export const to = "3.0.0";
@@ -1002,6 +1006,8 @@ export const upgrade = {
     "ledger that holds each person to one trial. instance_checks, " +
     "check_research_runs and check_research_advisories: the version checks " +
     "an admin approved on this server and the research behind them. " +
+    "scam_reports and scam_decisions: links people reported and what staff " +
+    "decided about them. " +
     "discord_role_removals plus role_sync and synced_role_ids on " +
     "discord_connections and discord_role_id on badges: badges shown as " +
     "Discord roles. Also CLEARS the " +
@@ -1079,6 +1085,9 @@ export const upgrade = {
     { name: "check_research_runs", sql: CHECK_RESEARCH_RUNS_SQL },
     { name: "instance_checks", sql: INSTANCE_CHECKS_SQL },
     { name: "check_research_advisories", sql: CHECK_RESEARCH_ADVISORIES_SQL },
+    // Scam reports and staff decisions (lib/database/schema/09-scam-reports.mjs).
+    { name: "scam_reports", sql: SCAM_REPORTS_SQL },
+    { name: "scam_decisions", sql: SCAM_DECISIONS_SQL },
     // Discord roles waiting to be taken off (lib/discord/roles.ts).
     { name: "discord_role_removals", sql: DISCORD_ROLE_REMOVALS_SQL },
   ],
@@ -2838,6 +2847,8 @@ export const downgrade = {
     "on a newer release, every instance check this server's admins " +
     "approved with the research runs and advisories behind them " +
     "(instance_checks, check_research_runs, check_research_advisories), " +
+    "every scam report and every site staff confirmed or cleared " +
+    "(scam_reports, scam_decisions), " +
     "and each " +
     "account's tour and getting-started state (users.ui_state). Also DELETES who shows " +
     "badges as Discord roles and which roles were added (discord_connections, " +
@@ -2893,6 +2904,8 @@ export const downgrade = {
     "instance_checks",
     "check_research_runs",
     "check_research_advisories",
+    "scam_reports",
+    "scam_decisions",
     "discord_role_removals",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url

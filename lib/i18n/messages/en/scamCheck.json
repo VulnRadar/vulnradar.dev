@@ -4,6 +4,7 @@
   "verdict": {
     "known-scam": {
       "headline": "This link is on a list of harmful sites",
+      "headlineStaff": "Our staff confirmed this as a scam",
       "body": "Do not open the link, pay or sign in. If you already did, call your bank or change that password."
     },
     "high-risk": {
@@ -25,6 +26,8 @@
   },
   "sawHeading": "What we saw",
   "reason": {
+    "staffConfirmed": "Our staff confirmed this as a scam on {date}.",
+    "staffCleared": "Our staff looked at this site on {date} and found no scam.",
     "listed": "Listed as harmful by {source}.",
     "listedFiles": "{source} has harmful files on record for this site, now or in the past.",
     "listedSharedHost": "{source} lists something on this host. Many unrelated people publish here, so it may not be this page.",
@@ -79,5 +82,39 @@
     "heading": "Get a second opinion",
     "body": "These open another site's own report on {domain}. They get the domain, never your link.",
     "open": "Look it up on {service}"
+  },
+  "report": {
+    "scam": {
+      "button": "Report as a scam",
+      "title": "Report this link as a scam",
+      "description": "Our staff will look at it. Until then, nothing about the result changes.",
+      "note": "What happened? (optional)"
+    },
+    "not-scam": {
+      "button": "This isn't a scam",
+      "title": "Tell us this isn't a scam",
+      "description": "Our staff will look at it. Until then, nothing about the result changes.",
+      "note": "Why do you think so? (optional)"
+    },
+    "link": "Link",
+    "type": "What kind of scam is it?",
+    "choose": "Choose one",
+    "types": {
+      "fake-shop": "Fake shop",
+      "phishing": "Fake sign-in or bank page",
+      "investment": "Investment or crypto offer",
+      "support": "Fake support",
+      "advance-fee": "Asks for a fee first (parcel, prize, loan)",
+      "other": "Something else"
+    },
+    "noteHint": "Up to {max} characters. Leave out passwords, card numbers and names.",
+    "privacy": "We keep the link without anything after a question mark, what you enter here, the date, and whether your account has verified this site. Not your name, email or IP address. We delete it after 180 days.",
+    "send": "Send report",
+    "sending": "Sending",
+    "thanks": "Thank you. Our staff will look at it. Nothing changes until they have.",
+    "invalid": "This link cannot be reported. Check the link and try again.",
+    "limited": "Too many reports for now. Try again later.",
+    "captcha": "The bot check did not pass. Try it again.",
+    "failed": "The report was not sent. Try again."
   }
 }

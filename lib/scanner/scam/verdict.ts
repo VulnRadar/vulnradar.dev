@@ -15,6 +15,8 @@ export type ScamVerdictId =
   "known-scam" | "high-risk" | "be-careful" | "no-signs" | "could-not-check";
 
 export type ScamReasonId =
+  | "staffConfirmed"
+  | "staffCleared"
   | "listed"
   | "listedFiles"
   | "listedSharedHost"
@@ -75,7 +77,14 @@ export type PageUnread = Extract<
   | "pageForwards"
 >;
 
+/** What our staff decided about the link or its site, and when (ISO). */
+export interface StaffDecision {
+  verdict: "scam" | "clear";
+  at: string;
+}
+
 export interface ScamFacts {
+  staff?: StaffDecision | null;
   listings: Listing[];
   /** At least one list answered. */
   listsReached: boolean;
@@ -94,6 +103,9 @@ const YOUNG_DAYS = 30;
 const MANY_SITES = 4;
 const DAY_MS = 86_400_000;
 
+/** How long a clearing counts. A site can change hands, so it runs out. */
+export const CLEARED_DAYS = 180;
+
 /** One observation, by the name that keeps it from counting twice. */
 type Sign = "age" | "contact" | "lookalike" | "request";
 
@@ -105,6 +117,18 @@ export function judge(facts: ScamFacts, now = Date.now()): ScamCheck {
 
   let known = false;
   let strong = false;
+  const { staff } = facts;
+  // Our own rules (address, age and page signs) say nothing more about a site
+  // staff looked at. The lists above them still do.
+  const cleared =
+    staff?.verdict === "clear" &&
+    now - Date.parse(staff.at) < CLEARED_DAYS * DAY_MS;
+  if (staff?.verdict === "scam") {
+    known = true;
+    say("staffConfirmed", { at: staff.at });
+  } else if (cleared) {
+    say("staffCleared", { at: staff.at });
+  }
   const listings = facts.listings.filter(
     (l, i, all) =>
       all.findIndex((o) => o.source === l.source && o.shared === l.shared) ===
@@ -122,7 +146,9 @@ export function judge(facts: ScamFacts, now = Date.now()): ScamCheck {
     }
   }
 
-  const { page, unread, lookalike } = facts;
+  const { unread } = facts;
+  const page = cleared ? null : facts.page;
+  const lookalike = cleared ? null : facts.lookalike;
   // A page cut short or drawn by a script may well name its owner further on.
   const noContact =
     page !== null && unread === null && !page.cut && !page.hasIdentity;
@@ -163,7 +189,9 @@ export function judge(facts: ScamFacts, now = Date.now()): ScamCheck {
     problems.push("lookalike");
     say("lookalikeHost", { brand: lookalike });
   }
-  if ("registeredAt" in facts.age) {
+  if (cleared) {
+    // Neither the age nor why it is missing is part of the answer.
+  } else if ("registeredAt" in facts.age) {
     const days = Math.max(
       0,
       Math.floor((now - Date.parse(facts.age.registeredAt)) / DAY_MS),
@@ -192,7 +220,7 @@ export function judge(facts: ScamFacts, now = Date.now()): ScamCheck {
   }
 
   if (unread) notChecked.push(unread);
-  else if (page?.cut) notChecked.push("pageCut");
+  else if (facts.page?.cut) notChecked.push("pageCut");
   if (!facts.listsReached) notChecked.push("lists");
 
   const highRisk = requests.some((uses) =>
@@ -204,7 +232,7 @@ export function judge(facts: ScamFacts, now = Date.now()): ScamCheck {
       ? "high-risk"
       : strong || requests.length > 0 || weak.size >= 2
         ? "be-careful"
-        : unread || !page
+        : unread || !facts.page
           ? "could-not-check"
           : "no-signs";
   return { verdict, reasons, notChecked };

@@ -130,6 +130,7 @@ const LOADED: Partial<Record<AdminTabKey, string[]>> = {
   "access-rules": ["components/admin/features/ip-rules-manager.tsx"],
   "blocked-data": ["components/admin/features/blocked-data-manager.tsx"],
   content: ["components/admin/features/content-manager.tsx"],
+  "scam-reports": ["components/admin/features/scam-reports-manager.tsx"],
   "security-alerts": ["components/admin/features/security-alerts-manager.tsx"],
   settings: ["components/admin/features/system-settings-manager.tsx"],
   broadcast: ["components/admin/features/mass-email-manager.tsx"],

@@ -882,5 +882,13 @@
   "Send minSeverity instead.": "Envía minSeverity en su lugar.",
   "No such finding on a scan of yours.": "No existe ese hallazgo en ninguno de tus análisis.",
   "No such scan, or it has no screenshot.": "Ese análisis no existe o no tiene captura.",
-  "Enter a web address that starts with http:// or https://.": "Introduce una dirección web que empiece por http:// o https://."
+  "Enter a web address that starts with http:// or https://.": "Introduce una dirección web que empiece por http:// o https://.",
+  "Send kind (scam or not-scam), url (a full web address), type (for a scam) and an optional note of up to 500 characters.": "Envía kind (scam o not-scam), url (una dirección web completa), type (si es scam) y, si quieres, note de hasta 500 caracteres.",
+  "This report or decision no longer exists.": "Esta denuncia o decisión ya no existe.",
+  "Somebody already decided this report.": "Alguien ya decidió esta denuncia.",
+  "Somebody decided about the same site at the same moment.": "Alguien decidió sobre el mismo sitio en el mismo momento.",
+  "This is this server's own site.": "Este es el propio sitio de este servidor.",
+  "Without the part after the question mark, this is not one page.": "Sin la parte que va tras el signo de interrogación, esto no es una sola página.",
+  "Send action ({0}), id and an optional reason of up to {1} characters.": "Envía action ({0}), id y, si quieres, reason de hasta {1} caracteres.",
+  "This report no longer exists.": "Esta denuncia ya no existe."
 }

@@ -311,7 +311,8 @@
       "resetAccessRules": "Zurückgesetzte Zugriffsregel-Zähler: <num>{count}</num>",
       "oldAiUsage": "Alte KI-Nutzungsdaten: <num>{count}</num>",
       "oldBrowserbaseUsage": "Alte Browserbase-Nutzungsdaten: <num>{count}</num>",
-      "oldStripeEvents": "Alte Stripe-Ereignisse: <num>{count}</num>"
+      "oldStripeEvents": "Alte Stripe-Ereignisse: <num>{count}</num>",
+      "oldScamReports": "Alte Betrugsmeldungen: <num>{count}</num>"
     },
     "valueStored": "(gespeichert)",
     "valueNotSet": "(nicht gesetzt)",
