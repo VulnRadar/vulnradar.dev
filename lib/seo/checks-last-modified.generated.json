@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "a0cf5ecbc7047d4d",
+    "hash": "7fd7bfc11d24a93f",
     "lastModified": "2026-12-29"
   },
   "/checks/category/active-probes": {
@@ -48,16 +48,16 @@
     "lastModified": "2026-12-27"
   },
   "/checks/category/code": {
-    "hash": "e018b7479b7c608a",
-    "lastModified": "2026-12-27"
+    "hash": "d89a27cfce928fe1",
+    "lastModified": "2026-12-29"
   },
   "/checks/category/configuration": {
     "hash": "a1729d4a3f88af5e",
     "lastModified": "2026-12-29"
   },
   "/checks/category/content": {
-    "hash": "b39304f67c778f50",
-    "lastModified": "2026-12-27"
+    "hash": "1b4a341bb4ee5596",
+    "lastModified": "2026-12-29"
   },
   "/checks/category/cookies": {
     "hash": "4cc9e1aab0b99a7b",
@@ -572,8 +572,8 @@
     "lastModified": "2026-12-09"
   },
   "aws-metadata-reference": {
-    "hash": "1896273511919654",
-    "lastModified": "2026-12-09"
+    "hash": "0426baca17eaf465",
+    "lastModified": "2026-12-29"
   },
   "aws-s3-nosuchbucket-error": {
     "hash": "de61d1315fa6f0db",
@@ -996,8 +996,8 @@
     "lastModified": "2026-12-09"
   },
   "code-jquery-html": {
-    "hash": "0b8527336390e459",
-    "lastModified": "2026-12-09"
+    "hash": "e99bc26318673d54",
+    "lastModified": "2026-12-29"
   },
   "code-jwt-decode-only": {
     "hash": "c9b2b1b6995cbc8f",
@@ -1340,8 +1340,8 @@
     "lastModified": "2026-12-09"
   },
   "cross-site-websocket": {
-    "hash": "53cd3e03ba271f46",
-    "lastModified": "2026-12-09"
+    "hash": "056088dc999cbbdd",
+    "lastModified": "2026-12-29"
   },
   "crossorigin-use-credentials-third-party": {
     "hash": "03404ea0f151a687",
@@ -1988,8 +1988,8 @@
     "lastModified": "2026-12-09"
   },
   "env-file-reference": {
-    "hash": "0ea154d5b09a3892",
-    "lastModified": "2026-12-09"
+    "hash": "880e35fe37d8eb19",
+    "lastModified": "2026-12-29"
   },
   "env-js-leaked": {
     "hash": "790846c3c2cb0956",
@@ -2412,8 +2412,8 @@
     "lastModified": "2026-12-09"
   },
   "insecure-form-submission": {
-    "hash": "5a047e1981e308da",
-    "lastModified": "2026-12-09"
+    "hash": "9ecaf4d2f1231a25",
+    "lastModified": "2026-12-29"
   },
   "insecure-iframes": {
     "hash": "8fc427a484185cbf",
@@ -2520,8 +2520,8 @@
     "lastModified": "2026-12-09"
   },
   "jwt-in-url": {
-    "hash": "06fc96c0dfcce5ad",
-    "lastModified": "2026-12-09"
+    "hash": "57213bf489674a45",
+    "lastModified": "2026-12-29"
   },
   "kibana-status-api-open": {
     "hash": "ac63a2e1e4e7b3f5",
@@ -2932,8 +2932,8 @@
     "lastModified": "2026-12-20"
   },
   "postmessage-star-origin": {
-    "hash": "31aa8c5a1aa87966",
-    "lastModified": "2026-12-09"
+    "hash": "322cc3d9258e640b",
+    "lastModified": "2026-12-29"
   },
   "postmessage-wildcard": {
     "hash": "aa09bc9c05f4d477",

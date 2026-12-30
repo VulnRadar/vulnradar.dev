@@ -525,6 +525,17 @@ export default async function PrivacyPage() {
               account, your email, or anything else about you.
             </>,
             <>
+              <strong>Scam check</strong>: a scan, and the link box on the Link
+              Checker page, ask the public registry when the site&apos;s domain
+              was registered. The registry receives only the domain name. When
+              you paste a link into the box, our server opens it and follows its
+              redirects, then runs the threat reputation lookups above on the
+              first and last address, without anything after a question mark.
+              Those lookups also send the hostname to Cloudflare&apos;s public
+              DNS resolver. We do not store the link. To limit abuse, we keep a
+              short-lived count of checks by IP address and by site.
+            </>,
+            <>
               <strong>Vulnerability databases (OSV.dev and the NVD)</strong>:
               when a scan fingerprints a server, framework, or library version,
               that component name and version is sent to OSV.dev and the NVD

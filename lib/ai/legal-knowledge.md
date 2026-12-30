@@ -480,6 +480,15 @@ the hostname on every scan: it is a public security DNS resolver
 that needs no key, so the lookup is a plain DNS query and cannot
 be turned off by leaving a key unset. None of these receive your
 account, your email, or anything else about you.
+- Scam check: a scan, and the link box on the Link
+Checker page, ask the public registry when the site's domain
+was registered. The registry receives only the domain name. When
+you paste a link into the box, our server opens it and follows its
+redirects, then runs the threat reputation lookups above on the
+first and last address, without anything after a question mark.
+Those lookups also send the hostname to Cloudflare's public
+DNS resolver. We do not store the link. To limit abuse, we keep a
+short-lived count of checks by IP address and by site.
 - Vulnerability databases (OSV.dev and the NVD):
 when a scan fingerprints a server, framework, or library version,
 that component name and version is sent to OSV.dev and the NVD

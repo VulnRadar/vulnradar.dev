@@ -93,6 +93,7 @@ export const REPO_DIRS = {
     "shares",
     "support",
     "teams",
+    "tools",
     "ui",
   ],
 } as const;

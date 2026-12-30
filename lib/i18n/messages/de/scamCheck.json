@@ -4,15 +4,15 @@
   "verdict": {
     "known-scam": {
       "headline": "Dieser Link steht auf einer Liste schädlicher Seiten",
-      "body": "Öffnen Sie den Link nicht, zahlen Sie nicht und melden Sie sich nicht an. Falls schon geschehen: Rufen Sie Ihre Bank an oder ändern Sie das Passwort."
+      "body": "Öffne den Link nicht, zahle nicht und melde dich nicht an. Falls schon geschehen: Ruf deine Bank an oder ändere das Passwort."
     },
     "high-risk": {
       "headline": "Hohes Risiko: Anzeichen, die oft bei Betrug vorkommen",
-      "body": "Öffnen Sie den Link nicht, zahlen Sie nicht und melden Sie sich nicht an. Suchen Sie das Unternehmen selbst und nehmen Sie auf anderem Weg Kontakt auf."
+      "body": "Öffne den Link nicht, zahle nicht und melde dich nicht an. Suche das Unternehmen selbst und nimm auf anderem Weg Kontakt auf."
     },
     "be-careful": {
       "headline": "Vorsicht bei diesem Link",
-      "body": "Hier lohnt sich ein zweiter Blick. Klären Sie, wer die Seite betreibt, bevor Sie zahlen oder sich anmelden."
+      "body": "Hier lohnt sich ein zweiter Blick. Kläre, wer die Seite betreibt, bevor du zahlst oder dich anmeldest."
     },
     "no-signs": {
       "headline": "Keine Warnzeichen gefunden",
@@ -63,10 +63,10 @@
     "submit": "Link prüfen",
     "checking": "Link wird geprüft",
     "privacy": "Unser Server öffnet den Link, und wir speichern ihn nicht. Der Name der Website wird bei der Domain-Registry und auf Warnlisten nachgeschlagen.",
-    "invalid": "Geben Sie eine vollständige Webadresse ein, zum Beispiel https://example.com.",
-    "limited": "Zurzeit zu viele Prüfungen. Versuchen Sie es später noch einmal.",
-    "captcha": "Die Bot-Prüfung wurde nicht bestanden. Versuchen Sie es noch einmal.",
-    "failed": "Die Prüfung wurde nicht fertig. Versuchen Sie es noch einmal."
+    "invalid": "Gib eine vollständige Webadresse ein, zum Beispiel https://example.com.",
+    "limited": "Zurzeit zu viele Prüfungen. Versuche es später noch einmal.",
+    "captcha": "Die Bot-Prüfung wurde nicht bestanden. Versuche es noch einmal.",
+    "failed": "Die Prüfung wurde nicht fertig. Versuche es noch einmal."
   },
   "chain": {
     "heading": "Wohin der Link führt",
@@ -77,7 +77,7 @@
   },
   "second": {
     "heading": "Zweite Meinung einholen",
-    "body": "Diese Links öffnen den eigenen Bericht einer anderen Website zu {domain}. Sie erhält die Domain, nie Ihren Link.",
+    "body": "Diese Links öffnen den eigenen Bericht einer anderen Website zu {domain}. Sie erhält die Domain, nie deinen Link.",
     "open": "Bei {service} nachsehen"
   }
 }

@@ -1003,7 +1003,8 @@ export const upgrade = {
     "check_research_runs and check_research_advisories: the version checks " +
     "an admin approved on this server and the research behind them. " +
     "discord_role_removals plus role_sync and synced_role_ids on " +
-    "discord_connections: badges shown as Discord roles. Also CLEARS the " +
+    "discord_connections and discord_role_id on badges: badges shown as " +
+    "Discord roles. Also CLEARS the " +
     "stored Google sign-in data (google_id, google_email, google_name, " +
     "google_avatar_url) and marks every account whose only way in was " +
     "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
@@ -1861,6 +1862,11 @@ export const upgrade = {
       table: "discord_connections",
       column: "synced_role_ids",
       definition: "TEXT[] NOT NULL DEFAULT '{}'",
+    },
+    {
+      table: "badges",
+      column: "discord_role_id",
+      definition: "TEXT",
     },
   ],
 
@@ -3048,6 +3054,7 @@ export const downgrade = {
     { table: "users", column: "ui_state" },
     { table: "discord_connections", column: "role_sync" },
     { table: "discord_connections", column: "synced_role_ids" },
+    { table: "badges", column: "discord_role_id" },
   ],
 
   // AUDIT-011#drift-17: the five dead columns the upgrade drops existed at

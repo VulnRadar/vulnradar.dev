@@ -106,6 +106,7 @@
   "The /shares list of shared scans.": "La liste /shares des analyses partagées.",
   "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.": "La page /support : vos tickets, chaque fil, les boîtes de nouveau ticket et de partage, et la traduction des messages.",
   "Team management screens.": "Écrans de gestion d'équipe.",
+  "The Link Checker page's box that checks a pasted link for signs of a scam.": "Le champ de la page du vérificateur de liens qui vérifie si un lien collé présente des signes d'arnaque.",
   "shadcn/ui primitives.": "Primitives shadcn/ui.",
   "See the <1>Configuration</1> page for full details. Flow:": "Tous les détails sont sur la page <1>Configuration</1>. Déroulé :",
   "<1/>: raw <2/> constants. <3>Edit this file.</3>": "<1/> : constantes <2/> brutes. <3>Modifiez ce fichier.</3>",
