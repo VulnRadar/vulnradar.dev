@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/comments",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Comments</title>\n</head>\n<body>\n<main>\n<h1>Comments</h1>\n<div id=\"app\">\n<article v-for=\"c in comments\" :key=\"c.id\"><p v-html=\"c.body\"></p></article>\n<footer v-html=\"DOMPurify.sanitize(footer)\"></footer>\n</div>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/logo.svg",
+  "status": 200,
+  "headers": {
+    "content-type": "image/svg+xml"
+  },
+  "bodyFile": "body.svg"
+}

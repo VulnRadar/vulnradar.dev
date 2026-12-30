@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/board",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Live board</title>\n</head>\n<body>\n<main>\n<h1>Live board</h1>\n<div id=\"board\"></div>\n</main>\n<script>\n  const socket = new WebSocket(\"wss://live.example.test/board\");\n  socket.onmessage = function (event) {\n    const update = eval(\"(\" + event.data + \")\");\n    document.getElementById(\"board\").textContent = update.title;\n  };\n</script>\n</body>\n</html>\n"
+}

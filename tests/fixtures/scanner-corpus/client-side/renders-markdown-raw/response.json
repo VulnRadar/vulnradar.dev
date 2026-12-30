@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/notes",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Notes</title>\n</head>\n<body>\n<main>\n<h1>Notes</h1>\n<article id=\"out\"></article>\n<textarea id=\"src\"></textarea>\n</main>\n<script>\n  const src = document.getElementById(\"src\");\n  src.addEventListener(\"input\", () => {\n    const html = marked.parse(src.value);\n    document.getElementById(\"out\").innerHTML = html;\n  });\n</script>\n</body>\n</html>\n"
+}

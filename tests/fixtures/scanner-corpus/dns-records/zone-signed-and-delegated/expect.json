@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Both halves of the chain are published.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dnskey-record-missing"]
+}

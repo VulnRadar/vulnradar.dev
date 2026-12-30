@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "One refuses, the other answers with the start record alone, which is no transfer.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-dnssec-validation-failing",
+    "dns-ns-record-count",
+    "dns-zone-transfer-allowed"
+  ]
+}

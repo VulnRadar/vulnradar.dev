@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE book [
+  <!ENTITY % HTMLlat1 PUBLIC "-//W3C//ENTITIES Latin 1 for XHTML//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml-lat1.ent">
+  <!ENTITY chapter1 SYSTEM "chapter1.xml">
+  <!ENTITY chapter2 SYSTEM "chapters/two.xml">
+  %HTMLlat1;
+]>
+<book>&chapter1;&chapter2;</book>

@@ -1,6 +1,10 @@
 import { randomBytes } from "node:crypto";
 import type { Vulnerability } from "../types";
-import { buildFinding, discoverProbableForms } from "./shared";
+import {
+  buildFinding,
+  discoverProbableForms,
+  type ProbableForm,
+} from "./shared";
 
 // Two literal syntaxes covering the two broad SSTI engine families: Jinja2 /
 // Twig / Nunjucks ({{ }}) and FreeMarker / ERB / JSP-EL-style (${ }). A
@@ -66,9 +70,15 @@ export async function checkSstiProbe(
     "ssti",
     testedForms,
   );
-  if (!discovered) return [];
-  const { forms, submit } = discovered;
+  return discovered ? probeFormsForSsti(url, discovered, cancelSignal) : [];
+}
 
+/** The probe itself, over forms already found: the corpus answers its own. */
+export async function probeFormsForSsti(
+  url: string,
+  { forms, submit }: Pick<ProbableForm, "forms" | "submit">,
+  cancelSignal?: AbortSignal,
+): Promise<Vulnerability[]> {
   const findings: Vulnerability[] = [];
 
   for (const form of forms) {

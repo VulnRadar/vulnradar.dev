@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/weather?city=Oslo&api_key=",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"error\":\"missing key\"}"
+}

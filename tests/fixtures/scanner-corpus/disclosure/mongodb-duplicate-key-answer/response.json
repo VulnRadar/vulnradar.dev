@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/signup",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"ok\": false,\n  \"error\": \"MongoServerError: E11000 duplicate key error collection: shop.users index: email_1 dup key: { email: \\\"mia@example.test\\\" }\"\n}\n"
+}

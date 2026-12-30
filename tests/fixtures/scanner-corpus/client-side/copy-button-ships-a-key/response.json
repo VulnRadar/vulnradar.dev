@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the values belong to no account.",
+  "url": "https://tools.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Internal tools</title>\n</head>\n<body>\n<main>\n<h1>Internal tools</h1>\n<button id=\"copy\">Copy API key</button>\n</main>\n<script>\n  document.getElementById(\"copy\").addEventListener(\"click\", () => {\n    navigator.clipboard.writeText(`{{fake1}}`);\n  });\n</script>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["sk-proj-UmK2J1SpRk4X", "TDJ0mIgovYJ1XMDwVPqv"]
+  }
+}

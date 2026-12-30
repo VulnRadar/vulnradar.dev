@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/terms",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Terms</title>\n</head>\n<body>\n<main>\n<h1>Terms</h1>\n<div id=\"app\">\n<p v-html=\"$t('terms.intro')\"></p>\n<p v-html=\"safeSummary\"></p>\n<p>In Vue, v-html=\"post.body\" puts raw HTML in the page.</p>\n</div>\n</main>\n</body>\n</html>\n"
+}

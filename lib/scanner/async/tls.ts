@@ -13,7 +13,10 @@ import {
   recordSslGrade,
 } from "@/lib/scanner/ssl-grade";
 import { makeVuln } from "@/lib/scanner/async-finding";
-import { readTlsHandshake } from "@/lib/scanner/tls-handshake";
+import {
+  readTlsHandshake,
+  type TlsHandshake,
+} from "@/lib/scanner/tls-handshake";
 
 // ── TLS Certificate Checks ───────────────────────────────────────────────────
 
@@ -26,7 +29,16 @@ export async function checkTLSCert(
   // The same handshake the tls-category checks read (see tls-handshake.ts,
   // which also carries the SSRF pinning).
   const hs = await readTlsHandshake(hostname, url, port);
-  if (!hs) return [];
+  return hs ? certificateFindings(hs, hostname, url, emitCategory) : [];
+}
+
+/** What a finished handshake says about the certificate. */
+export function certificateFindings(
+  hs: TlsHandshake,
+  hostname: string,
+  url: string,
+  emitCategory: Category = "ssl",
+): Vulnerability[] {
   const findings: Vulnerability[] = [];
   try {
     const cert = hs.cert;
@@ -74,10 +86,9 @@ export async function checkTLSCert(
             94,
           ),
         );
-      } else if (
-        authCode === "DEPTH_ZERO_SELF_SIGNED_CERT" ||
-        authCode === "SELF_SIGNED_CERT_IN_CHAIN"
-      ) {
+      } else if (authCode === "DEPTH_ZERO_SELF_SIGNED_CERT") {
+        // SELF_SIGNED_CERT_IN_CHAIN is a private authority's root, not this
+        // certificate, and is reported below as not trusted.
         const issuerCN = cert?.issuer?.CN ?? "";
         const subjectCN = cert?.subject?.CN ?? "";
         findings.push(

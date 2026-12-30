@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The field is shown as text; the page has no form.",
+  "mustFire": [],
+  "mustNotFire": ["phpmyadmin-login-exposed"]
+}

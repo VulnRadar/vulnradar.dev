@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The first call trusts a fixed path; the second trusts what the address says.",
+  "mustFire": ["angular-bypass-security", "code-xss-angular-bypass-dynamic"],
+  "mustNotFire": []
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["code-deser-java-objectinputstream", "code-cmdi-bin-sh-concat"],
+  "mustNotFire": []
+}

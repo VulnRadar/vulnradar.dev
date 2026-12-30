@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The markup is joined together from what the user typed.",
+  "mustFire": ["code-xss-dangerouslysetinnerhtml-dynamic"],
+  "mustNotFire": []
+}

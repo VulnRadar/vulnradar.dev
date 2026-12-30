@@ -167,6 +167,18 @@ describe("checkZoneTransfer on a public name server", () => {
     expect(findings[0].evidence).toContain("52");
   });
 
+  it("reads on when the server sends one record a message", async () => {
+    nameServers({ "ns1.hostile.example": "93.184.216.34" });
+    net.state.reply = Buffer.concat([1, 1, 1].map(axfrReply));
+    await expect(checkZoneTransfer(DOMAIN, URL)).resolves.toHaveLength(1);
+  });
+
+  it("reports nothing for a start record and nothing after it", async () => {
+    nameServers({ "ns1.hostile.example": "93.184.216.34" });
+    net.state.reply = axfrReply(1);
+    await expect(checkZoneTransfer(DOMAIN, URL)).resolves.toEqual([]);
+  });
+
   it("reports nothing when the server refuses", async () => {
     nameServers({ "ns1.hostile.example": "93.184.216.34" });
     net.state.reply = axfrReply(0);

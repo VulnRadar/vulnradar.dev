@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A token with HttpOnly, signed display preferences that hold no token header, and a CSRF value the page's own script has to read.",
+  "mustFire": [],
+  "mustNotFire": ["cookie-jwt-value-not-httponly"]
+}

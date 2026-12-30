@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The first binding is sanitised and the second is what visitors wrote.",
+  "mustFire": ["code-xss-vue-v-html-dynamic"],
+  "mustNotFire": []
+}

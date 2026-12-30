@@ -1,0 +1,5 @@
+{
+  "shop.example.test": {
+    "cname": ["old-shop.azurewebsites.net"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The address the browser goes to, or its host, is what the query string says.",
+  "mustFire": [
+    "code-redirect-location-replace",
+    "code-redirect-top-location",
+    "code-redirect-window-location-href"
+  ],
+  "mustNotFire": []
+}

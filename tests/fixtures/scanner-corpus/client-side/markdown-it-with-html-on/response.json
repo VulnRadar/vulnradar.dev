@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/wiki",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Wiki</title>\n</head>\n<body>\n<main>\n<h1>Wiki</h1>\n<article id=\"out\"></article>\n</main>\n<script>\n  const md = window.markdownit({ html: true, linkify: true });\n  fetch(\"/api/pages/home\").then((r) => r.text()).then((text) => {\n    document.getElementById(\"out\").innerHTML = md.render(text);\n  });\n</script>\n</body>\n</html>\n"
+}

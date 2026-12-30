@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The title opens with the server's own name, as the setting for it allows.",
+  "mustFire": ["phpmyadmin-login-exposed"],
+  "mustNotFire": []
+}

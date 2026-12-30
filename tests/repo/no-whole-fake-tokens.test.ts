@@ -61,6 +61,8 @@ const RULES: Record<string, RegExp> = {
   "sendgrid-key": /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/,
   "npm-token": /\bnpm_[A-Za-z0-9]{36}/,
   "gitlab-token": /\bglpat-[A-Za-z0-9_-]{20}/,
+  "mailchimp-key": /\b[0-9a-f]{32}-us\d{1,2}\b/i,
+  "planetscale-token": /\bpscale_(?:pw|tkn|oauth)_[A-Za-z0-9_.-]{32,}/,
   "private-key":
     /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\n|\s)+[A-Za-z0-9+/=]{40,}/,
 };

@@ -1,0 +1,5 @@
+Options All -Indexes
+AuthType Basic
+AuthName "Staging"
+AuthUserFile /var/www/staging/.htpasswd
+Require valid-user

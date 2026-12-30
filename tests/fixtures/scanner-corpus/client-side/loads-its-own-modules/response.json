@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Docs</title>\n</head>\n<body>\n<main>\n<h1>Docs</h1>\n<div id=\"view\"></div>\n</main>\n<script type=\"module\">\n  const PAGES = { intro: \"./intro.js\", api: \"./api.js\" };\n  const base = await import(new URL(\"./chunks/base.js\", window.location.href).href);\n  const view = await import(PAGES[location.hash.slice(1)] ?? \"./intro.js\");\n  const params = new URLSearchParams(location.search);\n  const lang = params.get(\"lang\");\n  if (/^[a-z]{2}$/.test(lang)) {\n    const words = await import(`./lang/${lang}.js`);\n    base.translate(words);\n  }\n  const size = params.get(\"size\") === \"small\" ? \"small\" : \"large\";\n  await import(`./layout/${size}.js`);\n  view.render(document.getElementById(\"view\"));\n</script>\n</body>\n</html>\n"
+}

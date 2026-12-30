@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "Neither field hides what is typed, and the page is recorded.",
+  "mustFire": [
+    "password-visible-default",
+    "session-replay-unmasked-sensitive-field"
+  ],
+  "mustNotFire": []
+}

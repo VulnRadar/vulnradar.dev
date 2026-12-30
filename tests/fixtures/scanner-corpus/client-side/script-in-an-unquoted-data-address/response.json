@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/offers/new",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Offers</title>\n<script src=data:text/javascript,window.ready=1></script>\n</head>\n<body>\n<main>\n<h1>Offers</h1>\n<p>This week.</p>\n</main>\n</body>\n</html>\n"
+}

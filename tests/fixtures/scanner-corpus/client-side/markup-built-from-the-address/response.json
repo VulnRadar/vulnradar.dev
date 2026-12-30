@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/search",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Results</title>\n</head>\n<body>\n<main>\n<h1>Results</h1>\n<div id=\"app\"><p v-html=\"'<b>' + query + '</b>'\"></p><p v-html=\"sanitize(intro)\"></p><section v-html=\"unsafeBody\"></section></div>\n<ul id=\"list\"></ul>\n</main>\n<script>\n  const term = decodeURIComponent(location.hash.slice(1));\n  const list = document.getElementById(\"list\");\n  const range = document.createRange();\n  list.append(range.createContextualFragment(\"<li>\" + term + \"</li>\"));\n  const spacer = document.createElement(\"hr\");\n  list.insertAdjacentElement(\"beforebegin\", spacer);\n  const card = document.createElement(\"div\");\n  card.innerHTML = \"<h2>Results for \" + term + \"</h2>\";\n  list.insertAdjacentElement(\"afterend\", card);\n</script>\n</body>\n</html>\n"
+}

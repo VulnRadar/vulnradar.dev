@@ -1,0 +1,8 @@
+{
+  "shop.example.test": {
+    "cname": ["shop-prod.azurewebsites.net"]
+  },
+  "shop-prod.azurewebsites.net": {
+    "txt": ["asuid=1"]
+  }
+}

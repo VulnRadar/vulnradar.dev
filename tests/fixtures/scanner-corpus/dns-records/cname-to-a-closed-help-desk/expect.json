@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The help desk account is gone and the record is not.",
+  "mustFire": ["dns-dangling-cname-cdn-paas", "dns-dangling-cname-saas"],
+  "mustNotFire": []
+}

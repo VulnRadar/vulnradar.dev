@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Both entities are text written in the file; nothing outside it is read.",
+  "mustFire": [],
+  "mustNotFire": ["api-soap-xxe-enabled", "xml-external-entity"]
+}

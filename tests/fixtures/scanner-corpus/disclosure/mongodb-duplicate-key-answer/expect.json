@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The driver's message is passed on as it came, collection and index included.",
+  "mustFire": ["nosql-error-exposed"],
+  "mustNotFire": []
+}

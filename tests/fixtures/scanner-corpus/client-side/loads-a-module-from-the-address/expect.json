@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A link decides which script the page runs.",
+  "mustFire": ["cs-dynamic-import-untrusted-specifier"],
+  "mustNotFire": []
+}

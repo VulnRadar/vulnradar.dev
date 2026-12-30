@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A data: image, a placeholder in a data attribute, and a script that is commented out.",
+  "mustFire": [],
+  "mustNotFire": ["data-uri-script"]
+}

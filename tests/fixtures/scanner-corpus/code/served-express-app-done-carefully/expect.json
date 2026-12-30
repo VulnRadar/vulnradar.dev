@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "The same routes: a fixed host, a fixed template, picked fields, a type check, a list of pages, and a refusal after a failed sign-in.",
+  "mustFire": [],
+  "mustNotFire": [
+    "ssrf-vulnerability",
+    "vibe-mass-assignment",
+    "vibe-template-injection",
+    "vibe-unrestricted-file-upload",
+    "vibe-auth-check-fails-open",
+    "vibe-disabled-ssl-verify",
+    "vibe-dynamic-import-user-input"
+  ]
+}

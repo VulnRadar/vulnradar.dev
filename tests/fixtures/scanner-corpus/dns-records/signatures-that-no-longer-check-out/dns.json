@@ -1,0 +1,11 @@
+{
+  "www.example.test": {
+    "a": ["192.0.2.10"],
+    "validated": false
+  },
+  "example.test": {
+    "ds": ["2371 13 2 (digest)"],
+    "dnskey": ["257 3 13 (key)"],
+    "validated": false
+  }
+}

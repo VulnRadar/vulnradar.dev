@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Neither half exists: DNSSEC was never turned on, which is another check's subject.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dnskey-record-missing"]
+}

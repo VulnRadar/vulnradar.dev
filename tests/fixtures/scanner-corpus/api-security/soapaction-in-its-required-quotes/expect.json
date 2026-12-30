@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "SOAP 1.1 puts the action in double quotes, and a query separator is part of an address.",
+  "mustFire": [],
+  "mustNotFire": ["api-soap-soapaction-injection"]
+}

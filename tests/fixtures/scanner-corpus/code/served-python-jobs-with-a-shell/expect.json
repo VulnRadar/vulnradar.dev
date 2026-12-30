@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "A Python worker served as text.",
+  "mustFire": [
+    "code-cmdi-popen",
+    "code-jwt-decode-only",
+    "code-jwt-hs256-weak-secret",
+    "code-cloud-aws-s3-upload-no-acl",
+    "code-cloud-azure-blob-upload-no-acl"
+  ],
+  "mustNotFire": []
+}

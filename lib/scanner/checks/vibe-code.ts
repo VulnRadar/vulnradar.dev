@@ -17,7 +17,17 @@ import {
   NODE_STACK_FRAME,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { GLOBAL_EVAL, looksBundled, PROTO_WRITE } from "./_sinks";
+import {
+  assignmentsOf,
+  callsTo,
+  expressionsFrom,
+  GLOBAL_EVAL,
+  isPage,
+  looksBundled,
+  PROTO_WRITE,
+  readsRequest,
+  withoutStrings,
+} from "./_sinks";
 import { looksLikeErrorAnswer } from "./_not-found";
 import {
   openingTagOf,
@@ -28,6 +38,79 @@ import {
 
 function hasScript(body: string): boolean {
   return /<script[\s\S]*?>/i.test(body);
+}
+
+/**
+ * Code to read: a page's scripts, or a source file handed out as it is. Not a
+ * Markdown guide, whose fenced blocks show code to its reader.
+ */
+function carriesCode(body: string): boolean {
+  return hasScript(body) || (!isPage(body) && !/^```/m.test(body));
+}
+
+/** The name of the call whose arguments `at` is in, or "" outside of one. */
+function callAround(src: string, at: number): string {
+  let depth = 0;
+  for (let i = at - 1; i >= Math.max(0, at - 300); i--) {
+    if (src[i] === ")") depth++;
+    else if (src[i] === "(" && depth-- === 0)
+      return /[\w$.]*$/.exec(src.slice(Math.max(0, i - 80), i))![0];
+  }
+  return "";
+}
+
+/** The ways the common clients are told not to check a certificate. */
+const TLS_CHECK_OFF: [setting: RegExp, off: RegExp][] = [
+  [/(?:\brejectUnauthorized|\bstrict-?ssl)["']?\s*[:=]/gi, /^(?:false|!1|0)$/i],
+  [/\bNODE_TLS_REJECT_UNAUTHORIZED["']?\]?\s*=/g, /^["'`]?0["'`]?$/],
+  [/\bssl_?verify\w*["']?\s*(?:=>?|:)/gi, /^(?:false|0|["']?none["']?)$/i],
+  [/\bCURLOPT_SSL_VERIFY(?:PEER|HOST)\s*(?:,|=>)/gi, /^(?:false|0)$/i],
+  [/\bInsecureSkipVerify\s*:/g, /^true$/],
+  [/(?:\bcert_reqs|\bverify_mode)\s*=/g, /CERT_NONE|VERIFY_NONE/],
+  [/["']verify["']\s*=>/g, /^false$/i],
+  [/\bdisable_warnings\s*\(/g, /InsecureRequestWarning/],
+];
+
+/** Calls with a verify argument that is not about a certificate. */
+const OTHER_VERIFY = /(?:^|\.)(?:decode|save|loads?|open|read|write|create)$/;
+
+/** The whole of what a visitor sent, as one value. */
+const WHOLE_BODY = String.raw`(?:await\s+)?(?:\*\*)?(?:(?:ctx|c)\.)?(?:req|request)\.(?:body|query|json(?:\(\))?|POST|form|get_json\(\))(?![\w$]|\s*(?:\??\.|\[|\())`;
+/** That value on its own, spread, or given as the fields to store. */
+const STORES_WHOLE_BODY = new RegExp(
+  String.raw`^${WHOLE_BODY}\s*$|\.\.\.\s*${WHOLE_BODY}|(?:^|[{,\s])["']?(?:data|values|\$set)["']?\s*:\s*${WHOLE_BODY}`,
+);
+const HAS_WHOLE_BODY = new RegExp(WHOLE_BODY);
+/** Methods that write a record. */
+const WRITES = String.raw`(?:create|insert(?:One|Many)?|update(?:One|Many)?|upsert|findByIdAndUpdate|findOneAnd(?:Update|Replace)|replaceOne|build|assign|set|save)`;
+const WRITES_RECORD = new RegExp(String.raw`\.${WRITES}\s*\($`);
+const MAY_WRITE_RECORD = new RegExp(
+  String.raw`(?:(?<=\bawait\s{1,5})(?:[\w$]{1,60}\.){1,4}[\w$]{1,60}|(?<![\w$.])(?:[\w$]{1,60}\.){1,4}${WRITES})\s*\(`,
+  "g",
+);
+/** Calls that take a record somewhere without storing it here. */
+const PASSES_RECORD_ON =
+  /(?:^|\.)(?:post|send|emit|publish|dispatch|log|info|warn|error|debug|track|render|parse|validate|fetch|request|notify)\s*\($|(?:^|\.)(?:api|client|https?|axios)\./i;
+
+const TAKES_UPLOADS =
+  /\b(?:multer|busboy|formidable)\s*\(|\bnew\s+(?:Busboy|(?:formidable\.)?IncomingForm|multiparty\.Form)\b|\b(?:req|request)\.files?\b|\$_FILES\b|\b(?:req|request)\.formData\s*\(/i;
+const CHECKS_UPLOAD_TYPE =
+  /mime_?type|file_?type|fileFilter|\bfile\w{0,20}\.type\b|\ballowed_?\w|\bextname\b|\bpathinfo\b|\bfinfo\b|content_type|filename\.(?:endsWith|split|rsplit)/i;
+
+const AUTH_CALL =
+  /[\w$.]{0,60}(?:verify|authenticate|checkAuth|isLoggedIn)\s*\(/gi;
+/** A check of a person or a code, with no access depending on it. */
+const NOT_ACCESS = /captcha|e-?mail|phone|otp|address|signature/i;
+const DENIES =
+  /\b40[13]\b|unauthori[sz]ed|forbidden|denied|redirect|log_?in|\breject|\bthrow\b|return\s+(?:false|null)\b/i;
+/** Read per page, so a script of nothing but try blocks stays cheap. */
+const MAX_TRY_BLOCKS = 100;
+const LETS_THROUGH = /\bnext\s*\(\s*\)|\breturn\s+true\b/;
+
+/** The block opening at the `{` that ends at `from`, and where it closes. */
+function blockFrom(src: string, from: number): { text: string; end: number } {
+  const { list, end } = expressionsFrom(src, from, { block: true });
+  return { text: list.join(","), end };
 }
 
 /**
@@ -158,19 +241,26 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-disabled-ssl-verify": (_url, _headers, body) => {
-    const patterns = [
-      /rejectUnauthorized\s*:\s*false/i,
-      /verify\s*=\s*False/,
-      /InsecureRequestWarning/,
-      /ssl_verify\s*=\s*false/i,
-      /CURLOPT_SSL_VERIFYPEER\s*,\s*false/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
-        return "SSL certificate verification bypass pattern detected: disables TLS validation and enables MITM attacks.";
-      }
-    }
-    return null;
+    const off =
+      TLS_CHECK_OFF.some(([setting, value]) =>
+        [...callsTo(body, setting, { lines: true })].some(({ args }) =>
+          value.test(args[0]),
+        ),
+      ) ||
+      [...callsTo(body, /\bverify\s*=/g)].some(
+        ({ args, index }) =>
+          args[0] === "False" && !OTHER_VERIFY.test(callAround(body, index)),
+      ) ||
+      [...callsTo(body, /\b(?:simplefilter|filterwarnings)\s*\(/g)].some(
+        ({ args }) =>
+          /ignore/.test(args[0]) && /InsecureRequestWarning/.test(args.join()),
+      ) ||
+      /\b_create_unverified_context\b|InsecureRequestWarning: Unverified/.test(
+        body,
+      );
+    return off
+      ? "SSL certificate verification bypass pattern detected: disables TLS validation and enables MITM attacks."
+      : null;
   },
 
   "vibe-weak-random": (_url, _headers, body) => {
@@ -402,31 +492,31 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-unrestricted-file-upload": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const hasUpload =
-      /(?:formData|multer|busboy|multipart)[\s\S]{0,200}(?:file|upload)/i.test(
-        body,
-      );
-    if (!hasUpload) return null;
-    const hasTypeCheck =
-      /(?:mimetype|content.type|file\.type|ALLOWED_TYPES|allowedTypes)/i.test(
-        body,
-      );
-    if (!hasTypeCheck) {
+    if (!carriesCode(body)) return null;
+    // A page that uploads says nothing about what its server accepts.
+    if (TAKES_UPLOADS.test(body) && !CHECKS_UPLOAD_TYPE.test(body)) {
       return "File upload handler detected without visible content-type validation.";
     }
     return null;
   },
 
   "vibe-template-injection": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const patterns = [
-      /(?:render|compile|renderString)\s*\([^)]*(?:req\.|request\.)(?:body|params|query)/i,
-      /nunjucks\.renderString\s*\([^,)]*(?:req\.|input|user)/i,
-      /ejs\.render\s*\([^,)]*(?:req\.|user)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
+    if (!carriesCode(body)) return null;
+    // res.render("page", { q: req.query.q }) fills a fixed template with
+    // escaped data. What is wrong is input as the template itself, or as the
+    // whole options object, which can carry settings of the engine.
+    const options =
+      /^(?:\{\s*\.\.\.\s*)?(?:req|request)\.(?:query|body|params)\s*\}?$/;
+    for (const { callee, args } of callsTo(
+      body,
+      /(?:\b\w{1,40}\.)?(?:\b(?:render|compile|renderString|from_string|render_template_string)|\b[Tt]emplate)\s*\(/g,
+    )) {
+      const named = /^(?:nunjucks\.renderString|ejs\.render)/i.test(callee);
+      if (
+        readsRequest(body, args[0]) ||
+        (named && /input|user/i.test(withoutStrings(args[0]))) ||
+        (args[1] && options.test(args[1]))
+      ) {
         return "Template engine called with potential user-controlled string: server-side template injection risk.";
       }
     }
@@ -555,11 +645,19 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-mass-assignment": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const pattern =
-      /await\s+\w+\.\w+\s*\(\s*\w+\s*,\s*\{[^}]*\.\.\.\s*(?:req\.|request\.)body/i;
-    if (pattern.test(body)) {
-      return "Database update spreading entire request body. Mass assignment allows modification of protected fields.";
+    if (!carriesCode(body) || !HAS_WHOLE_BODY.test(body)) return null;
+    for (const { callee, args } of callsTo(body, MAY_WRITE_RECORD)) {
+      if (!args.some((a) => STORES_WHOLE_BODY.test(a))) continue;
+      const spread = args.slice(1).some((a) => /^\{[^]*\.\.\./.test(a));
+      if (
+        WRITES_RECORD.test(callee)
+          ? // Object.assign({}, req.body) is a copy.
+            !(/assign/.test(callee) && /^\{/.test(args[0])) &&
+            !/(?:^|\.)(?:api|client|https?|axios)\./i.test(callee)
+          : spread && !PASSES_RECORD_ON.test(callee)
+      ) {
+        return "Database update spreading entire request body. Mass assignment allows modification of protected fields.";
+      }
     }
     return null;
   },
@@ -629,7 +727,6 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-path-traversal": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
     // Skip path.join() calls already followed by a containment check
     // (resolve/normalize + startsWith), the textbook-correct defense this
     // same check's fixSteps recommend.
@@ -637,12 +734,16 @@ const rawDetectors: Record<string, DetectFn> = {
       /path\.join\s*\([^)]*(?:req\.|request\.)(?:params|query|body)[^)]*\)[\s\S]{0,200}/gi;
     const joins = body.match(joinPattern) || [];
     for (const call of joins) {
-      if (!/\.startsWith\(|path\.resolve\(|path\.normalize\(/.test(call)) {
+      if (
+        !/\.startsWith\(|path\.resolve\(|path\.normalize\(|\bbasename\(/.test(
+          call,
+        )
+      ) {
         return "File system operation using request parameters. Validate path stays within allowed directory.";
       }
     }
     const fsPattern =
-      /fs\.(?:readFile|writeFile|readdir)\s*\([^)]*(?:req\.|request\.)(?:params|query)/i;
+      /fs\.(?:promises\.)?(?:readFile|writeFile|readdir|createReadStream)(?:Sync)?\s*\((?![^)]{0,300}\bbasename\()[^)]{0,300}(?:req\.|request\.)(?:params|query)/i;
     if (fsPattern.test(body)) {
       return "File system operation using request parameters. Validate path stays within allowed directory.";
     }
@@ -720,10 +821,17 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-llm-api-called-from-client": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const pattern =
-      /fetch\s*\(\s*["']https:\/\/api\.(?:openai|anthropic)\.com/i;
-    if (pattern.test(body)) {
+    const model = /https:\/\/api\.(?:openai|anthropic)\.com/i;
+    const calls =
+      hasScript(body) &&
+      [...callsTo(body, /(?:\bfetch|\baxios(?:\.post)?)\s*\(/gi)].some(
+        ({ args: [target] }) =>
+          model.test(target) ||
+          (/^[\w$]{1,60}$/.test(target) &&
+            assignmentsOf(body, target).some((value) => model.test(value))),
+      );
+    // The libraries refuse to run in a page until this is set.
+    if (calls || /\bdangerouslyAllowBrowser\s*:\s*(?:true|!0)/.test(body)) {
       return "Direct fetch() call to the OpenAI/Anthropic API found in page scripts. LLM API keys should never be called from client-side code; proxy through a backend endpoint.";
     }
     return null;
@@ -741,13 +849,31 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-client-controlled-price": (_url, _headers, body) => {
     if (!hasScript(body)) return null;
-    const callPattern =
-      /(?:fetch|axios\.post)\s*\(\s*["'`][^"'`]*(?:checkout|payment|order|charge)[^"'`]*["'`][\s\S]{0,300}/gi;
-    const calls = body.match(callPattern) || [];
-    for (const call of calls) {
+    for (const { args } of callsTo(
+      body,
+      /(?:\bfetch|\baxios\.post|\$\.post)\s*\(/gi,
+    )) {
       if (
-        /(?:amount|total|price)\s*:\s*(?:total|amount|price|cartTotal|grandTotal)\b/.test(
-          call,
+        !/["'`][^"'`?]*(?:checkout|payment|(?<!b|rec)order|charge)/i.test(
+          args[0],
+        )
+      )
+        continue;
+      const sent = args.slice(1).join(",");
+      const values = [
+        ...sent.matchAll(
+          /(?<![\w$])(?:amount|total|price)["']?\s*:\s*([^,}]{1,80})/gi,
+        ),
+      ];
+      if (
+        /[{,]\s*(?:amount|total|price|cartTotal|grandTotal)\s*(?=[,}])/.test(
+          sent,
+        ) ||
+        // price: price.id names a price the server knows.
+        values.some(
+          ([, value]) =>
+            /amount|total|price/i.test(withoutStrings(value)) &&
+            !/(?:\bid|_id|Id)\s*$/.test(value),
         )
       ) {
         return "Client-computed total/amount/price sent directly to a checkout/payment endpoint. Recompute and validate pricing server-side; a trusted client value can be tampered with.";
@@ -757,21 +883,62 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-auth-check-fails-open": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const pattern =
-      /try\s*\{[^}]{0,200}(?:verify|authenticate|checkAuth|isLoggedIn)\([^}]{0,200}\}\s*catch\s*\([^)]*\)\s*\{\s*console\.(?:log|error|warn)\([^)]*\)\s*;?\s*\}/i;
-    if (pattern.test(body)) {
-      return "Authentication check wrapped in try/catch whose catch block only logs the error. A thrown/rejected auth check silently 'succeeds' instead of denying access (fail-open).";
+    if (!carriesCode(body)) return null;
+    let blocks = 0;
+    for (const m of body.matchAll(/\btry\s*\{/g)) {
+      if (++blocks > MAX_TRY_BLOCKS) break;
+      const tried = blockFrom(body, m.index + m[0].length);
+      let check: { end: number } | undefined;
+      for (const call of callsTo(tried.text, AUTH_CALL)) {
+        if (NOT_ACCESS.test(call.callee)) continue;
+        check = call;
+        break;
+      }
+      if (!check) continue;
+      const opens = /^\}\s*catch\s*(?:\([^)]{0,80}\)\s*)?\{/.exec(
+        body.slice(tried.end, tried.end + 200),
+      );
+      if (!opens) continue;
+      const caught = blockFrom(body, tried.end + opens[0].length);
+      const goesOn = LETS_THROUGH.test(caught.text);
+      const only = caught.text
+        .replace(
+          /\b(?:console|logger|log)\.\w+\s*\((?:[^()]|\([^()]*\))*\)/g,
+          "",
+        )
+        .replace(/\b(?:return\s+)?next\s*\(\s*\)|\breturn\s+true\b/g, "");
+      if (/[^\s;]/.test(only)) continue;
+      // What happens next decides it: a refusal after the block, or nothing
+      // left to run, means a failed check let nobody through.
+      const after = blockFrom(body, caught.end + 1).text;
+      const rest = tried.text.slice(check.end + 1);
+      const closed =
+        DENIES.test(after) ||
+        (/\breturn\b|\bnext\s*\(/.test(tried.text) &&
+          !LETS_THROUGH.test(after)) ||
+        (!/[^\s;]/.test(after) && /[^\s;)]/.test(rest));
+      if (goesOn || !closed) {
+        return "Authentication check wrapped in try/catch whose catch block only logs the error. A thrown/rejected auth check silently 'succeeds' instead of denying access (fail-open).";
+      }
     }
     return null;
   },
 
   "vibe-dynamic-import-user-input": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const pattern =
-      /import\s*\(\s*(?:req\.|request\.)(?:params|query|body)\.\w+/i;
-    if (pattern.test(body)) {
-      return "Dynamic import() called with a request-derived path: can allow arbitrary module loading if not restricted to an allowlist.";
+    if (!carriesCode(body)) return null;
+    for (const { args, index } of callsTo(body, /(?<![\w$.])import\s*\(/g)) {
+      if (!readsRequest(body, args[0])) continue;
+      // Looked up in a list of what may be loaded first.
+      const name = /(?:req|request)\.(?:params|query|body)\.\w+|^[\w$]+$/.exec(
+        args[0],
+      )?.[0];
+      const before = body.slice(Math.max(0, index - 500), index);
+      const listed = [
+        ...callsTo(before, /\.(?:has|includes|indexOf|test)\s*\(/g),
+      ].some(({ args: [looked] }) => looked === name);
+      if (!listed) {
+        return "Dynamic import() called with a request-derived path: can allow arbitrary module loading if not restricted to an allowlist.";
+      }
     }
     return null;
   },

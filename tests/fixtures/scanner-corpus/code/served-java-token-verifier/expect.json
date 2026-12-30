@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The decode reads the key id and the verifier then checks the signature.",
+  "mustFire": [],
+  "mustNotFire": ["code-jwt-decode-only"]
+}

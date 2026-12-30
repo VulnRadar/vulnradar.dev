@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Profile</title>\n</head>\n<body>\n<main>\n<h1>Profile</h1>\n<div id=\"root\"></div>\n</main>\n<script>\n  const h = React.createElement;\n  function Bio(props) {\n    return h(\"div\", { dangerouslySetInnerHTML: { __html: \"<p>\" + props.bio + \"</p>\" } });\n  }\n  ReactDOM.createRoot(document.getElementById(\"root\")).render(h(Bio, window.PROFILE));\n</script>\n</body>\n</html>\n"
+}

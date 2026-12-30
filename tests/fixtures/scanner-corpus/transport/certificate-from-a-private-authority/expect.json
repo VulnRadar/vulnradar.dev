@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "An authority of the company's own signed it. Only that authority's root signed itself.",
+  "mustFire": ["tls-cert-untrusted"],
+  "mustNotFire": [
+    "tls-cert-self-signed",
+    "tls-cert-key-size-rsa",
+    "tls-cert-san-missing",
+    "tls-cert-hostname-mismatch",
+    "tls-cert-expired-ca-chain"
+  ]
+}

@@ -11,6 +11,7 @@ import {
   extractScriptContents,
   findAwsAccessKeyIds,
   getEffectiveCsp,
+  isFillerValue,
   isPlausibleAwsSecretKey,
   stripExampleContent,
   stripDocBlocks,
@@ -21,6 +22,7 @@ import {
   stripProse,
   withoutWorkerRequests,
   withProseStripped,
+  externalEntityDeclarationAt,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
@@ -38,6 +40,7 @@ import { looksBundled } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
+  anyOpenTags,
   hasTagWith,
   htmlComments,
   openTags,
@@ -69,6 +72,29 @@ const PHP_ERROR_LINE =
  */
 const CARD_FIELD_NAME =
   /(?:^|[^a-z0-9])(?:card[-_ ]?num(?:ber)?|cc[-_ ]?num(?:ber)?|credit[-_ ]?card(?:[-_ ]?num(?:ber)?)?|cvv|cvc|cc[-_ ]?csc)(?:[^a-z0-9]|$)/i;
+
+/** A field a recording must not hold, by its name with every word set apart. */
+const REPLAY_SENSITIVE =
+  /(?:^|-)ssn|ssn\d{0,2}(?:-|$)|social-?security|credit-?card|(?<!post|dis)card-?number|cvv/;
+
+/** What keeps a field, or all of a box around it, out of a recording. */
+const REPLAY_MASK = String.raw`(?:data-hj-(?:suppress|masked)|fs-exclude|fs-mask|data-clarity-mask|lr-(?:ignore|hide)|data-private|ph-no-capture)`;
+const MASKED_BOX = new RegExp(
+  String.raw`<(form|fieldset|section|div|label|p)\b[^<>]{0,500}${REPLAY_MASK}[^<>]{0,500}>(?![\s\S]*</\1\s*>)`,
+  "i",
+);
+
+/** A field that is about a password and holds none, or a one-time code. */
+const ABOUT_PASSWORD =
+  /(?:password|passwd|pwd)[-_ ]?(?:hint|reset|recover|remind|e-?mail|user|question|answer|search|filter|label|length|strength|policy|expir|manager|less|protected|url|link|name)|(?:one[-_ ]?time|generated)[-_ ]?(?:password|passwd|pwd)/i;
+
+/** An action that runs nothing: a form its own script handles. */
+const NO_ACTION =
+  /^\s*javascript:\s*(?:void\s*(?:\(\s*0?\s*\)|0)|(?:return\s+)?false|undefined|\/\/)?\s*;*\s*$/i;
+
+/** AngularJS by its file name or package, with the version either gives. */
+const ANGULARJS_SRC =
+  /(?:^|[/=,])angular(?:js)?(?:[-.@]v?(\d{1,2})(?=\.)[\w.-]{0,40})?(?:\.min)?(?:[-.][0-9a-f]{6,40})?\.js(?:[?#&,]|$)|\/angular(?:\.js|js)?[@/]v?(\d{1,2})(?:\.[\w.-]{1,40})?(?:\/angular[\w.-]{0,60}\.js|[?#]|$)/i;
 
 /** Input types that cannot hold a typed card number. */
 const NON_TEXT_INPUT_TYPE =
@@ -290,6 +316,28 @@ function siteOf(value: string, base?: string): string {
   } catch {
     return value;
   }
+}
+
+/** Whether an address hands over a password in its query string. */
+function carriesPassword(address: string): boolean {
+  const query = address.slice(address.indexOf("?") + 1);
+  if (query.length === address.length) return false;
+  const names = new Set(
+    query
+      .split("#")[0]!
+      .split(/&(?:amp;)?/)
+      .filter((pair) => /=./.test(pair))
+      .map((pair) => pair.slice(0, pair.indexOf("=")).toLowerCase()),
+  );
+  if (names.has("password") || names.has("passwd")) return true;
+  // The passcode in an invitation to a call is there for whoever has the link.
+  if (names.has("pwd"))
+    return !/\/(?:j|w|join|meeting)\/\d{6,}\?/.test(address);
+  // ?pass=adult-day is a ticket: "pass" is a password beside who signs in.
+  return (
+    names.has("pass") &&
+    ["user", "username", "login", "email", "uid"].some((n) => names.has(n))
+  );
 }
 
 const rawDetectors: Record<string, DetectFn> = {
@@ -751,17 +799,16 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "outdated-angular": (_url, _headers, body) => {
-    if (
-      hasTagWith(
-        body,
-        "script",
-        /src=["'][^"']*angular(?:\.min)?\.js[^"']*["']/i,
-      ) &&
-      !/angular\/\d{2}\./i.test(body)
-    ) {
-      return "AngularJS (1.x) loaded via script src: end-of-life framework with known vulnerabilities.";
-    }
-    return null;
+    const loadsAngularJs = openTags(body, "script").some((tag) => {
+      const attrs = startTagAttributes(tag);
+      // A lazy loader keeps the address in an attribute of its own.
+      const src = attrs.src ?? attrs["data-src"] ?? attrs["data-rocket-src"];
+      const m = ANGULARJS_SRC.exec(src ?? "");
+      return m !== null && Number(m[1] ?? m[2] ?? 1) < 2;
+    });
+    return loadsAngularJs
+      ? "AngularJS (1.x) loaded via script src: end-of-life framework with known vulnerabilities."
+      : null;
   },
 
   "prototype-js-outdated": (_url, _headers, body) => {
@@ -1689,13 +1736,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // whole body, which matched instructional prose like "never do this:
     // GET /login?password=1234" on a security blog explaining the anti-
     // pattern, not committing it.
-    if (/[?&](?:password|passwd|pwd|pass)=/gi.test(url)) {
+    if (carriesPassword(url)) {
       return "Password parameter found in URL (GET request) - credentials exposed in logs.";
     }
     const html = stripExampleContent(body);
     if (
-      /(?:href|src|action)=["'][^"']*[?&](?:password|passwd|pwd|pass)=[^"']*["']/i.test(
-        html,
+      [...html.matchAll(/(?:href|src|action)=["']([^"']*)["']/gi)].some(
+        ([, address]) => carriesPassword(address!),
       )
     ) {
       return "Password parameter found in URL (GET request) - credentials exposed in logs.";
@@ -2094,7 +2141,17 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "api-key-in-url": (url, _headers, _body) => {
-    if (/[?&](?:api[_-]?key|apikey|access[_-]?key|api[_-]?token)=/i.test(url)) {
+    const value =
+      /[?&](?:x[_-])?(?:api[_-]?key|access[_-]?key|api[_-]?token)=([^&#]+)/i.exec(
+        url,
+      )?.[1];
+    // A link in the docs carries the words that stand for a key.
+    if (
+      value &&
+      !/^(?:your|my|the|insert|enter)?[-_ ]*(?:api|access)?[-_ ]*(?:key|token)?(?:[-_ ]*here)?$|^(?:%7B|[{<[(]|%3C|%5B)|^x+$|^demo|example|placeholder/i.test(
+        value,
+      )
+    ) {
       return "API key parameter found in URL.";
     }
     return null;
@@ -2187,9 +2244,12 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "sendgrid-key-exposed": (url, _headers, body) => {
-    if (/\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\b/.test(body)) {
-      return "SendGrid API key pattern detected in source.";
+  "sendgrid-key-exposed": (_url, _headers, body) => {
+    for (const [, key] of body.matchAll(
+      /\bSG\.([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43})\b/g,
+    )) {
+      if (!isFillerValue(key!))
+        return "SendGrid API key pattern detected in source.";
     }
     return null;
   },
@@ -2285,9 +2345,14 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "mailchimp-key-exposed": (url, _headers, body) => {
-    if (/\b[0-9a-f]{32}-us[0-9]{1,2}\b/i.test(body))
-      return "Mailchimp API key pattern detected in source.";
+  "mailchimp-key-exposed": (_url, _headers, body) => {
+    // An image named after its hash and a region ends in a file extension.
+    for (const [, key] of body.matchAll(
+      /\b([0-9a-f]{32})-us[0-9]{1,2}\b(?!\.\w{2,5}\b)/gi,
+    )) {
+      if (!isFillerValue(key!))
+        return "Mailchimp API key pattern detected in source.";
+    }
     return null;
   },
 
@@ -2311,9 +2376,11 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "npm-token-exposed": (url, _headers, body) => {
-    if (/\bnpm_[A-Za-z0-9]{36}\b/.test(body))
-      return "npm authentication token detected in source.";
+  "npm-token-exposed": (_url, _headers, body) => {
+    for (const [, key] of body.matchAll(/\bnpm_([A-Za-z0-9]{36})\b/g)) {
+      if (!isFillerValue(key!))
+        return "npm authentication token detected in source.";
+    }
     return null;
   },
 
@@ -2326,12 +2393,16 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "nosql-error-exposed": (url, _headers, body) => {
-    const html = stripExampleContent(body);
+  "nosql-error-exposed": (_url, _headers, body) => {
+    // An error as the driver words it, with what went wrong. Its name alone is
+    // what a post about it says, or a script that catches it.
+    const html = stripArticleProse(stripExampleContent(body));
     const patterns = [
-      /MongoError|MongoServerError|MongoNetworkError/i,
-      /E11000 duplicate key/i,
-      /Cast to ObjectId failed/i,
+      /\bMongo\w{0,30}(?:Error|Exception)(?:\s\[[^\]]{1,60}\])?:\s*\S/,
+      /["'](?:name|type|code|error|exception)\\?["']\s*:\s*\\?["']Mongo\w{0,30}(?:Error|Exception)\b/,
+      />\s*Mongo\w{0,30}(?:Error|Exception)\s*</,
+      /E11000 duplicate key error (?:collection|index|dup key):/i,
+      /Cast to ObjectId failed for value/i,
     ];
     for (const p of patterns) {
       if (p.test(html)) return "NoSQL error message exposed in response.";
@@ -2434,8 +2505,11 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "data-uri-script": (url, _headers, body) => {
-    const matches = tagsWith(body, "script", /src\s*=\s*["']data:[^"']+["']/i);
+  "data-uri-script": (_url, _headers, body) => {
+    // The address holds the whole script, so it is longer than most tags.
+    const matches = openTags(body, "script", 200_000).filter((tag) =>
+      /\ssrc\s*=\s*["']?\s*data:[^\s"'>]/i.test(tag),
+    );
     if (matches.length > 0)
       return `Found ${pluralize(matches.length, "<script> tag")} with data: URI source.`;
     return null;
@@ -2489,13 +2563,22 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "password-visible-default": (url, _headers, body) => {
-    const matches = tagsWith(body, "input", /type\s*=\s*["']text["']/i);
-    const labeled = matches.filter((f) =>
-      /(?:name|id)\s*=\s*["'][^"']*(?:password|passwd|pwd)[^"']*["']/i.test(f),
-    );
-    if (labeled.length > 0)
-      return `Found ${pluralize(labeled.length, "password-named field")} using type="text".`;
+  "password-visible-default": (_url, _headers, body) => {
+    const shown = openTags(body, "input").filter((tag) => {
+      const attrs = startTagAttributes(tag);
+      // A field with no type is a text field, unless a framework sets it.
+      const type = attrs.type?.trim().toLowerCase();
+      if (type ? type !== "text" : /[:\[]type\]?\s*=/i.test(tag)) return false;
+      if (/one-time-code/i.test(attrs.autocomplete ?? "")) return false;
+      return [attrs.name, attrs.id].some(
+        (name) =>
+          name &&
+          /password|passwd|pwd/i.test(name) &&
+          !ABOUT_PASSWORD.test(name),
+      );
+    });
+    if (shown.length > 0)
+      return `Found ${pluralize(shown.length, "password-named field")} that ${plural(shown.length, "shows", "show")} what is typed.`;
     return null;
   },
 
@@ -2566,12 +2649,11 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "form-action-javascript-scheme": (url, _headers, body) => {
-    const forms = tagsWith(
-      body,
-      "form",
-      /action\s*=\s*["']javascript:[^"']+["']/i,
-    );
+  "form-action-javascript-scheme": (_url, _headers, body) => {
+    const forms = openTags(body, "form").filter((tag) => {
+      const { action = "" } = startTagAttributes(tag);
+      return /^\s*javascript:/i.test(action) && !NO_ACTION.test(action);
+    });
     if (forms.length > 0)
       return `Found ${pluralize(forms.length, "form")} using javascript: action scheme.`;
     return null;
@@ -2663,13 +2745,19 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "svg-onload-handler": (url, _headers, body) => {
+  "svg-onload-handler": (_url, _headers, body) => {
     // Within one svg element, as svg-script-injection reads them, so an
     // unrelated <img onload> later on the page does not count. The svg's own
-    // opening tag is part of the element, so <svg onload="..."> counts too;
-    // the pattern this replaced started looking only after that tag.
-    const matches = tagElements(body, "svg").filter((el) =>
-      /\bonload\s*=\s*["'][^"']+["']/i.test(el),
+    // opening tag is part of the element, so <svg onload="..."> counts too.
+    // Markup in a comment runs nothing, and data-onload is only data.
+    const page = body.split("<!--").map((part, i) => {
+      const end = i === 0 ? -3 : part.indexOf("-->");
+      return end === -1 ? "" : part.slice(end + 3);
+    });
+    const matches = tagElements(page.join(""), "svg").filter((el) =>
+      anyOpenTags(el).some((tag) =>
+        /[\s/"']onload\s*=\s*(?:"[^"]*[^"\s]|'[^']*[^'\s]|[^\s"'>])/i.test(tag),
+      ),
     );
     if (matches.length > 0)
       return `Found ${pluralize(matches.length, "SVG")} with inline onload handler.`;
@@ -2677,9 +2765,16 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "svg-external-entity-reference": (url, _headers, body) => {
-    // Within one svg element, as svg-script-injection reads them.
+    // A served .svg declares its entities before the element.
+    if (
+      /^\s*(?:<\?xml[^>]{0,300}>\s*)?<!DOCTYPE\s+svg\b/i.test(body) &&
+      externalEntityDeclarationAt(body) !== -1
+    )
+      return "Found 1 SVG referencing external entities (XXE).";
+    // Within one svg element, as svg-script-injection reads them. A label that
+    // says System "A" is a drawing's text, so the declaration is asked for.
     const matches = tagElementContents(body, ["svg"]).filter((c) =>
-      /SYSTEM\s+["'][^"']+["']|&xxe;/i.test(c),
+      /<!ENTITY[^>]{0,500}\sSYSTEM\s+["'][^"']+["']|&xxe;/i.test(c),
     );
     if (matches.length > 0)
       return `Found ${pluralize(matches.length, "SVG")} referencing external entities (XXE).`;
@@ -2860,21 +2955,27 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "session-replay-unmasked-sensitive-field": (_url, _headers, body) => {
     const hasReplayScript =
-      /static\.hotjar\.com|fullstory\.com\/s\/fs\.js|cdn\.lr-ingest\.io|cdn\.logrocket\.io|clarity\.ms\/tag/i.test(
+      /static\.hotjar\.com|fullstory\.com\/s\/fs\.js|cdn\.lr-(?:in|ingest|in-prod)\.(?:com|io)|cdn\.logrocket\.(?:com|io)|clarity\.ms\/tag/i.test(
         body,
       );
     if (!hasReplayScript) return null;
-    const sensitiveFields =
-      body.match(
-        /<input[^>]{0,2000}(?:name|id)=["'][^"']*(?:ssn|social[-_]?security|credit[-_]?card|card[-_]?number|cvv)[^"']*["'][^>]{0,2000}>/gi,
-      ) || [];
-    if (sensitiveFields.length === 0) return null;
-    const unmasked = sensitiveFields.filter(
-      (f) =>
-        !/data-hj-suppress|fs-exclude|fs-mask|data-clarity-mask|lr-ignore|ph-no-capture/i.test(
-          f,
+    const unmasked = openTagsAt(body, ["input"]).filter(({ index, tag }) => {
+      const attrs = startTagAttributes(tag);
+      const named = [attrs.name, attrs.id].some((name) =>
+        REPLAY_SENSITIVE.test(
+          (name ?? "")
+            .replace(/([a-z])(?=[A-Z])/g, "$1-")
+            .replace(/[^a-z0-9]+/gi, "-")
+            .toLowerCase(),
         ),
-    );
+      );
+      return (
+        named &&
+        !NON_TEXT_INPUT_TYPE.test(attrs.type ?? "") &&
+        !new RegExp(REPLAY_MASK, "i").test(tag) &&
+        !MASKED_BOX.test(body.slice(Math.max(0, index - 1000), index))
+      );
+    });
     if (unmasked.length === 0) return null;
     return `Session-replay/analytics script detected alongside ${pluralize(unmasked.length, "sensitive field")} (SSN/credit card) without an exclusion attribute. Recordings may capture this data.`;
   },
@@ -2968,6 +3069,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * page as served and keeps it.
  */
 const READS_CODE = new Set([
+  "data-uri-script",
   "spring-boot-actuator",
   "xxe-server-xml",
   "jsonp-endpoint",

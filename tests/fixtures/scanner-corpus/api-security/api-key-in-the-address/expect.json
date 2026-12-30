@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The key travels in the address, so it is in every log on the way.",
+  "mustFire": ["api-key-in-url"],
+  "mustNotFire": []
+}

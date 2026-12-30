@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The names of the errors, and no error.",
+  "mustFire": [],
+  "mustNotFire": ["nosql-error-exposed"]
+}

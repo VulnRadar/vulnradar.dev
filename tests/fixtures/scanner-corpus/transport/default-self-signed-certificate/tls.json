@@ -1,0 +1,28 @@
+{
+  "authorized": false,
+  "authorizationError": "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "protocol": "TLSv1.3",
+  "cipher": {
+    "name": "TLS_AES_128_GCM_SHA256",
+    "standardName": "TLS_AES_128_GCM_SHA256",
+    "version": "TLSv1.3"
+  },
+  "ephemeral": {
+    "type": "ECDH",
+    "name": "X25519",
+    "size": 253
+  },
+  "stapled": false,
+  "cert": {
+    "subject": {
+      "CN": "localhost"
+    },
+    "issuer": {
+      "CN": "localhost"
+    },
+    "bits": 1024,
+    "valid_from": "Jan  1 00:00:00 2026 GMT",
+    "valid_to": "Jan  1 00:00:00 2090 GMT",
+    "issuerCertificate": "self"
+  }
+}

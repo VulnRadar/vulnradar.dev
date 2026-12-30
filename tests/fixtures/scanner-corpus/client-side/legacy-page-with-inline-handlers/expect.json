@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "AngularJS from a package address with no file name, and a handler written without quotes.",
+  "mustFire": [
+    "form-action-javascript-scheme",
+    "svg-onload-handler",
+    "outdated-angular"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/docs/INSTALL.md",
+  "status": 200,
+  "headers": {
+    "content-type": "text/markdown; charset=utf-8"
+  },
+  "bodyFile": "body.md"
+}

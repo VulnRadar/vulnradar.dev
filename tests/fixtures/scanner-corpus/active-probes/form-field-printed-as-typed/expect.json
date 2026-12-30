@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The field comes back letter for letter, on a page that shows 91 for another reason.",
+  "mustFire": [],
+  "mustNotFire": ["server-side-template-injection"]
+}

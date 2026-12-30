@@ -1,0 +1,9 @@
+{
+  "url": "https://ws.example.test/quote",
+  "status": 200,
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "soapaction": "\"http://example.test/stock?op=GetQuote&v=2\""
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetQuoteResponse xmlns=\"http://example.test/stock\"><Price>34.5</Price></GetQuoteResponse></soap:Body></soap:Envelope>\n"
+}

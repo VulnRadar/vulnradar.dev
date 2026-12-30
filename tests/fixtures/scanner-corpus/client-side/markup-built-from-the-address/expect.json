@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The harmless insertion comes first: the check has to look past it.",
+  "mustFire": [
+    "code-xss-createcontextualfragment",
+    "code-xss-insertadjacentelement",
+    "code-xss-vue-v-html-dynamic"
+  ],
+  "mustNotFire": []
+}

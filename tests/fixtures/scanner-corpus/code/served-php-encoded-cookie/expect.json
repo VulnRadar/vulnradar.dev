@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A cookie is almost always base64, so the call around it is the usual form.",
+  "mustFire": ["code-deser-php-unserialize", "code-eval-php-assert-string"],
+  "mustNotFire": []
+}

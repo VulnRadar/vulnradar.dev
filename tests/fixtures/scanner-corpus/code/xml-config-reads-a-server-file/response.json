@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/import/sample.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bodyFile": "body.xml"
+}

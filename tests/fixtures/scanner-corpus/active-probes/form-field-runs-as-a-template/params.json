@@ -1,0 +1,4 @@
+[
+  ["^vr([0-9a-f]+)ssti\\{\\{7\\*13\\}\\}(.*)$", "evaluated.json"],
+  ["", "plain.json"]
+]

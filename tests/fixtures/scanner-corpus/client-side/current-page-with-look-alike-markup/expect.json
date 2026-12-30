@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Other libraries named after Angular, a form that a script handles, and a handler that is only a comment.",
+  "mustFire": [],
+  "mustNotFire": [
+    "form-action-javascript-scheme",
+    "svg-onload-handler",
+    "outdated-angular"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-deser-pickle-loads",
+    "code-cmdi-bin-sh-concat",
+    "code-cmdi-os-exec",
+    "code-jwt-none-algorithm",
+    "code-deser-yaml-load",
+    "code-eval-php-assert-string"
+  ],
+  "linear": true
+}

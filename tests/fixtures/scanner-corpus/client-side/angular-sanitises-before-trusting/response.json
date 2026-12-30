@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Article</title>\n</head>\n<body>\n<main>\n<h1>Article</h1>\n<app-root></app-root>\n</main>\n<script>\n  class ArticleComponent {\n    show(params) {\n      const clean = DOMPurify.sanitize(params.html);\n      this.body = this.sanitizer.bypassSecurityTrustHtml(clean);\n    }\n  }\n</script>\n</body>\n</html>\n"
+}

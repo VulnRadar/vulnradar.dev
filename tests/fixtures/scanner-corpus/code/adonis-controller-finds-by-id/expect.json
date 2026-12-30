@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "find by primary key: a path parameter is a string and cannot carry a query operator.",
+  "mustFire": [],
+  "mustNotFire": ["code-sqli-mongoose-find-user"]
+}

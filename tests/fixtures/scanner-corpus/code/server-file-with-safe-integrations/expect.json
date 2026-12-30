@@ -1,0 +1,22 @@
+{
+  "kind": "look-alike",
+  "note": "The calls the checks name, each used safely: fixed hosts, verified tokens, private uploads, guarded or shallow merges, constant queries.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-ssrf-axios-user-input",
+    "code-ssrf-got-user-input",
+    "code-ssrf-fetch-port",
+    "code-cmdi-process-spawn",
+    "code-proto-pollution-deep-merge",
+    "code-proto-pollution-lodash-merge",
+    "code-proto-pollution-recursive-merge",
+    "code-jwt-decode-only",
+    "code-jwt-hs256-weak-secret",
+    "code-sqli-mongoose-find-user",
+    "code-sqli-mongodb-where",
+    "code-sqli-sequelize-literal",
+    "code-cloud-aws-s3-upload-no-acl",
+    "code-cloud-azure-blob-upload-no-acl"
+  ],
+  "linear": true
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The word example above it does not make the entity harmless to the parser that reads it.",
+  "mustFire": ["xml-external-entity"],
+  "mustNotFire": []
+}

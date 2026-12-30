@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["tls-cert-expired-ca-chain"],
+  "mustNotFire": [
+    "tls-cert-self-signed",
+    "tls-cert-key-size-rsa",
+    "tls-cert-san-missing",
+    "tls-cert-hostname-mismatch"
+  ]
+}

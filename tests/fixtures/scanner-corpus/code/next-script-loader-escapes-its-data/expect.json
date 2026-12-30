@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The script loader every Next.js site ships, compiled: the data it writes is escaped first.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-dangerouslysetinnerhtml-dynamic",
+    "vibe-xss-via-innerhtml"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "businessName holds the letters ssn; the card form is masked as a whole; the text fields are about a password and hold none.",
+  "mustFire": [],
+  "mustNotFire": [
+    "password-visible-default",
+    "session-replay-unmasked-sensitive-field"
+  ]
+}

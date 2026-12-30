@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Six in the record itself and eight more behind it.",
+  "mustFire": ["email-spf-lookup-count-too-high"],
+  "mustNotFire": []
+}

@@ -1,0 +1,11 @@
+## CartServlet.java
+ObjectInputStream in = new ObjectInputStream(request.getInputStream());
+in.setObjectInputFilter(ObjectInputFilter.Config.createFilter("test.example.Cart;!*"));
+Cart cart = (Cart) in.readObject();
+Runtime.getRuntime().exec(new String[] {"/bin/sh", "-c", "ls /srv/files"});
+
+## carts_controller.rb
+copy = Marshal.load(Marshal.dump(params))
+
+## build.groovy
+new GroovyShell().evaluate(new File("rules/default.groovy"))

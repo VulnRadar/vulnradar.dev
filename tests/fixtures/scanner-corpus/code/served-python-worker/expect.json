@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "code-deser-pickle-loads",
+    "code-cmdi-bin-sh-concat",
+    "code-cmdi-os-exec",
+    "code-jwt-none-algorithm"
+  ],
+  "mustNotFire": []
+}

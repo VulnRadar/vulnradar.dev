@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "note": "The address is a base, a key into a fixed list, or checked against a pattern first.",
+  "mustFire": [],
+  "mustNotFire": ["cs-dynamic-import-untrusted-specifier"],
+  "linear": true
+}

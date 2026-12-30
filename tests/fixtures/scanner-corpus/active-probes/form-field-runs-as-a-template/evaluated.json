@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/greet",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Card</title></head><body><p>Dear vr{{1}}ssti91{{2}},</p></body></html>"
+}

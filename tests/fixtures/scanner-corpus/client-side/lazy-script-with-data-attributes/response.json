@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Gallery</title>\n<script src=\"/assets/gallery.js\" data-placeholder-src=\"data:image/svg+xml,%3Csvg/%3E\" defer></script>\n</head>\n<body>\n<main>\n<h1>Gallery</h1>\n<img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"\">\n<!-- <script src=\"data:text/javascript,window.old=1\"></script> -->\n</main>\n</body>\n</html>\n"
+}

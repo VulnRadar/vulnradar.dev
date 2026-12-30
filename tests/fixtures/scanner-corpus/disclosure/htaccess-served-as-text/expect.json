@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The server sends its own rules file to the visitor.",
+  "mustFire": ["apache-htaccess-content-leaked"],
+  "mustNotFire": []
+}

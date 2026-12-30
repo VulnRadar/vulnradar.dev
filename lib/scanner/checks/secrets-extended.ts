@@ -10,6 +10,7 @@ import {
   indexOfText,
   findAwsAccessKeyIds,
   findAwsSecretKey,
+  isFillerValue,
   redactSecret,
   shannonEntropy,
   stripExampleContent,
@@ -258,7 +259,7 @@ const KNOWN_VENDOR_VALUE_FORMAT = new RegExp(
     String.raw`sk-or-v1-[0-9a-f]{64}`,
     String.raw`xai-[0-9A-Za-z_]{80}`,
     String.raw`hf_[A-Za-z0-9]{34,}`,
-    String.raw`r8_[A-Za-z0-9]{40}`,
+    String.raw`r8_[A-Za-z0-9]{37}`,
     String.raw`NRAK-[A-Z0-9]{27}`,
     String.raw`NRBR-[A-Z0-9]{27}`,
     String.raw`AIzaSy[0-9A-Za-z_-]{33}`,
@@ -271,8 +272,12 @@ const KNOWN_VENDOR_VALUE_FORMAT = new RegExp(
     String.raw`tskey-[A-Za-z0-9_-]{20,}`,
     String.raw`dop_v1_[a-f0-9]{64}`,
     String.raw`rubygems_[A-Za-z0-9_-]{20,}`,
-    String.raw`oy2_[a-z0-9]{30,}`,
+    String.raw`oy2_?[a-z0-9]{30,}`,
+    String.raw`GOCSPX-[A-Za-z0-9_-]{28}`,
+    String.raw`pscale_(?:pw|tkn)_[A-Za-z0-9_-]{20,}`,
     String.raw`gsk_[A-Za-z0-9]{20,}`,
+    String.raw`pcsk_[A-Za-z0-9_]{40,}`,
+    String.raw`hc[a-z]ik_[a-z0-9]{58}`,
     String.raw`phc_[A-Za-z0-9]{40,}`,
     String.raw`pplx-[A-Za-z0-9]{40,}`,
     String.raw`re_[A-Za-z0-9_]{20,}`,
@@ -341,6 +346,52 @@ function printedAsField(text: string, at: number, length: number): boolean {
     /(?:^|[>:=\r\n])[ \t]*$/.test(before) &&
     /^[.,;]?[ \t]*(?:[<\r\n]|$)/.test(after)
   );
+}
+
+/**
+ * Whether the page holds a key in the shape `pattern` captures. A provider's
+ * name before a long word is code naming its own functions
+ * (`braintreeToken = createTokenizationKey()`) or a sample's "your-key-here".
+ */
+function holdsKey(body: string, pattern: RegExp): boolean {
+  for (const [, value] of body.matchAll(pattern))
+    if (!isFillerValue(value!)) return true;
+  return false;
+}
+
+/**
+ * Where a key can begin. The same letters in the middle of a longer run, a
+ * signed address for one, are no prefix. An escape such as %20 or \n ends in a
+ * letter or a digit and still starts a new word.
+ */
+const KEY_START = String.raw`(?:(?<![\w-])|(?<=%[0-9A-Fa-f]{2}|\\[nrt]|\\[ux][0-9A-Fa-f]{2,4}))`;
+
+/** What stands between a name and its value, in a string within a string too. */
+const TO_VALUE = String.raw`[\s"'=:\\]+`;
+
+/** Names a client library or a request gives the key it is made with. */
+const KEY_LABEL = String.raw`(?:api[_-]?key|write_?key|token|auth(?:orization)?)["'\s]{0,5}[:=,][\s"'\x60]{0,5}(?:Bearer\s{1,3}|Token\s{1,3}token=)?`;
+
+/** Uses of a vendor read per page, so a page of nothing else stays cheap. */
+const MAX_VENDOR_USES = 50;
+
+/**
+ * Whether a vendor's client or address has a key of that vendor's shape right
+ * behind it: `new Mistral({ apiKey: "..." })`. `value` is the shape, without
+ * a capture group.
+ */
+function holdsKeyNear(body: string, vendor: RegExp, value: string): boolean {
+  const key = new RegExp(
+    String.raw`(?:^[\s"'({]{0,5}|${KEY_LABEL})(${value})(?![\w-])`,
+    "gi",
+  );
+  let uses = 0;
+  for (const m of body.matchAll(vendor)) {
+    if (++uses > MAX_VENDOR_USES) break;
+    const at = m.index + m[0].length;
+    if (holdsKey(body.slice(at, at + 300), key)) return true;
+  }
+  return false;
 }
 
 const rawDetectors: Record<string, DetectFn> = {
@@ -477,10 +528,10 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "base64-credentials": (_url, _headers, body) => {
     const re =
-      /(?:Authorization|Proxy-Authorization)\s*:\s*Basic\s+([A-Za-z0-9+/=]{8,})/i;
-    const matches = body.match(re) || [];
-    if (matches.length > 0)
-      return `Found ${matches.length} Basic Authorization header(s) with Base64 credential in source.`;
+      /(?:Proxy-)?Authorization["'`]?\s*[:,]\s*["'`]?Basic\s+([A-Za-z0-9+/=]{8,2000})/gi;
+    const found = [...body.matchAll(re)].filter((m) => holdsLogin(m[1]));
+    if (found.length > 0)
+      return `Found ${found.length} Basic Authorization header(s) with Base64 credential in source.`;
     // Removed: fallback that fired for every api.* URL regardless of content.
     return null;
   },
@@ -513,10 +564,15 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "token-exposure": (_url, _headers, body) => {
-    const sessions =
-      body.match(
-        /(?:PHPSESSID|JSESSIONID|ASP\.NET_SessionId)\s*=\s*[a-f0-9]{16,}/gi,
-      ) || [];
+    // PHP writes its ids in 0-9a-v, ASP.NET in a-z0-5; only Java's are hex.
+    const values = [
+      ...body.matchAll(
+        /(?:PHPSESSID|JSESSIONID|ASP\.NET_SessionId)(?:["'\\\s]{0,5}(?:=>|[=:])[\s"'\\]{0,5}|["']\s{1,5}value\s{0,5}=\s{0,5}["'])([A-Za-z0-9,_!-]{16,})/gi,
+      ),
+    ];
+    const sessions = values.filter(
+      ([, value]) => /\d/.test(value!) && !isFillerValue(value!),
+    );
     return sessions.length > 0
       ? `Session ID(s) exposed in source: ${sessions.length} found`
       : null;
@@ -574,9 +630,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-stripe-webhook-endpoint": (_url, _headers, body) => {
     if (!body) return null;
-    if (/whsec_[0-9a-zA-Z]{24,}/.test(body)) {
+    if (holdsKey(body, /whsec_([0-9a-zA-Z]{24,})/g))
       return "Response contains Stripe webhook signing secret (whsec_*).";
-    }
     return null;
   },
 
@@ -607,9 +662,16 @@ const rawDetectors: Record<string, DetectFn> = {
     // Require "google" context: bare "client_secret" is a standard OAuth2
     // field name that fires on every provider (Spotify, GitLab, a generic
     // OIDC client), same fix already applied to secret-auth0-client-secret.
-    if (/google[_-]?client_secret[\s"'=:]+[A-Za-z0-9_-]{20,}/i.test(body)) {
+    // GOCSPX- is Google's own prefix, so it needs no name beside it: the file
+    // the console downloads calls the value client_secret.
+    if (
+      holdsKey(
+        body,
+        /google[_-]?client[_-]?secret[\s"'=:]+([A-Za-z0-9_-]{20,})/gi,
+      ) ||
+      holdsKey(body, /\bGOCSPX-([A-Za-z0-9_-]{28})/g)
+    )
       return "Response contains a Google OAuth client_secret.";
-    }
     return null;
   },
 
@@ -649,9 +711,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-npm-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/npm_[A-Za-z0-9]{36,}/.test(body)) {
+    if (holdsKey(body, /npm_([A-Za-z0-9]{36,})/g))
       return "Response contains an npm auth token (npm_*).";
-    }
     return null;
   },
 
@@ -695,7 +756,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-tailscale-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (/tskey-[A-Za-z0-9_-]{20,}/.test(body)) {
+    if (
+      holdsKey(body, new RegExp(`${KEY_START}tskey-([A-Za-z0-9_-]{20,})`, "g"))
+    ) {
       return "Response contains a Tailscale auth key (tskey-*).";
     }
     return null;
@@ -720,11 +783,12 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-mapbox-secret-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (
-      /(?:mapbox[_-]?(?:secret|token)[\s"'=:]+sk\.[A-Za-z0-9_.-]{20,}|sk\.eyJ[A-Za-z0-9_.-]+)/i.test(
-        body,
-      )
-    ) {
+    // "sk.eyJ..." in a sentence says how one starts; a token has all its parts.
+    const token = [
+      String.raw`mapbox[_-]?(?:secret|token)${TO_VALUE}sk\.([A-Za-z0-9_.-]{20,})`,
+      String.raw`${KEY_START}sk\.eyJ([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{15,})`,
+    ];
+    if (token.some((shape) => holdsKey(body, new RegExp(shape, "gi")))) {
       return "Response contains a Mapbox secret token (sk.*).";
     }
     return null;
@@ -733,8 +797,17 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-pagerduty-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /pagerduty[_-]?(?:api[_-]?key|rest[_-]?key)[\s"'=:]+[A-Za-z0-9_\-+]{16,}/i.test(
+      holdsKey(
         body,
+        new RegExp(
+          String.raw`pagerduty[_-]?(?:api[_-]?|rest[_-]?)?(?:key|token)${TO_VALUE}([A-Za-z0-9_+-]{16,})`,
+          "gi",
+        ),
+      ) ||
+      holdsKeyNear(
+        body,
+        /\bapi(?:\.eu)?\.pagerduty\.com\b/g,
+        String.raw`[A-Za-z0-9_+-]{20}`,
       )
     ) {
       return "Response contains a PagerDuty REST API key.";
@@ -765,8 +838,12 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-datadog-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:datadog[_-]?(?:api[_-]?key|app[_-]?key))[\s"'=:]+[a-f0-9]{32,}/i.test(
+      holdsKey(
         body,
+        new RegExp(
+          String.raw`(?:datadog[_-]?|(?<![A-Za-z0-9])dd[_-])(?:api|app(?:lication)?)[_-]?key${TO_VALUE}([a-f0-9]{32,})`,
+          "gi",
+        ),
       )
     ) {
       return "Response contains a Datadog API key.";
@@ -776,7 +853,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-huggingface-write-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/hf_[A-Za-z0-9]{34,}/.test(body)) {
+    if (holdsKey(body, new RegExp(`${KEY_START}hf_([A-Za-z0-9]{34,})`, "g"))) {
       return "Response contains a HuggingFace write token (hf_*).";
     }
     return null;
@@ -785,9 +862,19 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-pinecone-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:pinecone|pcsk)[_-]?(?:api[_-]?)?key[\s"'=:]+[A-Za-z0-9_-]{40,}/i.test(
+      holdsKey(
         body,
-      )
+        new RegExp(
+          String.raw`(?:pinecone|pcsk)[_-]?(?:api[_-]?)?key${TO_VALUE}([A-Za-z0-9_-]{36,})`,
+          "gi",
+        ),
+      ) ||
+      holdsKeyNear(
+        body,
+        /\bPinecone(?:Client)?\s*\(|\bpinecone\.io\b/g,
+        String.raw`[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`,
+      ) ||
+      holdsKey(body, new RegExp(`${KEY_START}pcsk_([A-Za-z0-9_]{40,})`, "g"))
     ) {
       return "Response contains a Pinecone API key.";
     }
@@ -796,12 +883,14 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-supabase-service-role": (_url, _headers, body) => {
     if (!body) return null;
-    if (
-      /service_role[\s\S]{0,80}?eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(
-        body,
-      )
-    ) {
-      return "Response contains a Supabase service_role JWT.";
+    // A comment saying where the service_role key belongs often stands beside
+    // the anon key, so a role the token itself names decides.
+    for (const [, token] of body.matchAll(
+      /service_?role[\s\S]{0,80}?(eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,})/gi,
+    )) {
+      if ((jwtRole(token!) ?? "service_role") === "service_role") {
+        return "Response contains a Supabase service_role JWT.";
+      }
     }
     return null;
   },
@@ -848,14 +937,14 @@ const rawDetectors: Record<string, DetectFn> = {
     // A bare OCID is a non-sensitive resource identifier (Oracle documents
     // it as safe to share, like an AWS ARN); require actual API signing
     // key material nearby before treating it as a credential leak.
-    const m = body.match(/ocid1\.[a-z]+\.[a-z0-9]+\.[a-z0-9]{20,}/);
-    if (m) {
-      const idx = indexOfText(body, m[0]);
-      const ctx = body.substring(Math.max(0, idx - 300), idx + 300);
+    // Its fingerprint is of the public half, and identifies the key, no more.
+    for (const m of body.matchAll(
+      /ocid1\.[a-z0-9]{1,40}\.[a-z0-9]{1,40}\.(?:[a-z0-9-]{0,40}\.){0,2}[a-z0-9]{20,}/g,
+    )) {
+      const ctx = body.slice(Math.max(0, m.index - 300), m.index + 300);
       if (
         /-----BEGIN (?:RSA )?PRIVATE KEY-----/.test(ctx) ||
-        /\bfingerprint\s*[:=]/i.test(ctx) ||
-        /\bprivate_key\s*[:=]/i.test(ctx)
+        /\bprivate_key\s*[:=]\s*["']?MII/i.test(ctx)
       ) {
         return "Response contains an Oracle Cloud (OCI) OCID alongside API signing key material.";
       }
@@ -865,13 +954,14 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-ibm-cloud-iam-key": (_url, _headers, body) => {
     if (!body) return null;
+    // ibm-plex is IBM's typeface, in the file names of every site that uses it.
     if (
-      /(?:ibm[_-]?cloud[_-]?(?:iam[_-]?)?api[_-]?key[\s"'=:]+[A-Za-z0-9]{20,}|IBM-[A-Za-z0-9_-]{20,}|bx-[A-Za-z0-9]{40,})/i.test(
+      holdsKey(
         body,
+        /(?:ibm[_-]?cloud[_-]?(?:iam[_-]?)?api[_-]?key[\s"'=:]+|(?<![\w-])IBM-(?!plex)|bx-(?=[A-Za-z0-9]{40}))([A-Za-z0-9_-]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains an IBM Cloud IAM API key.";
-    }
     return null;
   },
 
@@ -898,40 +988,43 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-vultr-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:vultr[_-]?(?:api[_-]?)?(?:key|token))[\s"'=:]+[A-Za-z0-9]{20,}/i.test(
+      holdsKey(
         body,
+        /vultr[_-]?(?:api[_-]?)?(?:key|token)[\s"'=:]+([A-Za-z0-9]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains a Vultr API key.";
-    }
     return null;
   },
 
   "secret-rubygems-api-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (/rubygems_[A-Za-z0-9_-]{20,}/.test(body)) {
+    if (holdsKey(body, /rubygems_([A-Za-z0-9_-]{20,})/g))
       return "Response contains a RubyGems API key (rubygems_*).";
-    }
     return null;
   },
 
   "secret-nuget-api-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (/oy2_[a-z0-9]{30,}/.test(body)) {
+    // nuget.org's keys are oy2 and 43 characters, with nothing in between.
+    if (
+      /oy2_[a-z0-9]{30,}|(?<![A-Za-z0-9])oy2[a-z0-9]{43}(?![A-Za-z0-9])/.test(
+        body,
+      )
+    )
       return "Response contains a NuGet API key (oy2_*).";
-    }
     return null;
   },
 
   "secret-jfrog-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:jfrog|artifactory)[_-]?(?:api[_-]?)?(?:key|token)[\s"'=:]+[A-Za-z0-9_\-+/=]{20,}/i.test(
+      holdsKey(
         body,
+        /(?:jfrog|artifactory)[_-]?(?:api[_-]?)?(?:key|token)[\s"'=:]+([A-Za-z0-9_\-+/=]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains a JFrog Artifactory API key/token.";
-    }
     return null;
   },
 
@@ -946,9 +1039,19 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-honeycomb-write-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:honeycomb|hcaak)[_-]?(?:write[_-]?)?(?:api[_-]?)?(?:key|token)[\s"'=:]+[A-Za-z0-9]{20,}/i.test(
+      holdsKey(
         body,
-      )
+        new RegExp(
+          String.raw`(?:(?:honeycomb|hcaak)[_-]?(?:write[_-]?)?(?:api[_-]?)?(?:key|token)|x-honeycomb-team)${TO_VALUE}([A-Za-z0-9_]{20,})`,
+          "gi",
+        ),
+      ) ||
+      holdsKeyNear(
+        body,
+        /\bLibhoney\s*\(|\bapi(?:\.eu1)?\.honeycomb\.io\b/g,
+        String.raw`[A-Za-z0-9]{22}|[a-f0-9]{32}`,
+      ) ||
+      holdsKey(body, new RegExp(`${KEY_START}hc[a-z]ik_([a-z0-9]{58})`, "g"))
     ) {
       return "Response contains a Honeycomb events API key.";
     }
@@ -965,7 +1068,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-gitlab-deploy-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/gldt-[A-Za-z0-9_-]{20,}/.test(body)) {
+    if (
+      holdsKey(body, new RegExp(`${KEY_START}gldt-([A-Za-z0-9_-]{20,})`, "g"))
+    ) {
       return "Response contains a GitLab deploy token (gldt-*).";
     }
     return null;
@@ -973,64 +1078,66 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-gitlab-runner-registration": (_url, _headers, body) => {
     if (!body) return null;
-    if (/GR1348941[A-Za-z0-9_-]{20,}/.test(body)) {
+    if (holdsKey(body, /GR1348941([A-Za-z0-9_-]{20,})/g))
       return "Response contains a GitLab runner registration token (GR1348941*).";
-    }
     return null;
   },
 
   "secret-bitbucket-app-password": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:bitbucket[_-]?(?:app[_-]?)?(?:password|token))[\s"'=:]+[A-Za-z0-9]{16,}/i.test(
+      holdsKey(
         body,
+        /bitbucket[_-]?(?:app[_-]?)?(?:password|token)[\s"'=:]+([A-Za-z0-9]{16,})/gi,
       )
-    ) {
+    )
       return "Response contains a Bitbucket app password/token.";
-    }
     return null;
   },
 
   "secret-paypal-client-secret": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:paypal[_-]?(?:client[_-]?)?(?:secret|key))[\s"'=:]+[A-Za-z0-9_-]{20,}/i.test(
+      holdsKey(
         body,
+        /paypal[_-]?(?:client[_-]?)?(?:secret|key)[\s"'=:]+([A-Za-z0-9_-]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains a PayPal OAuth client secret.";
-    }
     return null;
   },
 
   "secret-braintree-token": (_url, _headers, body) => {
     if (!body) return null;
+    // A client token is base64 JSON (eyJ...) that Braintree makes for the page.
     if (
-      /(?:braintree[_-]?(?:access[_-]?)?(?:token|key))[\s"'=:]+[A-Za-z0-9]{16,}/i.test(
+      holdsKey(
+        body,
+        /braintree[_-]?(?:access[_-]?)?(?:token|key)[\s"'=:]+(?!eyJ)([A-Za-z0-9]{16,})/gi,
+      ) ||
+      /\baccess_token\$(?:production|sandbox)\$[a-z0-9]{16}\$[a-f0-9]{32}/.test(
         body,
       )
-    ) {
+    )
       return "Response contains a Braintree API access token.";
-    }
     return null;
   },
 
   "secret-square-webhook-signature": (_url, _headers, body) => {
     if (!body) return null;
-    if (/sq0sigp-[A-Za-z0-9_-]{40,}/.test(body)) {
+    if (holdsKey(body, /sq0sigp-([A-Za-z0-9_-]{40,})/g))
       return "Response contains a Square webhook signature key (sq0sigp-*).";
-    }
     return null;
   },
 
   "secret-twilio-api-key-sk": (_url, _headers, body) => {
     if (!body) return null;
     // SK[32hex] is insufficiently specific alone; require twilio context within 200 chars
-    const m = body.match(/SK[a-f0-9]{32}/);
-    if (m) {
-      const idx = indexOfText(body, m[0]);
+    for (const m of body.matchAll(
+      /(?<![A-Za-z0-9])SK[a-f0-9]{32}(?![A-Za-z0-9])/g,
+    )) {
       const ctx = body
-        .substring(Math.max(0, idx - 100), idx + 134)
+        .slice(Math.max(0, m.index - 100), m.index + 134)
         .toLowerCase();
       if (
         ctx.includes("twilio") ||
@@ -1046,12 +1153,12 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-messagebird-access-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /messagebird[_-]?(?:access[_-]?)?(?:key|token)[\s"'=:]+[A-Za-z0-9_-]{20,}/i.test(
+      holdsKey(
         body,
+        /messagebird[_-]?(?:access[_-]?)?(?:key|token)[\s"'=:]+([A-Za-z0-9_-]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains a MessageBird access key.";
-    }
     return null;
   },
 
@@ -1074,7 +1181,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-replicate-api-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/r8_[A-Za-z0-9]{40}/.test(body)) {
+    if (holdsKey(body, new RegExp(`${KEY_START}r8_([A-Za-z0-9]{37,})`, "g"))) {
       return "Response contains a Replicate API token (r8_*).";
     }
     return null;
@@ -1083,8 +1190,17 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-cohere-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:cohere[_-]?(?:api[_-]?)?(?:key|token))[\s"'=:]+[A-Za-z0-9_-]{30,}/i.test(
+      holdsKey(
         body,
+        new RegExp(
+          String.raw`cohere[_-]?(?:api[_-]?)?(?:key|token)${TO_VALUE}([A-Za-z0-9_-]{30,})`,
+          "gi",
+        ),
+      ) ||
+      holdsKeyNear(
+        body,
+        /\bCohere(?:Client\w{0,5})?\s*\(|\bcohere\.Client\w{0,5}\s*\(|\bapi\.cohere\.(?:com|ai)\b/g,
+        String.raw`[A-Za-z0-9]{40}`,
       )
     ) {
       return "Response contains a Cohere API key.";
@@ -1095,8 +1211,17 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-mistral-api-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:mistral[_-]?(?:api[_-]?)?(?:key|token))[\s"'=:]+[A-Za-z0-9_-]{30,}/i.test(
+      holdsKey(
         body,
+        new RegExp(
+          String.raw`mistral[_-]?(?:api[_-]?)?(?:key|token)${TO_VALUE}([A-Za-z0-9_-]{30,})`,
+          "gi",
+        ),
+      ) ||
+      holdsKeyNear(
+        body,
+        /\bMistral(?:Client|AI)?\s*\(|\bapi\.mistral\.ai\b/g,
+        String.raw`[A-Za-z0-9]{32}`,
       )
     ) {
       return "Response contains a Mistral AI API key.";
@@ -1106,7 +1231,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-groq-api-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (/gsk_[A-Za-z0-9]{20,}/.test(body)) {
+    if (holdsKey(body, new RegExp(`${KEY_START}gsk_([A-Za-z0-9]{20,})`, "g"))) {
       return "Response contains a Groq API key (gsk_*).";
     }
     return null;
@@ -1115,36 +1240,37 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-meilisearch-master-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:meilisearch|meili)[_-]?(?:master[_-]?)?(?:key|token)[\s"'=:]+[A-Za-z0-9_-]{32,}/i.test(
+      holdsKey(
         body,
+        /(?:meilisearch|meili)[_-]?(?:master[_-]?)?(?:key|token)[\s"'=:]+([A-Za-z0-9_-]{32,})/gi,
       )
-    ) {
+    )
       return "Response contains a Meilisearch master/admin key.";
-    }
     return null;
   },
 
   "secret-typesense-admin-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      /(?:typesense[_-]?(?:admin[_-]?)?(?:key|token))[\s"'=:]+[A-Za-z0-9]{32,}/i.test(
+      holdsKey(
         body,
+        /typesense[_-]?(?:admin[_-]?(?:api[_-]?)?)?(?:key|token)[\s"'=:]+([A-Za-z0-9]{32,})/gi,
       )
-    ) {
+    )
       return "Response contains a Typesense admin API key.";
-    }
     return null;
   },
 
   "secret-planetscale-password": (_url, _headers, body) => {
     if (!body) return null;
+    // pscale_pw_ and pscale_tkn_ are the values themselves, as in a database URL.
     if (
-      /(?:planetscale|pscale)[_-]?(?:password|service[_-]?token|api[_-]?key)[\s"'=:]+[A-Za-z0-9_\-:.@]{20,}/i.test(
+      holdsKey(
         body,
+        /(?:(?:planetscale|pscale)[_-]?(?:password|service[_-]?token|api[_-]?key)[\s"'=:]+|pscale_(?:pw|tkn)_)([A-Za-z0-9_\-:.@]{20,})/gi,
       )
-    ) {
+    )
       return "Response contains a PlanetScale database password/service token.";
-    }
     return null;
   },
 
@@ -1154,29 +1280,41 @@ const rawDetectors: Record<string, DetectFn> = {
     // on every OAuth app (Google, GitHub, etc.), and without requiring a value
     // this also fired on prose that merely names the config key (e.g. a docs
     // page telling a reader to set AUTH0_CLIENT_SECRET) with no secret present.
-    if (/auth0[_-]?client[_-]?secret[\s"'=:]+[A-Za-z0-9_-]{16,}/i.test(body)) {
+    if (
+      holdsKey(
+        body,
+        /auth0[_-]?client[_-]?secret[\s"'=:]+([A-Za-z0-9_-]{16,})/gi,
+      )
+    )
       return "Response contains an Auth0 client secret.";
-    }
     return null;
   },
 
   "secret-okta-api-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/ssws_[0-9A-Za-z_-]{20,}/.test(body)) {
+    // Okta's header is "SSWS <token>", and its tokens start with 00.
+    if (
+      /ssws_[0-9A-Za-z_-]{20,}|\bSSWS\s{1,5}00[0-9A-Za-z_-]{40}(?![0-9A-Za-z_-])/.test(
+        body,
+      )
+    )
       return "Response contains an Okta SSWS API token.";
-    }
     return null;
   },
 
   "secret-keycloak-realm-key": (_url, _headers, body) => {
     if (!body) return null;
+    // A realm export holds the key as bare base64. IBA then AK or DAN is how a
+    // private key starts; the realm's public key and certificate differ there.
     if (
-      /keycloak[\s\S]{0,200}?(?:-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|\bMI[E][A-Za-z0-9+/=]{40,}\b)/i.test(
+      /keycloak[\s\S]{0,200}?-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/i.test(
+        body,
+      ) ||
+      /(?:[Kk]ey[Cc]loak|KEYCLOAK)[\s\S]{0,200}?\bMII[A-Z][A-Za-z0-9+/]{2}IBA(?:AK|DAN)[A-Za-z0-9+/=]{40,}/.test(
         body,
       )
-    ) {
+    )
       return "Response contains a Keycloak realm signing private key.";
-    }
     return null;
   },
 
@@ -1310,6 +1448,26 @@ function secretsSearchText(body: string): string {
     lastSecretsInput = body;
   }
   return lastSecretsSearchText;
+}
+
+/** The pairs that documentation signs in with, the RFC's own first. */
+const DOCUMENTED_LOGIN =
+  /^(?:aladdin:open ?sesame|user(?:name)?:pass(?:word|wd)?|foo:bar|:)$/i;
+
+/**
+ * Whether Base64 after "Basic" is a user name and password: "Basic
+ * credentials" and "Basic authentication" are the words themselves.
+ */
+function holdsLogin(encoded: string): boolean {
+  try {
+    const login = atob(encoded);
+    return (
+      /^[\x20-\x7e\x80-\xff]*:[\x20-\x7e\x80-\xff]*$/.test(login) &&
+      !DOCUMENTED_LOGIN.test(login)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function jwtRole(token: string): unknown {

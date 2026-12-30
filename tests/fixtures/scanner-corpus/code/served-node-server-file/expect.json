@@ -1,0 +1,15 @@
+{
+  "kind": "true-positive",
+  "note": "The server's own source, served as a static file.",
+  "mustFire": [
+    "code-cmdi-spawn-shell-true",
+    "code-eval-vm-module",
+    "code-deser-jsonparse-newfunction",
+    "code-deser-node-serialize",
+    "code-sqli-raw-query-string",
+    "code-sqli-template-literal-query",
+    "code-jwt-none-algorithm",
+    "vibe-path-traversal"
+  ],
+  "mustNotFire": []
+}

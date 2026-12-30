@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The action the server sends back holds a command substitution.",
+  "mustFire": ["api-soap-soapaction-injection"],
+  "mustNotFire": []
+}

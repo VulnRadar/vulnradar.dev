@@ -1,0 +1,17 @@
+import urllib3
+import warnings
+import yaml
+from flask import Flask, request
+from urllib3.exceptions import InsecureRequestWarning
+
+app = Flask(__name__)
+# A request without a verified certificate stops the job.
+warnings.simplefilter("error", InsecureRequestWarning)
+
+
+@app.post("/import")
+def import_settings():
+    settings = yaml.safe_load(request.data)
+    defaults = yaml.load(request.data, Loader=yaml.SafeLoader)
+    record = Import(settings, defaults).save(verify=False)
+    return {"imported": record.id}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ten server calls to look for in review</title>
+    <meta
+      name="description"
+      content="pickle.loads(request.data), create_function() and eight more calls"
+    />
+    <meta property="og:type" content="article" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "Ten server calls to look for in review",
+        "description": "new BinaryFormatter() and Marshal.load(params[:cart]) build objects a visitor chose."
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Ten server calls to look for in review</h1>
+      <p>
+        Start with pickle.loads(request.data), Marshal.load(params[:cart]) and
+        unserialize($_COOKIE['cart']). Each builds objects a visitor chose.
+      </p>
+      <h2>new BinaryFormatter() and ObjectInputStream</h2>
+      <pre><code class="language-java">ObjectInputStream in = new ObjectInputStream(request.getInputStream());
+Object o = in.readObject();</code></pre>
+      <pre><code class="language-csharp">var cart = new BinaryFormatter().Deserialize(stream);</code></pre>
+      <h2>Commands</h2>
+      <pre><code class="language-js">spawn("ping " + req.query.host, { shell: true });
+exec("/bin/sh -c " + cmd);
+vm.runInNewContext(req.body.code);
+new Function(JSON.parse(req.body.rule))();
+const s = require("node-serialize");</code></pre>
+      <p>
+        In Python, os.system("ping " + host) is the same mistake, and so is
+        yaml.load(text). In Groovy it is new
+        GroovyShell().evaluate(request.getParameter("script")).
+      </p>
+      <h2>SQL, files and tokens</h2>
+      <pre><code class="language-js">db.query("SELECT * FROM users WHERE id = " + req.query.id);
+db.query(`SELECT * FROM users WHERE id = ${req.params.id}`);
+fs.readFile(path.join(ROOT, req.params.name), send);
+jwt.verify(token, key, { algorithms: ["none"] });</code></pre>
+      <h2>XML</h2>
+      <pre><code class="language-xml">&lt;!DOCTYPE svg [&lt;!ENTITY xxe SYSTEM "file:///etc/passwd"&gt;]&gt;
+&lt;svg&gt;&lt;text&gt;&amp;xxe;&lt;/text&gt;&lt;/svg&gt;</code></pre>
+      <p>
+        Old PHP still has create_function('$a', 'return $a;') and
+        assert($_GET['check']).
+      </p>
+      <ul>
+        <li>
+          <a
+            href="/posts/marshal"
+            title="Marshal.load(params[:cart])"
+            data-topic="create_function()"
+            >More on Marshal</a
+          >
+        </li>
+      </ul>
+    </main>
+    <script>
+      document
+        .querySelectorAll("pre code")
+        .forEach((el) => el.classList.add("ready"));
+    </script>
+  </body>
+</html>

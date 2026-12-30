@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["svg-external-entity-reference"],
+  "mustNotFire": []
+}

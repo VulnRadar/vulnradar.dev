@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A whole script in the address: over 2,000 characters, as they usually are.",
+  "mustFire": ["data-uri-script"],
+  "mustNotFire": []
+}

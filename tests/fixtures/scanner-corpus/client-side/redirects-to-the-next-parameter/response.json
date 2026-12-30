@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/signin/callback",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Signing you in</title>\n</head>\n<body>\n<main>\n<h1>Signing you in</h1>\n<p id=\"note\">One moment.</p>\n<iframe src=\"/embed/status\" title=\"Status\"></iframe>\n</main>\n<script>\n  const params = new URLSearchParams(location.search);\n  const step = document.body.dataset.step;\n  if (step === \"done\") {\n    location.replace(params.get(\"next\"));\n  } else if (step === \"framed\") {\n    top.location = params.get(\"return_to\") || \"/\";\n  } else if (step === \"shop\") {\n    const shop = params.get(\"shop\");\n    window.location.href = \"https://\" + shop + \"/admin/apps\";\n  }\n</script>\n</body>\n</html>\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The word is in the cookie's name; the attribute is missing.",
+  "mustFire": ["cookie-jwt-value-not-httponly"],
+  "mustNotFire": []
+}

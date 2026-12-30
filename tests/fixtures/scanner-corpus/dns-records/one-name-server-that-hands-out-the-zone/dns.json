@@ -1,0 +1,10 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "ns": ["ns1.example.test"]
+  },
+  "ns1.example.test": {
+    "a": ["93.184.216.34"],
+    "axfr": [1, 1, 1]
+  }
+}

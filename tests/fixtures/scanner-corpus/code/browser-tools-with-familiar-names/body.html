@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Number and data tools</title>
+  </head>
+  <body>
+    <main>
+      <h1>Number and data tools</h1>
+      <label for="n">Number</label> <input id="n" inputmode="numeric" />
+      <output id="out"></output>
+      <textarea id="yaml" aria-label="YAML"></textarea>
+    </main>
+    <script type="module">
+      import * as yaml from "/vendor/js-yaml.mjs";
+      import initSqlJs from "/vendor/sql-wasm.js";
+
+      class BinaryFormatter {
+        format(n) {
+          return Number(n).toString(2);
+        }
+      }
+      const formatter = new BinaryFormatter();
+      document.getElementById("n").addEventListener("input", (e) => {
+        document.getElementById("out").textContent = formatter.format(
+          e.target.value,
+        );
+      });
+
+      const messageSerialize = { deserialize: (text) => JSON.parse(text) };
+      const saved = messageSerialize.deserialize(
+        localStorage.getItem("tools") || "{}",
+      );
+
+      const SQL = await initSqlJs();
+      const db = new SQL.Database();
+      db.create_function("slug", (s) => s.toLowerCase());
+
+      function columnGetter(expression) {
+        return new Function("params", "return params.data." + expression);
+      }
+
+      document.getElementById("yaml").addEventListener("change", (e) => {
+        console.table(yaml.load(e.target.value));
+      });
+    </script>
+  </body>
+</html>

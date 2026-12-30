@@ -1,0 +1,8 @@
+{
+  "url": "https://catalog.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\" ng-app=\"catalog\">\n<head>\n<meta charset=\"utf-8\">\n<title>Catalog</title>\n<script src=\"https://cdn.jsdelivr.net/npm/angular@1.8.2\"></script>\n</head>\n<body>\n<svg width=\"40\" height=\"40\" onload=startSpinner(this)><circle cx=\"20\" cy=\"20\" r=\"16\"/></svg>\n<form action=\"javascript:runSearch(document.forms[0].q.value)\">\n<input name=\"q\"><button>Search</button>\n</form>\n</body>\n</html>\n"
+}

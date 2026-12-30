@@ -10,13 +10,21 @@ import {
   escapeRegExp,
   extractScriptContents,
   getHeader,
+  readsAsWords,
   withDocBlocksStripped,
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { hasNonceOrHash } from "./_csp-shape";
-import { GLOBAL_EVAL, isLiteralArgument } from "./_sinks";
-import { tagsWith } from "./_tag-scan";
+import {
+  callsTo,
+  GLOBAL_EVAL,
+  isComputed,
+  isLiteralArgument,
+  rawVueBinding,
+  withoutStrings,
+} from "./_sinks";
+import { openTags } from "./_tag-scan";
 
 // Example/test credentials a vendor publishes in its own docs and that get
 // copied verbatim into countless tutorials and demo pages -- permanently
@@ -109,10 +117,21 @@ const rawDetectors: Record<string, DetectFn> = {
     const listenerPattern =
       /addEventListener\s*\(\s*["']message["']\s*,([\s\S]{0,2000})/gi;
     let m: RegExpExecArray | null;
-    while ((m = listenerPattern.exec(body)) !== null) {
+    // shortcut: a listener past the 100th is not read, raise it if a page needs it.
+    for (let n = 0; n < 100; n++) {
+      if ((m = listenerPattern.exec(body)) === null) break;
       // Sockets, workers and channels raise "message" too, from no other page.
       const receiver = body.slice(Math.max(0, m.index - 40), m.index);
       if (NON_WINDOW_MESSAGE_TARGET.test(receiver)) continue;
+      const name = /([\w$]{1,60})\s*\??\.\s*$/.exec(receiver)?.[1];
+      // A minified name says nothing, but what it was made as does.
+      if (
+        name &&
+        new RegExp(
+          `(?<![\\w$])${escapeRegExp(name)}\\s*=\\s*new\\s+(?:WebSocket|EventSource|BroadcastChannel|(?:Shared)?Worker)\\b`,
+        ).test(body)
+      )
+        continue;
       const guard = body.slice(Math.max(0, m.index - 240), m.index);
       if (SET_IMMEDIATE_POLYFILL.test(guard)) continue;
       const handlerRegion = namedHandler(body, m[1]) ?? m[1];
@@ -221,30 +240,28 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "angular-bypass-security": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl)\s*\(/;
     // Angular's own DomSanitizer field is conventionally named "this.sanitizer",
     // which contains "sanitize" as a substring — a bare /sanitize/i test would
     // match (and suppress) virtually every real Angular call site. Require an
     // actual sanitizer call/package name instead, same as cs-unsanitized-markdown-render.
-    if (
-      pattern.test(scripts) &&
-      !/DOMPurify|sanitize-html|xss\s*\(/i.test(scripts)
-    ) {
+    if (/DOMPurify|sanitize-html|xss\s*\(/i.test(scripts)) return null;
+    for (const { args, end } of callsTo(
+      scripts,
+      /bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl)\s*\(/g,
+    )) {
+      // A brace after it is Angular's own class defining the method, and an
+      // icon registered from a fixed path is not content from anyone.
+      if (/^\)\s*\{/.test(scripts.slice(end, end + 20))) continue;
+      if (!isComputed(args[0])) continue;
       return "Angular bypassSecurityTrust* usage detected. Verify content is fully sanitized before this call.";
     }
     return null;
   },
 
   "vue-v-html-directive": (_url, _headers, body) => {
-    const pattern = /v-html\s*=\s*["'][^"']*["']|:v-html\s*=|v-html\s*=\s*"/;
-    if (pattern.test(body)) {
-      const hasSanitize = /DOMPurify|sanitize|xss/i.test(body);
-      if (!hasSanitize) {
-        return "Vue v-html directive detected without visible DOMPurify sanitization: XSS risk with user content.";
-      }
-    }
-    return null;
+    return rawVueBinding(body) === null
+      ? null
+      : "Vue v-html directive detected without visible DOMPurify sanitization: XSS risk with user content.";
   },
 
   "api-key-hardcoded-in-js": (_url, _headers, body) => {
@@ -361,11 +378,51 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "cs-unsanitized-markdown-render": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /(?:innerHTML\s*=|dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:)\s*(?:marked|markdownit|md)\s*(?:\.\w+)?\s*\(/i;
-    if (!pattern.test(scripts)) return null;
     if (/DOMPurify|sanitize-html|xss\s*\(/i.test(scripts)) return null;
-    return "Markdown renderer output (marked()/markdown-it) assigned directly to innerHTML/dangerouslySetInnerHTML without visible sanitization: stored/reflected XSS risk if the markdown source is user-controlled.";
+    // markdown-it escapes HTML in its input unless html is turned on. Where it
+    // is set up out of sight, as with a bare md.render(), that is not known.
+    const setups = [
+      ...callsTo(scripts, /\b(?:markdownit|MarkdownIt|md\.set)\s*\(/g),
+    ].map(({ args }) => args.join(","));
+    const escapes =
+      setups.length > 0 &&
+      !setups.some((s) =>
+        /\bhtml["']?\s*:\s*(?:true|!0)|commonmark|^[A-Za-z_$][\w$.]*$/.test(s),
+      );
+    const rendered = (value: string): boolean => {
+      const call =
+        /^(?:window\.)?(marked|markdownit|md)\s*(?:\([^()]*\)\s*)?(?:\.\w+)?\s*\(/i.exec(
+          value,
+        );
+      if (!call || !isComputed(value.slice(call[0].length))) return false;
+      return /^marked$/i.test(call[1]) || !escapes;
+    };
+    const names = new Set<string>();
+    for (const { args } of callsTo(
+      scripts,
+      /innerHTML\s*=(?!=)|dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:/gi,
+      { lines: true },
+    )) {
+      if (/^[A-Za-z_$][\w$]*$/.test(args[0])) names.add(args[0]);
+      else if (rendered(args[0])) names.add("");
+    }
+    // const html = marked.parse(text) a line or two before it is the usual form.
+    const unsafe =
+      names.has("") ||
+      [...names]
+        .slice(0, 20)
+        .some((name) =>
+          [
+            ...callsTo(
+              scripts,
+              new RegExp(`(?<![\\w$.])${escapeRegExp(name)}\\s*=(?!=)`, "g"),
+              { lines: true },
+            ),
+          ].some(({ args }) => rendered(args[0])),
+        );
+    return unsafe
+      ? "Markdown renderer output (marked()/markdown-it) assigned directly to innerHTML/dangerouslySetInnerHTML without visible sanitization: stored/reflected XSS risk if the markdown source is user-controlled."
+      : null;
   },
 
   "cs-websocket-token-in-query": (_url, _headers, body) => {
@@ -389,22 +446,28 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "cs-dev-tunnel-script-reference": (_url, _headers, body) => {
-    const pattern =
-      /src=["']https?:\/\/[^"']*\.(?:ngrok(?:-free)?\.app|ngrok\.io|loca\.lt|trycloudflare\.com|serveo\.net)[^"']*["']/i;
-    const m = tagsWith(body, "script", pattern);
-    if (m.length > 0) {
-      const src = m[0].match(/src=["']([^"']+)["']/i)?.[1] ?? "tunnel URL";
-      return `Script loaded from a development tunneling domain (${src}): looks like a temporary dev/debug endpoint left wired into production markup.`;
+    const tunnel =
+      /\.(?:ngrok(?:-free)?\.(?:app|dev|io)|loca\.lt|localtunnel\.me|trycloudflare\.com|serveo\.net|serveousercontent\.com)$/i;
+    for (const tag of openTags(body, "script")) {
+      const src = /\ssrc\s*=\s*["']?\s*([^"'\s>]+)/i.exec(tag)?.[1] ?? "";
+      const host = /^(?:https?:)?\/\/([^/?#:]+)/i.exec(src)?.[1] ?? "";
+      if (tunnel.test(host)) {
+        return `Script loaded from a development tunneling domain (${src}): looks like a temporary dev/debug endpoint left wired into production markup.`;
+      }
     }
     return null;
   },
 
   "cs-clipboard-writetext-hardcoded-secret": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /clipboard\.writeText\s*\(\s*["'](?:sk-|AIza|ghp_|xox[bpras]-)[A-Za-z0-9_-]{16,}["']\s*\)/i;
-    if (pattern.test(scripts)) {
-      return "navigator.clipboard.writeText() call contains a hardcoded credential-shaped string: likely a leftover debug 'copy my API key' button shipped with a real key.";
+    const key =
+      /(?<![\w-])(?:sk-|AIza|gh[opsur]_|github_pat_|xox[bpras]-)([A-Za-z0-9_-]{16,})/;
+    for (const { args } of callsTo(scripts, /clipboard\.writeText\s*\(/g)) {
+      const value = isComputed(args[0]) ? null : key.exec(args[0])?.[1];
+      // sk-your-api-key-goes-here is what a docs page tells people to paste.
+      if (value && !readsAsWords(value) && !/(.)\1{7}/.test(value)) {
+        return "navigator.clipboard.writeText() call contains a hardcoded credential-shaped string: likely a leftover debug 'copy my API key' button shipped with a real key.";
+      }
     }
     return null;
   },
@@ -429,18 +492,29 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "cs-dynamic-import-untrusted-specifier": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
+    const imports = /(?<![\w$.])import\s*\(/g;
+    // What decides the module: not the base a fixed path is resolved against,
+    // nor a key looked up in the page's own list.
+    const specifier = (arg: string): string =>
+      withoutStrings(arg)
+        .replace(/\bnew\s+URL\s*\(\s*""\s*,[^()]*\)/g, '""')
+        .replace(/[\w$]\s*\[(?:[^[\]]|\[[^[\]]*\])*\]/g, "");
     // Case A: the URL-derived source expression is written directly inside
     // the import() call's argument list.
-    const inlinePattern =
-      /\bimport\s*\(\s*[^)]{0,120}(?:location\.(?:hash|search|href)|searchParams\.get\s*\(|new\s+URLSearchParams)/i;
-    if (inlinePattern.test(scripts)) {
-      return "Dynamic import() call built directly from a URL-derived value (location.hash/search/href): an attacker-controlled module specifier can load and execute arbitrary JavaScript from any origin.";
+    for (const { args } of callsTo(scripts, imports)) {
+      if (
+        /location\.(?:hash|search|href)|[pP]arams\.get\s*\(|new\s+URLSearchParams/.test(
+          specifier(args[0]),
+        )
+      ) {
+        return "Dynamic import() call built directly from a URL-derived value (location.hash/search/href): an attacker-controlled module specifier can load and execute arbitrary JavaScript from any origin.";
+      }
     }
     // Case B: a variable is assigned in one hop from a URL-derived source,
-    // then interpolated into an import() template literal shortly after,
-    // with no visible allowlist/lookup guard in between.
+    // then used in an import() shortly after, with no visible allowlist/lookup
+    // guard in between. `get("lang") === "fr" ? "fr" : "en"` is not the value.
     const assignPattern =
-      /\b(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:new\s+URLSearchParams\s*\([^)]*\)\s*\.get\s*\([^)]*\)|[\w.]+\.searchParams\.get\s*\([^)]*\)|location\.(?:hash|search|href)(?:\.\w+\([^)]*\))?)\s*;?/g;
+      /\b(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:new\s+URLSearchParams\s*\([^)]*\)\s*\.get\s*\([^)]*\)|[\w.]+\.searchParams\.get\s*\([^)]*\)|[\w$]{0,40}[pP]arams\.get\s*\([^)]*\)|location\.(?:hash|search|href)(?:\.\w+\([^)]*\))?)(?!\s*(?:[=!]==?|\?(?!\?)))\s*;?/g;
     let m: RegExpExecArray | null;
     while ((m = assignPattern.exec(scripts)) !== null) {
       const varName = m[1];
@@ -448,14 +522,14 @@ const rawDetectors: Record<string, DetectFn> = {
         m.index + m[0].length,
         m.index + m[0].length + 400,
       );
-      const importRe = new RegExp(
-        `import\\s*\\([^)]*\\$\\{\\s*${escapeRegExp(varName)}\\s*\\}`,
+      const used = new RegExp(`(?<![\\w$.])${escapeRegExp(varName)}(?![\\w$])`);
+      const im = [...callsTo(after, imports)].find(({ args }) =>
+        used.test(specifier(args[0])),
       );
-      const im = importRe.exec(after);
       if (!im) continue;
       const between = after.slice(0, im.index);
       if (
-        /ALLOWED|SUPPORTED|WHITELIST|ALLOWLIST|\.includes\s*\(|\.indexOf\s*\(|\bswitch\s*\(/i.test(
+        /ALLOWED|SUPPORTED|WHITELIST|ALLOWLIST|\.(?:includes|indexOf|has|test|match)\s*\(|\bin\s+[A-Za-z_$]|hasOwn|\bswitch\s*\(/i.test(
           between,
         )
       ) {
@@ -479,10 +553,31 @@ const rawDetectors: Record<string, DetectFn> = {
   "cs-websocket-eval-message-data": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
     if (!/new\s+WebSocket\s*\(/.test(scripts)) return null;
-    const pattern =
-      /\beval\s*\(\s*[\w$]+\.data\b|\bnew\s+Function\s*\(\s*[\w$]+\.data\b/;
-    if (pattern.test(scripts)) {
-      return "WebSocket message .data is passed directly to eval()/new Function(): every message received over the socket executes as JavaScript with full page privileges.";
+    // const msg = JSON.parse(event.data), and then eval(msg.code).
+    const parsed = new Set(
+      Array.from(
+        scripts.matchAll(
+          /\b(?:const|let|var)\s+([\w$]{1,60})\s*=\s*JSON\.parse\s*\(\s*[\w$]{1,60}\.data\b/g,
+        ),
+        (m) => m[1],
+      ),
+    );
+    const compiles =
+      /(?<![\w$.])(?:(?:window|globalThis|self)\.)?eval\s*\(|\bnew\s+Function\s*\(/g;
+    for (const { args } of callsTo(scripts, compiles)) {
+      for (const [, name, field] of withoutStrings(args.join(",")).matchAll(
+        /(?<![\w$.])([\w$]{1,60})\.([\w$]{1,60})/g,
+      )) {
+        // A variable the page declared is its own object, not the message.
+        const isMessage =
+          field === "data" &&
+          !new RegExp(
+            `\\b(?:const|let|var)\\s+${escapeRegExp(name)}\\s*=`,
+          ).test(scripts);
+        if (isMessage || parsed.has(name)) {
+          return "WebSocket message .data is passed directly to eval()/new Function(): every message received over the socket executes as JavaScript with full page privileges.";
+        }
+      }
     }
     return null;
   },
@@ -495,7 +590,11 @@ const rawDetectors: Record<string, DetectFn> = {
  * sample is not the page's state, and a highlighter's class and variable names
  * ("token string") read as a secret key inside it.
  */
-const READS_PAGE_DATA = new Set(["debug-info-in-page-js"]);
+const READS_PAGE_DATA = new Set([
+  "debug-info-in-page-js",
+  // Its value may hold markup, and the other view ends a tag at the first ">".
+  "vue-v-html-directive",
+]);
 const withoutDocBlocks = withDocBlocksStripped(rawDetectors);
 
 /**

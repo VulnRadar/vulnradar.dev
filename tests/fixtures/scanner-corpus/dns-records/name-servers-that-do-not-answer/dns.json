@@ -1,0 +1,9 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "ds": ["2371 13 2 (digest)"],
+    "dnskey": ["257 3 13 (key)"],
+    "validated": null,
+    "ns": ["ns1.example.test", "ns2.example.test"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The same with the value read inline instead of through a variable.",
+  "mustFire": [
+    "code-redirect-location-replace",
+    "code-redirect-top-location",
+    "code-redirect-window-location-href"
+  ],
+  "mustNotFire": []
+}

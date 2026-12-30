@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A placeholder, a coupon and a package name that share a key's first letters.",
+  "mustFire": [],
+  "mustNotFire": ["cs-clipboard-writetext-hardcoded-secret"]
+}
