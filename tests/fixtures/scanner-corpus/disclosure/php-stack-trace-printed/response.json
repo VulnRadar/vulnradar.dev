@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><p>Stack trace:<br>#0 /var/www/app/index.php(12): run()<br>#1 {main}</p></body></html>"
+}

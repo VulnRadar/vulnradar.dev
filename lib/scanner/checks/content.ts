@@ -17,7 +17,9 @@ import {
   isDemonstratedExample,
   NODE_STACK_FRAME,
   stripArticleProse,
+  stripArticleQuotes,
   stripProse,
+  withoutWorkerRequests,
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
@@ -30,6 +32,7 @@ import { SCANNER_UA } from "../user-agent";
 import { DISCORD_HOST_RUN } from "./code";
 import { isSessionLikeName } from "../cookie-names";
 import { startTagAttributes, tokenize } from "../html/tokenizer";
+import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
 import { looksBundled } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
@@ -37,6 +40,7 @@ import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
   hasTagWith,
   htmlComments,
+  openTags,
   openTagsAt,
   stripTagElements,
   tagElementContents,
@@ -276,6 +280,15 @@ function pointsAtScannedHost(value: string, url: string): boolean {
     return new URL(value, url).hostname === new URL(url).hostname;
   } catch {
     return false;
+  }
+}
+
+/** The registrable domain `value` points at, or `value` when it is no URL. */
+function siteOf(value: string, base?: string): string {
+  try {
+    return registrableDomain(new URL(value, base).hostname);
+  } catch {
+    return value;
   }
 }
 
@@ -964,7 +977,7 @@ const rawDetectors: Record<string, DetectFn> = {
     return m ? `.git directory referenced by a link or asset: ${m[0]}` : null;
   },
 
-  "env-file-reference": (_url, _headers, body) => {
+  "env-file-reference": (url, _headers, body) => {
     // Only fire when the reference appears inside a href/src/action attribute
     // (a real link the browser would navigate to), the same guard
     // sensitive-files uses. The old
@@ -975,11 +988,24 @@ const rawDetectors: Record<string, DetectFn> = {
     // "cp .env.example .env" setup instruction. That's prose about env
     // files, not an actual exposed reference, and shouldn't score as a
     // critical finding.
-    const m = body.match(
-      /(?:href|src|action)=["'][^"']*\.env(\.(local|production|development|test))?["']/gi,
-    );
-    if (m && m.length > 0) {
-      return `.env file reference found in links/assets: ${m.slice(0, 2).join(", ")}`;
+    // Only this site's files: another host's .env is its own, and a
+    // "#process.env" anchor names no file.
+    const site = siteOf(url);
+    const found = [
+      ...body.matchAll(
+        /(?:href|src|action)=["'][^"']*\.env(\.(local|production|development|test))?["']/gi,
+      ),
+    ]
+      .map((m) => m[0])
+      .filter((attr) => {
+        const value = attr.slice(attr.indexOf("=") + 2, -1).split("#")[0]!;
+        return (
+          /\.env(\.(local|production|development|test))?$/i.test(value) &&
+          siteOf(value, url) === site
+        );
+      });
+    if (found.length > 0) {
+      return `.env file reference found in links/assets: ${found.slice(0, 2).join(", ")}`;
     }
     return null;
   },
@@ -1144,7 +1170,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // third argument, the transfer list, and `win.postMessage(msg, "*", [port])`
     // sends to every origin just the same. Requiring ")" straight after "*"
     // missed exactly the calls that hand over a MessagePort.
-    if (/\.postMessage\s*\([^)]*,\s*["']\*["']\s*[,)]/.test(body)) {
+    const sizeOnly =
+      /^\.postMessage\s*\(\s*\{\s*(?:(?:type|event)\s*:\s*["'][\w:.-]{0,60}(?:resize|height)[\w:.-]{0,60}["']\s*,\s*)?(?:(?:frameHeight|height|width)(?:\s*:\s*[\w$.]{1,80})?\s*,?\s*){1,2}\}/i;
+    const calls = body.matchAll(
+      /\.postMessage\s*\([^)]*,\s*["']\*["']\s*[,)]/g,
+    );
+    if ([...calls].some(([call]) => !sizeOnly.test(call))) {
       return "postMessage() called with wildcard (*) origin, sending data to any origin.";
     }
     return null;
@@ -1287,7 +1318,10 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "exposed-error-messages": (_url, _headers, body) => {
     const patterns = [
-      { name: "PHP error", pattern: /(?:Fatal|Parse) error:.*on line \d+/i },
+      {
+        name: "PHP error", // PHP's HTML errors close a </b> between "Fatal error" and its colon.
+        pattern: /(?:Fatal|Parse) error(?:<\/b>)?:.*on line (?:<b>)?\d+/i,
+      },
       {
         // MySQL's own sentence, or PHP's warning format for a mysql(i)_
         // call ("mysqli_connect(): (HY000/1045): ..."). `mysql_.*error`
@@ -1311,9 +1345,10 @@ const rawDetectors: Record<string, DetectFn> = {
         pattern: /Traceback \(most recent call last\)|SyntaxError at \//i,
       },
     ];
+    const page = stripArticleQuotes(body);
     const found: string[] = [];
     for (const { name, pattern } of patterns) {
-      if (pattern.test(body)) found.push(name);
+      if (pattern.test(page)) found.push(name);
     }
     return found.length > 0
       ? `Error messages exposed: ${found.join(", ")}`
@@ -1451,8 +1486,9 @@ const rawDetectors: Record<string, DetectFn> = {
     // patterns that strongly indicate a real runtime error being leaked.
     const patterns = [
       /null pointer exception/i,
-      /access violation/i,
-      /stack trace:/i,
+      /access violation(?=\s{0,5}(?:at|reading|writing|\(0x))|0xC0000005/i,
+      // A trace has a frame under its heading; a sentence does not.
+      /stack trace:[\s\S]{0,600}?(?:#\d{1,3}\s|\bat\s[\w$.<>[\]]{1,200}\s?[(:]|File "|\.(?:php|py|rb|java|cs|js|ts|go)(?::\d| on line |\(\d))/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) return "Verbose error message found in page output.";
@@ -1857,7 +1893,11 @@ const rawDetectors: Record<string, DetectFn> = {
       // Left-anchored: without it the leading class is retried from every
       // offset of a long run, which is quadratic. ref: AUDIT-012#inj-03
       /(?<![a-z0-9-])[a-z0-9-]+\.(?:аpple|googIe|paypaI|microsft|amazom|faceb00k|app1e)/i;
-    const m = body.match(homoglyphs);
+    const m = [...body.matchAll(new RegExp(homoglyphs, "gi"))].find((hit) =>
+      /(?:\/\/|(?:href|src|action)\s*=\s*["'])[^\s"'<>]*$/i.test(
+        body.slice(Math.max(0, hit.index - 200), hit.index),
+      ),
+    );
     return m ? `Lookalike / homoglyph domain reference: ${m[0]}` : null;
   },
 
@@ -1999,8 +2039,9 @@ const rawDetectors: Record<string, DetectFn> = {
       /requests\.(?:get|post|put)\s*\([^)]*(?:request\.)/i,
       /urllib\.(?:request|urlopen)\s*\([^)]*(?:request\.)/i,
     ];
+    const code = withoutWorkerRequests(body);
     for (const p of patterns) {
-      if (p.test(body))
+      if (p.test(code))
         return "Potential SSRF: server request object forwarded to HTTP client.";
     }
     return null;
@@ -2256,11 +2297,15 @@ const rawDetectors: Record<string, DetectFn> = {
     // "rotating your Heroku API key" blog post plus an unrelated UUID
     // anywhere else on the page (a Sentry event_id, a Segment anonymousId)
     // satisfied both with no relationship between them.
-    if (
-      /heroku[a-z0-9 _\-,]{0,20}api[_-]?key[\s\S]{0,80}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(
-        body,
-      )
-    ) {
+    const keys = body.matchAll(
+      /heroku[a-z0-9 _\-,]{0,20}api[_-]?key[\s\S]{0,80}?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi,
+    );
+    // One repeated digit or the counting sample is a placeholder.
+    const real = [...keys].some(([, uuid]) => {
+      const hex = uuid!.replace(/-/g, "").toLowerCase();
+      return !/^(.)\1{31}$/.test(hex) && hex !== "0123456789abcdef".repeat(2);
+    });
+    if (real) {
       return "Heroku API key (UUID-form) detected in source.";
     }
     return null;
@@ -2377,7 +2422,14 @@ const rawDetectors: Record<string, DetectFn> = {
     // elements come from the one-pass tag walk; the tempered
     // (?:(?!<\/svg>)[\s\S])*? this replaced rescanned to the end of the
     // document from every unclosed <svg>.
-    if (tagElementContents(body, ["svg"]).some((c) => /<script\b/i.test(c)))
+    const runs = (svg: string) =>
+      openTags(svg, "script").some(
+        (tag) =>
+          !/\stype\s*=\s*["'](?:application\/(?:ld\+)?json|text\/template)["']/i.test(
+            tag,
+          ),
+      );
+    if (tagElementContents(body, ["svg"]).some(runs))
       return "SVG with embedded <script> element detected.";
     return null;
   },

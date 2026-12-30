@@ -191,6 +191,13 @@ export function Footer() {
                   {t("brand")}
                 </Link>
               </li>
+              {/* The site map written for AI tools, linked from every page so
+                  a crawler finds it. A file name, so it isn't translated. */}
+              <li>
+                <a href="/llms.txt" className={listLinkClass}>
+                  llms.txt
+                </a>
+              </li>
             </ul>
           </div>
 

@@ -7,7 +7,7 @@
   "familiesRawIp": "Web-Prüfungen sind bei einer reinen IP aus",
   "probesAria": "Aktive Tests, {enabled} von {total} aktiv",
   "probesHeading": "Aktive Tests (schreiben auf das Ziel)",
-  "probesNote": "Jeder sendet echte Payloads an das Ziel und braucht eine verifizierte Domain. Standardmäßig aus.",
+  "probesNote": "Jeder sendet echte Payloads an das Ziel und braucht eine verifizierte Domain. Standardmäßig aus. Kontakt- und Kommentarformulare werden wirklich abgeschickt: bis zu 6 Testnachrichten pro Formular und Scan.",
   "noteIp": "IPv4-Ziel. DNS läuft, Web-Prüfungen brauchen einen Hostnamen.",
   "noteHttp": "Reines HTTP-Ziel. Zertifikats- und TLS-Prüfungen entfallen bei diesem Lauf.",
   "noteFamilies": "{enabled} von {total} Prüffamilien laufen.",

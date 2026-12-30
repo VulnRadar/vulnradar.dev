@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><script>const BLOCKED_HOSTS = [\"localhost\", \"127.0.0.1\", \"0.0.0.0\", \"169.254.169.254\"];\nfunction isAllowed(host) { return !BLOCKED_HOSTS.includes(host); }</script></body></html>"
+}

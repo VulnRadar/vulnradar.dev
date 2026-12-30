@@ -382,6 +382,10 @@ export default function TroubleshootingPage() {
             silently downgraded to a passive scan. Verify the domain first, or
             run the scan without them.
           </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Contact and comment forms really get submitted: up to 6 test
+            messages per form in each scan.
+          </p>
         </DocsSubSection>
 
         <DocsSubSection title="Too many at once">

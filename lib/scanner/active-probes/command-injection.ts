@@ -41,18 +41,21 @@ export async function checkCommandInjectionProbe(
   url: string,
   cancelSignal?: AbortSignal,
   onIncomplete?: () => void,
+  testedForms?: Set<string>,
 ): Promise<Vulnerability[]> {
   const discovered = await discoverProbableForms(
     url,
     cancelSignal,
     onIncomplete,
+    "command-injection",
+    testedForms,
   );
   if (!discovered) return [];
   const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
-  for (const [formIndex, form] of forms.entries()) {
+  for (const form of forms) {
     if (cancelSignal?.aborted) break;
     const hex = randomBytes(4).toString("hex");
     const marker = cmdiMarker(hex);
@@ -60,7 +63,7 @@ export async function checkCommandInjectionProbe(
     const answer = await submit(form, marker);
     if (!answer) continue;
     if (answer.body.includes(cmdiEvaluatedForm(hex))) {
-      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const distinguisher = `${form.action}#${form.index}:${form.testableFields.join(",")}`;
       const finding = buildFinding(
         "os-command-injection",
         url,

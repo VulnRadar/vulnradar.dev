@@ -216,6 +216,10 @@ const SCRIPT_ROWS = [
     what: "Rewrite the static list of translation files, lib/i18n/messages/catalog.ts. CI checks it is current",
   },
   {
+    cmd: "npm run corpus:report",
+    what: "Run the scanner over the saved example pages and print what each check found, right and wrong",
+  },
+  {
     cmd: "npm run eval:verify",
     what: "Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case",
   },

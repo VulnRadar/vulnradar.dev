@@ -106,6 +106,7 @@
   "The /shares list of shared scans.": "共有したスキャンの /shares 一覧。",
   "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.": "/support ページ: 自分のチケット、各スレッド、新規チケットと共有のダイアログ、メッセージの翻訳。",
   "Team management screens.": "チーム管理の画面。",
+  "The Link Checker page's box that checks a pasted link for signs of a scam.": "貼り付けたリンクに詐欺の兆候がないかを調べる、リンクチェッカーページの入力欄。",
   "shadcn/ui primitives.": "shadcn/ui の基本部品。",
   "See the <1>Configuration</1> page for full details. Flow:": "詳しくは<1>構成</1>ページを参照してください。流れは次のとおりです。",
   "<1/>: raw <2/> constants. <3>Edit this file.</3>": "<1/>: 生の <2/> 定数。<3>このファイルを編集します。</3>",

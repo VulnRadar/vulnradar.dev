@@ -370,6 +370,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Team management screens.",
     doc: "/docs/teams",
   },
+  "components/tools": {
+    what: "The Link Checker page's box that checks a pasted link for signs of a scam.",
+    doc: "/docs/architecture",
+  },
   "components/ui": {
     what: "shadcn/ui primitives.",
     doc: "/docs/architecture",

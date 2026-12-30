@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["vibe-md5-sha1-usage"]
+}

@@ -881,5 +881,6 @@
   "A webhook's team can only be set on the website.": "L'équipe d'un webhook ne se choisit que sur le site web.",
   "Send minSeverity instead.": "Envoyez plutôt minSeverity.",
   "No such finding on a scan of yours.": "Aucun résultat de ce type dans vos analyses.",
-  "No such scan, or it has no screenshot.": "Cette analyse n'existe pas ou n'a pas de capture d'écran."
+  "No such scan, or it has no screenshot.": "Cette analyse n'existe pas ou n'a pas de capture d'écran.",
+  "Enter a web address that starts with http:// or https://.": "Saisissez une adresse web qui commence par http:// ou https://."
 }

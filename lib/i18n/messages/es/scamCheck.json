@@ -1,0 +1,83 @@
+{
+  "title": "Comprobación de estafa",
+  "loading": "Cargando la comprobación de estafa",
+  "verdict": {
+    "known-scam": {
+      "headline": "Este enlace está en una lista de sitios dañinos",
+      "body": "No abras el enlace, no pagues ni inicies sesión. Si ya lo hiciste, llama a tu banco o cambia esa contraseña."
+    },
+    "high-risk": {
+      "headline": "Riesgo alto: señales habituales en las estafas",
+      "body": "No abras el enlace, no pagues ni inicies sesión. Busca la empresa por tu cuenta y contacta con ella por otra vía."
+    },
+    "be-careful": {
+      "headline": "Ten cuidado con este enlace",
+      "body": "Hay algo que merece una segunda mirada. Asegúrate de saber quién está detrás del sitio antes de pagar o iniciar sesión."
+    },
+    "no-signs": {
+      "headline": "No encontramos señales de alerta",
+      "body": "Esto no demuestra que el sitio sea seguro. Una estafa nueva a menudo aún no muestra señales."
+    },
+    "could-not-check": {
+      "headline": "No pudimos comprobar esta página",
+      "body": "Eso no dice nada bueno ni malo de ella. Lo que sí averiguamos está abajo."
+    }
+  },
+  "sawHeading": "Lo que vimos",
+  "reason": {
+    "listed": "{source} lo tiene en su lista de sitios dañinos.",
+    "listedFiles": "{source} tiene registrados archivos dañinos en este sitio, ahora o en el pasado.",
+    "listedSharedHost": "{source} incluye algo de este servidor. Aquí publican muchas personas sin relación entre sí, así que puede no ser esta página.",
+    "asksSeedPhrase": "La página pide la frase de recuperación o la clave privada de un monedero.",
+    "giftCardPayment": "La página pide que se pague con tarjetas regalo.",
+    "cardFields": "La página pide datos de tarjeta, sin ninguna empresa de pagos que reconozcamos.",
+    "personalPayment": "La página pide dinero a una cuenta personal: {method, select, crypto {una dirección de criptomonedas} other {{method}}}.",
+    "brandSignIn": "La página se presenta como {brand} y pide una contraseña o una tarjeta, pero la dirección no es de {brand}.",
+    "lookalikeSignIn": "La página pide una contraseña o datos de tarjeta en una dirección que imita a otra.",
+    "lookalikeHost": "La dirección se parece a la de {brand}, pero no es una que sepamos que es suya.",
+    "registeredDays": "{days, plural, =0 {Registrado hoy.} one {Registrado hace # día.} other {Registrado hace # días.}}",
+    "registeredYears": "{years, plural, one {Registrado hace # año.} other {Registrado hace # años.}}",
+    "noContact": "No encontramos en la página ningún enlace de contacto, empresa o políticas.",
+    "genericPayment": "La página solo dice \"{title}\" y no nombra ninguna empresa.",
+    "manyRedirects": "El enlace pasa por {count} sitios distintos."
+  },
+  "notHeading": "Lo que no comprobamos",
+  "notChecked": {
+    "ageNoRegistry": "Antigüedad del dominio: este registro no la ofrece para comprobaciones automáticas.",
+    "ageFailed": "Antigüedad del dominio: no pudimos averiguarla.",
+    "ageSharedHost": "Antigüedad del dominio: la página está en un servicio compartido, así que su antigüedad no dice nada de la página.",
+    "ageNoDomain": "Antigüedad del dominio: el enlace no tiene un nombre de dominio que consultar.",
+    "pageBlocked": "La página: el sitio rechazó nuestra petición o respondió con un error.",
+    "pageUnreachable": "La página: no pudimos acceder a ella.",
+    "pageNotHtml": "La página: el enlace lleva a un archivo, no a una página web.",
+    "pageNeedsScript": "La página: la dibujan scripts, y no ejecutamos scripts.",
+    "pageForwards": "La página: envía a los visitantes a otro sitio, que no seguimos.",
+    "pageCut": "El resto de una página muy larga.",
+    "lists": "Listas de aviso: ninguna respondió."
+  },
+  "scope": "Leímos una sola página. No ejecutamos sus scripts, no enviamos formularios ni iniciamos sesión.",
+  "form": {
+    "heading": "Comprobar un enlace",
+    "label": "Enlace que comprobar",
+    "placeholder": "https://example.com/oferta",
+    "submit": "Comprobar enlace",
+    "checking": "Comprobando el enlace",
+    "privacy": "Nuestro servidor abre el enlace y no lo guardamos. El nombre del sitio se consulta en su registro de dominios y en listas de aviso.",
+    "invalid": "Escribe una dirección web completa, como https://example.com.",
+    "limited": "Demasiadas comprobaciones por ahora. Inténtalo más tarde.",
+    "captcha": "No se superó la verificación contra bots. Inténtalo de nuevo.",
+    "failed": "La comprobación no terminó. Inténtalo de nuevo."
+  },
+  "chain": {
+    "heading": "Adónde va el enlace",
+    "noAnswer": "sin respuesta",
+    "refused": "El enlace lleva a una dirección que no visitamos, así que paramos ahí.",
+    "unreachable": "La última dirección no respondió.",
+    "tooManyRedirects": "El enlace no dejaba de redirigir, así que paramos."
+  },
+  "second": {
+    "heading": "Pide una segunda opinión",
+    "body": "Estos enlaces abren el informe propio de otro sitio sobre {domain}. Recibe el dominio, nunca tu enlace.",
+    "open": "Consultar en {service}"
+  }
+}

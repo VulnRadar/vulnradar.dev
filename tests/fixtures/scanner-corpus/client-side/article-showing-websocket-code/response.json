@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><article><h1>Sockets</h1><p>Call new WebSocket(url) to open one.</p></article></body></html>"
+}

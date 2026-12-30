@@ -291,6 +291,8 @@
   "lookServiceUrlscan": "このアドレスの既存の公開スキャン。何を読み込み、どこと通信し、当時どう見えていたか。",
   "lookServiceGoogleSafeBrowsing": "Chrome、Safari、Firefox が、このサイトに進む前に警告画面を表示するかどうか。",
   "lookServiceCloudflareRadar": "Cloudflare から見たドメインの状況。トラフィックランキング、セキュリティカテゴリ、現在の DNS。",
+  "lookServiceUrlvoid": "約 30 のブロックリストにこのドメインが載っているかと、ホスティングや登録の情報。",
+  "lookServiceGridinsoft": "Gridinsoft によるこのドメインの信頼性レポート。スコアとその理由がわかります。",
   "lookServiceShodan": "Shodan がこのホストのアドレスで見つけた待ち受けサービスすべてと、取得したバナー。",
   "lookServiceCrtsh": "このドメインに発行されたすべての証明書を、公開の Certificate Transparency ログから確認できます。公開するつもりのなかったサブドメインを見つける最速の方法です。",
   "lookServiceDnsviz": "DNSSEC のチェーンをノードごとに図示します。壊れたチェーンがどこで切れているかを読み取れる唯一の方法です。",

@@ -674,6 +674,33 @@ export function stripArticleProse(body: string): string {
   return DECLARES_ARTICLE.test(body) ? stripProse(body) : body;
 }
 
+/**
+ * On a page that declares itself an article, the body without what it quotes
+ * (<code>, <blockquote>): an error message in there is the subject of a post,
+ * not an error this site raised. <pre> stays, because real traces use it.
+ */
+export function stripArticleQuotes(body: string): string {
+  return DECLARES_ARTICLE.test(body)
+    ? stripTagElements(body, ["code", "blockquote"])
+    : body;
+}
+
+/**
+ * The body with a service worker's own request renamed. In a worker `request`
+ * is the browser's Request object, so fetching its URL is not a server
+ * fetching an address a visitor picked.
+ */
+export function withoutWorkerRequests(body: string): string {
+  return /addEventListener\s*\(\s*["']fetch["']|\bcaches\.(?:open|match)\b/.test(
+    body,
+  )
+    ? body.replace(
+        /\b(?:event|evt|e)\.request\b|\brequest\.(?:url|clone)\b/g,
+        "swFetch",
+      )
+    : body;
+}
+
 let lastProseInput: string | null = null;
 let lastProseOutput = "";
 

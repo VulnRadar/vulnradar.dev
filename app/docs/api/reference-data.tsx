@@ -307,7 +307,8 @@ function buildOverlays(): Record<string, Overlay> {
             target, so they need its domain verified on your account. Without
             that the call is a 403 with{" "}
             <InlineCode>DOMAIN_NOT_VERIFIED</InlineCode> before anything starts,
-            and no scan is spent.
+            and no scan is spent. Contact and comment forms really get
+            submitted: up to 6 test messages per form in each scan.
           </>,
         ),
         info(

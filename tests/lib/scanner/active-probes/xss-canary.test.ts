@@ -329,3 +329,20 @@ describe("reflectsAsMarkup", () => {
     ).toBe(true);
   });
 });
+
+describe("checkActiveProbes on a form with no input", () => {
+  it("submits the canary in its textarea, with the select's value", async () => {
+    mockSafeFetch.mockResolvedValueOnce(
+      htmlResponse(`<form action="/comment" method="post">
+        <select name="topic"><option value="general">General</option></select>
+        <textarea name="comment"></textarea></form>`),
+    );
+    mockSafeFetch.mockResolvedValueOnce(htmlResponse("<p>ok</p>"));
+    await checkActiveProbes("https://example.com");
+    expect(mockSafeFetch).toHaveBeenCalledTimes(2);
+    const init = mockSafeFetch.mock.calls[1][1] as RequestInit;
+    const sent = new URLSearchParams(String(init.body));
+    expect(sent.get("topic")).toBe("general");
+    expect(sent.get("comment")).toMatch(/^<vr[0-9a-f]{8}xss>$/);
+  });
+});

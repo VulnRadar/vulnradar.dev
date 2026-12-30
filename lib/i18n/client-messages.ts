@@ -68,6 +68,7 @@ export const SECTION_WORDS = {
     "pricing",
     "profileDeveloper",
     "result",
+    "scamCheck",
     "scan",
     "scanForm",
   ],
@@ -93,6 +94,7 @@ export const SECTION_WORDS = {
     "notifications",
     "pricing",
     "result",
+    "scamCheck",
     "scan",
   ],
   host: [
@@ -146,7 +148,7 @@ export const SECTION_WORDS = {
   "staff-invite": ["auth", "staffInvite"],
   support: ["notifications", "support"],
   teams: ["auth", "notifications", "teams"],
-  tools: ["scanForm"],
+  tools: ["scamCheck", "scanForm"],
   unsubscribe: ["auth", "unsubscribe"],
   "verify-email": ["auth"],
 } as const;

@@ -304,6 +304,33 @@ describe("executeScan", () => {
     expect((completedParams as unknown[])[8]).toBeNull();
   });
 
+  it("saves the scam check beside the grade, and says what it could not ask", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) =>
+      new URL(url).hostname === "example.com"
+        ? new Response(
+            "<h1>Order</h1><p>Send the payment by Cash App to $madeupname.</p>",
+            { status: 200, headers: { "content-type": "text/html" } },
+          )
+        : new Response("", { status: 500 }),
+    );
+    mockRunSyncChecks.mockReturnValue({ findings: [], checksRun: 1 });
+    mockRunAsyncChecksDetailed.mockResolvedValue({
+      findings: [],
+      incomplete: [],
+    });
+
+    await executeScan(baseParams({ scanId: 8 }));
+
+    const [, params] = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("SET status = 'completed'"),
+    ) as [string, unknown[]];
+    expect(JSON.parse(params[0] as string)).toEqual([]);
+    const { scamCheck } = JSON.parse(params[6] as string);
+    expect(scamCheck.verdict).toBe("be-careful");
+    expect(scamCheck.reasons[0].id).toBe("personalPayment");
+    expect(scamCheck.notChecked).toEqual(["ageFailed", "lists"]);
+  });
+
   it("does not grade a bot challenge as the site, and says the page was not checked", async () => {
     // circlebot.xyz, scanned from a server, is Cloudflare's "Just a moment"
     // interstitial. Its missing Vary and its Server-Timing were reported as

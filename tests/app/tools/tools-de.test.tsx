@@ -6,6 +6,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "@/lib/i18n/messages";
 import { loadLocale } from "../../lib/i18n/_messages";
 
 const server = vi.hoisted(() => ({ locale: "en" }));
@@ -98,7 +100,17 @@ async function render(
 ): Promise<string> {
   server.locale = locale;
   try {
-    return text(renderToStaticMarkup(await page()));
+    // The root layout's provider, for the one client part (the link box).
+    return text(
+      renderToStaticMarkup(
+        <NextIntlClientProvider
+          locale={locale}
+          messages={await getMessages(locale as "en")}
+        >
+          {await page()}
+        </NextIntlClientProvider>,
+      ),
+    );
   } finally {
     server.locale = "en";
   }
@@ -133,6 +145,7 @@ describe("the free tools in German", () => {
   it("/tools/link-checker", async () => {
     const out = await render(LinkCheckerPage, "de");
     expect(out).toContain(de.link.title);
+    expect(out).toContain((await getMessages("de")).scamCheck.form.heading);
     expect(out).toContain(de.link.whatHeading);
     expect(out).toContain(de.link.chainTitle);
     expect(out).not.toContain(en.link.whatHeading);

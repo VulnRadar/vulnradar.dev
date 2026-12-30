@@ -992,7 +992,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.11",
+          "version": "4.2.12",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1584,9 +1584,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.11^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.12^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.11
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.12
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1694,7 +1694,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.11 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.12 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1704,7 +1704,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.11/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.12/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1735,7 +1735,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.11 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.12 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -2394,7 +2394,7 @@ Start a scan of one page in the background. Each page scanned counts against the
   - The answer is a 202 that comes straight back, with the scan carrying on in the background. The Location header names the status URL to poll, and the finished scan sends its webhook and email when the job ends, not when this call returns.
   - url is a bare hostname (https:// is added), a full URL with one of the 15 protocols (http, https, ws, wss, ftp, ftps, ssh, sftp, smtp, smtps, imap, imaps, pop3, pop3s, mongodb), or a public IPv4 address. An address skips the web checks, which need a hostname, and runs DNS, email and the port sweep. localhost and private ranges are refused.
   - scanners picks categories (headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation). Leave it out to run all 17. active-probes is never in that default: name it, or one probe as active-probes:xss.
-  - portScan and active-probes send real requests at the target, so they need its domain verified on your account. Without that the call is a 403 with DOMAIN_NOT_VERIFIED before anything starts, and no scan is spent.
+  - portScan and active-probes send real requests at the target, so they need its domain verified on your account. Without that the call is a 403 with DOMAIN_NOT_VERIFIED before anything starts, and no scan is spent. Contact and comment forms really get submitted: up to 6 test messages per form in each scan.
   - Leave isPublic out and the scan follows your account's private-by-default setting. A request from the browser extension is private unless it sends isPublic: true.
 
 - **Errors:**
@@ -4685,6 +4685,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 | api.first.org | The CVE ids the findings name, in one batched EPSS request. Scores are remembered in memory. | Findings come back without an exploit probability score. |
 | dns.google and cloudflare-dns.com | The scanned domain name, asked over HTTPS for A, DNSKEY, DS and NSEC3PARAM records. The DNSSEC checks also ask for a TXT record under a throwaway random label of that domain, and for DANE, TLSA records at the names of up to four of its own mail servers. Both resolvers are asked every time. | If neither answers, the DNSSEC checks report nothing rather than a failure. |
 | 9.9.9.9 and 1.1.1.1 | The scanned hostname, resolved through Quad9 and through a neutral resolver to see whether Quad9's threat feed blocks it. Plain DNS on port 53, not HTTPS. | Quad9 shows as unavailable in the threat intelligence panel, never clean. |
+| data.iana.org and the registry it names | For the scam check: IANA's public list of domain registries is fetched with nothing about the site in it. The registry it names for that ending is then sent the site's domain name, to ask when it was registered. | The domain's age shows as not checked, never as a good sign. |
 | urlhaus-api.abuse.ch | The scanned hostname and URLHAUS_AUTH_KEY, in a POST. abuse.ch refuses every request without a free Auth-Key, so with no key set nothing is sent and the panel shows URLhaus as needing a key. | URLhaus shows as unavailable in the threat intelligence panel, never clean. |
 | *.s3.amazonaws.com and the regional S3 hosts, storage.googleapis.com, *.blob.core.windows.net | An anonymous listing request for each storage bucket or container the scanned page links to, up to the bucket probe cap. Only the bucket name the page itself names is in it. | The check for publicly listable storage buckets gets no answer for that scan. |
 | *.firebaseio.com, *.firebasedatabase.app, firebasestorage.googleapis.com, *.digitaloceanspaces.com, *.wasabisys.com, *.backblazeb2.com, *.linodeobjects.com, *.vultrobjects.com, *.scw.cloud | An anonymous GET of a storage bucket or Firebase database the scanned page itself names, to see whether it is open or no longer exists. At most 5 per scan across these hosts and the S3 and Google Cloud Storage hosts above, and each request stays on the host the page named. | The checks for open Firebase databases, buckets anyone can list on these providers and pages loading code from a deleted bucket get no answer for that scan. |
@@ -4717,7 +4718,7 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 | api.browserbase.com, and the debugging socket host it returns | BROWSERBASE_API_KEY and BROWSERBASE_PROJECT_ID | Session create and release calls with your project id, then the URL to open, sent over the debugging socket BrowserBase returns. Used by the View Page button, the opt-in scan screenshot and the browser sign-in of an authenticated scan. | Those three fail. A scan without a screenshot or a browser sign-in does not use it. |
 | The AI endpoint | AI_BASE_URL or AI_PROVIDER, AI_MODEL, AI_API_KEY | What each feature works on: chat messages with the knowledge and scan data loaded for them, the finding being verified, the scan being summarized. Also whatever provider a user sets in their own AI settings. | Chat, finding verification and audit summaries fail or are skipped. Scans do not depend on them. |
 | api.stripe.com | STRIPE_SECRET_KEY, with billing enabled | Customer, checkout, billing portal and subscription calls, which carry the account's email, name and chosen plan. | Checkout and the other billing actions that call Stripe fail until it is reachable. |
-| challenges.cloudflare.com | TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY | The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms and when a support ticket is created. | Those forms cannot be submitted, because the check cannot pass without an answer from Cloudflare. |
+| challenges.cloudflare.com | TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY | The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms, in the link check and when a support ticket is created. | Those forms cannot be submitted, because the check cannot pass without an answer from Cloudflare. |
 | discord.com | DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET; DISCORD_BOT_TOKEN and DISCORD_GUILD_ID for joining your server and badge roles | The OAuth code exchange, the user lookup and, with the bot token, the requests that add a user to your server when they ask for it and that give or take off the roles of their badges. | Discord sign-in and Profile, Connections, Discord fail with an OAuth error. Password sign-in is unaffected. |
 | github.com and api.github.com | GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET | The OAuth code exchange, the user and email lookups, and the repository API calls for the code scan, made with the user's own token. | GitHub sign-in, linking and the repository scanner fail. Password sign-in is unaffected. |
 
@@ -4773,8 +4774,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.11/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.11/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.12/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.12/.env.example
 ```
 
 ```bash
@@ -4782,7 +4783,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.11
+git switch -c local-config v4.2.12
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5548,7 +5549,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - What "your app URL" is. For every flow above the app builds the address in this order: the APP_URL row in Admin, Settings if one is saved, then the APP_URL or NEXT_PUBLIC_APP_URL environment variable, then the origin of the request it is answering. The shipped CONFIG_APP_URL is not consulted, on purpose: redirecting a misconfigured deployment to a domain it does not own is worse than trusting the request. The result has to match what you registered exactly, scheme, host and port, with no trailing slash.
 - With nothing saved and the variable unset, the address falls back to the request's own origin, which behind a reverse proxy can be an internal address, or the right host over plain HTTP because that is how the proxy talks to the app. The provider then sees a redirect URI you never registered. Set NEXT_PUBLIC_APP_URL to the public address and the problem goes away. A value saved for APP_URL in the admin panel overrides it, so check there too if the address you registered is not the one the provider reports.
 - Read straight from the environment (not the admin settings) when the pool is constructed, so a change needs a process restart. Sensible defaults ship; override only if you have measured a need:
-- Turnstile is auto-enabled when the site key is present. It protects the three write endpoints that verify a token: signup and the contact form, which need no account, and support ticket creation, which does. Password reset is not one of them; that flow is defended by RATE_LIMIT_FORGOT_PASSWORD_* per IP and per email address instead.
+- Turnstile is auto-enabled when the site key is present. It protects the four write endpoints that verify a token: signup, the contact form and the link check, which need no account, and support ticket creation, which does. Password reset is not one of them; that flow is defended by RATE_LIMIT_FORGOT_PASSWORD_* per IP and per email address instead.
 - The reputation check and the software-inventory CVE correlation are all optional. Web Risk is skipped when its key is unset, URLhaus is still asked without one and may refuse the request, and no source ever reports a clean result it could not actually verify (a missing key or error reads as unavailable, not clean). The fixed hosts the server calls are listed, with what is sent and what happens when each is blocked, under Self-Hosting, Network egress .
 - Optional. When both are set, the "View Page" button on scan results opens a remote BrowserBase session in a popup. Each session is hard-clamped to 360 seconds (6 minutes). The popup auto-ends the session when it closes, so no history is retained server-side. See Scanning, What the result panels show .
 - Two independent limits apply on top of the per-session cap: a monthly minute allowance per plan (top-ups are available in Profile > Billing once it runs out), and an account-wide concurrency cap on how many sessions can be open at once across every user combined, matching this deployment's actual BrowserBase plan. A request that arrives at the concurrency cap queues automatically (paid plans admitted ahead of free) instead of failing outright.
@@ -6226,6 +6227,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | npm run features:compile | Regenerate the inventory of user-facing pages the assistant reads |
 | npm run knowledge:index | Rebuild the search index over the knowledge files, lib/ai/knowledge-index.json |
 | npm run i18n:catalog | Rewrite the static list of translation files, lib/i18n/messages/catalog.ts. CI checks it is current |
+| npm run corpus:report | Run the scanner over the saved example pages and print what each check found, right and wrong |
 | npm run eval:verify | Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case |
 | npm run check:ai-models | Compare the AI model list with what each provider serves now. OpenRouter needs no key, the others are checked when their key is in the environment |
 | npm run audit:new | Start a new entry in audits/. The other audit:* scripts (add-finding, list, show, close) work the same record |
@@ -6498,6 +6500,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/shares/ | The /shares list of shared scans. | /docs/sharing |
 | components/support/ | The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation. | /docs/support |
 | components/teams/ | Team management screens. | /docs/teams |
+| components/tools/ | The Link Checker page's box that checks a pasted link for signs of a scam. | /docs/architecture |
 | components/ui/ | shadcn/ui primitives. | /docs/architecture |
 
 **Table: The four URL spaces under /api**
@@ -6643,6 +6646,7 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
 - The opt-in active probes number 16: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
 - Path traversal, blind SQL injection, header injection and XSS in page parameters send only GET requests, to parameters the page itself shows, at most 300 in one scan; a scan that reaches the limit is marked not complete. The bare active-probes selector never starts them: name each one. What a scan does not test is listed on Scanning a site .
+- Contact and comment forms really get submitted: up to 6 test messages per form in each scan.
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of 145 curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
 - Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids. The lookup covers 66 products.
 - Python, Ruby and Perl versions are listed only, because an operating system fixes them without changing the number.
@@ -7119,6 +7123,7 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 - This is not configurable, and it is the correct behaviour for a hosted scanner: without it, anyone could use the service to probe our own infrastructure. To scan an internal application, run a self-hosted instance inside that network.
 - Both kinds of block give the same response: This target cannot be scanned, with a note that the domain has been restricted for security, privacy or compliance reasons . Retrying will not clear either one. What clears it depends on who put it there:
 - Active probes send real payloads at a target, and portScan opens connections to its ports, so both only run against a domain you have proved you own. Asking for either on an unverified domain is refused outright rather than silently downgraded to a passive scan. Verify the domain first, or run the scan without them.
+- Contact and comment forms really get submitted: up to 6 test messages per form in each scan.
 - Each plan caps how many scans you may have running simultaneously, separately from the daily total. Hitting it returns a message naming how many you already have running. Wait for one to finish. See Rate Limits .
 - Every HTTP request the VulnRadar scanner sends to a scan target carries a User-Agent containing VulnRadar/1.0, so one contains-match rule covers the page fetch and every check that follows it. The rest of the string says what the request is doing. The exception is the two steps that run in a hosted browser, the optional page screenshot and opening the login page of a form login: those send that browser's own User-Agent, so the rule does not match them.
 - Anyone can send this string, so use it to filter logs or let scans through, never as proof a request came from VulnRadar. The hosted service does not publish its scan IP addresses, so there is no IP allowlist to add; a self-hosted instance scans from your own address. The port sweep opens raw TCP connections and sends no User-Agent at all, which is one reason it needs a verified domain.
@@ -7145,7 +7150,7 @@ One line for each term these docs use about VulnRadar, in alphabetical order. Ea
 - **See also** (`#see-also`)
 
 ### Notes
-- Active probes Checks that send real requests which write to the target. Off by default, and they need a verified domain. Scanning a Site
+- Active probes Checks that send real requests which write to the target. Off by default, and they need a verified domain. Contact and comment forms really get submitted: up to 6 test messages per form in each scan. Scanning a Site
 - AI credits A credit balance you buy once your plan's allowance is spent. AI verification: the pass that reads a finding and tells you whether it is real before you go and fix it. Plans and Billing
 - Allowance What your plan lets you use of a metered feature before credits are spent. Plans and Billing
 - Badge An image that shows a site's current grade, for a README or a footer. Sharing and public pages

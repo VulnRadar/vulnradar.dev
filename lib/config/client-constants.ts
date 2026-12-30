@@ -360,6 +360,9 @@ export const API = {
   /** How one scan's score compares with other hosts' (GET). */
   HISTORY_BENCHMARK: (id: string | number) =>
     int(`/history/${segment(id)}/benchmark`),
+  /** The scam check saved with one scan, or null (GET). */
+  HISTORY_SCAM_CHECK: (id: string | number) =>
+    int(`/history/${segment(id)}/scam-check`),
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
     pub(`/history/${segment(id)}/report?format=${encodeURIComponent(format)}`),
@@ -414,6 +417,8 @@ export const API = {
    *  server reads the audience from the session, not from the query. */
   NOTIFICATIONS_ACTIVE: int("/notifications/active"),
   CONTACT: int("/contact"),
+  /** Where a pasted link goes and which scam signs it shows (POST { url }). */
+  LINK_CHECK: int("/link-check"),
   /** In-app support tickets: GET the caller's own tickets, POST to open one. */
   SUPPORT_TICKETS: int("/support-tickets"),
   /** One ticket + its thread: GET (owner or staff), POST a reply, PATCH status. */

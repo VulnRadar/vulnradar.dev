@@ -11,13 +11,13 @@ import { globalSingleton } from "@/lib/runtime/global-singleton";
  * AI is not here because it has no M4. The finding-translations-flash boot
  * step names the same two ids.
  */
-const TRANSLATES_WITH: Record<string, string> = {
+export const TRANSLATES_WITH: Record<string, string> = {
   "MiniMax-M3.1-Flash": "MiniMax-M4",
   "minimax/minimax-m3.1-flash": "minimax/minimax-m4",
 };
 
 /** Letters that belong to none of the languages written in Latin script. */
-const NOT_LATIN =
+export const NOT_LATIN =
   /(?![\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}])\p{L}/gu;
 
 /** Every character Shift_JIS can write, which leaves out Chinese-only ones. */

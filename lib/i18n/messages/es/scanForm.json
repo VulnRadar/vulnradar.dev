@@ -7,7 +7,7 @@
   "familiesRawIp": "Las comprobaciones web están desactivadas para una IP directa",
   "probesAria": "Sondeo activo, {enabled} de {total} activos",
   "probesHeading": "Sondeo activo (escribe en el objetivo)",
-  "probesNote": "Cada uno envía cargas reales al objetivo y requiere un dominio verificado. Desactivado por defecto.",
+  "probesNote": "Cada uno envía cargas reales al objetivo y requiere un dominio verificado. Desactivado por defecto. Los formularios de contacto y de comentarios se envían de verdad: hasta 6 mensajes de prueba por formulario en cada escaneo.",
   "noteIp": "Objetivo IPv4. El DNS se ejecuta, las comprobaciones web necesitan un nombre de host.",
   "noteHttp": "Objetivo HTTP sin cifrar. En esta ejecución se omiten las comprobaciones de certificado y TLS.",
   "noteFamilies": "Se ejecutarán {enabled} de {total} familias de comprobaciones.",

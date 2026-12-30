@@ -8,6 +8,7 @@ import {
   judgeCase,
   knownFpKey,
   loadCorpus,
+  lookAlikeCovers,
   runCase,
   validateCase,
   type CorpusCase,
@@ -136,3 +137,57 @@ describe("scanner corpus: the known false positives only shrink", () => {
     expect(spentMs).toBeLessThan(CORPUS_BUDGET_MS);
   });
 });
+
+// `npm run corpus:report`: the scoreboard. It prints and asserts nothing; the
+// suites above are what fail.
+describe.runIf(process.env.CORPUS_REPORT === "1")(
+  "scanner corpus: scoreboard",
+  () => {
+    it("prints every check's cases, misses and false positives", () => {
+      const rows = new Map(
+        [...CHECK_IDS]
+          .sort()
+          .map((id) => [id, { bad: 0, missed: 0, alike: 0, wrong: 0 }]),
+      );
+      const none = new Set<string>();
+      for (const c of cases) {
+        for (const id of c.expect.mustFire) {
+          if (c.expect.kind === "true-positive") rows.get(id)!.bad++;
+        }
+        for (const [id, row] of rows) {
+          if (lookAlikeCovers(c, id, none)) row.alike++;
+        }
+        for (const problem of judgeCase(c, runCase(c), none, new Set())) {
+          const hit =
+            /: ([\w-]+) (?:.*)?(must fire|fired on a look-alike)/.exec(problem);
+          const row = hit && rows.get(hit[1]!);
+          if (row) row[hit[2] === "must fire" ? "missed" : "wrong"]++;
+        }
+      }
+      const lines = [
+        "check\tbad\tmissed\tlook-alikes\tfalse-positives\tunproven",
+      ];
+      const total = { bad: 0, missed: 0, alike: 0, wrong: 0, unproven: 0 };
+      for (const [id, r] of rows) {
+        const unproven = [!r.bad && "bad", !r.alike && "look-alike"]
+          .filter(Boolean)
+          .join("+");
+        lines.push(
+          [id, r.bad, r.missed, r.alike, r.wrong, unproven || "-"].join("\t"),
+        );
+        total.bad += r.bad;
+        total.missed += r.missed;
+        total.alike += r.alike;
+        total.wrong += r.wrong;
+        if (unproven) total.unproven++;
+      }
+      const legacy = JSON.parse(
+        readFileSync(path.join(__dirname, "legacy-uncovered.json"), "utf8"),
+      ) as string[];
+      lines.push(
+        `TOTAL checks=${rows.size} cases=${cases.length} bad=${total.bad} missed=${total.missed} look-alikes=${total.alike} false-positives=${total.wrong} unproven-checks=${total.unproven} legacy=${legacy.length}`,
+      );
+      process.stdout.write(`${lines.join("\n")}\n`);
+    }, 120_000);
+  },
+);

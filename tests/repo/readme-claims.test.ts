@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { getFreePlan } from "@/lib/billing/catalog";
 import { REQUIRED_EVENTS } from "@/lib/billing/stripe-webhook-events";
 import { LOCALES } from "@/lib/i18n/config";
 import { escapeRegExp } from "@/lib/scanner/_helpers";
@@ -114,6 +115,11 @@ describe("README.md", () => {
   it("points the outbound-traffic claim at the egress list, not at one call", () => {
     expect(readme).toContain("/docs/self-hosting#network-egress");
     expect(readme).not.toMatch(/only\s+outbound\s+call/i);
+  });
+
+  it("states the free plan's real daily scans", () => {
+    const free = getFreePlan().limits.dailyScans;
+    expect(readme).toContain(`for ${free} scans a day, free`);
   });
 
   it("tells the reader to build when it tells them to edit config-values.ts", () => {

@@ -1,6 +1,6 @@
 {
   "name": "vulnradar",
-  "version": "4.2.11",
+  "version": "4.2.12",
   "description": "Professional open-source web vulnerability scanner",
   "license": "GPL-3.0",
   "repository": {
@@ -28,6 +28,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "corpus:report": "node -e \"process.env.CORPUS_REPORT='1';process.argv.push('vitest','run','tests/lib/scanner/corpus/corpus.test.ts');import('./node_modules/vitest/vitest.mjs')\"",
     "i18n:catalog": "node lib/i18n/build-catalog.mjs",
     "eval:verify": "node scripts/ai/run-verify-eval.mjs",
     "check:ai-models": "node scripts/ai/check-models.mjs",

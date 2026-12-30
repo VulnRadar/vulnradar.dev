@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Example</title></head><body><meta property=\"og:type\" content=\"article\"><article><h1>White screen after update</h1><blockquote>Fatal error: Call to undefined function foo() in /var/www/app.php on line 42</blockquote><p>Updating the plugin fixed it.</p></article></body></html>"
+}

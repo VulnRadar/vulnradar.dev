@@ -18,6 +18,7 @@ import {
   isDemonstratedExample,
   withDocBlocksStripped,
   withProseStripped,
+  withoutWorkerRequests,
   type EvidenceFn as DetectFn,
   extractScriptContents,
   stripArticleProse,
@@ -933,9 +934,10 @@ const rawDetectors: Record<string, DetectFn> = {
       /axios\s*\.\s*(?:get|post)\s*\(\s*(?:req|request|params|query)\./gi,
       /http\.(?:get|request)\s*\(\s*(?:req|request|params|query)\./gi,
     ];
+    const code = withoutWorkerRequests(body);
     const found: string[] = [];
     for (const p of patterns) {
-      if (p.test(body)) found.push("User input in URL fetch");
+      if (p.test(code)) found.push("User input in URL fetch");
     }
     return found.length > 0 ? `SSRF risk: ${found[0]}` : null;
   },
@@ -1173,7 +1175,10 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Form / page semantics (no-prefix, JSON category=code) ────────────────
 
   "insecure-form-submission": (_url, _headers, body) => {
-    if (hasTagWith(body, "form", /action\s*=\s*["']http:\/\//i)) {
+    // A loopback action never leaves the visitor's machine.
+    const plainHttpAction =
+      /action\s*=\s*["']http:\/\/(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?[/"'?#])/i;
+    if (hasTagWith(body, "form", plainHttpAction)) {
       return "Form posts data over insecure HTTP.";
     }
     // Removed: "HTML form present - verify all form actions use HTTPS."
@@ -1380,7 +1385,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cmdi-os-exec": (_url, _headers, body) => {
-    if (/os\.(?:system|exec[a-z]*|popen)\s*\([^)]*\+/i.test(body)) {
+    if (
+      /(?<![a-z0-9$])os\.(?:system|exec[a-z]*|popen)\s*\([^)]*\+/i.test(body)
+    ) {
       return "os.system / os.exec* / os.popen with concatenated input - shell injection.";
     }
     // Removed: "Python 'os' module imported - audit system/exec/popen callers."
@@ -1501,7 +1508,10 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Deserialization (code-deser-*) ───────────────────────────────────────
 
   "code-deser-yaml-load": (_url, _headers, body) => {
-    if (/\byaml\.load\s*\(/i.test(body) && !/yaml\.safe_load/i.test(body)) {
+    // A call that names a safe loader or schema on its own statement is safe.
+    const unsafeLoad =
+      /\byaml\.load\s*\((?![^\n;]{0,200}?\b(?:C?SafeLoader|BaseLoader|CORE_SCHEMA|JSON_SCHEMA|FAILSAFE_SCHEMA)\b)/i;
+    if (unsafeLoad.test(body) && !/yaml\.safe_load/i.test(body)) {
       return "yaml.load() without safe loader - arbitrary Python object instantiation.";
     }
     // Removed: "PyYAML imported - audit yaml.load vs yaml.safe_load usage."
@@ -2066,7 +2076,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-jquery-html": (_url, _headers, body) => {
-    if (/\$\([^)]*\)\.html\s*\((?!\s*(["'])(?:(?!\1).)*\1\s*\))/i.test(body)) {
+    if (
+      /\$\([^)]*\)\.html\s*\((?!\s*\)|\s*(["'])(?:(?!\1).)*\1\s*\)|\s*`[^`$]*`\s*\))/i.test(
+        body,
+      )
+    ) {
       return "jQuery .html() with non-literal argument - DOM XSS sink.";
     }
     // Removed: "jQuery .html() usage - audit argument source."
@@ -2088,7 +2102,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-local-storage-pii": (_url, headers, body) => {
     if (
-      /localStorage\.setItem\s*\(\s*["'](?:email|name|phone|address|ssn|user)/i.test(
+      /localStorage\.setItem\s*\(\s*["'](?!user[_-]?(?:theme|lang|locale|timezone|tz|layout|sidebar|consent|agent)|name[_-]?space)(?:email|name|phone|address|ssn|user)/i.test(
         body,
       )
     ) {

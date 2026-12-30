@@ -8,7 +8,13 @@ import { describe, it, expect } from "vitest";
 import { GET as getLlms } from "@/app/llms.txt/route";
 import { GET as getLlmsFull } from "@/app/llms-full.txt/route";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
-import { API, APP_URL, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
+import { PLANS } from "@/lib/billing/catalog";
+import {
+  API,
+  APP_URL,
+  BILLING_ENABLED,
+  TOTAL_CHECKS_LABEL,
+} from "@/lib/config/constants";
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
 import { LOCALES, LOCALE_ENGLISH_NAMES } from "@/lib/i18n/config";
@@ -59,6 +65,13 @@ describe.each([
     expect(text).not.toMatch(/every single check/i);
     expect(text).not.toMatch(/every one of the/i);
   });
+});
+
+it("states every plan's price and daily scans when billing is on", () => {
+  for (const plan of PLANS) {
+    const line = `- ${plan.name}: $${plan.priceInCents / 100} a month, ${plan.limits.dailyScans.toLocaleString("en-US")} scans a day`;
+    expect(llms.includes(line), plan.name).toBe(BILLING_ENABLED);
+  }
 });
 
 describe("the category set", () => {

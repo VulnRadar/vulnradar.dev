@@ -15,7 +15,8 @@
  */
 
 import { openTags, openingTagOf, tagElements } from "../checks/_tag-scan";
-import { startTagAttributes } from "../html/tokenizer";
+import { decodeEntities, startTagAttributes } from "../html/tokenizer";
+import { blockedForAuthenticatedRequest } from "./logout-guard";
 
 /** Names an identifier input commonly uses, most specific first. */
 const IDENTIFIER_NAMES = [
@@ -95,6 +96,59 @@ function parseInputs(formBody: string): ParsedInput[] {
     });
   }
   return inputs;
+}
+
+/** Words for what a test submission must not set off. */
+const RISKY_FORM =
+  /\b(delete|destroy|remove|deactivate|unsubscribe|close account|cancel (account|subscription|plan|order)|pay|payments?|checkout|billing|purchase|buy|place order|donate|transfer)\b/i;
+
+function readsRisky(text: string): boolean {
+  return RISKY_FORM.test(text.replace(/[^a-z0-9]+/gi, " "));
+}
+
+/** What a select sends when left alone: its selected option, else its first.
+ *  `risky` when that choice reads like a delete or a payment. */
+function selectDefault(
+  select: string,
+): { value: string; risky: boolean } | null {
+  const options = openTags(select, "option", Infinity);
+  const tag =
+    options.find((o) => "selected" in startTagAttributes(o)) ?? options[0];
+  if (!tag) return null;
+  const { value } = startTagAttributes(tag);
+  // `</option>` may be left out, so the text ends at whatever tag comes next.
+  const from = select.indexOf(tag) + tag.length;
+  const to = select.indexOf("<", from);
+  const text = select.slice(from, to === -1 ? select.length : to);
+  const label = decodeEntities(text).replace(/\s+/g, " ").trim();
+  const sent = value ?? label;
+  return { value: sent, risky: readsRisky(`${sent} ${label}`) };
+}
+
+/**
+ * Whether a form with no text input, which a textarea or select alone would
+ * newly get submitted, looks like a sign-in, delete or payment form.
+ */
+// shortcut: English words in the address and button labels only; widen this if
+// a risky form that says it some other way is reported.
+function riskyToOpen(
+  body: string,
+  action: string,
+  hiddenFields: Record<string, string>,
+): boolean {
+  if (hasPasswordInput(body)) return true;
+  const target = new URL(action);
+  for (const [name, value] of Object.entries(hiddenFields))
+    target.searchParams.set(name, value);
+  if (blockedForAuthenticatedRequest(target.href)) return true;
+  const labels = [
+    target.pathname,
+    ...tagElements(body, "button"),
+    ...tagAttributes(body, "input")
+      .filter((a) => /^(submit|button|image)$/i.test(a.type ?? ""))
+      .map((a) => `${a.value ?? ""} ${a.alt ?? ""}`),
+  ];
+  return readsRisky(labels.join(" "));
 }
 
 /** True when the markup contains a password input. */
@@ -256,6 +310,32 @@ export function findAllForms(html: string, baseUrl: string): DiscoveredForm[] {
       action = new URL(rawAction, baseUrl).href;
     } catch {
       continue;
+    }
+
+    const textareas = tagAttributes(form.body, "textarea")
+      .map((a) => a.name ?? "")
+      .filter(Boolean);
+    const selects: string[] = [];
+    let riskySelect = false;
+    for (const el of tagElements(form.body, "select")) {
+      const { name } = startTagAttributes(openingTagOf(el));
+      const chosen = selectDefault(el);
+      if (!name || !chosen) continue;
+      // Left out, as every select was before these were read.
+      if (chosen.risky) {
+        riskySelect = true;
+        continue;
+      }
+      hiddenFields[name] = chosen.value;
+      selects.push(name);
+    }
+    if (
+      testableFields.length > 0 ||
+      (!riskySelect && !riskyToOpen(form.body, action, hiddenFields))
+    ) {
+      testableFields.push(...textareas);
+      // A made-up choice is mostly refused, so only when there is nothing else.
+      if (testableFields.length === 0) testableFields.push(...selects);
     }
 
     // As the HTML standard has it: a form that names no method is a GET, and

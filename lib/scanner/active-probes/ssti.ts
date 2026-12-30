@@ -57,18 +57,21 @@ export async function checkSstiProbe(
   url: string,
   cancelSignal?: AbortSignal,
   onIncomplete?: () => void,
+  testedForms?: Set<string>,
 ): Promise<Vulnerability[]> {
   const discovered = await discoverProbableForms(
     url,
     cancelSignal,
     onIncomplete,
+    "ssti",
+    testedForms,
   );
   if (!discovered) return [];
   const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
-  for (const [formIndex, form] of forms.entries()) {
+  for (const form of forms) {
     if (cancelSignal?.aborted) break;
     const hex = randomBytes(4).toString("hex");
     const marker = sstiMarker(hex);
@@ -80,7 +83,7 @@ export async function checkSstiProbe(
         answer.body.includes(evaluated),
       )
     ) {
-      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const distinguisher = `${form.action}#${form.index}:${form.testableFields.join(",")}`;
       const finding = buildFinding(
         "server-side-template-injection",
         url,

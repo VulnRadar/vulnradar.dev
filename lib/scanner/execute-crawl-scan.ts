@@ -28,6 +28,8 @@ import { startAsyncPhase } from "./async-phase";
 import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
+import { readPage, scamCheckForScan, type PageRead } from "./scam/check";
+import { domainAge } from "./scam/domain-age";
 import { readDnsRecords } from "./dns-records";
 import {
   readSubdomains,
@@ -309,6 +311,8 @@ async function scanSingleUrl(
    * here so they run beside the other pages. Never rejects.
    */
   apiQuality?: Promise<ApiQualityEvidence | null>;
+  /** Reads the start page for the scam check, when the page answered. */
+  readForScam?: () => PageRead;
 }> {
   const startTime = Date.now();
 
@@ -469,6 +473,7 @@ async function scanSingleUrl(
         : `HTTP ${response.status}`,
       ...(refusedApi ? { target: refusedApi } : {}),
       ...(apiQuality ? { apiQuality } : {}),
+      readForScam: () => ({ page: null, unread: "pageBlocked" }),
     };
   }
 
@@ -570,6 +575,17 @@ async function scanSingleUrl(
     target,
     ...(notApplicable.length > 0 ? { notApplicable } : {}),
     ...(apiQuality ? { apiQuality } : {}),
+    ...(isStartPage
+      ? {
+          readForScam: () =>
+            readPage(
+              response.url || url,
+              response.status,
+              headers,
+              bodyForChecks,
+            ),
+        }
+      : {}),
   };
 }
 
@@ -783,6 +799,13 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       signal: cancelSignal,
     });
     autoSubdomainsPromise.catch(() => {});
+
+    // When the domain was registered, for the scam check. Never rejects. A
+    // signed-in crawl reads somebody's own account pages, which are not what a
+    // visitor would be shown, so it gets no scam check.
+    const domainAgePromise = authenticated
+      ? null
+      : domainAge(new URL(normalizedMainUrl).hostname);
 
     // Opt-in page screenshot of the crawl's MAIN URL, kicked off concurrently
     // with discovery and the per-page scans, then awaited (bounded) before
@@ -1505,6 +1528,19 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     } catch {
       /* malformed URL: no summary */
     }
+    const startRead = pageResults.find(
+      (pr) => pr.url === startPage,
+    )?.readForScam;
+    const scamCheck = domainAgePromise
+      ? scamCheckForScan({
+          url: normalizedMainUrl,
+          read:
+            startRead ?? (() => ({ page: null, unread: "pageUnreachable" })),
+          findings: allFindings,
+          threatIntel,
+          age: await domainAgePromise,
+        })
+      : undefined;
 
     // Auto-discovered subdomains for the crawl's main host, captured
     // concurrently above and read from the same per-host side channel
@@ -1596,6 +1632,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(portScanResult ? { portScan: portScanResult } : {}),
         ...(portScan && !portScanResult ? { portScanSkipped: true } : {}),
         ...(threatIntel ? { threatIntel } : {}),
+        ...(scamCheck ? { scamCheck } : {}),
         ...(softwareInventory?.inventory
           ? { softwareInventory: softwareInventory.inventory }
           : {}),

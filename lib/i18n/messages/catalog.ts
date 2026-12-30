@@ -62,6 +62,7 @@ import deReports from "./de/reports.json";
 import deRepos from "./de/repos.json";
 import deResult from "./de/result.json";
 import deRoadmap from "./de/roadmap.json";
+import deScamCheck from "./de/scamCheck.json";
 import deScan from "./de/scan.json";
 import deScanForm from "./de/scanForm.json";
 import deSeverity from "./de/severity.json";
@@ -128,6 +129,7 @@ import enReports from "./en/reports.json";
 import enRepos from "./en/repos.json";
 import enResult from "./en/result.json";
 import enRoadmap from "./en/roadmap.json";
+import enScamCheck from "./en/scamCheck.json";
 import enScan from "./en/scan.json";
 import enScanForm from "./en/scanForm.json";
 import enSeverity from "./en/severity.json";
@@ -194,6 +196,7 @@ import esReports from "./es/reports.json";
 import esRepos from "./es/repos.json";
 import esResult from "./es/result.json";
 import esRoadmap from "./es/roadmap.json";
+import esScamCheck from "./es/scamCheck.json";
 import esScan from "./es/scan.json";
 import esScanForm from "./es/scanForm.json";
 import esSeverity from "./es/severity.json";
@@ -260,6 +263,7 @@ import frReports from "./fr/reports.json";
 import frRepos from "./fr/repos.json";
 import frResult from "./fr/result.json";
 import frRoadmap from "./fr/roadmap.json";
+import frScamCheck from "./fr/scamCheck.json";
 import frScan from "./fr/scan.json";
 import frScanForm from "./fr/scanForm.json";
 import frSeverity from "./fr/severity.json";
@@ -326,6 +330,7 @@ import jaReports from "./ja/reports.json";
 import jaRepos from "./ja/repos.json";
 import jaResult from "./ja/result.json";
 import jaRoadmap from "./ja/roadmap.json";
+import jaScamCheck from "./ja/scamCheck.json";
 import jaScan from "./ja/scan.json";
 import jaScanForm from "./ja/scanForm.json";
 import jaSeverity from "./ja/severity.json";
@@ -392,6 +397,7 @@ import ptBRReports from "./pt-BR/reports.json";
 import ptBRRepos from "./pt-BR/repos.json";
 import ptBRResult from "./pt-BR/result.json";
 import ptBRRoadmap from "./pt-BR/roadmap.json";
+import ptBRScamCheck from "./pt-BR/scamCheck.json";
 import ptBRScan from "./pt-BR/scan.json";
 import ptBRScanForm from "./pt-BR/scanForm.json";
 import ptBRSeverity from "./pt-BR/severity.json";
@@ -461,6 +467,7 @@ export const CATALOG = {
     repos: deRepos,
     result: deResult,
     roadmap: deRoadmap,
+    scamCheck: deScamCheck,
     scan: deScan,
     scanForm: deScanForm,
     severity: deSeverity,
@@ -529,6 +536,7 @@ export const CATALOG = {
     repos: enRepos,
     result: enResult,
     roadmap: enRoadmap,
+    scamCheck: enScamCheck,
     scan: enScan,
     scanForm: enScanForm,
     severity: enSeverity,
@@ -597,6 +605,7 @@ export const CATALOG = {
     repos: esRepos,
     result: esResult,
     roadmap: esRoadmap,
+    scamCheck: esScamCheck,
     scan: esScan,
     scanForm: esScanForm,
     severity: esSeverity,
@@ -665,6 +674,7 @@ export const CATALOG = {
     repos: frRepos,
     result: frResult,
     roadmap: frRoadmap,
+    scamCheck: frScamCheck,
     scan: frScan,
     scanForm: frScanForm,
     severity: frSeverity,
@@ -733,6 +743,7 @@ export const CATALOG = {
     repos: jaRepos,
     result: jaResult,
     roadmap: jaRoadmap,
+    scamCheck: jaScamCheck,
     scan: jaScan,
     scanForm: jaScanForm,
     severity: jaSeverity,
@@ -801,6 +812,7 @@ export const CATALOG = {
     repos: ptBRRepos,
     result: ptBRResult,
     roadmap: ptBRRoadmap,
+    scamCheck: ptBRScamCheck,
     scan: ptBRScan,
     scanForm: ptBRScanForm,
     severity: ptBRSeverity,

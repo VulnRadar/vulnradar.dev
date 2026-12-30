@@ -293,7 +293,12 @@ describe("findAllForms", () => {
     expect(forms[0].action).toBe("https://example.com/contact");
     expect(forms[0].method).toBe("POST");
     expect(forms[0].hiddenFields).toEqual({ csrf: "tok-contact-789" });
-    expect(forms[0].testableFields.sort()).toEqual(["email", "name", "phone"]);
+    expect(forms[0].testableFields.sort()).toEqual([
+      "email",
+      "message",
+      "name",
+      "phone",
+    ]);
     expect(forms[0].testableFields).not.toContain("subscribe");
   });
 
@@ -330,5 +335,89 @@ describe("findAllForms", () => {
     const forms = findAllForms(html, "https://example.com");
     expect(forms).toHaveLength(1);
     expect(forms[0].testableFields).toEqual([]);
+  });
+});
+
+describe("findAllForms with textarea and select", () => {
+  const BASE = "https://app.example.com/page";
+  const post = (body: string, action = "/send") =>
+    findAllForms(
+      `<form action="${action}" method="post">${body}</form>`,
+      BASE,
+    )[0];
+  const TOPIC = `<select name="topic"><option value="a">A</option><option value="b" selected>B</option></select>`;
+
+  it("tests a textarea, the only field a form has", () => {
+    expect(post(`<textarea name="body"></textarea>`).testableFields).toEqual([
+      "body",
+    ]);
+  });
+
+  it("tests a select only when the form has nothing else, at its own value", () => {
+    const form = post(TOPIC);
+    expect(form.testableFields).toEqual(["topic"]);
+    expect(form.hiddenFields).toEqual({ topic: "b" });
+  });
+
+  it("sends a select's value beside the fields it tests", () => {
+    const form = post(
+      `<input name="q"><textarea name="message"></textarea>` +
+        `<select name="lang"><option>Fran&#231;ais
+         <option>Deutsch</select>`,
+    );
+    expect(form.testableFields).toEqual(["q", "message"]);
+    expect(form.hiddenFields).toEqual({ lang: "Français" });
+  });
+
+  it("does not open a sign-in, delete or payment form that was skipped", () => {
+    const reason = `<textarea name="reason"></textarea>`;
+    const skipped = [
+      post(`<input type="password" name="p">${TOPIC}`),
+      post(reason, "/account/delete"),
+      post(`<input type="hidden" name="_method" value="delete">${reason}`),
+      post(`${reason}<button>Delete my account</button>`),
+      post(TOPIC, "/billing/checkout"),
+      post(`${TOPIC}<input type="submit" value="Pay now">`),
+    ];
+    for (const form of skipped) expect(form.testableFields).toEqual([]);
+  });
+
+  it("leaves login parsing as it was", () => {
+    const [login] = findLoginFormCandidates(
+      `<form action="/login" method="post"><textarea name="email"></textarea>
+       <input name="username"><input type="password" name="password">${TOPIC}</form>`,
+      BASE,
+    );
+    expect(login.identifierField).toBe("username");
+    expect(login.hiddenFields).toEqual({});
+  });
+});
+
+describe("findAllForms and a select whose default is risky", () => {
+  const BASE = "https://app.example.com/page";
+  const bulk = (option: string) =>
+    findAllForms(
+      `<form action="/items" method="post"><input name="q">
+       <select name="action">${option}<option value="tag">Tag</option></select></form>`,
+      BASE,
+    )[0];
+
+  it("leaves it out, as before selects were read", () => {
+    for (const option of [
+      `<option value="delete_all">All of them</option>`,
+      `<option value="3" selected>Delete</option>`,
+    ]) {
+      expect(bulk(option).hiddenFields).toEqual({});
+      expect(bulk(option).testableFields).toEqual(["q"]);
+    }
+  });
+
+  it("keeps a form only it and a textarea would open closed", () => {
+    const [form] = findAllForms(
+      `<form action="/items" method="post"><textarea name="why"></textarea>
+       <select name="action"><option>Delete</option></select></form>`,
+      BASE,
+    );
+    expect(form.testableFields).toEqual([]);
   });
 });

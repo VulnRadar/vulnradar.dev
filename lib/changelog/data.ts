@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.12",
+    date: "December 29, 2026",
+    title: "Scam Links and Fewer False Alarms",
+    highlights: false,
+    summary:
+      "Paste a link to see whether it shows signs of a scam, and 23 checks no longer raise alarms on ordinary pages.",
+    changes: [
+      {
+        icon: ShieldQuestion,
+        label: "Check a Link for Signs of a Scam",
+        desc: "The Link Checker page has a new box. Paste a link, no account needed, and see where it leads, what the last page asks for and how old its domain is. You get one of five answers, with the reasons and what we could not check. It never says a link is safe. The same answer shows above the results of your own scans.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "No Alarm on Harmless Pages",
+        desc: "23 checks also fired on harmless pages, such as an article quoting an error or a login form that refuses a common password. They now tell the two apart. PHP errors printed as HTML were missed before and are found now.",
+        category: "fixed",
+      },
+      {
+        icon: BarChart3,
+        label: "Severity That Matches the Proof",
+        desc: "Ten checks were rated by the worst case instead of by what they can prove, and are now lower. A token in a link is medium instead of critical, for example, and a missing doctype is info. A site's grade can change with its next scan.",
+        category: "engine",
+      },
+      {
+        icon: FileSearch,
+        label: "Form Tests Reach More Forms",
+        desc: "The active form tests now also fill text areas and choice lists, so contact and comment forms are tested. A form gets up to 6 test messages per scan, even when it is on many pages. A form left on a delete or payment choice is not sent.",
+        category: "improved",
+      },
+      {
+        icon: MessageSquare,
+        label: "A Steadier Chat in Your Language",
+        desc: "The AI chat sometimes mixed Chinese words into other languages. A chat that is not in English now uses one model that does not do this, from the first answer to the last.",
+        category: "fixed",
+      },
+      {
+        icon: Crown,
+        label: "Renamed Discord Roles Keep Working",
+        desc: "Renaming a badge's role in the Discord server used to stop that badge from showing there. VulnRadar now remembers the role itself, not only its name.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.11",
     date: "December 29, 2026",
     title: "Badges on Discord",

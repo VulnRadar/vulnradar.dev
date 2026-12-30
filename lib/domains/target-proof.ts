@@ -57,6 +57,9 @@ export interface ProvenTarget {
   readonly ip: string;
   readonly domainId: number;
   readonly domain: string;
+  /** Forms this scan's form tests have sent. A proof is issued once per scan,
+   *  and the pages of a crawl share it. */
+  readonly testedForms?: Set<string>;
 }
 
 export type TargetProofResult =
@@ -267,6 +270,7 @@ export async function proveTargetControl(
     ip,
     domainId: match.id,
     domain: match.domain,
+    testedForms: new Set<string>(),
   });
   issued.add(target);
   return { ok: true, target };

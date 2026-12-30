@@ -1,7 +1,7 @@
 {
   "One line for each term these docs use about VulnRadar, in alphabetical order. Each links to the page that explains it properly.": "Una línea por cada término que esta documentación usa sobre VulnRadar, en orden alfabético. Cada una enlaza a la página que lo explica bien.",
   "Active probes": "Pruebas activas",
-  "Checks that send real requests which write to the target. Off by default, and they need a verified domain.": "Comprobaciones que envían peticiones reales que escriben en el objetivo. Desactivadas por defecto, y necesitan un dominio verificado.",
+  "Checks that send real requests which write to the target. Off by default, and they need a verified domain. Contact and comment forms really get submitted: up to 6 test messages per form in each scan.": "Comprobaciones que envían peticiones reales que escriben en el objetivo. Desactivadas por defecto, y necesitan un dominio verificado. Los formularios de contacto y de comentarios se envían de verdad: hasta 6 mensajes de prueba por formulario en cada escaneo.",
   "A credit balance you buy once your plan's allowance is spent. AI verification: the pass that reads a finding and tells you whether it is real before you go and fix it.": "Un saldo de créditos que compras cuando se agota la asignación de tu plan. Verificación con IA: la pasada que lee un hallazgo y te dice si es real antes de que vayas a corregirlo.",
   "Allowance": "Asignación",
   "What your plan lets you use of a metered feature before credits are spent.": "Lo que tu plan te deja usar de una función con medición antes de gastar créditos.",

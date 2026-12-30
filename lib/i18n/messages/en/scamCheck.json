@@ -1,0 +1,83 @@
+{
+  "title": "Scam check",
+  "loading": "Loading the scam check",
+  "verdict": {
+    "known-scam": {
+      "headline": "This link is on a list of harmful sites",
+      "body": "Do not open the link, pay or sign in. If you already did, call your bank or change that password."
+    },
+    "high-risk": {
+      "headline": "High risk: signs often seen in scams",
+      "body": "Do not open the link, pay or sign in. Look up the company yourself and contact it another way."
+    },
+    "be-careful": {
+      "headline": "Be careful with this link",
+      "body": "Something here is worth a second look. Make sure you know who runs the site before you pay or sign in."
+    },
+    "no-signs": {
+      "headline": "No warning signs found",
+      "body": "This does not prove the site is safe. A new scam often shows no signs yet."
+    },
+    "could-not-check": {
+      "headline": "We could not check this page",
+      "body": "That says nothing good or bad about it. What we did learn is below."
+    }
+  },
+  "sawHeading": "What we saw",
+  "reason": {
+    "listed": "Listed as harmful by {source}.",
+    "listedFiles": "{source} has harmful files on record for this site, now or in the past.",
+    "listedSharedHost": "{source} lists something on this host. Many unrelated people publish here, so it may not be this page.",
+    "asksSeedPhrase": "The page asks for a wallet's recovery phrase or private key.",
+    "giftCardPayment": "The page asks to be paid with gift cards.",
+    "cardFields": "The page asks for card details, with no payment company we recognise.",
+    "personalPayment": "The page asks for money to a personal account: {method, select, crypto {a crypto address} other {{method}}}.",
+    "brandSignIn": "The page calls itself {brand} and asks for a password or card, but the address is not one of {brand}'s.",
+    "lookalikeSignIn": "The page asks for a password or card details under a look-alike address.",
+    "lookalikeHost": "The address looks like {brand}'s but is not one we know to be theirs.",
+    "registeredDays": "{days, plural, =0 {Registered today.} one {Registered # day ago.} other {Registered # days ago.}}",
+    "registeredYears": "{years, plural, one {Registered # year ago.} other {Registered # years ago.}}",
+    "noContact": "We found no contact, company or policy link on the page.",
+    "genericPayment": "The page only says \"{title}\" and names no company.",
+    "manyRedirects": "The link passes through {count} different sites."
+  },
+  "notHeading": "What we did not check",
+  "notChecked": {
+    "ageNoRegistry": "Domain age: this registry does not offer it for automatic checks.",
+    "ageFailed": "Domain age: we could not find it out.",
+    "ageSharedHost": "Domain age: the page is on a shared service, so its age says nothing about the page.",
+    "ageNoDomain": "Domain age: the link has no domain name to look up.",
+    "pageBlocked": "The page: the site refused our request or answered with an error.",
+    "pageUnreachable": "The page: we could not reach it.",
+    "pageNotHtml": "The page: the link leads to a file, not a web page.",
+    "pageNeedsScript": "The page: scripts draw it, and we do not run scripts.",
+    "pageForwards": "The page: it sends visitors on to another site, which we did not follow.",
+    "pageCut": "The rest of a very long page.",
+    "lists": "Warning lists: none of them answered."
+  },
+  "scope": "We read one page. We did not run its scripts, submit a form or sign in.",
+  "form": {
+    "heading": "Check a link",
+    "label": "Link to check",
+    "placeholder": "https://example.com/offer",
+    "submit": "Check link",
+    "checking": "Checking the link",
+    "privacy": "Our server opens the link and we do not keep it. The site's name is looked up at its domain registry and on warning lists.",
+    "invalid": "Enter a full web address, such as https://example.com.",
+    "limited": "Too many checks for now. Try again later.",
+    "captcha": "The bot check did not pass. Try it again.",
+    "failed": "The check did not finish. Try again."
+  },
+  "chain": {
+    "heading": "Where the link goes",
+    "noAnswer": "no answer",
+    "refused": "The link leads to an address we do not visit, so we stopped there.",
+    "unreachable": "The last address did not answer.",
+    "tooManyRedirects": "The link kept redirecting, so we stopped."
+  },
+  "second": {
+    "heading": "Get a second opinion",
+    "body": "These open another site's own report on {domain}. They get the domain, never your link.",
+    "open": "Look it up on {service}"
+  }
+}

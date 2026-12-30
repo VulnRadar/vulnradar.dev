@@ -73,18 +73,21 @@ export async function checkActiveProbes(
   url: string,
   cancelSignal?: AbortSignal,
   onIncomplete?: () => void,
+  testedForms?: Set<string>,
 ): Promise<Vulnerability[]> {
   const discovered = await discoverProbableForms(
     url,
     cancelSignal,
     onIncomplete,
+    "xss",
+    testedForms,
   );
   if (!discovered) return [];
   const { forms, submit } = discovered;
 
   const findings: Vulnerability[] = [];
 
-  for (const [formIndex, form] of forms.entries()) {
+  for (const form of forms) {
     // Cancellation must stop new submissions from going out, not just abort
     // whichever one is already in flight (that part is handled inside
     // buildProbeRequest/probeSignal).
@@ -122,7 +125,7 @@ export async function checkActiveProbes(
       // both findings onto the same generateId() hash -- see _helpers.ts.
       // Folding in the form's index and field set keeps them distinct
       // even when the action and the fields are both identical.
-      const distinguisher = `${form.action}#${formIndex}:${form.testableFields.join(",")}`;
+      const distinguisher = `${form.action}#${form.index}:${form.testableFields.join(",")}`;
       const finding = buildFinding(
         "reflected-input-xss",
         url,

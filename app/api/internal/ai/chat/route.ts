@@ -10,7 +10,12 @@ import {
 } from "ai";
 
 import { buildSystemPrompt, sanitizeUserName } from "@/lib/ai/system-prompt";
-import { LOCALE_ENGLISH_NAMES, isLocale } from "@/lib/i18n/config";
+import {
+  LOCALE_COOKIE,
+  LOCALE_ENGLISH_NAMES,
+  isLocale,
+  resolveLocale,
+} from "@/lib/i18n/config";
 import { buildRetrievedContextBlock } from "@/lib/ai/knowledge-retrieval";
 import { resolveInstanceModel } from "@/lib/ai/instance-model";
 import {
@@ -20,7 +25,8 @@ import {
 } from "@/lib/ai/provider";
 import { recordProviderFailure } from "@/lib/ai/provider-failure";
 import { logAiCall } from "@/lib/ai/call-log";
-import { resolveChatModel } from "@/lib/ai/chat/model";
+import { conversationModel, resolveChatModel } from "@/lib/ai/chat/model";
+import { TRANSLATES_WITH } from "@/lib/ai/translate";
 import { buildChatTools } from "@/lib/ai/chat/tools";
 import { ACCOUNT_TOOL_NAMES } from "@/lib/ai/chat/account-tools";
 import {
@@ -42,6 +48,7 @@ import pool from "@/lib/database/db";
 import { getDailyLimit } from "@/lib/rate-limiting/daily-limits";
 import { recordAiTokens } from "@/lib/billing/ai-usage";
 import {
+  firstReplyModel,
   isMessageIndex,
   isSessionId,
   recordChatEvent,
@@ -363,7 +370,7 @@ export async function POST(req: Request) {
 
   const baseUrl = resolveAiBaseUrl();
   const apiKey = process.env.AI_API_KEY ?? "";
-  const modelId = await resolveInstanceModel(baseUrl);
+  const configuredModel = await resolveInstanceModel(baseUrl);
   const {
     AI_CHAT_MAX_TOKENS: maxTokens,
     AI_CHAT_MAX_INPUT_LENGTH: maxInputLength,
@@ -455,6 +462,29 @@ export async function POST(req: Request) {
       ? LOCALE_ENGLISH_NAMES[userRecord.locale]
       : null,
   };
+
+  // Picked once per conversation: the recorded first reply wins, and until
+  // there is one it follows the site language and the first question, taken
+  // from the history before fitToBudget can drop it.
+  const siteLocale = isLocale(userRecord?.locale)
+    ? userRecord.locale
+    : resolveLocale({
+        cookie: req.headers
+          .get("cookie")
+          ?.match(new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=([^;]*)`))?.[1],
+        acceptLanguage: req.headers.get("accept-language"),
+      });
+  const modelId = conversationModel({
+    configured: configuredModel,
+    earlier:
+      configuredModel in TRANSLATES_WITH && isSessionId(body.sessionId)
+        ? await firstReplyModel(body.sessionId, session.userId).catch(
+            () => null,
+          )
+        : null,
+    locale: siteLocale,
+    firstMessage: sanitizeHistory(rawMessages)[0]?.content ?? "",
+  });
 
   const providerName = resolveProviderName(baseUrl);
   const isAnthropic = isAnthropicProvider(baseUrl);

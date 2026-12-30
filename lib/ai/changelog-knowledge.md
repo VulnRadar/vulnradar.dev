@@ -20,6 +20,27 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.12 - December 29, 2026
+**Scam Links and Fewer False Alarms**
+
+Paste a link to see whether it shows signs of a scam, and 23 checks no longer raise alarms on ordinary pages.
+
+### Changes
+- [ShieldQuestion] **[ADDED]** **Check a Link for Signs of a Scam**
+  The Link Checker page has a new box. Paste a link, no account needed, and see where it leads, what the last page asks for and how old its domain is. You get one of five answers, with the reasons and what we could not check. It never says a link is safe. The same answer shows above the results of your own scans.
+- [ShieldCheck] **[FIXED]** **No Alarm on Harmless Pages**
+  23 checks also fired on harmless pages, such as an article quoting an error or a login form that refuses a common password. They now tell the two apart. PHP errors printed as HTML were missed before and are found now.
+- [BarChart3] **[ENGINE]** **Severity That Matches the Proof**
+  Ten checks were rated by the worst case instead of by what they can prove, and are now lower. A token in a link is medium instead of critical, for example, and a missing doctype is info. A site's grade can change with its next scan.
+- [FileSearch] **[IMPROVED]** **Form Tests Reach More Forms**
+  The active form tests now also fill text areas and choice lists, so contact and comment forms are tested. A form gets up to 6 test messages per scan, even when it is on many pages. A form left on a delete or payment choice is not sent.
+- [MessageSquare] **[FIXED]** **A Steadier Chat in Your Language**
+  The AI chat sometimes mixed Chinese words into other languages. A chat that is not in English now uses one model that does not do this, from the first answer to the last.
+- [Crown] **[FIXED]** **Renamed Discord Roles Keep Working**
+  Renaming a badge's role in the Discord server used to stop that badge from showing there. VulnRadar now remembers the role itself, not only its name.
+
+---
+
 ## v4.2.11 - December 29, 2026
 **Badges on Discord**
 
@@ -2974,7 +2995,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 96
-- **Total changes documented:** 1076
-- **Latest:** v4.2.11 (December 29, 2026) - Badges on Discord
+- **Total releases:** 97
+- **Total changes documented:** 1082
+- **Latest:** v4.2.12 (December 29, 2026) - Scam Links and Fewer False Alarms
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

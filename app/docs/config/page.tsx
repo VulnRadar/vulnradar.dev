@@ -1346,11 +1346,11 @@ export default function ConfigPage() {
           </ul>
           <p className="text-sm text-muted-foreground">
             Turnstile is auto-enabled when the site key is present. It protects
-            the three write endpoints that verify a token: signup and the
-            contact form, which need no account, and support ticket creation,
-            which does. Password reset is not one of them; that flow is defended
-            by <InlineCode>RATE_LIMIT_FORGOT_PASSWORD_*</InlineCode> per IP and
-            per email address instead.
+            the four write endpoints that verify a token: signup, the contact
+            form and the link check, which need no account, and support ticket
+            creation, which does. Password reset is not one of them; that flow
+            is defended by <InlineCode>RATE_LIMIT_FORGOT_PASSWORD_*</InlineCode>{" "}
+            per IP and per email address instead.
           </p>
         </DocsSubSection>
 

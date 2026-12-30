@@ -128,5 +128,6 @@
   "What VulnRadar does not test": "Lo que VulnRadar no prueba",
   "Decide what to do about each finding, and track it.": "Decide qué hacer con cada hallazgo y síguelo.",
   "Run the same scan on a schedule and hear about changes.": "Ejecuta el mismo análisis de forma programada y entérate de los cambios.",
-  "Every failure message, with its cause and fix.": "Cada mensaje de error, con su causa y solución."
+  "Every failure message, with its cause and fix.": "Cada mensaje de error, con su causa y solución.",
+  "Contact and comment forms really get submitted: up to 6 test messages per form in each scan.": "Los formularios de contacto y de comentarios se envían de verdad: hasta 6 mensajes de prueba por formulario en cada escaneo."
 }

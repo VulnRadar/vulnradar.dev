@@ -140,5 +140,6 @@
   "VulnRadar/1.0 (Crawler)": "VulnRadar/1.0 (Crawler)",
   "VulnRadar/1.0 (Security Scanner; Authenticated)": "VulnRadar/1.0 (Security Scanner; Authenticated)",
   "VulnRadar/1.0 (Security Scanner; Active Probe; +https://vulnradar.dev)": "VulnRadar/1.0 (Security Scanner; Active Probe; +https://vulnradar.dev)",
-  "password authentication failed for user \"vulnradar\"": "password authentication failed for user \"vulnradar\""
+  "password authentication failed for user \"vulnradar\"": "password authentication failed for user \"vulnradar\"",
+  "Contact and comment forms really get submitted: up to 6 test messages per form in each scan.": "Los formularios de contacto y de comentarios se envían de verdad: hasta 6 mensajes de prueba por formulario en cada escaneo."
 }

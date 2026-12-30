@@ -1,0 +1,83 @@
+{
+  "title": "Verificação de golpe",
+  "loading": "Carregando a verificação de golpe",
+  "verdict": {
+    "known-scam": {
+      "headline": "Este link está em uma lista de sites perigosos",
+      "body": "Não abra o link, não pague nem faça login. Se já fez isso, ligue para o seu banco ou troque essa senha."
+    },
+    "high-risk": {
+      "headline": "Risco alto: sinais comuns em golpes",
+      "body": "Não abra o link, não pague nem faça login. Procure a empresa por conta própria e fale com ela por outro meio."
+    },
+    "be-careful": {
+      "headline": "Tenha cuidado com este link",
+      "body": "Algo aqui merece uma segunda olhada. Confirme quem é o responsável pelo site antes de pagar ou fazer login."
+    },
+    "no-signs": {
+      "headline": "Nenhum sinal de alerta encontrado",
+      "body": "Isso não prova que o site é seguro. Um golpe novo muitas vezes ainda não mostra sinais."
+    },
+    "could-not-check": {
+      "headline": "Não conseguimos verificar esta página",
+      "body": "Isso não diz nada de bom nem de ruim sobre ela. O que descobrimos está abaixo."
+    }
+  },
+  "sawHeading": "O que vimos",
+  "reason": {
+    "listed": "Listado como perigoso por {source}.",
+    "listedFiles": "{source} tem registro de arquivos perigosos neste site, agora ou no passado.",
+    "listedSharedHost": "{source} lista algo neste host. Muitas pessoas sem relação entre si publicam aqui, então pode não ser esta página.",
+    "asksSeedPhrase": "A página pede a frase de recuperação ou a chave privada de uma carteira.",
+    "giftCardPayment": "A página pede pagamento com cartões-presente.",
+    "cardFields": "A página pede dados de cartão, sem nenhuma empresa de pagamento que reconheçamos.",
+    "personalPayment": "A página pede dinheiro para uma conta pessoal: {method, select, crypto {um endereço de criptomoeda} other {{method}}}.",
+    "brandSignIn": "A página se apresenta como {brand} e pede uma senha ou um cartão, mas o endereço não é da {brand}.",
+    "lookalikeSignIn": "A página pede uma senha ou dados de cartão em um endereço que imita outro.",
+    "lookalikeHost": "O endereço se parece com o da {brand}, mas não é um que saibamos ser dela.",
+    "registeredDays": "{days, plural, =0 {Registrado hoje.} one {Registrado há # dia.} other {Registrado há # dias.}}",
+    "registeredYears": "{years, plural, one {Registrado há # ano.} other {Registrado há # anos.}}",
+    "noContact": "Não encontramos na página nenhum link de contato, empresa ou políticas.",
+    "genericPayment": "A página só diz \"{title}\" e não cita nenhuma empresa.",
+    "manyRedirects": "O link passa por {count} sites diferentes."
+  },
+  "notHeading": "O que não verificamos",
+  "notChecked": {
+    "ageNoRegistry": "Idade do domínio: este registro não a oferece para verificações automáticas.",
+    "ageFailed": "Idade do domínio: não conseguimos descobrir.",
+    "ageSharedHost": "Idade do domínio: a página está em um serviço compartilhado, cuja idade não diz nada sobre a página.",
+    "ageNoDomain": "Idade do domínio: o link não tem um nome de domínio para consultar.",
+    "pageBlocked": "A página: o site recusou nosso pedido ou respondeu com um erro.",
+    "pageUnreachable": "A página: não conseguimos acessá-la.",
+    "pageNotHtml": "A página: o link leva a um arquivo, não a uma página web.",
+    "pageNeedsScript": "A página: ela é desenhada por scripts, e não executamos scripts.",
+    "pageForwards": "A página: ela envia os visitantes para outro site, que não seguimos.",
+    "pageCut": "O restante de uma página muito longa.",
+    "lists": "Listas de alerta: nenhuma respondeu."
+  },
+  "scope": "Lemos uma página. Não executamos os scripts dela, não enviamos formulários nem fizemos login.",
+  "form": {
+    "heading": "Verificar um link",
+    "label": "Link para verificar",
+    "placeholder": "https://example.com/oferta",
+    "submit": "Verificar link",
+    "checking": "Verificando o link",
+    "privacy": "Nosso servidor abre o link e não o guardamos. O nome do site é consultado no registro de domínios e em listas de alerta.",
+    "invalid": "Digite um endereço web completo, como https://example.com.",
+    "limited": "Verificações demais por enquanto. Tente de novo mais tarde.",
+    "captcha": "A verificação contra robôs não passou. Tente de novo.",
+    "failed": "A verificação não terminou. Tente de novo."
+  },
+  "chain": {
+    "heading": "Para onde o link vai",
+    "noAnswer": "sem resposta",
+    "refused": "O link leva a um endereço que não visitamos, então paramos ali.",
+    "unreachable": "O último endereço não respondeu.",
+    "tooManyRedirects": "O link não parava de redirecionar, então paramos."
+  },
+  "second": {
+    "heading": "Peça uma segunda opinião",
+    "body": "Estes links abrem o relatório de outro site sobre {domain}. Ele recebe o domínio, nunca o seu link.",
+    "open": "Consultar em {service}"
+  }
+}

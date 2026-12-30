@@ -7,6 +7,7 @@ import {
   BreadcrumbStructuredData,
   SoftwareStructuredData,
 } from "@/components/seo/structured-data";
+import { LinkCheckBox } from "@/components/tools/link-check-box";
 import { SeoPageShell, Breadcrumbs, ScanCta, SeoFaq } from "@/lib/seo/seo-ui";
 import { APP_NAME } from "@/lib/config/constants";
 import { focus } from "@/lib/ui/animations";
@@ -115,6 +116,8 @@ export default async function LinkCheckerPage() {
             {t("link.lede", { app: APP_NAME })}
           </p>
         </header>
+
+        <LinkCheckBox />
 
         <figure className="mt-10">
           <div

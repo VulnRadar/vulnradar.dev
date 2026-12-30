@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/scripts/ping.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import os\n\ndef ping(host):\n    os.system(\"ping -c 1 \" + host)\n"
+}

@@ -211,7 +211,12 @@ const rawDetectors: Record<string, DetectFn> = {
         const chainCount = (
           nearby.match(/(?:===|==)\s*["'][^"']{1,20}["']/g) || []
         ).length;
-        if (chainCount < 3) {
+        // `if (password === "password") errors.push(...)` turns it away.
+        const rejects =
+          /^[^;{}]{0,80}\)\s*\{?\s*(?:return\s+false\b|errors?(?:\.push\s*\(|\s*=[^=])|(?:setError|showError|setCustomValidity)\s*\()/.test(
+            body.slice(m.index + m[0].length, m.index + m[0].length + 160),
+          );
+        if (chainCount < 3 && !rejects) {
           return "Hardcoded credential comparison detected: placeholder authentication logic shipped to production.";
         }
       }
@@ -230,7 +235,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // Pinning algorithms is still good practice and the fix steps say so.
     const patterns = [
       /alg(?:orithm)?\s*:\s*["']none["']/i,
-      /algorithms\s*:\s*\[[^\]]*none[^\]]*\]/i,
+      /algorithms\s*:\s*\[[^\]]*(?:["'`]none["'`]|\.none\b)[^\]]*\]/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) {
@@ -254,7 +259,9 @@ const rawDetectors: Record<string, DetectFn> = {
       /`SELECT[\s\S]{0,100}\$\{(?:req|request)\.(?:params|body|query)/i,
     ];
     for (const p of patterns) {
-      if (p.test(body)) {
+      const found = p.exec(body);
+      // "Select the rows where count = " is a sentence: a query has a FROM.
+      if (found && (p !== patterns[0] || /\bFROM\b/i.test(found[0]))) {
         return "SQL string concatenation with request data detected: direct SQL injection vector.";
       }
     }
@@ -273,7 +280,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const patterns = [
       /(?:md5|sha1|sha-1)\s*\([^)]*(?:pass|pwd|password|secret)/i,
       /createHash\s*\(\s*["'](?:md5|sha1)["']\s*\).*update\s*\([^)]*(?:pass|pwd)/i,
-      /CryptoJS\.MD5\s*\(/i,
+      /CryptoJS\.MD5\s*\([^)]*(?:pw\b|credential)/i,
       /hashlib\.(?:md5|sha1)\s*\([^)]*(?:pass|pwd|password)/i,
     ];
     for (const p of patterns) {
@@ -521,7 +528,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "vibe-cors-wildcard": (_url, _headers, body) => {
     if (!hasScript(body)) return null;
     const patterns = [
-      /cors\s*\(\s*\)/i,
+      /(?:(?<![\w$])cors|(?:enable|use)Cors)\s*\(\s*\)/i,
       /Access-Control-Allow-Origin['":\s]+\*/i,
       /origin\s*:\s*["']\*["']/i,
     ];
@@ -575,7 +582,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!hasScript(body)) return null;
     const patterns = [
       /\.innerHTML\s*=(?!\s*(?:DOMPurify|sanitize))[^;'"]{0,50}(?:data|user|input|param|query|req\.|response)/i,
-      /dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:/i,
+      /dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:(?!\s*(?:DOMPurify\.sanitize|sanitize\w{0,40})\s*\()/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) {

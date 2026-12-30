@@ -198,6 +198,9 @@ export async function upsertHostReputation(
   // scan's grade, scored under the account's own false-positive verdicts.
   delete publicMeta.diffAgainst;
   delete publicMeta.previousGrade;
+  // Shown to the scan's owner only. A public row is about somebody else's
+  // site, and nobody has decided to publish this about it.
+  delete publicMeta.scamCheck;
   // Same taxonomy a scan owner's own auto-tags come from (lib/tags/
   // auto-tags.ts), run against the same findings this row is about to
   // store. Base rules only, no admin-promoted rules or the AI fallback --
