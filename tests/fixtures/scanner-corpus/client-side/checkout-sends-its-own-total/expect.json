@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "The amount to charge comes from the page, and so does the call to the model.",
+  "mustFire": [
+    "vibe-client-controlled-price",
+    "vibe-llm-api-called-from-client"
+  ],
+  "mustNotFire": []
+}

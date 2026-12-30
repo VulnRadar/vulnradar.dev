@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/try?path=/weather&api_key=YOUR_API_KEY",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Try the API</title>\n</head>\n<body>\n<main>\n<h1>Try the API</h1>\n<p>Put your key in the box to run the request.</p>\n</main>\n</body>\n</html>\n"
+}

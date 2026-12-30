@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The container is created with no anonymous access.",
+  "mustFire": [],
+  "mustNotFire": ["code-cloud-azure-blob-upload-no-acl"]
+}

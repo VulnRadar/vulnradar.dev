@@ -34,9 +34,15 @@ import * as dns from "dns/promises";
 
 const dnsMemoStore = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
 
-/** Run `fn` with a fresh, empty memo scoped to exactly this call. */
-export function withDnsMemo<T>(fn: () => Promise<T>): Promise<T> {
-  return dnsMemoStore.run(new Map(), fn);
+/**
+ * Run `fn` with a fresh, empty memo scoped to exactly this call. A test passes
+ * a memo that already holds every answer, so nothing is asked of the network.
+ */
+export function withDnsMemo<T>(
+  fn: () => Promise<T>,
+  memo: Map<string, Promise<unknown>> = new Map(),
+): Promise<T> {
+  return dnsMemoStore.run(memo, fn);
 }
 
 function memoDns<T>(key: string, run: () => Promise<T>): Promise<T> {

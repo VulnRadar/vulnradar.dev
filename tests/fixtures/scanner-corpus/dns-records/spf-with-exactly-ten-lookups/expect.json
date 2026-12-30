@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Two senders include the same third one, which is no loop, and nothing after -all is ever read.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-spf-plus-all",
+    "email-spf-lookup-count-too-high",
+    "email-spf-redirect-loop"
+  ]
+}

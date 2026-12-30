@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A second parameter in an attribute is written &amp;, not &.",
+  "mustFire": ["password-in-get"],
+  "mustNotFire": []
+}

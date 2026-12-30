@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "note": "The server's own source, handed out as a file.",
+  "mustFire": [
+    "ssrf-vulnerability",
+    "vibe-mass-assignment",
+    "vibe-template-injection",
+    "vibe-unrestricted-file-upload",
+    "vibe-auth-check-fails-open",
+    "vibe-disabled-ssl-verify",
+    "vibe-dynamic-import-user-input"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/playground",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Playground</title>\n</head>\n<body>\n<main>\n<h1>Playground</h1>\n<div id=\"stage\"></div>\n</main>\n<script type=\"module\">\n  const params = new URLSearchParams(location.search);\n  const plugin = params.get(\"plugin\");\n  const mod = await import(plugin);\n  mod.start(document.getElementById(\"stage\"));\n</script>\n</body>\n</html>\n"
+}

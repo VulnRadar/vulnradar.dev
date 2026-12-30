@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Checkout</title>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<form id=\"f\"><input type=\"file\" name=\"receipt\" accept=\"image/*\"><button id=\"pay\">Pay</button></form>\n</main>\n<script>\n  // Never call https://api.openai.com from here: fetch(\"https://api.openai.com/v1\") would ship the key.\n  const ids = cart.items.map((i) => ({ id: i.id, qty: i.qty }));\n  document.getElementById(\"pay\").onclick = async () => {\n    await fetch(\"/api/checkout\", { method: \"POST\", body: JSON.stringify({ items: ids }) });\n    track(\"purchase\", { currency: \"EUR\", total: total });\n  };\n  const formData = new FormData(document.getElementById(\"f\"));\n  formData.append(\"file\", receipt);\n  fetch(\"/api/receipts\", { method: \"POST\", body: formData });\n  function send(request) {\n    return fetch(request.url, request.options);\n  }\n  async function showStatus() {\n    try {\n      const code = document.getElementById(\"code\").value;\n      await captcha.verify(code);\n      return true;\n    } catch (e) {\n      console.error(e);\n    }\n  }\n  fetch(\"/api/ask\", { method: \"POST\", body: JSON.stringify({ messages }) });\n</script>\n</body>\n</html>\n"
+}

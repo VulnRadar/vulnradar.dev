@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The safe loader builds plain data only; the warning is turned into an error; verify belongs to save().",
+  "mustFire": [],
+  "mustNotFire": ["insecure-deserialization", "vibe-disabled-ssl-verify"]
+}

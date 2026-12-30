@@ -60,7 +60,7 @@ export async function readSpf(domain: string): Promise<SpfRead> {
     const record =
       txtRecords
         .map((r) => r.join(""))
-        .find((r) => /^v=spf1(?:\s|$)/i.test(r.trim())) ?? null;
+        .find((r) => SPF_RECORD.test(r.trim())) ?? null;
     if (!record) return { state: "absent", record: null, authorizes: false };
     return { state: "present", record, authorizes: spfAuthorizes(record) };
   } catch (err: unknown) {
@@ -153,7 +153,7 @@ export async function checkSPF(
         ],
       ),
     );
-  } else if (spf.includes("+all")) {
+  } else if (spfAll(spf)?.sign === "+") {
     findings.push(
       makeVuln(
         url,
@@ -168,7 +168,7 @@ export async function checkSPF(
         ],
       ),
     );
-  } else if (spf.includes("~all") && !spf.includes("-all")) {
+  } else if (spfAll(spf)?.sign === "~") {
     const dmarc = await readEnforcingDmarc(domain);
     findings.push(
       dmarc
@@ -226,6 +226,18 @@ export async function checkSPF(
   return findings;
 }
 
+/** How every SPF record in a chain is told from the other TXT records. */
+const SPF_RECORD = /^v=spf1(?:\s|$)/i;
+
+/**
+ * The record's first `all`, where a receiver stops reading, with its sign.
+ * No sign means "+": a bare `all` lets every server send.
+ */
+function spfAll(record: string): { sign: string; index: number } | null {
+  const m = /(?:^|\s)([+\-~?]?)all(?=\s|$)/i.exec(record);
+  return m && { sign: m[1] || "+", index: m.index };
+}
+
 // RFC 7208 §4.6.4: these mechanisms each cost one DNS lookup against the
 // 10-lookup limit. ip4:/ip6:/all do not.
 // Anchored to a term boundary (start of record or whitespace). Without the
@@ -271,7 +283,7 @@ async function walkSpfChain(
   ancestors: Set<string>,
   budget: { remaining: number },
 ): Promise<SpfWalkResult> {
-  const key = domain.toLowerCase();
+  const key = domain.toLowerCase().replace(/\.$/, "");
   if (ancestors.has(key)) return { lookupCount: 0, loop: true, loopAt: key };
   if (budget.remaining <= 0) return { lookupCount: 0, loop: false };
   budget.remaining--;
@@ -280,7 +292,9 @@ async function walkSpfChain(
     let spf: string | undefined;
     try {
       const records = await withDeadline(resolveTxtOnce(domain), 2500);
-      spf = records.map((r) => r.join("")).find((r) => r.startsWith("v=spf1"));
+      spf = records
+        .map((r) => r.join("").trim())
+        .find((r) => SPF_RECORD.test(r));
     } catch {
       return { lookupCount: 0, loop: false };
     }
@@ -296,17 +310,20 @@ async function walkSpfChain(
     // the same /gi regex and leaves its lastIndex at 0, which made this outer
     // loop re-scan from the start and multiply the lookup count -- a false
     // "SPF Exceeds 10 DNS Lookup Limit" on healthy chains (e.g. Microsoft 365).
-    // The include-target guard allows a leading "_" so records like
-    // _spf.google.com (Google Workspace) are actually walked, not skipped.
+    // The target guard allows "_" so records like _spf.google.com (Google
+    // Workspace) are actually walked, not skipped.
+    // Nothing after the first `all` is ever evaluated.
+    const all = spfAll(spf);
+    const evaluated = all ? spf.slice(0, all.index) : spf;
     const mechanisms = [
-      ...spf.matchAll(new RegExp(SPF_LOOKUP_MECHANISM_RE.source, "gi")),
+      ...evaluated.matchAll(new RegExp(SPF_LOOKUP_MECHANISM_RE.source, "gi")),
     ];
     for (const m of mechanisms) {
       count++;
       if (
         m[1].toLowerCase() === "include" &&
         m[2] !== undefined &&
-        /^_?[a-z0-9.-]+$/i.test(m[2])
+        /^[a-z0-9._-]+$/i.test(m[2])
       ) {
         const sub = await walkSpfChain(m[2], ancestors, budget);
         count += sub.lookupCount;
@@ -323,10 +340,9 @@ async function walkSpfChain(
     // counting the modifier plus its entire sub-chain attributed lookups to
     // the domain that no receiver will ever perform, which is exactly how a
     // healthy chain gets pushed over ten.
-    const hasAll = /(?:^|\s)[+\-~?]?all(?:\s|$)/i.test(spf);
-    const redirectMatch = hasAll
+    const redirectMatch = all
       ? null
-      : spf.match(/\bredirect=([a-z0-9.-]+)/i);
+      : spf.match(/(?:^|\s)redirect=([a-z0-9._-]+)/i);
     if (redirectMatch) {
       count++; // the redirect= fetch itself is a lookup
       const sub = await walkSpfChain(redirectMatch[1], ancestors, budget);

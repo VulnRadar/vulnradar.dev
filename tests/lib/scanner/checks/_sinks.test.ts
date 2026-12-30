@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildsRawMarkup,
+  callsTo,
   endOfStringLiteral,
+  expressionsFrom,
+  isComputed,
   isLiteralArgument,
   looksBundled,
   UNTRUSTED_SOURCE,
+  withoutStrings,
 } from "@/lib/scanner/checks/_sinks";
 
 /** Call {@link isLiteralArgument} at the first `(` of the source. */
@@ -154,5 +159,58 @@ describe("looksBundled", () => {
     expect(looksBundled(`/*! (c) Example Ltd */\nvar a = 1;`)).toBe(false);
     expect(looksBundled(`/* tiny v1.4.2 */\nvar a = 1;`)).toBe(false);
     expect(looksBundled(`var a = 1; /*! v1.4.2 */`)).toBe(false);
+  });
+});
+
+describe("reading a call's arguments", () => {
+  const args = (src: string) =>
+    [...callsTo(src, /\bf\s*\(/g)].map((call) => call.args);
+
+  it.each([
+    [
+      "nested calls and commas",
+      `f(g(a, b), { c: 1, d: [2, 3] })`,
+      ["g(a, b)", "{ c: 1, d: [2, 3] }"],
+    ],
+    [
+      "brackets inside strings",
+      `f("a)", 'b,(', \`c}\`)`,
+      [`"a)"`, `'b,('`, "`c}`"],
+    ],
+    ["comments", `f(a, // not (this\n b /* , c */)`, ["a", "b"]],
+    [
+      "an address is not a comment",
+      `f("http://x", http://y)`,
+      [`"http://x"`, "http://y"],
+    ],
+    ["a call that never closes", `f(a, b`, ["a", "b"]],
+  ])("%s", (_name, src, expected) => {
+    expect(args(src)).toEqual([expected]);
+  });
+
+  it("leaves out a call written in a comment", () => {
+    expect(args("// f(a)\n  # f(b)\n * f(c)\n g(); // f(d)\nf(e)")).toEqual([
+      ["e"],
+    ]);
+  });
+
+  it("ends an assigned value at the line that ends it", () => {
+    const value = (src: string) =>
+      expressionsFrom(src, 0, { lines: true }).list;
+    expect(value(`a + b\nnext()`)).toEqual(["a + b"]);
+    expect(value(`a +\n  b\n  + c\nnext()`)).toEqual(["a +\n  b\n  + c"]);
+  });
+
+  it("keeps what a string interpolates and drops what it says", () => {
+    expect(withoutStrings("`a ${x} b`")).toBe('"" + x');
+    expect(withoutStrings(`"a + b" + c`)).toBe('"" + c');
+    expect(withoutStrings(`f"ls {name}"`)).toBe('"" + name');
+  });
+
+  it("tells a value from text and constants", () => {
+    expect(isComputed(`"a" + MAX_SIZE + __dirname`)).toBe(false);
+    expect(isComputed(`"a" + name`)).toBe(true);
+    expect(buildsRawMarkup(`"<b>" + escapeHtml(name(x)) + "</b>"`)).toBe(false);
+    expect(buildsRawMarkup(`escapeHtml(a) + b`)).toBe(true);
   });
 });

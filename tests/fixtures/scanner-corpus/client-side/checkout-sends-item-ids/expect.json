@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "The server prices the order; the total goes to analytics. What a server accepts cannot be read from the page that uploads to it.",
+  "mustFire": [],
+  "mustNotFire": [
+    "vibe-client-controlled-price",
+    "vibe-llm-api-called-from-client",
+    "vibe-unrestricted-file-upload",
+    "vibe-auth-check-fails-open",
+    "ssrf-vulnerability"
+  ]
+}

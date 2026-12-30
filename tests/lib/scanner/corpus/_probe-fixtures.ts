@@ -30,7 +30,8 @@ import type { CorpusResponse, Firing, KnownFp } from "./_harness";
  *
  * dns.json maps a name to its records ({ "a": [...], "cname": [...] }, the
  * shapes lib/scanner/dns-records.ts holds). A name it does not list does not
- * exist; a type it does not list has no records.
+ * exist; a type it does not list has no records. "ds" and "dnskey" list what
+ * the zone and its parent publish, and null means no resolver answered.
  */
 
 export const CORPUS_ROOT = path.resolve(
@@ -194,13 +195,24 @@ export function storedProbeContext(c: StoredCase): ProbeContext {
 
 type DnsFixture = Record<
   string,
-  Partial<Omit<DnsRecords, "hostname" | "resolvedAt">>
+  Partial<Omit<DnsRecords, "hostname" | "resolvedAt">> & {
+    ds?: string[] | null;
+    dnskey?: string[] | null;
+    /** Whether a validating resolver accepts the name, or null for an outage. */
+    validated?: boolean | null;
+    /** A zone transfer from this server: how many records each message holds. */
+    axfr?: number[];
+  }
 >;
 
 /** The case's dns.json as the scanned host's records and a resolver. */
 export function storedDns(c: StoredCase): {
   records: DnsRecords;
   lookup: DnsLookup;
+  /** Whether a DNSSEC record is published, or null for no answer. */
+  hasAnswer: (name: string, type: string) => Promise<boolean | null>;
+  /** The case's whole table, by name. */
+  table: DnsFixture;
 } {
   const table = readJson<DnsFixture>(path.join(c.dir, "dns.json"));
   const host = new URL(c.response.url).hostname;
@@ -225,7 +237,11 @@ export function storedDns(c: StoredCase): {
       throw Object.assign(new Error(name), { code: "ENODATA" });
     return value;
   }) as DnsLookup;
-  return { records, lookup };
+  const hasAnswer = async (name: string, type: string) => {
+    const published = table[name]?.[type.toLowerCase() as "ds" | "dnskey"];
+    return published === null ? null : (published ?? []).length > 0;
+  };
+  return { records, lookup, hasAnswer, table };
 }
 
 export function firingsOf(findings: Vulnerability[]): Firing[] {

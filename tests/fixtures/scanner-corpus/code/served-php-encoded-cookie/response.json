@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/prefs.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$prefs = unserialize(base64_decode($_COOKIE['prefs']));\nassert(\"strlen('$_GET[name]') > 0\");\n"
+}

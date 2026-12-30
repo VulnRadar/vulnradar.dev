@@ -1,0 +1,11 @@
+{
+  "url": "https://printers.example.test/v1/list",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "https://intranet.example.test",
+    "access-control-allow-private-network": "true",
+    "vary": "Origin"
+  },
+  "body": "{\"printers\":[{\"name\":\"front desk\",\"ready\":true}]}"
+}

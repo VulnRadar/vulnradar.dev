@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The two records send the receiver to each other.",
+  "mustFire": ["email-spf-redirect-loop"],
+  "mustNotFire": []
+}

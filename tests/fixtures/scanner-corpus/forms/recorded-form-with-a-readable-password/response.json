@@ -1,0 +1,8 @@
+{
+  "url": "https://apply.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Apply</title>\n<script async src=\"https://www.clarity.ms/tag/k3f9x2\"></script>\n</head>\n<body>\n<main>\n<h1>Apply</h1>\n<form method=\"post\" action=\"/apply\">\n<label for=\"ssn\">Social security number</label><input id=\"ssn\" name=\"ssn\">\n<label for=\"pw\">Choose a password</label><input id=\"pw\" name=password type=text>\n<button>Send</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

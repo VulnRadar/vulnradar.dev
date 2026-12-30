@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Release notes</title>\n</head>\n<body>\n<main>\n<h1>Release notes</h1>\n<article id=\"out\"></article><aside id=\"tip\"></aside>\n</main>\n<script>\n  const md = window.markdownit({ linkify: true });\n  fetch(\"/api/notes\").then((r) => r.text()).then((text) => {\n    document.getElementById(\"out\").innerHTML = md.render(text);\n  });\n  document.getElementById(\"tip\").innerHTML = marked.parse(\"Press **Ctrl K** to search.\");\n</script>\n</body>\n</html>\n"
+}

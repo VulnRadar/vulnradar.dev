@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/r",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Redirecting</title>\n</head>\n<body>\n<main>\n<h1>Redirecting</h1>\n<p>If nothing happens, <a href=\"/\">go home</a>.</p>\n</main>\n<script>\n  if (window.top !== window.self) {\n    top.location.href = \"\" + decodeURIComponent(location.hash.slice(1));\n  } else if (document.referrer) {\n    location.replace(new URLSearchParams(location.search).get(\"url\"));\n  } else {\n    window.location = `https://${new URLSearchParams(location.search).get(\"region\")}/start`;\n  }\n</script>\n</body>\n</html>\n"
+}

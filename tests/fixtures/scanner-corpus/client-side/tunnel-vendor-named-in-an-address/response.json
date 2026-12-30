@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Webhook guide</title>\n<script src=\"https://cdn.example.test/docs.js?from=https://demo.ngrok.io/\"></script>\n<script src=\"https://docs.example.test/embed/abc.trycloudflare.com.js\" defer></script>\n<script data-src=\"https://demo.ngrok.app/widget.js\" type=\"text/plain\"></script>\n</head>\n<body>\n<main>\n<h1>Webhook guide</h1>\n<p>Test it through a tunnel.</p>\n</main>\n</body>\n</html>\n"
+}

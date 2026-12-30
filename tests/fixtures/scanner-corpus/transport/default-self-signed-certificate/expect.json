@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The certificate an old server makes for itself on install.",
+  "mustFire": [
+    "tls-cert-self-signed",
+    "tls-cert-key-size-rsa",
+    "tls-cert-san-missing"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The .NET spelling of a container anyone can list.",
+  "mustFire": ["code-cloud-azure-blob-upload-no-acl"],
+  "mustNotFire": []
+}

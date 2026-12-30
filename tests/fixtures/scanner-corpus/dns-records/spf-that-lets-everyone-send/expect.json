@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "With no sign in front of it, all means pass.",
+  "mustFire": ["email-spf-plus-all"],
+  "mustNotFire": []
+}

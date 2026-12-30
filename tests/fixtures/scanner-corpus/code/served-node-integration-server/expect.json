@@ -1,0 +1,21 @@
+{
+  "kind": "true-positive",
+  "note": "A server's own source answered as a file: each route is one of the calls these checks name, written the way it usually is.",
+  "mustFire": [
+    "code-ssrf-axios-user-input",
+    "code-ssrf-got-user-input",
+    "code-ssrf-fetch-port",
+    "code-cmdi-process-spawn",
+    "code-proto-pollution-deep-merge",
+    "code-proto-pollution-lodash-merge",
+    "code-jwt-decode-only",
+    "code-jwt-hs256-weak-secret",
+    "code-sqli-mongoose-find-user",
+    "code-sqli-mongodb-where",
+    "code-sqli-sequelize-literal",
+    "code-cloud-aws-s3-upload-no-acl",
+    "code-cloud-azure-blob-upload-no-acl"
+  ],
+  "mustNotFire": [],
+  "linear": true
+}

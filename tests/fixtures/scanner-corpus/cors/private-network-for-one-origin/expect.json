@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The private network is opened to one named origin.",
+  "mustFire": [],
+  "mustNotFire": ["access-control-allow-private-network-wildcard"]
+}

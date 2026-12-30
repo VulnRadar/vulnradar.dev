@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "PHP's documented safe form refuses every class, and the session is the server's own data.",
+  "mustFire": [],
+  "mustNotFire": ["code-deser-php-unserialize", "code-eval-php-assert-string"]
+}

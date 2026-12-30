@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The site's own certificate is good for years. Only an old root sent after it has expired, which is another check.",
+  "mustFire": [],
+  "mustNotFire": ["tls-certificate-expiry"]
+}

@@ -742,8 +742,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // info severity by soap-endpoint below — every ordinary SOAP call
     // stacked a duplicate high-severity finding on top of it with no
     // SOAPAction value, metacharacter, or forwarding behavior examined.
-    const soapAction = headers.get("soapaction") || "";
-    if (/["'`;|&$()<>]/.test(soapAction)) {
+    // SOAP 1.1 writes the action in double quotes, and an address may hold
+    // &name=value: neither is something a shell or a second request reads.
+    const soapAction = (headers.get("soapaction") || "")
+      .trim()
+      .replace(/^"([^"]*)"$/, "$1");
+    if (/["'`;|$()<>]|&(?!\w+=)/.test(soapAction)) {
       return "SOAPAction header contains metacharacters - SSRF risk on downstream call.";
     }
     return null;

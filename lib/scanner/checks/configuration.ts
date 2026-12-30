@@ -13,6 +13,7 @@ import {
   parseCookieName,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { hasTagWith } from "./_tag-scan";
 
 const h = getHeader;
 
@@ -64,6 +65,22 @@ function sharedCacheSignal(headers: Headers): string | null {
   const age = h(headers, "age");
   if (Number(age ?? 0) > 0) return `Age: ${age}`;
   return null;
+}
+
+/**
+ * How a file of Apache rules begins once blank lines and comments are past. A
+ * guide that shows the same rules begins with a sentence, and an XML file with
+ * a <Files> element begins with its own root.
+ */
+const APACHE_DIRECTIVE =
+  /^(?:<(?:If\w*|Files(?:Match)?|Directory(?:Match)?|Location(?:Match)?|VirtualHost|Limit(?:Except)?|Require\w+|Proxy)\b|(?:Rewrite|Auth|Add|Set|Unset|Expires|Redirect|Browser|Limit|Php|Sec|Directory|Error|Server|Remove|Force|Default|File|Fallback|Index|Check|Session|Load|Document|Mod|Pass|Cookie|Enable|Proxy|SSL|Virtual|Name|Script|Custom|Log)[A-Z]\w*\s|php_\w+\s|[Rr]ewrite[Ee]ngine\s|(?:Options|Require|Redirect|Header)\s+[\w+/-]+(?:\s|$)|(?:Listen|Define|User|Group|Satisfy|Include|Action)\s+\S+$|[Oo]rder\s+(?:allow|deny)|(?:[Aa]llow|[Dd]eny)\s+from\s)/;
+
+function opensWithApacheDirective(body: string): boolean {
+  for (const line of body.slice(0, 20_000).split("\n")) {
+    const text = line.trim();
+    if (text && !text.startsWith("#")) return APACHE_DIRECTIVE.test(text);
+  }
+  return false;
 }
 
 export const detectors: Record<string, DetectFn> = {
@@ -366,9 +383,10 @@ export const detectors: Record<string, DetectFn> = {
       // [ \t]*, not \s*: under the m flag \s* crosses lines, so every line
       // start rescanned all the blank lines after it (quadratic on a body of
       // blank lines). A directive's indentation never spans a line.
-      /^[ \t]*(?:RewriteEngine\s+On|Options\s+-Indexes|<Files\s)/im.test(
+      /^[ \t]*(?:RewriteEngine\s+On|Options\s[^\n]{0,80}-Indexes|AuthUserFile\s+["'/]|<Files\s+(?![\w:-]+=))/im.test(
         body,
       ) &&
+      opensWithApacheDirective(body) &&
       !/<html/i.test(body)
     ) {
       return "Response body looks like a raw Apache .htaccess file (RewriteEngine/Options/<Files> directives) being served as a document instead of being processed as server config.";
@@ -378,8 +396,13 @@ export const detectors: Record<string, DetectFn> = {
 
   "spring-boot-h2-console-exposed": (_url, _headers, body) => {
     if (
-      /<title>\s*H2 Console\s*<\/title>/i.test(body) ||
-      /\/h2-console\/login\.jsp/i.test(body)
+      /<title>\s*H2 Console\s*<\/title>/i.test(body) &&
+      // The start page moves on to login.jsp and that form posts to login.do.
+      // A guide has the title without either, and so does the console's own
+      // answer when it refuses visitors from other machines.
+      /(?:\baction|\blocation\.href)\s*=\s*["'][^"'\s<>]{0,200}login\.(?:do|jsp)/i.test(
+        body,
+      )
     ) {
       return "Spring Boot H2 database web console is reachable. This provides direct SQL access to the application's database.";
     }
@@ -387,9 +410,11 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "phpmyadmin-login-exposed": (_url, _headers, body) => {
+    // The field itself, not a post that shows it, and a title that may open
+    // with the server's own name.
     if (
-      /<title>\s*phpMyAdmin/i.test(body) &&
-      /name=["']pma_username["']/i.test(body)
+      /<title[^>]{0,200}>[^<]{0,300}phpMyAdmin/i.test(body) &&
+      hasTagWith(body, "input", /\sname=["']?pma_username\b/i)
     ) {
       return "phpMyAdmin login page is directly reachable. Restrict access via IP allowlist or VPN.";
     }

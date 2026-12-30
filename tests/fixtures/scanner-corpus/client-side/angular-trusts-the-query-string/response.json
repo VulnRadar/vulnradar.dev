@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/help",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Help centre</title>\n</head>\n<body>\n<main>\n<h1>Help centre</h1>\n<app-root></app-root>\n</main>\n<script>\n  const icon = (sanitizer) => sanitizer.bypassSecurityTrustResourceUrl(\"/icons/help.svg\");\n  class HelpComponent {\n    constructor(sanitizer, route) {\n      this.sanitizer = sanitizer;\n      this.route = route;\n    }\n    ngOnInit() {\n      const query = this.route.snapshot.queryParams;\n      this.intro = this.sanitizer.bypassSecurityTrustHtml(\"<p>\" + query.intro + \"</p>\");\n    }\n  }\n</script>\n</body>\n</html>\n"
+}

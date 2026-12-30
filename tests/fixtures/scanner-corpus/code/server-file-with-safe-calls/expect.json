@@ -1,0 +1,16 @@
+{
+  "kind": "look-alike",
+  "note": "The same calls written the safe way: placeholders, a fixed command, a file name cut to its last part, none on a refuse list.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-cmdi-spawn-shell-true",
+    "code-eval-vm-module",
+    "code-deser-jsonparse-newfunction",
+    "code-deser-node-serialize",
+    "code-sqli-raw-query-string",
+    "code-sqli-template-literal-query",
+    "code-jwt-none-algorithm",
+    "vibe-path-traversal"
+  ],
+  "linear": true
+}

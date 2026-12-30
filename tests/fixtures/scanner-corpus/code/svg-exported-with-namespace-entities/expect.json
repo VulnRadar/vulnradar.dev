@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Drawing programs write the namespaces as entities.",
+  "mustFire": [],
+  "mustNotFire": [
+    "svg-external-entity-reference",
+    "api-soap-xxe-enabled",
+    "xml-external-entity"
+  ]
+}

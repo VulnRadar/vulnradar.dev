@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "Browser code whose names match a server library's: a class of its own, sql.js, js-yaml and a grid column getter.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-deser-dotnet-binaryformatter",
+    "code-deser-node-serialize",
+    "code-eval-php-assert-string",
+    "code-deser-jsonparse-newfunction",
+    "code-deser-yaml-load",
+    "code-eval-vm-module"
+  ],
+  "linear": true
+}

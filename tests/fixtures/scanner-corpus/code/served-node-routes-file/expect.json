@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "The same mistakes in the other ways people write them: a quoted SQL value, readFileSync, a second spawn option, an import.",
+  "mustFire": [
+    "code-sqli-raw-query-string",
+    "vibe-path-traversal",
+    "code-cmdi-spawn-shell-true",
+    "code-deser-node-serialize"
+  ],
+  "mustNotFire": []
+}

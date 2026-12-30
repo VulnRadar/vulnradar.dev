@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/phpmyadmin-login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>phpMyAdmin login: how to add a second step</title></head>\n<body>\n<h1>phpMyAdmin login: how to add a second step</h1>\n<p>The form posts two fields. Yours will look like this:</p>\n<pre>&lt;input type=\"text\" name=\"pma_username\"&gt;\n&lt;input type=\"password\" name=\"pma_password\"&gt;</pre>\n</body>\n</html>\n"
+}

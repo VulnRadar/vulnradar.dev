@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The tunnel's name is in a query, a file name, and an attribute that loads nothing.",
+  "mustFire": [],
+  "mustNotFire": ["cs-dev-tunnel-script-reference"]
+}

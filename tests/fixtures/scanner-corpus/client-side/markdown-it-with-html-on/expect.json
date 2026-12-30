@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "html: true lets a page's author write any tag.",
+  "mustFire": ["cs-unsanitized-markdown-render"],
+  "mustNotFire": []
+}

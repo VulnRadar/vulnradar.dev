@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/card",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Greeting card</title></head><body><form action=\"/greet\" method=\"post\"><label>Name <input type=\"text\" name=\"name\"></label><button>Preview</button></form></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Checkout</title>\n<script src=\"//a1b2c3d4.ngrok-free.dev/widget.js\"></script>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<p>Pay below.</p>\n</main>\n</body>\n</html>\n"
+}

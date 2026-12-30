@@ -57,10 +57,10 @@ import {
   checkMX,
 } from "@/lib/scanner/async/mail";
 
-export async function checkDNSSEC(
+/** What each validating resolver says about the name. */
+function askValidatingResolvers(
   domain: string,
-  url: string,
-): Promise<Vulnerability[]> {
+): Promise<PromiseSettledResult<{ ad: boolean; servfail: boolean }>[]> {
   // Query Google and Cloudflare DoH in parallel, both validating resolvers:
   // the AD (Authenticated Data) flag says the answer validated, and Status 2
   // (SERVFAIL) is what a validating resolver returns instead of an answer it
@@ -69,7 +69,7 @@ export async function checkDNSSEC(
     ad: d.AD === true,
     servfail: d.Status === 2,
   });
-  const [googleResult, cloudflareResult] = await Promise.allSettled([
+  return Promise.allSettled([
     fetch(
       `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A&do=1`,
       { signal: AbortSignal.timeout(4000) },
@@ -86,8 +86,18 @@ export async function checkDNSSEC(
       .then((r) => r.json())
       .then(answer),
   ]);
+}
 
-  const answered = [googleResult, cloudflareResult].flatMap((r) =>
+export async function checkDNSSEC(
+  domain: string,
+  url: string,
+  {
+    validated = askValidatingResolvers,
+    hasAnswer = dohHasAnswer,
+    withoutValidation = dohAnswersWithoutValidation,
+  } = {},
+): Promise<Vulnerability[]> {
+  const answered = (await validated(domain)).flatMap((r) =>
     r.status === "fulfilled" ? [r.value] : [],
   );
 
@@ -96,6 +106,7 @@ export async function checkDNSSEC(
   if (answered.length === 0) return [];
 
   if (answered.some((a) => a.ad)) return [];
+  const refused = answered.some((a) => a.servfail);
 
   // The AD flag alone cannot tell "never signed" from "signed and broken",
   // and those two want opposite advice. The chain, read with validation off
@@ -103,20 +114,27 @@ export async function checkDNSSEC(
   // published is a domain that never turned DNSSEC on; one half published is
   // owned by the two records-missing checks; both halves published with a
   // resolver refusing to answer is a chain that does not validate.
-  const chain = await readDnssecChain(domain);
+  let zone = domain;
+  let chain = await readDnssecChain(zone, hasAnswer);
+  // www publishes no keys of its own: the zone it is in holds them, and a
+  // broken zone takes every name in it down.
+  if (refused && chain && !chain.dnskey && !chain.ds) {
+    zone = extractRootDomain(domain);
+    if (zone !== domain) chain = await readDnssecChain(zone, hasAnswer);
+  }
   if (!chain) return [];
 
   if (chain.dnskey && chain.ds) {
-    if (!answered.some((a) => a.servfail)) return [];
+    if (!refused) return [];
     // A SERVFAIL on its own is also what an unreachable nameserver produces.
     // Asking again with checking disabled tells the two apart: if the answer
     // comes back once validation is off, validation is what failed.
-    if (!(await dohAnswersWithoutValidation(domain, "A"))) return [];
+    if (!(await withoutValidation(domain, "A"))) return [];
     return [
       makeVuln(
         url,
         A.dnssecValidationFailing,
-        `${domain} publishes DNSKEY records and the parent zone publishes a DS record, but validating resolvers refuse to answer for it: its DNSSEC signatures do not validate.`,
+        `${zone} publishes DNSKEY records and the parent zone publishes a DS record, but validating resolvers refuse to answer for ${domain}: its DNSSEC signatures do not validate.`,
         `A validating DoH resolver returned SERVFAIL for ${domain}, and the same query with checking disabled (cd) was answered normally.`,
         "Every client behind a validating resolver gets no address for this domain at all, so it is down for them while it resolves normally from any resolver that does not validate. Google Public DNS, Cloudflare 1.1.1.1, Quad9 and many ISP resolvers validate, so this is a partial outage that the operator's own machine usually cannot reproduce.",
         "Validation fails when the chain from the parent's DS record to the zone's own signatures breaks. The usual causes are a DS record at the registrar that no longer matches any DNSKEY after a key rollover or a move to a new DNS provider, and RRSIG signatures that expired because the zone stopped being re-signed.",
@@ -124,7 +142,7 @@ export async function checkDNSSEC(
           "Compare the DS record at your registrar with the zone's current KSK: the DS digest must match a published DNSKEY with flags 257.",
           "If the zone moved providers or rolled its key, publish the new DS at the registrar, or remove the DS entirely to fall back to unsigned while you fix signing.",
           "Check RRSIG expiry dates and confirm the DNS host is still re-signing the zone.",
-          `Diagnose: https://dnsviz.net/d/${domain}/dnssec/ or dig +dnssec +cd A ${domain}`,
+          `Diagnose: https://dnsviz.net/d/${zone}/dnssec/ or dig +dnssec +cd A ${domain}`,
         ],
         [],
         85,
@@ -585,10 +603,11 @@ async function dohAnswersWithoutValidation(
  */
 async function readDnssecChain(
   domain: string,
+  hasAnswer = dohHasAnswer,
 ): Promise<{ dnskey: boolean; ds: boolean } | null> {
   const [dnskey, ds] = await Promise.all([
-    dohHasAnswer(domain, "DNSKEY"),
-    dohHasAnswer(domain, "DS"),
+    hasAnswer(domain, "DNSKEY"),
+    hasAnswer(domain, "DS"),
   ]);
   // A resolver that did not answer is not evidence that a record is absent,
   // and every finding in this family turns on a record being absent.
@@ -612,8 +631,9 @@ async function readDnssecChain(
 export async function checkDNSKEYRecord(
   domain: string,
   url: string,
+  hasAnswer = dohHasAnswer,
 ): Promise<Vulnerability[]> {
-  const chain = await readDnssecChain(domain);
+  const chain = await readDnssecChain(domain, hasAnswer);
   if (!chain || chain.dnskey || !chain.ds) return [];
   return [
     makeVuln(
@@ -803,14 +823,16 @@ const TAKEOVER_PLATFORMS: Array<[RegExp, string]> = [
 export async function checkDanglingCNAME(
   domain: string,
   url: string,
+  resolve = {
+    cname: resolveCnameOnce,
+    a: (name: string) => dns.resolve4(name),
+    aaaa: (name: string) => dns.resolve6(name),
+  },
 ): Promise<Vulnerability[]> {
   try {
     let cnames: string[];
     try {
-      cnames = await withDeadline(
-        resolveCnameOnce(domain),
-        DNS_LOOKUP_TIMEOUT_MS,
-      );
+      cnames = await withDeadline(resolve.cname(domain), DNS_LOOKUP_TIMEOUT_MS);
     } catch {
       return []; // No CNAME record — not applicable
     }
@@ -818,7 +840,7 @@ export async function checkDanglingCNAME(
     const cnameTarget = cnames[0];
 
     try {
-      await withDeadline(dns.resolve4(cnameTarget), DNS_LOOKUP_TIMEOUT_MS);
+      await withDeadline(resolve.a(cnameTarget), DNS_LOOKUP_TIMEOUT_MS);
       return []; // CNAME target resolves — not dangling
     } catch (err: unknown) {
       const code = (err as NodeJS.ErrnoException).code ?? "";
@@ -826,7 +848,7 @@ export async function checkDanglingCNAME(
       if (code === "ENODATA") {
         try {
           const v6 = await withDeadline(
-            dns.resolve6(cnameTarget),
+            resolve.aaaa(cnameTarget),
             DNS_LOOKUP_TIMEOUT_MS,
           );
           if (v6.length > 0) return [];
@@ -910,11 +932,31 @@ function buildAxfrQuery(domain: string): Buffer {
 }
 
 /**
+ * How many records the messages of a transfer hold so far, or null while the
+ * next one can still decide. An older server sends one record a message, so
+ * the first message alone, the zone's SOA, does not tell an open transfer from
+ * a server that stops there.
+ */
+export function axfrRecordCount(data: Buffer): number | null {
+  let count = 0;
+  let at = 0;
+  while (data.length >= at + 14) {
+    const answers = data.readUInt16BE(at + 8);
+    // An error code, or an answer with nothing in it, ends the transfer.
+    if ((data[at + 5] & 0x0f) !== 0 || answers === 0) return 0;
+    count += answers;
+    if (count >= 2) return count;
+    at += 2 + data.readUInt16BE(at);
+  }
+  return null;
+}
+
+/**
  * Opens a raw TCP connection to a nameserver and sends an AXFR query.
  * A real zone transfer starts with the zone's SOA record and contains
  * every record in the zone, so a properly-restricted server refusing the
- * transfer answers with ANCOUNT 0 or 1 (just a bare SOA/refusal, no
- * transfer); an open one answers with ANCOUNT >= 2. Confirmed against
+ * transfer answers with no records, or with a bare SOA and nothing after it;
+ * an open one answers with two or more. Confirmed against
  * zonetransfer.me (a nameserver that intentionally allows AXFR, ANCOUNT
  * 52) and a properly-secured nameserver (ANCOUNT 0) during development.
  */
@@ -933,17 +975,21 @@ function probeAxfr(
     const finish = (result: { open: boolean; recordCount: number }) => {
       if (settled) return;
       settled = true;
+      clearTimeout(deadline);
       socket.destroy();
       resolve(result);
     };
+    // The socket's own timeout starts again with every byte that arrives.
+    const deadline = setTimeout(
+      () => finish({ open: false, recordCount: 0 }),
+      5000,
+    );
     socket.on("connect", () => socket.write(buildAxfrQuery(domain)));
     socket.on("data", (chunk: Buffer | string) => {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       data = Buffer.concat([data, buf]);
-      if (data.length >= 14) {
-        const ancount = data.readUInt16BE(8);
-        finish({ open: ancount >= 2, recordCount: ancount });
-      }
+      const count = axfrRecordCount(data);
+      if (count !== null) finish({ open: count >= 2, recordCount: count });
     });
     socket.on("timeout", () => finish({ open: false, recordCount: 0 }));
     socket.on("error", () => finish({ open: false, recordCount: 0 }));
@@ -958,6 +1004,10 @@ function probeAxfr(
 export async function checkZoneTransfer(
   domain: string,
   url: string,
+  {
+    addressesOf = (host: string) => dns.resolve4(host),
+    transfer = probeAxfr,
+  } = {},
 ): Promise<Vulnerability[]> {
   let nsHosts: string[];
   try {
@@ -969,7 +1019,7 @@ export async function checkZoneTransfer(
   for (const ns of nsHosts.slice(0, 4)) {
     let ip: string | undefined;
     try {
-      const addrs = await withDeadline(dns.resolve4(ns), DNS_LOOKUP_TIMEOUT_MS);
+      const addrs = await withDeadline(addressesOf(ns), DNS_LOOKUP_TIMEOUT_MS);
       ip = addrs[0];
     } catch {
       continue;
@@ -978,14 +1028,14 @@ export async function checkZoneTransfer(
     // (DNS rebinding); refuse to open a raw socket to a private target.
     if (!ip || isPrivateIP(ip)) continue;
 
-    const result = await probeAxfr(domain, ip);
+    const result = await transfer(domain, ip);
     if (result.open) {
       return [
         makeVuln(
           url,
           A.dnsZoneTransferAxfrAllowedFromPublicIps,
-          `The authoritative nameserver ${ns} (${ip}) completed a full AXFR zone transfer for ${domain} to an unauthenticated client, returning ${result.recordCount} records.`,
-          `AXFR query to ${ns} (${ip}) for ${domain} returned ${result.recordCount} resource records instead of being refused.`,
+          `The authoritative nameserver ${ns} (${ip}) completed a full AXFR zone transfer for ${domain} to an unauthenticated client, returning at least ${result.recordCount} records.`,
+          `AXFR query to ${ns} (${ip}) for ${domain} returned at least ${result.recordCount} resource records instead of being refused.`,
           "Anyone who can reach this nameserver can download the entire DNS zone, exposing every hostname, IP address, and subdomain in the zone, including internal services or staging environments not meant to be public.",
           "AXFR (RFC 5936) transfers a full zone from primary to secondary nameservers. Without an allow-transfer ACL restricting it to known secondary IPs, any client can request and receive the complete zone.",
           [

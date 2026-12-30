@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A leftover button that copies a real-looking key.",
+  "mustFire": ["cs-clipboard-writetext-hardcoded-secret"],
+  "mustNotFire": []
+}

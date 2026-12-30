@@ -1,0 +1,16 @@
+{
+  "kind": "true-positive",
+  "note": "The same problems in the older style: callbacks, params objects and a hand-written recursive merge.",
+  "mustFire": [
+    "code-ssrf-axios-user-input",
+    "code-ssrf-got-user-input",
+    "code-cmdi-process-spawn",
+    "code-proto-pollution-deep-merge",
+    "code-proto-pollution-lodash-merge",
+    "code-proto-pollution-recursive-merge",
+    "code-sqli-mongoose-find-user",
+    "code-sqli-mongodb-where",
+    "code-cloud-aws-s3-upload-no-acl"
+  ],
+  "mustNotFire": []
+}

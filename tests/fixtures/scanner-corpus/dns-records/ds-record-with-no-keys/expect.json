@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The parent says the zone is signed and the zone has no keys.",
+  "mustFire": ["dns-dnskey-record-missing"],
+  "mustNotFire": []
+}

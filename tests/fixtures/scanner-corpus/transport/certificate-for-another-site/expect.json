@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "A shared address answers with its first customer's certificate.",
+  "mustFire": ["tls-cert-hostname-mismatch"],
+  "mustNotFire": [
+    "tls-cert-self-signed",
+    "tls-cert-key-size-rsa",
+    "tls-cert-san-missing",
+    "tls-cert-expired-ca-chain",
+    "tls-cert-untrusted"
+  ]
+}

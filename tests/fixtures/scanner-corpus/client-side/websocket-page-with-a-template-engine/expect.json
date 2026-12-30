@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "What is compiled is a template on this page; the message is only parsed.",
+  "mustFire": [],
+  "mustNotFire": ["cs-websocket-eval-message-data"]
+}

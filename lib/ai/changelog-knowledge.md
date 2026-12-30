@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.13 - December 30, 2026
+**Our Most Serious Checks, Tested Both Ways**
+
+134 critical and high checks were tested on pages with the problem and on pages without it, and most of them needed a fix.
+
+### Changes
+- [CheckCheck] **[ENGINE]** **134 Serious Checks Proven**
+  Each of these critical and high checks now has a stored page it must report and a harmless one it must stay quiet on. Most of them got one of the two wrong and are fixed. Every new version has to pass the same pages.
+- [ShieldCheck] **[FIXED]** **No Alarm on Example Keys and Safe Code**
+  A made-up key in a help page, code that already cleans its input, an article that quotes an error and a cookie policy that names a cookie no longer count as findings.
+- [ScanSearch] **[IMPROVED]** **Real Problems We Used to Miss**
+  Scans now find more keys, for example from Mistral, Cohere, Datadog and Pinecone. They also find broken DNSSEC when you scan the www address, SPF records that let any server send as you, and more ways of switching off certificate checks in code.
+- [Lock] **[FIXED]** **Clearer Certificate Results**
+  A certificate from a private authority was called self-signed. It is now reported as not trusted, which is what visitors see.
+
+---
+
 ## v4.2.12 - December 29, 2026
 **Scam Links and Fewer False Alarms**
 
@@ -2995,7 +3012,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 97
-- **Total changes documented:** 1082
-- **Latest:** v4.2.12 (December 29, 2026) - Scam Links and Fewer False Alarms
+- **Total releases:** 98
+- **Total changes documented:** 1086
+- **Latest:** v4.2.13 (December 30, 2026) - Our Most Serious Checks, Tested Both Ways
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

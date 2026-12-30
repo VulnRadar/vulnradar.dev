@@ -1,0 +1,27 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-soap-xxe-enabled",
+    "code-cmdi-bin-sh-concat",
+    "code-cmdi-os-exec",
+    "code-cmdi-spawn-shell-true",
+    "code-deser-dotnet-binaryformatter",
+    "code-deser-java-objectinputstream",
+    "code-deser-jsonparse-newfunction",
+    "code-deser-node-serialize",
+    "code-deser-php-unserialize",
+    "code-deser-pickle-loads",
+    "code-deser-ruby-marshal-load",
+    "code-deser-yaml-load",
+    "code-eval-groovyshell",
+    "code-eval-php-assert-string",
+    "code-eval-vm-module",
+    "code-jwt-none-algorithm",
+    "code-sqli-raw-query-string",
+    "code-sqli-template-literal-query",
+    "svg-external-entity-reference",
+    "vibe-path-traversal"
+  ],
+  "linear": true
+}

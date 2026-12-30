@@ -50,7 +50,9 @@ case is named after what it shows, never after a site.
   Use an `example.test` host.
 - A repeated header (`set-cookie`) is an array, one entry per header line.
 - `body` holds a short body inline; `bodyFile` names a file beside it. Bodies
-  over 256 KB are refused: reduce the response to what the case is about.
+  over 256 KB are refused: reduce the response to what the case is about. A body
+  of program code is always `body.txt`: it is a sample, and under its own
+  extension the linters and CodeQL would read it as code of ours.
 - A fake credential in a provider's own format (a `ghp_` token, an AWS key
   id, a JWT, a private key header) is never committed whole: GitHub's push
   protection refuses the push however fake it is. Write `{{fake1}}` in the

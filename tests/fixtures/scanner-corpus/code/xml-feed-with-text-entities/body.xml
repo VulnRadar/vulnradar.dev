@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE catalogue [
+  <!ENTITY licence "Public domain">
+  <!ENTITY dept "Heating system parts">
+]>
+<catalogue>
+  <item><name>Valve</name><group>&dept;</group><rights>&licence;</rights></item>
+</catalogue>

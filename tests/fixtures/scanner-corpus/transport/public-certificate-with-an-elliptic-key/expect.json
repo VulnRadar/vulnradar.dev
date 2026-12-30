@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "256 bits is a strong key on this curve, and the wildcard covers the host.",
+  "mustFire": [],
+  "mustNotFire": [
+    "tls-cert-self-signed",
+    "tls-cert-key-size-rsa",
+    "tls-cert-san-missing",
+    "tls-cert-hostname-mismatch",
+    "tls-cert-expired-ca-chain",
+    "tls-cert-untrusted"
+  ]
+}

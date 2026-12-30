@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Install</title>\n</head>\n<body>\n<main>\n<h1>Install</h1>\n<button id=\"env\">Copy</button><button id=\"coupon\">Copy code</button>\n</main>\n<script>\n  document.getElementById(\"env\").addEventListener(\"click\", () => {\n    navigator.clipboard.writeText(\"sk-your-api-key-goes-here\");\n  });\n  document.getElementById(\"coupon\").addEventListener(\"click\", () => {\n    navigator.clipboard.writeText(\"SK-SPRING-2026-FREESHIPPING\");\n  });\n  function copyPackage() {\n    navigator.clipboard.writeText(\"sk-learn-contrib-pipeline\");\n  }\n</script>\n</body>\n</html>\n"
+}

@@ -9,6 +9,7 @@
  */
 
 import {
+  escapeRegExp,
   indexOfText,
   AWS_ACCESS_KEY_ID_SOURCE,
   externalEntityDeclarationAt,
@@ -28,10 +29,21 @@ import { openTags, hasTagWith } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
+  assignmentsOf,
+  isPage,
+  rawVueBinding,
+  readsRequest,
+  REQUEST_DATA,
+  RUNS_ON_A_SERVER,
   UNTRUSTED_SOURCE,
   endOfStringLiteral,
   GLOBAL_EVAL,
+  buildsRawMarkup,
+  callsTo,
+  expressionsFrom,
+  isComputed,
   isLiteralArgument,
+  withoutStrings,
   PROTO_WRITE,
   looksBundled,
 } from "./_sinks";
@@ -138,17 +150,6 @@ function constantString(expr: string): string | null {
   return end !== -1 && expr.slice(end).trim() === ""
     ? expr.slice(start + 1, end - 1)
     : null;
-}
-
-/** The right-hand sides `name` is assigned in `script`, one statement each. */
-function assignmentsOf(script: string, name: string): string[] {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return Array.from(
-    script.matchAll(
-      new RegExp(`(?<![\\w$.])${escaped}\\s*=(?![=>])([^;\\n]{0,200})`, "g"),
-    ),
-    (m) => m[1],
-  );
 }
 
 /**
@@ -639,6 +640,180 @@ function isPlausibleCredentialValue(value: string): boolean {
   return !CREDENTIAL_VALUE_PLACEHOLDERS.has(v.toLowerCase());
 }
 
+/** Only what a visitor sends: a session or a cache is the server's own data. */
+const PHP_INPUT = String.raw`\$_(?:GET|POST|REQUEST|COOKIE|SERVER|FILES)\b`;
+
+// Decoding calls around the input are the usual form. PHP's own safe form
+// limits the classes that may be built.
+const PHP_UNSERIALIZE_INPUT = new RegExp(
+  String.raw`unserialize\s*\(\s*(?:\w{1,40}\s*\(\s*){0,3}${PHP_INPUT}(?![^;\n]{0,200}allowed_classes["']\s*=>\s*(?!true))`,
+  "i",
+);
+
+// "file" and "read" as words: profile_blob and thread_state are neither.
+const PICKLE_LOADS_INPUT =
+  /pickle\.loads\s*\([^)]{0,300}(?<![a-z])(?:requests?|req|input|r?file|read)(?![a-z])/i;
+
+const REQUEST_SOURCE = String.raw`(?:req|request|params|query|body)\.`;
+
+/** A read of what the visitor sent, anywhere in an expression. */
+const READS_REQUEST =
+  /(?<![\w$]|document\.)(?:req|request|params|query|body|[a-z][\w$]{0,30}(?:Params|Query|Body))\s*(?:\??\.|\[)/;
+
+/** The same as the first thing in an expression. */
+const STARTS_WITH_REQUEST =
+  /^(?:ctx\.|context\.|event\.)?(?:req|request|params|query|body)\s*(?:\??\.|\[)/;
+
+/** A whole value that is one of those names, or requestedUrl and the like. */
+const NAMED_AFTER_REQUEST =
+  /^(?:req|request|params|query|body|(?:request(?:ed)?|query)(?:Ur[li]|String|Path|Page))$/;
+
+/** The page's own address read as data: its query string or its fragment. */
+const STARTS_WITH_ADDRESS =
+  /^(?:(?:new\s+URLSearchParams\s*\([^)]*\)|[\w$]{0,40}[pP]arams)\s*\.get\s*\(|(?:window\.|document\.|self\.)?location\.(?:hash|search)\s*\.)/;
+
+/** Where the page already is, so going there again changes nothing. */
+const OWN_ADDRESS =
+  /^(?:(?:window|document|self|top|parent)\.)*(?:location(?:\.(?:host|hostname|origin|pathname|port|protocol|href)(?![\w$])|\.(?:search|hash)(?![\w$]|\s*\.)|\s*(?:[+)]|$))|document\.(?:domain|URL)(?![\w$]))/;
+
+/** Calls that hand their argument on as it is. */
+const PASSES_THROUGH =
+  /^(?:\(\s*|await\s+|(?:String|decodeURI(?:Component)?|new\s+URL)\s*\(\s*)+/;
+
+/** A JSON answer the page fetched, which is its own server's data. */
+const FETCHED_BODY = /\bbody\s*=\s*await\s+(?!(?:[\w$]+\.)?req(?:uest)?\b)/;
+
+/**
+ * The part of an address expression that decides its host: the whole
+ * expression when it does not open with text, or what is joined on where that
+ * text leaves the host open ("https://" + host). Null when the text names the
+ * host or starts a path on this site, so nothing joined on can change it.
+ */
+function hostPart(expr: string): string | null {
+  const value = expr.trim().replace(PASSES_THROUGH, "");
+  const end = endOfStringLiteral(value, 0, { interpolated: true });
+  if (end === -1) return value || null;
+  const text = value.slice(1, end - 1);
+  const hole = value[0] === "`" ? text.indexOf("${") : -1;
+  const head = hole === -1 ? text : text.slice(0, hole);
+  if (!/^(?:(?:https?:)?\/\/[^/?#]*|https?:|javascript:.*|)$/is.test(head))
+    return null;
+  if (hole !== -1) return text.slice(hole + 2).split("}", 1)[0];
+  const joined = /^\s*\+\s*/.exec(value.slice(end));
+  return joined
+    ? value.slice(end + joined[0].length).replace(PASSES_THROUGH, "")
+    : null;
+}
+
+/** Whether a server request built from `expr` goes to a host the visitor picks. */
+function hostFromRequest(body: string, expr: string): boolean {
+  const part = hostPart(expr);
+  if (!part || !STARTS_WITH_REQUEST.test(part)) return false;
+  return !(part.startsWith("body") && FETCHED_BODY.test(body));
+}
+
+/** The values a ternary can come to, or the expression itself. */
+function outcomes(expr: string): string[] {
+  let from = 0;
+  const out: string[] = [];
+  for (let i = 0; i < expr.length; i++) {
+    const string = endOfStringLiteral(expr, i, { interpolated: true });
+    if (string !== -1) i = string - 1;
+    else if (expr[i] === "?" && /[?.]/.test(expr[i + 1] ?? "")) i++;
+    else if (expr[i] === "?") from = i + 1;
+    else if (expr[i] === ":" && from > 0) {
+      out.push(expr.slice(from, i));
+      from = i + 1;
+    }
+  }
+  return [...out, expr.slice(from)];
+}
+
+/**
+ * Whether a navigation to `expr` can leave the site for a host the visitor's
+ * link picked. "/search?q=" + term stays here, and so does "https://" with
+ * the page's own host.
+ */
+function navigatesToInput(code: string, expr: string): boolean {
+  const isInput = (part: string): boolean =>
+    STARTS_WITH_ADDRESS.test(part) ||
+    NAMED_AFTER_REQUEST.test(part.trim()) ||
+    (STARTS_WITH_REQUEST.test(part) &&
+      !(part.startsWith("body") && FETCHED_BODY.test(code)));
+  return outcomes(expr).some((outcome) => {
+    // "/" + "/other.site" is another site, so a lone slash is still open.
+    const slash = /^\s*(?:(["'])\/\1\s*\+\s*|`\/\$\{)([\w$]*)/.exec(outcome);
+    if (slash)
+      return (
+        isInput(outcome.slice(slash[0].length - slash[2].length)) ||
+        (slash[2] !== "" &&
+          assignmentsOf(code, slash[2]).some((v) => isInput(v.trim())))
+      );
+    const part = hostPart(outcome);
+    if (!part) return false;
+    if (isInput(part)) return true;
+    // Any other variable counts only where it is joined to an open address.
+    if (!/^\s*["']/.test(outcome) || !isComputed(part)) return false;
+    if (OWN_ADDRESS.test(part)) return false;
+    const name = /^[A-Za-z_$][\w$]*(?=\s*(?:\+|$))/.exec(part)?.[0];
+    const values = name ? assignmentsOf(code, name) : [];
+    return !(
+      values.length > 0 &&
+      values.every((v) => OWN_ADDRESS.test(v.trim()) || !isComputed(v))
+    );
+  });
+}
+
+/** An S3 access list that lets anyone read, in the JS and Python spellings. */
+const PUBLIC_READ_ACL =
+  /["']?\bACL["']?\s*[:=]\s*(?:["']public-read|[\w.]{0,60}public_read)/i;
+
+/** Marks of a file that starts processes, which a game that spawns does not have. */
+const STARTS_PROCESSES =
+  /child_?process|cross-spawn|node-pty|\bexecFile|\bstd(?:in|out|err|io)\b/i;
+
+/** The object literals assigned to a name, as written. */
+function objectsNamed(body: string, name: string): string[] {
+  const made = new RegExp(
+    `(?<![\\w$.])${escapeRegExp(name)}\\s*=\\s*(?=\\{)`,
+    "g",
+  );
+  return [...callsTo(body, made)].map(({ args }) => args[0]);
+}
+
+/** Verification done by something other than jwt.verify. */
+const VERIFIES_JWT =
+  /jwt\w{0,40}\.verify|jwtVerify|jwsVerify|verif(?:y|ier)\w{0,40}\s*\.\s*verify\s*\(|\.build\s*\(\s*\)\s*\.\s*verify\s*\(|expressjwt\s*\(/i;
+
+const COMPARES_PROTO_KEY =
+  /(?:===|==|!==|!=)\s*['"`]__proto__['"`]|['"`]__proto__['"`]\s*(?:===|==|!==|!=)/i;
+
+/** A deny list holding the key, whose lookup is in the function being judged. */
+function skipsProtoKey(body: string, fn: string): boolean {
+  return (
+    COMPARES_PROTO_KEY.test(fn) ||
+    (/\.(?:has|includes|indexOf|test)\s*\(/.test(fn) &&
+      /(?<!\w\[)["'`]__proto__["'`]/.test(body))
+  );
+}
+
+// A query starts with its verb. GraphQL, GROQ and a cache key also go to a
+// method called query.
+const SQL_START = String.raw`[\s(]{0,20}(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|MERGE|WITH|CALL|EXEC(?:UTE)?|DROP|ALTER|CREATE|TRUNCATE|SHOW|SET|USE|EXPLAIN|DESCRIBE|GRANT|REVOKE)\s`;
+const SQL_JOINED_TO_REQUEST = new RegExp(
+  String.raw`\.query\s*\(\s*(?:"${SQL_START}[^"]{0,2000}"|'${SQL_START}[^']{0,2000}'|\`${SQL_START}[^\`]{0,2000}\`)\s*\+\s*${REQUEST_SOURCE}`,
+  "i",
+);
+const SQL_FILLED_FROM_REQUEST = new RegExp(
+  String.raw`\.query\s*\(\s*\`${SQL_START}[^\`]{0,2000}\$\{${REQUEST_SOURCE}`,
+  "i",
+);
+
+/** Code with what its quoted strings say removed; template literals stay. */
+function withoutQuotedText(code: string): string {
+  return code.replace(/"[^"\n]*(?:"|$)|'[^'\n]*(?:'|$)/g, '""');
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── DOM XSS sinks ─────────────────────────────────────────────────────────
 
@@ -892,7 +1067,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // re-split across, so this one was already linear and keeps its shape.
     const payloads: string[] = [];
     for (const m of body.matchAll(
-      /(?:UNION\s+ALL\s+SELECT|OR\s+1\s*=\s*1|AND\s+1\s*=\s*1|'\s*OR\s*')/gi,
+      /(?:UNION\s+ALL\s+SELECT|OR\s+1\s*=\s*1|AND\s+1\s*=\s*1|'\s*OR\s*'[^'\n]{0,20}'\s*=)/gi,
     )) {
       const idx = m.index;
       const before = body.slice(Math.max(0, idx - 200), idx);
@@ -929,26 +1104,42 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "ssrf-vulnerability": (_url, _headers, body) => {
-    const patterns = [
-      /fetch\s*\(\s*(?:req|request|params|query|body)\./gi,
-      /axios\s*\.\s*(?:get|post)\s*\(\s*(?:req|request|params|query)\./gi,
-      /http\.(?:get|request)\s*\(\s*(?:req|request|params|query)\./gi,
-    ];
+    // A page's own fetch(params.url) runs in the visitor's browser, which can
+    // reach nothing the visitor cannot.
     const code = withoutWorkerRequests(body);
-    const found: string[] = [];
-    for (const p of patterns) {
-      if (p.test(code)) found.push("User input in URL fetch");
+    const onServer = RUNS_ON_A_SERVER.test(code);
+    for (const { args } of callsTo(
+      code,
+      /(?:\bfetch|\baxios(?:\s*\.\s*\w{1,10})?|\bhttps?\.(?:get|request)|\brequests\.\w{1,10}|\burlopen)\s*\(/gi,
+    )) {
+      const name = /^\s*([A-Za-z_$][\w$]*)\s*$/.exec(args[0]);
+      const targets = [args[0], ...(name ? assignmentsOf(code, name[1]) : [])];
+      if (
+        targets.some(
+          (target) =>
+            hostFromRequest(code, target) &&
+            // fetch(request.url) is the site asking itself.
+            (REQUEST_DATA.test(target) ||
+              (onServer && !/^\s*(?:req|request)\.(?!url\s*\.)/.test(target))),
+        )
+      )
+        return "SSRF risk: User input in URL fetch";
     }
-    return found.length > 0 ? `SSRF risk: ${found[0]}` : null;
+    return null;
   },
 
   "path-traversal": (_url, _headers, body) => {
-    const patterns = [
-      /\.\.[/\\]/g,
-      /(?:readFile|readFileSync|createReadStream)\s*\([^)]*(?:\+|`\$\{).*(?:req|request|params|query)\./gi,
-    ];
-    const contextual = body.match(patterns[1]) || [];
-    return contextual.length > 0
+    const reads = callsTo(
+      body,
+      /(?:readFile|readFileSync|createReadStream)\s*\(/gi,
+    );
+    return [...reads].some(({ args: [path] }) => {
+      const code = withoutStrings(path);
+      return (
+        /\+/.test(code) &&
+        /(?<![\w$])(?:req|request|params|query)\./i.test(code)
+      );
+    })
       ? `Path traversal risk: user input in file read operations.`
       : null;
   },
@@ -967,24 +1158,27 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "xml-external-entity": (_url, _headers, body) => {
-    const idx = externalEntityDeclarationAt(body);
-    if (idx === -1) return null;
-    const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    const at = externalEntityDeclarationAt(body);
+    // A Markdown guide shows one in a fenced block.
+    if (at === -1 || body.slice(Math.max(0, at - 200), at).includes("```"))
+      return null;
     return "XML external entity declaration found - potential XXE vulnerability.";
   },
 
   "insecure-deserialization": (_url, _headers, body) => {
-    const patterns = [
-      /unserialize\s*\(\s*\$_/gi,
-      /pickle\.loads\s*\([^)]*(?:req|request|input|file|read)/gi,
-      /yaml\.(?:load|safe_load)\s*\(\s*(?:req|request)/gi,
-    ];
-    const found: string[] = [];
-    for (const p of patterns) {
-      if (p.test(body)) found.push("Deserialization of user input");
-    }
-    return found.length > 0 ? `Insecure deserialization risk detected.` : null;
+    // safe_load and the safe loaders build plain data and nothing else, and so
+    // does js-yaml's own load since version 4.
+    const yaml = [...callsTo(body, /\byaml\.(?:unsafe_)?load\s*\(/gi)].some(
+      ({ args }) =>
+        !/\b(?:C?SafeLoader|BaseLoader)\b/.test(args.join(" ")) &&
+        (/^(?:reqs?|requests?)\b/i.test(args[0]) ||
+          readsRequest(body, args[0])),
+    );
+    return PHP_UNSERIALIZE_INPUT.test(body) ||
+      PICKLE_LOADS_INPUT.test(body) ||
+      (yaml && !/\bjs-yaml\b/i.test(body))
+      ? `Insecure deserialization risk detected.`
+      : null;
   },
 
   "insecure-auth": (_url, _headers, body) => {
@@ -1264,28 +1458,33 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── DOM XSS sinks (code-* prefix, category=code) ─────────────────────────
 
   "code-xss-insertadjacentelement": (_url, _headers, body) => {
-    const match = body.match(/\.insertAdjacentElement\s*\(/i);
-    if (match) {
-      const idx = indexOfText(body, match[0]);
-      const before = body.slice(Math.max(0, idx - 200), idx);
-      if (
-        /\.innerHTML\s*=|createContextualFragment|DOMParser|\.write\s*\(/i.test(
-          before,
-        )
-      ) {
-        return "insertAdjacentElement sink - DOM XSS via live-node insertion.";
-      }
+    // What the code just before it put in the node, when that is not constant.
+    const filled =
+      /\.innerHTML\s*\+?=(?!=)|(?:createContextualFragment|parseFromString|document\.write(?:ln)?)\s*\(/g;
+    const values = new Set<string>();
+    for (const { index } of callsTo(body, /\.insertAdjacentElement\s*\(/gi)) {
+      const before = body.slice(Math.max(0, index - 300), index);
+      for (const { args } of callsTo(before, filled, { lines: true }))
+        if (buildsRawMarkup(args[0])) values.add(args[0]);
+      // Each one is looked up in the page, so a page of nothing else is capped.
+      if (values.size > MAX_SINKS_PER_SCRIPT) break;
     }
-    return null;
+    return [...values].some((value) => !isConstantVariable(body, value))
+      ? "insertAdjacentElement sink - DOM XSS via live-node insertion."
+      : null;
   },
 
   "code-xss-createcontextualfragment": (_url, _headers, body) => {
-    if (
-      /createContextualFragment\s*\([^)]*(?:\+|\$\{|req\.|request\.|params\.|query\.|body\.)/i.test(
-        body,
-      )
-    ) {
-      return "Range.createContextualFragment sink - parses HTML into DocumentFragment.";
+    for (const { args } of callsTo(body, /createContextualFragment\s*\(/gi)) {
+      const code = withoutStrings(args[0]);
+      if (
+        buildsRawMarkup(args[0]) &&
+        (code.includes("+") ||
+          READS_REQUEST.test(code) ||
+          UNTRUSTED_SOURCE.test(code))
+      ) {
+        return "Range.createContextualFragment sink - parses HTML into DocumentFragment.";
+      }
     }
     return null;
   },
@@ -1299,52 +1498,59 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-xss-dangerouslysetinnerhtml-dynamic": (_url, _headers, body) => {
-    if (
-      /dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:\s*(?!["'])[^}]*[+`]/.test(
-        body,
-      )
-    ) {
-      return "dangerouslySetInnerHTML receives a computed/concatenated string.";
+    // An attribute in JSX, an object property once it is compiled.
+    const html =
+      /dangerouslySetInnerHTML\s*(?:=\s*\{\s*\{|:\s*\{)\s*__html\s*:/g;
+    for (const { args } of callsTo(body, html)) {
+      if (buildsRawMarkup(args[0]) && withoutStrings(args[0]).includes("+")) {
+        return "dangerouslySetInnerHTML receives a computed/concatenated string.";
+      }
     }
     return null;
   },
 
   "code-xss-vue-v-html-dynamic": (_url, _headers, body) => {
-    if (/v-html\s*=\s*["'][^"']*[+`{][^"']*["']/i.test(body)) {
-      return "Vue v-html bound to a dynamic expression - XSS via template concatenation.";
-    }
-    const bareMatch = body.match(/v-html\s*=\s*["']([^"']*)["']/i);
-    if (bareMatch && !/sanitize|clean|purify|safe/i.test(bareMatch[1])) {
-      return "Vue v-html directive found - audit dynamic expressions.";
-    }
-    return null;
+    const code = rawVueBinding(body);
+    if (code === null) return null;
+    return /[+{(]/.test(code)
+      ? "Vue v-html bound to a dynamic expression - XSS via template concatenation."
+      : "Vue v-html directive found - audit dynamic expressions.";
   },
 
   "code-xss-angular-bypass-dynamic": (_url, _headers, body) => {
-    const bypassCall = body.match(
-      /bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl)\s*\((?!\s*["'`])[^)]*\)/i,
-    );
-    if (bypassCall) {
-      const idx = indexOfText(body, bypassCall[0]);
-      const window = body.slice(
-        Math.max(0, idx - 150),
-        idx + bypassCall[0].length,
-      );
+    const input =
+      /(?<!document\.)\b(?:req|request|params|query|body)\s*(?:\??\.|\[)|@Input|queryParams|paramMap|route\.snapshot|location\.(?:hash|search)/i;
+    for (const { args, index } of callsTo(
+      body,
+      /bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl)\s*\(/g,
+    )) {
+      const before = body.slice(Math.max(0, index - 150), index);
       if (
-        /(?:req|request|params|query|body|@Input|queryParams|paramMap|route\.snapshot)/i.test(
-          window,
-        )
-      ) {
+        !isComputed(args[0]) ||
+        /DOMPurify|\bsanitize(?:Html)?\s*\(/i.test(before)
+      )
+        continue;
+      if (input.test(before) || input.test(withoutStrings(args[0]))) {
         return "Angular bypassSecurityTrust* defeats DomSanitizer - XSS risk.";
       }
     }
-    // Match Angular-specific bindings only, not React's dangerouslySetInnerHTML.
-    // [innerHTML]="expr" or [attr.innerHTML]="expr" — Angular property binding.
-    if (/\[\s*(?:attr\.innerHTML|innerHTML)\s*\]\s*=/i.test(body)) {
-      return "Angular [innerHTML] property binding - confirm content is sanitized.";
-    }
-    if (/\bng-bind-html\s*=/i.test(body)) {
-      return "Angular ng-bind-html directive - confirm content is sanitized.";
+    // Both bindings sanitise what they are given, unless the page trusts it
+    // first: through a pipe or function in the binding, or for every binding.
+    const trusts = /trust|bypass|unsafe|safe_?html/i;
+    const binding =
+      /(\[\s*(?:attr\.)?innerHTML\s*\]|\bng-bind-html(?:-unsafe)?)\s*=\s*(?:"([^"]{0,500})"|'([^']{0,500})')/gi;
+    const trustsAll =
+      /\btrustAsHtml\s*\(|\$sceProvider\s*\.\s*enabled\s*\(\s*(?:false|!1)/.test(
+        body,
+      );
+    for (const m of body.matchAll(binding)) {
+      const angular = m[1].startsWith("[");
+      if (trusts.test(m[2] ?? m[3]) || /-unsafe$/i.test(m[1]))
+        return angular
+          ? "Angular [innerHTML] property binding - confirm content is sanitized."
+          : "Angular ng-bind-html directive - confirm content is sanitized.";
+      if (trustsAll && !angular)
+        return "Angular ng-bind-html directive - confirm content is sanitized.";
     }
     return null;
   },
@@ -1360,11 +1566,12 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cmdi-spawn-shell-true": (_url, _headers, body) => {
-    if (
-      /spawn\s*\([^)]*\+[^)]*\{\s*shell\s*:\s*true\s*\}/i.test(body) ||
-      /spawn\s*\([^)]*\$\{[^)]*\{\s*shell\s*:\s*true\s*\}/i.test(body)
-    ) {
-      return "child_process.spawn called with shell:true and a concatenated/interpolated command - command injection risk.";
+    for (const [, call] of body.matchAll(/spawn\s*\(([^)]{0,1000})/gi)) {
+      const options = call!.search(/,\s*\{/);
+      if (options === -1 || !/\bshell\s*:\s*true\b/.test(call!)) continue;
+      const command = withoutQuotedText(call!.slice(0, options));
+      if (/\+|\$\{/.test(command))
+        return "child_process.spawn called with shell:true and a concatenated/interpolated command - command injection risk.";
     }
     return null;
   },
@@ -1397,7 +1604,13 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-cmdi-bin-sh-concat": (_url, _headers, body) => {
     if (
-      /["']\/bin\/sh\s+-c\s*["']\s*\+\s*\w+|"sh\s+-c\s*"\s*\+\s*\w+/i.test(body)
+      /["']\/bin\/sh\s+-c\s*["']\s*\+\s*\w+|"sh\s+-c\s*"\s*\+\s*\w+/i.test(
+        body,
+      ) ||
+      // The same command as a list: {"/bin/sh", "-c", "ping " + host}.
+      /["'](?:\/bin\/)?(?:ba)?sh["']\s*,\s*["']-c["']\s*,\s*(?:"[^"\n]{0,500}"|'[^'\n]{0,500}')\s*\+\s*\w/i.test(
+        body,
+      )
     ) {
       return "/bin/sh -c built via string concatenation - shell injection risk.";
     }
@@ -1405,41 +1618,62 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cmdi-popen": (_url, _headers, body) => {
-    if (
-      /subprocess\.(?:Popen|call|run)\s*\([^)]*shell\s*=\s*True/i.test(body)
-    ) {
-      return "subprocess.Popen / call / run with shell=True - command injection risk.";
-    }
-    if (/os\.popen\s*\(/i.test(body)) {
-      return "os.popen() - argument is passed to the shell verbatim.";
+    const runs =
+      /\b(?:subprocess\.(?:Popen|call|run|check_output|check_call|getoutput|getstatusoutput)|Popen|os\.popen)\s*\(/gi;
+    for (const { callee, args } of callsTo(body, runs)) {
+      const popen = /^os\.popen/i.test(callee);
+      const shell =
+        popen ||
+        /get(?:status)?output/i.test(callee) ||
+        args.some((a) => /^shell\s*=\s*True$/i.test(a));
+      // A command written out in full has nothing of anyone else's in it.
+      if (!shell || !isComputed(args[0].replace(/^args\s*=/, ""))) continue;
+      return popen
+        ? "os.popen() - argument is passed to the shell verbatim."
+        : "subprocess.Popen / call / run with shell=True - command injection risk.";
     }
     return null;
   },
 
   "code-cmdi-process-spawn": (_url, _headers, body) => {
-    if (
-      /(?:spawn|execFile)\s*\(\s*[`"'][^`"']*\+\s*\w+|(?:spawn|execFile)\s*\(\s*`[^`]*\$\{/i.test(
-        body,
-      )
-    ) {
-      return "child_process.spawn/execFile built from concatenation - argument injection.";
+    if (!STARTS_PROCESSES.test(body)) return null;
+    const shell =
+      /^["'`](?:\/bin\/)?(?:ba|z|da)?sh["'`]$|^["'`](?:cmd|powershell|pwsh)(?:\.exe)?["'`]$/i;
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])(?:spawn|execFile)(?:Sync)?\s*\(/g,
+    )) {
+      // Text and a variable joined into one string: the command itself, or
+      // the line handed to a shell in the argument list.
+      const command = shell.test(args[0])
+        ? args[1]
+        : /^["'`]/.test(args[0]) && args[0];
+      if (
+        command &&
+        withoutStrings(command).includes("+") &&
+        isComputed(command)
+      ) {
+        return "child_process.spawn/execFile built from concatenation - argument injection.";
+      }
     }
-    // Removed: "spawn/execFile usage - audit argument strings for concatenation."
-    // Any spawn() call fired this, including spawn('ls') with a fixed command.
     return null;
   },
 
   // ── SQL injection (code-sqli-*) ──────────────────────────────────────────
 
   "code-sqli-mongodb-where": (_url, _headers, body) => {
-    if (
-      /\$where\s*:\s*["'`].*\+/i.test(body) ||
-      /\$where\s*:\s*Function/i.test(body)
-    ) {
-      return "MongoDB $where clause built from concatenation - server-side JS injection.";
+    for (const { args } of callsTo(body, /\$where["']?\s*:/g)) {
+      const code = withoutStrings(args[0]);
+      const compiled = /^(?:new\s+)?Function\s*\(/.test(args[0]);
+      // function () { return this.a == this.b } is fixed code with no input.
+      if (
+        (compiled && isComputed(args[0].replace(/^(?:new\s+)?Function/, ""))) ||
+        READS_REQUEST.test(code) ||
+        (code.startsWith('""') && isComputed(args[0]))
+      ) {
+        return "MongoDB $where clause built from concatenation - server-side JS injection.";
+      }
     }
-    // Removed: "$where usage - audit for user-controlled JavaScript."
-    // Any $where: key fired this, even with a static string value.
     return null;
   },
 
@@ -1456,11 +1690,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-raw-query-string": (_url, _headers, body) => {
-    if (
-      /\.query\s*\(\s*["'`][^"'`]*["'`]\s*\+\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      )
-    ) {
+    if (SQL_JOINED_TO_REQUEST.test(body)) {
       return "SQL query concatenated with user input - SQL injection.";
     }
     // Removed: "Raw SQL query in source - audit concatenation with user input."
@@ -1470,9 +1700,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-template-literal-query": (_url, _headers, body) => {
-    if (
-      /\.query\s*\(\s*`[^`]*\$\{(?:req|request|params|query|body)\./i.test(body)
-    ) {
+    if (SQL_FILLED_FROM_REQUEST.test(body)) {
       return "SQL query via template literal interpolation - SQL injection.";
     }
     // Removed: "Tag-less template literal used in .query() - SQL injection risk."
@@ -1481,27 +1709,45 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-mongoose-find-user": (_url, _headers, body) => {
-    if (
-      /\.find\s*\(\s*(?:req|request|params|query|body)\./i.test(body) ||
-      /\.find\s*\(\s*JSON\.parse\s*\(\s*(?:req|request)/i.test(body)
-    ) {
+    if (isPage(body)) return null;
+    // $(form).find(query.selector) looks for an element.
+    for (const { args, index } of callsTo(
+      body,
+      /\.find(?:One(?:And\w{1,20})?)?\s*\(/g,
+    )) {
+      if (
+        /(?:\$\([^()\n]*\)|\$[\w$]*|jQuery\([^()\n]*\))$/.test(
+          body.slice(Math.max(0, index - 80), index),
+        )
+      )
+        continue;
+      const filter = args[0].replace(
+        /^JSON\.parse\s*\(\s*|^\{\s*\.\.\.\s*/,
+        "",
+      );
+      if (!STARTS_WITH_REQUEST.test(filter)) continue;
+      // One value from the path is a string, which can hold no operator.
+      if (
+        /^(?:req|request)\.params\.\w|^(?:ctx\.)?params\.(?:\w*[iI]d|slug)\b|\.param\s*\(/.test(
+          filter,
+        )
+      )
+        continue;
       return "Mongoose .find() with user-supplied filter - operator injection risk.";
     }
-    // Removed: "Mongoose .find() - audit argument for user JSON."
-    // Any .find() call fired this, including .find({active: true}).
     return null;
   },
 
   "code-sqli-sequelize-literal": (_url, _headers, body) => {
-    if (
-      /Sequelize\.literal\s*\([^)]*(?:req|request|params|query|body)\./i.test(
-        body,
-      )
-    ) {
-      return "Sequelize.literal with user input - SQL injection risk.";
+    for (const { args } of callsTo(body, /Sequelize\.literal\s*\(/gi)) {
+      const code = withoutStrings(args[0]).replace(
+        /(?:\.escape|\b(?:Number|parseInt|parseFloat))\s*\((?:[^()]|\([^()]*\))*\)/g,
+        "",
+      );
+      if (READS_REQUEST.test(code)) {
+        return "Sequelize.literal with user input - SQL injection risk.";
+      }
     }
-    // Removed: "Sequelize.literal usage - audit argument for user input."
-    // Any Sequelize.literal() fired this, including static SQL fragments.
     return null;
   },
 
@@ -1511,7 +1757,8 @@ const rawDetectors: Record<string, DetectFn> = {
     // A call that names a safe loader or schema on its own statement is safe.
     const unsafeLoad =
       /\byaml\.load\s*\((?![^\n;]{0,200}?\b(?:C?SafeLoader|BaseLoader|CORE_SCHEMA|JSON_SCHEMA|FAILSAFE_SCHEMA)\b)/i;
-    if (unsafeLoad.test(body) && !/yaml\.safe_load/i.test(body)) {
+    // js-yaml's own load() builds plain data only, since version 4.
+    if (unsafeLoad.test(body) && !/yaml\.safe_load|\bjs-yaml\b/i.test(body)) {
       return "yaml.load() without safe loader - arbitrary Python object instantiation.";
     }
     // Removed: "PyYAML imported - audit yaml.load vs yaml.safe_load usage."
@@ -1520,7 +1767,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-deser-pickle-loads": (_url, _headers, body) => {
-    if (/pickle\.loads\s*\([^)]*(?:req|request|input|file|read)/i.test(body)) {
+    if (PICKLE_LOADS_INPUT.test(body)) {
       return "pickle.loads() with untrusted bytes - arbitrary code execution risk.";
     }
     // Removed: "pickle imported - never unpickle untrusted data."
@@ -1539,21 +1786,27 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-deser-jsonparse-newfunction": (_url, _headers, body) => {
-    if (/new\s+Function\s*\([^)]*JSON\.parse/i.test(body)) {
-      return "new Function('return ' + JSON.parse(input)) - function body from attacker JSON.";
-    }
-    if (
-      /new\s+Function\s*\([^)]*(?:req|request|body|params|query)\./i.test(body)
-    ) {
-      return "new Function() with user-supplied source - arbitrary code execution.";
+    for (const [, args] of body.matchAll(
+      /new\s+Function\s*\(([^)]{0,2000})/gi,
+    )) {
+      // What the new function's own text mentions is not what it is built from.
+      const built = withoutQuotedText(args!);
+      if (/JSON\.parse/i.test(built)) {
+        return "new Function('return ' + JSON.parse(input)) - function body from attacker JSON.";
+      }
+      if (/(?<![\w$.])(?:req|request|body|params|query)\./i.test(built)) {
+        return "new Function() with user-supplied source - arbitrary code execution.";
+      }
     }
     return null;
   },
 
   "code-deser-node-serialize": (_url, _headers, body) => {
     if (
-      /require\s*\(\s*["']node-serialize["']\)/.test(body) ||
-      /serialize\.(?:unserialize|deserialize)\s*\(/i.test(body)
+      /(?:\brequire\s*\(|\bimport\s*\(|\bfrom|\bimport)\s*["']node-serialize["']/.test(
+        body,
+      ) ||
+      /(?<![\w$])serialize\.unserialize\s*\(/i.test(body)
     ) {
       return "node-serialize deserialize() - IIFE payload can achieve RCE.";
     }
@@ -1561,7 +1814,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-deser-php-unserialize": (_url, _headers, body) => {
-    if (/unserialize\s*\(\s*\$_/i.test(body)) {
+    if (PHP_UNSERIALIZE_INPUT.test(body)) {
       return "PHP unserialize() on user input - POP gadget chain / RCE risk.";
     }
     // Removed: "unserialize() call - audit source of bytes."
@@ -1573,12 +1826,14 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── SSRF (code-ssrf-*) ────────────────────────────────────────────────────
 
   "code-ssrf-fetch-port": (_url, _headers, body) => {
-    if (
-      /fetch\s*\(\s*["']https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|169\.254\.169\.254|10\.|192\.168\.)/i.test(
-        body,
-      )
-    ) {
-      return "fetch() targets loopback or cloud-metadata IP - SSRF risk.";
+    const inside =
+      /^https?:\/\/(?:(?:localhost|127(?:\.\d{1,3}){3}|\[::1\]|0\.0\.0\.0|169\.254\.169\.254|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?:[:/?#]|$)|(?:10|192\.168)\.(?:\d{1,3}\.){0,2}$)/i;
+    for (const { args } of callsTo(body, /fetch\s*\(/gi)) {
+      const end = endOfStringLiteral(args[0], 0, { interpolated: true });
+      const text = args[0].slice(1, end - 1).split("${", 1)[0];
+      if (end !== -1 && inside.test(text)) {
+        return "fetch() targets loopback or cloud-metadata IP - SSRF risk.";
+      }
     }
     return null;
   },
@@ -1591,15 +1846,35 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-ssrf-axios-user-input": (_url, _headers, body) => {
-    if (
-      /axios\s*\.\s*(?:get|post|put|patch|delete)\s*\(\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      ) ||
-      /axios\s*\(\s*\{\s*url\s*:\s*(?:req|request|params|query|body|`[^`]*\$\{)/i.test(
-        body,
-      )
-    ) {
-      return "axios request with user-controlled URL - SSRF.";
+    if (isPage(body)) return null;
+    for (const { args } of callsTo(
+      body,
+      /\baxios\s*(?:\.\s*(?:get|post|put|patch|delete|head|request)\s*)?\(/gi,
+    )) {
+      const named = args[0].startsWith("{")
+        ? /[{,\s]url\s*:/.exec(args[0])
+        : undefined;
+      if (named === null) continue;
+      const url = named
+        ? expressionsFrom(args[0], named.index + named[0].length).list[0]
+        : args[0];
+      const part = hostPart(url);
+      // In a template the host may be any variable that is not configuration.
+      const picked =
+        named &&
+        /^\s*`/.test(url) &&
+        part &&
+        isComputed(part) &&
+        !/^[\w$.]*(?:base|api|origin|endpoint|service|gateway|config|env|settings)/i.test(
+          part,
+        );
+      if (
+        picked ||
+        (named && NAMED_AFTER_REQUEST.test(url)) ||
+        hostFromRequest(body, url)
+      ) {
+        return "axios request with user-controlled URL - SSRF.";
+      }
     }
     return null;
   },
@@ -1617,12 +1892,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-ssrf-got-user-input": (_url, _headers, body) => {
-    if (
-      /\b(?:got|node-fetch|undici)\s*\(\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      )
-    ) {
-      return "got / node-fetch / undici request with user URL - SSRF.";
+    if (isPage(body)) return null;
+    const asks =
+      /(?<![\w$.])(?:got|undici)\s*(?:\.\s*(?:get|post|put|patch|delete|head|stream|fetch|request)\s*)?\(/g;
+    for (const { args } of callsTo(body, asks)) {
+      if (hostFromRequest(body, args[0])) {
+        return "got / node-fetch / undici request with user URL - SSRF.";
+      }
     }
     return null;
   },
@@ -1637,70 +1913,82 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Redirects (code-redirect-*) ──────────────────────────────────────────
 
   "code-redirect-window-location-href": (_url, _headers, body) => {
-    if (
-      /window\.location(?:\.href)?\s*=\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      ) ||
-      /window\.location(?:\.href)?\s*=\s*[`"][^`"]*[`"]\s*\+\s*\w+/i.test(body)
-    ) {
-      return "window.location.href assigned to user input - open redirect.";
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])(?:window|document|self)\.location(?:\.href)?\s*=(?!=)/g,
+      { lines: true },
+    )) {
+      if (navigatesToInput(body, args[0])) {
+        return "window.location.href assigned to user input - open redirect.";
+      }
     }
-    // Removed: "window.location referenced - audit assignments for user input."
-    // Any use of window.location (including window.location.pathname,
-    // window.location.origin) fired this — ubiquitous in every SPA.
     return null;
   },
 
   "code-redirect-location-replace": (_url, _headers, body) => {
-    if (
-      /location\.replace\s*\(\s*(?:req|request|params|query|body)\./i.test(body)
-    ) {
-      return "location.replace() with user input - open redirect.";
+    for (const { args } of callsTo(body, /(?<![\w$])location\.replace\s*\(/g)) {
+      // Two arguments is a string's replace, on a field called location.
+      if (args.length === 1 && navigatesToInput(body, args[0])) {
+        return "location.replace() with user input - open redirect.";
+      }
     }
-    // Removed: "location.replace() called - audit argument for user input."
-    // Any location.replace() fired this, including location.replace('/home').
     return null;
   },
 
   "code-redirect-top-location": (_url, _headers, body) => {
-    if (
-      /(?:top|parent)\.location(?:\.href)?\s*=\s*(?:req|request|params|query|body|["'][^"']*["']\s*\+\s*\w+)/i.test(
-        body,
-      )
-    ) {
-      return "top.location / parent.location assigned to user input - iframe redirect.";
+    // top.location = self.location is a page leaving somebody else's frame.
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])(?:top|parent)\.location(?:\.href)?\s*=(?!=)/g,
+      { lines: true },
+    )) {
+      if (navigatesToInput(body, args[0])) {
+        return "top.location / parent.location assigned to user input - iframe redirect.";
+      }
     }
-    // Removed: "top.location / parent.location referenced - audit for user input."
-    // top.location is used by legitimate frame-busting code (a security measure,
-    // not a vulnerability). Flagging all uses is misleading.
     return null;
   },
 
   // ── Prototype pollution (code-proto-pollution-*) ─────────────────────────
 
   "code-proto-pollution-deep-merge": (_url, _headers, body) => {
-    // _.merge alone is code-proto-pollution-lodash-merge's job (it's already
-    // scoped to a user-input source); only match the OTHER deep-merge
-    // helpers here, and require the same user-input proximity so a plain
-    // internal-config merge doesn't fire.
-    const match = body.match(
-      /(?:_\.mergeWith|deep-extend|deepmerge|extend\s*\(\s*true)/i,
+    // _.merge is code-proto-pollution-lodash-merge's job. The import names
+    // these helpers too, and may give them another name.
+    const alias =
+      /(?:import\s+([\w$]{1,60})\s+from\s*|\b([\w$]{1,60})\s*=\s*require\s*\(\s*)["'](?:deepmerge|deep-extend)["']/.exec(
+        body,
+      );
+    const name = escapeRegExp(alias?.[1] ?? alias?.[2] ?? "");
+    const merges = new RegExp(
+      `(?:_\\.mergeWith|\\bdeep-?extend|\\bdeepmerge(?:\\.all)?|\\bextend${name ? `|(?<![\\w$.])${name}` : ""})\\s*\\(`,
+      "gi",
     );
-    if (!match) return null;
-    const idx = indexOfText(body, match[0]);
-    const window = body.slice(idx, idx + 150);
-    if (/(?:req|request|params|query|body)\./i.test(window)) {
-      return "Deep merge helper used with user-controlled source - prototype pollution risk.";
+    for (const { callee, args } of callsTo(body, merges)) {
+      if (/^extend/i.test(callee) && !/^(?:true|!0)$/.test(args[0])) continue;
+      if (args.some((a) => READS_REQUEST.test(withoutStrings(a)))) {
+        return "Deep merge helper used with user-controlled source - prototype pollution risk.";
+      }
     }
     return null;
   },
 
   "code-proto-pollution-lodash-merge": (_url, _headers, body) => {
-    if (/_\.merge\s*\([^)]*(?:req|request|body|input|user)/i.test(body)) {
-      return "_.merge(target, userInput) - pre-4.17.12 lodash prototype pollution.";
+    // A name that is, starts with or ends in what a visitor sends. A target
+    // and an object written in place are the site's own.
+    const input =
+      /^(?:[\w$]+\.)*(?:(?:req|request|body|input|user)(?:$|[A-Z_]\w*$)|\w+(?:Input|Body|Request)$)/;
+    for (const { args } of callsTo(
+      body,
+      /(?:(?<![\w$])_|\blodash)\.(?:merge|defaultsDeep)\s*\(/g,
+    )) {
+      if (
+        args
+          .slice(1)
+          .some((a) => READS_REQUEST.test(withoutStrings(a)) || input.test(a))
+      ) {
+        return "_.merge(target, userInput) - pre-4.17.12 lodash prototype pollution.";
+      }
     }
-    // Removed: "_.merge usage - audit second argument for user input."
-    // Any _.merge() call fired this — very common for non-user-input merging.
     return null;
   },
 
@@ -1719,24 +2007,33 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-proto-pollution-recursive-merge": (_url, _headers, body) => {
-    // A merge function only qualifies as a real pollution risk if it does
-    // NOT already guard against a __proto__/constructor/prototype key --
-    // the scanner's own recommended fix for this exact check has that
-    // shape, so the regex has to look past the match for the guard before
-    // flagging it as vulnerable.
-    const guard =
-      /(?:===|==|!==|!=)\s*['"`]__proto__['"`]|['"`]__proto__['"`]\s*(?:===|==|!==|!=)/i;
-    const primary = body.match(
-      /Object\.keys\s*\(\s*\w+\s*\)\s*[\s\S]{0,80}function[^{]*\{[\s\S]{0,300}__proto__[\s\S]{0,60}|function\s+\w*[mM]erge\s*\([^)]*\)\s*\{[\s\S]{0,300}for\s*\([^)]*Object\.keys[\s\S]{0,150}/i,
+    const writesProto = body.match(
+      /Object\.keys\s*\(\s*\w+\s*\)\s*[\s\S]{0,80}function[^{]*\{[\s\S]{0,300}__proto__[\s\S]{0,60}/i,
     );
-    if (primary && !guard.test(primary[0])) {
+    if (writesProto && !skipsProtoKey(body, writesProto[0])) {
       return "Custom recursive merge iterates Object.keys - prototype pollution risk.";
     }
-    const fallback = body.match(
-      /function\s+\w*[mM]erge\s*\([^)]*Object\.keys[\s\S]{0,150}/i,
-    );
-    if (fallback && !guard.test(fallback[0])) {
-      return "Hand-rolled merge function detected - audit for __proto__ writes.";
+    const merges =
+      /\bfunction\s+([\w$]{0,40}merge[\w$]{0,40})\s*\([^)]{0,200}\)\s*\{|(?<![\w$])([\w$]{0,40}merge[\w$]{0,40})\s*[=:]\s*(?:async\s+)?(?:function\b[\w$\s]{0,60})?\([^)]{0,200}\)\s*(?:=>\s*)?\{/gi;
+    for (const m of [...body.matchAll(merges)].slice(0, 200)) {
+      const fn = expressionsFrom(body, m.index + m[0].length, {
+        block: true,
+      }).list.join(",");
+      if (
+        !/Object\.(?:keys|entries)\s*\(|\bfor\s*\([^;()]{0,80}\sin\s/.test(fn)
+      )
+        continue;
+      // One level deep only sets the target's own keys. Reaching the shared
+      // prototype takes a second step: the function again, or t[a][b] = v.
+      const name = m[1] ?? m[2];
+      const goesDeeper =
+        new RegExp(`(?<![\\w$])${escapeRegExp(name)}\\s*\\(`).test(fn) ||
+        /\]\s*\[[^\]]{1,80}\]\s*=(?!=)|Object\.assign\s*\(\s*[\w$.]{1,60}\[/.test(
+          fn,
+        );
+      if (goesDeeper && !skipsProtoKey(body, fn)) {
+        return "Custom recursive merge iterates Object.keys - prototype pollution risk.";
+      }
     }
     return null;
   },
@@ -1766,24 +2063,42 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-jwt-decode-only": (_url, _headers, body) => {
-    if (/jwt\.decode\s*\(/i.test(body) && !/jwt\.verify/i.test(body)) {
-      return "jwt.decode() used without jwt.verify() - signature not validated.";
+    if (VERIFIES_JWT.test(body)) return null;
+    for (const { args } of callsTo(body, /\bjwt\.decode\s*\(/gi)) {
+      const checkOff = args.some((a) =>
+        /^false$|verify\w*["']?\s*[:=]\s*false/i.test(a),
+      );
+      // PyJWT and jwt-simple check the signature when decode is given the key.
+      const key =
+        args.some((a) => /^(?:key|algorithms)\s*=/.test(a)) ||
+        (args.length > 1 &&
+          !/^(?:\{|\w+\s*=|["']{2}|(?:nil|None|null|undefined)$|\w*opt(?:ion)?s?$)/i.test(
+            args[1],
+          ));
+      if (checkOff || !key) {
+        return "jwt.decode() used without jwt.verify() - signature not validated.";
+      }
     }
-    // Removed: "jwt.decode call - confirm jwt.verify is also used for auth decisions."
-    // This fired when both jwt.decode AND jwt.verify were present — a false positive
-    // since verify was already being called.
     return null;
   },
 
   "code-jwt-hs256-weak-secret": (_url, _headers, body) => {
-    if (/jwt\.sign\s*\([^)]*,\s*["'][^"']{1,15}["']/i.test(body)) {
-      return "jwt.sign with short/literal HS256 secret - brute-forceable.";
+    for (const { args } of callsTo(
+      body,
+      /\bjwt(?:\.|::)(?:sign|encode)\s*\(/gi,
+    )) {
+      if (/^(["'`])(?:(?!\1|\$\{).){1,15}\1$/.test(args[1] ?? "")) {
+        return "jwt.sign with short/literal HS256 secret - brute-forceable.";
+      }
     }
     return null;
   },
 
   "code-jwt-none-algorithm": (_url, _headers, body) => {
-    if (/algorithms\s*:\s*\[[^\]]*["']none["']/i.test(body)) {
+    // A whole word: disallowedAlgorithms: ["none"] turns such a token away.
+    if (
+      /(?<![\w$-])algorithms\s*[:=]\s*\[[^\]]{0,500}["']none["']/i.test(body)
+    ) {
       return "JWT verifier accepts algorithms: ['none'] - token forgery risk.";
     }
     // Removed second branch: jwt.verify with any 'algorithms' key is CORRECT behavior.
@@ -1956,21 +2271,40 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cloud-aws-s3-upload-no-acl": (_url, _headers, body) => {
-    if (
-      /PutObjectCommand\s*\([\s\S]*?ACL\s*:\s*["']public-read/i.test(body) ||
-      /\.upload\s*\([\s\S]*?ACL\s*:\s*["']public-read/i.test(body)
-    ) {
-      return "S3 PutObject / upload with ACL: public-read - world-readable objects.";
+    if (!PUBLIC_READ_ACL.test(body)) return null;
+    const uploads =
+      /(?:\bPutObjectCommand|\bnew\s+Upload|\bmulterS3|\.(?:upload|putObject|put_object|upload_file(?:obj)?))\s*\(/gi;
+    const names = new Set<string>();
+    for (const { args } of callsTo(body, uploads)) {
+      if (args.some((a) => PUBLIC_READ_ACL.test(a)))
+        return "S3 PutObject / upload with ACL: public-read - world-readable objects.";
+      for (const a of args) if (/^[A-Za-z_$][\w$]*$/.test(a)) names.add(a);
+    }
+    // s3.upload(params): the object was written just before.
+    for (const name of [...names].slice(0, 20)) {
+      if (objectsNamed(body, name).some((o) => PUBLIC_READ_ACL.test(o)))
+        return "S3 PutObject / upload with ACL: public-read - world-readable objects.";
     }
     return null;
   },
 
   "code-cloud-azure-blob-upload-no-acl": (_url, _headers, body) => {
+    // A level that is set, and not set to none: a read of the property and
+    // PublicAccessType.None are how a private container is written.
+    const opened =
+      /public_?access(?:Type|Level)?["']?(?:\s*[:=](?!=)\s*|\.)(?!["']?(?:PublicAccess(?:Type)?\.)?(?:none|off|false|null|undefined|disabled)\b)["'\w]/i;
+    for (const m of body.matchAll(
+      /(?:Container_?Client|Blob_?Service_?Client|Block_?Blob_?Client)/gi,
+    )) {
+      if (opened.test(body.slice(m.index, m.index + 200)))
+        return "Azure blob container accessLevel set to blob/container - public enumeration.";
+    }
     if (
-      /(?:ContainerClient|BlobServiceClient|BlockBlobClient)[\s\S]{0,200}publicAccess/i.test(
-        body,
-      ) ||
-      /accessLevel\s*:\s*["'](?:blob|container)["']/i.test(body)
+      /publicAccessLevel["']?\s*:\s*["'](?:blob|container)["']/i.test(body) ||
+      (/azure|blob_?(?:service|container)/i.test(body) &&
+        /accessLevel\s*:\s*["'](?:blob|container)["']|\.create(?:IfNotExists|Container)?\s*\([^)]{0,200}\baccess\s*:\s*["'](?:blob|container)["']|\.setAccessPolicy\s*\(\s*["'](?:blob|container)["']/i.test(
+          body,
+        ))
     ) {
       return "Azure blob container accessLevel set to blob/container - public enumeration.";
     }
@@ -2177,7 +2511,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-eval-groovyshell": (_url, _headers, body) => {
     if (
-      /new\s+GroovyShell\s*\(\s*\)\s*\.\s*evaluate\s*\(\s*(?:request|req)\./i.test(
+      /new\s+GroovyShell\s*\([^()]{0,100}\)\s*\.\s*evaluate\s*\(\s*(?:request|req|params)\s*[.[]/i.test(
         body,
       )
     ) {
@@ -2187,10 +2521,21 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-eval-php-assert-string": (_url, _headers, body) => {
-    if (/\bassert\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE)/i.test(body)) {
+    // assert($_GET["x"] !== "") tests a comparison; the value itself, or a
+    // string it is placed in, is what gets run.
+    if (
+      /\bassert\s*\(\s*(?:\$_(?:GET|POST|REQUEST|COOKIE)\s*(?:\[[^\]\n]{0,100}\]\s*){0,3}[),.]|"[^"\n]{0,300}\$_(?:GET|POST|REQUEST|COOKIE)\b)/i.test(
+        body,
+      )
+    ) {
       return "PHP assert() called with user input — assert() evaluates string arguments as PHP code (CVE-class RCE).";
     }
-    if (/\bcreate_function\s*\(/i.test(body)) {
+    // A method of that name is SQLite's in Python and sql.js.
+    if (
+      /(?<!\.\s{0,5}|->\s{0,5}|::|\b(?:function|def)\s{1,5})\bcreate_function\s*\(/i.test(
+        body,
+      )
+    ) {
       return "PHP create_function() detected — internally uses eval(); deprecated and removed in PHP 8. Replace with an anonymous function.";
     }
     return null;
@@ -2200,8 +2545,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-deser-dotnet-binaryformatter": (_url, _headers, body) => {
     if (
-      /BinaryFormatter\s*\(\s*\)[\s\S]{0,80}\.Deserialize\s*\(/i.test(body) ||
-      /new\s+BinaryFormatter\s*\(\s*\)/i.test(body)
+      /new\s+BinaryFormatter\s*\(\s*\)/.test(body) &&
+      // .NET's class, not a page's own number formatter of the same name.
+      /\.Deserialize\s*\(|\bFormatters\.Binary\b/.test(body)
     ) {
       return "BinaryFormatter usage detected — Microsoft has deprecated it as fundamentally unsafe; deserializing untrusted data with it enables RCE.";
     }
@@ -2210,17 +2556,27 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-deser-java-objectinputstream": (_url, _headers, body) => {
     const hasUserStream =
-      /new\s+ObjectInputStream\s*\([^)]*(?:request\.|req\.|getInputStream\(\))/i.test(
+      /new\s+ObjectInputStream\s*\([^;]{0,300}?(?:request\.|req\.|getInputStream\(\))/i.test(
         body,
       );
-    if (hasUserStream && /\.readObject\s*\(\s*\)/.test(body)) {
+    // An ObjectInputFilter is Java's own allow list of classes.
+    if (
+      hasUserStream &&
+      /\.readObject\s*\(\s*\)/.test(body) &&
+      !/\bObjectInputFilter\b/.test(body)
+    ) {
       return "ObjectInputStream constructed from request data with readObject() called — classic Java deserialization RCE gadget-chain sink.";
     }
     return null;
   },
 
   "code-deser-ruby-marshal-load": (_url, _headers, body) => {
-    if (/Marshal\.load\s*\(\s*(?:params|request|req)\b/i.test(body)) {
+    // Through a decoder too, but Marshal.load(Marshal.dump(params)) is a copy.
+    if (
+      /Marshal\.load\s*\(\s*(?:(?!Marshal\b)[\w.:]{1,60}\s*\(\s*){0,3}(?:params|request|req|cookies)\b/i.test(
+        body,
+      )
+    ) {
       return "Ruby Marshal.load() called with request/params data — Marshal.load can instantiate arbitrary objects, a known RCE gadget-chain sink.";
     }
     return null;
@@ -2249,6 +2605,8 @@ const JUDGES_DOC_BLOCKS_ITSELF = new Set([
  * publishable key is as often in a data-* attribute as in a script.
  */
 const READS_PAGE_TEXT = new Set([
+  // Its value may hold markup, and the other view ends a tag at the first ">".
+  "code-xss-vue-v-html-dynamic",
   "default-credentials",
   "ssti-indicators",
   "path-traversal-indicators",

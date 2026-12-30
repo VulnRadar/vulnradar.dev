@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The keys are the zone's, not the www name's, and the whole zone is unreachable behind a validating resolver.",
+  "mustFire": ["dns-dnssec-validation-failing"],
+  "mustNotFire": []
+}

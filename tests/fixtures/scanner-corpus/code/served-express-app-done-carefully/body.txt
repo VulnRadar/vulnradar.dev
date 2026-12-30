@@ -1,0 +1,41 @@
+import express from "express";
+import multer from "multer";
+import { z } from "zod";
+import jwt from "jsonwebtoken";
+import { User } from "./models.js";
+import { api, logger } from "./clients.js";
+
+const app = express();
+const ALLOWED = new Set(["about", "pricing"]);
+// Never set rejectUnauthorized: false here.
+const upload = multer({
+  dest: "tmp/",
+  fileFilter: (req, file, cb) => cb(null, /^image\/(png|jpeg)$/.test(file.mimetype)),
+});
+
+app.use((req, res, next) => {
+  try {
+    req.user = jwt.verify(req.cookies.token, process.env.JWT_KEY);
+    return next();
+  } catch (e) {
+    console.log(e);
+  }
+  return res.status(401).end();
+});
+app.get("/city", async (req, res) => {
+  const r = await fetch("https://weather.example.test/v1?q=" + encodeURIComponent(req.query.city));
+  res.render("city", { name: req.query.city, weather: await r.json() });
+});
+app.put("/users/:id", async (req, res) => {
+  const changes = z.object({ name: z.string() }).parse(req.body);
+  await User.update(req.params.id, { ...changes });
+  await logger.info("user changed", { ...req.body });
+  await api.post("/audit", { ...req.body });
+  res.end();
+});
+app.post("/avatar", upload.single("avatar"), (req, res) => res.end());
+app.get("/page/:name", async (req, res) => {
+  if (!ALLOWED.has(req.params.name)) return res.status(404).end();
+  const mod = await import(`./pages/${req.params.name}.js`);
+  res.send(mod.default());
+});

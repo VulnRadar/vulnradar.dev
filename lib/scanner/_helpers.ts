@@ -307,6 +307,45 @@ export type EvidenceFn = (
   body: string,
 ) => string | null;
 
+const SHORT_WORD = /^(?:api|app|env|get|set|key|my|pay|pal|the|to|url|use)$/i;
+
+/** Letters that can be said aloud: a vowel, and no pile of consonants. */
+const SAYABLE =
+  /^(?=.{4})(?=.*[aeiouy])(?!.*[jqxz][^aeiouy])(?!.*[^aeiouysn]{4})(?!.*[^aeiouy]{5})/i;
+
+/**
+ * Whether a value reads as words rather than as a key: an identifier, a slug,
+ * a sentence telling the reader what to paste, or one character repeated.
+ *
+ * shortcut: about 1 random 20-character value in 2,500 still reads as words,
+ * and almost none at 32; weigh the words against a list if a key is missed.
+ */
+export function readsAsWords(value: string): boolean {
+  if (/^(.)\1*$/.test(value)) return true;
+  const parts = value.split(
+    /[-_.:@]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/,
+  );
+  let inWords = 0;
+  let total = 0;
+  for (const part of parts) {
+    if (!/^\d{0,3}(?:[A-Z]?[a-z]+|[A-Z]*)\d{0,3}$/.test(part)) return false;
+    const letters = part.replace(/\d/g, "");
+    total += part.length;
+    if (SAYABLE.test(letters) || SHORT_WORD.test(letters))
+      inWords += part.length;
+  }
+  return inWords >= total * 0.7;
+}
+
+/** Keys on a keyboard in order, and one character eight times over. */
+const FILLER_RUN =
+  /01234567|12345678|87654321|abcdefgh|a1b2c3d4|deadbeef|(.)\1{7}/i;
+
+/** Whether a value only shows what a key looks like, by its words or its filler. */
+export function isFillerValue(value: string): boolean {
+  return FILLER_RUN.test(value) || readsAsWords(value);
+}
+
 /** Tags a documentation or tutorial page uses to render example code as
  *  literal text. */
 const DOC_BLOCK_TAGS = ["code", "pre", "kbd", "samp"] as const;
@@ -394,7 +433,8 @@ export function withDocBlocksStripped(
 
 /**
  * Where a DOCTYPE with an internal subset is followed by an external entity
- * declaration (`<!ENTITY ... SYSTEM|PUBLIC`), or -1.
+ * declaration (`<!ENTITY ... SYSTEM|PUBLIC`) that is not a part of the
+ * document itself, or -1.
  *
  * This was `/<!DOCTYPE[^>]{0,2000}\[[\s\S]*?<!ENTITY[^>]{0,2000}(?:SYSTEM|PUBLIC)/i`
  * in two checks, and the lazy bridge rescanned the rest of the document from
@@ -405,10 +445,22 @@ export function withDocBlocksStripped(
 export function externalEntityDeclarationAt(body: string): number {
   const doctype = /<!DOCTYPE[^>[]{0,2000}\[/i.exec(body);
   if (!doctype) return -1;
-  const entity = /<!ENTITY[^>]{0,2000}(?:SYSTEM|PUBLIC)/gi;
+  // SYSTEM or PUBLIC right after the name: "Public domain" is an entity's text.
+  const entity =
+    /<!ENTITY\s{1,50}(?:%\s{1,50})?[^\s"'>]{1,200}\s{1,50}(?:SYSTEM|PUBLIC)\b/gi;
   entity.lastIndex = doctype.index + doctype[0].length;
-  return entity.exec(body) ? doctype.index : -1;
+  while (entity.exec(body))
+    if (!OWN_PART.test(body.slice(entity.lastIndex, entity.lastIndex + 300)))
+      return doctype.index;
+  return -1;
 }
+
+/**
+ * What an entity names when it brings in nothing from outside: a published
+ * character set, or a file beside the document, as a book in chapters does.
+ */
+const OWN_PART =
+  /^\s{1,50}["'](?:[-+]\/\/(?:W3C|OASIS)\/\/ENTITIES\b|(?![a-z][a-z0-9+.-]*:|[/\\%]|\.\.)[^"'<>]{1,200}["'](?:\s{1,50}NDATA\s{1,50}\w{1,50})?\s{0,50}>)/i;
 
 /**
  * A `<script>` element that holds data rather than code.

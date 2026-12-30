@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE soap:Envelope [
+  <!ENTITY terms SYSTEM "file:///srv/app/terms.txt">
+]>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetTermsResponse xmlns="https://www.example.test/shop"><Terms>&terms;</Terms></GetTermsResponse>
+  </soap:Body>
+</soap:Envelope>

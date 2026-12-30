@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The framework's own class that defines the methods, icons registered from fixed paths, and the two bindings the framework sanitises itself.",
+  "mustFire": [],
+  "mustNotFire": ["angular-bypass-security", "code-xss-angular-bypass-dynamic"]
+}

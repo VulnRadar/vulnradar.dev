@@ -1,0 +1,34 @@
+import express from "express";
+import multer from "multer";
+import ejs from "ejs";
+import https from "node:https";
+import jwt from "jsonwebtoken";
+import { User } from "./models.js";
+
+const app = express();
+const upload = multer({ dest: "public/uploads/" });
+const agent = new https.Agent({ rejectUnauthorized: false });
+
+app.use((req, res, next) => {
+  try {
+    req.user = jwt.verify(req.cookies.token, process.env.JWT_KEY);
+  } catch (e) {
+    console.log(e);
+  }
+  next();
+});
+app.get("/proxy", async (req, res) => {
+  const r = await fetch(req.query.url, { agent });
+  res.send(await r.text());
+});
+app.put("/users/:id", async (req, res) => {
+  res.json(await User.findByIdAndUpdate(req.params.id, req.body, { new: true }));
+});
+app.post("/preview", (req, res) => {
+  res.send(ejs.render(req.body.template, { user: req.user }));
+});
+app.post("/avatar", upload.single("avatar"), (req, res) => res.json(req.file));
+app.get("/page/:name", async (req, res) => {
+  const mod = await import(`./pages/${req.params.name}.js`);
+  res.send(mod.default());
+});

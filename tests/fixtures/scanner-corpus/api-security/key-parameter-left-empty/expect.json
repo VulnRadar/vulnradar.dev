@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "There is no key in the address.",
+  "mustFire": [],
+  "mustNotFire": ["api-key-in-url"]
+}

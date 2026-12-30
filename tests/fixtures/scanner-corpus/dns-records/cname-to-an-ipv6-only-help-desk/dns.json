@@ -1,0 +1,8 @@
+{
+  "help.example.test": {
+    "cname": ["example-help.zendesk.com"]
+  },
+  "example-help.zendesk.com": {
+    "aaaa": ["2001:db8::44"]
+  }
+}

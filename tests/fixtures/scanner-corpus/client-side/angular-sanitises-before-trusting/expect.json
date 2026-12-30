@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The value goes through a sanitiser first.",
+  "mustFire": [],
+  "mustNotFire": ["angular-bypass-security", "code-xss-angular-bypass-dynamic"]
+}

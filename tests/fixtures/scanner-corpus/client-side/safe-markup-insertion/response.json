@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shopping list</title>\n</head>\n<body>\n<main>\n<h1>Shopping list</h1>\n<div id=\"app\"><p v-html=\"'Saved &middot; just now'\"></p><p v-html=\"$t('terms.intro')\"></p><p v-html=\"sanitize(note + footer)\"></p><p v-html=\"'Line one<br>line two'\"></p></div>\n<p>Vue puts raw HTML on a page with v-html=\"post.body\", which we do not use.</p>\n<!-- <div v-html=\"post.body\"></div> -->\n<ul id=\"list\"></ul>\n</main>\n<script>\n  const list = document.getElementById(\"list\");\n  const range = document.createRange();\n  list.append(range.createContextualFragment('<li><button type=\"button\">+ Add item</button></li>'));\n  list.append(range.createContextualFragment(`<li>${escapeHtml(list.dataset.first)}</li>`));\n  const tip = document.createElement(\"div\");\n  tip.innerHTML = \"<strong>New:</strong> drag to reorder\";\n  list.insertAdjacentElement(\"afterend\", tip);\n  function copyList(blob) {\n    navigator.clipboard.write([new ClipboardItem({ \"text/html\": blob })]);\n    const done = document.createElement(\"p\");\n    done.textContent = \"Copied\";\n    list.insertAdjacentElement(\"beforebegin\", done);\n  }\n  function escapeHtml(text) {\n    return text.replace(/[&<>]/g, (c) => \"&#\" + c.charCodeAt(0) + \";\");\n  }\n</script>\n</body>\n</html>\n"
+}

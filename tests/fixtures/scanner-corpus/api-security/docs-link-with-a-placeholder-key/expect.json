@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The address holds the words that stand for a key.",
+  "mustFire": [],
+  "mustNotFire": ["api-key-in-url"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "null: the resolvers did not answer, which says nothing about the record.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dnskey-record-missing"]
+}

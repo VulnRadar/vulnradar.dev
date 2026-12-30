@@ -1,0 +1,53 @@
+{
+  "authorized": false,
+  "authorizationError": "ERR_TLS_CERT_ALTNAME_INVALID",
+  "protocol": "TLSv1.3",
+  "cipher": {
+    "name": "TLS_AES_128_GCM_SHA256",
+    "standardName": "TLS_AES_128_GCM_SHA256",
+    "version": "TLSv1.3"
+  },
+  "ephemeral": {
+    "type": "ECDH",
+    "name": "X25519",
+    "size": 253
+  },
+  "stapled": false,
+  "cert": {
+    "subject": {
+      "CN": "www.example.test"
+    },
+    "issuer": {
+      "CN": "Example Trust CA 1"
+    },
+    "bits": 2048,
+    "valid_from": "Jan  1 00:00:00 2026 GMT",
+    "valid_to": "Jan  1 00:00:00 2090 GMT",
+    "subjectaltname": "DNS:shared-host.example.test",
+    "issuerCertificate": {
+      "subject": {
+        "CN": "Example Trust CA 1"
+      },
+      "issuer": {
+        "CN": "Example Trust Root"
+      },
+      "ca": true,
+      "bits": 2048,
+      "valid_from": "Jan  1 00:00:00 2020 GMT",
+      "valid_to": "Jan  1 00:00:00 2080 GMT",
+      "issuerCertificate": {
+        "subject": {
+          "CN": "Example Trust Root"
+        },
+        "issuer": {
+          "CN": "Example Trust Root"
+        },
+        "ca": true,
+        "bits": 4096,
+        "valid_from": "Jan  1 00:00:00 2020 GMT",
+        "valid_to": "Jan  1 00:00:00 2090 GMT",
+        "issuerCertificate": "self"
+      }
+    }
+  }
+}

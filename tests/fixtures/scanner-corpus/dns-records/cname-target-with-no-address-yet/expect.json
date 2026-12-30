@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The name exists, so nobody else can register it.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dangling-cname-cdn-paas", "dns-dangling-cname-saas"]
+}

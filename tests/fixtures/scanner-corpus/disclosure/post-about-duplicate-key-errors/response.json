@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/e11000",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Handling E11000 duplicate key errors</title>\n<meta property=\"og:type\" content=\"article\">\n</head>\n<body>\n<main>\n<h1>Handling E11000 duplicate key errors</h1>\n<p>MongoDB throws E11000 duplicate key when two sign-ups race. The driver wraps it in a MongoServerError, and older versions in a MongoError.</p>\n<p>A CastError with the message Cast to ObjectId failed means the id in the address was not one.</p>\n</main>\n<script>\n  addEventListener(\"error\", (e) => {\n    if (e.error && e.error.name === \"MongoNetworkError\") location.reload();\n  });\n</script>\n</body>\n</html>\n"
+}

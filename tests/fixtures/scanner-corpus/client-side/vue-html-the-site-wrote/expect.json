@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A translation, a value named as made safe, and a sentence about the directive.",
+  "mustFire": [],
+  "mustNotFire": ["vue-v-html-directive"]
+}

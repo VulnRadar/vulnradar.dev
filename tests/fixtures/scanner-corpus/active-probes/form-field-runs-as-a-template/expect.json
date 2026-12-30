@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The name is pasted into the template itself, so the sum in it is worked out.",
+  "mustFire": ["server-side-template-injection"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The app was deleted, its name is free to register, and the record still points there.",
+  "mustFire": ["dns-dangling-cname-cdn-paas", "dns-dangling-cname-saas"],
+  "mustNotFire": []
+}

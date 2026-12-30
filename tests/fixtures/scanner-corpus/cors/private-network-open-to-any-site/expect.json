@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Any website a colleague visits can read this device list.",
+  "mustFire": ["access-control-allow-private-network-wildcard"],
+  "mustNotFire": []
+}

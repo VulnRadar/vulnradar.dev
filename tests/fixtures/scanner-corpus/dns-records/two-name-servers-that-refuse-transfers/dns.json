@@ -1,0 +1,17 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "ds": ["2371 13 2 (digest)"],
+    "dnskey": ["257 3 13 (key)"],
+    "validated": true,
+    "ns": ["ns1.example.test", "ns2.example.test"]
+  },
+  "ns1.example.test": {
+    "a": ["198.51.100.53"],
+    "axfr": []
+  },
+  "ns2.example.test": {
+    "a": ["203.0.113.53"],
+    "axfr": [1]
+  }
+}

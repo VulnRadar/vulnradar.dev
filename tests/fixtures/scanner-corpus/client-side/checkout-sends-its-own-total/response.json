@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Checkout</title>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<button id=\"pay\">Pay</button>\n</main>\n<script>\n  const total = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);\n  document.getElementById(\"pay\").onclick = () =>\n    fetch(\"/api/checkout\", {\n      method: \"POST\",\n      headers: { \"content-type\": \"application/json\" },\n      body: JSON.stringify({ items: cart.items, total }),\n    });\n  document.getElementById(\"ask\").onclick = () =>\n    fetch(`https://api.openai.com/v1/chat/completions`, {\n      method: \"POST\",\n      headers: { authorization: \"Bearer \" + window.aiKey },\n      body: JSON.stringify({ model: \"small\", messages }),\n    });\n</script>\n</body>\n</html>\n"
+}

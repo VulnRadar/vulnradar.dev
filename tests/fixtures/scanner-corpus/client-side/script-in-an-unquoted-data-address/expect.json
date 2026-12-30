@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An attribute needs no quotes.",
+  "mustFire": ["data-uri-script"],
+  "mustNotFire": []
+}

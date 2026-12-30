@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- example request body for the importer -->
+<!DOCTYPE order [
+  <!ENTITY note SYSTEM "file:///etc/hostname">
+]>
+<order><note>&note;</note></order>

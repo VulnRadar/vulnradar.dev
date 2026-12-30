@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The resolvers fail with validation off too: an outage, not a signature.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-dnssec-validation-failing",
+    "dns-ns-record-count",
+    "dns-zone-transfer-allowed"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "An XML element that shares a directive's name.",
+  "mustFire": [],
+  "mustNotFire": ["apache-htaccess-content-leaked"]
+}

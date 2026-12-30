@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Every destination is on this site or in code the site wrote.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-redirect-location-replace",
+    "code-redirect-top-location",
+    "code-redirect-window-location-href"
+  ],
+  "linear": true
+}

@@ -3,6 +3,8 @@
  * could actually reach it.
  */
 
+import { globalSingleton } from "@/lib/runtime/global-singleton";
+
 function skipSpace(src: string, from: number): number {
   let i = from;
   while (i < src.length && " \t\r\n".includes(src[i])) i++;
@@ -84,10 +86,11 @@ export const UNTRUSTED_SOURCE =
 
 /**
  * The browser's own eval, called directly or through a global object. Not
- * `sandbox.eval(` or `redis.eval(`, which are methods that share its name.
+ * `sandbox.eval(` or `redis.eval(`, which are methods that share its name, nor
+ * `eval()`, which runs nothing and is how a comment writes it.
  */
 export const GLOBAL_EVAL =
-  /(?:(?<![\w$.])|\b(?:window|globalThis|self)\.)eval\s*\(/;
+  /(?:(?<![\w$.])|\b(?:window|globalThis|self)\.)eval\s*\((?!\s*\))/;
 
 /**
  * A write through __proto__, which changes every object that shares the
@@ -135,3 +138,250 @@ export function looksBundled(code: string): boolean {
   longest = Math.max(longest, code.length - lineStart);
   return lines <= BUNDLE_MAX_LINES || longest > BUNDLE_LONG_LINE;
 }
+
+/** A call's arguments are read this far, so one that never closes costs no more. */
+const MAX_CODE_CHARS = 2000;
+/** Calls judged per page, for the same reason. */
+const MAX_CALLS = 200;
+
+/**
+ * The comma-separated expressions that start at `from`, as written and without
+ * their comments, up to the bracket that closes them or the end of the
+ * statement: the arguments of a call when `from` is just past its `(`, one
+ * value when it is just past a `:` or an `=`.
+ *
+ * A pattern such as `\([^)]*x` stops at the first `)` of a nested call and
+ * finds an x that a comment or the next statement holds.
+ *
+ * `lines` also ends the value at a line break that ends the statement, for an
+ * assignment written without a semicolon. `block` reads a function's body.
+ */
+export function expressionsFrom(
+  src: string,
+  from: number,
+  { lines = false, block = false } = {},
+): { list: string[]; end: number } {
+  const limit = Math.min(src.length, from + MAX_CODE_CHARS);
+  const list: string[] = [];
+  let text = "";
+  let last = "";
+  let depth = 0;
+  let i = from;
+  while (i < limit) {
+    const c = src[i];
+    const string = endOfStringLiteral(src, i, { interpolated: true, limit });
+    if (string !== -1) {
+      text += src.slice(i, string);
+      last = c;
+      i = string;
+      continue;
+    }
+    const comment = c === "/" || c === "#" ? commentAt(src, i, limit) : -1;
+    if (comment !== -1) {
+      i = comment;
+      continue;
+    }
+    if (c === "<" && src.startsWith("</script", i)) break;
+    if (depth === 0) {
+      if (c === ")" || c === "]" || c === "}" || (c === ";" && !block)) break;
+      if (
+        lines &&
+        c === "\n" &&
+        last &&
+        !"+=?:&|,(".includes(last) &&
+        !/^\s*[+.?:&|]/.test(src.slice(i, i + 80))
+      )
+        break;
+      if (c === ",") {
+        list.push(text.trim());
+        text = last = "";
+        i++;
+        continue;
+      }
+    }
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    if (!" \t\r\n".includes(c)) last = c;
+    text += c;
+    i++;
+  }
+  list.push(text.trim());
+  return { list, end: i };
+}
+
+/** Where the code goes on after a comment opening at `i`, or -1 for none. */
+function commentAt(src: string, i: number, limit: number): number {
+  const two = src.slice(i, i + 2);
+  const before = src[i - 1] ?? "\n";
+  let close = "";
+  if (two === "/*") close = "*/";
+  else if (two === "//" && before !== ":" && before !== "\\") close = "\n";
+  else if (two === "# " && " \t\n".includes(before)) close = "\n";
+  if (!close) return -1;
+  const at = src.slice(i + 2, limit).indexOf(close);
+  if (at === -1) return limit;
+  // A line comment stops before its line break, which can end the statement.
+  return i + 2 + at + (close === "\n" ? 0 : close.length);
+}
+
+/** The part of a line before a call that makes the call a comment. */
+const IN_COMMENT = /^\s*(?:#\s|\*\s|\/[/*])|(?:^|[;{}\s])\/\/\s/;
+
+/**
+ * Every call the pattern opens, with its arguments. The pattern is global and
+ * ends in `\(`, or in the `=` or `:` that a single value follows. A call
+ * written in a comment does not run and is left out.
+ *
+ * shortcut: a call past the 200th is not read, raise it if a page needs it.
+ */
+export function* callsTo(
+  src: string,
+  callee: RegExp,
+  options?: { lines?: boolean },
+): Generator<{ callee: string; args: string[]; index: number; end: number }> {
+  let calls = 0;
+  for (const m of src.matchAll(callee)) {
+    const before = src.slice(Math.max(0, m.index - 200), m.index);
+    if (IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1))) continue;
+    if (++calls > MAX_CALLS) return;
+    const { list, end } = expressionsFrom(src, m.index + m[0].length, options);
+    yield { callee: m[0], args: list, index: m.index, end };
+  }
+}
+
+/** What a template puts in, up to the brace that closes it. */
+const INTERPOLATION = /\$\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*/g;
+
+/**
+ * An expression with what its strings say taken out and what they interpolate
+ * left in: `"a " + x` and `a ${x}` both come back as an empty string joined to
+ * x. So a name that survives is code, never text.
+ */
+export function withoutStrings(expr: string): string {
+  let out = "";
+  let i = 0;
+  while (i < expr.length) {
+    const end = endOfStringLiteral(expr, i, { interpolated: true });
+    if (end === -1) {
+      out += expr[i++];
+      continue;
+    }
+    const text = expr.slice(i, end);
+    // Python's r, b and u are part of the string, and f makes it interpolate.
+    const prefix = /(?:^|\W)([rbuf]{1,2})$/i.exec(out.slice(-3))?.[1] ?? "";
+    if (prefix) out = out.slice(0, -prefix.length);
+    const holes =
+      expr[i] === "`"
+        ? text.match(INTERPOLATION)
+        : /f/i.test(prefix) && text.match(/\{[^{}]*/g);
+    out +=
+      '""' + (holes || []).map((h) => ` + ${h.replace(/^\$?\{/, "")}`).join("");
+    i = end;
+  }
+  return out;
+}
+
+/** A name written in capitals, or a path the runtime itself supplies. */
+const FIXED_NAME =
+  /(?<![\w$.])(?:[A-Z][A-Z0-9_]+(?![\w$])|__dirname\b|__filename\b|process\.(?:cwd\(\)|platform|arch|execPath|env\.\w+)|import\.meta\.\w+|(?:true|false|null|undefined|None)\b)/g;
+
+/** Whether an expression holds anything besides strings and constants. */
+export function isComputed(expr: string): boolean {
+  return /[A-Za-z_$]/.test(withoutStrings(expr).replace(FIXED_NAME, ""));
+}
+
+/** A call that makes a value safe to place in HTML, with its arguments. */
+const CLEANED =
+  /(?<![\w$])(?:[\w$]{1,40}\.)?(?:DOMPurify|purify|\$?sanit\w{0,20}|\w{0,20}(?<!un)escape\w{0,20}|encodeHTML\w{0,10}|esc)(?:\.\w{1,40})?\)?\s*\((?:[^()]|\([^()]*\))*\)/gi;
+
+/** {@link isComputed}, once the parts that were sanitised or escaped are out. */
+export function buildsRawMarkup(expr: string): boolean {
+  return isComputed(withoutStrings(expr).replace(CLEANED, '""'));
+}
+
+/**
+ * What was already looked up in the last script read. Several checks ask for
+ * the same few names, once per call that uses them.
+ */
+const lookedUp = globalSingleton("vulnradar.scanner.sinks.assignments", () => ({
+  script: "",
+  values: new Map<string, string[]>(),
+}));
+/** shortcut: a name set more often than this is judged by its first values. */
+const MAX_ASSIGNMENTS = 100;
+
+/** The right-hand sides of every assignment to `name` in the script. */
+export function assignmentsOf(script: string, name: string): string[] {
+  if (script !== lookedUp.script) {
+    lookedUp.values.clear();
+    lookedUp.script = script;
+  }
+  const known = lookedUp.values.get(name);
+  if (known) return known;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const values = Array.from(
+    script.matchAll(
+      new RegExp(`(?<![\\w$.])${escaped}\\s*=(?![=>])([^;\\n]{0,200})`, "g"),
+    ),
+    (m) => m[1],
+  ).slice(0, MAX_ASSIGNMENTS);
+  lookedUp.values.set(name, values);
+  return values;
+}
+
+/** Inline script runs in a visitor's browser, never on the server. */
+export function isPage(body: string): boolean {
+  return /^\s*<(?!\?)/.test(body);
+}
+
+/** Names that say the value was already made safe; "unsafeHtml" says it was not. */
+const VOUCHED_FOR =
+  /(?<![\w$])[\w$.]{0,60}?(?<!un)(?:sanit|clean|purif|safe|escap)\w*(?:\s*\((?:[^()]|\([^()]*\))*\))?/gi;
+
+/**
+ * What a v-html attribute puts in the page as raw HTML, when that is neither
+ * fixed text, a translation nor a value named as made safe. Null for none.
+ */
+export function rawVueBinding(body: string): string | null {
+  for (const m of body.matchAll(
+    /\bv-html\s*=\s*(?:"([^"]{0,1000})"|'([^']{0,1000})')/gi,
+  )) {
+    // In a tag, not a sentence that says v-html="...", nor a comment.
+    const before = body.slice(Math.max(0, m.index - 500), m.index);
+    if (
+      !/<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*$/i.test(before) ||
+      before.lastIndexOf("<!--") > before.lastIndexOf("-->")
+    )
+      continue;
+    const code = withoutStrings(m[1] ?? m[2])
+      .replace(VOUCHED_FOR, '""')
+      // A translation looked up by a fixed key is the site's own text.
+      .replace(/\$?tc?\(\s*""\s*\)/g, '""');
+    if (isComputed(code)) return code;
+  }
+  return null;
+}
+
+/** What a visitor sent, read from a server framework's request object. */
+export const REQUEST_DATA =
+  /(?<![\w$])(?:req|request|ctx\.request|c\.req)\s*\??\.\s*(?:params?|query|query_params|getParameter|body|args|form|values|cookies|headers|json|data|files?|GET|POST|nextUrl\.searchParams|get_json|get_data)(?![\w$])/;
+
+/**
+ * Whether an expression reads what a visitor sent, written in it or in the one
+ * assignment that gave a variable in it its value.
+ */
+export function readsRequest(body: string, expr: string): boolean {
+  const code = withoutStrings(expr);
+  if (REQUEST_DATA.test(code)) return true;
+  const names = new Set(code.match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? []);
+  return [...names].slice(0, 4).some((name) =>
+    assignmentsOf(body, name).some((value) =>
+      // What a ternary asks about is not what it comes to.
+      REQUEST_DATA.test(withoutStrings(value).replace(/^[^?]*\?(?![.?])/, "")),
+    ),
+  );
+}
+
+/** Marks of code that answers requests, which a page's own script has not. */
+export const RUNS_ON_A_SERVER =
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(/m;

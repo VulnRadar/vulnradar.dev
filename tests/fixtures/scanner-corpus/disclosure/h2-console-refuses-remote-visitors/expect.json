@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The default answer to anybody who is not on the server itself.",
+  "mustFire": [],
+  "mustNotFire": ["spring-boot-h2-console-exposed"]
+}

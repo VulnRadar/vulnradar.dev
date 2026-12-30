@@ -1,0 +1,8 @@
+{
+  "url": "https://db.example.test/phpmyadmin/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE HTML>\n<html lang=\"en\" dir=\"ltr\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>db1 | phpMyAdmin 5.2.1</title>\n</head>\n<body id=\"loginform\">\n  <form method=\"post\" id=\"login_form\" action=\"index.php?route=/\" name=\"login_form\">\n    <label for=\"input_username\">Username:</label>\n    <input type=\"text\" name=\"pma_username\" id=\"input_username\" autocomplete=\"username\">\n    <label for=\"input_password\">Password:</label>\n    <input type=\"password\" name=\"pma_password\" id=\"input_password\" autocomplete=\"current-password\">\n    <input type=\"submit\" value=\"Log in\" id=\"input_go\">\n  </form>\n</body>\n</html>\n"
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "Messages on a channel no other page can write to, eval() named in a comment, and a fixed file read on the line before unrelated parameters, and two quoted words joined by \"or\".",
+  "mustFire": [],
+  "mustNotFire": [
+    "postmessage-no-origin-check",
+    "vibe-eval-usage",
+    "path-traversal",
+    "sql-injection-patterns",
+    "vibe-llm-api-called-from-client"
+  ]
+}

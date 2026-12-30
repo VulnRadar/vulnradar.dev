@@ -1,0 +1,8 @@
+{
+  "url": "https://downloads.example.test/release.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Release version=\"4.1\">\n  <Files count=\"2\">\n    <File name=\"setup.exe\" size=\"4120032\"/>\n    <File name=\"readme.txt\" size=\"1204\"/>\n  </Files>\n</Release>\n"
+}

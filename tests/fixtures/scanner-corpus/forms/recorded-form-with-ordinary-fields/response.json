@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/register",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Register your company</title>\n<script async src=\"https://www.clarity.ms/tag/k3f9x2\"></script>\n</head>\n<body>\n<main>\n<h1>Register your company</h1>\n<form method=\"post\" action=\"/register\">\n<label for=\"businessName\">Business name</label><input type=\"text\" id=\"businessName\" name=\"businessName\">\n<label for=\"className\">Class</label><input type=\"text\" id=\"className\" name=\"className\">\n<label for=\"password_reset_email\">Email for password resets</label><input type=\"text\" id=\"password_reset_email\" name=\"password_reset_email\">\n<label for=\"password-hint\">Password hint</label><input type=\"text\" id=\"password-hint\" name=\"password-hint\">\n<label for=\"pw\">Password</label><input type=\"password\" id=\"pw\" name=\"password\" data-type=\"text\">\n<label for=\"pw2\">Again</label><input :type=\"show ? 'text' : 'password'\" id=\"pw2\" name=\"password_confirm\">\n</form>\n<form method=\"post\" action=\"/pay\" data-clarity-mask=\"true\">\n<label for=\"card\">Card number</label><input id=\"card\" name=\"card_number\">\n</form>\n</main>\n</body>\n</html>\n"
+}

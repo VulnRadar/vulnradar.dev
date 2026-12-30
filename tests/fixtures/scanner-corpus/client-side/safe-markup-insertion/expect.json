@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Constant markup, escaped values and a plus sign inside a string.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-createcontextualfragment",
+    "code-xss-insertadjacentelement",
+    "code-xss-vue-v-html-dynamic"
+  ],
+  "linear": true
+}

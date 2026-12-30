@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A developer's tunnel left in the page, without a scheme.",
+  "mustFire": ["cs-dev-tunnel-script-reference"],
+  "mustNotFire": []
+}

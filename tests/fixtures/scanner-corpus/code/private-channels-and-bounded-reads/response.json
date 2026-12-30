@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Shop</title></head><body><div id=\"root\"></div><script>/* use 'onChange' or 'readonly' */\nlet qt=null;function open(){qt=new BroadcastChannel(\"panels\"),qt.addEventListener(\"message\",Ul)}\nclass T{constructor(u){this._w=new WebSocket(u)}on(l){this._w.addEventListener(\"message\",(e)=>l(e.data.toString()))}}\n/* if eval() is used in a scope, it might introduce new bindings */\nfs.readFileSync(root + \"/a.txt\");var q=function(params){return params.id};\nfetch(\"https://api.openai.com.example.org/x\");</script></body></html>"
+}

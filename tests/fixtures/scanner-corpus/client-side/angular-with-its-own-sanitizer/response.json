@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Dashboard</title>\n</head>\n<body>\n<main>\n<h1>Dashboard</h1>\n<app-root><p [innerHTML]=\"notice.body\"></p><div ng-bind-html=\"post.summary\"></div></app-root>\n</main>\n<script>\n  class DomSanitizerImpl {\n    constructor(doc) {\n      this._doc = doc;\n    }\n    bypassSecurityTrustHtml(value) {\n      return new SafeHtml(value);\n    }\n    bypassSecurityTrustUrl(value) {\n      return new SafeUrl(value);\n    }\n  }\n  function registerIcons(registry, sanitizer) {\n    document.body.classList.add(\"icons-ready\");\n    registry.addSvgIcon(\"menu\", sanitizer.bypassSecurityTrustResourceUrl(\"assets/icons/menu.svg\"));\n    registry.addSvgIcon(\"close\", sanitizer.bypassSecurityTrustResourceUrl(\"assets/icons/close.svg\"));\n  }\n</script>\n</body>\n</html>\n"
+}

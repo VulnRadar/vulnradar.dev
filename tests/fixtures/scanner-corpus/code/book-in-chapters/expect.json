@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The W3C's own character set and the book's chapters beside it.",
+  "mustFire": [],
+  "mustNotFire": ["xml-external-entity"]
+}

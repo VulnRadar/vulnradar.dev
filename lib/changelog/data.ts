@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.13",
+    date: "December 30, 2026",
+    title: "Our Most Serious Checks, Tested Both Ways",
+    highlights: false,
+    summary:
+      "134 critical and high checks were tested on pages with the problem and on pages without it, and most of them needed a fix.",
+    changes: [
+      {
+        icon: CheckCheck,
+        label: "134 Serious Checks Proven",
+        desc: "Each of these critical and high checks now has a stored page it must report and a harmless one it must stay quiet on. Most of them got one of the two wrong and are fixed. Every new version has to pass the same pages.",
+        category: "engine",
+      },
+      {
+        icon: ShieldCheck,
+        label: "No Alarm on Example Keys and Safe Code",
+        desc: "A made-up key in a help page, code that already cleans its input, an article that quotes an error and a cookie policy that names a cookie no longer count as findings.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Real Problems We Used to Miss",
+        desc: "Scans now find more keys, for example from Mistral, Cohere, Datadog and Pinecone. They also find broken DNSSEC when you scan the www address, SPF records that let any server send as you, and more ways of switching off certificate checks in code.",
+        category: "improved",
+      },
+      {
+        icon: Lock,
+        label: "Clearer Certificate Results",
+        desc: "A certificate from a private authority was called self-signed. It is now reported as not trusted, which is what visitors see.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.12",
     date: "December 29, 2026",
     title: "Scam Links and Fewer False Alarms",

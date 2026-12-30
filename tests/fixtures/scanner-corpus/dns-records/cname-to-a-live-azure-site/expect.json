@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The target answers.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dangling-cname-cdn-paas", "dns-dangling-cname-saas"]
+}

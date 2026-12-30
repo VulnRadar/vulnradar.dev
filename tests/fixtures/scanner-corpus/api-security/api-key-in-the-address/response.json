@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/weather?city=Oslo&x-api-key=k7Qp2mVx9Lr4",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"city\":\"Oslo\",\"temp\":4}"
+}

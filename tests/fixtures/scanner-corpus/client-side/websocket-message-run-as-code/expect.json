@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The old way to read JSON: every frame runs as code.",
+  "mustFire": ["cs-websocket-eval-message-data"],
+  "mustNotFire": []
+}

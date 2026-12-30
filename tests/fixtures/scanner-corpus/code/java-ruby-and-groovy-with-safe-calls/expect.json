@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "An allow list on the stream, Ruby's deep copy idiom and a script from the program's own disk.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-deser-java-objectinputstream",
+    "code-deser-ruby-marshal-load",
+    "code-eval-groovyshell",
+    "code-cmdi-bin-sh-concat"
+  ]
+}

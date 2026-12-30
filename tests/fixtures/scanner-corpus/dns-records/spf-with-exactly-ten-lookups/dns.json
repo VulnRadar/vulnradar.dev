@@ -1,0 +1,20 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "txt": [
+      "v=spf1 ip6:2001:db8::a:0/112 a mx include:m0.example.test include:m1.example.test -all include:stale.example.test redirect=example.test"
+    ]
+  },
+  "m0.example.test": {
+    "txt": ["v=spf1 include:shared.example.test a exists:z.example.test -all"]
+  },
+  "m1.example.test": {
+    "txt": ["v=spf1 include:shared.example.test a exists:z.example.test -all"]
+  },
+  "shared.example.test": {
+    "txt": ["v=spf1 ip4:192.0.2.0/24 -all"]
+  },
+  "stale.example.test": {
+    "txt": ["v=spf1 a mx -all"]
+  }
+}

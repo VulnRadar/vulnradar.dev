@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/manual/book.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bodyFile": "body.xml"
+}

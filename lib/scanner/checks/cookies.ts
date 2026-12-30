@@ -25,6 +25,22 @@ import {
 // meant a maintainer "fixing" a `_ga` false positive here would have changed
 // nothing at all. ref: AUDIT-009#dup-09
 
+/**
+ * Three parts whose first is a JWT header, which always names its algorithm.
+ * A signed preference from Flask or Django has three parts as well.
+ */
+function hasJwtHeader(value: string): boolean {
+  const header = /^([\w-]+)\.[\w-]+\.[\w-]*$/.exec(value)?.[1];
+  if (!header) return false;
+  try {
+    return (
+      "alg" in JSON.parse(atob(header.replace(/-/g, "+").replace(/_/g, "/")))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const detectors: Record<string, DetectFn> = {
   "cookie-httponly-missing": (_url, headers) => {
     const cookies = getSetCookies(headers);
@@ -331,11 +347,14 @@ export const detectors: Record<string, DetectFn> = {
       const value = c
         .slice(eq + 1)
         .split(";")[0]
-        .trim();
-      if (/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) {
-        if (!/httponly/i.test(c)) {
-          return `Cookie '${parseCookieName(c)}' holds a JWT-shaped value but lacks HttpOnly — the token is readable via document.cookie by any injected script.`;
-        }
+        .trim()
+        .replace(/^"|"$|^Bearer(?:%20|\s)+/gi, "");
+      if (
+        hasJwtHeader(value) &&
+        !cookieHasAttribute(c, "httponly") &&
+        !isCsrfTokenReadableByDesign(parseCookieName(c))
+      ) {
+        return `Cookie '${parseCookieName(c)}' holds a JWT-shaped value but lacks HttpOnly — the token is readable via document.cookie by any injected script.`;
       }
     }
     return null;

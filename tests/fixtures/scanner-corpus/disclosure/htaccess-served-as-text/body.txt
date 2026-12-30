@@ -1,0 +1,13 @@
+# Members area
+AuthType Basic
+AuthName "Members"
+AuthUserFile /home/site/.htpasswd
+Require valid-user
+
+<Files "config.php">
+  Require all denied
+</Files>
+
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule . /index.php [L]
