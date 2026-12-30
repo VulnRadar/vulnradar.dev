@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The address is a page about the API, and the API itself is only in the query.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-rest-allow-methods-put-no-auth",
+    "api-rest-allow-methods-patch-no-auth"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The curve is not one of the three common ones, and it is stronger than the smallest of them.",
+  "mustFire": [],
+  "mustNotFire": [
+    "tls-tls-1-3-not-supported",
+    "tls-cert-key-size-ecdsa",
+    "tls-ocsp-stapling-disabled"
+  ]
+}

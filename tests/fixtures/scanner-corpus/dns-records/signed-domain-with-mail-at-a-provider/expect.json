@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The record would have to be in the provider's zone.",
+  "mustFire": [],
+  "mustNotFire": ["dns-tlsa-record-missing"]
+}

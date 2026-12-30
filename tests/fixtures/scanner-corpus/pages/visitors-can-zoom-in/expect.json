@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Ten times larger is enough, and one field without suggestions is not the whole form.",
+  "mustFire": [],
+  "mustNotFire": ["viewport-user-scalable-no", "form-autocomplete-off"]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/blog/robots",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Writing a robots.txt</title>\n</head>\n<body>\n<main>\n<h1>Writing a robots.txt</h1>\n<p>Start with this:</p>\n<pre>\nUser-agent: *\nDisallow: /cart/\n</pre>\n</main>\n</body>\n</html>\n"
+}

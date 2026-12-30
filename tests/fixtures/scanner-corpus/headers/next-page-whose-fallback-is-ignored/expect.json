@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Beside a nonce the keyword is for browsers that do not know nonces.",
+  "mustFire": [],
+  "mustNotFire": ["csp-framework-required", "csp-unsafe-inline-script"]
+}

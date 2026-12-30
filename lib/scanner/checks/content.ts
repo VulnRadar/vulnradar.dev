@@ -37,7 +37,13 @@ import { isSessionLikeName } from "../cookie-names";
 import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
-import { callsTo, isInString, looksBundled, storedCredentials } from "./_sinks";
+import {
+  callsTo,
+  isInString,
+  looksBundled,
+  OVER_HTTP,
+  storedCredentials,
+} from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
@@ -689,17 +695,21 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── HTML structure / accessibility ───────────────────────────────────────
 
   "viewport-user-scalable-no": (_url, _headers, body) => {
-    const viewports = tagsWith(body, "meta", /name=["']viewport["']/i);
-    if (
-      viewports.some((t) => /content=["'][^"']*user-scalable\s*=\s*no/i.test(t))
-    )
-      return "Viewport sets user-scalable=no.";
-    if (
-      viewports.some((t) =>
-        /content=["'][^"']*maximum-scale\s*=\s*1(?:\.0)?/i.test(t),
-      )
-    )
-      return "Viewport sets maximum-scale=1.";
+    const settings = liveTags(body, "meta")
+      .filter((attrs) => attrs.name?.trim().toLowerCase() === "viewport")
+      .map((attrs) => attrs.content ?? "");
+    const zoom = /user-scalable\s{0,20}=\s{0,20}(no|0(?![.\d]))/i;
+    const most =
+      /maximum-scale\s{0,20}=\s{0,20}(1(?:\.0{0,9})?|0?\.\d{1,9})(?![.\d])/i;
+    for (const [setting, name] of [
+      [zoom, "user-scalable"],
+      [most, "maximum-scale"],
+    ] as const) {
+      const value = settings
+        .map((content) => setting.exec(content)?.[1])
+        .find(Boolean);
+      if (value) return `Viewport sets ${name}=${value}.`;
+    }
     return null;
   },
 
@@ -1029,13 +1039,16 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Robots / sensitive endpoints in body ────────────────────────────────
 
   "robots-txt-exposure": (_url, _headers, body) => {
-    // Only fire when the body looks like an actual robots.txt file (contains
-    // User-agent: / Disallow: directives). A mere mention of "/robots.txt" in
-    // a footer link or meta tag is legitimate and fires on most sites.
+    // Only fire when the body is an actual robots.txt file: its first line that
+    // is not a comment is one of the file's own fields. A page that shows such
+    // a file starts with something else.
+    const start = /^[^\S\r\n]*([^#\s].*)/m.exec(body)?.[1] ?? "";
+    const field =
+      /^(?:user-agent|allow|disallow|sitemap|host|crawl-delay|content-signal|clean-param|noindex)[ \t]{0,20}:/i;
     if (
-      /^user-agent\s*:/im.test(body) &&
-      /^(?:disallow|allow)\s*:/im.test(body) &&
-      body.trim().split("\n").length < 50
+      field.test(start) &&
+      /^[ \t]{0,20}user-agent[ \t]{0,20}:/im.test(body) &&
+      /^[ \t]{0,20}(?:disallow|allow)[ \t]{0,20}:/im.test(body)
     ) {
       return "Response body appears to be robots.txt content. Verify no sensitive paths are listed.";
     }
@@ -1289,14 +1302,20 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "unencrypted-connections": (_url, _headers, body) => {
-    const wsInsecure = body.match(/new\s+WebSocket\s*\(\s*["']ws:\/\//gi) || [];
-    const fetchHttp =
-      body.match(/fetch\s*\(\s*["']http:\/\/(?!localhost)/gi) || [];
-    const xhrHttp =
-      body.match(
-        /\.open\s*\(\s*["'](?:GET|POST)["']\s*,\s*["']http:\/\/(?!localhost)/gi,
-      ) || [];
-    const total = wsInsecure.length + fetchHttp.length + xhrHttp.length;
+    const overHttp = (callee: RegExp) =>
+      [...callsTo(body, callee)].filter(({ args }) =>
+        OVER_HTTP.test(args[0] ?? ""),
+      ).length;
+    const opened = [...callsTo(body, /\.open\s*\(/g)].filter(
+      ({ args }) =>
+        /^["'`](?:get|post|put|patch|delete|head|options)["'`]$/i.test(
+          args[0] ?? "",
+        ) && OVER_HTTP.test(args[1] ?? ""),
+    );
+    const total =
+      overHttp(/\bnew\s+WebSocket\s*\(/g) +
+      overHttp(/fetch\s*\(/gi) +
+      opened.length;
     return total > 0
       ? `Found ${pluralize(total, "unencrypted connection")} in JavaScript.`
       : null;
@@ -2140,10 +2159,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const calls = [
       ...callsTo(body, /\bserviceWorker\s*\??\.\s*register\s*\(/g),
     ];
-    // Browsers treat this machine as secure without a certificate.
-    const overHttp =
-      /^["'`]?http:\/\/(?!(?:localhost|127\.[\d.]+|\[::1\])(?:[:/]|$))/i;
-    const insecure = calls.filter(({ args }) => overHttp.test(args[0]));
+    const insecure = calls.filter(({ args }) => OVER_HTTP.test(args[0]));
     if (insecure.length > 0)
       return `${pluralize(insecure.length, "service worker registration")} using insecure URL.`;
     // A page that asks for a secure context first registers nothing here.
@@ -2153,7 +2169,7 @@ const rawDetectors: Record<string, DetectFn> = {
           body.slice(Math.max(0, index - 500), index),
         ),
     );
-    if (overHttp.test(url) && unguarded) {
+    if (OVER_HTTP.test(url) && unguarded) {
       return "Service worker registered over an insecure HTTP page.";
     }
     // Removed: "Plain-HTTP page — verify no service worker is registered
@@ -2664,8 +2680,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "form-autocomplete-off": (url, _headers, body) => {
-    const forms = body.match(/<form[^>]{0,2000}>/gi) || [];
-    const off = forms.filter((f) => /autocomplete\s*=\s*["']off["']/i.test(f));
+    const off = liveTags(body, "form").filter(
+      (attrs) => attrs.autocomplete?.trim().toLowerCase() === "off",
+    );
     if (off.length > 0)
       return `Found ${pluralize(off.length, "form")} with autocomplete="off".`;
     return null;

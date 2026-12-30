@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "feature-policy": "accelerometer 'self' *; ambient-light-sensor *; attribution-reporting 'self' *; bluetooth *; clipboard-read 'self' *; clipboard-write *; display-capture 'self' *; geolocation *; gyroscope 'self' *; interest-cohort *; magnetometer 'self' *; microphone *; midi 'self' *; otp-credentials *; payment 'self' *; picture-in-picture *; publickey-credentials-get 'self' *; screen-wake-lock *; serial 'self' *; storage-access *; unload 'self' *; usb *; window-management 'self' *"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Map</title>\n</head>\n<body>\n<main>\n<h1>Map</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

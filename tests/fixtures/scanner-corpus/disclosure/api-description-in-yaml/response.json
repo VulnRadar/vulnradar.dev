@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/schema",
+  "status": 200,
+  "headers": {
+    "content-type": "application/yaml"
+  },
+  "body": "openapi: 3.0.3\ninfo:\n  title: Orders\n  version: 2.4.0\npaths:\n  /orders:\n    get:\n      responses:\n        \"200\":\n          description: OK\n"
+}

@@ -358,19 +358,17 @@ export function certificateFindings(
             94,
           ),
         );
-      } else if (
-        isEcKey &&
-        certWithCurve.nistCurve &&
-        !["P-256", "P-384", "P-521"].includes(certWithCurve.nistCurve)
-      ) {
+      } else if (isEcKey && bits < 256) {
+        // Not every small curve has a NIST name, and K-283 is not a small one.
+        const curve = certWithCurve.nistCurve ?? certWithCurve.asn1Curve;
         findings.push(
           makeVuln(
             url,
             asyncCheckVariant(A.ecdsaKeySizeBelowP256, {
               category: emitCategory,
             }),
-            `TLS certificate uses ECDSA curve ${certWithCurve.nistCurve}, below the P-256 minimum recommended by NIST.`,
-            `Certificate curve: ${certWithCurve.nistCurve}.`,
+            `TLS certificate uses ECDSA curve ${curve}, below the P-256 minimum recommended by NIST.`,
+            `Certificate curve: ${curve}.`,
             "Smaller ECDSA curves provide weaker cryptographic guarantees than modern recommendations require.",
             "NIST recommends P-256 (secp256r1) as the minimum ECDSA curve for new certificates.",
             ["Reissue the certificate using ECDSA P-256 or P-384."],

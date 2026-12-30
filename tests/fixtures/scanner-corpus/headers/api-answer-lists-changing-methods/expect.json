@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-rest-allow-methods-delete",
+    "api-rest-allow-methods-put-no-auth",
+    "api-rest-allow-methods-patch-no-auth",
+    "options-method-exposed"
+  ],
+  "mustNotFire": []
+}

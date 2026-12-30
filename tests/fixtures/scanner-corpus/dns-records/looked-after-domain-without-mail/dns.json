@@ -1,0 +1,28 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "",
+        "priority": 0
+      }
+    ],
+    "txt": ["v=spf1 -all"],
+    "ns": ["ns1.dns.test", "ns2.dns.test", "ns1.names.test"],
+    "soa": {
+      "nsname": "ns1.dns.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026120101,
+      "refresh": 7200,
+      "retry": 3600,
+      "expire": 1209600,
+      "minttl": 300
+    },
+    "dnskey": ["257 3 13 (key)"],
+    "ds": ["2371 13 2 (digest)"],
+    "validated": true
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; RUA = mailto:reports@example.test"]
+  }
+}

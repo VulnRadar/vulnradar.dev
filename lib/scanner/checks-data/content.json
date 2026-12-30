@@ -993,24 +993,23 @@
   {
     "id": "unencrypted-connections",
     "type": "body-pattern",
-    "title": "Excessive Third-Party Domain Connections",
+    "title": "Scripts Connect over Plain HTTP",
     "category": "content",
     "severity": "info",
-    "description": "The page connects to a large number of distinct third-party domains (10+), increasing attack surface.",
-    "evidence": "Connections to many third-party domains.",
-    "riskImpact": "Each third-party domain is a potential attack vector. If any is compromised, it can affect your users.",
-    "explanation": "Every external domain you load resources from expands your attack surface. A compromise of any CDN, analytics, or advertising domain can lead to script injection.",
+    "description": "A script on the page sends requests or opens a WebSocket to an http:// or ws:// address, which nothing encrypts.",
+    "evidence": "Requests or WebSockets to http:// or ws:// addresses in a script.",
+    "riskImpact": "Anyone on the same network can read or change what is sent. On an https:// page the browser blocks most of these calls, so the feature behind them does not work.",
+    "explanation": "The check reads fetch, XMLHttpRequest and WebSocket calls with a written-out http:// or ws:// address. Addresses on localhost are left out, because browsers treat them as secure. It cannot tell whether the code runs, which is why the severity is info.",
     "fixSteps": [
-      "Audit all third-party connections and remove unnecessary ones.",
-      "Self-host critical resources where possible.",
-      "Use SRI for all external scripts.",
-      "Implement a strict CSP to limit allowed domains."
+      "Change each address to https:// or wss://.",
+      "If the other server has no certificate, call it from your own server instead of from the page.",
+      "Send Content-Security-Policy: upgrade-insecure-requests, so the browser rewrites the addresses you missed."
     ],
     "codeExamples": [
       {
-        "label": "CSP allowlist",
-        "language": "text",
-        "code": "Content-Security-Policy: script-src 'self' https://trusted-cdn.com;"
+        "label": "Call the API over HTTPS",
+        "language": "javascript",
+        "code": "// BAD\nfetch(\"http://api.example.com/items\");\n\n// GOOD\nfetch(\"https://api.example.com/items\");"
       }
     ],
     "_idx": 54,

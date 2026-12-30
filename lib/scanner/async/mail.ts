@@ -547,7 +547,7 @@ export async function checkDMARC(
   }
 
   // Check for missing aggregate (rua) and forensic (ruf) report endpoints
-  if (!/\brua\s*=/.test(dmarc)) {
+  if (!recordTag(dmarc, "rua")) {
     findings.push(
       makeVuln(
         url,

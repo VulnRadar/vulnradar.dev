@@ -300,15 +300,29 @@ export const detectors: Record<string, DetectFn> = {
 
   "open-api-schema-version-leak": (url, _headers, body) => {
     // Only fire when the URL is an actual OpenAPI/Swagger schema endpoint
-    // AND the version number appears in the path itself.
-    if (/\/openapi[.\-_]?v?\d+/i.test(url)) {
+    // AND the version number appears in the path itself. On a web page the
+    // name has to be the whole of its part of the path: a post can be called
+    // /blog/openapi-3-explained.
+    const path = url.split(/[?#]/)[0];
+    const isPage = /^\s*</.test(body);
+    if (
+      (isPage
+        ? /\/openapi[.\-_]?v?\d+(?:[._]\d+){0,3}(?:\.(?:json|ya?ml))?(?:\/|$)/i
+        : /\/openapi[.\-_]?v?\d+/i
+      ).test(path)
+    ) {
       return "OpenAPI schema version is embedded in the URL. Serve it at a generic path like /api/schema.";
     }
-    // Or when the response body looks like a literal OpenAPI document
-    // (has "openapi": "3.x.x" or "swagger": "2.x" at root)
+    // Or when the response body looks like a literal OpenAPI document: a
+    // version with paths beside it, in JSON or in YAML. A package.json that
+    // depends on a tool of that name has only the version.
+    const text = isPage ? stripProse(body) : body;
     if (
-      /"openapi"\s*:\s*"\d+\.\d+/i.test(body) ||
-      /"swagger"\s*:\s*"\d+\.\d+/i.test(body)
+      (/"(?:openapi|swagger)"\s*:\s*"\d+\.\d+/i.test(text) &&
+        /"(?:paths|components|webhooks|definitions)"\s*:\s*\{/.test(text)) ||
+      (!isPage &&
+        /^(?:openapi|swagger):[ \t]{1,20}["']?\d+\.\d+/m.test(text) &&
+        /^(?:paths|components|webhooks|definitions):/m.test(text))
     ) {
       return "OpenAPI/Swagger schema document is publicly accessible. Restrict access to authenticated users.";
     }

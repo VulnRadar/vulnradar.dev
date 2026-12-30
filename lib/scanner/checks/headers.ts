@@ -12,6 +12,7 @@ import {
   hasHeader,
   extractScriptContents,
   getEffectiveCsp,
+  stripProse,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
@@ -21,6 +22,7 @@ import {
   cspHasDirective,
   cspRestrictsContent,
   directivesFor,
+  hasNonceOrHash,
   ignoredByStrictDynamic,
   scriptDirectiveWith,
 } from "./_csp-shape";
@@ -74,6 +76,26 @@ function getCspDirective(csp: string, name: string): string {
     if (trimmed.split(/\s+/)[0]?.toLowerCase() === target) return trimmed;
   }
   return "";
+}
+
+/**
+ * The framework a page was built with, read from its markup: an article that
+ * shows the path /_next/ in its text was not built with Next.js for that.
+ */
+function frameworkOf(body: string): "Next.js" | "Nuxt.js" | "Angular" | null {
+  if (body.includes("__NEXT_DATA__") || body.includes("/_next/")) {
+    const markup = stripProse(body);
+    if (markup.includes("__NEXT_DATA__") || markup.includes("/_next/"))
+      return "Next.js";
+  }
+  if (body.includes("__nuxt") || body.includes("/_nuxt/")) {
+    const markup = stripProse(body);
+    if (markup.includes("__nuxt") || markup.includes("/_nuxt/"))
+      return "Nuxt.js";
+  }
+  return /ng-version/i.test(body) && /ng-version/i.test(stripProse(body))
+    ? "Angular"
+    : null;
 }
 
 /** hstspreload.org's floor, and the one this product holds every site to. */
@@ -416,8 +438,8 @@ export const detectors: Record<string, DetectFn> = {
   "csp-report-uri-deprecated": (_url, headers) => {
     const csp = h(headers, "content-security-policy");
     if (!csp) return null;
-    if (!csp.includes("report-uri")) return null;
-    if (csp.includes("report-to")) return null;
+    if (!cspHasDirective(csp, "report-uri")) return null;
+    if (cspHasDirective(csp, "report-to")) return null;
     return "CSP uses deprecated 'report-uri' directive without modern 'report-to'.";
   },
 
@@ -446,13 +468,8 @@ export const detectors: Record<string, DetectFn> = {
       scriptSrc.includes("'strict-dynamic'")
     )
       return null;
-    const isFramework =
-      body.includes("/_next/") ||
-      body.includes("__NEXT_DATA__") ||
-      body.includes("__nuxt") ||
-      body.includes("/_nuxt/") ||
-      /ng-version/i.test(body);
-    if (isFramework) return null;
+    // csp-framework-required says it for these.
+    if (frameworkOf(body)) return null;
     return "CSP script-src allows 'unsafe-inline' without nonce/hash, negating XSS protection.";
   },
 
@@ -460,13 +477,8 @@ export const detectors: Record<string, DetectFn> = {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
     if (!csp.includes("'unsafe-eval'")) return null;
-    const isFramework =
-      body.includes("/_next/") ||
-      body.includes("__NEXT_DATA__") ||
-      body.includes("__nuxt") ||
-      body.includes("/_nuxt/") ||
-      /ng-version/i.test(body);
-    if (isFramework) return null;
+    // csp-framework-required says it for these.
+    if (frameworkOf(body)) return null;
     const directives = csp
       .split(";")
       .map((d) => d.trim())
@@ -533,42 +545,34 @@ export const detectors: Record<string, DetectFn> = {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
 
-    const isNextJs = body.includes("__NEXT_DATA__") || body.includes("/_next/");
-    const isNuxt = body.includes("__nuxt") || body.includes("/_nuxt/");
-    const isAngular = /ng-version/i.test(body);
+    const framework = frameworkOf(body);
+    if (!framework) return null;
 
-    if (!isNextJs && !isNuxt && !isAngular) return null;
-
-    const framework = isNextJs ? "Next.js" : isNuxt ? "Nuxt.js" : "Angular";
-    const frameworkDirectives: string[] = [];
-
-    if (isNextJs) {
-      const styleSrc = getCspDirective(csp, "style-src");
-      if (styleSrc.includes("'unsafe-inline'"))
-        frameworkDirectives.push(
-          "style-src 'unsafe-inline' (required by Next.js styled-jsx)",
-        );
-      const scriptSrc = getCspDirective(csp, "script-src");
-      if (scriptSrc.includes("'unsafe-inline'"))
-        frameworkDirectives.push(
-          "script-src 'unsafe-inline' (consider using nonces instead)",
-        );
-    }
-
-    if (isNuxt) {
-      if (csp.includes("'unsafe-inline'"))
-        frameworkDirectives.push(
-          "unsafe-inline (required by Nuxt/Vue for styles)",
-        );
-      if (csp.includes("'unsafe-eval'"))
-        frameworkDirectives.push("unsafe-eval (used by Vue template compiler)");
-    }
-
-    if (isAngular && csp.includes("'unsafe-eval'")) {
-      frameworkDirectives.push(
-        "unsafe-eval (may be required by Angular JIT compiler)",
+    // Beside a nonce or a hash the keyword is only for browsers that know
+    // neither, so nothing depends on it.
+    const inline = (...names: string[]) =>
+      directivesFor(csp, ...names).some(
+        (list) => /'unsafe-inline'/i.test(list) && !hasNonceOrHash(list),
       );
-    }
+    const frameworkDirectives: string[] = [];
+    if (inline("style-src", "style-src-elem", "style-src-attr"))
+      frameworkDirectives.push(
+        framework === "Next.js"
+          ? "style-src 'unsafe-inline' (required by Next.js styled-jsx)"
+          : `style-src 'unsafe-inline' (used by ${framework} for component styles)`,
+      );
+    if (inline("script-src", "script-src-elem"))
+      frameworkDirectives.push(
+        "script-src 'unsafe-inline' (consider using nonces instead)",
+      );
+    if (/'unsafe-eval'/i.test(csp))
+      frameworkDirectives.push(
+        framework === "Next.js"
+          ? "unsafe-eval (Next.js needs it only in development)"
+          : framework === "Nuxt.js"
+            ? "unsafe-eval (used by Vue template compiler)"
+            : "unsafe-eval (may be required by Angular JIT compiler)",
+      );
 
     return frameworkDirectives.length > 0
       ? `${framework} detected. Framework-required CSP directives: ${frameworkDirectives.join("; ")}`
@@ -939,10 +943,14 @@ export const detectors: Record<string, DetectFn> = {
   "csp-script-src-self-only": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    const scriptSrc = getCspDirective(csp, "script-src");
-    if (!scriptSrc) return null;
-    const sources = scriptSrc.replace(/^script-src\s+/i, "").trim();
-    if (sources === "'self'") {
+    // A list of its own for script files decides which hosts those may be on.
+    const lists = directivesFor(csp, "script-src", "script-src-elem").filter(
+      (list) => /^script-src/i.test(list),
+    );
+    if (
+      lists.some((list) => /^script-src\s/i.test(list)) &&
+      lists.every((list) => /^\S+\s+'self'$/i.test(list))
+    ) {
       return "CSP script-src is restricted to 'self' only, which may break third-party integrations.";
     }
     return null;
@@ -1649,7 +1657,10 @@ function ppAllowsFeature(headers: Headers, feature: string): string | null {
   // servers mix them. Neither separator is legal inside an allowlist, so
   // splitting on both is safe.
   const lowerFeature = feature.toLowerCase();
-  for (const rawEntry of header.split(/[,;]/)) {
+  const entries = header.split(/[,;]/);
+  // Of a feature written twice, or sent in two headers, the last one counts.
+  if (permissionsPolicy) entries.reverse();
+  for (const rawEntry of entries) {
     const entry = rawEntry.trim();
     if (!entry.toLowerCase().startsWith(lowerFeature)) continue;
     const rest = entry.slice(feature.length);

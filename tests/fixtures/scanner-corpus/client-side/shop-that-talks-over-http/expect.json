@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "localhost.example.test is a host like any other.",
+  "mustFire": [
+    "code-axios-defaults-baseurl",
+    "service-worker-insecure",
+    "unencrypted-connections",
+    "code-stripe-publishable-key"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "permissions-policy-accelerometer-blocked",
+    "permissions-policy-ambient-light-sensor-blocked",
+    "permissions-policy-attribution-reporting-blocked",
+    "permissions-policy-bluetooth-blocked",
+    "permissions-policy-clipboard-read-blocked",
+    "permissions-policy-clipboard-write-blocked",
+    "permissions-policy-display-capture-blocked",
+    "permissions-policy-geolocation-blocked",
+    "permissions-policy-gyroscope-blocked",
+    "permissions-policy-interest-cohort-blocked",
+    "permissions-policy-magnetometer-blocked",
+    "permissions-policy-microphone-blocked",
+    "permissions-policy-midi-blocked",
+    "permissions-policy-otp-credentials-blocked",
+    "permissions-policy-payment-blocked",
+    "permissions-policy-picture-in-picture-blocked",
+    "permissions-policy-publickey-credentials-get-blocked",
+    "permissions-policy-screen-wake-lock-blocked",
+    "permissions-policy-serial-blocked",
+    "permissions-policy-storage-access-blocked",
+    "permissions-policy-unload-blocked",
+    "permissions-policy-usb-blocked",
+    "permissions-policy-window-management-blocked",
+    "feature-policy-deprecated"
+  ],
+  "mustNotFire": []
+}

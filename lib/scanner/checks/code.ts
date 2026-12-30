@@ -11,6 +11,7 @@
 import {
   escapeRegExp,
   indexOfText,
+  isFillerValue,
   AWS_ACCESS_KEY_ID_SOURCE,
   externalEntityDeclarationAt,
   getEffectiveCsp,
@@ -47,6 +48,7 @@ import {
   isComputed,
   isInTag,
   isLiteralArgument,
+  OVER_HTTP,
   withoutStrings,
   PROTO_WRITE,
   looksBundled,
@@ -1575,9 +1577,12 @@ const rawDetectors: Record<string, DetectFn> = {
   "service-worker-insecure": (_url, _headers, body) => {
     // Only flag if explicitly registered over HTTP — an HTTPS registration is
     // required by the spec and is not an issue.
-    if (/navigator\.serviceWorker\.register\s*\(\s*["']http:\/\//i.test(body)) {
-      return "Service worker registered over insecure HTTP origin.";
-    }
+    for (const { args } of callsTo(
+      body,
+      /\bserviceWorker\s*\??\.\s*register\s*\(/gi,
+    ))
+      if (OVER_HTTP.test(args[0] ?? ""))
+        return "Service worker registered over insecure HTTP origin.";
     return null;
   },
 
@@ -2489,8 +2494,11 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Code-prefixed entries with category=headers (placed in code.ts) ──────
 
   "code-axios-defaults-baseurl": (_url, headers, body) => {
-    if (/axios\.defaults\.baseURL\s*=/i.test(body)) {
-      return "axios.defaults.baseURL set globally - SSRF pivot if base is user-controlled.";
+    const set =
+      /\baxios(?:\.default)?\.defaults(?:\.baseURL|\[["'`]baseURL["'`]\])\s{0,20}(?:\|\||\?\?)?=(?!=)/gi;
+    for (const { index } of callsTo(body, set)) {
+      if (isInString(body, index)) continue;
+      return "axios.defaults.baseURL set globally: every axios request on the page goes to that address.";
     }
     return null;
   },
@@ -2665,12 +2673,15 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-stripe-publishable-key": (_url, headers, body) => {
-    if (/pk_live_[0-9a-zA-Z]{20,}/i.test(body)) {
+    const modes = Array.from(
+      body.matchAll(/\bpk_(live|test)_([0-9a-zA-Z]{20,})/g),
+    )
+      .filter(([, , value]) => !isFillerValue(value))
+      .map(([, mode]) => mode);
+    if (modes.includes("live"))
       return "Stripe live publishable key in client source - rotate if unintended.";
-    }
-    if (/pk_test_[0-9a-zA-Z]{20,}/i.test(body)) {
+    if (modes.includes("test"))
       return "Stripe test publishable key in client source - move to env config.";
-    }
     return null;
   },
 

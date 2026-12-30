@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "4f2c35b412a440b9",
+    "hash": "f18aa0436aa39a6e",
     "lastModified": "2026-12-30"
   },
   "/checks/category/active-probes": {
@@ -56,7 +56,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/content": {
-    "hash": "24087d5b58cbc2db",
+    "hash": "700bded15eccdab7",
     "lastModified": "2026-12-30"
   },
   "/checks/category/cookies": {
@@ -4032,8 +4032,8 @@
     "lastModified": "2026-12-09"
   },
   "unencrypted-connections": {
-    "hash": "5a270271c450c426",
-    "lastModified": "2026-12-09"
+    "hash": "68ac02be3e20e79b",
+    "lastModified": "2026-12-30"
   },
   "unsafe-setattribute": {
     "hash": "a26f7ae3e03cb09b",

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The parent zone has no DS record, so no mail server would trust a certificate record here yet.",
+  "mustFire": [],
+  "mustNotFire": ["dns-tlsa-record-missing"]
+}

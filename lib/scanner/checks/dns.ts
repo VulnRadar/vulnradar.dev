@@ -336,8 +336,11 @@ export async function checkNullMxRecommended(
     // A bare "v=spf1 -all" says "no sender", the record a non-mail domain
     // should publish, so it does not count as "configured for mail".
     if (spf && spfAuthorizes(spf)) return []; // sends mail: checkMX's job
-  } catch {
-    /* no TXT records at all -- fine, proceed */
+  } catch (err: unknown) {
+    const code = dnsErrorCode(err);
+    if (code !== "ENODATA" && code !== "ENOTFOUND" && code !== "ENOENT") {
+      return []; // the SPF record was not read, so whether it sends is unknown
+    }
   }
 
   return [

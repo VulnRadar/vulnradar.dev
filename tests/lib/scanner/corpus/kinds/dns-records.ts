@@ -25,6 +25,8 @@ const {
   checkDSRecord,
   checkNSCount,
   checkSOARefresh,
+  checkSOASerialStale,
+  checkTLSARecord,
   checkZoneTransfer,
 } = await import("@/lib/scanner/async/dns");
 const {
@@ -35,6 +37,7 @@ const {
   checkDKIMWeakKey,
   checkDMARC,
   checkDMARCSubdomainPolicy,
+  checkMTASTS,
   checkMTASTSPolicyFile,
   checkMX,
   checkMXHostnameCname,
@@ -45,6 +48,11 @@ const {
   readMxState,
   readSpf,
 } = await import("@/lib/scanner/async/mail");
+const {
+  checkNsProviderConcentration,
+  checkNullMxRecommended,
+  checkWildcardDns,
+} = await import("@/lib/scanner/checks/dns");
 vi.doUnmock("@/lib/config/runtime-config");
 
 const EMITS = [
@@ -77,6 +85,18 @@ const EMITS = [
   "async-no-dkim-records-found",
   "async-spf-uses-deprecated-ptr-mechanism",
   "async-bimi-logo-url-does-not-meet-bimi-requirements",
+  "async-dnssec-not-enabled",
+  "async-soa-serial-looks-stale-date-based-convention-",
+  "async-tlsa-dane-record-missing",
+  "async-mta-sts-record-missing",
+  "async-tls-rpt-record-missing",
+  "async-dmarc-missing-aggregate-report-address-rua-",
+];
+/** These are reported under the id they are documented by. */
+const OWN_IDS = [
+  "dns-ns-single-provider-concentration",
+  "dns-wildcard-record-present",
+  "dns-null-mx-recommended",
 ];
 
 /** One transfer message of a stated number of records: length, then header. */
@@ -102,14 +122,15 @@ class StoredAnswers extends Map<string, Promise<unknown>> {
   }
 }
 
-const documents = new Map(
-  EMITS.map((emitted) => [
+const documents = new Map([
+  ...EMITS.map((emitted): [string, string[]] => [
     emitted,
     ([...dnsChecks, ...emailChecks] as { id: string; emittedAs?: string[] }[])
       .filter((check) => check.emittedAs?.includes(emitted))
       .map((check) => check.id),
   ]),
-);
+  ...OWN_IDS.map((id): [string, string[]] => [id, [id]]),
+]);
 
 const results = new Map<string, Firing[]>();
 for (const c of casesWith("dns.json")) {
@@ -148,6 +169,10 @@ for (const c of casesWith("dns.json")) {
           Promise.all([
             checkNSCount(host, url),
             checkSOARefresh(host, url),
+            checkSOASerialStale(host, url),
+            checkNsProviderConcentration(host, url),
+            checkWildcardDns(mailDomain, url),
+            checkNullMxRecommended(host, url),
             readSpf(mailDomain).then(async (spf) => {
               const mail = [checkMX(mailDomain, url, spf)];
               // As checkDNSSecurity has it: these protect mail that flows.
@@ -158,6 +183,8 @@ for (const c of casesWith("dns.json")) {
                   checkBIMI(mailDomain, url),
                   checkDKIM(mailDomain, url),
                   checkTLSRPT(mailDomain, url),
+                  checkMTASTS(mailDomain, url),
+                  checkTLSARecord(mailDomain, url, hasAnswer),
                 );
               return (await Promise.all(mail)).flat();
             }),

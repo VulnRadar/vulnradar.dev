@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/notes.yaml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/yaml"
+  },
+  "body": "title: Release notes\nopenapi: supported since 3.0\npaths: the build finds them itself\nnotes:\n  openapi: 3.1.0 is read too\n"
+}

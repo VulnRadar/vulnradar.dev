@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "dnssec-enabled",
+    "dns-tlsa-record-missing",
+    "mta-sts",
+    "tls-rpt",
+    "email-dmarc-rua-missing"
+  ]
+}

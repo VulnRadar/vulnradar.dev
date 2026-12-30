@@ -41,6 +41,37 @@ const inPage = (script: string) =>
   `<html><body><script>${script}</script></body></html>`;
 
 const SERVED: Record<string, string[]> = {
+  "code-stripe-publishable-key": [
+    `<script>Stripe("pk_live_${MIXED.slice(0, 24)}")</script>`,
+    `<form data-key='pk_test_${MIXED.slice(0, 99)}'>`,
+  ],
+  "form-autocomplete-off": [
+    `<form autocomplete="off">`,
+    `<form action="/a" autocomplete = 'Off' method=post>`,
+    `<form autocomplete=off>`,
+  ],
+  "viewport-user-scalable-no": [
+    `<meta name="viewport" content="width=device-width, user-scalable=no">`,
+    `<meta name='viewport' content='user-scalable = no,width=device-width'>`,
+    `<meta content="maximum-scale=1" name="viewport">`,
+    `<meta name="viewport" content="maximum-scale=1.0, initial-scale=1">`,
+    `<meta name="viewport" content="maximum-scale=1.00;user-scalable=yes">`,
+    `<meta name="viewport" content="maximum-scale=0.8">`,
+    `<meta name="viewport" content="user-scalable=none">`,
+  ],
+  "robots-txt-exposure": [
+    `User-agent: *\nDisallow: /admin/`,
+    `# Shop\r\n\r\nuser-agent : *\r\nAllow : /\r\n`,
+    `Sitemap: https://www.example.test/s.xml\nUser-Agent: a\nDisallow:\n`,
+  ],
+  "open-api-schema-version-leak": [
+    `{"openapi":"3.0.1","info":{},"paths":{}}`,
+    `{"swagger": "2.0", "paths": {"/a": {}}}`,
+    `{"paths":{},"openapi":"3.1.0"}`,
+    `{"openapi":"3.1.0","webhooks":{}}`,
+    `<script>const spec = {"openapi":"3.0.0","paths":{}};</script>`,
+    `swagger: "2.0"\r\npaths:\r\n  /a:\r\n`,
+  ],
   "api-openapi-server-url-leak": [
     `{"servers":[{"url":"http://localhost:8080"}]}`,
     `{"servers":[{"url":"https://api.example.test"},{"url":"http://10.0.4.7/v1"}]}`,
@@ -456,6 +487,28 @@ const SERVED: Record<string, string[]> = {
 };
 
 const IN_PAGE: Record<string, string[]> = {
+  "code-axios-defaults-baseurl": [
+    `axios.defaults.baseURL = "/api"`,
+    `axios.defaults.baseURL="https://api.example.test";`,
+    `window.axios.defaults.baseURL = config.api`,
+    `n(1),axios.default.defaults.baseURL=e.api,t()`,
+    `axios.defaults['baseURL'] ??= base`,
+  ],
+  "service-worker-insecure": [
+    `navigator.serviceWorker.register("http://www.example.test/sw.js")`,
+    `navigator.serviceWorker\n.register( 'http://' + host + '/sw.js' )`,
+    `navigator.serviceWorker.register(\`http://\${host}/sw.js\`)`,
+  ],
+  "unencrypted-connections": [
+    `new WebSocket("ws://feed.example.test")`,
+    `new WebSocket('ws://' + host)`,
+    `fetch("http://api.example.test/a", { method: "POST" })`,
+    `window.fetch( 'http://10.0.4.7/a')`,
+    `fetch(\`http://\${host}/a\`)`,
+    `x.open("GET", "http://api.example.test/a", true)`,
+    `x.open('post', 'http://api.example.test/a')`,
+    `fetch("http://127.example.test/a")`,
+  ],
   "code-cookie-write-via-jquery": [
     `$.cookie("sid", id)`,
     `$.cookie('sid', id, { expires: 7 })`,
@@ -947,6 +1000,42 @@ const MARKUP: Record<string, string[]> = {
 
 /** What a header has to say for its check to fire, one value a line. */
 const HEADERS: [header: string, id: string, values: string[]][] = [
+  ["allow", "api-rest-allow-methods-delete", ["GET, DELETE", "get,delete"]],
+  ["allow", "options-method-exposed", ["GET PUT", "TRACE", "GET,HEAD,DELETE"]],
+  [
+    "content-security-policy",
+    "csp-report-uri-deprecated",
+    [
+      "default-src 'self'; report-uri /csp",
+      "report-uri https://collect.example.test/report-to",
+      "default-src 'self', default-src https:; REPORT-URI /csp",
+    ],
+  ],
+  [
+    "content-security-policy",
+    "csp-script-src-self-only",
+    [
+      "script-src 'self'",
+      "default-src 'none'; script-src  'self' ; img-src *",
+      "script-src 'self'; script-src-elem 'self'",
+      "frame-ancestors 'none', script-src 'self'",
+    ],
+  ],
+  [
+    "permissions-policy",
+    "permissions-policy-geolocation-blocked",
+    [
+      "geolocation=*",
+      "camera=(), geolocation=(*)",
+      "geolocation=(), geolocation=(self *)",
+      "Geolocation = *",
+    ],
+  ],
+  [
+    "feature-policy",
+    "permissions-policy-geolocation-blocked",
+    ["geolocation *", "camera 'none'; geolocation 'self' *"],
+  ],
   [
     "access-control-expose-headers",
     "access-control-expose",
@@ -1109,6 +1198,43 @@ describe("checks that read a call's arguments stay linear", () => {
   // after something it looks for.
   const UNITS: [id: string, unit: string, lead?: string][] = [
     ["api-openapi-server-url-leak", '"servers":['],
+    ["code-axios-defaults-baseurl", "axios.defaults.baseURL "],
+    ["code-axios-defaults-baseurl", " ", "axios.defaults.baseURL"],
+    ["code-axios-defaults-baseurl", "'axios.defaults.baseURL="],
+    ["code-stripe-publishable-key", "pk_live_"],
+    ["code-stripe-publishable-key", "x", "pk_live_"],
+    ["code-stripe-publishable-key", "pk_live_xxxxxxxxxxxxxxxxxxxx "],
+    ["service-worker-insecure", " ", "serviceWorker"],
+    ["service-worker-insecure", "serviceWorker.register('"],
+    ["service-worker-insecure", "127.", "serviceWorker.register('http://"],
+    ["unencrypted-connections", "fetch('"],
+    ["unencrypted-connections", " ", "new WebSocket"],
+    ["unencrypted-connections", "new "],
+    ["unencrypted-connections", "a.open('GET',"],
+    ["unencrypted-connections", " ", "a.open('GET',"],
+    ["viewport-user-scalable-no", "<meta name=viewport content='"],
+    [
+      "viewport-user-scalable-no",
+      " ",
+      "<meta name=viewport content='user-scalable",
+    ],
+    [
+      "viewport-user-scalable-no",
+      "0",
+      "<meta name=viewport content='maximum-scale=1.",
+    ],
+    ["form-autocomplete-off", "<form autocomplete="],
+    ["form-autocomplete-off", "<!--><form>"],
+    ["robots-txt-exposure", " "],
+    ["robots-txt-exposure", "\n "],
+    ["robots-txt-exposure", "#\n"],
+    ["robots-txt-exposure", "user-agent ", "allow: /\n"],
+    ["robots-txt-exposure", " ", "allow: /\nuser-agent"],
+    ["open-api-schema-version-leak", '"openapi":"3'],
+    ["open-api-schema-version-leak", "3", '"openapi":"'],
+    ["open-api-schema-version-leak", '"paths" ', '"openapi":"3.0"'],
+    ["open-api-schema-version-leak", " ", 'openapi: 3.0\n"paths"'],
+    ["open-api-schema-version-leak", "openapi: \n"],
     ["api-openapi-server-url-leak", '"http://a.', '"servers":['],
     ["api-openapi-server-url-leak", "a-", '"servers":["https://'],
     ["api-rest-allow-methods-trace", "methods=["],

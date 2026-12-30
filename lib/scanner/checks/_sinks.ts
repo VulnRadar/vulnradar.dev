@@ -468,6 +468,13 @@ export function isPage(body: string): boolean {
   return /^\s*<(?!\?)/.test(body);
 }
 
+/**
+ * A web address written out in code that goes over plain HTTP. Not one on this
+ * machine, which browsers treat as secure without a certificate.
+ */
+export const OVER_HTTP =
+  /^["'`]?(?:http|ws):\/\/(?!(?:localhost|127\.[\d.]{1,11}|\[::1\])(?:[:/?#"'`]|$))/i;
+
 /** Names that say the value was already made safe; "unsafeHtml" says it was not. */
 const VOUCHED_FOR =
   /(?<![\w$])[\w$.]{0,60}?(?<!un)(?:sanit|clean|purif|safe|escap)\w*(?:\s*\((?:[^()]|\([^()]*\))*\))?/gi;

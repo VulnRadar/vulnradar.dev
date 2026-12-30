@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The date is in the zone's record, and www has none of its own.",
+  "mustFire": [
+    "dns-soa-serial-stale",
+    "dns-wildcard-record-present",
+    "dnssec-enabled"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,47 @@
+{
+  "authorized": true,
+  "authorizationError": null,
+  "protocol": "TLSv1.3",
+  "cipher": {
+    "name": "TLS_AES_128_GCM_SHA256",
+    "standardName": "TLS_AES_128_GCM_SHA256",
+    "version": "TLSv1.3"
+  },
+  "ephemeral": {
+    "type": "ECDH",
+    "name": "X25519",
+    "size": 253
+  },
+  "stapled": true,
+  "cert": {
+    "subject": {
+      "CN": "www.example.test"
+    },
+    "issuer": {
+      "CN": "Example Trust Root"
+    },
+    "bits": 281,
+    "valid_from": "Jan  1 00:00:00 2026 GMT",
+    "valid_to": "Jan  1 00:00:00 2090 GMT",
+    "subjectaltname": "DNS:www.example.test",
+    "issuerCertificate": {
+      "subject": {
+        "CN": "Example Trust Root"
+      },
+      "issuer": {
+        "CN": "Example Trust Root"
+      },
+      "ca": true,
+      "bits": 4096,
+      "valid_from": "Jan  1 00:00:00 2020 GMT",
+      "valid_to": "Jan  1 00:00:00 2090 GMT",
+      "issuerCertificate": "self"
+    },
+    "asn1Curve": "sect283k1",
+    "nistCurve": "K-283",
+    "infoAccess": {
+      "OCSP - URI": ["http://ocsp.ca.test"],
+      "CA Issuers - URI": ["http://ca.test/root.crt"]
+    }
+  }
+}

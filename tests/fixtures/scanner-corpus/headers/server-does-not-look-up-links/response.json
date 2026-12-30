@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-dns-prefetch-control": "off",
+    "server": "Apache (Ubuntu)",
+    "x-notice": "list (truncated)"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>News</title>\n</head>\n<body>\n<main>\n<h1>News</h1>\n<p>Set X-DNS-Prefetch-Control: on to look names up early.</p>\n</main>\n</body>\n</html>\n"
+}

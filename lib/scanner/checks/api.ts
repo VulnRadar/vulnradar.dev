@@ -108,6 +108,27 @@ function looksLikeOpenApiDocument(body: string): boolean {
   );
 }
 
+/**
+ * Whether the Allow header lists one of the methods, each a whole word: WebDAV's
+ * PROPPATCH is not PATCH.
+ */
+function allows(headers: Headers, ...methods: string[]): boolean {
+  const listed = (headers.get("allow") ?? "").toUpperCase().split(/[^A-Z-]+/);
+  return methods.some((method) => listed.includes(method));
+}
+
+/** An address under /api or on an api. host, and not a page about one. */
+function isApiAddress(url: string): boolean {
+  try {
+    const { hostname, pathname } = new URL(url);
+    return (
+      /api\./i.test(hostname) || /\/api(?:\/|$)|api\.(?!html?$)/i.test(pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** An address that only this machine or a private network can reach. */
 const PRIVATE_ADDRESS =
   /^(?:127|10|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2,3}$/;
@@ -314,11 +335,8 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── REST method allowlist ───────────────────────────────────────────────
 
   "options-method-exposed": (_url, headers) => {
-    if (headers.has("allow")) {
-      const allowed = headers.get("allow") || "";
-      if (/TRACE|DELETE|PUT/i.test(allowed)) {
-        return `Server Allow header reveals risky methods: ${allowed}`;
-      }
+    if (allows(headers, "TRACE", "DELETE", "PUT")) {
+      return `Server Allow header reveals risky methods: ${headers.get("allow")}`;
     }
     return null;
   },
@@ -396,28 +414,22 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "api-rest-allow-methods-delete": (_url, headers, _body) => {
-    const allow = headers.get("allow") || "";
-    if (/DELETE/i.test(allow)) {
-      return `Server Allow header lists DELETE method: ${allow}. Verify DELETE is protected by authentication.`;
+    if (allows(headers, "DELETE")) {
+      return `Server Allow header lists DELETE method: ${headers.get("allow")}. Verify DELETE is protected by authentication.`;
     }
     return null;
   },
 
-  "api-rest-allow-methods-put-no-auth": (_url, headers, _body) => {
-    const allow = headers.get("allow") || "";
-    if (/PUT/i.test(allow) && (/\/api\//i.test(_url) || /api\./i.test(_url))) {
-      return `PUT method exposed on API endpoint: Allow: ${allow}. Verify PUT is protected by authentication.`;
+  "api-rest-allow-methods-put-no-auth": (url, headers, _body) => {
+    if (allows(headers, "PUT") && isApiAddress(url)) {
+      return `PUT method exposed on API endpoint: Allow: ${headers.get("allow")}. Verify PUT is protected by authentication.`;
     }
     return null;
   },
 
-  "api-rest-allow-methods-patch-no-auth": (_url, headers, _body) => {
-    const allow = headers.get("allow") || "";
-    if (
-      /PATCH/i.test(allow) &&
-      (/\/api\//i.test(_url) || /api\./i.test(_url))
-    ) {
-      return `PATCH method exposed on API endpoint: Allow: ${allow}. Verify PATCH is protected by authentication.`;
+  "api-rest-allow-methods-patch-no-auth": (url, headers, _body) => {
+    if (allows(headers, "PATCH") && isApiAddress(url)) {
+      return `PATCH method exposed on API endpoint: Allow: ${headers.get("allow")}. Verify PATCH is protected by authentication.`;
     }
     return null;
   },

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["code-axios-defaults-baseurl", "code-stripe-publishable-key"],
+  "mustNotFire": []
+}

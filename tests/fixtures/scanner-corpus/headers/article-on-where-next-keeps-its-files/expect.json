@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page only writes about the frameworks. It is built with none.",
+  "mustFire": [],
+  "mustNotFire": ["csp-framework-required"]
+}

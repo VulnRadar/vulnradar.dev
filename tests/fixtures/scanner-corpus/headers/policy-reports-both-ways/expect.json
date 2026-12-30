@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["csp-report-uri-deprecated", "csp-script-src-self-only"]
+}

@@ -1,0 +1,21 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mx.provider.test",
+        "priority": 10
+      }
+    ],
+    "txt": ["v=spf1 include:provider.test -all"],
+    "dnskey": ["257 3 13 (key)"],
+    "ds": ["2371 13 2 (digest)"],
+    "validated": true
+  },
+  "mx.provider.test": {
+    "a": ["192.0.2.25"]
+  },
+  "provider.test": {
+    "txt": ["v=spf1 ip4:192.0.2.0/24 -all"]
+  }
+}

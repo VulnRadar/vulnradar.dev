@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Browsers treat this machine as secure, the old calls are comments and the key is only x.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-axios-defaults-baseurl",
+    "service-worker-insecure",
+    "unencrypted-connections",
+    "code-stripe-publishable-key"
+  ]
+}

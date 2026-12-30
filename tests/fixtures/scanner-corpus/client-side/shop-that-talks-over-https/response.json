@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the values belong to no account.",
+  "url": "https://www.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Checkout</title>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<p data-help=\"Call fetch('http://example.test') to try it.\">Open.</p>\n<pre>pk_live_ and pk_test_ keys are on the dashboard.</pre>\n</main>\n<script>\n// axios.defaults.baseURL = \"http://old.example.test\";\n// navigator.serviceWorker.register(\"http://old.example.test/sw.js\");\n// fetch(\"http://old.example.test/stock\");\nconst stripe = Stripe(window.SETTINGS.stripeKey || \"{{fake1}}\");\nif (axios.defaults.baseURL === \"/\") console.warn(\"Set axios.defaults.baseURL = your API first\");\nif (location.hostname === \"localhost\") {\n  navigator.serviceWorker.register(\"http://localhost:3000/sw.js\");\n  new WebSocket(\"ws://127.0.0.1:3000/reload\");\n  fetch(\"http://127.0.0.1:3000/health\");\n}\nnavigator.serviceWorker.register(\"/sw.js\");\nconst feed = new WebSocket(\"wss://feed.example.test/prices\");\nfetch(\"https://stock.example.test/?from=http://www.example.test/\");\nwindow.open(\"receipt\", \"http://www.example.test/receipt\");\nconst { spk_test_reference } = window.SETTINGS;\n</script>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["pk_test_", "xxxxxxxxxxxxxxxxxxxxxxxx"]
+  }
+}
