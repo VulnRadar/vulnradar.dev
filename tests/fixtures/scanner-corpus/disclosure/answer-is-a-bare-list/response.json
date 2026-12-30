@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[\n  { \"id\": 7, \"total\": \"19.00\" },\n  { \"id\": 8, \"total\": \"4.50\" }\n]\n"
+}

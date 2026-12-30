@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "The first cookie has no path, so the browser keeps it for /portal.",
+  "mustFire": [
+    "cookie-duplicate-name-different-path",
+    "cookie-samesite-invalid-value"
+  ],
+  "mustNotFire": []
+}

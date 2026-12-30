@@ -1,0 +1,12 @@
+{
+  "url": "https://app.example.test/account",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin-allow-popups",
+    "cross-origin-opener-policy-report-only": "unsafe-none",
+    "reporting-endpoints": "coop=\"https://reports.example.test/coop\", csp=\"https://reports.example.test/csp\"",
+    "content-security-policy": "default-src 'self'; report-to csp"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Account</title>\n</head>\n<body>\n<main>\n<h1>Account</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

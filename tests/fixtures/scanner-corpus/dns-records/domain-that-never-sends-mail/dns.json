@@ -1,0 +1,18 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "txt": ["v=spf1 -all"],
+    "soa": {
+      "nsname": "ns1.dns.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026120101,
+      "refresh": 7200,
+      "retry": 3600,
+      "expire": 1209600,
+      "minttl": 300
+    }
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject"]
+  }
+}

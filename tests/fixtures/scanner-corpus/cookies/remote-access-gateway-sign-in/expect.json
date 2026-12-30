@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The gateway's own sign-in cookies hold a session of the visitor, not a server's address.",
+  "mustFire": [],
+  "mustNotFire": ["netscaler-cookie-exposes-internal-server"]
+}

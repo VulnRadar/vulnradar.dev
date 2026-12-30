@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/chat",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Chat</title>\n</head>\n<body>\n<main>\n<h1>Chat</h1>\n<div id=\"chat\" role=\"log\"></div>\n</main>\n<script>\nbox.addEventListener(\"keydown\", function (event) { var key = event.key; if (\"Enter\" == key) send(); });\nmessages.forEach(function (message) {\n  row.className = message.role == \"assistant\" ? \"left\" : \"right\";\n});\nif (node.role == \"button\") node.tabIndex = 0;\nfor (var key in options) { if (\"className\" == key) continue; }\nwhile (\";\" != token) { if (\"(\" == token) depth++; token = next(); }\nif (\"undefined\" == token) token = null;\nif (user.role === \"admin\") tools.hidden = false;\n</script>\n</body>\n</html>\n"
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dns-mx-record-missing", "email-dmarc-p-none"],
+  "mustNotFire": []
+}

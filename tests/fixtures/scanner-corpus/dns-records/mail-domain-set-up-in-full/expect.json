@@ -1,0 +1,17 @@
+{
+  "kind": "look-alike",
+  "note": "The mail provider gives one name with three addresses behind it. Two senders have ptr in their names.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-mx-record-missing",
+    "dns-mx-backup-record",
+    "dns-soa-refresh-high",
+    "dns-caa-wildcard-only-restriction",
+    "email-tls-rpt-rua-missing",
+    "email-dmarc-pct-not-100",
+    "email-dmarc-p-none",
+    "dkim-record",
+    "email-spf-ptr-mechanism",
+    "email-bimi-logo-invalid"
+  ]
+}

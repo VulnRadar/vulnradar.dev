@@ -24,17 +24,26 @@ const {
   checkDNSSEC,
   checkDSRecord,
   checkNSCount,
+  checkSOARefresh,
   checkZoneTransfer,
 } = await import("@/lib/scanner/async/dns");
 const {
+  checkBackupMX,
+  checkBIMI,
   checkDanglingMX,
+  checkDKIM,
   checkDKIMWeakKey,
   checkDMARC,
   checkDMARCSubdomainPolicy,
   checkMTASTSPolicyFile,
+  checkMX,
   checkMXHostnameCname,
   checkSPF,
   checkSPFChain,
+  checkTLSRPT,
+  mailPostureOf,
+  readMxState,
+  readSpf,
 } = await import("@/lib/scanner/async/mail");
 vi.doUnmock("@/lib/config/runtime-config");
 
@@ -58,7 +67,18 @@ const EMITS = [
   "async-mx-hostname-is-a-cname-rfc-violation-",
   "async-mta-sts-mode-not-enforcing",
   "async-mta-sts-policy-file-missing",
+  "async-mx-record-missing",
+  "async-no-backup-mx-server",
+  "async-soa-refresh-interval-too-high",
+  "async-caa-record-restricts-wildcard-certificates-only",
+  "async-tls-rpt-record-missing-rua-reporting-uri",
+  "async-dmarc-pct-below-100",
+  "async-dmarc-policy-set-to-none",
+  "async-no-dkim-records-found",
+  "async-spf-uses-deprecated-ptr-mechanism",
+  "async-bimi-logo-url-does-not-meet-bimi-requirements",
 ];
+
 /** One transfer message of a stated number of records: length, then header. */
 function axfrMessage(records: number): Buffer {
   const message = Buffer.alloc(14);
@@ -127,6 +147,20 @@ for (const c of casesWith("dns.json")) {
         () =>
           Promise.all([
             checkNSCount(host, url),
+            checkSOARefresh(host, url),
+            readSpf(mailDomain).then(async (spf) => {
+              const mail = [checkMX(mailDomain, url, spf)];
+              // As checkDNSSecurity has it: these protect mail that flows.
+              const posture = mailPostureOf(await readMxState(mailDomain), spf);
+              if (posture === "active" || posture === "unknown")
+                mail.push(
+                  checkBackupMX(mailDomain, url, addresses),
+                  checkBIMI(mailDomain, url),
+                  checkDKIM(mailDomain, url),
+                  checkTLSRPT(mailDomain, url),
+                );
+              return (await Promise.all(mail)).flat();
+            }),
             checkZoneTransfer(host, url, {
               addressesOf: addresses.a,
               transfer: async (_domain, address) => {

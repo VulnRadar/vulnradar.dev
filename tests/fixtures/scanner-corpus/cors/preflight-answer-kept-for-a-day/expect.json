@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "86400 seconds is a day exactly, and the shop sells gifts to companies.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-cors-preflight-cache-missing",
+    "api-cors-preflight-cache-over-24h",
+    "access-control-expose",
+    "cdn-cors-exposes-internal"
+  ]
+}

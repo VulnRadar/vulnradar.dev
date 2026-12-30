@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Browsers read these files without asking first, so there is no answer to cache. The expiry time of a token is not the token.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-cors-preflight-cache-missing",
+    "api-cors-preflight-cache-over-24h",
+    "cdn-cors-exposes-internal",
+    "access-control-expose"
+  ]
+}

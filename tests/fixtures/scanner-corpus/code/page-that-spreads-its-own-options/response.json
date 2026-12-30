@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/search",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Search</title>\n</head>\n<body>\n<main>\n<h1>Search</h1>\n<div id=\"results\"></div>\n</main>\n<script>\nconst defaults = { page: 1, sort: \"new\" };\nfunction load(params) {\n  const query = { ...params, page: params.page + 1 };\n  return fetch(\"/api/items?\" + new URLSearchParams({ ...query }));\n}\nfunction send(body, request) {\n  return fetch(\"/api/items\", { ...request, method: \"POST\", body: JSON.stringify({ ...body, seen: true }) });\n}\nload(defaults);\n</script>\n</body>\n</html>\n"
+}

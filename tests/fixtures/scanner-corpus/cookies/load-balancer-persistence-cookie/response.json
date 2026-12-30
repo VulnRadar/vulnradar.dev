@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": "NSC_wt_qpsubm_iuuqt=ffffffff7270634e45525d5f4f58455e445a4a42378b; expires=Wed, 30-Dec-2026 09:40:00 GMT; path=/; secure; httponly"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Portal</title>\n</head>\n<body>\n<main>\n<h1>Portal</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

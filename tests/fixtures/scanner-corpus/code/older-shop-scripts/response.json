@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/basket",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Basket</title>\n</head>\n<body>\n<main>\n<h1>Basket</h1>\n<ul id=\"basket\"></ul>\n</main>\n<script>\njQuery(function ($) {\n  var rowSelector = \".\" + location.hash.slice(1);\n  $(document).on(\"click\", rowSelector, function () { $(this).toggleClass(\"open\"); });\n  $.cookie(\"basket_token\", token, { path: \"/\" });\n  if (total < 0) {debugger}\n});\nnavigator.serviceWorker.register(\"/sw.js\");\n</script>\n</body>\n</html>\n"
+}

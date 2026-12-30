@@ -1,0 +1,13 @@
+{
+  "url": "https://app.example.test/portal/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "sid=m9pk39m8gov93wqv1s31wwnbcg; Secure; HttpOnly; SameSite=Lax",
+      "sid=w0tyg6sgwf8ndeo2n46qaipzl1; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "lang=en; Path=/; Secure; SameSite=true"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<p>Open.</p>\n</main>\n</body>\n</html>\n"
+}

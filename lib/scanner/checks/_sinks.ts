@@ -409,7 +409,7 @@ const wordsOf = (key: string): string =>
     .toLowerCase();
 
 /** The text of a key written out, or kept in a constant of the same script. */
-function keyText(script: string, expr: string): string | null {
+export function keyText(script: string, expr: string): string | null {
   const literal = /^["'`]([^"'`$]{1,80})/;
   const named = /^[A-Za-z_$][\w$]{0,59}$/.test(expr)
     ? assignmentsOf(script, expr).map((v) => literal.exec(v.trim())?.[1])

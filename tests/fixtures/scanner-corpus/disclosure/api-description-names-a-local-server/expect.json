@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Written by PHP, which puts a backslash before each slash.",
+  "mustFire": ["api-openapi-server-url-leak"],
+  "mustNotFire": []
+}

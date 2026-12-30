@@ -1,0 +1,8 @@
+{
+  "url": "https://old.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>We have moved</title>\n<meta http-equiv=refresh content=\"600\">\n<meta http-equiv=\"refresh\" content=\"3; https://new.example.test/\">\n</head>\n<body>\n<main>\n<h1>We have moved</h1>\n<p>Please wait.</p>\n</main>\n</body>\n</html>\n"
+}

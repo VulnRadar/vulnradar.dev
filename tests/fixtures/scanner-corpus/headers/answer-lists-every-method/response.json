@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/users/7",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "allow": "GET, HEAD, PUT, PATCH, DELETE, OPTIONS"
+  },
+  "body": ""
+}

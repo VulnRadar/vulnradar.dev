@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A share of no policy is still no policy, and the check for that one reports it.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-dmarc-pct-not-100",
+    "dns-mx-backup-record",
+    "dkim-record"
+  ]
+}

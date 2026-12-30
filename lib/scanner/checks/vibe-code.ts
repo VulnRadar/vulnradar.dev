@@ -123,6 +123,23 @@ const TODO_ABOUT_SECURITY = new RegExp(
   "im",
 );
 
+/** A role or a permission against a fixed text, either way round. */
+const ROLE_BEFORE =
+  /(?<![\w$.?])((?:[\w$]{1,40}(?:\(\))?\??\.){0,4}[\w$]{0,40}(?:role|permission|admin))\s{0,5}$/i;
+const TEXT_BEFORE = /(["'])([^"'\n]{0,60})\1\s{0,5}$/;
+
+/** Roles of page elements, of who wrote a message, and a browser's answers. */
+const OTHER_ROLE =
+  /^(?:assistant|system|tool|model|bot|alert|alertdialog|application|banner|button|cell|checkbox|columnheader|combobox|dialog|document|grid|gridcell|group|heading|img|link|list|listbox|listitem|log|main|menu|menubar|menuitem|menuitemcheckbox|menuitemradio|navigation|none|option|presentation|progressbar|radio|radiogroup|region|row|rowgroup|rowheader|scrollbar|search|searchbox|separator|slider|spinbutton|status|switch|tab|table|tablist|tabpanel|textbox|toolbar|tooltip|tree|treegrid|treeitem|granted|denied|default|prompt)$/i;
+
+function isOtherRole(name: string, value: string): boolean {
+  return (
+    OTHER_ROLE.test(value) ||
+    // Who wrote a message is no permission, though it can say "user".
+    /(?:^|\.)(?:m|msg|message|turn)\??\.role$/i.test(name)
+  );
+}
+
 /** Sends the visitor to another address, from a server or from a page. */
 const REDIRECTS =
   /(?<![\w$.])(?:(?:res|response|reply|ctx|c|next|NextResponse|Response)\.redirect\s*\(|(?:this\.)?\$?router\.(?:push|replace)\s*\(|redirect\s*\(|(?:(?:window|document|self|top)\.)?location\.href\s*=(?!=)|(?:window|document|self|top)\.location\s*=(?!=))/g;
@@ -636,14 +653,23 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-loose-equality-auth": (_url, _headers, body) => {
     if (!hasScript(body)) return null;
-    const patterns = [
-      /(?:role|permission|admin|isAdmin)\s*==\s*["']/i,
-      /["']\s*==\s*(?:role|permission|token|key)\b/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
+    for (const { index } of body.matchAll(/(?<![!=<>])==(?!=)/g)) {
+      const before = body.slice(Math.max(0, index - 200), index);
+      const after = body.slice(index + 2, index + 70);
+      const role = ROLE_BEFORE.exec(before)?.[1];
+      const against = /^\s{0,5}["']([^"'\n]{0,60})/.exec(after)?.[1];
+      const value = TEXT_BEFORE.exec(before)?.[2];
+      const name = /^\s{0,5}(role|permission|token|key)\b/i.exec(after)?.[1];
+      if (
+        (role && against !== undefined && !isOtherRole(role, against)) ||
+        (name &&
+          value !== undefined &&
+          (/role|permission/i.test(name)
+            ? !isOtherRole(name, value)
+            : // `"Enter" == key` and `";" == token` are a keyboard and a parser.
+              /^(?=.{0,60}\d)(?!Arrow|Digit|Numpad).{8}/.test(value)))
+      )
         return "Loose equality (==) in apparent authorization check. Use === to avoid type coercion bypass.";
-      }
     }
     return null;
   },

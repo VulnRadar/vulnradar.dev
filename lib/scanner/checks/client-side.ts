@@ -53,6 +53,12 @@ function isPlausibleApiKeyValue(value: string): boolean {
 const NAVIGATES =
   /(?<![\w$.])(?:(?:window|document|self|top|parent|globalThis)\.location(?:\.href)?\s*=(?!=)|location\.href\s*=(?!=)|(?:(?:window|document|self|top|parent|globalThis)\.)?location\.(?:assign|replace)\s*\()/g;
 
+/** An `if` about what the signed-in person may do. */
+const ASKS_FOR_A_ROLE =
+  /\bif\s{0,5}\((?=[^;{}]{0,200}\b(?:user|currentUser|session)\??\.(?:roles?|isAdmin|permissions?)\b)/gi;
+const SHOWS_OR_HIDES =
+  /\.style\.(?:display|visibility)|\.hidden\s{0,5}=(?!=)|\.classList\.(?:add|remove|toggle)\s{0,5}\(\s{0,5}["'](?:is-)?(?:hidden|hide|d-none|invisible)["']/i;
+
 /** Text ending in `ws.`, `serviceWorker.` and the like, before a listener. */
 const NON_WINDOW_MESSAGE_TARGET =
   /(?:^|[^\w$])(?:ws|(?:web)?socket|sse|es|eventSource|(?:service|shared)?worker|port\d?|channel|bc|broadcastChannel)\s*\??\.\s*$/i;
@@ -460,10 +466,22 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "cs-client-only-role-gate": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /if\s*\(\s*(?:user|currentUser|session)\.(?:role|isAdmin|permissions?)\s*(?:===|==|\.includes)[^)]*\)\s*\{[^}]{0,120}\.style\.(?:display|visibility)/i;
-    if (pattern.test(scripts)) {
-      return "UI element visibility gated by a client-side role/permission check (e.g. user.role === 'admin'). Verify the underlying action is also enforced server-side, since this alone is trivially bypassed.";
+    for (const { args, end } of callsTo(scripts, ASKS_FOR_A_ROLE)) {
+      const asked = args.join(",");
+      if (
+        !/\.isAdmin\b/.test(asked) &&
+        !/\.(?:roles?|permissions?)\b[^;]{0,60}(?:[!=]=|\.(?:includes|indexOf|has)\b)/.test(
+          asked,
+        )
+      )
+        continue;
+      // What a visitor without an account sees is kept from nobody.
+      if (
+        /(?<![!=])={2,3}\s{0,5}["'](?:guest|anonymous|visitor)["']/.test(asked)
+      )
+        continue;
+      if (SHOWS_OR_HIDES.test(scripts.slice(end + 1, end + 201).split("}")[0]))
+        return "UI element visibility gated by a client-side role/permission check (e.g. user.role === 'admin'). Verify the underlying action is also enforced server-side, since this alone is trivially bypassed.";
     }
     return null;
   },

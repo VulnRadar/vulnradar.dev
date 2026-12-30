@@ -41,6 +41,29 @@ const inPage = (script: string) =>
   `<html><body><script>${script}</script></body></html>`;
 
 const SERVED: Record<string, string[]> = {
+  "api-openapi-server-url-leak": [
+    `{"servers":[{"url":"http://localhost:8080"}]}`,
+    `{"servers":[{"url":"https://api.example.test"},{"url":"http://10.0.4.7/v1"}]}`,
+    `{"servers":[{"url":"https://127.0.0.1/"}]}`,
+    `{"servers":[{"url":"https://staging-api.example.test"}]}`,
+    `{"servers":[{"url":"https://stagingapi.example.test"}]}`,
+    `{"servers":[{"url":"https://internal-api.example.test"}]}`,
+    `{"servers":[{"url":"https://internal.example.test"}]}`,
+    `{"servers": ["http://192.168.1.4"]}`,
+    `{"servers":[{"url":"https://api.staging.example.test"}]}`,
+    `{"servers":[{"url":"http://172.20.0.3:80"}]}`,
+  ],
+  "api-rest-allow-methods-trace": [
+    `{ method: "TRACE" }`,
+    `<form method="get, trace">`,
+    `allow_methods = ["GET", "TRACE"]`,
+    `{"allowedMethods":"GET,HEAD,TRACE"}`,
+  ],
+  "code-spread-into-globals": [
+    `app.post("/user", (req, res) => save({ ...req }))`,
+    `export async function POST(request) { const body = await request.json(); save({ ...body }); }`,
+  ],
+  "json-hijacking-vulnerable": [`[1,2]`, ` [{"a":1}] `, `["a"]`],
   "code-object-assign-from-user": [
     `Object.assign(user, req.body)`,
     `Object.assign(cfg, request.query)`,
@@ -433,6 +456,59 @@ const SERVED: Record<string, string[]> = {
 };
 
 const IN_PAGE: Record<string, string[]> = {
+  "code-cookie-write-via-jquery": [
+    `$.cookie("sid", id)`,
+    `$.cookie('sid', id, { expires: 7 })`,
+    `jQuery.cookie("theme", "dark")`,
+  ],
+  "code-jquery-global-event": [
+    `$(document).on("click", selector, handler)`,
+    `$("body").on('click', opts.selector, function (e) {})`,
+    `$( document ).on("click", "." + name, handler)`,
+    `jQuery(document).on("click", sel, { a: 1 }, handler)`,
+  ],
+  "code-service-worker-no-csp": [
+    `navigator.serviceWorker.register("/sw.js")`,
+    `navigator.serviceWorker.register(url, { scope: "/" })`,
+    `navigator.serviceWorker?.register("/sw.js")`,
+  ],
+  "code-spread-into-globals": [
+    `const user = {...req.body}`,
+    `const all = { ...request.query, page: 1 }`,
+    `const params = new URLSearchParams(location.search); const o = { ...params }`,
+    `const { body } = req; save({ ...body })`,
+  ],
+  "debugger-statement": [
+    `debugger;`,
+    `if (a) { debugger ; }`,
+    `function f(){debugger}`,
+    `Function("debugger;")()`,
+    `var a = "it's"; debugger;`,
+  ],
+  "indexeddb-sensitive": [
+    `indexedDB.open("tokens", 1)`,
+    `window.indexedDB.open('user-credentials')`,
+    `indexedDB.open(userDbName)`,
+    `indexedDB.open("password_vault")`,
+    `const NAME = "app-secrets"; indexedDB.open(NAME, 1)`,
+  ],
+  "cs-client-only-role-gate": [
+    `if (user.role === 'admin') { el.style.display = 'block'; }`,
+    `if (currentUser.permissions.includes("edit")) { btn.style.visibility = "visible" }`,
+    `if (session.isAdmin === true) { a.style.display = "" }`,
+    `if (user?.role !== "guest") { panel.classList.remove("hidden") }`,
+    `if (user.role == "owner") panel.hidden = false;`,
+  ],
+  "vibe-loose-equality-auth": [
+    `if (role == "admin") open()`,
+    `if (user.role == 'editor') open()`,
+    `if (isAdmin == "true") open()`,
+    `if (user.permission == "write") open()`,
+    `if ("admin" == role) open()`,
+    `if ("t0ken-4471-a" == token) open()`,
+    `if (message.role == "tool" || user.role == "admin") open()`,
+    `if (getUser().role == "user") open()`,
+  ],
   "code-object-assign-from-user": [
     `const params = Object.fromEntries(new URLSearchParams(location.search)); Object.assign(options, params);`,
     `Object.assign(state, JSON.parse(event.data))`,
@@ -697,6 +773,59 @@ const IN_PAGE: Record<string, string[]> = {
 };
 
 const MARKUP: Record<string, string[]> = {
+  "form-target-blank": [
+    `<form action="/a" target="_blank">`,
+    `<form action="/a" target='_BLANK'>`,
+    `<form target=_blank>`,
+  ],
+  "form-action-mailto-scheme": [
+    `<form action="mailto:a@example.test">`,
+    `<form action='MAILTO:a@example.test?subject=x'>`,
+  ],
+  "form-action-tel-scheme": [
+    `<form action="tel:555">`,
+    `<form method=get action=tel:555>`,
+  ],
+  "password-input-no-name": [
+    `<input type="password">`,
+    `<input type="password" id="pw" name="">`,
+    `<input class="a" type=password placeholder="name">`,
+  ],
+  "password-no-paste": [
+    `<input type="password" onpaste="return false">`,
+    `<input type="password" onpaste="return false;" name="confirm">`,
+    `<input onpaste='event.preventDefault()' type='password'>`,
+  ],
+  "file-upload-no-restrictions": [
+    `<input type="file">`,
+    `<input type=file name=a multiple>`,
+    `<input type="file" accept="">`,
+  ],
+  "form-formnovalidate-bypass": [
+    `<button formnovalidate>Pay</button>`,
+    `<button type="submit" formnovalidate="formnovalidate">Send feedback</button>`,
+    `<input type="submit" value="Order" formnovalidate>`,
+  ],
+  "srcdoc-iframe": [
+    `<iframe srcdoc="<p>a</p>"></iframe>`,
+    `<iframe sandbox srcdoc='a'></iframe>`,
+  ],
+  "sandbox-allow-scripts": [
+    `<iframe sandbox="allow-scripts" src="/a"></iframe>`,
+    `<iframe sandbox='allow-forms ALLOW-SCRIPTS'></iframe>`,
+  ],
+  "meta-refresh": [
+    `<meta http-equiv="refresh" content="0;url=https://new.example.test/">`,
+    `<meta http-equiv='refresh' content='5; URL=/next'>`,
+    `<meta http-equiv="Refresh" content="0; url='/next'">`,
+    `<meta content="1 url=/next" http-equiv="refresh">`,
+  ],
+  "phone-number-leak": [
+    Array.from({ length: 6 }, (_, i) => `312-555-014${i}`).join(" "),
+    Array.from({ length: 6 }, (_, i) => `(312) 555-014${i}.`).join(" "),
+    Array.from({ length: 6 }, (_, i) => `+1 312 555 014${i}`).join(","),
+    Array.from({ length: 6 }, (_, i) => `tel:+1-312-555-014${i}`).join(";"),
+  ],
   "blob-url-script": [
     `<script src="blob:https://www.example.test/0f1c"></script>`,
     `<script type=module src='blob:https://www.example.test/0f1c'></script>`,
@@ -817,6 +946,55 @@ const MARKUP: Record<string, string[]> = {
 /** What a header has to say for its check to fire, one value a line. */
 const HEADERS: [header: string, id: string, values: string[]][] = [
   [
+    "access-control-expose-headers",
+    "access-control-expose",
+    ["Authorization", "etag, authorization", "X-CSRF-Token", "X-Authorization"],
+  ],
+  [
+    "access-control-allow-origin",
+    "cdn-cors-exposes-internal",
+    [
+      "https://app.internal",
+      "http://build.local:3000",
+      "https://ci.corp",
+      "https://app.internal.example.com",
+      "https://app.internal-tools.example.com",
+    ],
+  ],
+  [
+    "allow",
+    "api-rest-allow-methods-options-exposed",
+    ["GET, POST, PUT, PATCH, DELETE", "GET,HEAD,OPTIONS,DELETE"],
+  ],
+  [
+    "cross-origin-opener-policy",
+    "coop-unsafe-none",
+    ["unsafe-none", " Unsafe-None ", 'unsafe-none; report-to="a"'],
+  ],
+  [
+    "content-security-policy",
+    "reporting-api-endpoints-missing",
+    ["default-src 'self'; report-to csp", "Report-To a"],
+  ],
+  [
+    "set-cookie",
+    "cookie-samesite-invalid-value",
+    [
+      "a=1; SameSite=Loose",
+      `a=1; samesite = "Lax"`,
+      "a=1; Path=/; SameSite=true; Secure",
+    ],
+  ],
+  [
+    "set-cookie",
+    "netscaler-cookie-exposes-internal-server",
+    [
+      "NSC_mc_wtsw=ffffffff0908; path=/",
+      "nsc_web-443=a; path=/",
+      "citrix_ns_id=a; path=/",
+    ],
+  ],
+  [
     "content-security-policy",
     "csp-allows-http-sources",
     [
@@ -925,7 +1103,49 @@ describe("checks keep reporting the real spellings", () => {
 });
 
 describe("checks that read a call's arguments stay linear", () => {
-  const UNITS: [string, string][] = [
+  // The last part stands before the repeated one, where a rule reads on only
+  // after something it looks for.
+  const UNITS: [id: string, unit: string, lead?: string][] = [
+    ["api-openapi-server-url-leak", '"servers":['],
+    ["api-openapi-server-url-leak", '"http://a.', '"servers":['],
+    ["api-openapi-server-url-leak", "a-", '"servers":["https://'],
+    ["api-rest-allow-methods-trace", "methods=["],
+    ["api-rest-allow-methods-trace", "method: 'trace"],
+    ["api-rest-allow-methods-trace", " ", "method"],
+    ["json-hijacking-vulnerable", "["],
+    ["code-cookie-write-via-jquery", "$.cookie(a,"],
+    ["code-jquery-global-event", '$(document).on("a",b,'],
+    ["code-jquery-global-event", "$( "],
+    ["code-service-worker-no-csp", "serviceWorker .register "],
+    ["code-service-worker-no-csp", "<meta http-equiv ="],
+    ["code-spread-into-globals", "{...params};params=a;"],
+    ["code-spread-into-globals", "function GET (req, ", "a={...body};"],
+    ["debugger-statement", "'debugger;"],
+    ["debugger-statement", " ", "debugger"],
+    ["indexeddb-sensitive", "indexedDB.open(a);a="],
+    ["cs-client-only-role-gate", "if(user.role=="],
+    ["cs-client-only-role-gate", "if(user.role==1){"],
+    ["cs-client-only-role-gate", ".role", "if(user.role"],
+    ["vibe-loose-equality-auth", '"a"=="'],
+    ["vibe-loose-equality-auth", "aaaa.role=='tab';"],
+    ["vibe-loose-equality-auth", "a.a.a.role=="],
+    ["vibe-loose-equality-auth", "role"],
+    ["form-target-blank", "<form target=a "],
+    ["form-formnovalidate-bypass", "<button formnovalidate>"],
+    ["form-formnovalidate-bypass", "a_", "<button formnovalidate>"],
+    ["password-input-no-name", "<input type=password name "],
+    ["password-no-paste", "return ", "<input type=password onpaste='"],
+    ["meta-refresh", "<meta http-equiv=refresh content='1 "],
+    ["meta-refresh", " ", "<meta http-equiv=refresh content='1"],
+    ["meta-refresh", "/a", "<meta http-equiv=refresh content='1;url=//"],
+    ["srcdoc-iframe", "<iframe srcdoc=a "],
+    ["sandbox-allow-scripts", " a", '<iframe sandbox="'],
+    ["phone-number-leak", "312-555-"],
+    ["phone-number-leak", "+1 (312) 555 "],
+    ["secret-twilio-account-sid", "AC0123456789abcdef"],
+    ["secret-newrelic-browser-key", "NRJS-aaaa"],
+    ["secret-datadog-client-token", "pubaaaaaaaaaaaaaaaa", "datadog "],
+    ["secret-datadog-client-token", "pub_a"],
     [
       "postmessage-no-origin-check",
       `n.addEventListener("message",(e)=>e.origin);`,
@@ -1067,8 +1287,8 @@ describe("checks that read a call's arguments stay linear", () => {
     ["code-sqli-mongodb-regex", "const {q,"],
     ["prototype-pollution", 'a["__proto__"]'],
   ];
-  it.each(UNITS)("%s on %j", (id, unit) => {
-    const text = unit.repeat(Math.ceil((256 * 1024) / unit.length));
+  it.each(UNITS)("%s on %j", (id, unit, lead = "") => {
+    const text = lead + unit.repeat(Math.ceil((256 * 1024) / unit.length));
     const body = id in SERVED ? text : inPage(text);
     const run = () => {
       const started = performance.now();

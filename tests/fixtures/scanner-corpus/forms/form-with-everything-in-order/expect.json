@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "A draft, a step back and a cancel button are meant to skip the checks. A folder field takes no list of types.",
+  "mustFire": [],
+  "mustNotFire": [
+    "form-action-mailto-scheme",
+    "form-target-blank",
+    "file-upload-no-restrictions",
+    "password-input-no-name",
+    "password-no-paste",
+    "form-formnovalidate-bypass",
+    "form-action-tel-scheme"
+  ]
+}

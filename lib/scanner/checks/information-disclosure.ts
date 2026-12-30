@@ -10,6 +10,7 @@
  */
 
 import { pluralize } from "@/lib/ui/plural";
+import { registrableDomain } from "../root-domain";
 import {
   indexOfText,
   cookieHasAttribute,
@@ -314,19 +315,24 @@ export const detectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "cdn-cors-exposes-internal": (_url, headers) => {
+  "cdn-cors-exposes-internal": (url, headers) => {
     const acao = getHeader(headers, "access-control-allow-origin");
-    if (acao) {
-      // cloudfront.net / cdn-*.amazonaws.com removed: these are frequently
-      // the site's own legitimate, publicly known asset domain (raw
-      // CloudFront distribution URLs are common for smaller apps/static
-      // sites), not internal-only infrastructure like .internal/.local/.corp.
-      const internalHints = [/\.internal\b/i, /\.local\b/i, /\.corp\b/i];
-      for (const p of internalHints) {
-        if (p.test(acao)) {
-          return `Access-Control-Allow-Origin '${acao}' exposes an internal CDN/host. Restrict to the customer-facing origin.`;
-        }
-      }
+    // cloudfront.net / cdn-*.amazonaws.com removed: these are frequently
+    // the site's own legitimate, publicly known asset domain (raw
+    // CloudFront distribution URLs are common for smaller apps/static
+    // sites), not internal-only infrastructure like .internal/.local/.corp.
+    const own = URL.canParse(url) ? new URL(url).hostname : "";
+    for (const origin of (acao ?? "").split(/[\s,]+/)) {
+      if (!URL.canParse(origin)) continue;
+      const host = new URL(origin).hostname.toLowerCase();
+      // A company can be called local or corp, so its own domain is left out.
+      const inside = host.slice(0, -registrableDomain(host).length);
+      if (
+        host !== own &&
+        (/\.(?:internal|local|corp)$/.test(host) ||
+          /(?<![^.])(?:internal|local|corp)\b/.test(inside))
+      )
+        return `Access-Control-Allow-Origin '${acao}' exposes an internal CDN/host. Restrict to the customer-facing origin.`;
     }
     // Removed second branch: absence of CORS headers on an API subdomain is the safe default,
     // not a vulnerability. Firing on every api.* URL with no ACAO generated FPs on every API.

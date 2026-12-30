@@ -369,7 +369,15 @@ export async function checkSOARefresh(
   url: string,
 ): Promise<Vulnerability[]> {
   try {
-    const soa = await withDeadline(resolveSoaOnce(domain), 4000);
+    // The record is at the top of the zone, and www has none of its own.
+    const soa = await withDeadline(
+      resolveSoaOnce(domain).catch((err: unknown) => {
+        const zone = extractRootDomain(domain);
+        if (zone === domain) throw err;
+        return resolveSoaOnce(zone);
+      }),
+      4000,
+    );
     if (soa.refresh <= 86400) return [];
     return [
       makeVuln(

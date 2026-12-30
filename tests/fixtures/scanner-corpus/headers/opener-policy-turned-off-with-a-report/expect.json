@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The only group with an address is the other one.",
+  "mustFire": ["coop-unsafe-none", "reporting-api-endpoints-missing"],
+  "mustNotFire": []
+}

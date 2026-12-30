@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/projects",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Projects</title>\n</head>\n<body>\n<main>\n<h1>Projects</h1>\n<p id=\"join\" hidden>Join to save your work.</p>\n</main>\n<script>\nconst user = window.currentUser;\nif (user.role === \"guest\") {\n  document.getElementById(\"join\").style.display = \"block\";\n}\n// if (user.role === \"admin\") { menu.style.display = \"block\"; }\nif (user.role === \"admin\") { loadReports(); }\nif (user.role === \"anonymous\") join.hidden = false;\nif (session.roles) list.classList.remove(\"hidden\");\ndocument.getElementById(\"join\").style.display = \"block\";\nconst open = indexedDB.open(\"tokenizer-models\", 2);\nconst places = indexedDB.open(\"map-tiles\", 1);\n</script>\n</body>\n</html>\n"
+}

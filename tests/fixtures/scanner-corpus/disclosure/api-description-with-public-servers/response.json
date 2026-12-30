@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": { \"title\": \"Orders\", \"version\": \"2.4.0\", \"description\": \"Ask staging or localhost questions in the forum.\" },\n  \"servers\": [\n    { \"url\": \"https://internals.example.test/v2\", \"description\": \"Clinics\" },\n    { \"url\": \"https://offstaging.example.test/internal\", \"description\": \"Theatre tickets\" },\n    { \"url\": \"https://10.downloads.example.test/v2\", \"description\": \"Tenth mirror\" }\n  ],\n  \"externalDocs\": { \"url\": \"https://staging.example.test/docs\" },\n  \"paths\": { \"/trace\": { \"get\": { \"operationId\": \"getTrace\", \"x-method\": \"getTrace\", \"responses\": { \"200\": { \"description\": \"A stack trace\" } } } } }\n}\n"
+}

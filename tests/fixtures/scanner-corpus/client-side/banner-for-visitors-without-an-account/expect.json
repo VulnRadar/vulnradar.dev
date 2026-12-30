@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Nothing here is kept from anyone: the banner is for people with no account. A tokenizer splits text into words.",
+  "mustFire": [],
+  "mustNotFire": ["cs-client-only-role-gate", "indexeddb-sensitive"]
+}

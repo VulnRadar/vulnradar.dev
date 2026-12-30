@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A policy belongs to the page that loads this file. What it spreads is its own caller's.",
+  "mustFire": [],
+  "mustNotFire": ["code-service-worker-no-csp", "code-spread-into-globals"]
+}

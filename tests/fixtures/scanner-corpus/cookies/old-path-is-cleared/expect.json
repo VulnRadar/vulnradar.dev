@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A cookie that moved to another path is removed at the old one, and the last page a visitor saw is kept in a value.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cookie-duplicate-name-different-path",
+    "cookie-samesite-invalid-value"
+  ]
+}

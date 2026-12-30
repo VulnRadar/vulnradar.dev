@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/apply",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Apply for a place</title>\n</head>\n<body>\n<main>\n<h1>Apply for a place</h1>\n<!-- <form action=\"mailto:old@example.test\" target=\"_blank\"><input type=\"file\" name=\"cv\"><input type=\"password\"></form> -->\n<form action=\"/apply\" method=\"post\" enctype=\"multipart/form-data\" data-action=\"mailto:places@example.test\" data-target=\"_blank\">\n<label for=\"cv\">CV</label><input id=\"cv\" name=\"cv\" type=\"file\" accept=\".pdf,.docx\">\n<label for=\"folder\">Portfolio folder</label><input id=\"folder\" name=\"folder\" type=\"file\" webkitdirectory multiple>\n<label for=\"phone\">Phone</label><input id=\"phone\" name=\"phone\" type=\"tel\">\n<label for=\"pw\">Password</label><input id=\"pw\" type=password name=password onpaste=\"trimPasted(event)\" data-onpaste=\"return false\">\n<button type=\"submit\" class=\"needs-formnovalidate-check\">Apply</button>\n<button type=\"submit\" name=\"save_draft\" formnovalidate>Save draft</button>\n<button type=\"submit\" formnovalidate formaction=\"/apply/previous\"><span>Back</span></button>\n<input type=\"submit\" value=\"Cancel\" formnovalidate>\n</form>\n<p>Or write to <a href=\"mailto:places@example.test\" target=\"_blank\">places@example.test</a> or call <a data-action=\"tel:\" href=\"tel:+13125550142\">us</a>.</p>\n</main>\n</body>\n</html>\n"
+}

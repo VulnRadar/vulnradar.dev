@@ -32,6 +32,7 @@ import {
   assignmentsOf,
   isInString,
   isPage,
+  keyText,
   pickedFrom,
   rawVueBinding,
   readsRequest,
@@ -66,6 +67,21 @@ function splitAtLineBreak(text: string): string {
   const end = text.search(/[\n\r]/);
   return end === -1 ? text : text.slice(0, end);
 }
+
+/** A jQuery listener on the whole page, up to its arguments. */
+const GLOBAL_LISTENER =
+  /(?:\$|\bjQuery)\s{0,5}\(\s{0,5}(?:document(?:\.body)?|["'](?:body|html)["'])\s{0,5}\)\s{0,5}\.on\s{0,5}\(/g;
+
+/** An object made from a request, or from a variable with a request's name. */
+const SPREADS_A_REQUEST =
+  /\{\s{0,20}\.\.\.(?=(?:req|request|params|query|body)\b)/gi;
+
+/** A function that a server hands a request to. */
+const ANSWERS_REQUESTS =
+  /\b(?:app|router|server|fastify)\.(?:get|post|put|patch|delete|use|all|route)\s{0,5}\(|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?function\s{1,5}(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s{0,5}res(?:ponse)?\s{0,5}[,)]|\bres\.(?:send|json|status|render|end)\s{0,5}\(/;
+
+/** The statement. A minifier drops the semicolon in front of a brace. */
+const DEBUGGER = /(?<![\w$.-])debugger\s{0,5}(?=[;}])/g;
 
 /**
  * The authored inline script on the page, as one string.
@@ -1516,13 +1532,18 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "indexeddb-sensitive": (_url, _headers, body) => {
-    if (
-      /indexedDB\.open\s*\([^)]*(?:token|password|secret|user|credentials)/i.test(
-        body,
+    for (const { args } of callsTo(
+      body,
+      /\bindexedDB\s{0,5}\??\.\s{0,5}open\s{0,5}\(/gi,
+    ))
+      // By its text, or by the name of the variable that has it. A tokenizer
+      // splits text, and a secretary is a person.
+      if (
+        /token(?!i[sz])|password(?!less)|secret(?!ar)|user|credential/i.test(
+          `${args[0]} ${keyText(body, args[0]) ?? ""}`,
+        )
       )
-    ) {
-      return "IndexedDB opened with potentially sensitive key name.";
-    }
+        return "IndexedDB opened with potentially sensitive key name.";
     // Removed: "IndexedDB usage detected - audit stored object stores for
     // sensitive data." Many modern PWAs use IndexedDB for legitimate
     // non-sensitive data. Any IndexedDB use fired this.
@@ -1561,7 +1582,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "debugger-statement": (_url, _headers, body) => {
-    if (/(^|[^.\w])debugger\s*;/.test(body)) {
+    for (const { index } of callsTo(body, DEBUGGER)) {
+      // In a string it runs only when it is all of the code in there.
+      if (/["'`]/.test(body[index - 1] ?? "")) {
+        if (!/^debugger;["'`]/.test(body.slice(index, index + 10))) continue;
+      } else if (isInString(body, index)) continue;
       return "JavaScript 'debugger' statement - remove from production code.";
     }
     return null;
@@ -2494,8 +2519,18 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-spread-into-globals": (_url, headers, body) => {
-    if (/\{\s*\.\.\.(?:req|request|params|query|body)\b/i.test(body)) {
-      return "Spread of user input into object - prototype pollution / mass-assignment risk.";
+    // A handler of a server, where a bare `params` or `body` is the request's.
+    const onServer =
+      !isPage(body) && !looksBundled(body) && ANSWERS_REQUESTS.test(body);
+    for (const { args } of callsTo(body, SPREADS_A_REQUEST)) {
+      const name = /^[\w$]+$/.test(args[0]) ? args[0] : "";
+      if (
+        onServer ||
+        readsRequest(body, args[0]) ||
+        (name &&
+          assignmentsOf(body, name).some((v) => UNTRUSTED_SOURCE.test(v)))
+      )
+        return "Spread of user input into object - prototype pollution / mass-assignment risk.";
     }
     return null;
   },
@@ -2573,11 +2608,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-jquery-global-event": (_url, headers, body) => {
-    if (
-      /\$\(\s*(?:document|["']body["'])\s*\)\.(?:on|bind)\s*\(\s*["'][^"']*["']\s*,\s*(?!["'])[^,)]+,/i.test(
-        body,
-      )
-    ) {
+    for (const { args } of callsTo(body, GLOBAL_LISTENER)) {
+      // on(events, handler) names no selector, and an object in its place is
+      // data for the handler.
+      if (args.length < 3 || !/^["'`]/.test(args[0])) continue;
+      if (args[1].startsWith("{") || !isComputed(args[1])) continue;
       return "jQuery global delegated event binding - audit selector for user-controlled markup.";
     }
     return null;
@@ -2595,9 +2630,20 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-service-worker-no-csp": (_url, headers, body) => {
+    // A script file is ruled by the policy of the page that loads it.
     if (
-      /navigator\.serviceWorker\.register/i.test(body) &&
-      !headers.get("content-security-policy")
+      isPage(body) &&
+      !headers.get("content-security-policy") &&
+      // The prose view leaves a policy in a <meta> its name and not its text.
+      !hasTagWith(
+        body,
+        "meta",
+        /http-equiv\s{0,5}=\s{0,5}["']?content-security-policy(?![\w-])/i,
+      ) &&
+      !callsTo(
+        body,
+        /\bserviceWorker\s{0,5}\??\.\s{0,5}register\s{0,5}\(/g,
+      ).next().done
     ) {
       return "Service worker registered but no Content-Security-Policy header found.";
     }
@@ -2605,7 +2651,14 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-cookie-write-via-jquery": (_url, headers, body) => {
-    if (/\$\.cookie\s*\(/i.test(body) && !/HttpOnly/i.test(body)) {
+    // One argument reads a cookie, and an empty value removes it.
+    const writes = [
+      ...callsTo(body, /(?:\$|\bjQuery)\.cookie\s{0,5}\(/gi),
+    ].some(
+      ({ args }) =>
+        args.length > 1 && !/^(?:null|undefined|""|'')$/.test(args[1]),
+    );
+    if (writes && !/HttpOnly/i.test(body)) {
       return "jQuery $.cookie write missing HttpOnly - readable from JS / XSS.";
     }
     return null;

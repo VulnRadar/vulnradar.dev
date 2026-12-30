@@ -449,10 +449,14 @@ const rawDetectors: Record<string, DetectFn> = {
   "phone-number-leak": (_url, _headers, body) => {
     const matches =
       body.match(
-        /(?:\+1[-.\s]?)?\(?\d{3}\)?[.-](?:\d{3}[.-]\d{4})|(?:\+1[-.\s]?)?\(\d{3}\)\s?\d{3}[-.\s]\d{4}|(?:\+1[-.\s]?\d{3}[-.\s]\d{3}[-.\s]\d{4})/g,
+        /(?<![\w.-])(?:(?:\+1[-.\s]?)?\(?\d{3}\)?[.-](?:\d{3}[.-]\d{4})|(?:\+1[-.\s]?)?\(\d{3}\)\s?\d{3}[-.\s]\d{4}|(?:\+1[-.\s]?\d{3}[-.\s]\d{3}[-.\s]\d{4}))(?![\w-]|\.\d)/g,
       ) || [];
-    if (matches.length > 5) {
-      return `Multiple phone numbers (${matches.length}) found in page source.`;
+    // A shop writes its one number in the header, the footer and the links.
+    const numbers = new Set(
+      matches.map((m) => m.replace(/\D/g, "").slice(-10)),
+    );
+    if (numbers.size > 5) {
+      return `Multiple phone numbers (${numbers.size}) found in page source.`;
     }
     return null;
   },
@@ -827,11 +831,12 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-twilio-account-sid": (_url, _headers, body) => {
     if (!body) return null;
     // AC[32hex] is insufficiently specific alone; require twilio context within 200 chars
-    const m = body.match(/AC[a-f0-9]{32}/);
-    if (m) {
-      const idx = indexOfText(body, m[0]);
+    for (const m of body.matchAll(
+      /(?<![A-Za-z0-9])AC([a-f0-9]{32})(?![A-Za-z0-9])/g,
+    )) {
+      if (isFillerValue(m[1])) continue;
       const ctx = body
-        .substring(Math.max(0, idx - 100), idx + 134)
+        .substring(Math.max(0, m.index - 100), m.index + 134)
         .toLowerCase();
       if (
         ctx.includes("twilio") ||
@@ -1039,9 +1044,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-newrelic-browser-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (/NRBR-[A-Z0-9]{27}/.test(body)) {
-      return "Response contains a New Relic browser license key (NRBR-*).";
-    }
+    for (const prefix of ["NRBR", "NRJS"])
+      if (holdsKey(body, startingWith(`${prefix}-`, "([A-Za-z0-9]{19,40})\\b")))
+        return `Response contains a New Relic browser license key (${prefix}-*).`;
     return null;
   },
 
@@ -1069,8 +1074,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-datadog-client-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (/pub_[a-f0-9]{32,}/.test(body)) {
+    if (holdsKey(body, /(?<![A-Za-z0-9_])pub_([a-f0-9]{32,})/g)) {
       return "Response contains a Datadog client token (pub_*).";
+    }
+    // Datadog writes them without the underscore, as other products do too.
+    if (
+      /datadog|dd_?rum|clientToken/i.test(body) &&
+      holdsKey(body, /(?<![\w/.-])pub([a-f0-9]{32})(?![\w.-])/g)
+    ) {
+      return "Response contains a Datadog client token (pub*).";
     }
     return null;
   },

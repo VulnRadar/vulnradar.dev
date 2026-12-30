@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/basket",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Basket</title>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self' 'nonce-b4sk3t'\">\n</head>\n<body>\n<main>\n<h1>Basket</h1>\n<ul id=\"basket\"></ul>\n</main>\n<script>\njQuery(function ($) {\n  $(document).on(\"click\", \".remove\", function () { $(this).closest(\"li\").remove(); });\n  $(document).on(\"click\", { source: \"menu\" }, onMenu);\n  $(document).on(\"keydown\", null, \"ctrl+s\", save);\n  $(document).on(\"click\", (event) => { track(event.target.id, \"click\"); });\n  $(document).on(\"scroll\", debounce(onScroll, 100));\n  $(\"body\").bind(\"resize\", options, onResize);\n  var theme = $.cookie(\"theme\");\n  $.cookie(\"old_basket\", null, { path: \"/\" });\n  // debugger;\n  help.text(\"Remove the debugger; then try again.\");\n  menu.text(t(\"Open {debugger}\", { debugger: name }));\n  chrome.debugger;\n});\nif (\"serviceWorker\" in navigator) navigator.serviceWorker.register(\"/sw.js\");\n</script>\n</body>\n</html>\n"
+}

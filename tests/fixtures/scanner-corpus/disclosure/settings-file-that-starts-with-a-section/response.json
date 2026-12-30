@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/player.ini",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "[player]\nname = Harbour cam\nautoplay = yes\n\n[streams]\nmain = /live/main.m3u8\n; end of [streams]\n"
+}

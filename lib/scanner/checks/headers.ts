@@ -336,8 +336,12 @@ export const detectors: Record<string, DetectFn> = {
   "access-control-expose": (_url, headers) => {
     const aeh = h(headers, "access-control-expose-headers");
     if (!aeh) return null;
+    // X-Authorization holds one as well, and X-Authorization-Expires does not.
+    const names = aeh.split(",").map((name) => `-${name.trim().toLowerCase()}`);
     const sensitive = ["authorization", "set-cookie", "x-csrf-token"];
-    const exposed = sensitive.filter((s) => aeh.toLowerCase().includes(s));
+    const exposed = sensitive.filter((s) =>
+      names.some((name) => name.endsWith(`-${s}`)),
+    );
     return exposed.length > 0
       ? `Sensitive headers exposed via CORS: ${exposed.join(", ")}`
       : null;
@@ -1361,7 +1365,8 @@ export const detectors: Record<string, DetectFn> = {
   "coop-unsafe-none": (_url, headers) => {
     const v = h(headers, "cross-origin-opener-policy");
     if (!v) return null;
-    if (v.toLowerCase().trim() === "unsafe-none") {
+    // A report-to parameter can follow the value.
+    if (v.split(";")[0].toLowerCase().trim() === "unsafe-none") {
       return "Cross-Origin-Opener-Policy is explicitly set to 'unsafe-none', opting out of browsing-context isolation.";
     }
     return null;
@@ -1382,10 +1387,18 @@ export const detectors: Record<string, DetectFn> = {
   // ── Reporting API ────────────────────────────────────────────────────────
 
   "reporting-api-endpoints-missing": (_url, headers) => {
-    const csp = h(headers, "content-security-policy");
-    if (!csp) return null;
-    if (!/report-to\s+\S+/i.test(csp)) return null;
-    if (hasHeader(headers, "reporting-endpoints")) return null;
+    const groups = (h(headers, "content-security-policy") ?? "")
+      .split(/[;,]/)
+      .map((directive) => directive.trim().split(/\s+/))
+      .filter(([name, group]) => name.toLowerCase() === "report-to" && group)
+      .map(([, group]) => group);
+    const defined = (h(headers, "reporting-endpoints") ?? "")
+      .split(",")
+      .map((endpoint) => endpoint.split("=")[0].trim());
+    // Browsers still send a policy's reports to a group of the older header.
+    const legacy = h(headers, "report-to") ?? "";
+    if (groups.every((g) => defined.includes(g) || legacy.includes(`"${g}"`)))
+      return null;
     return "CSP references a 'report-to' group but no Reporting-Endpoints header defines where that group delivers reports.";
   },
 

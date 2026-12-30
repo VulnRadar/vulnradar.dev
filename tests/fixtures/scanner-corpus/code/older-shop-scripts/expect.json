@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "A minifier leaves out the semicolon after the last statement.",
+  "mustFire": [
+    "code-jquery-global-event",
+    "code-cookie-write-via-jquery",
+    "debugger-statement",
+    "code-service-worker-no-csp"
+  ],
+  "mustNotFire": []
+}

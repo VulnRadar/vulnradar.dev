@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The older header names the group, and browsers still send reports to it.",
+  "mustFire": [],
+  "mustNotFire": ["reporting-api-endpoints-missing"]
+}

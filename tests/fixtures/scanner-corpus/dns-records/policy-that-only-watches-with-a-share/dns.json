@@ -1,0 +1,30 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mx1.example.test",
+        "priority": 10
+      },
+      {
+        "exchange": "mx2.example.test",
+        "priority": 20
+      }
+    ],
+    "txt": ["v=spf1 mx -all"]
+  },
+  "mx1.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "mx2.example.test": {
+    "a": ["192.0.2.26"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=none; pct=50; rua=mailto:reports@example.test"]
+  },
+  "s1._domainkey.example.test": {
+    "txt": [
+      "v = DKIM1; k=rsa; p=Tjw39ZI04QBpbP3lA52Urz5tUUwfEoPcyVdUpZrTNhlOBEjCfq6UyojJP9uaeGj5HgNgXRv58okthU6F33lrH3KFctjGepJqkC52rHGQokE7tivg3FbR2HxM"
+    ]
+  }
+}

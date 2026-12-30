@@ -108,6 +108,23 @@ function looksLikeOpenApiDocument(body: string): boolean {
   );
 }
 
+/** An address that only this machine or a private network can reach. */
+const PRIVATE_ADDRESS =
+  /^(?:127|10|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2,3}$/;
+
+/** A host for the team only: a private address, or internal or staging. */
+function isInternalHost(host: string): boolean {
+  return (
+    PRIVATE_ADDRESS.test(host) ||
+    /^(?:localhost|staging|internal(?!s\b))/.test(host) ||
+    /[.-](?:internal|staging)(?![^.-])/.test(host)
+  );
+}
+
+/** What a `method` or `methods` field holds, in JSON or in code. */
+const METHOD_FIELD =
+  /(?<!safe_?|ignored?_?|idempotent_?)methods?["']?\s{0,20}[:=]\s{0,20}(\[[^\]]{0,300}\]|"[^"\n]{0,200}"|'[^'\n]{0,200}')/gi;
+
 /** True when the body is an OpenID Connect / OAuth 2.0 authorization-server
  *  metadata document (RFC 8414 / OIDC Discovery 1.0). */
 function looksLikeOidcDiscoveryDocument(body: string): boolean {
@@ -364,8 +381,16 @@ const rawDetectors: Record<string, DetectFn> = {
     // (same headers.get("allow") test), so one server response stacked two
     // findings for the identical signal. That branch is now covered solely
     // by trace-method-enabled; this check keeps only its distinct signal.
-    if (/method\s*[:=]\s*["'][^"']*TRACE/i.test(body)) {
-      return "TRACE method advertised in response body.";
+    for (const [, value] of body.matchAll(METHOD_FIELD)) {
+      // In small letters it is as often a logger's level, unless other HTTP
+      // methods stand beside it.
+      const listed =
+        /(?<![\w-])TRACE(?![\w-])/.test(value) ||
+        (/(?<![\w-])trace(?![\w-])/i.test(value) &&
+          /(?<![\w-])(?:get|post|put|patch|delete|options)(?![\w-])/i.test(
+            value,
+          ));
+      if (listed) return "TRACE method advertised in response body.";
     }
     return null;
   },
@@ -399,7 +424,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "api-rest-allow-methods-options-exposed": (_url, headers, _body) => {
     const allow = headers.get("allow") || "";
-    if (allow.split(",").length >= 4) {
+    const methods = new Set(
+      allow
+        .split(",")
+        .map((m) => m.trim().toUpperCase())
+        .filter(Boolean),
+    );
+    // Web servers answer with these four for any file, which tells nothing.
+    const defaults = ["GET", "HEAD", "POST", "OPTIONS"];
+    if (methods.size >= 4 && [...methods].some((m) => !defaults.includes(m))) {
       return `Verbose OPTIONS response exposes method allowlist: ${allow}`;
     }
     return null;
@@ -567,13 +600,18 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "api-openapi-server-url-leak": (url, _headers, body) => {
-    if (
-      /"servers"\s*:\s*\[[^\]]*"https?:\/\/(?:localhost|127\.0\.0\.1|10\.|192\.168\.|internal|staging)/i.test(
-        body,
-      )
-    ) {
-      return "OpenAPI document leaks internal/staging server URL in 'servers' array.";
+  "api-openapi-server-url-leak": (_url, _headers, body) => {
+    let lists = 0;
+    for (const { index } of body.matchAll(/"servers"\s{0,20}:\s{0,20}\[/g)) {
+      // An operation can list servers of its own, after the document's.
+      if (++lists > 50) break;
+      const list = body.slice(index, index + 3000).split("]")[0];
+      // PHP writes a slash as \/.
+      for (const [, host] of list.matchAll(
+        /"https?:\\?\/\\?\/([\w.-]{1,253})/gi,
+      ))
+        if (isInternalHost(host.toLowerCase()))
+          return "OpenAPI document leaks internal/staging server URL in 'servers' array.";
     }
     return null;
   },
@@ -622,8 +660,14 @@ const rawDetectors: Record<string, DetectFn> = {
   "api-cors-preflight-cache-missing": (_url, headers, _body) => {
     const acao = headers.get("access-control-allow-origin");
     const acam = headers.get("access-control-allow-methods");
-    // Only flag when this is a real preflight response (has Allow-Methods + no Max-Age)
-    if (acao && acam && !headers.has("access-control-max-age")) {
+    // Browsers ask first only for other methods than these or for headers of
+    // the caller's own, so public files have no answer to cache.
+    const asksFirst =
+      headers.has("access-control-allow-headers") ||
+      (acam ?? "")
+        .split(",")
+        .some((m) => !/^(?:GET|HEAD|POST|OPTIONS|)$/i.test(m.trim()));
+    if (acao && acam && asksFirst && !headers.has("access-control-max-age")) {
       return "CORS preflight response has no Access-Control-Max-Age - browser re-preflights every request.";
     }
     return null;

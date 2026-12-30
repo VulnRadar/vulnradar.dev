@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-cors-preflight-cache-over-24h", "access-control-expose"],
+  "mustNotFire": []
+}

@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/assets",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "http://build-7.assets.corp:8080",
+    "vary": "Origin"
+  },
+  "body": "{\"items\":[]}"
+}

@@ -1,0 +1,42 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      }
+    ],
+    "txt": ["v=spf1 mx ptr:example.test -all"],
+    "caa": [
+      {
+        "critical": 0,
+        "issuewild": "ca.test"
+      }
+    ],
+    "soa": {
+      "nsname": "ns1.dns.test",
+      "hostmaster": "hostmaster.example.test",
+      "serial": 2026120101,
+      "refresh": 172800,
+      "retry": 3600,
+      "expire": 1209600,
+      "minttl": 300
+    }
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=quarantine; pct = 25; rua=mailto:reports@example.test"]
+  },
+  "default._domainkey.example.test": {
+    "txt": ["v=DMARC1; p=none"]
+  },
+  "_smtp._tls.example.test": {
+    "txt": ["v=TLSRPTv1; rua="]
+  },
+  "default._bimi.example.test": {
+    "txt": ["v=BIMI1; l=https://example.test/brand/logo.png; a="]
+  }
+}
