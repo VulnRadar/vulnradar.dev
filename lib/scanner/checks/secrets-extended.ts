@@ -1335,7 +1335,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // key assignment nearby, mirroring secret-aws-secret-key's AKIA pairing.
     // Left-anchored: without it the leading class is retried from every
     // offset of a long run, which is quadratic. ref: AUDIT-012#inj-03
-    if (!/\.r2\.cloudflarestorage\.com/i.test(body)) return null;
+    if (!/cloudflarestorage/i.test(body)) return null;
     const endpointRe = /(?<![a-z0-9-])[a-z0-9-]+\.r2\.cloudflarestorage\.com/i;
     const m = endpointRe.exec(body);
     if (m) {

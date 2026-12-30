@@ -434,7 +434,7 @@ const CLIENT_EXPOSED_SECRET_PATTERNS: SecretPattern[] = [
       String.raw`\d{17,20}\/[\w-]{60,68}`,
       { global: true },
     ),
-    holds: /\/webhooks\//i,
+    holds: /\bwebhooks\b/i,
     accept: (match) => isDiscordHost(leadingHost(match)),
   },
   // Sentry's own docs: "the DSN is not a secret" — it is meant to be
