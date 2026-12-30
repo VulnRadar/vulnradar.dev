@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Pages of the site itself, an empty upload target, one frame that is commented out, and strangers' content that is sandboxed. The srcdoc text holds tags of its own before its sandbox attribute.",
+  "mustFire": [],
+  "mustNotFire": ["iframe-sandbox-missing", "iframe-srcdoc-no-sandbox"]
+}

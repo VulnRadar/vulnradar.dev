@@ -1,0 +1,8 @@
+{
+  "url": "https://files.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>File viewer</title>\n</head>\n<body>\n<main>\n<h1>File viewer</h1>\n<p>Drop a file to look at it.</p>\n</main>\n<script>\n// TODO: add validation message copy for the empty state\n// TODO: add a link to the security page\nconst expectedKey = \"ArrowRight\";\ndocument.addEventListener(\"keydown\", (event) => {\n  if (event.key === expectedKey) nextFile();\n  const input = event;\n  if (input.key === \"Enter\") openFile();\n});\nfunction render(filename, text) {\n  if (filename.includes(\".map\")) return;\n  if (filename.indexOf(\".min\") > 0) text = pretty(text);\n  view.textContent = text;\n}\ndocument.cookie = \"theme=dark; path=/; domain=.example.test; max-age=31536000\";\ndocument.cookie = \"old_session=; path=/; domain=.example.test; expires=Thu, 01 Jan 1970 00:00:00 GMT\";\n</script>\n</body>\n</html>\n"
+}

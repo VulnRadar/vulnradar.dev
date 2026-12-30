@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "657783967024cbe4",
+    "hash": "4f2c35b412a440b9",
     "lastModified": "2026-12-30"
   },
   "/checks/category/active-probes": {
@@ -40,7 +40,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/api": {
-    "hash": "ed609bbd49aa360f",
+    "hash": "dd7065fd0758a4e5",
     "lastModified": "2026-12-30"
   },
   "/checks/category/client-side": {
@@ -48,7 +48,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/code": {
-    "hash": "6755f6e83610910e",
+    "hash": "39a9580588ed0de6",
     "lastModified": "2026-12-30"
   },
   "/checks/category/configuration": {
@@ -56,7 +56,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/content": {
-    "hash": "ee379568019c798d",
+    "hash": "24087d5b58cbc2db",
     "lastModified": "2026-12-30"
   },
   "/checks/category/cookies": {
@@ -72,7 +72,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/headers": {
-    "hash": "ddef0ba4359b5f24",
+    "hash": "d6118b0c7306d6b4",
     "lastModified": "2026-12-30"
   },
   "/checks/category/host-validation": {
@@ -88,7 +88,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/secrets-extended": {
-    "hash": "3d1e8f1d7f05ba84",
+    "hash": "e21ec2710dffa3e9",
     "lastModified": "2026-12-30"
   },
   "/checks/category/ssl": {
@@ -392,8 +392,8 @@
     "lastModified": "2026-12-09"
   },
   "api-rate-limit-headers-not-enforced-on-paths": {
-    "hash": "ae579ecd38bf03dc",
-    "lastModified": "2026-12-25"
+    "hash": "dd59fa011e26a5bf",
+    "lastModified": "2026-12-30"
   },
   "api-rate-limit-per-ip-no-auth": {
     "hash": "32117a82d14c3a95",
@@ -448,8 +448,8 @@
     "lastModified": "2026-12-09"
   },
   "api-soap-xxe-enabled": {
-    "hash": "9681b7f06f6ba367",
-    "lastModified": "2026-12-09"
+    "hash": "f3ebe0805647d5f1",
+    "lastModified": "2026-12-30"
   },
   "api-spring-data-rest-profile-exposed": {
     "hash": "9e14285b5b1388ba",
@@ -884,8 +884,8 @@
     "lastModified": "2026-12-09"
   },
   "code-cloud-azure-blob-upload-no-acl": {
-    "hash": "222f1e0cf2b063bb",
-    "lastModified": "2026-12-09"
+    "hash": "b5bc9ec0e8bf2899",
+    "lastModified": "2026-12-30"
   },
   "code-cmdi-bin-sh-concat": {
     "hash": "ae50a9321b164acd",
@@ -1340,8 +1340,8 @@
     "lastModified": "2026-12-09"
   },
   "cross-site-websocket": {
-    "hash": "056088dc999cbbdd",
-    "lastModified": "2026-12-29"
+    "hash": "70a63a79d19a3e18",
+    "lastModified": "2026-12-30"
   },
   "crossorigin-use-credentials-third-party": {
     "hash": "03404ea0f151a687",
@@ -1396,8 +1396,8 @@
     "lastModified": "2026-12-09"
   },
   "csp-allows-http-sources": {
-    "hash": "a2e45e60a6bd0304",
-    "lastModified": "2026-12-09"
+    "hash": "d600a6a1aa380f5f",
+    "lastModified": "2026-12-30"
   },
   "csp-base-uri-missing": {
     "hash": "5d5e1a975bb02e3a",
@@ -2552,8 +2552,8 @@
     "lastModified": "2026-12-19"
   },
   "ldap-error-exposed": {
-    "hash": "16bb4747889371b0",
-    "lastModified": "2026-12-12"
+    "hash": "4df6a9f911467da7",
+    "lastModified": "2026-12-30"
   },
   "ldap-injection-indicators": {
     "hash": "24ba0ae5096ec5e8",
@@ -2588,8 +2588,8 @@
     "lastModified": "2026-12-09"
   },
   "mootools-outdated": {
-    "hash": "35ae2c3c0343d4b8",
-    "lastModified": "2026-12-09"
+    "hash": "61bf2e39ed84acc6",
+    "lastModified": "2026-12-30"
   },
   "mta-sts": {
     "hash": "6a88c658fc49c9aa",
@@ -2956,8 +2956,8 @@
     "lastModified": "2026-12-19"
   },
   "prototype-js-outdated": {
-    "hash": "659377ac70ace9ec",
-    "lastModified": "2026-12-09"
+    "hash": "f333371575ca8fb2",
+    "lastModified": "2026-12-30"
   },
   "prototype-pollution": {
     "hash": "b024214d1f21c045",
@@ -3196,12 +3196,12 @@
     "lastModified": "2026-12-09"
   },
   "secret-nuget-api-key": {
-    "hash": "69f5a3283bcfb5e6",
-    "lastModified": "2026-12-09"
+    "hash": "c8d53efe904d77e3",
+    "lastModified": "2026-12-30"
   },
   "secret-okta-api-token": {
-    "hash": "f19613a4fa976312",
-    "lastModified": "2026-12-09"
+    "hash": "5085bd602be23a96",
+    "lastModified": "2026-12-30"
   },
   "secret-oracle-cloud-credentials": {
     "hash": "68d2a76dc525b3af",
@@ -3280,8 +3280,8 @@
     "lastModified": "2026-12-09"
   },
   "secret-twilio-api-key-sk": {
-    "hash": "2292f1c4f50353ee",
-    "lastModified": "2026-12-09"
+    "hash": "fb8cc42097ba8692",
+    "lastModified": "2026-12-30"
   },
   "secret-typesense-admin-key": {
     "hash": "70c8f03248166ff5",
@@ -3780,8 +3780,8 @@
     "lastModified": "2026-12-12"
   },
   "svg-external-entity-reference": {
-    "hash": "2c115ec6bf27e789",
-    "lastModified": "2026-12-09"
+    "hash": "6162c1169c78e531",
+    "lastModified": "2026-12-30"
   },
   "svg-onload-handler": {
     "hash": "8976fa1f901f017c",
@@ -3792,8 +3792,8 @@
     "lastModified": "2026-12-09"
   },
   "sw-insecure": {
-    "hash": "c1a177d837207cec",
-    "lastModified": "2026-12-09"
+    "hash": "4dec13f93d1d7387",
+    "lastModified": "2026-12-30"
   },
   "swagger-docs-exposed": {
     "hash": "8d07f038597f634a",

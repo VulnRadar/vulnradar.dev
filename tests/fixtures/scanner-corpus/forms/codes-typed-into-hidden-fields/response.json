@@ -1,0 +1,8 @@
+{
+  "url": "https://bank.example.test/transfer/confirm",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Confirm the transfer</title>\n</head>\n<body>\n<main>\n<h1>Confirm the transfer</h1>\n<form action=\"/transfer/confirm\" method=\"post\">\n<label for=\"otp\">Code from your app</label><input id=\"otp\" name=\"otp\" type=\"password\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"6\">\n<label for=\"card-pin\">Card PIN</label><input id=\"card-pin\" name=\"cardPin\" type=\"password\" maxlength=\"4\">\n<label for=\"cvc\">Security code</label><input id=\"cvc\" name=\"cvc\" type=\"password\" maxlength=\"4\" autocomplete=\"cc-csc\">\n<label for=\"pw\">Password</label><input id=\"pw\" name=\"password\" type=\"password\" maxlength=\"128\" data-maxlength=\"8\" data-min-maxlength=\"8\" autocomplete=\"current-password\">\n<button>Send</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

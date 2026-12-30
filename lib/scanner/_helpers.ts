@@ -731,6 +731,17 @@ export function stripArticleProse(body: string): string {
 }
 
 /**
+ * What the server itself printed: the page without its scripts, without the
+ * code it shows, and on an article without its sentences. A bare <pre> stays,
+ * because that is where servers put a stack trace.
+ */
+export const printedByServer = remembered("printed", 1, (body) =>
+  stripArticleProse(
+    stripTagElements(body, ["script", "style", "code", "kbd", "samp"]),
+  ),
+);
+
+/**
  * On a page that declares itself an article, the body without what it quotes
  * (<code>, <blockquote>): an error message in there is the subject of a post,
  * not an error this site raised. <pre> stays, because real traces use it.

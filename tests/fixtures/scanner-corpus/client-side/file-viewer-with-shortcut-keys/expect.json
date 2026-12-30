@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "A keyboard key, a display setting kept for the sister sites, a cookie that is being removed, and a file name that decides how to show a file.",
+  "mustFire": [],
+  "mustNotFire": [
+    "vibe-todo-security-comment",
+    "vibe-timing-attack-risk",
+    "vibe-insecure-cookie-domain",
+    "vibe-weak-file-extension-check"
+  ]
+}

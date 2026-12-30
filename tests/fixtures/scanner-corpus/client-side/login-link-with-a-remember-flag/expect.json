@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The parameter is the tick box, not the token.",
+  "mustFire": [],
+  "mustNotFire": ["remember-me-token"]
+}

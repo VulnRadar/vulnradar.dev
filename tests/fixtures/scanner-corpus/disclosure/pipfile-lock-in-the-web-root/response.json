@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/Pipfile.lock",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n    \"_meta\": {\n        \"hash\": { \"sha256\": \"5b0f2c7a9d3e41868fbc27d0a1e4935c7f6082bd91ae34c5f7d82016b9ce4a35\" },\n        \"pipfile-spec\": 6,\n        \"requires\": { \"python_version\": \"3.11\" },\n        \"sources\": [{ \"name\": \"pypi\", \"url\": \"https://pypi.org/simple\", \"verify_ssl\": true }]\n    },\n    \"default\": { \"flask\": { \"hashes\": [], \"index\": \"pypi\", \"version\": \"==3.0.2\" } },\n    \"develop\": {}\n}\n"
+}

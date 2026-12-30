@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/import-job",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Import job reference</title>\n</head>\n<body>\n<main>\n<h1>Import job reference</h1>\n<h2>validate()</h2>\n<p>Reads the document with simplexml_load_string and checks it against the schema.</p>\n<table>\n<tr><th>Throws</th><th>When</th></tr>\n<tr><td>javax.naming.NamingException</td><td>the directory cannot be reached</td></tr>\n<tr><td>com.unboundid.ldap.sdk.LDAPException</td><td>the search has more results than the server allows</td></tr>\n<tr><td>javax.xml.parsers.ParserConfigurationException</td><td>the parser lacks a feature we ask for</td></tr>\n<tr><td>org.xml.sax.SAXParseException</td><td>the document is not well-formed</td></tr>\n</table>\n<h2>Changes</h2>\n<ul><li>4.2: a libxml2 error no longer stops the whole import.</li><li>4.1: retries once after a javax.naming.CommunicationException.</li></ul>\n</main>\n</body>\n</html>\n"
+}

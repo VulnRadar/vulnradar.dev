@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page itself refuses to register a worker without HTTPS.",
+  "mustFire": [],
+  "mustNotFire": ["sw-insecure"]
+}

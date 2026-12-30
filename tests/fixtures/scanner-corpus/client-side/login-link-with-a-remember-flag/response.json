@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<p><a href=\"/login?remember=1&amp;next=/home\">Keep me signed in</a> or <a href=\"/login?rememberme=false\">only this time</a></p>\n<p>Older clients may still send /login?remember_token=&lt;token&gt;, which the server ignores.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -426,6 +426,36 @@ export function htmlComments(body: string): string[] {
   return out;
 }
 
+/** Where each comment outside a script opens and closes, in document order. */
+const commentRanges = remembered("comment-ranges", 3, (body) => {
+  const ranges: { start: number; end: number }[] = [];
+  const opener = /<!--|<script\b/gi;
+  let open: RegExpExecArray | null;
+  while ((open = opener.exec(body))) {
+    const comment = open[0] === "<!--";
+    const closer = comment ? /--!?>/g : /<\/script/gi;
+    closer.lastIndex = opener.lastIndex;
+    const close = closer.exec(body);
+    if (!close) break;
+    opener.lastIndex = closer.lastIndex;
+    if (comment) ranges.push({ start: open.index, end: closer.lastIndex });
+  }
+  return ranges;
+});
+
+/** {@link openTagsAt} for one name, without the tags that are commented out. */
+export function liveTagsAt(
+  body: string,
+  tag: string,
+): { index: number; tag: string }[] {
+  const ranges = commentRanges(body);
+  let at = 0;
+  return openTagsAt(body, [tag]).filter(({ index }) => {
+    while (at < ranges.length && ranges[at].end <= index) at++;
+    return at === ranges.length || index < ranges[at].start;
+  });
+}
+
 /** The opening tag of an element returned by {@link tagElements}. */
 export function openingTagOf(element: string): string {
   const end = element.indexOf(">");

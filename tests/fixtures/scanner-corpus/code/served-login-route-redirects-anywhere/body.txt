@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { startSession } from "./session.js";
+
+export const router = Router();
+
+router.post("/login", async (req, res) => {
+  const { next = "/home" } = req.query;
+  await startSession(req, res);
+  res.redirect(302, next);
+});
+
+router.get("/out", (req, res) => {
+  res.redirect(req.query.url);
+});

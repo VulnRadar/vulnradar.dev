@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.14 - December 30, 2026
+**70 More Checks Tested Both Ways**
+
+70 medium checks went through the same test as our most serious ones: a page with the problem and a page without it.
+
+### Changes
+- [CheckCheck] **[ENGINE]** **70 Medium Checks Proven**
+  Each one now has a stored page it must report and a harmless one it must stay quiet on. Most of them needed a fix, and every new version has to pass the same pages.
+- [ShieldCheck] **[FIXED]** **Fewer Alarms About Normal Pages**
+  Frames from your own site, a cookie that remembers a theme, a PIN field with a short limit, an ordinary to-do note in code and a manual that names an error no longer count as findings.
+- [ScanSearch] **[IMPROVED]** **Old Libraries and Open Redirects We Missed**
+  Scans now find an old jQuery by the version in its folder name, a redirect that keeps the address in a variable first, and crash reports from Rust and Phoenix servers that we could not read before.
+- [Tag] **[CHANGED]** **Three Ratings Lowered**
+  An external entity in a SOAP message or an SVG is now medium instead of critical, because a scan can't see whether your server would read it. A Twilio key ID is now low, because it does nothing without its secret. Ten other checks now say more exactly what they found.
+- [Gauge] **[IMPROVED]** **Less Time Spent Reading Pages**
+  Checking the code of a page takes about a fifth less time in our tests.
+
+---
+
 ## v4.2.13 - December 30, 2026
 **Our Most Serious Checks, Tested Both Ways**
 
@@ -3012,7 +3031,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 98
-- **Total changes documented:** 1086
-- **Latest:** v4.2.13 (December 30, 2026) - Our Most Serious Checks, Tested Both Ways
+- **Total releases:** 99
+- **Total changes documented:** 1091
+- **Latest:** v4.2.14 (December 30, 2026) - 70 More Checks Tested Both Ways
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

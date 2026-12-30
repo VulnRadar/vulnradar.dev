@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "sessionstorage-tokens",
+    "storage-api-usage",
+    "window-name-storage",
+    "window-opener-abuse"
+  ],
+  "mustNotFire": []
+}

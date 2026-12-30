@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Shop</title>\n<link rel=\"stylesheet\" href=\"/_next/static/css/app/layout.css?v=1767052800000\">\n<script src=\"/_next/static/chunks/main-app.js?v=1767052800000\" async></script>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n<script>(self.__next_f=self.__next_f||[]).push([0])</script>\n<script>self.__next_f.push([1,\"0:{\\\"P\\\":null,\\\"b\\\":\\\"development\\\",\\\"p\\\":\\\"\\\",\\\"c\\\":[\\\"\\\",\\\"\\\"]}\\n\"])</script>\n</body>\n</html>\n"
+}

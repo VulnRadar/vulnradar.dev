@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "WordPress gives the version of the library it ships after ?ver=.",
+  "mustFire": ["outdated-jquery", "prototype-js-outdated", "mootools-outdated"],
+  "mustNotFire": []
+}

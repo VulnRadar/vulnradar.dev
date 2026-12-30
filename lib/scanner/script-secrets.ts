@@ -75,7 +75,6 @@ export const SCRIPT_CHECKS: ReadonlySet<string> = new Set([
   "secret-paypal-client-secret",
   "secret-braintree-token",
   "secret-square-webhook-signature",
-  "secret-twilio-api-key-sk",
   "secret-messagebird-access-key",
   "secret-vonage-nexmo-key",
   "secret-replicate-api-token",

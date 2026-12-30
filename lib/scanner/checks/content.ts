@@ -17,6 +17,7 @@ import {
   stripDocBlocks,
   isDemonstratedExample,
   NODE_STACK_FRAME,
+  printedByServer,
   stripArticleProse,
   stripArticleQuotes,
   stripProse,
@@ -33,16 +34,17 @@ import { versionBelow } from "../library-fingerprints";
 import { SCANNER_UA } from "../user-agent";
 import { DISCORD_HOST_RUN } from "./code";
 import { isSessionLikeName } from "../cookie-names";
-import { startTagAttributes, tokenize } from "../html/tokenizer";
+import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
-import { callsTo, looksBundled } from "./_sinks";
+import { callsTo, isInString, looksBundled, storedCredentials } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
   anyOpenTags,
   hasTagWith,
   htmlComments,
+  liveTagsAt,
   openTags,
   openTagsAt,
   stripTagElements,
@@ -96,6 +98,87 @@ const NO_ACTION =
 const ANGULARJS_SRC =
   /(?:^|[/=,])angular(?:js)?(?:[-.@]v?(\d{1,2})(?=\.)[\w.-]{0,40})?(?:\.min)?(?:[-.][0-9a-f]{6,40})?\.js(?:[?#&,]|$)|\/angular(?:\.js|js)?[@/]v?(\d{1,2})(?:\.[\w.-]{1,40})?(?:\/angular[\w.-]{0,60}\.js|[?#]|$)/i;
 
+/** jQuery's version, in its file name, its folder, or WordPress's ?ver=. */
+const JQUERY_VERSIONS = [
+  /jquery[-.@_]?v?(\d+)\.(\d+)/i,
+  /\/jquery\/v?(\d+)\.(\d+)[\w.-]{0,20}\/(?:dist\/)?jquery(?:\.slim)?(?:\.min)?\.js/i,
+  /\/wp-includes\/js\/jquery\/jquery(?:\.min)?\.js\?(?:[^"'\s]{0,200}&)?ver=(\d+)\.(\d+)/i,
+];
+
+/**
+ * Prototype.js by its file name, plain, with a version, a build word or a
+ * digest, or by the versioned folder a library host keeps it in. A page about
+ * a prototype has a script named after it too.
+ */
+const PROTOTYPE_SRC =
+  /(?:^|[/,=])(?:prototype|protoaculous)(?:(?:[-._]?v?\d{1,3}(?:[._]\d{1,3}){1,4}|[-._](?:min|packed|compressed|lite|core|ujs|rails|[0-9a-f]{32}))[\w.-]{0,80})?\.js(?:[?#&,]|$)|\/prototype\/v?\d+\.\d/i;
+const MOOTOOLS_SRC = /(?:^|[/,=])mootools(?![a-z])/i;
+
+/** The addresses the page's scripts load from, now or once a loader runs. */
+function scriptSources(body: string): string[] {
+  return liveTagsAt(body, "script").flatMap(({ tag }) => {
+    const attrs = startTagAttributes(tag);
+    return attrs.src ?? attrs["data-src"] ?? [];
+  });
+}
+
+/** A frame's opening tag is read this far, which a srcdoc can fill. */
+const MAX_FRAME_CHARS = 20_000;
+
+/** Each frame's attributes, read past the ">" that a srcdoc's own tags hold. */
+function framesOf(body: string): Record<string, string>[] {
+  let from = 0;
+  return liveTagsAt(body, "iframe").flatMap(({ index }) => {
+    if (index < from) return [];
+    const { attrs, end } = startTagAt(
+      body.slice(index, index + MAX_FRAME_CHARS),
+    );
+    from = index + end;
+    return [attrs];
+  });
+}
+
+/** Host of an absolute web address, or null for any other. */
+function hostOf(address: string | undefined): string | null {
+  if (!address || !/^\s*(?:https?:)?\/\//i.test(address)) return null;
+  try {
+    return new URL(address.trim(), "https://x").hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** The policies a meta referrer can set; a browser ignores any other word. */
+const REFERRER_POLICY =
+  /^(?:no-referrer(?:-when-downgrade)?|(?:strict-)?origin(?:-when-cross-origin)?|same-origin|unsafe-url|never|default|always|origin-when-crossorigin)$/;
+
+/** A field for a code of a fixed length and not for a password. */
+const CODE_FIELD =
+  /(?:^|[^a-z])(?:pin|otp|totp|mfa|2fa|cvc|cvv|csc|code)(?![a-z])/i;
+
+/**
+ * An exception as a server prints it: with its message, over its trace, as a
+ * value in JSON, or as a heading. A sentence or a table of a manual only names
+ * one.
+ */
+function printedException(names: string): RegExp {
+  return new RegExp(
+    `(?:${names})(?:\\s{0,3}:\\s{0,3}\\S|;\\s|\\(|\\s{0,3}(?:\\n|\\\\n)\\s{0,40}at\\s)|` +
+      `:\\s{0,3}\\\\?["'][\\w.$]{0,120}(?:${names})\\\\?["']|` +
+      `<(?:title|h[1-6]|pre|p|b|strong)\\b[^<>]{0,200}>\\s{0,20}[\\w.$]{0,120}(?:${names})\\s{0,20}<`,
+    "i",
+  );
+}
+const LDAP_ERROR = printedException(
+  String.raw`javax\.naming\.(?:Naming|Authentication)Exception|LDAPException`,
+);
+const XML_ERROR = printedException(
+  String.raw`org\.xml\.sax\.SAXParseException|javax\.xml\.parsers\.ParserConfigurationException|System\.Xml\.XmlException|lxml\.etree\.XMLSyntaxError`,
+);
+/** How libxml words its own errors, in PHP and anywhere else it is built in. */
+const LIBXML_ERROR =
+  /\bEntity: line \d+: |\bin Entity, line: \d+|\blibxml2? error\s{0,3}[:([]|\bsimplexml_load_(?:string|file)\(\)\s{0,3}(?::|\[<a)/i;
+
 /** Input types that cannot hold a typed card number. */
 const NON_TEXT_INPUT_TYPE =
   /^\s*(?:radio|checkbox|hidden|submit|button|image|reset)\s*$/i;
@@ -122,6 +205,13 @@ function cookieNameAfter(rest: string): string | null {
   const bare = literal.trim();
   return quoted && /^[A-Za-z0-9_.%-]+$/.test(bare) ? bare : null;
 }
+
+/**
+ * A remember-me parameter in a link: its value as text, or what a script or a
+ * template joins on.
+ */
+const REMEMBER_PARAM =
+  /(?:[?&]|&amp;|&#0?38;)(remember(?:_?me)?(?:_token)?)=(?:([\w%.~+/=|-]{1,200})|(["']\s*\+\s*[\w$.]{1,60}|\$\{[^}]{1,60}))/gi;
 
 /** Code that reads as an injected probe or payload, not as page behaviour. */
 const INJECTION_PAYLOAD =
@@ -360,8 +450,7 @@ const rawDetectors: Record<string, DetectFn> = {
       : null;
   },
 
-  "iframe-sandbox-missing": (_url, _headers, body) => {
-    const iframes = tagsWith(body, "iframe", /src=["'][^"']+["']/i);
+  "iframe-sandbox-missing": (url, _headers, body) => {
     // Skip well-known trusted embed providers, which never carry a sandbox
     // attribute in their own embed code (sandboxing would break required
     // permissions) -- same allowlist idea open-form-action already uses.
@@ -375,18 +464,19 @@ const rawDetectors: Record<string, DetectFn> = {
       "intercom.io",
       "intercomcdn.com",
     ];
-    const noSandbox = iframes.filter((t) => {
-      if (t.toLowerCase().includes("sandbox")) return false;
-      const match = t.match(/src=["'](https?:\/\/[^"'/]+)/i);
-      if (!match) return true;
-      try {
-        const hostname = new URL(match[1].toLowerCase()).hostname;
-        return !trustedEmbedHosts.some(
+    // A page of the site itself has nothing to be kept out of.
+    const own = hostOf(url);
+    const noSandbox = framesOf(body).filter((attrs) => {
+      if ("sandbox" in attrs) return false;
+      // A lazy loader keeps the address in an attribute of its own.
+      const hostname = hostOf(attrs.src) ?? hostOf(attrs["data-src"]);
+      return (
+        hostname !== null &&
+        hostname !== own &&
+        !trustedEmbedHosts.some(
           (host) => hostname === host || hostname.endsWith("." + host),
-        );
-      } catch {
-        return true;
-      }
+        )
+      );
     });
     return noSandbox.length > 2
       ? `Found ${pluralize(noSandbox.length, "iframe")} without sandbox attribute.`
@@ -784,15 +874,16 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "outdated-jquery": (_url, _headers, body) => {
-    const scripts = tagsWith(body, "script", /src=["'][^"']*jquery[^"']*["']/i);
-    for (const s of scripts) {
-      const m = s.match(/jquery[-.v]?(\d+)\.(\d+)\.?(\d*)/i);
-      if (m) {
+    for (const src of scriptSources(body)) {
+      for (const versions of JQUERY_VERSIONS) {
+        const m = versions.exec(src);
+        if (!m) continue;
         const major = parseInt(m[1]);
         const minor = parseInt(m[2]);
         if (major < 3 || (major === 3 && minor < 5)) {
           return `Outdated jQuery loaded via script src (${major}.${minor}). Upgrade to 3.5+.`;
         }
+        break;
       }
     }
     return null;
@@ -812,16 +903,14 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "prototype-js-outdated": (_url, _headers, body) => {
-    if (
-      hasTagWith(body, "script", /src=["'][^"']*prototype(?:\.js)?[^"']*["']/i)
-    ) {
+    if (scriptSources(body).some((src) => PROTOTYPE_SRC.test(src))) {
       return "Prototype.js loaded via script src: outdated library with known vulnerabilities.";
     }
     return null;
   },
 
   "mootools-outdated": (_url, _headers, body) => {
-    if (hasTagWith(body, "script", /src=["'][^"']*mootools[^"']*["']/i)) {
+    if (scriptSources(body).some((src) => MOOTOOLS_SRC.test(src))) {
       return "MooTools loaded via script src: outdated library with potential security issues.";
     }
     return null;
@@ -1270,9 +1359,16 @@ const rawDetectors: Record<string, DetectFn> = {
     // Exclude window.opener.postMessage( -- the standard, explicit-origin-
     // scoped popup-to-opener communication pattern -- so it isn't
     // indistinguishable from an actual reverse-tabnabbing sink like
-    // window.opener.location.
-    const openerUsage =
-      body.match(/window\.opener\.(?!postMessage\b)\w+/g) || [];
+    // window.opener.location. Asking whether the opener is still open and
+    // bringing it to the front reach nothing in it either.
+    // shortcut: the first 200 references, as callsTo reads calls.
+    const openerUsage = [
+      ...body.matchAll(
+        /(?<![\w$.])(?:(?:window|self|top|parent)\.opener\s*\??\.\s*(?!(?:postMessage|closed|focus)\b)\w+|opener\??\.location\b)/g,
+      ),
+    ]
+      .slice(0, 200)
+      .filter((m) => !isInString(body, m.index));
     return openerUsage.length > 0
       ? `Found ${pluralize(openerUsage.length, "window.opener reference")}.`
       : null;
@@ -1550,9 +1646,12 @@ const rawDetectors: Record<string, DetectFn> = {
   // DETECTOR_HOME in registry.ts.
 
   "storage-api-usage": (_url, _headers, body) => {
-    const sensitiveKeys =
-      /(?:localStorage|sessionStorage)\.(?:setItem|getItem)\s*\(\s*["'](?:token|jwt|auth|password|session|secret|api[_-]?key|credit[_-]?card)[^"']*["']/gi;
-    const matches = body.match(sensitiveKeys) || [];
+    const names =
+      /^(?:session|password|credit_?card)(?:_|$)|(?:^|_)(?:tokens?|jwt|api_?key)(?:_|$)|^auth(?:_|$)|_auth$|^secret(?:_(?:key|token|value))?$|_secret$/;
+    const matches = [
+      ...storedCredentials(body, "localStorage", names, { reads: true }),
+      ...storedCredentials(body, "sessionStorage", names, { reads: true }),
+    ];
     return matches.length > 0
       ? `Found ${pluralize(matches.length, "sensitive storage API usage")}.`
       : null;
@@ -1752,8 +1851,12 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "remember-me-token": (_url, _headers, body) => {
-    if (/[?&](?:remember|rememberme|remember_token)=/gi.test(body)) {
-      return "Remember-me token exposed in URL.";
+    for (const [, name, value, joined] of body.matchAll(REMEMBER_PARAM)) {
+      // The tick box travels in the same parameter: remember=1.
+      const isToken = joined
+        ? /token/i.test(name + joined)
+        : value.length >= 6 && !isFillerValue(value);
+      if (isToken) return "Remember-me token exposed in URL.";
     }
     return null;
   },
@@ -1843,16 +1946,16 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Meta-referrer unsafe ────────────────────────────────────────────────
 
   "meta-referrer-unsafe": (_url, _headers, body) => {
-    const metaTag = tagsWith(
-      body,
-      "meta",
-      /name\s*=\s*["']referrer["']/i,
-      /content\s*=\s*["'][^"']*["']/i,
-    )[0];
-    if (!metaTag) return null;
-    const value = /content\s*=\s*["']([^"']*)["']/i.exec(metaTag)?.[1] ?? "";
+    // Every valid tag replaces the policy, so the last one stands. "always" is
+    // the first draft's word for unsafe-url, and browsers still take it.
+    const value = liveTagsAt(body, "meta")
+      .map(({ tag }) => startTagAttributes(tag))
+      .filter((attrs) => attrs.name?.trim().toLowerCase() === "referrer")
+      .map((attrs) => attrs.content?.trim() ?? "")
+      .findLast((content) => REFERRER_POLICY.test(content.toLowerCase()));
     if (
-      ["unsafe-url", "no-referrer-when-downgrade"].includes(value.toLowerCase())
+      value &&
+      /^(?:unsafe-url|always|no-referrer-when-downgrade)$/i.test(value)
     ) {
       return `Meta referrer tag set to '${value}', leaking full URL as referrer.`;
     }
@@ -2011,14 +2114,23 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "sw-insecure": (url, _headers, body) => {
-    const matches =
-      body.match(
-        /navigator\.serviceWorker\.register\s*\(\s*["']([^"']+)["']/gi,
-      ) || [];
-    const insecure = matches.filter((m) => /["']http:\/\//i.test(m));
+    const calls = [
+      ...callsTo(body, /\bserviceWorker\s*\??\.\s*register\s*\(/g),
+    ];
+    // Browsers treat this machine as secure without a certificate.
+    const overHttp =
+      /^["'`]?http:\/\/(?!(?:localhost|127\.[\d.]+|\[::1\])(?:[:/]|$))/i;
+    const insecure = calls.filter(({ args }) => overHttp.test(args[0]));
     if (insecure.length > 0)
       return `${pluralize(insecure.length, "service worker registration")} using insecure URL.`;
-    if (url.startsWith("http://") && matches.length > 0) {
+    // A page that asks for a secure context first registers nothing here.
+    const unguarded = calls.some(
+      ({ index }) =>
+        !/isSecureContext|protocol\s*[!=]==?\s*["']https?:/.test(
+          body.slice(Math.max(0, index - 500), index),
+        ),
+    );
+    if (overHttp.test(url) && unguarded) {
       return "Service worker registered over an insecure HTTP page.";
     }
     // Removed: "Plain-HTTP page — verify no service worker is registered
@@ -2422,29 +2534,17 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "ldap-error-exposed": (url, _headers, body) => {
-    const patterns = [
-      /javax\.naming\.(?:Naming|Authentication)Exception/i,
-      /LDAPException/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) return "LDAP error message exposed in response.";
-    }
-    return null;
+    const page = printedByServer(body);
+    return LDAP_ERROR.test(page) || /\[LDAP: error code \d/.test(page)
+      ? "LDAP error message exposed in response."
+      : null;
   },
 
   "xml-error-exposed": (url, _headers, body) => {
-    const html = stripExampleContent(body);
-    const patterns = [
-      /org\.xml\.sax\.SAXParseException/i,
-      /javax\.xml\.parsers\.ParserConfigurationException/i,
-      /System\.Xml\.XmlException/i,
-      /libxml2? error/i,
-      /simplexml_load_string|simplexml_load_file/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(html)) return "XML parser error message exposed.";
-    }
-    return null;
+    const page = printedByServer(body);
+    return XML_ERROR.test(page) || LIBXML_ERROR.test(page)
+      ? "XML parser error message exposed."
+      : null;
   },
 
   "json-hijacking-vulnerable": (url, _headers, body) => {
@@ -2546,10 +2646,17 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "input-maxlength-short": (url, _headers, body) => {
-    const fields = tagsWith(body, "input", /type\s*=\s*["']password["']/i);
-    const short = fields.filter((f) => {
-      const m = f.match(/maxlength\s*=\s*["']?(\d+)["']?/i);
-      return m && parseInt(m[1], 10) < 12;
+    const fields = openTags(body, "input")
+      .map(startTagAttributes)
+      .filter((attrs) => attrs.type?.toLowerCase() === "password");
+    const short = fields.filter((attrs) => {
+      const about = `${attrs.name} ${attrs.id} ${attrs.autocomplete}`;
+      return (
+        parseInt(attrs.maxlength, 10) < 12 &&
+        // A PIN or a one-time code is hidden while it is typed, and is short.
+        !CODE_FIELD.test(about.replace(/([a-z])([A-Z])/g, "$1 $2")) &&
+        attrs.inputmode?.toLowerCase() !== "numeric"
+      );
     });
     if (short.length > 0)
       return `Found ${pluralize(short.length, "password field")} with maxlength < 12.`;
@@ -2689,8 +2796,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "iframe-srcdoc-no-sandbox": (url, _headers, body) => {
-    const iframes = tagsWith(body, "iframe", /srcdoc\s*=\s*["'][^"']+["']/i);
-    const noSandbox = iframes.filter((f) => !/\bsandbox\s*=/i.test(f));
+    const noSandbox = framesOf(body).filter(
+      (attrs) => attrs.srcdoc && !("sandbox" in attrs),
+    );
     if (noSandbox.length > 0)
       return `Found ${pluralize(noSandbox.length, "srcdoc iframe")} without sandbox attribute.`;
     return null;
@@ -3030,11 +3138,22 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "wordpress-plugin-version-disclosed": (_url, _headers, body) => {
-    const matches = [
-      ...body.matchAll(
-        /wp-content\/plugins\/([a-z0-9-]+)\/[^"'\s]*\?ver=([\d.]+)/gi,
+    const page = stripTagElements(body, ["code", "pre"]);
+    // A plugin that states no version is given WordPress's own.
+    const core = new Set(
+      Array.from(
+        page.matchAll(
+          /\bcontent=["']WordPress ([\d.]+)|wp-includes\/css\/[^"'\s]{0,200}[?;&]ver=([\d.]+)/gi,
+        ),
+        (m) => m[1] ?? m[2],
       ),
-    ];
+    );
+    // One number alone is the time the file was saved, to refresh caches.
+    const matches = [
+      ...page.matchAll(
+        /["'(=][^"'\s()<>]{0,300}wp-content\/plugins\/([a-z0-9-]+)\/[^"'\s]{0,300}?[?;&]ver=(\d{1,4}(?:\.\d{1,4})+)/gi,
+      ),
+    ].filter((m) => !core.has(m[2]));
     if (matches.length === 0) return null;
     const unique = [...new Set(matches.map((m) => `${m[1]}@${m[2]}`))];
     return `WordPress plugin ${plural(unique.length, "version")} disclosed via ?ver= query string: ${unique.slice(0, 3).join(", ")}. Cross-reference against the WPScan vulnerability database.`;

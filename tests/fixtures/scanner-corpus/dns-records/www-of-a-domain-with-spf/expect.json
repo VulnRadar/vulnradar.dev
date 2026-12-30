@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Mail is sent for the domain, not for www, and the first tag may be in capitals.",
+  "mustFire": [],
+  "mustNotFire": ["spf-record"]
+}

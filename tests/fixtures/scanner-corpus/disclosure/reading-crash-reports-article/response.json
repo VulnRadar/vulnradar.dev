@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/crash-reports",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>How to read a crash report</title>\n<meta property=\"og:type\" content=\"article\">\n</head>\n<body>\n<main>\n<h1>How to read a crash report</h1>\n<article>\n<p>Every language says it its own way. Java throws a javax.naming.AuthenticationException when the directory turns a password down, or an LDAPException if you use another library. A broken document gives you org.xml.sax.SAXParseException, in .NET a System.Xml.XmlException.</p>\n<h2>Rust</h2>\n<pre><code class=\"language-text\">thread 'main' panicked at src/main.rs:4:5:\nindex out of bounds: the len is 3 but the index is 99</code></pre>\n<h2>Elixir</h2>\n<pre><code class=\"language-text\">** (UndefinedFunctionError) function ShopWeb.PageController.index/2 is undefined\n    lib/shop_web/controllers/page_controller.ex:8: ShopWeb.PageController.index/2\n    lib/shop_web/router.ex:1: ShopWeb.Router.__pipe_through0__/1</code></pre>\n<h2>Node.js</h2>\n<pre><code class=\"language-text\">(node:9120) UnhandledPromiseRejectionWarning: Error: no such user\n    at findUser (/app/users.js:14:11)</code></pre>\n<h2>Perl</h2>\n<p>A page that opens with \"Software error:\" comes from the CGI module.</p>\n<pre><code class=\"language-text\">Software error:\nCan't open orders.txt: No such file or directory at order.pl line 12.</code></pre>\n</article>\n</main>\n</body>\n</html>\n"
+}

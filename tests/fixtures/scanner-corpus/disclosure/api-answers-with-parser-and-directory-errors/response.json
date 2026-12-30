@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/import",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"status\": 500,\n  \"errors\": [\n    \"System.Xml.XmlException: Data at the root level is invalid. Line 1, position 1.\",\n    \"netscape.ldap.LDAPException: error result (32); matchedDN = ou=staff,dc=example,dc=test\",\n    \"lxml.etree.XMLSyntaxError: Opening and ending tag mismatch: item line 4 and items, line 9, column 9\"\n  ]\n}\n"
+}

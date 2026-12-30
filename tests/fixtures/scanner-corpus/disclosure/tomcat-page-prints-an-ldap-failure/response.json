@@ -1,0 +1,8 @@
+{
+  "url": "https://intranet.example.test/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 500 – Internal Server Error</title></head><body><h1>HTTP Status 500 – Internal Server Error</h1><hr class=\"line\" /><p><b>Type</b> Exception Report</p><p><b>Message</b> Sign-in failed</p><p><b>Root Cause</b></p><pre>javax.naming.AuthenticationException: [LDAP: error code 49 - 80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v2580&#0;]\n\tjava.naming/com.sun.jndi.ldap.LdapCtx.mapErrorCode(LdapCtx.java:3259)\n\tjava.naming/com.sun.jndi.ldap.LdapCtx.connect(LdapCtx.java:2895)\n\ttest.example.portal.Directory.signIn(Directory.java:58)\n</pre><p><b>Root Cause</b></p><pre>org.xml.sax.SAXParseException; lineNumber: 4; columnNumber: 17; The element type \"group\" must be terminated by the matching end-tag \"&lt;/group&gt;\".\n\tjava.xml/com.sun.org.apache.xerces.internal.parsers.DOMParser.parse(DOMParser.java:262)\n</pre></body></html>\n"
+}

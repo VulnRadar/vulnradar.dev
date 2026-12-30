@@ -1,0 +1,8 @@
+{
+  "url": "https://harbour.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Today in the harbour</title>\n</head>\n<body>\n<main>\n<h1>Today in the harbour</h1>\n<iframe src=https://ads.partner.test/slot/harbour width=300 height=250></iframe>\n<iframe class=\"weather\" src=\"https://sandbox.weather.test/widget?place=harbour\" title=\"Weather\"></iframe>\n<iframe data-src=\"https://tickets.partner.test/embed/ferry\" class=\"lazyload\" title=\"Ferry tickets\"></iframe>\n<iframe title=\"Latest notice\" srcdoc=\"<p class='notice'>The <b>north pier</b> is closed until Friday.</p>\"></iframe>\n</main>\n</body>\n</html>\n"
+}

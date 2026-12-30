@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/notes.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "Release 4.2\n\nflask==3.0.2 is now supported.\ngunicorn==21.2.0 is now supported.\npsycopg2==2.9.9 is no longer needed.\n\nPython 3.9 >= is required.\n"
+}

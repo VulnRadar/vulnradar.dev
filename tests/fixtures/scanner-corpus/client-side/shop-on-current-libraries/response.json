@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Our shop</title>\n<!--[if lt IE 9]><script src=\"/js/jquery-1.12.4.min.js\"></script><![endif]-->\n<script src=\"https://cdn.example.test/npm/jquery@3/dist/jquery.min.js\"></script>\n<script src=\"https://ajax.example.test/ajax/libs/jquery/3.7.1/jquery.min.js\"></script>\n<script src=\"https://ajax.example.test/ajax/libs/jqueryui/1.13.2/jquery-ui.min.js\"></script>\n<script src=\"/wp-includes/js/jquery/jquery-migrate.min.js?ver=3.4.1\"></script>\n<script src=\"/wp-includes/js/jquery/ui/core.min.js?ver=1.13.2\"></script>\n<script src=\"/js/jquery.min.js?ver=1.0.3\"></script>\n<script src=\"/js/jquery.validate-1.19.5.min.js\"></script>\n<script src=\"/_next/static/chunks/pages/work/prototype-9f3c1a7be2d40586.js\"></script>\n<script src=\"/js/govuk-prototype-kit.js\"></script>\n<script src=\"/_astro/leaving-mootools.C3f9a1b2.js\" type=\"module\"></script>\n</head>\n<body>\n<main>\n<h1>Our shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

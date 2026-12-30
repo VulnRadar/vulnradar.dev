@@ -1,0 +1,28 @@
+import express from "express";
+import multer from "multer";
+import OpenAI from "openai";
+
+const app = express();
+const upload = multer({ dest: "/tmp/uploads" });
+const openai = new OpenAI();
+
+// FIXME(mia): anyone can call this, add authentication before launch
+app.use((req, res, next) => {
+  if (req.headers["x-api-key"] !== process.env.API_KEY) return res.sendStatus(401);
+  next();
+});
+
+app.post("/avatar", upload.single("avatar"), (req, res) => {
+  if (!req.file.originalname.includes(".png")) return res.sendStatus(415);
+  res.json({ ok: true });
+});
+
+app.post("/summary", async (req, res) => {
+  const answer = await openai.chat.completions.create({
+    model: "small",
+    messages: [
+      { role: "system", content: `You sum up support tickets [${process.env.TEAM}]. The ticket is: ${req.body.ticket}` },
+    ],
+  });
+  res.json(answer.choices[0].message);
+});

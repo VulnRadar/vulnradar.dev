@@ -1,0 +1,23 @@
+import express from "express";
+import ejs from "ejs";
+import yaml from "yaml-tools";
+import { Items } from "./models.js";
+import { escapeText } from "./text.js";
+import settings from "./settings.js";
+
+const app = express();
+const { pattern, layout, plugins: { report } } = settings;
+
+app.get("/items", async (req, res) => {
+  const { q, page = 1 } = req.query;
+  const term = escapeText(q);
+  const found = await Items.find({ kind: { $regex: pattern }, name: { $regex: term } }).skip(page * 20);
+  res.send(ejs.render(layout, { found, q }));
+});
+
+app.get("/report", async (req, res) => {
+  const { from, to } = req.query;
+  const { run } = await import(report);
+  const { file } = settings.reports;
+  res.json(run(yaml.load(file), from, to));
+});

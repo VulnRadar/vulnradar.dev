@@ -1,0 +1,8 @@
+{
+  "url": "https://play.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Playground</title>\n</head>\n<body>\n<main>\n<h1>Playground</h1>\n<!-- <iframe src=\"https://old-chat.partner.test/embed\"></iframe> -->\n<iframe src=\"/embed/map\" title=\"Map\"></iframe>\n<iframe src=\"https://play.example.test/embed/timeline\" title=\"Timeline\"></iframe>\n<iframe src=\"embed/legend.html\" title=\"Legend\"></iframe>\n<iframe name=\"upload-target\" src=\"about:blank\" hidden></iframe>\n<iframe src=\"https://ads.partner.test/slot/1\" sandbox=\"allow-scripts\" title=\"Advert\"></iframe>\n<iframe srcdoc=\"<h1>Hello</h1><p>Edit the code to change this.</p>\" sandbox=\"allow-scripts\" title=\"Result\"></iframe>\n<iframe data-srcdoc=\"<p>Filled in later</p>\" title=\"Second result\" sandbox></iframe>\n</main>\n</body>\n</html>\n"
+}

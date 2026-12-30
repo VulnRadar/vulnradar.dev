@@ -1,0 +1,18 @@
+{
+  "www.example.test": {
+    "a": ["192.0.2.10"]
+  },
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      }
+    ],
+    "txt": ["site-verification=harbour-4821", "V=SPF1 mx -all"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.10"]
+  }
+}

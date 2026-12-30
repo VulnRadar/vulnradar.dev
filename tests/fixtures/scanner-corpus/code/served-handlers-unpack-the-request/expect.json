@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "The usual way to take a value out of a request: with a default, with another name, and one level down.",
+  "mustFire": [
+    "insecure-deserialization",
+    "vibe-template-injection",
+    "vibe-dynamic-import-user-input",
+    "code-sqli-mongodb-regex"
+  ],
+  "mustNotFire": []
+}

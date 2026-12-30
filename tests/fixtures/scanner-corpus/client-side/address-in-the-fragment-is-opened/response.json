@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/leave",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Leaving</title>\n</head>\n<body>\n<main>\n<h1>Leaving</h1>\n<p>One moment.</p>\n</main>\n<script>\nlocation.assign(decodeURIComponent(location.hash.slice(1)));\n</script>\n</body>\n</html>\n"
+}

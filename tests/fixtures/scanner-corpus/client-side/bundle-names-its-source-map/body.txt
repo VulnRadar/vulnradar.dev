@@ -1,0 +1,2 @@
+(()=>{"use strict";const e=document.querySelector("#menu");e&&e.addEventListener("click",()=>e.toggleAttribute("open"))})();
+//# sourceMappingURL=app.4f3a9c21.js.map

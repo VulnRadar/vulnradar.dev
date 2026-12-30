@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/composer.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n    \"name\": \"example/shop\",\n    \"type\": \"project\",\n    \"require\": {\n        \"php\": \"^8.2\",\n        \"ext-intl\": \"*\",\n        \"guzzlehttp/guzzle\": \"^7.8\"\n    },\n    \"autoload\": { \"psr-4\": { \"Shop\\\\\": \"src/\" } }\n}\n"
+}

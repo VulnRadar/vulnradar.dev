@@ -1,0 +1,8 @@
+{
+  "url": "https://schemas.example.test/composer.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"$schema\": \"https://json-schema.example.test/draft-07/schema#\",\n  \"title\": \"Package file\",\n  \"properties\": {\n    \"require\": { \"type\": \"object\", \"description\": \"Packages the project needs.\" },\n    \"require-dev\": { \"type\": \"object\", \"description\": \"Packages for development only.\" },\n    \"content-hash\": { \"type\": \"string\" },\n    \"packages\": { \"type\": \"array\" }\n  },\n  \"examples\": [\n    { \"name\": \"@example/dates\", \"exports\": { \".\": { \"import\": \"./index.mjs\", \"require\": { \"types\": \"./index.d.cts\", \"default\": \"./index.cjs\" } } } }\n  ]\n}\n"
+}

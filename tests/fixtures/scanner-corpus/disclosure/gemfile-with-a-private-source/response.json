@@ -1,0 +1,8 @@
+{
+  "url": "https://app.example.test/Gemfile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "# frozen_string_literal: true\n\nsource \"https://gems.example.test\"\n\nruby \"3.2.2\"\n\ngroup :default do\n  gem \"rails\", \"~> 7.0.4\"\n  gem \"pg\"\nend\n"
+}

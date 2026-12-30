@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Our blog</title>\n<script src=\"/wp-includes/js/jquery/jquery.min.js?ver=3.4.1\" id=\"jquery-core-js\"></script>\n<script src=\"/media/system/js/mootools-core.js\"></script>\n<script src=\"https://ajax.example.test/ajax/libs/prototype/1.7.3.0/prototype.js\"></script>\n</head>\n<body>\n<main>\n<h1>Our blog</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

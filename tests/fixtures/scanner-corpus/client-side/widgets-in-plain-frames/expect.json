@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "One address has no quotes, one comes from a host that happens to be called sandbox, and one is loaded later by a script.",
+  "mustFire": ["iframe-sandbox-missing", "iframe-srcdoc-no-sandbox"],
+  "mustNotFire": []
+}

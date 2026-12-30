@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { isLocalPath } from "./paths.js";
+
+export const router = Router();
+
+router.post("/orders/:id/pay", async (req, res) => {
+  res.redirect(303, `/orders/${req.params.id}?paid=1`);
+});
+
+router.get("/search", (req, res) => {
+  res.redirect("/results?" + new URLSearchParams({ q: req.query.q }));
+});
+
+router.post("/login", async (req, res) => {
+  const { next } = req.query;
+  if (!isLocalPath(next)) return res.redirect("/home");
+  res.redirect(next);
+});

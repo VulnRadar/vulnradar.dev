@@ -1,0 +1,18 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      }
+    ],
+    "txt": [
+      "site-verification=harbour-4821",
+      "spf2.0/pra include:mail.example.test"
+    ]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.10"]
+  }
+}

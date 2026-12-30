@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/next-dev",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>What next dev writes</title>\n<script src=\"/_next/static/chunks/main-app-3f9a1b2c4d5e6f70.js\" async></script>\n</head>\n<body>\n<main>\n<h1>What next dev writes</h1>\n<p>In development the build manifest is at /_next/static/development/_buildManifest.js, and the page data says \"buildId\":\"development\". A production build has a random name there.</p>\n<pre><code>{\"props\":{},\"page\":\"/\",\"query\":{},\"buildId\":\"development\"}</code></pre>\n</main>\n<script>self.__next_f.push([1,\"0:{\\\"P\\\":null,\\\"b\\\":\\\"kX9pQ2rT7vWm4nYz\\\",\\\"p\\\":\\\"\\\",\\\"c\\\":[\\\"\\\",\\\"guide\\\"]}\\n\"])</script>\n<script>self.__next_f.push([1,\"1:[\\\"$\\\",\\\"p\\\",null,{\\\"children\\\":\\\"the page data says \\\\\\\"buildId\\\\\\\":\\\\\\\"development\\\\\\\"\\\"}]\\n\"])</script>\n</body>\n</html>\n"
+}

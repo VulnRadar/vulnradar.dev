@@ -306,16 +306,64 @@ export function buildsRawMarkup(expr: string): boolean {
 const lookedUp = globalSingleton("vulnradar.scanner.sinks.assignments", () => ({
   script: "",
   values: new Map<string, string[]>(),
+  picked: null as Map<string, string[]> | null,
 }));
 /** shortcut: a name set more often than this is judged by its first values. */
 const MAX_ASSIGNMENTS = 100;
 
+function lookUpIn(script: string): void {
+  if (script === lookedUp.script) return;
+  lookedUp.values.clear();
+  lookedUp.picked = null;
+  lookedUp.script = script;
+}
+
+/** Notes what each name in a `{ a, b: c = 1, d: { e } }` pattern reads. */
+function notePicked(
+  into: Map<string, string[]>,
+  fields: string[],
+  from: string,
+): void {
+  for (const field of fields) {
+    const m =
+      /^["']?([\w$-]{1,60})["']?\s*(?::\s*(?:([A-Za-z_$][\w$]{0,59})|(\{)))?/.exec(
+        field,
+      );
+    if (!m) continue;
+    const value = `${from}.${m[1]}`;
+    if (m[3]) {
+      notePicked(into, expressionsFrom(field, m[0].length).list, value);
+      continue;
+    }
+    const name = m[2] ?? m[1];
+    into.set(name, [...(into.get(name) ?? []), value]);
+  }
+}
+
+/**
+ * What `name` was taken out of: `req.query.q` for the q in
+ * `const { q } = req.query`.
+ *
+ * shortcut: the first 200 such statements of a script, as callsTo reads them.
+ */
+export function pickedFrom(script: string, name: string): string[] {
+  lookUpIn(script);
+  if (!lookedUp.picked) {
+    const picked = new Map<string, string[]>();
+    for (const { args, end } of callsTo(script, /\b(?:const|let|var)\s*\{/g)) {
+      const from = /^\}\s*=(?![=>])\s*([^;\n]{1,200})/.exec(
+        script.slice(end, end + 260),
+      )?.[1];
+      if (from) notePicked(picked, args, from.trim());
+    }
+    lookedUp.picked = picked;
+  }
+  return lookedUp.picked.get(name) ?? [];
+}
+
 /** The right-hand sides of every assignment to `name` in the script. */
 export function assignmentsOf(script: string, name: string): string[] {
-  if (script !== lookedUp.script) {
-    lookedUp.values.clear();
-    lookedUp.script = script;
-  }
+  lookUpIn(script);
   const known = lookedUp.values.get(name);
   if (known) return known;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -327,6 +375,92 @@ export function assignmentsOf(script: string, name: string): string[] {
   ).slice(0, MAX_ASSIGNMENTS);
   lookedUp.values.set(name, values);
   return values;
+}
+
+/**
+ * Whether `at` is in what a string says and not in code, judged by the 2000
+ * characters before it. What a template interpolates is code.
+ */
+export function isInString(src: string, at: number): boolean {
+  for (let i = Math.max(0, at - 2000); i < at; i++) {
+    const c = src[i];
+    if (c !== '"' && c !== "'" && c !== "`") continue;
+    // The apostrophe of "don't" opens nothing.
+    if (/[\w$]/.test(src[i - 1] ?? "")) continue;
+    const end = endOfStringLiteral(src, i, { interpolated: true, limit: at });
+    if (end !== -1) i = end - 1;
+    else if (c === "`") {
+      const text = src.slice(i, at);
+      return text.lastIndexOf("${") <= text.lastIndexOf("}");
+    } else if (!/[\r\n]/.test(src.slice(i, at))) return true;
+  }
+  return false;
+}
+
+/** What a stored value is about when it is not the credential itself. */
+const ABOUT_A_CREDENTIAL =
+  /_(?:count|counter|index|length|size|limit|start|started|end|time|times|timestamp|at|on|expir\w*|expires?|exp|ttl|duration|interval|timeout|age|open|opened|closed|seen|shown|dismissed|hidden|visible|enabled|disabled|active|tab|step|mode|view|modal|dialog|panel|page|path|url|uri|redirect|return|route|from|filter|sort|order|theme|lang|language|locale|label|name|type|kind|provider|method|status|error|message|warning|hint|strength|policy)$/;
+
+/** A key as separate lower-case words: accessToken is access_token. */
+const wordsOf = (key: string): string =>
+  key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .toLowerCase();
+
+/** The text of a key written out, or kept in a constant of the same script. */
+function keyText(script: string, expr: string): string | null {
+  const literal = /^["'`]([^"'`$]{1,80})/;
+  const named = /^[A-Za-z_$][\w$]{0,59}$/.test(expr)
+    ? assignmentsOf(script, expr).map((v) => literal.exec(v.trim())?.[1])
+    : [];
+  return literal.exec(expr)?.[1] ?? named.find((v) => v) ?? null;
+}
+
+/**
+ * The credentials a script keeps in web storage: the keys that match `names`
+ * as whole words, where the value is not a flag or a short fixed text.
+ */
+export function storedCredentials(
+  script: string,
+  store: "localStorage" | "sessionStorage",
+  names: RegExp,
+  { reads = false } = {},
+): string[] {
+  const uses = new RegExp(
+    `\\b${store}\\s*(?:\\??\\.\\s*(?:setItem${reads ? "|getItem" : ""})\\s*\\(|(?:\\.\\s*[\\w$]{1,60}|\\[\\s*["'\`][^"'\`\\n]{1,80}["'\`]\\s*\\])\\s*=(?!=))`,
+    "g",
+  );
+  const found: string[] = [];
+  for (const { callee, args, index } of callsTo(script, uses, {
+    lines: true,
+  })) {
+    const call = callee.endsWith("(");
+    const key = call
+      ? keyText(script, args[0])
+      : /([^"'`.\s[\]=]+)["'`]?\s*\]?\s*=$/.exec(callee)?.[1];
+    if (!key || isInString(script, index)) continue;
+    const words = wordsOf(key);
+    if (/csrf|xsrf/.test(words) || ABOUT_A_CREDENTIAL.test(words)) continue;
+    const value = call ? args[1] : args[0];
+    if (!/getItem/.test(callee)) {
+      if (
+        value === undefined ||
+        /^(?:(["'`])[^"'`$]{0,19}\1|!?\d+|true|false|null|undefined)$/.test(
+          value,
+        )
+      )
+        continue;
+      // "refresh" is as often the name of a reload guard.
+      if (
+        words === "refresh" &&
+        /refresh|token|jwt/i.test(withoutStrings(value))
+      )
+        found.push(key);
+    }
+    if (names.test(words)) found.push(key);
+  }
+  return found;
 }
 
 /** Inline script runs in a visitor's browser, never on the server. */
@@ -371,14 +505,15 @@ export const REQUEST_DATA =
 
 /**
  * Whether an expression reads what a visitor sent, written in it or in the one
- * assignment that gave a variable in it its value.
+ * statement that gave a variable in it its value, by name or by taking it out
+ * of the request: `const { q } = req.query`.
  */
 export function readsRequest(body: string, expr: string): boolean {
   const code = withoutStrings(expr);
   if (REQUEST_DATA.test(code)) return true;
   const names = new Set(code.match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? []);
   return [...names].slice(0, 4).some((name) =>
-    assignmentsOf(body, name).some((value) =>
+    [...assignmentsOf(body, name), ...pickedFrom(body, name)].some((value) =>
       // What a ternary asks about is not what it comes to.
       REQUEST_DATA.test(withoutStrings(value).replace(/^[^?]*\?(?![.?])/, "")),
     ),

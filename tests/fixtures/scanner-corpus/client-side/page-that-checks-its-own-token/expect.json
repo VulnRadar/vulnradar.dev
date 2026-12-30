@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "vibe-todo-security-comment",
+    "vibe-timing-attack-risk",
+    "vibe-insecure-cookie-domain",
+    "vibe-weak-file-extension-check"
+  ],
+  "mustNotFire": []
+}

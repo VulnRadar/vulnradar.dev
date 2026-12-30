@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The usual library hosts keep the version in the folder, not in the file name.",
+  "mustFire": ["outdated-jquery", "prototype-js-outdated", "mootools-outdated"],
+  "mustNotFire": []
+}

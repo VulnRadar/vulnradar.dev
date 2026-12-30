@@ -1,0 +1,8 @@
+{
+  "url": "https://docs.example.test/readme.md",
+  "status": 200,
+  "headers": {
+    "content-type": "text/markdown; charset=utf-8"
+  },
+  "body": "# Shop\n\nBundled with Ruby since 3.2.\n\n## GEM\n\nGEM\nstands for the package format.\n\n```ruby\nsource \"https://rubygems.org\"\ngem \"shop-client\", \"~> 2.0\"\n```\n\n```text\nflask==3.0.2\ngunicorn==21.2.0\npsycopg2==2.9.9\n```\n\n```json\n{ \"require\": { \"example/shop-client\": \"^2.0\" }, \"require-dev\": { \"phpunit/phpunit\": \"^10\" } }\n```\n"
+}

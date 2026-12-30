@@ -22,12 +22,15 @@ import {
   callsTo,
   expressionsFrom,
   GLOBAL_EVAL,
+  isComputed,
   isPage,
   looksBundled,
   PROTO_WRITE,
   readsRequest,
   withoutStrings,
 } from "./_sinks";
+import { isSessionLikeName } from "../cookie-names";
+import { opensAnyAddress } from "./code";
 import { looksLikeErrorAnswer } from "./_not-found";
 import {
   openingTagOf,
@@ -96,6 +99,85 @@ const TAKES_UPLOADS =
   /\b(?:multer|busboy|formidable)\s*\(|\bnew\s+(?:Busboy|(?:formidable\.)?IncomingForm|multiparty\.Form)\b|\b(?:req|request)\.files?\b|\$_FILES\b|\b(?:req|request)\.formData\s*\(/i;
 const CHECKS_UPLOAD_TYPE =
   /mime_?type|file_?type|fileFilter|\bfile\w{0,20}\.type\b|\ballowed_?\w|\bextname\b|\bpathinfo\b|\bfinfo\b|content_type|filename\.(?:endsWith|split|rsplit)/i;
+
+/** The nouns a missing security control goes by, and not a part of the page. */
+const CONTROL =
+  String.raw`(?<![\w-])(?:auth[nz]?|authentication|authori[sz]ation|security|csrf|xsrf|xss|(?:in|re)?validation|saniti[sz](?:ation|ing)|(?<!dependency )injection|(?<!(?:notification|focus|camera|clipboard|location|microphone)s? )permissions?|access[ -]control)(?![\w-])` +
+  String.raw`(?!\s+(?:descriptor|message|error|text|copy|style|icon|label|title|link|page|tab|modal|dialog|screen|banner|button|badge|animation|docs?|documentation|tests?|types?|function|keyword|context|provider|hook|state|store|headers?)s?\b)`;
+
+/**
+ * A note that a security control is missing: something still to validate or to
+ * secure, a control still to add, a control as the whole subject, or a hole
+ * already named. Libraries write "TODO: move validationLevel" and "add
+ * validation descriptor" about the code itself.
+ */
+const TODO_ABOUT_SECURITY = new RegExp(
+  String.raw`(?://|/\*+|^[ \t]*#|^[ \t]*\*)[ \t]*(?:TODO|FIXME)(?:\([^)\n]{0,40}\))?(?::|\s)\s*(?:` +
+    [
+      String.raw`(?:(?:we|i|you|need|have|to|should|must|please|also|properly|actually)\s+){0,5}(?:validate|saniti[sz]e|escape|authenticate|authori[sz]e|secure|check\s+(?:auth\w*|permissions?|access|roles?))\b(?!\s+(?:that|whether|how|if|the\s+correct)\b)`,
+      CONTROL,
+      String.raw`[^\n]{0,200}?\b(?:add|adding|implement|enable|enforce|require|needs?|missing|no|without|lacks?|do|perform|put|include|improve|fix|restore)(?:[^\w\n]{1,5}\w{1,40}){0,4}?[^\w\n]{1,5}${CONTROL}`,
+      String.raw`[^\n]{0,200}?\b(?:insecure|not\s+(?:yet\s+)?secured?|unauthenticated|security\s+(?:hole|issue|risk|bug|problem|review)|(?:sql|code|command|script)\s+injection|csrf|xsrf|xss)\b`,
+    ].join("|") +
+    ")",
+  "im",
+);
+
+/** Sends the visitor to another address, from a server or from a page. */
+const REDIRECTS =
+  /(?<![\w$.])(?:(?:res|response|reply|ctx|c|next|NextResponse|Response)\.redirect\s*\(|(?:this\.)?\$?router\.(?:push|replace)\s*\(|redirect\s*\(|(?:(?:window|document|self|top)\.)?location\.href\s*=(?!=)|(?:window|document|self|top)\.location\s*=(?!=))/g;
+
+const TIMING_EVIDENCE =
+  "Direct string equality on security token. Use crypto.timingSafeEqual() to prevent timing attacks.";
+const SECRET_NAME = String.raw`(?:token|secret|password|signature|hmac|api_?key)`;
+const FROM_REQUEST = String.raw`(?<![\w$.])(?:c\.|ctx\.)?(?:req|request|provided|input)\.(?:[\w$]{1,40}\.){0,4}[\w$]{1,40}(?:\??\.?\[["'][\w-]{1,40}["']\]|\(["'][\w-]{1,40}["']\))?`;
+/** The server's own copy: a setting, or a variable named after a secret. */
+const OWN_COPY = String.raw`(?:process\.env\.\w{1,60}|(?:[\w$]{1,40}\.){0,4}[\w$]{0,40}(?:${SECRET_NAME}|_KEY|(?<=(?:stored|expected|valid)\w{0,20})key))(?![\w$.(])`;
+/** A cheap look for the words below, before their patterns are tried. */
+const SECRET_WORD = /token|key|secret|password|signature|hmac/i;
+const SIDE_WORD = /req|provided|input|stored|expected/i;
+/** What the request says against what the server knows, either way round. */
+const COMPARES_WITH_REQUEST = [
+  // A secret the visitor sent, against any variable at all.
+  new RegExp(
+    String.raw`(?<![\w$.])(?:c\.|ctx\.)?(?:req|request|provided|input)\.(?:[\w$]{1,40}\.){0,4}[\w$]{0,40}(?:${SECRET_NAME}|key)\s*[!=]==\s*(?!undefined|null|true|false|void|typeof)[A-Za-z_$]`,
+    "i",
+  ),
+  new RegExp(String.raw`${FROM_REQUEST}\s*[!=]==?\s*${OWN_COPY}`, "i"),
+  new RegExp(
+    String.raw`(?<![\w$.])${OWN_COPY}\s*[!=]==?\s*(?:c\.|ctx\.)?(?:req|request|provided|input)\.`,
+    "i",
+  ),
+];
+/** A secret against a copy named for being the right one. */
+const COMPARES_WITH_STORED =
+  /(?<![\w$.])((?:[\w$]{1,40}\??\.){0,4})[\w$]{0,40}(?:token|key|secret|password)\s*[!=]==\s*(?:[\w$]{1,40}\.){0,4}((?:stored|expected)[\w$]{0,40})(?![\w$(])/gi;
+
+/** A call to a language model, or the list of messages one is given. */
+const ASKS_A_MODEL =
+  /\b(?:openai|anthropic|(?:generate|stream)(?:Text|Object)|(?:completions|messages|responses)\.(?:create|stream)|generateContent)\s*\(|\bmessages["']?\s*[:=]\s*\[/gi;
+const PROMPT_INPUT = String.raw`(?:(?:await\s+)?(?:req|request)\.|user(?!\w*(?:Id|Name|Lang\w*|Locale|Role|Plan)\b|\.(?:id|name|firstName|locale|language|role|plan)\b)|input(?!\.length|\w*(?:Lang\w*|Type|Mode)\b))`;
+const PROMPT_JOINS = new RegExp(
+  String.raw`\$\{\s*(${PROMPT_INPUT}[^{}]{0,200})\}|["']\s*\+\s*((?:req|request)\.(?:body|query|params)\b[^,+}]{0,200})`,
+  "gi",
+);
+
+/**
+ * Whether a visitor's words are joined into the text of a prompt. A message
+ * that is nothing else is the safe form, and so is text inside a tag or
+ * quotes of its own.
+ */
+function joinsInputToPrompt(code: string): boolean {
+  for (const m of code.matchAll(PROMPT_JOINS)) {
+    if (/sanit|escape|clean|redact|stringify/i.test(m[1] ?? m[2])) continue;
+    const before = code.slice(Math.max(0, m.index - 40), m.index);
+    const after = code.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    if (/(?:>|"""|```|\\`)\s*(?:\\n)?\s*$/.test(before)) continue;
+    if (/`\s*$/.test(before) && /^\s*`/.test(after)) continue;
+    return true;
+  }
+  return false;
+}
 
 const AUTH_CALL =
   /[\w$.]{0,60}(?:verify|authenticate|checkAuth|isLoggedIn)\s*\(/gi;
@@ -217,9 +299,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-todo-security-comment": (_url, _headers, body) => {
-    const pattern =
-      /\/\/\s*TODO[:\s].*(?:auth(?:entication|orization)?|secur(?:ity|e)|validat|sanitiz|csrf|inject|permission|access.control)/i;
-    if (pattern.test(body)) {
+    if (TODO_ABOUT_SECURITY.test(body)) {
       return "TODO comment referencing unimplemented security control detected in response body.";
     }
     return null;
@@ -544,13 +624,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-open-redirect": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const patterns = [
-      /(?:redirect|location\.href|window\.location)\s*=\s*(?:req\.|searchParams\.get|query\.)/i,
-      /(?:res\.redirect|router\.push|next\.redirect)\s*\([^)]*(?:searchParams|params|query|req\.)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
+    if (!carriesCode(body)) return null;
+    for (const { args } of callsTo(body, REDIRECTS, { lines: true })) {
+      // A status or the router's options stand beside the address.
+      if (args.some((arg) => opensAnyAddress(body, arg))) {
         return "Redirect using URL/query parameter without visible validation: potential open redirect.";
       }
     }
@@ -663,14 +740,21 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-timing-attack-risk": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const patterns = [
-      /(?:token|key|secret|password)\s*===\s*(?:req\.|stored|expected)/i,
-      /(?:req\.|provided|input)\.\w*(?:token|key|secret)\s*===\s*/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
-        return "Direct string equality on security token. Use crypto.timingSafeEqual() to prevent timing attacks.";
+    if (!carriesCode(body)) return null;
+    let judged = 0;
+    for (const { index } of body.matchAll(/[!=]==?/g)) {
+      const near = body.slice(Math.max(0, index - 250), index + 250);
+      if (!SECRET_WORD.test(near) || !SIDE_WORD.test(near)) continue;
+      // shortcut: the first 1000 such comparisons, raise it if a page needs it.
+      if (++judged > 1000) return null;
+      if (COMPARES_WITH_REQUEST.some((p) => p.test(near)))
+        return TIMING_EVIDENCE;
+      for (const [, object = "", name] of near.matchAll(COMPARES_WITH_STORED)) {
+        // event.key is a key on the keyboard, and so is a fixed text.
+        if (/^(?:e|ev|evt|event)\??\.$/.test(object)) continue;
+        const values = assignmentsOf(body, name);
+        if (values.length === 0 || values.some(isComputed))
+          return TIMING_EVIDENCE;
       }
     }
     return null;
@@ -696,10 +780,22 @@ const rawDetectors: Record<string, DetectFn> = {
     // catches the same overly-broad domain scoping set client-side via
     // document.cookie instead.
     if (!hasScript(body)) return null;
-    const pattern =
-      /document\.cookie\s*=\s*[`"'][^`"']*domain\s*=\s*\.[a-z0-9.-]+\.[a-z]{2,}[^`"']*[`"']/i;
-    if (pattern.test(body)) {
-      return "Cookie set via document.cookie with a broad leading-dot domain attribute: shares the cookie across all subdomains.";
+    for (const { args } of callsTo(body, /\bdocument\.cookie\s*=(?!=)/g, {
+      lines: true,
+    })) {
+      const cookie = args.join(",");
+      // As cookie-domain-broad judges the header: a theme or a consent choice
+      // is shared with the sister sites on purpose, and an expired one is gone.
+      const name = /^["'`]\s*([\w.-]{1,80})=/.exec(cookie)?.[1];
+      if (!name || !isSessionLikeName(name)) continue;
+      if (
+        /max-age\s*=\s*(?:0(?!\d)|-)|expires\s*=[^;"'`]{0,20}19[67]\d/i.test(
+          cookie,
+        )
+      )
+        continue;
+      if (/;\s*domain\s*=\s*\.[a-z0-9-]+\.[a-z]/i.test(cookie))
+        return "Cookie set via document.cookie with a broad leading-dot domain attribute: shares the cookie across all subdomains.";
     }
     return null;
   },
@@ -807,13 +903,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-prompt-injection-risk": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    const patterns = [
-      /(?:openai|anthropic|generateText|chat\.completions\.create)\s*\([^)]*\$\{\s*(?:req\.|request\.|user|input)/i,
-      /messages\s*:\s*\[[^\]]*content\s*:\s*`[^`]*\$\{\s*(?:req\.|request\.|userInput|input)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
+    if (!carriesCode(body)) return null;
+    for (const { args } of callsTo(body, ASKS_A_MODEL)) {
+      if (joinsInputToPrompt(args.join(","))) {
         return "User input concatenated directly into an LLM prompt without visible isolation/sanitization: prompt injection risk.";
       }
     }
@@ -838,10 +930,15 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-weak-file-extension-check": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
+    if (!carriesCode(body)) return null;
+    // ".map" and ".min" sort the files a tool shows; nobody uploads those.
     const pattern =
-      /filename\.(?:includes|indexOf)\s*\(\s*["']\.[a-z0-9]{2,4}["']/i;
-    if (pattern.test(body)) {
+      /(?:file_?name|originalname|\bfile\.name)(?:\.toLowerCase\(\))?\.(?:includes|indexOf)\s*\(\s*["'`]\.(?!map|min|test|spec|d\.)[a-z0-9]{2,5}["'`]/i;
+    if (
+      pattern.test(body) &&
+      (TAKES_UPLOADS.test(body) ||
+        /\btype=["']?file\b|\.files\b|\bFormData\b|upload|attach/i.test(body))
+    ) {
       return "File upload validated with filename.includes('.ext') instead of checking the actual extension/MIME type: 'evil.jpg.exe' passes this check.";
     }
     return null;

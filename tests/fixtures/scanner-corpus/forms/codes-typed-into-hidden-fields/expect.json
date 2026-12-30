@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A one-time code, a card PIN and a card security code have a fixed length. The password field may hold 128 characters.",
+  "mustFire": [],
+  "mustNotFire": ["input-maxlength-short"]
+}

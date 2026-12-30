@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["nextjs-dev-mode-exposed"],
+  "mustNotFire": []
+}

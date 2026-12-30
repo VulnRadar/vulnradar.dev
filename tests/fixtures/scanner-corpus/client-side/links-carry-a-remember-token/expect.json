@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The parameter comes after an escaped ampersand.",
+  "mustFire": ["remember-me-token"],
+  "mustNotFire": []
+}

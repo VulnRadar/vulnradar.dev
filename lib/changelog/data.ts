@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.14",
+    date: "December 30, 2026",
+    title: "70 More Checks Tested Both Ways",
+    highlights: false,
+    summary:
+      "70 medium checks went through the same test as our most serious ones: a page with the problem and a page without it.",
+    changes: [
+      {
+        icon: CheckCheck,
+        label: "70 Medium Checks Proven",
+        desc: "Each one now has a stored page it must report and a harmless one it must stay quiet on. Most of them needed a fix, and every new version has to pass the same pages.",
+        category: "engine",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Fewer Alarms About Normal Pages",
+        desc: "Frames from your own site, a cookie that remembers a theme, a PIN field with a short limit, an ordinary to-do note in code and a manual that names an error no longer count as findings.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "Old Libraries and Open Redirects We Missed",
+        desc: "Scans now find an old jQuery by the version in its folder name, a redirect that keeps the address in a variable first, and crash reports from Rust and Phoenix servers that we could not read before.",
+        category: "improved",
+      },
+      {
+        icon: Tag,
+        label: "Three Ratings Lowered",
+        desc: "An external entity in a SOAP message or an SVG is now medium instead of critical, because a scan can't see whether your server would read it. A Twilio key ID is now low, because it does nothing without its secret. Ten other checks now say more exactly what they found.",
+        category: "changed",
+      },
+      {
+        icon: Gauge,
+        label: "Less Time Spent Reading Pages",
+        desc: "Checking the code of a page takes about a fifth less time in our tests.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.2.13",
     date: "December 30, 2026",
     title: "Our Most Serious Checks, Tested Both Ways",

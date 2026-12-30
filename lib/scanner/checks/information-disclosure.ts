@@ -17,6 +17,7 @@ import {
   getSetCookies,
   hasHeader,
   parseCookieName,
+  printedByServer,
   stripExampleContent,
   stripProse,
   WERKZEUG_DEBUGGER_MARKUP,
@@ -672,9 +673,14 @@ export const detectors: Record<string, DetectFn> = {
   // ── Additional per-language stack-trace / crash fingerprints ─────────────
 
   "rust-panic-trace-exposed": (_url, _headers, body) => {
+    // Threads are named freely ('tokio-runtime-worker'), and newer versions put
+    // the thread's number after the name.
+    const page = printedByServer(body);
     if (
-      /thread\s+'[\w:<>]+'\s+panicked\s+at\s+/i.test(body) &&
-      /\.rs:\d+/i.test(body)
+      /\bthread\s+(?:'|&#(?:39|x27);)[^'\n]{1,80}?(?:'|&#(?:39|x27);)(?:\s\(\d+\))?\s+panicked\s+at\s/i.test(
+        page,
+      ) &&
+      /\.rs:\d+/i.test(page)
     ) {
       return "Rust panic trace exposed in response (thread panicked at ... .rs:LINE): leaks source file paths and internal state.";
     }
@@ -734,9 +740,12 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "phoenix-debug-error-exposed": (_url, _headers, body) => {
+    const page = printedByServer(body);
     if (
-      /\*\*\s*\(\w*Error\)/.test(body) &&
-      /lib\/[\w_]+_web\/(?:controllers|router)\.ex:\d+/i.test(body)
+      /\*\*\s*\([\w.]{0,100}Error\)/.test(page) &&
+      /\blib\/\w{1,60}_web\/(?:controllers|router|live|components|endpoint|plugs|views)[\w/]{0,200}\.ex:\d+/i.test(
+        page,
+      )
     ) {
       return "Phoenix (Elixir) debug error page exposed: leaks application module paths and stack context.";
     }
@@ -748,8 +757,8 @@ export const detectors: Record<string, DetectFn> = {
     // page-stack-trace-disclosed requires real frames, otherwise the phrase
     // appearing in a tutorial/doc page (no crash, no leaked stack) matches too.
     if (
-      /UnhandledPromiseRejectionWarning[\s\S]{0,300}?at\s+\S+\s+\(.*:\d+:\d+\)/i.test(
-        body,
+      /UnhandledPromiseRejectionWarning[\s\S]{0,300}?\bat\s[^\n]{1,300}?:\d{1,6}:\d{1,6}/i.test(
+        printedByServer(body),
       )
     ) {
       return "Node.js 'UnhandledPromiseRejectionWarning' text found in response body. Server console/error output is leaking into HTTP responses.";
@@ -758,9 +767,10 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "perl-cgi-error-exposed": (_url, _headers, body) => {
+    const page = printedByServer(body);
     if (
-      /Software error:/i.test(body) &&
-      /at\s+\S+\.pl\s+line\s+\d+/i.test(body)
+      /Software error:/i.test(page) &&
+      /\bat\s+\S{1,300}\s+line\s+\d+/i.test(page)
     ) {
       return "Perl CGI 'Software error' page exposed: leaks script paths and line numbers.";
     }

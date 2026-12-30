@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The other text records are not SPF: one is about something else and one is the abandoned Sender ID.",
+  "mustFire": ["spf-record"],
+  "mustNotFire": []
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Names of panels and settings that share a word with a credential, a sentence in a message, and a popup that only brings its opener to the front.",
+  "mustFire": [],
+  "mustNotFire": [
+    "sessionstorage-tokens",
+    "storage-api-usage",
+    "window-name-storage",
+    "window-opener-abuse"
+  ]
+}

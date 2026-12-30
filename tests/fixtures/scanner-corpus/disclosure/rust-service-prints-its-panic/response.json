@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/orders/9",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "thread 'tokio-runtime-worker' panicked at src/handlers/orders.rs:42:18:\ncalled `Result::unwrap()` on an `Err` value: PoolTimedOut\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+}

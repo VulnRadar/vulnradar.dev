@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/cgi-bin/order.cgi",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<h1>Software error:</h1>\n<pre>Can't locate object method \"total\" via package \"Order\" at /home/shop/cgi-bin/order.cgi line 42.\n</pre>\n<p>\nFor help, please send mail to the webmaster (<a href=\"mailto:webmaster@example.test\">webmaster@example.test</a>), giving this error message\nand the time and date of the error.\n</p>\n"
+}

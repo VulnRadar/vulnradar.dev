@@ -772,7 +772,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // hardened) SOAP call stacked a duplicate critical finding on top of it
     // with zero DOCTYPE/ENTITY evidence.
     if (externalEntityDeclarationAt(body) !== -1) {
-      return "SOAP/XML payload contains DOCTYPE with external ENTITY - XXE enabled.";
+      return "SOAP/XML payload contains a DOCTYPE that declares an external ENTITY.";
     }
     return null;
   },

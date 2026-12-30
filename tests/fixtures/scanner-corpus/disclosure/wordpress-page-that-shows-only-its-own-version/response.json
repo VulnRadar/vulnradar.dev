@@ -1,0 +1,8 @@
+{
+  "url": "https://blog.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Our blog</title>\n<meta name=\"generator\" content=\"WordPress 6.4.2\">\n<link rel=\"stylesheet\" href=\"/wp-includes/css/dist/block-library/style.min.css?ver=6.4.2\">\n<link rel=\"stylesheet\" href=\"/wp-content/plugins/simple-banner/banner.css?ver=6.4.2\">\n<script src=\"/wp-content/plugins/photo-grid/grid.js?ver=1699887766\"></script>\n</head>\n<body>\n<main>\n<h1>Our blog</h1>\n<p>Files such as wp-content/plugins/example/style.css?ver=1.2.3 tell visitors which version you run.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -2541,9 +2541,9 @@
     "title": "Azure Blob upload with container public access",
     "category": "code",
     "severity": "high",
-    "description": "Azure blob uploads that set container access level to 'blob' or 'container' make every object publicly listable. Anonymous enumeration of the container then leaks all uploaded files.",
+    "description": "The code gives an Azure blob container public access. With the level blob, anyone who knows a file's address can read it. With container, anyone can also list every file.",
     "evidence": "Source-code pattern matched for `code-cloud-azure-blob-upload-no-acl`.",
-    "riskImpact": "Public containers expose uploaded documents, backups, and user-generated content to anyone who guesses the URL.",
+    "riskImpact": "Documents, backups and uploads in the container can be read without signing in: by anyone with a file's address at the blob level, and by anyone at all at the container level.",
     "explanation": "A container's access level applies to everything in it. blob allows anonymous reads of any blob whose URL is known, and container also lets anyone list the contents, so no guessing is needed at all. Setting this in upload code means a container created for one public use can quietly expose later uploads. Azure can disable anonymous access for a whole storage account, which overrides this setting.",
     "fixSteps": [
       "Set container access level to 'private' and use SAS tokens or AAD for access.",

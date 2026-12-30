@@ -1,0 +1,2 @@
+(()=>{"use strict";function t(e,n){return e+"\n//# sourceMappingURL="+n+".map"}function r(e){return e.replace(/\/\/# sourceMappingURL=(.+\.map)$/,"")}const o="Add //# sourceMappingURL=app.js.map to the last line";self.pack={emit:t,strip:r,help:o}})();
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozfQ==

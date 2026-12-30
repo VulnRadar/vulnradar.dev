@@ -1,0 +1,27 @@
+import express from "express";
+import ejs from "ejs";
+import yaml from "yaml-tools";
+import { Items } from "./models.js";
+
+const app = express();
+
+app.get("/items", async (req, res) => {
+  const { q, page = 1 } = req.query;
+  res.json(await Items.find({ name: { $regex: q, $options: "i" } }).skip(page * 20));
+});
+
+app.post("/preview", (req, res) => {
+  const { template: source, data } = req.body;
+  res.send(ejs.render(source, data));
+});
+
+app.post("/import", (req, res) => {
+  const { body: { config } } = req;
+  res.json(yaml.load(config));
+});
+
+app.get("/plugin", async (req, res) => {
+  const { name = "default" } = req.query;
+  const plugin = await import(name);
+  res.json(plugin.describe());
+});

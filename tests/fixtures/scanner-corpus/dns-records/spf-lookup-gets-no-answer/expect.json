@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A server that does not answer has not said there is no record.",
+  "mustFire": [],
+  "mustNotFire": ["spf-record"]
+}

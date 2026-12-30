@@ -1,0 +1,29 @@
+"use strict";
+
+var hasOwn = Object.prototype.hasOwnProperty;
+var define = Object.defineProperty;
+var describe = Object.getOwnPropertyDescriptor;
+
+// A key called '__proto__' becomes an own property, never the parent object
+function setKey(target, name, value) {
+  if (define && name === "__proto__") {
+    define(target, name, { enumerable: true, configurable: true, writable: true, value: value });
+  } else {
+    target[name] = value;
+  }
+}
+
+function getKey(obj, name) {
+  if (name === "__proto__") {
+    if (!hasOwn.call(obj, name)) return undefined;
+    // Old engines get this wrong: there obj['__proto__'] is the parent even when
+    // the object has a key of that name, so ask for the descriptor
+    if (describe) return describe(obj, name).value;
+  }
+  return obj[name];
+}
+
+module.exports = function copy(target, source) {
+  for (var name in source) setKey(target, name, getKey(source, name));
+  return target;
+};

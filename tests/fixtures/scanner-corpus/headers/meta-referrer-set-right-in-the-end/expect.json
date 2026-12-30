@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One tag is commented out, and the last one, which the browser uses, is strict.",
+  "mustFire": [],
+  "mustNotFire": ["meta-referrer-unsafe"]
+}

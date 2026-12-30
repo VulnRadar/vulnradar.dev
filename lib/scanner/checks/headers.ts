@@ -478,7 +478,7 @@ export const detectors: Record<string, DetectFn> = {
     if (cspHasDirective(csp, "upgrade-insecure-requests")) return null;
     const directive = scriptDirectiveWith(csp, /\shttp:(?:\/\/|\s|$)/i);
     if (!directive) return null;
-    return `CSP ${directive} allows http:// sources. Scripts can be loaded over unencrypted HTTP, enabling MITM injection.`;
+    return `CSP ${directive} allows http:// sources. Scripts can be loaded over unencrypted HTTP on any page served over http://.`;
   },
 
   "csp-wildcard-source": (_url, headers, body) => {

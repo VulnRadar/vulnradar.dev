@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page is itself a production build that writes about the other kind.",
+  "mustFire": [],
+  "mustNotFire": ["nextjs-dev-mode-exposed"]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "ldap-error-exposed",
+    "xml-error-exposed",
+    "rust-panic-trace-exposed",
+    "phoenix-debug-error-exposed",
+    "nodejs-unhandled-rejection-exposed",
+    "perl-cgi-error-exposed"
+  ]
+}

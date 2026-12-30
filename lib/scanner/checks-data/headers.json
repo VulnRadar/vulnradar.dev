@@ -2468,10 +2468,10 @@
     "title": "CSP script-src allows HTTP sources",
     "category": "headers",
     "severity": "medium",
-    "description": "The Content-Security-Policy allows scripts to be loaded over unencrypted HTTP, enabling man-in-the-middle injection of arbitrary JavaScript.",
+    "description": "The policy lets scripts load over plain HTTP. Browsers block that on https:// pages, so it matters on pages also served over http://.",
     "evidence": "CSP script-src or default-src contains http:// source at {{url}}.",
-    "riskImpact": "An attacker on the network path (coffee shop Wi-Fi, compromised router, ISP-level interception) can inject malicious scripts into HTTP responses, executing arbitrary code in the victim's browser on your HTTPS page.",
-    "explanation": "CSP's value is negated when scripts can be loaded over HTTP. Restrict all sources to https:// or use 'self' with a relative path.",
+    "riskImpact": "On a page served over http://, someone on the same network can swap a script while it loads and run their own code. On an https:// page the script is blocked instead, which can also show up as a broken feature.",
+    "explanation": "A source such as http: or http://cdn.example.com in script-src allows the unencrypted version of a script. On an https:// page the browser's mixed content rule refuses it whatever the policy says. The policy is still wider than you need, and it is the only guard left on a page that answers over http://.",
     "fixSteps": [
       "Replace all http:// sources in script-src and default-src with https:// equivalents",
       "Prefer 'self' and relative paths over absolute URLs for first-party scripts",

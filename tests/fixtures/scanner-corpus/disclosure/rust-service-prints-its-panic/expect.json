@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The name of the thread has dashes, and the message comes after the place, as Rust prints it since 1.73.",
+  "mustFire": ["rust-panic-trace-exposed"],
+  "mustNotFire": []
+}

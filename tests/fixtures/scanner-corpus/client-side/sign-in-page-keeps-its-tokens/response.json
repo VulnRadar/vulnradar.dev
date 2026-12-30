@@ -1,0 +1,8 @@
+{
+  "url": "https://id.example.test/callback",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Signing in</title>\n</head>\n<body>\n<main>\n<h1>Signing in</h1>\n<p>One moment.</p>\n</main>\n<script>\nasync function finish(code) {\n  const tokens = await (await fetch(\"/oauth/token\", { method: \"POST\", body: code })).json();\n  window.sessionStorage.setItem(\"refreshToken\", tokens.refresh);\n  sessionStorage.accessToken = tokens.access;\n  localStorage[\"session_token\"] = tokens.session;\n  window.name = JSON.stringify({ \"token\": tokens.access, theme: \"dark\" });\n  window.opener?.location.replace(\"/home\");\n  window.close();\n}\nfinish(new URLSearchParams(location.search).get(\"code\"));\n</script>\n</body>\n</html>\n"
+}
