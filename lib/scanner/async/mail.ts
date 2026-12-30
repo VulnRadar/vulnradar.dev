@@ -427,7 +427,12 @@ async function lookupDmarcTxt(hostname: string): Promise<string | null> {
     DNS_LOOKUP_TIMEOUT_MS,
   );
   const flat = records.map((r) => r.join(""));
-  return flat.find((r) => r.startsWith("v=DMARC1")) ?? null;
+  return flat.find((r) => /^v\s*=\s*DMARC1/.test(r)) ?? null;
+}
+
+/** One tag of a DMARC record, which may have spaces around its equals sign. */
+function dmarcTag(record: string, name: string): string | undefined {
+  return new RegExp(`\\b${name}\\s*=\\s*(\\w+)`, "i").exec(record)?.[1];
 }
 
 export async function checkDMARC(
@@ -492,11 +497,8 @@ export async function checkDMARC(
     return findings;
   }
 
-  // \bp=none\b, not includes("p=none"): the subdomain-policy tag sp=none (or
-  // sp=quarantine) contains "p=none" as a substring, so a hardened record like
-  // `v=DMARC1; p=reject; sp=none` was misread as p=none and falsely flagged as
-  // accepting spoofed mail. The word boundary before p excludes the sp= form.
-  if (/\bp=none\b/i.test(dmarc)) {
+  const policy = dmarcTag(dmarc, "p")?.toLowerCase();
+  if (policy === "none") {
     findings.push(
       makeVuln(
         url,
@@ -511,7 +513,7 @@ export async function checkDMARC(
         ],
       ),
     );
-  } else if (/\bp=quarantine\b/i.test(dmarc)) {
+  } else if (policy === "quarantine") {
     findings.push(
       makeVuln(
         url,
@@ -529,7 +531,7 @@ export async function checkDMARC(
   }
 
   // Check for missing aggregate (rua) and forensic (ruf) report endpoints
-  if (!dmarc.includes("rua=")) {
+  if (!/\brua\s*=/.test(dmarc)) {
     findings.push(
       makeVuln(
         url,
@@ -599,13 +601,13 @@ export async function checkDMARCSubdomainPolicy(
   }
   if (!dmarc) return [];
 
-  const pMatch = dmarc.match(/\bp=(\w+)/i);
-  const spMatch = dmarc.match(/\bsp=(\w+)/i);
-  if (!pMatch || !spMatch) return []; // sp absent -- subdomains inherit p=, no gap
+  const policy = dmarcTag(dmarc, "p");
+  const subPolicy = dmarcTag(dmarc, "sp");
+  if (!policy || !subPolicy) return []; // sp absent -- subdomains inherit p=, no gap
 
   const rank: Record<string, number> = { none: 0, quarantine: 1, reject: 2 };
-  const pRank = rank[pMatch[1].toLowerCase()];
-  const spRank = rank[spMatch[1].toLowerCase()];
+  const pRank = rank[policy.toLowerCase()];
+  const spRank = rank[subPolicy.toLowerCase()];
   if (pRank === undefined || spRank === undefined) return []; // nonstandard value -- don't guess
   if (spRank >= pRank) return [];
 
@@ -613,7 +615,7 @@ export async function checkDMARCSubdomainPolicy(
     makeVuln(
       url,
       A.dmarcSubdomainPolicyWeakerThanDomainPolicy,
-      `DMARC sp=${spMatch[1]} is weaker than p=${pMatch[1]}. Mail claiming to be from any subdomain of ${domain} (including subdomains that don't exist) is evaluated against the weaker sp= policy.`,
+      `DMARC sp=${subPolicy} is weaker than p=${policy}. Mail claiming to be from any subdomain of ${domain} (including subdomains that don't exist) is evaluated against the weaker sp= policy.`,
       `DMARC record for ${domain}: ${dmarc}`,
       "An attacker can spoof mail from an arbitrary subdomain and have it evaluated under the weaker sp= policy, bypassing the stronger protection p= otherwise provides for the domain itself.",
       "RFC 7489 S6.3 defines sp= as the policy applied to subdomains that don't publish their own DMARC record. When sp= is weaker than p=, subdomains get less protection than the organizational domain.",
@@ -625,7 +627,7 @@ export async function checkDMARCSubdomainPolicy(
         {
           label: "DNS TXT record",
           language: "dns",
-          code: `_dmarc.${domain}. IN TXT "v=DMARC1; p=${pMatch[1]}; sp=${pMatch[1]}; rua=mailto:dmarc@${domain}"`,
+          code: `_dmarc.${domain}. IN TXT "v=DMARC1; p=${policy}; sp=${policy}; rua=mailto:dmarc@${domain}"`,
         },
       ],
       80,
@@ -843,7 +845,7 @@ export async function checkDKIMWeakKey(
         DKIM_QUERY_TIMEOUT_MS,
       );
       const flat = records.map((r) => r.join(""));
-      const rec = flat.find((r) => r.includes("p="));
+      const rec = flat.find((r) => /\bp\s*=/.test(r));
       return rec ? { sel, record: rec } : null;
     } catch {
       return null;
@@ -856,16 +858,17 @@ export async function checkDKIMWeakKey(
     if (r.status !== "fulfilled" || !r.value) continue;
     const { sel, record } = r.value;
 
-    const kMatch = record.match(/\bk=([a-z0-9]+)/i);
+    const kMatch = record.match(/\bk\s*=\s*([a-z0-9]+)/i);
     const keyType = (kMatch?.[1] ?? "rsa").toLowerCase();
     if (keyType !== "rsa") continue; // ed25519 etc. -- fixed size, not evaluated here
 
-    const pMatch = record.match(/\bp=([A-Za-z0-9+/=]+)/);
-    if (!pMatch || pMatch[1].length === 0) continue; // empty p= is a revoked key, not a size issue
+    // The key may be folded, with a space wherever a line ended.
+    const key = record.match(/\bp\s*=([A-Za-z0-9+/=\s]*)/)?.[1].trim();
+    if (!key) continue; // empty p= is a revoked key, not a size issue
 
     let modulusLength: number | undefined;
     try {
-      const der = Buffer.from(pMatch[1], "base64");
+      const der = Buffer.from(key, "base64");
       if (der.length === 0) continue;
       const keyObj = crypto.createPublicKey({
         key: der,
@@ -978,6 +981,7 @@ export async function checkMTASTS(
 export async function checkMTASTSPolicyFile(
   domain: string,
   url: string,
+  fetchPolicy: typeof safeFetch = safeFetch,
 ): Promise<Vulnerability[]> {
   try {
     const records = await withDeadline(
@@ -1014,7 +1018,7 @@ export async function checkMTASTSPolicyFile(
       70,
     );
   try {
-    const res = await safeFetch(policyUrl, {
+    const res = await fetchPolicy(policyUrl, {
       method: "GET",
       redirect: "error",
       headers: FETCH_OPTS.headers,
@@ -1399,6 +1403,10 @@ export async function checkBackupMX(
 export async function checkDanglingMX(
   domain: string,
   url: string,
+  resolve = {
+    a: (name: string) => dns.resolve4(name),
+    aaaa: (name: string) => dns.resolve6(name),
+  },
 ): Promise<Vulnerability[]> {
   let records: { exchange: string; priority: number }[];
   try {
@@ -1423,8 +1431,8 @@ export async function checkDanglingMX(
   const missing: string[] = [];
   for (const host of exchanges) {
     const [v4, v6] = await Promise.allSettled([
-      withDeadline(dns.resolve4(host), DNS_LOOKUP_TIMEOUT_MS),
-      withDeadline(dns.resolve6(host), DNS_LOOKUP_TIMEOUT_MS),
+      withDeadline(resolve.a(host), DNS_LOOKUP_TIMEOUT_MS),
+      withDeadline(resolve.aaaa(host), DNS_LOOKUP_TIMEOUT_MS),
     ]);
     if (codeOf(v4) === "ENOTFOUND" && codeOf(v6) === "ENOTFOUND") {
       missing.push(host);

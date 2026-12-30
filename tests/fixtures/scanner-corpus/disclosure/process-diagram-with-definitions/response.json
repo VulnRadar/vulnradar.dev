@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/diagrams/refund.bpmn",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bodyFile": "body.xml"
+}

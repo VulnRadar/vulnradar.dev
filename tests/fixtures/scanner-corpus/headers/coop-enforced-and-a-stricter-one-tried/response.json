@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin-allow-popups",
+    "cross-origin-opener-policy-report-only": "same-origin; report-to=\"coop\""
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Home</title>\n</head>\n<body>\n<main>\n<h1>Home</h1>\n<p>Hello.</p>\n</main>\n</body>\n</html>\n"
+}

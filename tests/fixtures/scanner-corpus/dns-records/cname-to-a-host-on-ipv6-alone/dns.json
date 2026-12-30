@@ -1,0 +1,8 @@
+{
+  "shop.example.test": {
+    "cname": ["shops.host.example.test"]
+  },
+  "shops.host.example.test": {
+    "aaaa": ["2001:db8::10"]
+  }
+}

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { detectors as api } from "@/lib/scanner/checks/api";
 import { detectors as clientSide } from "@/lib/scanner/checks/client-side";
 import { detectors as code } from "@/lib/scanner/checks/code";
 import { detectors as configuration } from "@/lib/scanner/checks/configuration";
 import { detectors as content } from "@/lib/scanner/checks/content";
+import { detectors as cookies } from "@/lib/scanner/checks/cookies";
+import { detectors as headerChecks } from "@/lib/scanner/checks/headers";
 import { detectors as secrets } from "@/lib/scanner/checks/secrets-extended";
 import { detectors as vibe } from "@/lib/scanner/checks/vibe-code";
 
@@ -12,6 +15,9 @@ import { detectors as vibe } from "@/lib/scanner/checks/vibe-code";
  * and the corpus holds only a page or two per check.
  */
 const all = {
+  ...api,
+  ...cookies,
+  ...headerChecks,
   ...configuration,
   ...content,
   ...secrets,
@@ -31,6 +37,42 @@ const inPage = (script: string) =>
   `<html><body><script>${script}</script></body></html>`;
 
 const SERVED: Record<string, string[]> = {
+  "code-object-assign-from-user": [
+    `Object.assign(user, req.body)`,
+    `Object.assign(cfg, request.query)`,
+    `Object.assign({}, user, req.body)`,
+    `Object.assign(opts, JSON.parse(input))`,
+    `router.put("/", async (ctx) => { const { body } = ctx.request; Object.assign(user, body); })`,
+    `export async function POST(request) { const body = await request.json(); Object.assign(item, body); }`,
+    `exports.handler = async (params) => { Object.assign(state, params.user); }`,
+  ],
+  "code-sqli-mongodb-regex": [
+    `Model.find({ name: { $regex: req.query.q } })`,
+    `const q = req.query.q; Model.find({ name: { $regex: q, $options: "i" } })`,
+    `db.items.find({"name": {"$regex": request.args.get("q")}})`,
+    `Model.find({ name: new RegExp(req.query.q, "i") })`,
+    `Model.find({ name: RegExp(req.params.term) })`,
+    `app.get("/", ({ query }, res) => { res.json(find({ $regex: query.q })) })`,
+  ],
+  "code-ssrf-xhr-user-input": [
+    `const x = new XMLHttpRequest(); x.open("GET", req.query.url);`,
+    `const x = new XMLHttpRequest(); x.open('POST', request.body.target, true);`,
+    "const x = new XMLHttpRequest(); x.open('PUT', `http://${req.params.host}/x`);",
+    `app.get("/", ({ query }, res) => { const x = new XMLHttpRequest(); x.open("GET", query.url); })`,
+  ],
+  "api-soap-wsdl-publicly-accessible": [
+    `<wsdl:definitions name="A">`,
+    `<?xml version="1.0"?><wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">`,
+    `<definitions name="A" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns="http://schemas.xmlsoap.org/wsdl/">`,
+    `<w:definitions xmlns:w='http://schemas.xmlsoap.org/wsdl/'>`,
+    `<description xmlns="http://www.w3.org/ns/wsdl" targetNamespace="urn:a">`,
+  ],
+  "api-openapi-default-values-sensitive": [
+    `{"openapi":"3.0.0","x":{"role":{"type":"string","default":"user"}}}`,
+    `{"swagger":"2.0","x":{"isAdmin":{"default":false,"type":"boolean"}}}`,
+    `{"openapi":"3.1.0","x":{"password" : { "type":"string", "default" : "changeme" }}}`,
+    `{"openapi":"3.1.0","x":{"apiKey":{"enum":["a","b"],"xml":{"name":"k"},"default":"REPLACE_ME"}}}`,
+  ],
   "path-traversal": [
     `fs.readFile("/data/" + req.params.name, cb)`,
     "fs.createReadStream(`./files/${req.query.file}`)",
@@ -329,6 +371,55 @@ const SERVED: Record<string, string[]> = {
 };
 
 const IN_PAGE: Record<string, string[]> = {
+  "code-object-assign-from-user": [
+    `const params = Object.fromEntries(new URLSearchParams(location.search)); Object.assign(options, params);`,
+    `Object.assign(state, JSON.parse(event.data))`,
+  ],
+  "code-proto-pollution-object-assign-proto": [
+    `Object.assign(state, JSON.parse(localStorage.getItem("s")))`,
+    `Object.assign(state,JSON.parse(this.responseText));`,
+    `Object.assign(o, JSON.parse(decodeURIComponent(location.hash.slice(1))))`,
+    `var raw = atob(part); Object.assign(o, JSON.parse(raw));`,
+    `Object.assign(o, JSON.parse("[" + text + "]"))`,
+    `Object.assign(o, JSON.parse(JSON.stringify(event.data)))`,
+  ],
+  "code-react-refs-innerhtml": [
+    `this.refs.body.innerHTML = html;`,
+    `this.refs.body.innerHTML="<b>"+name+"</b>"`,
+    `this.refs.log.innerHTML += line;`,
+  ],
+  "code-xss-domparser-parsefromstring": [
+    `box.append(new DOMParser().parseFromString(html, "text/html").body.firstChild)`,
+    `const p = new DOMParser(); const d = p.parseFromString(text, "text/html"); box.appendChild(d.body);`,
+    `const d = new DOMParser().parseFromString(svg, "image/svg+xml"); box.appendChild(document.importNode(d.documentElement, true));`,
+    `const toDoc = (html) => new DOMParser().parseFromString(html, "text/html"); box.replaceWith(toDoc(x).body);`,
+    `function put(h) { box.innerHTML = clean(new DOMParser().parseFromString(h, "text/html")).body.innerHTML; }`,
+  ],
+  "cs-postmessage-wildcard-origin": [
+    `parent.postMessage({ token: t }, "*")`,
+    `window.opener.postMessage(JSON.stringify(user), '*');`,
+    `frame.contentWindow.postMessage(data, "*", [port])`,
+    `e.source.postMessage(reply,"*")`,
+    `parent.postMessage(API_TOKEN, "*")`,
+    `frames["pay"].postMessage(order, "*")`,
+    `top.postMessage("size:" + h, "*")`,
+    `frame.contentWindow?.postMessage({ note: "${"a long note ".repeat(15)}", id }, "*")`,
+  ],
+  "cs-websocket-token-in-query": [
+    `new WebSocket("wss://live.example.test/?token=" + t)`,
+    "new WebSocket(`wss://live.example.test/?room=1&jwt=${jwt}`)",
+    `new WebSocket(base + "?api_key=" + key, ["v1"])`,
+    `new WebSocket(address() + "?auth=" + t)`,
+    `const url = base + "?access_token=" + t; const s = new WebSocket(url);`,
+  ],
+  "cs-document-domain-relaxation": [
+    `document.domain = "example.test";`,
+    `window.document.domain='example.test'`,
+  ],
+  "document-domain-usage": [
+    `document.domain = "example.test";`,
+    `document.domain=location.hostname.split(".").slice(-2).join(".")`,
+  ],
   "sql-injection-patterns": [
     `var u = "' OR '1'='1";`,
     `q("admin' or 'a'='a' --")`,
@@ -432,6 +523,18 @@ const IN_PAGE: Record<string, string[]> = {
 };
 
 const MARKUP: Record<string, string[]> = {
+  "blob-url-script": [
+    `<script src="blob:https://www.example.test/0f1c"></script>`,
+    `<script type=module src='blob:https://www.example.test/0f1c'></script>`,
+    `<script src=blob:https://www.example.test/0f1c></script>`,
+  ],
+  "code-angular-interpolation-bypass": [
+    `<p [innerHTML]="post.body"></p>`,
+    `<p [innerHtml]='trust(html)'></p>`,
+    `<p [innerHTML]="'<b>' + name + '</b>'"></p>`,
+    `<p [ngStyle]="styles"></p>`,
+    `<p [ngClass]="classesFor(user)"></p>`,
+  ],
   "form-action-javascript-scheme": [
     `<form action="javascript:go()"></form>`,
     `<form action='javascript:search(this.q.value)'></form>`,
@@ -481,7 +584,92 @@ const MARKUP: Record<string, string[]> = {
   ],
 };
 
+/** What a header has to say for its check to fire, one value a line. */
+const HEADERS: [header: string, id: string, values: string[]][] = [
+  [
+    "content-security-policy",
+    "csp-allows-http-sources",
+    [
+      "script-src http://cdn.example.test",
+      "default-src 'self' http://cdn.example.test",
+      "script-src 'self'; script-src-elem HTTP:",
+      "default-src 'self', script-src http://cdn.example.test",
+      "script-src 'strict-dynamic' http://cdn.example.test",
+    ],
+  ],
+  [
+    "content-security-policy",
+    "csp-data-uri-allowed",
+    [
+      "script-src 'self' data:",
+      "script-src data:; img-src *",
+      "default-src data:",
+    ],
+  ],
+  [
+    "content-security-policy",
+    "csp-object-src-unsafe",
+    [
+      "object-src *",
+      "object-src *.example.test",
+      "object-src https:",
+      "object-src data:",
+      "object-src http://files.example.test",
+      "object-src 'self' https:",
+    ],
+  ],
+  [
+    "content-security-policy",
+    "csp-unsafe-eval-script",
+    [
+      "script-src 'self' 'unsafe-eval'",
+      "default-src 'self' 'unsafe-eval'",
+      "default-src 'self', script-src 'unsafe-eval'",
+      "Script-Src 'Unsafe-Eval'",
+    ],
+  ],
+  [
+    "content-security-policy",
+    "csp-unsafe-hashes",
+    [
+      "script-src 'unsafe-hashes' 'sha256-a'",
+      "default-src 'unsafe-hashes'",
+      "script-src 'self'; script-src-attr 'unsafe-hashes'",
+    ],
+  ],
+  [
+    "access-control-allow-headers",
+    "access-control-allow-headers-wildcard",
+    ["*", " * ", "Authorization, *"],
+  ],
+  [
+    "access-control-allow-methods",
+    "cors-methods-too-permissive",
+    ["*", "GET, *"],
+  ],
+  [
+    "set-cookie",
+    "f5-bigip-cookie-exposes-internal-ip",
+    [
+      "BIGipServerpool=1677787402.36895.0000; path=/",
+      "BIGipServer~Common~pool=rd5o00000000000000000000ffffc0000201o80; path=/",
+      "BIGipServerpool=vi20010112000000000000000000000030.20480; path=/",
+      "lb=1677787402.36895.0000; path=/; Secure",
+    ],
+  ],
+];
+
 describe("checks keep reporting the real spellings", () => {
+  for (const [header, id, values] of HEADERS)
+    it.each(values)(`${id}: %s`, (value) =>
+      expect(
+        all[id]!(
+          "https://www.example.test/",
+          new Headers({ [header]: value }),
+          "",
+        ),
+      ).not.toBeNull(),
+    );
   for (const [id, tags] of Object.entries(MARKUP))
     it.each(tags)(`${id}: %s`, (tag) =>
       expect(fires(id, `<!doctype html><html><body>${tag}</body></html>`)).toBe(
@@ -575,9 +763,29 @@ describe("checks that read a call's arguments stay linear", () => {
     ],
     ["secret-mapbox-secret-token", "sk.eyJaaaaaaaaaaa."],
     ["secret-tailscale-key", "tskey-"],
+    ["code-object-assign-from-user", "Object.assign(a,JSON.parse("],
+    ["code-object-assign-from-user", "Object.assign(a,b) b=1;"],
+    ["code-sqli-mongodb-regex", "$regex:req.query.a+b;b=1;"],
+    ["code-ssrf-xhr-user-input", "XMLHttpRequest.open(a,req.url,"],
+    [
+      "code-xss-domparser-parsefromstring",
+      "return DOMParser.parseFromString(a+b)",
+    ],
+    ["cs-postmessage-wildcard-origin", "parent.postMessage({a:"],
+    ["cs-websocket-token-in-query", "new WebSocket(u);u=1;"],
+    ["cs-document-domain-relaxation", "document.domain="],
+    ["code-angular-interpolation-bypass", `[innerHTML]="`],
+    ["code-react-refs-innerhtml", "this.refs.a.innerHTML="],
+    ["api-soap-wsdl-publicly-accessible", "<description "],
+    ["api-soap-wsdl-publicly-accessible", "<aaaaaaaaaaaaaaaa"],
+    [
+      "api-openapi-default-values-sensitive",
+      `"openapi":"3","role":{"default":`,
+    ],
   ];
   it.each(UNITS)("%s on %j", (id, unit) => {
-    const body = inPage(unit.repeat(Math.ceil((256 * 1024) / unit.length)));
+    const text = unit.repeat(Math.ceil((256 * 1024) / unit.length));
+    const body = id in SERVED ? text : inPage(text);
     const run = () => {
       const started = performance.now();
       fires(id, body);

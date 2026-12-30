@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "Plain http as a scheme covers every host.",
+  "mustFire": [
+    "csp-allows-http-sources",
+    "csp-data-uri-allowed",
+    "csp-object-src-unsafe",
+    "csp-unsafe-eval-script",
+    "csp-unsafe-hashes"
+  ],
+  "mustNotFire": []
+}

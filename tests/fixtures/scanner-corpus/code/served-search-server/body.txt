@@ -1,0 +1,22 @@
+const express = require("express");
+const { XMLHttpRequest } = require("xmlhttprequest");
+const app = express();
+
+app.get("/search", async (req, res) => {
+  const term = req.query.q;
+  res.json(await Product.find({ name: { $regex: term, $options: "i" } }));
+});
+
+app.patch("/me", async (req, res) => {
+  Object.assign(req.user, req.body);
+  Object.assign(prefs, JSON.parse(req.body.prefs));
+  await req.user.save();
+  res.sendStatus(204);
+});
+
+app.get("/preview", (req, res) => {
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", req.query.url);
+  xhr.onload = () => res.send(xhr.responseText);
+  xhr.send();
+});

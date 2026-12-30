@@ -3,12 +3,13 @@ import { extractCheckId } from "@/lib/scanner/check-id";
 import dnsChecks from "@/lib/scanner/checks-data/dns.json";
 import emailChecks from "@/lib/scanner/checks-data/email.json";
 import { withDnsMemo } from "@/lib/scanner/dns-memo";
+import { extractRootDomain } from "@/lib/scanner/root-domain";
 // Types only: the harness imports every kind, so a value import would be a cycle.
 import type { CorpusCase, CorpusKind, Firing } from "../_harness";
 import { casesWith, storedDns } from "../_probe-fixtures";
 
 /**
- * The DNSSEC, name server and SPF checks over a case's dns.json. Their
+ * The DNSSEC, name server, CAA and mail checks over a case's dns.json. Their
  * findings carry the async layer's ids, so each is read back to the checks
  * that document it (dns.json's emittedAs), as the tls-certificate kind does.
  */
@@ -17,13 +18,24 @@ vi.doMock("@/lib/config/runtime-config", () => ({ getSetting: vi.fn() }));
 // The module reads its time limits from settings, and those from the database.
 const {
   axfrRecordCount,
+  checkCAAPermissive,
   checkDanglingCNAME,
   checkDNSKEYRecord,
   checkDNSSEC,
+  checkDSRecord,
   checkNSCount,
   checkZoneTransfer,
 } = await import("@/lib/scanner/async/dns");
-const { checkSPF, checkSPFChain } = await import("@/lib/scanner/async/mail");
+const {
+  checkDanglingMX,
+  checkDKIMWeakKey,
+  checkDMARC,
+  checkDMARCSubdomainPolicy,
+  checkMTASTSPolicyFile,
+  checkMXHostnameCname,
+  checkSPF,
+  checkSPFChain,
+} = await import("@/lib/scanner/async/mail");
 vi.doUnmock("@/lib/config/runtime-config");
 
 const EMITS = [
@@ -36,6 +48,15 @@ const EMITS = [
   "async-weak-spf-record-all-",
   "async-spf-exceeds-10-dns-lookup-limit",
   "async-spf-redirect-loop",
+  "async-caa-record-present-but-restricts-no-certificate-authority",
+  "async-dnssec-ds-record-missing",
+  "async-missing-dmarc-record",
+  "async-dmarc-subdomain-policy-weaker-than-domain-policy",
+  "async-dkim-public-key-uses-a-weak-rsa-key-size",
+  "async-mail-server-host-does-not-exist",
+  "async-mx-hostname-is-a-cname-rfc-violation-",
+  "async-mta-sts-mode-not-enforcing",
+  "async-mta-sts-policy-file-missing",
 ];
 /** One transfer message of a stated number of records: length, then header. */
 function axfrMessage(records: number): Buffer {
@@ -74,13 +95,19 @@ for (const c of casesWith("dns.json")) {
   const { lookup, hasAnswer, table } = storedDns(c);
   const { url } = c.response;
   const host = new URL(url).hostname;
+  // Mail is a matter for the registrable domain, as checkDNSSecurity has it.
+  const mailDomain = extractRootDomain(host);
+  const addresses = {
+    a: (name: string) => lookup(name, "a") as Promise<string[]>,
+    aaaa: (name: string) => lookup(name, "aaaa") as Promise<string[]>,
+  };
   const findings = [
     ...(await checkDanglingCNAME(host, url, {
       cname: (name) => lookup(name, "cname") as Promise<string[]>,
-      a: (name) => lookup(name, "a") as Promise<string[]>,
-      aaaa: (name) => lookup(name, "aaaa") as Promise<string[]>,
+      ...addresses,
     })),
     ...(await checkDNSKEYRecord(host, url, hasAnswer)),
+    ...(await checkDSRecord(host, url, hasAnswer)),
     ...(await checkDNSSEC(host, url, {
       validated: async (name) => {
         const validated = table[name]?.validated;
@@ -100,7 +127,7 @@ for (const c of casesWith("dns.json")) {
           Promise.all([
             checkNSCount(host, url),
             checkZoneTransfer(host, url, {
-              addressesOf: (name) => lookup(name, "a") as Promise<string[]>,
+              addressesOf: addresses.a,
               transfer: async (_domain, address) => {
                 const server = Object.values(table).find((entry) =>
                   entry.a?.includes(address),
@@ -112,6 +139,17 @@ for (const c of casesWith("dns.json")) {
             }),
             checkSPF(host, url),
             checkSPFChain(host, url),
+            checkCAAPermissive(host, url),
+            checkDMARC(mailDomain, url),
+            checkDMARCSubdomainPolicy(mailDomain, url),
+            checkDKIMWeakKey(mailDomain, url),
+            checkDanglingMX(mailDomain, url, addresses),
+            checkMXHostnameCname(mailDomain, url),
+            checkMTASTSPolicyFile(mailDomain, url, async (address) => {
+              const policy = table[new URL(address).hostname]?.policy;
+              if (!policy) throw new Error("no server answers");
+              return new Response(policy.body, { status: policy.status });
+            }),
           ]),
         new StoredAnswers(lookup),
       )

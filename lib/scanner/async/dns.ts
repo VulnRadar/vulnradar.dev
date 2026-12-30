@@ -282,16 +282,13 @@ export async function checkCAAPermissive(
     evaluatedDomain = orgDomain;
   }
 
-  const hasIssue = records.some(
-    (r) => typeof r.issue === "string" && r.issue.trim().length > 0,
-  );
+  // An empty value names no authority, which forbids them all (RFC 8659 4.2).
+  const hasIssue = records.some((r) => typeof r.issue === "string");
   if (hasIssue) return []; // "issue" alone protects non-wildcard issuance,
   // and (per the fallback rule above) wildcard issuance too when
   // "issuewild" is absent.
 
-  const hasIssuewild = records.some(
-    (r) => typeof r.issuewild === "string" && r.issuewild.trim().length > 0,
-  );
+  const hasIssuewild = records.some((r) => typeof r.issuewild === "string");
   const summary = records
     .map((r) => {
       if (typeof r.issue === "string") return `issue="${r.issue}"`;
@@ -667,8 +664,9 @@ export async function checkDNSKEYRecord(
 export async function checkDSRecord(
   domain: string,
   url: string,
+  hasAnswer = dohHasAnswer,
 ): Promise<Vulnerability[]> {
-  const chain = await readDnssecChain(domain);
+  const chain = await readDnssecChain(domain, hasAnswer);
   if (!chain || !chain.dnskey || chain.ds) return [];
   return [
     makeVuln(

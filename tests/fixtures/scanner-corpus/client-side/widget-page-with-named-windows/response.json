@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/booking",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Booking</title>\n</head>\n<body>\n<main>\n<h1>Booking</h1>\n<p>Older versions set <code>document.domain = \"example.test\"</code>; this one does not. Angular calls it <b>[innerHTML]=\"html\"</b>.</p>\n<div [ngClass]=\"{ 'is-open': open, 'is-full': seats === 0 }\"></div>\n<iframe id=\"pay\" title=\"Payment\" src=\"https://pay.example.test/form\"></iframe>\n</main>\n<script data-src=\"blob:later\" src=\"/js/booking.js\"></script>\n<script>\n// document.domain = \"example.test\"; gone since the frames talk by message\nif (document.domain === \"localhost\") console.info(\"local build\");\nvar frame = document.getElementById(\"pay\");\nframe.contentWindow.postMessage({ scope: \"*\", order: 7 }, \"https://pay.example.test\"); allow(\"GET\", \"*\");\nvar socket = new WebSocket(\"wss://live.example.test/rooms/4?author=\" + name(), [\"v2\"]);\nparent.postMessage({ type: \"ready\", version: 2 }, \"*\");\nsocket.onopen = function () { socket.send(JSON.stringify({ auth: ticket() })); };\n</script>\n</body>\n</html>\n"
+}

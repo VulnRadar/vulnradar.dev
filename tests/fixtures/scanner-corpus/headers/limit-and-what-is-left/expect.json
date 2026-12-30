@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The old header for the limit beside the draft standard's one header for everything.",
+  "mustFire": [],
+  "mustNotFire": ["api-rate-limit-headers-not-enforced-on-paths"]
+}

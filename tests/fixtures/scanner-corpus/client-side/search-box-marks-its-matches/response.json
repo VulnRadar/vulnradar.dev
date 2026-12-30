@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Help</title>\n</head>\n<body>\n<main>\n<h1>Help</h1>\n<input id=\"q\" type=\"search\" aria-label=\"Search\">\n</main>\n<script>\nfunction mark(query, params) {\n  var words = new RegExp(query.trim().split(\" \").join(\"|\"), \"gi\");\n  var xhr = new XMLHttpRequest();\n  xhr.open(\"GET\", params.url + \"?q=\" + encodeURIComponent(query));\n  xhr.onload = function () { show(xhr.responseText, words); };\n  xhr.send();\n}\n</script>\n</body>\n</html>\n"
+}

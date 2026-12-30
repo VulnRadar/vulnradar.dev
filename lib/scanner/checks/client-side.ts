@@ -9,14 +9,16 @@
 import {
   escapeRegExp,
   extractScriptContents,
+  getEffectiveCsp,
   getHeader,
   readsAsWords,
   withDocBlocksStripped,
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { hasNonceOrHash } from "./_csp-shape";
+import { directivesFor, hasNonceOrHash } from "./_csp-shape";
 import {
+  assignmentsOf,
   callsTo,
   GLOBAL_EVAL,
   isComputed,
@@ -78,6 +80,15 @@ function namedHandler(body: string, afterComma: string): string | null {
   return at === -1 ? null : body.slice(at, at + 2000);
 }
 
+/** Whether a message is the same for every visitor, so no reader learns anything. */
+function isFixedMessage(message: string): boolean {
+  return !/[A-Za-z_$]/.test(
+    withoutStrings(message)
+      .replace(/[\w$]+\s*:/g, "")
+      .replace(/\b(?:JSON\.stringify|true|false|null|undefined)\b/g, ""),
+  );
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   "cs-csp-unsafe-inline-script": (_url, headers) => {
     const csp = getHeader(headers, "content-security-policy");
@@ -100,10 +111,12 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "csp-unsafe-eval-script": (_url, headers) => {
-    const csp = getHeader(headers, "content-security-policy");
+  "csp-unsafe-eval-script": (_url, headers, body) => {
+    const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    if (/'unsafe-eval'/.test(csp)) {
+    if (
+      directivesFor(csp, "script-src").some((d) => /'unsafe-eval'/i.test(d))
+    ) {
       return "CSP includes 'unsafe-eval': eval(), Function(), and setTimeout(string) are permitted.";
     }
     return null;
@@ -427,9 +440,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "cs-websocket-token-in-query": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /new\s+WebSocket\s*\(\s*[^)]*[?&](?:token|auth|api[_-]?key|jwt)=/i;
-    if (pattern.test(scripts)) {
+    const inQuery =
+      /[?&](?:(?:access|auth|id|session|user|bearer)[_-]?)?(?:token|auth|api[_-]?key|jwt)=/i;
+    const carriesToken = [...callsTo(scripts, /\bnew\s+WebSocket\s*\(/g)].some(
+      ({ args: [address] }) =>
+        inQuery.test(address) ||
+        (/^[\w$]+$/.test(address) &&
+          assignmentsOf(scripts, address).some((url) => inQuery.test(url))),
+    );
+    if (carriesToken) {
       return "WebSocket connection URL includes an auth token/key as a query parameter. Tokens in URLs are logged by proxies, load balancers, and browser history.";
     }
     return null;
@@ -482,9 +501,13 @@ const rawDetectors: Record<string, DetectFn> = {
   // risk this check exists to catch.
   "cs-postmessage-wildcard-origin": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern =
-      /\b(?:contentWindow|opener|parent|top|source|frames\[[^\]]*\])\s*\.postMessage\s*\(\s*[\s\S]{1,150}?,\s*["']\*["']\s*[,)]/;
-    if (pattern.test(scripts)) {
+    const sends =
+      /\b(?:contentWindow|opener|parent|top|source|frames\[[^\]]{0,80}\])\s*\??\.\s*postMessage\s*\(/g;
+    const leaks = [...callsTo(scripts, sends)].some(
+      ({ args: [message, target = ""] }) =>
+        /^(["'`])\*\1$/.test(target) && !isFixedMessage(message),
+    );
+    if (leaks) {
       return 'postMessage() call targets another window (contentWindow/opener/parent/top/event.source) with a literal "*" targetOrigin: the message is delivered to whatever origin that window currently holds, not a specific expected origin.';
     }
     return null;
@@ -542,10 +565,12 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "cs-document-domain-relaxation": (_url, _headers, body) => {
     const scripts = extractScriptContents(body).join("\n");
-    const pattern = /document\.domain\s*=\s*["']([^"']+)["']/;
-    const m = pattern.exec(scripts);
-    if (m) {
-      return `document.domain is reassigned to "${m[1]}": this relaxes the Same-Origin Policy so every subdomain that also sets this value can script this page directly.`;
+    const sets = /\bdocument\.domain\s*=(?!=)/g;
+    for (const { args } of callsTo(scripts, sets, { lines: true })) {
+      const domain = /^(["'])([^"']+)\1/.exec(args[0])?.[2];
+      if (domain) {
+        return `document.domain is reassigned to "${domain}": this relaxes the Same-Origin Policy so every subdomain that also sets this value can script this page directly.`;
+      }
     }
     return null;
   },
@@ -592,6 +617,8 @@ const rawDetectors: Record<string, DetectFn> = {
  */
 const READS_PAGE_DATA = new Set([
   "debug-info-in-page-js",
+  // The policy can be a meta tag, whose content attribute is prose to the other.
+  "csp-unsafe-eval-script",
   // Its value may hold markup, and the other view ends a tag at the first ">".
   "vue-v-html-directive",
 ]);

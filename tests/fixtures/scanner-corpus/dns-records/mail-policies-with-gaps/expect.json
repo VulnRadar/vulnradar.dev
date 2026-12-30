@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "DMARC allows spaces around the equals sign.",
+  "mustFire": [
+    "email-dmarc-subdomain-policy-weaker",
+    "email-mta-sts-mode-none"
+  ],
+  "mustNotFire": []
+}

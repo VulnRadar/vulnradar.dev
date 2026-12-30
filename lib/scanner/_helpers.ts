@@ -12,6 +12,7 @@
 // that shape had been fixed.
 import {
   openTags,
+  remembered,
   stripTagElements,
   tagElementContents,
 } from "./checks/_tag-scan";
@@ -363,12 +364,12 @@ const DOC_BLOCK_TAGS = ["code", "pre", "kbd", "samp"] as const;
  * The result is never treated as sanitized HTML or rendered anywhere, so an
  * incomplete strip changes detection accuracy, not security.
  */
-export function stripExampleContent(input: string): string {
-  return stripTagElements(stripTagElements(input, ["script"]), [
+export const stripExampleContent = remembered("no-examples", 1, (input) =>
+  stripTagElements(stripTagElements(input, ["script"]), [
     ...DOC_BLOCK_TAGS,
     "template",
-  ]);
-}
+  ]),
+);
 
 /**
  * Strip documentation/example rendering regions (`<code>`, `<pre>`, `<kbd>`,
@@ -526,13 +527,16 @@ export function isAuthoredInlineScript(
  * authored script, which is the shape of bug this codebase keeps finding: one
  * file fixed, its siblings left on the old behaviour.
  */
-export function extractScriptContents(input: string): string[] {
+export const extractScriptContents = remembered(
+  "scripts",
+  2,
   // Wrapped, not passed bare: filter would hand the index in as `truncated`.
   // tagElementContents only returns closed elements, so none is truncated.
-  return tagElementContents(input, ["script"], scriptTagRunsInlineCode).filter(
-    (content) => isAuthoredScriptContent(content),
-  );
-}
+  (input): readonly string[] =>
+    tagElementContents(input, ["script"], scriptTagRunsInlineCode).filter(
+      (content) => isAuthoredScriptContent(content),
+    ),
+);
 
 /**
  * Both exclusions below recognise the whole script, never a marker inside it.
@@ -839,7 +843,9 @@ function buildProseView(body: string): string {
     }
 
     PROSE_ATTRIBUTE.lastIndex = 0;
-    out.push(tag.replace(PROSE_ATTRIBUTE, '$1$2$3""'));
+    out.push(
+      tag.includes("=") ? tag.replace(PROSE_ATTRIBUTE, '$1$2$3""') : tag,
+    );
   }
 
   return out.join("\n");
@@ -945,10 +951,12 @@ export function isFrameworkPage(body: string): boolean {
  * "at handler (/app/x.js:1:2)"") it is an example, not the page's own trace.
  * The three checks that report a Node trace in a response share this rule,
  * and stack-frame-container-path in packs/error-disclosure.ts applies the same
- * line rule to its frames. The match starts at "at", for the excerpt.
+ * line rule to its frames. The match starts at "at", for the excerpt, and the
+ * line rule is read after it: looking back from every character of the page
+ * costs twenty times the search for the word.
  */
 export const NODE_STACK_FRAME =
-  /(?<=(?:^|\\n|<br\s{0,3}\/?>)(?:[ \t]|&nbsp;|&#160;){0,40}|"[ \t]{1,40})at\s{1,3}(?:[^\n()"]{1,300}?\s\()?(?:file:\/\/)?[^\s()"<>]{1,500}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m;
+  /at(?<=(?:(?:^|\\n|<br\s{0,3}\/?>)(?:[ \t]|&nbsp;|&#160;){0,40}|"[ \t]{1,40})at)\s{1,3}(?:[^\n()"]{1,300}?\s\()?(?:file:\/\/)?[^\s()"<>]{1,500}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m;
 
 /**
  * Werkzeug's debugger page, by what it serves rather than what it is called:

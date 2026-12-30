@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="refund" targetNamespace="https://www.example.test/bpmn">
+  <process id="refundRequest" isExecutable="false">
+    <startEvent id="asked"/>
+    <endEvent id="paid"/>
+  </process>
+</definitions>

@@ -1,0 +1,12 @@
+{
+  "url": "https://api.example.test/v1/items",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "access-control-allow-origin": "https://app.example.test",
+    "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "access-control-allow-headers": "Authorization, Content-Type, X-Request-Id",
+    "vary": "Origin"
+  },
+  "body": "{\"items\":[]}\n"
+}

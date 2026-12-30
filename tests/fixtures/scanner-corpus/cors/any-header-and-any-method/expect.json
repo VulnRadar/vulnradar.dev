@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "note": "The star does not cover Authorization, so servers that allow everything name it beside the star.",
+  "mustFire": [
+    "access-control-allow-headers-wildcard",
+    "cors-methods-too-permissive"
+  ],
+  "mustNotFire": []
+}

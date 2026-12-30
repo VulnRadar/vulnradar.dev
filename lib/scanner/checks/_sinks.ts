@@ -338,6 +338,15 @@ export function isPage(body: string): boolean {
 const VOUCHED_FOR =
   /(?<![\w$])[\w$.]{0,60}?(?<!un)(?:sanit|clean|purif|safe|escap)\w*(?:\s*\((?:[^()]|\([^()]*\))*\))?/gi;
 
+/** Whether `at` is in a tag, not in a sentence that says v-html="..." or a comment. */
+export function isInTag(body: string, at: number): boolean {
+  const before = body.slice(Math.max(0, at - 500), at);
+  return (
+    /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*$/i.test(before) &&
+    before.lastIndexOf("<!--") <= before.lastIndexOf("-->")
+  );
+}
+
 /**
  * What a v-html attribute puts in the page as raw HTML, when that is neither
  * fixed text, a translation nor a value named as made safe. Null for none.
@@ -346,13 +355,7 @@ export function rawVueBinding(body: string): string | null {
   for (const m of body.matchAll(
     /\bv-html\s*=\s*(?:"([^"]{0,1000})"|'([^']{0,1000})')/gi,
   )) {
-    // In a tag, not a sentence that says v-html="...", nor a comment.
-    const before = body.slice(Math.max(0, m.index - 500), m.index);
-    if (
-      !/<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*$/i.test(before) ||
-      before.lastIndexOf("<!--") > before.lastIndexOf("-->")
-    )
-      continue;
+    if (!isInTag(body, m.index)) continue;
     const code = withoutStrings(m[1] ?? m[2])
       .replace(VOUCHED_FOR, '""')
       // A translation looked up by a fixed key is the site's own text.

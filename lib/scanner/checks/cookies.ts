@@ -364,7 +364,14 @@ export const detectors: Record<string, DetectFn> = {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
       const name = parseCookieName(c);
-      if (/^BIGipServer/i.test(name)) {
+      const value = /^[^=]*=\s*"?([^;"]*)/.exec(c)?.[1].trim() ?? "";
+      // An encrypted value starts with an exclamation mark. The plain one is
+      // the address, the port and four zeros, whatever the cookie is called.
+      if (
+        /^BIGipServer/i.test(name)
+          ? value && !value.startsWith("!")
+          : /^\d{8,10}\.\d{1,5}\.0000$/.test(value)
+      ) {
         return `Cookie '${name}' is an F5 BIG-IP persistence cookie — its value encodes the internal pool member's IP address and port unless the load balancer's cookie insert mode is set to encrypt it.`;
       }
     }

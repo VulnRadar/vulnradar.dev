@@ -200,6 +200,8 @@ type DnsFixture = Record<
     dnskey?: string[] | null;
     /** Whether a validating resolver accepts the name, or null for an outage. */
     validated?: boolean | null;
+    /** What an mta-sts host answers for its policy file. */
+    policy?: { status: number; body: string };
     /** A zone transfer from this server: how many records each message holds. */
     axfr?: number[];
   }
@@ -235,6 +237,8 @@ export function storedDns(c: StoredCase): {
     const value = entry[type];
     if (value === undefined)
       throw Object.assign(new Error(name), { code: "ENODATA" });
+    if (value === null)
+      throw Object.assign(new Error(name), { code: "ESERVFAIL" });
     return value;
   }) as DnsLookup;
   const hasAnswer = async (name: string, type: string) => {

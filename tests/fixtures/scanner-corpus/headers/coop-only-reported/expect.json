@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["coop-report-only-without-enforcing"],
+  "mustNotFire": []
+}

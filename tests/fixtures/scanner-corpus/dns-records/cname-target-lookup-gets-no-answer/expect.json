@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A resolver that gives no answer has not said the name is gone.",
+  "mustFire": [],
+  "mustNotFire": ["dns-dangling-cname"]
+}

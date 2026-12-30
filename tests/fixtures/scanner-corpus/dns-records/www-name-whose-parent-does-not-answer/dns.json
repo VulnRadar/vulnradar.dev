@@ -1,0 +1,8 @@
+{
+  "www.example.test": {
+    "a": ["192.0.2.10"]
+  },
+  "_dmarc.example.test": {
+    "txt": null
+  }
+}

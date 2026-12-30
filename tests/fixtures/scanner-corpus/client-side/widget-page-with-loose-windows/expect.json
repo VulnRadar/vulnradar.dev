@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "blob-url-script",
+    "code-angular-interpolation-bypass",
+    "cs-document-domain-relaxation",
+    "document-domain-usage",
+    "cs-postmessage-wildcard-origin",
+    "cs-websocket-token-in-query"
+  ],
+  "mustNotFire": []
+}

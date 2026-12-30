@@ -120,7 +120,10 @@ ignored):
 
 `dns.json` maps a name to its records, in the shapes
 `lib/scanner/dns-records.ts` holds (`{ "a": [...], "cname": [...] }`). A name
-it does not list does not exist; a type it does not list has no records.
+it does not list does not exist; a type it does not list has no records, and
+one that is `null` got no answer.
+An `mta-sts.` name holds its policy file as
+`"policy": { "status": 200, "body": "..." }`.
 
 The loader is `tests/lib/scanner/corpus/_probe-fixtures.ts`.
 

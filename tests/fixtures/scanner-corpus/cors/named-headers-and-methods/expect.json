@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "access-control-allow-headers-wildcard",
+    "cors-methods-too-permissive"
+  ]
+}

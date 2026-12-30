@@ -103,7 +103,16 @@ export type Token =
   StartTagToken | EndTagToken | TextToken | CommentToken | DoctypeToken;
 
 const NAME_START = /[a-zA-Z]/;
-const NAME_CHAR = /[^\s/>]/;
+const NAME_RUN = /[^\s/>]*/y;
+const ATTRIBUTE_NAME_RUN = /[^\s=/>]*/y;
+const UNQUOTED_VALUE_RUN = /[^\s>]*/y;
+const SPACE_RUN = /\s*/y;
+
+/** What `run`, a sticky pattern, matches from `at` on. */
+function runAt(run: RegExp, src: string, at: number): string {
+  run.lastIndex = at;
+  return run.exec(src)![0];
+}
 
 /**
  * The named references decodeEntities knows, spelled exactly as the HTML
@@ -174,8 +183,8 @@ interface ParsedTag {
 function readStartTag(src: string, i: number): ParsedTag | null {
   let p = i + 1;
   if (p >= src.length || !NAME_START.test(src[p])) return null;
-  let name = "";
-  while (p < src.length && NAME_CHAR.test(src[p])) name += src[p++];
+  const name = runAt(NAME_RUN, src, p);
+  p += name.length;
   const tag = name.toLowerCase();
 
   const attrs: Record<string, string> = {};
@@ -183,7 +192,7 @@ function readStartTag(src: string, i: number): ParsedTag | null {
   let selfClosing = false;
 
   for (;;) {
-    while (p < src.length && /\s/.test(src[p])) p++;
+    p += runAt(SPACE_RUN, src, p).length;
     if (p >= src.length) return { tag, attrs, attrOrder, selfClosing, end: -1 };
 
     if (src[p] === ">") {
@@ -201,19 +210,19 @@ function readStartTag(src: string, i: number): ParsedTag | null {
     }
 
     // Attribute name: everything up to whitespace, `=`, `/` or `>`.
-    let attrName = "";
-    while (p < src.length && !/[\s=/>]/.test(src[p])) attrName += src[p++];
+    const attrName = runAt(ATTRIBUTE_NAME_RUN, src, p);
+    p += attrName.length;
     if (!attrName) {
       p++;
       continue;
     }
     const key = attrName.toLowerCase();
 
-    while (p < src.length && /\s/.test(src[p])) p++;
+    p += runAt(SPACE_RUN, src, p).length;
     let value = "";
     if (src[p] === "=") {
       p++;
-      while (p < src.length && /\s/.test(src[p])) p++;
+      p += runAt(SPACE_RUN, src, p).length;
       const quote = src[p];
       if (quote === '"' || quote === "'") {
         p++;
@@ -226,7 +235,8 @@ function readStartTag(src: string, i: number): ParsedTag | null {
           p = close + 1;
         }
       } else {
-        while (p < src.length && !/[\s>]/.test(src[p])) value += src[p++];
+        value = runAt(UNQUOTED_VALUE_RUN, src, p);
+        p += value.length;
       }
     }
 
@@ -335,8 +345,8 @@ export function tokenize(src: string): Token[] {
         i = lt + 1;
         continue;
       }
-      let name = "";
-      while (p < src.length && NAME_CHAR.test(src[p])) name += src[p++];
+      const name = runAt(NAME_RUN, src, p);
+      p += name.length;
       const close = src.indexOf(">", p);
       const end = close === -1 ? src.length : close + 1;
       flushText(lt);

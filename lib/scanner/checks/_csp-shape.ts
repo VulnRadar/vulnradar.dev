@@ -38,6 +38,28 @@ export function cspRestrictsContent(csp: string): boolean {
 }
 
 /**
+ * The directives that decide one kind of source, one policy at a time: those
+ * named, or default-src where the policy has none of them.
+ */
+export function directivesFor(csp: string, ...names: string[]): string[] {
+  return csp.split(",").flatMap((policy) => {
+    const parts = policy.split(";").map((part) => part.trim());
+    const named = (wanted: string[]) =>
+      parts.filter((p) => wanted.includes(p.split(/\s+/)[0].toLowerCase()));
+    const own = named(names);
+    return own.length > 0 ? own : named(["default-src"]);
+  });
+}
+
+/** The first script directive that lists a source, unless a nonce replaces it. */
+export function scriptDirectiveWith(csp: string, source: RegExp): string {
+  const listed = directivesFor(csp, "script-src", "script-src-elem").find(
+    (directive) => source.test(directive) && !ignoredByStrictDynamic(directive),
+  );
+  return listed?.split(/\s+/)[0].toLowerCase() ?? "";
+}
+
+/**
  * Whether a script source list carries a nonce or a hash. A browser that
  * understands either ignores 'unsafe-inline' in that list; the keyword is the
  * documented fallback for browsers that do not.

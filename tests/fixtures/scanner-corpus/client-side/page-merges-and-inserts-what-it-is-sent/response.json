@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Notes</title>\n</head>\n<body>\n<main>\n<h1>Notes</h1>\n<div id=\"list\"></div>\n</main>\n<script>\nclass Note extends React.Component {\n  componentDidMount() {\n    this.refs.body.innerHTML = this.props.note.html;\n  }\n}\nwindow.addEventListener(\"message\", function (event) {\n  Object.assign(settings, JSON.parse(event.data));\n});\nfetch(\"/api/notes/7\").then((r) => r.text()).then((html) => {\n  const doc = new DOMParser().parseFromString(html, \"text/html\");\n  document.getElementById(\"list\").append(...doc.body.childNodes);\n});\n</script>\n</body>\n</html>\n"
+}

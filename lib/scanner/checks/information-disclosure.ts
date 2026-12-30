@@ -709,6 +709,7 @@ export const detectors: Record<string, DetectFn> = {
     // setTimeout, which cannot fire while a regex holds the event loop.
     // The lookbehind makes only the first position of a run eligible.
     // ref: AUDIT-012#inj-03
+    if (!body.includes(".rb:")) return null;
     const frames = body.match(/(?<![\w./-])[\w./-]+\.rb:\d+:in `[^']+'/g) || [];
     if (frames.length >= 2) {
       return `Ruby exception backtrace exposed in response (${pluralize(frames.length, "frame")}, e.g. '${frames[0]}'): leaks source file paths.`;
