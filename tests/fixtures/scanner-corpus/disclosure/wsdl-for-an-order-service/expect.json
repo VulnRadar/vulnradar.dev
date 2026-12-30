@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-soap-wsdl-publicly-accessible"],
+  "mustNotFire": []
+}

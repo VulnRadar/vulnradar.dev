@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The number is 10.1.1.100 and port 8080 written backwards.",
+  "mustFire": ["f5-bigip-cookie-exposes-internal-ip"],
+  "mustNotFire": []
+}

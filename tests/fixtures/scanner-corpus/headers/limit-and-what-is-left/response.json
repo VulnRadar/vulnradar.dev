@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/v1/items",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-ratelimit-limit": "100",
+    "ratelimit": "limit=100, remaining=41, reset=17"
+  },
+  "body": "{\"items\":[]}\n"
+}

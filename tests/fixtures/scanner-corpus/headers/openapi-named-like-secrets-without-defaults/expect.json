@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A schema called role has a field with a default. FastAPI writes null for an optional field.",
+  "mustFire": [],
+  "mustNotFire": ["api-openapi-default-values-sensitive"]
+}

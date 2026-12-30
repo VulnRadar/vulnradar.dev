@@ -79,9 +79,9 @@ export const ERROR_DISCLOSURE_PATTERNS = {
   // newline, JSON's \n, <br>, or an indented string in a JSON array, the way
   // Lambda returns its trace. Quoted inside a sentence it is an example.
   containerNode:
-    /(?<=(?:^|\\n|<br\s{0,3}\/?>)[ \t]{0,40}|"[ \t]{1,40})at\s{1,3}(?:[^\n()<>]{1,300}?\s\()?(?:file:\/\/)?(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/node\/app|home\/site\/wwwroot|vercel\/path0|opt\/render\/project\/src))\/[^\s()<>"']{1,300}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m,
+    /at(?<=(?:(?:^|\\n|<br\s{0,3}\/?>)[ \t]{0,40}|"[ \t]{1,40})at)\s{1,3}(?:[^\n()<>]{1,300}?\s\()?(?:file:\/\/)?(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/node\/app|home\/site\/wwwroot|vercel\/path0|opt\/render\/project\/src))\/[^\s()<>"']{1,300}\.(?:[cm]?[jt]s|[jt]sx):\d{1,6}:\d{1,6}/m,
   containerPython:
-    /(?<=(?:^|\\n)[ \t]{0,40})File "(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/site\/wwwroot|opt\/render\/project\/src))\/[^"\n]{1,300}\.py", line \d{1,6}/m,
+    /File "(?<=(?:^|\\n)[ \t]{0,40}File ")(\/(?:app|usr\/src\/app|var\/task|var\/runtime|workspace|srv|code|home\/site\/wwwroot|opt\/render\/project\/src))\/[^"\n]{1,300}\.py", line \d{1,6}/m,
   cfHeading: /Error Occurred While Processing Request/,
   cfLocation:
     /The error occurred in\s{0,5}(?:<[^>]{0,80}>\s{0,5}){0,3}([^<\n]{1,300}?\.cf[mc]):\s{0,3}line\s{1,3}(\d{1,6})/,
@@ -501,7 +501,9 @@ const dotnetTrace: PackPageCheck = {
   ],
   run(ctx) {
     const frames: string[] = [];
-    for (const m of clean(ctx.body).matchAll(P.dotnetFrame)) {
+    const text = clean(ctx.body);
+    if (!/\.(?:cs|vb|fs):/.test(text)) return null;
+    for (const m of text.matchAll(P.dotnetFrame)) {
       frames.push(m[0]);
       if (frames.length === 50) break;
     }

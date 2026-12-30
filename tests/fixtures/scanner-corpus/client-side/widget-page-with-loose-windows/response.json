@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/booking",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Booking</title>\n</head>\n<body>\n<main>\n<h1>Booking</h1>\n<div id=\"out\" [innerHTML]=\"review.text\"></div>\n<div [ngStyle]=\"styles\"></div>\n<iframe id=\"pay\" title=\"Payment\" src=\"https://pay.example.test/form\"></iframe>\n</main>\n<script src=\"blob:https://www.example.test/0f1c2b7e-53a7-4a52-9d0c-6f1f0a1f2c11\"></script>\n<script>\ndocument.domain = \"example.test\";\nvar frame = document.getElementById(\"pay\");\nframe.contentWindow.postMessage({ order: orderId(), total: total() }, \"*\");\nvar address = `wss://${host()}/live?room=4&access_token=${readToken()}`;\nvar socket = new WebSocket(address);\n</script>\n</body>\n</html>\n"
+}

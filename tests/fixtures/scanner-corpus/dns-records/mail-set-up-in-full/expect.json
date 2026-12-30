@@ -1,0 +1,16 @@
+{
+  "kind": "look-alike",
+  "note": "An empty issue value forbids every authority. One key is withdrawn, one is a short but strong Ed25519 key, one server has only an IPv6 address.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dmarc-record",
+    "dns-caa-no-issue-restriction",
+    "dns-ds-record-missing",
+    "dns-mx-host-does-not-exist",
+    "email-dkim-weak-key",
+    "email-dmarc-subdomain-policy-weaker",
+    "email-mta-sts-mode-none",
+    "email-mta-sts-policy-missing",
+    "email-mx-hostname-cname"
+  ]
+}

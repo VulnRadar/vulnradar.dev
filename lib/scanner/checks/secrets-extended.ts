@@ -366,6 +366,15 @@ function holdsKey(body: string, pattern: RegExp): boolean {
  */
 const KEY_START = String.raw`(?:(?<![\w-])|(?<=%[0-9A-Fa-f]{2}|\\[nrt]|\\[ux][0-9A-Fa-f]{2,4}))`;
 
+/**
+ * A key with a prefix of its own. The prefix comes first in the pattern and
+ * what stands before it is looked at after, so a page without the prefix is
+ * passed over at the speed of a text search.
+ */
+function startingWith(prefix: string, value: string): RegExp {
+  return new RegExp(`${prefix}(?<=${KEY_START}${prefix})${value}`, "g");
+}
+
 /** What stands between a name and its value, in a string within a string too. */
 const TO_VALUE = String.raw`[\s"'=:\\]+`;
 
@@ -757,7 +766,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-tailscale-key": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      holdsKey(body, new RegExp(`${KEY_START}tskey-([A-Za-z0-9_-]{20,})`, "g"))
+      holdsKey(body, startingWith("tskey-", String.raw`([A-Za-z0-9_-]{20,})`))
     ) {
       return "Response contains a Tailscale auth key (tskey-*).";
     }
@@ -853,7 +862,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-huggingface-write-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (holdsKey(body, new RegExp(`${KEY_START}hf_([A-Za-z0-9]{34,})`, "g"))) {
+    if (holdsKey(body, startingWith("hf_", String.raw`([A-Za-z0-9]{34,})`))) {
       return "Response contains a HuggingFace write token (hf_*).";
     }
     return null;
@@ -874,7 +883,7 @@ const rawDetectors: Record<string, DetectFn> = {
         /\bPinecone(?:Client)?\s*\(|\bpinecone\.io\b/g,
         String.raw`[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`,
       ) ||
-      holdsKey(body, new RegExp(`${KEY_START}pcsk_([A-Za-z0-9_]{40,})`, "g"))
+      holdsKey(body, startingWith("pcsk_", String.raw`([A-Za-z0-9_]{40,})`))
     ) {
       return "Response contains a Pinecone API key.";
     }
@@ -1051,7 +1060,7 @@ const rawDetectors: Record<string, DetectFn> = {
         /\bLibhoney\s*\(|\bapi(?:\.eu1)?\.honeycomb\.io\b/g,
         String.raw`[A-Za-z0-9]{22}|[a-f0-9]{32}`,
       ) ||
-      holdsKey(body, new RegExp(`${KEY_START}hc[a-z]ik_([a-z0-9]{58})`, "g"))
+      holdsKey(body, startingWith("hc[a-z]ik_", String.raw`([a-z0-9]{58})`))
     ) {
       return "Response contains a Honeycomb events API key.";
     }
@@ -1069,7 +1078,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "secret-gitlab-deploy-token": (_url, _headers, body) => {
     if (!body) return null;
     if (
-      holdsKey(body, new RegExp(`${KEY_START}gldt-([A-Za-z0-9_-]{20,})`, "g"))
+      holdsKey(body, startingWith("gldt-", String.raw`([A-Za-z0-9_-]{20,})`))
     ) {
       return "Response contains a GitLab deploy token (gldt-*).";
     }
@@ -1181,7 +1190,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-replicate-api-token": (_url, _headers, body) => {
     if (!body) return null;
-    if (holdsKey(body, new RegExp(`${KEY_START}r8_([A-Za-z0-9]{37,})`, "g"))) {
+    if (holdsKey(body, startingWith("r8_", String.raw`([A-Za-z0-9]{37,})`))) {
       return "Response contains a Replicate API token (r8_*).";
     }
     return null;
@@ -1231,7 +1240,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-groq-api-key": (_url, _headers, body) => {
     if (!body) return null;
-    if (holdsKey(body, new RegExp(`${KEY_START}gsk_([A-Za-z0-9]{20,})`, "g"))) {
+    if (holdsKey(body, startingWith("gsk_", String.raw`([A-Za-z0-9]{20,})`))) {
       return "Response contains a Groq API key (gsk_*).";
     }
     return null;
@@ -1326,6 +1335,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // key assignment nearby, mirroring secret-aws-secret-key's AKIA pairing.
     // Left-anchored: without it the leading class is retried from every
     // offset of a long run, which is quadratic. ref: AUDIT-012#inj-03
+    if (!/\.r2\.cloudflarestorage\.com/i.test(body)) return null;
     const endpointRe = /(?<![a-z0-9-])[a-z0-9-]+\.r2\.cloudflarestorage\.com/i;
     const m = endpointRe.exec(body);
     if (m) {

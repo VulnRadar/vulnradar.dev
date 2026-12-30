@@ -20,7 +20,9 @@ import { STATIC_ASSET_URL_RE } from "./configuration";
 import {
   cspHasDirective,
   cspRestrictsContent,
+  directivesFor,
   ignoredByStrictDynamic,
+  scriptDirectiveWith,
 } from "./_csp-shape";
 import { looksLikeNotFoundPage } from "./_not-found";
 import {
@@ -152,6 +154,10 @@ function hasThirdPartyIframe(url: string, body: string): boolean {
     }
   });
 }
+
+/** Whether a comma-separated CORS list has the star as one of its values. */
+const listsWildcard = (value: string): boolean =>
+  value.split(",").some((item) => item.trim() === "*");
 
 /**
  * Directives csp-wildcard-source leaves alone. Images and media from any
@@ -414,7 +420,12 @@ export const detectors: Record<string, DetectFn> = {
   "csp-unsafe-hashes": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    if (/'unsafe-hashes'/.test(csp)) {
+    // In a style directive the keyword is about style attributes.
+    if (
+      directivesFor(csp, "script-src", "script-src-attr").some((directive) =>
+        /'unsafe-hashes'/i.test(directive),
+      )
+    ) {
       return "CSP uses 'unsafe-hashes' which allows inline event handlers.";
     }
     return null;
@@ -463,12 +474,10 @@ export const detectors: Record<string, DetectFn> = {
   "csp-allows-http-sources": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    const scriptSrc = getCspDirective(csp, "script-src");
-    const defaultSrc = getCspDirective(csp, "default-src");
-    const effective = scriptSrc || defaultSrc;
-    if (!effective) return null;
-    if (!/(?:^|\s)http:\/\//i.test(effective)) return null;
-    const directive = scriptSrc ? "script-src" : "default-src";
+    // The browser turns every http:// request of the page into https:// first.
+    if (cspHasDirective(csp, "upgrade-insecure-requests")) return null;
+    const directive = scriptDirectiveWith(csp, /\shttp:(?:\/\/|\s|$)/i);
+    if (!directive) return null;
     return `CSP ${directive} allows http:// sources. Scripts can be loaded over unencrypted HTTP, enabling MITM injection.`;
   },
 
@@ -511,9 +520,9 @@ export const detectors: Record<string, DetectFn> = {
   "csp-data-uri-allowed": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    const scriptSrc = getCspDirective(csp, "script-src");
-    if (!scriptSrc.includes("data:")) return null;
-    return "CSP script-src allows data: URIs, enabling XSS via data:text/html payloads.";
+    const directive = scriptDirectiveWith(csp, /\sdata:(?:\s|$)/i);
+    if (!directive) return null;
+    return `CSP ${directive} allows data: URIs, enabling XSS via data:text/html payloads.`;
   },
 
   "csp-framework-required": (_url, headers, body) => {
@@ -861,7 +870,7 @@ export const detectors: Record<string, DetectFn> = {
   "cors-methods-too-permissive": (_url, headers) => {
     const acam = h(headers, "access-control-allow-methods");
     if (!acam) return null;
-    if (acam.trim() === "*") {
+    if (listsWildcard(acam)) {
       return "Access-Control-Allow-Methods is set to '*', allowing any method.";
     }
     return null;
@@ -870,7 +879,8 @@ export const detectors: Record<string, DetectFn> = {
   "access-control-allow-headers-wildcard": (_url, headers) => {
     const acah = h(headers, "access-control-allow-headers");
     if (!acah) return null;
-    if (acah.trim() === "*") {
+    // Authorization is not part of the star, so many servers name it beside it.
+    if (listsWildcard(acah)) {
       return "Access-Control-Allow-Headers is set to '*', allowing any header.";
     }
     return null;
@@ -916,7 +926,7 @@ export const detectors: Record<string, DetectFn> = {
     const objectSrc = getCspDirective(csp, "object-src");
     if (!objectSrc) return null;
     const values = objectSrc.replace(/^object-src\s+/i, "").trim();
-    if (values === "*" || /^(https?:|data:|\*)/i.test(values)) {
+    if (/(?:^|\s)(?:https?:|data:|\*)/i.test(values)) {
       return `CSP object-src is too permissive: '${values}'.`;
     }
     return null;

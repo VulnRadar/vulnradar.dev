@@ -1,0 +1,8 @@
+{
+  "shop.example.test": {
+    "cname": ["shops.host.example.test"]
+  },
+  "shops.host.example.test": {
+    "a": null
+  }
+}

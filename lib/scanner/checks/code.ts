@@ -42,6 +42,7 @@ import {
   callsTo,
   expressionsFrom,
   isComputed,
+  isInTag,
   isLiteralArgument,
   withoutStrings,
   PROTO_WRITE,
@@ -237,6 +238,9 @@ interface SecretPattern {
    *  enough page (seen live: a Twilio Account SID pattern matching inside
    *  google.com's minified bundle). */
   requireNearby?: RegExp;
+  /** What every match holds, for a pattern that starts with a run of host
+   *  characters: a page without it is not worth walking run by run. */
+  holds?: RegExp;
   /** When set, a match only counts if this accepts it. */
   accept?: (match: string) => boolean;
 }
@@ -280,6 +284,7 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     // substring test, so xhooks.slack.com counted as Slack.
     pattern:
       /(?<![\w.-])[a-z0-9.-]+\/services\/T[0-9A-Z]{8,}\/B[0-9A-Z]{8,}\/[0-9A-Za-z]{24}/g,
+    holds: /\/services\/T/,
     accept: (match) => leadingHost(match) === "hooks.slack.com",
   },
   {
@@ -304,7 +309,7 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   // literal, so it is always quoted.
   {
     name: "Twilio Account SID",
-    pattern: /(?<=["'])AC[0-9a-fA-F]{32}(?=["'])/g,
+    pattern: /AC(?<=["']AC)[0-9a-fA-F]{32}(?=["'])/g,
     requireNearby: /twilio/i,
   },
   {
@@ -313,7 +318,7 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   },
   // Same MD5-shaped false-collision risk as the Twilio SID above ("key-" +
   // 32 hex chars matches inside an unrelated hash), same quote-boundary fix.
-  { name: "Mailgun Key", pattern: /(?<=["'])key-[0-9a-f]{32}(?=["'])/g },
+  { name: "Mailgun Key", pattern: /key-(?<=["']key-)[0-9a-f]{32}(?=["'])/g },
   // The user and password runs are bounded because the body is the scanned
   // site's own. A password run that went to the next blank or quote made
   // repeated "mongodb://a" quadratic, each start rescanning the rest of the
@@ -355,7 +360,7 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   // base64 asset, a tracking payload) that happens to contain "EAA".
   {
     name: "Facebook Token",
-    pattern: /(?<=["'])EAA[0-9A-Za-z]{100,}(?=["'])/g,
+    pattern: /EAA(?<=["']EAA)[0-9A-Za-z]{100,}(?=["'])/g,
   },
   { name: "RSA Private Key", pattern: /-----BEGIN RSA PRIVATE KEY-----/g },
   { name: "EC Private Key", pattern: /-----BEGIN EC PRIVATE KEY-----/g },
@@ -429,6 +434,7 @@ const CLIENT_EXPOSED_SECRET_PATTERNS: SecretPattern[] = [
       String.raw`\d{17,20}\/[\w-]{60,68}`,
       { global: true },
     ),
+    holds: /\/webhooks\//i,
     accept: (match) => isDiscordHost(leadingHost(match)),
   },
   // Sentry's own docs: "the DSN is not a secret" — it is meant to be
@@ -512,7 +518,8 @@ function matchSecretPatterns(
 ): string[] {
   const found: string[] = [];
   const { text, rawOffset } = plainSlashView(body);
-  for (const { name, pattern, requireNearby, accept } of patterns) {
+  for (const { name, pattern, holds, requireNearby, accept } of patterns) {
+    if (holds && !holds.test(text)) continue;
     const occurrences = [...text.matchAll(pattern)].filter((m) => {
       // First: the Firebase pattern's candidates are every https host on the
       // page, and this is the cheap test that discards nearly all of them.
@@ -710,6 +717,54 @@ function hostFromRequest(body: string, expr: string): boolean {
   const part = hostPart(expr);
   if (!part || !STARTS_WITH_REQUEST.test(part)) return false;
   return !(part.startsWith("body") && FETCHED_BODY.test(body));
+}
+
+/** Text the page or the server holds itself: its own markup, a file, a copy. */
+const OWN_TEXT =
+  /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b/;
+
+const isOwnText = (expr: string): boolean =>
+  !isComputed(expr) ||
+  (OWN_TEXT.test(expr) &&
+    !REQUEST_DATA.test(expr) &&
+    !UNTRUSTED_SOURCE.test(expr));
+
+/** The sources an Object.assign on the page copies from, past its target. */
+function* assignedSources(body: string): Generator<string> {
+  for (const { args, end } of callsTo(body, /\bObject\.assign\s*\(/g)) {
+    // "Object.assign(a, b) copies every key" is a sentence in a message file.
+    if (/^\) *(?!as\b|in\b|instanceof\b)\p{L}/u.test(body.slice(end, end + 40)))
+      continue;
+    for (const source of args.slice(1)) yield source;
+  }
+}
+
+/** Whether an Object.assign copies JSON that somebody else wrote. */
+function assignsParsedInput(body: string): boolean {
+  for (const source of assignedSources(body)) {
+    const parse = /^JSON5?\.parse\s*\(/.exec(source);
+    if (!parse) continue;
+    const text = expressionsFrom(source, parse[0].length).list[0];
+    const given = /^[\w$]+$/.test(text) ? assignmentsOf(body, text) : [];
+    const own = given.length > 0 ? given : [text];
+    if (!own.every(isOwnText)) return true;
+  }
+  return false;
+}
+
+/** Whether an expression is what a visitor sent, not something picked from it. */
+function isRequestData(body: string, expr: string): boolean {
+  const value = expr.trim().replace(PASSES_THROUGH, "");
+  if (REQUEST_DATA.exec(value)?.index === 0) return !isPage(body);
+  // A bare name is a function's own parameter in most browser code.
+  if (!/^(?:params|query|body)\b(?!\s*\()/.test(value)) return false;
+  if (!isPage(body) && RUNS_ON_A_SERVER.test(body)) return true;
+  const name = /^\w+/.exec(value)![0];
+  return assignmentsOf(body, name).some(
+    (given) =>
+      REQUEST_DATA.exec(given.trim().replace(PASSES_THROUGH, ""))?.index ===
+        0 || /\blocation\.(?:search|hash|href)\b/.test(given),
+  );
 }
 
 /** The values a ternary can come to, or the expression itself. */
@@ -1556,7 +1611,29 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-xss-domparser-parsefromstring": (_url, _headers, body) => {
-    if (/DOMParser\s*\(\s*\)\s*\.parseFromString/i.test(body)) {
+    if (!/\bDOMParser\b/.test(body)) return null;
+    const inserts =
+      /\.(?:append(?:Child)?|prepend|before|after|replaceWith|replaceChildren|insertBefore|insertAdjacentElement|adoptNode|importNode)\s*\(|\.(?:inner|outer)HTML\b/;
+    for (const { args, index, end } of callsTo(
+      body,
+      /\.\s*parseFromString\s*\(/g,
+    )) {
+      // Plain XML is data. SVG and XHTML run what they hold, as HTML does.
+      if (/^["'`](?:text|application)\/xml/i.test(args[1] ?? "")) continue;
+      if (!buildsRawMarkup(args[0])) continue;
+      const after = body.slice(end + 1, end + 2001);
+      // Read back as text, which is how a page decodes &amp;.
+      if (
+        /^\s*\??\.\s*(?:(?:body|documentElement)\s*\??\.\s*)?(?:textContent|innerText)\b/.test(
+          after,
+        )
+      )
+        continue;
+      // Parsing alone runs nothing; what it returns has to reach the page. A
+      // function that hands the document back is used anywhere.
+      const before = body.slice(Math.max(0, index - 80), index);
+      const handsBack = /(?:\breturn\b|=>)[^;{}]{0,60}$/.test(before);
+      if (!inserts.test(handsBack ? body : before + after)) continue;
       return "DOMParser.parseFromString sink - parses user-controlled HTML into a Document.";
     }
     // Removed: "DOMParser usage - audit parseFromString calls for user HTML."
@@ -1678,10 +1755,29 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-mongodb-regex": (_url, _headers, body) => {
-    if (
-      /\$regex\s*:\s*(?:req|request|params|query|body)\./i.test(body) ||
-      /new\s+RegExp\s*\(\s*(?:req|request|params|query|body)\./i.test(body)
-    ) {
+    if (isPage(body)) return null;
+    // escapeRegExp(term), or the same written out: replace(/[...]/g, "\\$&").
+    const escaped = /escape|\\\\\$&/i;
+    const patterns =
+      /(?<![\w$])["']?\$regex["']?\s*:|(?<![\w$.])(?:new\s+)?RegExp\s*\(/g;
+    for (const { args } of callsTo(body, patterns)) {
+      const code = withoutStrings(args[0]);
+      if (
+        !readsRequest(body, args[0]) &&
+        !(
+          /^(?:params|query|body)\s*(?:\??\.|\[)/.test(code) &&
+          RUNS_ON_A_SERVER.test(body)
+        )
+      )
+        continue;
+      const names = code.match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [];
+      if (
+        escaped.test(args[0]) ||
+        names
+          .slice(0, 4)
+          .some((n) => assignmentsOf(body, n).some((v) => escaped.test(v)))
+      )
+        continue;
       return "MongoDB $regex / RegExp built from user input - data leak or ReDoS.";
     }
     // Removed: "$regex usage - audit the source of the pattern."
@@ -1880,13 +1976,16 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-ssrf-xhr-user-input": (_url, _headers, body) => {
-    if (
-      /XMLHttpRequest\s*\(\s*\)|new\s+XMLHttpRequest/i.test(body) &&
-      /\.open\s*\(\s*["'](?:GET|POST)["']\s*,\s*(?:req|request|params|query|body)\./i.test(
-        body,
+    if (isPage(body) || !/\bXMLHttpRequest\b/.test(body)) return null;
+    const onServer = RUNS_ON_A_SERVER.test(body);
+    for (const { args } of callsTo(body, /\.open\s*\(/g)) {
+      const address = args[1] ?? "";
+      // In a browser's library params.url is what its caller asked for.
+      if (
+        hostFromRequest(body, address) &&
+        (onServer || REQUEST_DATA.test(address))
       )
-    ) {
-      return "XMLHttpRequest URL from user input - SSRF in server contexts.";
+        return "XMLHttpRequest URL from user input - SSRF in server contexts.";
     }
     return null;
   },
@@ -1993,15 +2092,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-proto-pollution-object-assign-proto": (_url, _headers, body) => {
-    if (
-      /Object\.assign\s*\(\s*\w+\s*,\s*(?:JSON\.parse|JSON\.stringify)/i.test(
-        body,
-      )
-    ) {
+    if (assignsParsedInput(body)) {
       return "__proto__ assignment / Object.assign with parsed JSON - pollution risk.";
-    }
-    if (/Object\.assign\s*\(\s*\w+\s*,\s*JSON/i.test(body)) {
-      return "Object.assign from JSON - audit for __proto__ key copy.";
     }
     return null;
   },
@@ -2013,6 +2105,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (writesProto && !skipsProtoKey(body, writesProto[0])) {
       return "Custom recursive merge iterates Object.keys - prototype pollution risk.";
     }
+    if (!/merge/i.test(body)) return null;
     const merges =
       /\bfunction\s+([\w$]{0,40}merge[\w$]{0,40})\s*\([^)]{0,200}\)\s*\{|(?<![\w$])([\w$]{0,40}merge[\w$]{0,40})\s*[=:]\s*(?:async\s+)?(?:function\b[\w$\s]{0,60})?\([^)]{0,200}\)\s*(?:=>\s*)?\{/gi;
     for (const m of [...body.matchAll(merges)].slice(0, 200)) {
@@ -2332,9 +2425,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-object-assign-from-user": (_url, _headers, body) => {
     if (
-      /Object\.assign\s*\(\s*\w+\s*,\s*(?:req|request|params|query|body|JSON\.parse)/i.test(
-        body,
-      )
+      assignsParsedInput(body) ||
+      [...assignedSources(body)].some((source) => isRequestData(body, source))
     ) {
       return "Object.assign from user input - prototype pollution / mass-assignment risk.";
     }
@@ -2473,18 +2565,30 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-react-refs-innerhtml": (_url, headers, body) => {
-    if (/this\.refs\.\w+\.innerHTML\s*=/i.test(body)) {
-      return "React ref.innerHTML assignment - DOM XSS sink.";
+    const sets = /\bthis\.refs\.[\w$]+\.innerHTML\s*\+?=(?!=)/g;
+    for (const { args } of callsTo(body, sets, { lines: true })) {
+      if (buildsRawMarkup(args[0])) {
+        return "React ref.innerHTML assignment - DOM XSS sink.";
+      }
     }
     return null;
   },
 
   "code-angular-interpolation-bypass": (_url, headers, body) => {
-    if (
-      /\[innerHTML\]\s*=/i.test(body) ||
-      /\[(?:ngStyle|ngClass)\]\s*=/i.test(body)
-    ) {
-      return "Angular property-binding bypass of interpolation - audit user content.";
+    const bindings =
+      /\[(innerHTML|ngStyle|ngClass)\]\s*=\s*(?:"([^"]{0,500})"|'([^']{0,500})')/gi;
+    for (const m of body.matchAll(bindings)) {
+      if (!isInTag(body, m.index)) continue;
+      const [, name, double, single] = m;
+      const value = (double ?? single).trim();
+      // [ngClass]="{ 'is-open': open }" names every class it can set.
+      const fixed =
+        name.toLowerCase() === "innerhtml"
+          ? !isComputed(value.replace(/\|\s*translate\b/, ""))
+          : /^[{["']/.test(value);
+      if (!fixed) {
+        return "Angular property-binding bypass of interpolation - audit user content.";
+      }
     }
     return null;
   },
@@ -2607,6 +2711,7 @@ const JUDGES_DOC_BLOCKS_ITSELF = new Set([
 const READS_PAGE_TEXT = new Set([
   // Its value may hold markup, and the other view ends a tag at the first ">".
   "code-xss-vue-v-html-dynamic",
+  "code-angular-interpolation-bypass",
   "default-credentials",
   "ssti-indicators",
   "path-traversal-indicators",

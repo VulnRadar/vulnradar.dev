@@ -1,0 +1,43 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      },
+      {
+        "exchange": "old-relay.example.test",
+        "priority": 20
+      }
+    ],
+    "caa": [
+      {
+        "critical": 0,
+        "iodef": "mailto:security@example.test"
+      }
+    ],
+    "dnskey": ["257 3 13 (key)"],
+    "ds": []
+  },
+  "mail.example.test": {
+    "cname": ["mx1.host.example.test"]
+  },
+  "mx1.host.example.test": {
+    "a": ["192.0.2.10"]
+  },
+  "selector1._domainkey.example.test": {
+    "txt": [
+      "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDFmA071kIlYGcLao6bNnC++sjHkc/Dj3zbadQVTLahl5SmwZXFgmuZJY2uuwmfggsK/lD5fU86SHaBaGFb O/KRNhKBglzH6nun7jriqe8eC9hfrW1iycQuU9MM9xw1kT0CCJEeFtjtYcy7uPTbXR1+lohU9q/LNKTmV+AsSBOCDQIDAQAB"
+    ]
+  },
+  "_mta-sts.example.test": {
+    "txt": ["v=STSv1; id=20260101000000Z"]
+  },
+  "mta-sts.example.test": {
+    "policy": {
+      "status": 404,
+      "body": "Not found"
+    }
+  }
+}

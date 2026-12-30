@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The exclamation mark is how the balancer marks an encrypted value.",
+  "mustFire": [],
+  "mustNotFire": ["f5-bigip-cookie-exposes-internal-ip"]
+}

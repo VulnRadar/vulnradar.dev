@@ -1,0 +1,58 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "exchange": "mail.example.test",
+        "priority": 10
+      },
+      {
+        "exchange": "mail6.example.test",
+        "priority": 20
+      }
+    ],
+    "caa": [
+      {
+        "critical": 0,
+        "issue": ""
+      },
+      {
+        "critical": 0,
+        "iodef": "mailto:security@example.test"
+      }
+    ],
+    "dnskey": ["257 3 13 (key)"],
+    "ds": ["2371 13 2 (digest)"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.10"]
+  },
+  "mail6.example.test": {
+    "aaaa": ["2001:db8::25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=quarantine; sp=reject; rua=mailto:dmarc@example.test"]
+  },
+  "selector1._domainkey.example.test": {
+    "txt": [
+      "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz1AqgwAAhIDzVLNrdlMkugWIwmLzamgC24KJ7hcQBAYemaSxo01T3cIf7/2ax4a7HrEfCIP4sJzq74IKnrCBYDD0JOuI6WhogShGufKGQ6dKB1heMSSI2AtoHEzoGFFWPfGlUw8XMkxgiB4Ud020wNVA7fHXIpRtux/Yh5Bp9gen6aJ1LLgBPOT1UYyvxDQPmfUmVC2ZeguS5KSQ+BEKKX3hm7IvYa34heqLaZyDUtY9nyhep86xe4oq9lR/WRKLud0YYphclFJetdP9URso1wsbzNs2MCiuue5CIxP6m3+HbU4j1hixBDZduCmBlOlFDbme9ejCFRQSnXMmH2UZSQIDAQAB"
+    ]
+  },
+  "selector2._domainkey.example.test": {
+    "txt": ["v=DKIM1; p="]
+  },
+  "s1._domainkey.example.test": {
+    "txt": [
+      "v=DKIM1; k=ed25519; p=BzUwuI2Ok0Ltz0I9eBv9fVOfBbeZatjV/HPyxnlEhyc="
+    ]
+  },
+  "_mta-sts.example.test": {
+    "txt": ["v=STSv1; id=20260101000000Z"]
+  },
+  "mta-sts.example.test": {
+    "policy": {
+      "status": 200,
+      "body": "version: STSv1\nmode: enforce\nmx: *.example.test\nmax_age: 604800\n"
+    }
+  }
+}

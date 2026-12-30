@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "code-object-assign-from-user",
+    "code-proto-pollution-object-assign-proto",
+    "code-react-refs-innerhtml",
+    "code-xss-domparser-parsefromstring"
+  ],
+  "mustNotFire": []
+}

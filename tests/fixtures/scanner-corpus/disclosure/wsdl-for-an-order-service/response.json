@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/services/orders?wsdl",
+  "status": 200,
+  "headers": {
+    "content-type": "text/xml; charset=utf-8"
+  },
+  "bodyFile": "body.xml"
+}

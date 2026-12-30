@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-object-assign-from-user",
+    "code-proto-pollution-object-assign-proto",
+    "code-sqli-mongodb-regex",
+    "code-ssrf-xhr-user-input"
+  ]
+}

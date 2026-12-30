@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "A browser that knows strict-dynamic ignores http: and https:. Eval is a matter for script-src, and the hash is for a style attribute.",
+  "mustFire": [],
+  "mustNotFire": [
+    "csp-allows-http-sources",
+    "csp-data-uri-allowed",
+    "csp-object-src-unsafe",
+    "csp-unsafe-eval-script",
+    "csp-unsafe-hashes"
+  ]
+}

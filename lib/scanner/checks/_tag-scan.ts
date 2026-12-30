@@ -84,18 +84,32 @@ interface TagIndex {
 }
 
 /**
- * The index of the last body asked about, keyed on the string itself.
+ * `read`, keeping its answers for the last `size` texts, the newest first.
  *
- * One page is swept by some 90 `tagsWith`/`openTags`/`tagElements` call sites
- * across the detectors, and each used to walk every `<` in the body again to
- * find its own few tags. The detectors run one after another over the same
- * string, so a single entry is all the reuse there is to be had, and it keeps
- * at most one body (the 1 MB scan limit) alive.
+ * One page is swept by about a thousand detectors, and they read the same few
+ * views of it: as served, without its prose, without its examples. Keyed on
+ * the string itself, which the engine and the views hand on unchanged. `size`
+ * is also how many of those texts (1 MB each at most) stay alive between
+ * scans, so it is the number of views that take turns and no more.
  */
-const cache = globalSingleton(
-  "vulnradar.scanner.tag-scan.cache",
-  (): { last: { body: string; index: TagIndex } | null } => ({ last: null }),
-);
+export function remembered<T>(
+  name: string,
+  size: number,
+  read: (text: string) => T,
+): (text: string) => T {
+  const kept = globalSingleton(
+    `vulnradar.scanner.remembered.${name}`,
+    (): { text: string; value: T }[] => [],
+  );
+  return (text) => {
+    const at = kept.findIndex((k) => k.text === text);
+    if (at === 0) return kept[0]!.value;
+    const entry = at > 0 ? kept.splice(at, 1)[0]! : { text, value: read(text) };
+    kept.unshift(entry);
+    if (kept.length > size) kept.length = size;
+    return entry.value;
+  };
+}
 
 /** One pass over `body`, noting where each element name starts. Nothing here
  *  looks for a `>`: that depends on what the caller accepts, so it is left to
@@ -132,12 +146,7 @@ function buildIndex(body: string): TagIndex {
   return { byName, letterLed };
 }
 
-function indexOf(body: string): TagIndex {
-  if (cache.last?.body !== body) {
-    cache.last = { body, index: buildIndex(body) };
-  }
-  return cache.last.index;
-}
+const indexOf = remembered("tag-index", 3, buildIndex);
 
 /**
  * Every opening tag in `body` whose element name is in `names` (lower-cased),

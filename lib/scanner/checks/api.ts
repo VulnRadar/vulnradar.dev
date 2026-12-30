@@ -15,6 +15,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { callsTo } from "./_sinks";
 import { tagsWith } from "./_tag-scan";
 
 // ── JWT jku/x5u header decoding ─────────────────────────────────────────────
@@ -550,9 +551,15 @@ const rawDetectors: Record<string, DetectFn> = {
         url,
       ) || /"(?:openapi|swagger)"\s*:\s*"/i.test(body);
     if (!looksLikeOpenApiDoc) return null;
+    // The field's own default, not that of a field inside a schema of the same
+    // name; null and an empty value give nothing away.
+    const field =
+      /"(?:password|secret|token|apiKey|api_key|role|isAdmin)"\s*:\s*\{/gi;
+    const gives = /^"default"\s*:(?!\s*(?:null|""|\[\s*\]|\{\s*\})$)/i;
     if (
-      /"(?:password|secret|token|apiKey|apikey|api_key|role|isAdmin)"\s*:\s*{[^}]*"default"\s*:/i.test(
-        body,
+      /"default"/i.test(body) &&
+      [...callsTo(body, field)].some(({ args }) =>
+        args.some((entry) => gives.test(entry)),
       )
     ) {
       return "OpenAPI schema declares default value for sensitive field (password/token/role).";
@@ -721,9 +728,14 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "api-rate-limit-headers-not-enforced-on-paths": (url, headers, _body) => {
     if (
-      (/\/api\//i.test(url) || /api\./i.test(url)) &&
+      // A page called api.html is a page about one.
+      (/\/api\//i.test(url) || /api\.(?!html?\b)/i.test(url)) &&
       headers.has("x-ratelimit-limit") &&
-      !headers.has("x-ratelimit-remaining")
+      // X-RateLimit-Remaining, one of them per window, or the draft standard's
+      // single RateLimit header, which holds what is left as well.
+      ![...headers.keys()].some((name) =>
+        /^(?:x-)?rate-?limit(?:-remaining\b.*)?$/i.test(name),
+      )
     ) {
       // A single response missing X-RateLimit-Remaining doesn't prove the
       // limit isn't enforced elsewhere (a server may only emit -Remaining
@@ -766,10 +778,14 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "api-soap-wsdl-publicly-accessible": (url, _headers, body) => {
-    if (/\?wsdl\b|\?WSDL\b|\/wsdl\b/i.test(url)) {
-      return "WSDL endpoint publicly accessible - full operation blueprint exposed.";
-    }
-    if (/<(?:definitions|wsdl:definitions)\b/i.test(body)) {
+    // By its namespace: a process diagram has definitions for a root as well,
+    // and a site can answer /orders?wsdl with its home page.
+    const root =
+      /<(?:wsdl\d*:(?:definitions|description)\b|(?:[\w.-]{1,40}:)?(?:definitions|description)\b[^<>]{0,4000}["']http:\/\/(?:schemas\.xmlsoap\.org\/wsdl\/?|www\.w3\.org\/ns\/wsdl)["'])/i;
+    if (root.test(body)) {
+      if (/\?wsdl\b|\/wsdl\b/i.test(url)) {
+        return "WSDL endpoint publicly accessible - full operation blueprint exposed.";
+      }
       return "WSDL document served - enumerates every operation and binding.";
     }
     return null;

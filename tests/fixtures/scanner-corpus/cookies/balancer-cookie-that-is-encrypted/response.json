@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": "BIGipServerpool_web_443=!dTq0mW3vXh2r7Jk9sLcV1bNfYpZ8aGeR4uHiO6wQx5tC; path=/; Httponly; Secure"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Home</title>\n</head>\n<body>\n<main>\n<h1>Home</h1>\n<p>Hello.</p>\n</main>\n</body>\n</html>\n"
+}

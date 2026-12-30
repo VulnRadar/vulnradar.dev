@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "With no script-src, scripts follow default-src.",
+  "mustFire": ["csp-data-uri-allowed", "csp-unsafe-eval-script"],
+  "mustNotFire": []
+}

@@ -36,7 +36,7 @@ import { isSessionLikeName } from "../cookie-names";
 import { startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
-import { looksBundled } from "./_sinks";
+import { callsTo, looksBundled } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
@@ -1279,7 +1279,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "document-domain-usage": (_url, _headers, body) => {
-    if (/document\.domain\s*=/.test(body)) {
+    const sets = /\bdocument\.domain\s*=(?!=)/g;
+    if (!callsTo(body, sets, { lines: true }).next().done) {
       return "document.domain assignment found. This deprecated practice relaxes same-origin policy.";
     }
     return null;
@@ -1936,11 +1937,17 @@ const rawDetectors: Record<string, DetectFn> = {
     // "xn--" alone is just the standard ACE prefix for any internationalized
     // domain name (e.g. legitimate non-Latin-script domains) — it isn't a
     // brand-lookalike signal on its own, so it's excluded from this alternation.
-    const homoglyphs =
-      // Left-anchored: without it the leading class is retried from every
-      // offset of a long run, which is quadratic. ref: AUDIT-012#inj-03
-      /(?<![a-z0-9-])[a-z0-9-]+\.(?:аpple|googIe|paypaI|microsft|amazom|faceb00k|app1e)/i;
-    const m = [...body.matchAll(new RegExp(homoglyphs, "gi"))].find((hit) =>
+    // Its fixed part is searched for alone first: the run in front of it is
+    // slow to walk.
+    const names = /\.(?:аpple|googIe|paypaI|microsft|amazom|faceb00k|app1e)/i;
+    if (!names.test(body)) return null;
+    // Left-anchored: without it the leading class is retried from every
+    // offset of a long run, which is quadratic. ref: AUDIT-012#inj-03
+    const homoglyphs = new RegExp(
+      `(?<![a-z0-9-])[a-z0-9-]+${names.source}`,
+      "gi",
+    );
+    const m = [...body.matchAll(homoglyphs)].find((hit) =>
       /(?:\/\/|(?:href|src|action)\s*=\s*["'])[^\s"'<>]*$/i.test(
         body.slice(Math.max(0, hit.index - 200), hit.index),
       ),
@@ -2276,8 +2283,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // tier cannot disagree about what a Discord webhook is. It stays a check of
     // its own because the tier ignores a webhook shown only in a code block or
     // with a token that is not the live shape, and this one reports those.
-    for (const m of plainSlashView(body).text.matchAll(DISCORD_WEBHOOK)) {
-      if (isDiscordHost(leadingHost(m[0]))) {
+    const { text } = plainSlashView(body);
+    if (!/\/webhooks\//i.test(text)) return null;
+    for (const m of text.matchAll(DISCORD_WEBHOOK)) {
+      const token = m[0].slice(m[0].lastIndexOf("/") + 1);
+      if (isDiscordHost(leadingHost(m[0])) && !isFillerValue(token)) {
         return "Discord webhook URL detected in source.";
       }
     }
@@ -2347,6 +2357,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "mailchimp-key-exposed": (_url, _headers, body) => {
     // An image named after its hash and a region ends in a file extension.
+    if (!/-us\d/i.test(body)) return null;
     for (const [, key] of body.matchAll(
       /\b([0-9a-f]{32})-us[0-9]{1,2}\b(?!\.\w{2,5}\b)/gi,
     )) {
@@ -2516,7 +2527,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "blob-url-script": (url, _headers, body) => {
-    const matches = tagsWith(body, "script", /src\s*=\s*["']blob:[^"']+["']/i);
+    const matches = tagsWith(
+      body,
+      "script",
+      /\ssrc\s*=\s*["']?\s*blob:[^\s"'>]/i,
+    );
     if (matches.length > 0)
       return `Found ${pluralize(matches.length, "<script> tag")} loaded from blob: URL.`;
     return null;

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Notes</title>\n</head>\n<body>\n<main>\n<h1>Notes</h1>\n<div id=\"list\"></div>\n<script type=\"application/json\" id=\"defaults\">{\"theme\":\"dark\"}</script>\n</main>\n<script>\nclass Note extends React.Component {\n  componentWillUnmount() {\n    if (this.refs.body.innerHTML === \"\") return;\n    this.refs.body.innerHTML = \"\";\n  }\n}\nfunction configure(options, parameters, requestOptions) {\n  Object.assign(options, parameters);\n  Object.assign(options, requestOptions);\n}\nObject.assign(settings, JSON.parse(document.getElementById(\"defaults\").textContent));\nObject.assign(copy, JSON.parse(JSON.stringify(settings)));\nvar feed = new DOMParser().parseFromString(xml, \"application/xml\");\nvar icon = new DOMParser().parseFromString(svg, \"image/svg+xml\");\nfunction decode(text) {\n  return new DOMParser().parseFromString(text, \"text/html\").documentElement.textContent;\n}\n</script>\n</body>\n</html>\n"
+}

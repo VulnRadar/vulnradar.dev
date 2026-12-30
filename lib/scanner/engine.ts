@@ -14,6 +14,7 @@
  * not a failed response.
  */
 
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
   CheckClock,
   guardedCheck,
@@ -39,6 +40,7 @@ import {
   runsNoPageChecks,
   scopeApplies,
   scopeOf,
+  type CheckScope,
   type ResponseInfo,
 } from "./response-scope";
 import { dedupeFindings } from "./dedupe";
@@ -277,6 +279,12 @@ export async function runSyncChecksYielding(
   return step.value;
 }
 
+/** Every check's scope by its id: a fact about the check, not the page. */
+const scopes = globalSingleton(
+  "vulnradar.scanner.engine.scopes",
+  () => new Map<string, CheckScope>(),
+);
+
 /**
  * The check loop itself, with `yield` at every point where it is safe to let
  * the process do something else, so a caller can decide whether to run it
@@ -361,7 +369,9 @@ function* checkPasses(
     notReached.push(checkId);
   };
   const inScope = (id: string, checkCategory: Category): boolean => {
-    if (scopeApplies(scopeOf(id, checkCategory), responseInfo)) return true;
+    let scope = scopes.get(id);
+    if (!scope) scopes.set(id, (scope = scopeOf(id, checkCategory)));
+    if (scopeApplies(scope, responseInfo)) return true;
     checksSkipped++;
     return false;
   };

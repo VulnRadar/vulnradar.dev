@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "note": "The key is split over two strings with a space between them, as zone files allow.",
+  "mustFire": [
+    "dmarc-record",
+    "dns-caa-no-issue-restriction",
+    "dns-ds-record-missing",
+    "dns-mx-host-does-not-exist",
+    "email-dkim-weak-key",
+    "email-mta-sts-policy-missing",
+    "email-mx-hostname-cname"
+  ],
+  "mustNotFire": []
+}

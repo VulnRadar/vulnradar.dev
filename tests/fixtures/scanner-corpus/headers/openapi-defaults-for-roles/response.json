@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"Accounts\",\n    \"version\": \"1.4.0\"\n  },\n  \"paths\": {\n    \"/accounts\": {\n      \"post\": {\n        \"operationId\": \"createAccount\",\n        \"responses\": {\n          \"201\": {\n            \"description\": \"Created\"\n          }\n        }\n      }\n    }\n  },\n  \"components\": {\n    \"schemas\": {\n      \"NewAccount\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"email\": {\n            \"type\": \"string\"\n          },\n          \"role\": {\n            \"type\": \"string\",\n            \"x-labels\": {\n              \"en\": \"Role\"\n            },\n            \"default\": \"member\"\n          },\n          \"isAdmin\": {\n            \"type\": \"boolean\",\n            \"default\": false\n          }\n        }\n      }\n    }\n  }\n}\n"
+}

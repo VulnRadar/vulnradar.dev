@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/openapi.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": {\n    \"title\": \"Accounts\",\n    \"version\": \"2.0.0\"\n  },\n  \"paths\": {\n    \"/token\": {\n      \"post\": {\n        \"responses\": {\n          \"default\": {\n            \"description\": \"Error\"\n          }\n        }\n      }\n    }\n  },\n  \"components\": {\n    \"schemas\": {\n      \"role\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"name\": {\n            \"type\": \"string\",\n            \"default\": \"New role\"\n          }\n        }\n      },\n      \"Session\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"token\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"default\": null\n          },\n          \"password\": {\n            \"type\": \"string\",\n            \"default\": \"\",\n            \"writeOnly\": true\n          },\n          \"apiKey\": {\n            \"type\": \"string\",\n            \"description\": \"The default is made for you.\"\n          }\n        }\n      }\n    }\n  }\n}\n"
+}

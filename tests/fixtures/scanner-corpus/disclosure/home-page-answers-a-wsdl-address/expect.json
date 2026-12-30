@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The site ignores the query and serves its page.",
+  "mustFire": [],
+  "mustNotFire": ["api-soap-wsdl-publicly-accessible"]
+}

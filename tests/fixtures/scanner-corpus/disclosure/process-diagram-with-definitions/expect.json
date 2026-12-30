@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A process diagram has definitions for its root as well.",
+  "mustFire": [],
+  "mustNotFire": ["api-soap-wsdl-publicly-accessible"]
+}

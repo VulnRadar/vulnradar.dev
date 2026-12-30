@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; img-src 'self' data:; font-src data:; script-src 'nonce-q83vN2Zk0Yt7LpXw' 'strict-dynamic' 'unsafe-inline' http: https:; style-src 'self' 'unsafe-hashes' 'unsafe-eval' 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc='; object-src 'none'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Home</title>\n</head>\n<body>\n<main>\n<h1>Home</h1>\n<p>Hello.</p>\n</main>\n</body>\n</html>\n"
+}

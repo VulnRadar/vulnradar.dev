@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "The class names are fixed, the target origin is named, a bare 'ready' tells nobody anything, and the token goes in a message.",
+  "mustFire": [],
+  "mustNotFire": [
+    "blob-url-script",
+    "code-angular-interpolation-bypass",
+    "cs-document-domain-relaxation",
+    "document-domain-usage",
+    "cs-postmessage-wildcard-origin",
+    "cs-websocket-token-in-query"
+  ]
+}

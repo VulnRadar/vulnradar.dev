@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A page called api.html is no API.",
+  "mustFire": [],
+  "mustNotFire": ["api-rate-limit-headers-not-enforced-on-paths"]
+}

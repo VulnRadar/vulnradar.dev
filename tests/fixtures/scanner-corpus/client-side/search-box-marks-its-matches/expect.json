@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "It all runs in the visitor's own browser.",
+  "mustFire": [],
+  "mustNotFire": ["code-sqli-mongodb-regex", "code-ssrf-xhr-user-input"]
+}
