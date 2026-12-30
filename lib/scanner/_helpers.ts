@@ -449,8 +449,7 @@ export function externalEntityDeclarationAt(body: string): number {
   const entity =
     /<!ENTITY\s{1,50}(?:%\s{1,50})?[^\s"'>]{1,200}\s{1,50}(?:SYSTEM|PUBLIC)\b/gi;
   entity.lastIndex = doctype.index + doctype[0].length;
-  let found: RegExpExecArray | null;
-  while ((found = entity.exec(body)))
+  while (entity.exec(body))
     if (!OWN_PART.test(body.slice(entity.lastIndex, entity.lastIndex + 300)))
       return doctype.index;
   return -1;

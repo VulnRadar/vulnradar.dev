@@ -3,9 +3,9 @@ import DOMPurify from "dompurify";
 
 const fade = 200;
 
-export function Head({ post }) {
+export function PostHead({ post }) {
   return (
-    <head>
+    <>
       <script
         dangerouslySetInnerHTML={{
           __html: `try{if(localStorage.theme==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
@@ -21,6 +21,6 @@ export function Head({ post }) {
           __html: DOMPurify.sanitize("<p>" + post.body + "</p>"),
         }}
       />
-    </head>
+    </>
   );
 }

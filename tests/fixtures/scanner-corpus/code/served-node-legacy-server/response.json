@@ -4,5 +4,5 @@
   "headers": {
     "content-type": "text/javascript; charset=utf-8"
   },
-  "bodyFile": "body.js"
+  "bodyFile": "body.txt"
 }

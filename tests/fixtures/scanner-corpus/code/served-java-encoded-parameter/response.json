@@ -4,5 +4,5 @@
   "headers": {
     "content-type": "text/plain; charset=utf-8"
   },
-  "bodyFile": "body.java"
+  "bodyFile": "body.txt"
 }

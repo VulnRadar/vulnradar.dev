@@ -1,9 +1,9 @@
 {
   "example.test": {
     "a": ["192.0.2.10"],
-    "txt": [["v=spf1 include:_spf.example.test all"]]
+    "txt": ["v=spf1 include:_spf.example.test all"]
   },
   "_spf.example.test": {
-    "txt": [["v=spf1 ip4:192.0.2.0/24 -all"]]
+    "txt": ["v=spf1 ip4:192.0.2.0/24 -all"]
   }
 }

@@ -652,7 +652,7 @@ const rawDetectors: Record<string, DetectFn> = {
       if (
         WRITES_RECORD.test(callee)
           ? // Object.assign({}, req.body) is a copy.
-            !(/assign/.test(callee) && /^\{/.test(args[0])) &&
+            !(/assign/.test(callee) && args[0].startsWith("{")) &&
             !/(?:^|\.)(?:api|client|https?|axios)\./i.test(callee)
           : spread && !PASSES_RECORD_ON.test(callee)
       ) {
@@ -821,7 +821,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-llm-api-called-from-client": (_url, _headers, body) => {
-    const model = /https:\/\/api\.(?:openai|anthropic)\.com/i;
+    const model = /["'`]https:\/\/api\.(?:openai|anthropic)\.com(?=["'`/:?#])/i;
     const calls =
       hasScript(body) &&
       [...callsTo(body, /(?:\bfetch|\baxios(?:\.post)?)\s*\(/gi)].some(

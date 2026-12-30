@@ -9,6 +9,7 @@
  */
 
 import {
+  escapeRegExp,
   indexOfText,
   AWS_ACCESS_KEY_ID_SOURCE,
   externalEntityDeclarationAt,
@@ -773,8 +774,10 @@ const STARTS_PROCESSES =
 
 /** The object literals assigned to a name, as written. */
 function objectsNamed(body: string, name: string): string[] {
-  const id = name.replace(/\$/g, "\\$&");
-  const made = new RegExp(`(?<![\\w$.])${id}\\s*=\\s*(?=\\{)`, "g");
+  const made = new RegExp(
+    `(?<![\\w$.])${escapeRegExp(name)}\\s*=\\s*(?=\\{)`,
+    "g",
+  );
   return [...callsTo(body, made)].map(({ args }) => args[0]);
 }
 
@@ -1666,7 +1669,7 @@ const rawDetectors: Record<string, DetectFn> = {
       if (
         (compiled && isComputed(args[0].replace(/^(?:new\s+)?Function/, ""))) ||
         READS_REQUEST.test(code) ||
-        (/^""/.test(code) && isComputed(args[0]))
+        (code.startsWith('""') && isComputed(args[0]))
       ) {
         return "MongoDB $where clause built from concatenation - server-side JS injection.";
       }
@@ -1848,7 +1851,7 @@ const rawDetectors: Record<string, DetectFn> = {
       body,
       /\baxios\s*(?:\.\s*(?:get|post|put|patch|delete|head|request)\s*)?\(/gi,
     )) {
-      const named = /^\{/.test(args[0])
+      const named = args[0].startsWith("{")
         ? /[{,\s]url\s*:/.exec(args[0])
         : undefined;
       if (named === null) continue;
@@ -1955,7 +1958,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /(?:import\s+([\w$]{1,60})\s+from\s*|\b([\w$]{1,60})\s*=\s*require\s*\(\s*)["'](?:deepmerge|deep-extend)["']/.exec(
         body,
       );
-    const name = (alias?.[1] ?? alias?.[2])?.replace(/\$/g, "\\$&");
+    const name = escapeRegExp(alias?.[1] ?? alias?.[2] ?? "");
     const merges = new RegExp(
       `(?:_\\.mergeWith|\\bdeep-?extend|\\bdeepmerge(?:\\.all)?|\\bextend${name ? `|(?<![\\w$.])${name}` : ""})\\s*\\(`,
       "gi",
@@ -2024,9 +2027,7 @@ const rawDetectors: Record<string, DetectFn> = {
       // prototype takes a second step: the function again, or t[a][b] = v.
       const name = m[1] ?? m[2];
       const goesDeeper =
-        new RegExp(`(?<![\\w$])${name.replace(/\$/g, "\\$&")}\\s*\\(`).test(
-          fn,
-        ) ||
+        new RegExp(`(?<![\\w$])${escapeRegExp(name)}\\s*\\(`).test(fn) ||
         /\]\s*\[[^\]]{1,80}\]\s*=(?!=)|Object\.assign\s*\(\s*[\w$.]{1,60}\[/.test(
           fn,
         );

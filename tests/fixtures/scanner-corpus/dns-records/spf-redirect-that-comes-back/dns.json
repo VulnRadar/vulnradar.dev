@@ -1,9 +1,9 @@
 {
   "example.test": {
     "a": ["192.0.2.10"],
-    "txt": [["v=spf1 redirect=_spf.example.test"]]
+    "txt": ["v=spf1 redirect=_spf.example.test"]
   },
   "_spf.example.test": {
-    "txt": [["v=spf1 ip4:192.0.2.0/24 redirect=example.test"]]
+    "txt": ["v=spf1 ip4:192.0.2.0/24 redirect=example.test"]
   }
 }

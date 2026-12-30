@@ -2,21 +2,19 @@
   "example.test": {
     "a": ["192.0.2.10"],
     "txt": [
-      [
-        "v=spf1 a mx include:m0.example.test include:m1.example.test include:m2.example.test include:m3.example.test -all"
-      ]
+      "v=spf1 a mx include:m0.example.test include:m1.example.test include:m2.example.test include:m3.example.test -all"
     ]
   },
   "m0.example.test": {
-    "txt": [["v=spf1 a:x0.example.test exists:y0.example.test ~all"]]
+    "txt": ["v=spf1 a:x0.example.test exists:y0.example.test ~all"]
   },
   "m1.example.test": {
-    "txt": [["v=spf1 a:x1.example.test exists:y1.example.test ~all"]]
+    "txt": ["v=spf1 a:x1.example.test exists:y1.example.test ~all"]
   },
   "m2.example.test": {
-    "txt": [["v=spf1 a:x2.example.test exists:y2.example.test ~all"]]
+    "txt": ["v=spf1 a:x2.example.test exists:y2.example.test ~all"]
   },
   "m3.example.test": {
-    "txt": [["v=spf1 a:x3.example.test exists:y3.example.test ~all"]]
+    "txt": ["v=spf1 a:x3.example.test exists:y3.example.test ~all"]
   }
 }

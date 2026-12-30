@@ -6,6 +6,7 @@
     "postmessage-no-origin-check",
     "vibe-eval-usage",
     "path-traversal",
-    "sql-injection-patterns"
+    "sql-injection-patterns",
+    "vibe-llm-api-called-from-client"
   ]
 }

@@ -2568,7 +2568,7 @@ const rawDetectors: Record<string, DetectFn> = {
       const attrs = startTagAttributes(tag);
       // A field with no type is a text field, unless a framework sets it.
       const type = attrs.type?.trim().toLowerCase();
-      if (type ? type !== "text" : /[:\[]type\]?\s*=/i.test(tag)) return false;
+      if (type ? type !== "text" : /[:[]type\]?\s*=/i.test(tag)) return false;
       if (/one-time-code/i.test(attrs.autocomplete ?? "")) return false;
       return [attrs.name, attrs.id].some(
         (name) =>

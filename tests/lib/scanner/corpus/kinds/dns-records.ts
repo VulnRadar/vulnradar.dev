@@ -52,7 +52,11 @@ class StoredAnswers extends Map<string, Promise<unknown>> {
   }
   override get(key: string) {
     const [, type, name] = /^(\w+):(.*)$/.exec(key)!;
-    return this.answer(name, type as "txt");
+    const stored = this.answer(name, type as "txt");
+    // dns.json holds a record whole; the resolver hands it over in pieces.
+    return type === "txt"
+      ? stored.then((records) => (records as string[]).map((r) => [r]))
+      : stored;
   }
 }
 
