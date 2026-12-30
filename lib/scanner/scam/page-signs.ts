@@ -258,9 +258,7 @@ function identityLink(ctx: PageContext): boolean {
   return links.some((el) => {
     const href = el.attrs.href!.trim().toLowerCase();
     // "#" and script links are what a copied page is left with.
-    if (href === "" || href.startsWith("#") || href.startsWith("javascript:")) {
-      return false;
-    }
+    if (/^(?:$|#|(?:javascript|data|vbscript):)/.test(href)) return false;
     return (
       has(plain(href.slice(0, 200)), IDENTITY) ||
       has(plain(el.text.slice(0, 200)), IDENTITY)

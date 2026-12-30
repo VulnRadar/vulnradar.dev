@@ -306,7 +306,7 @@ describe("executeScan", () => {
 
   it("saves the scam check beside the grade, and says what it could not ask", async () => {
     mockSafeFetch.mockImplementation(async (url: string) =>
-      url.startsWith("https://example.com")
+      new URL(url).hostname === "example.com"
         ? new Response(
             "<h1>Order</h1><p>Send the payment by Cash App to $madeupname.</p>",
             { status: 200, headers: { "content-type": "text/html" } },

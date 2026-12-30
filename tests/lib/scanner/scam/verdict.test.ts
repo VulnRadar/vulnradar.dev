@@ -224,10 +224,15 @@ describe("reading a page", () => {
     expect(shown(`Pay now${" pay".repeat(30)} call me`)).toBeNull();
   });
 
-  it("does not take a dead link for a contact page", () => {
-    const { page } = read('<a href="#">Contact</a><a href="/x">More</a>');
-    expect(page?.hasIdentity).toBe(false);
-  });
+  it.each(["#", "javascript:void(0)", "data:text/html,contact", "vbscript:x"])(
+    "does not take a link to %s for a contact page",
+    (href) => {
+      const { page } = read(
+        `<a href="${href}">Contact</a><a href="/x">More</a>`,
+      );
+      expect(page?.hasIdentity).toBe(false);
+    },
+  );
 
   it("stays quick on a page built to be slow", () => {
     const started = performance.now();
