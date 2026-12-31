@@ -196,6 +196,9 @@ c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/integration/mask-saved-secrets.te
 c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/integration/mask-saved-secrets.test.ts:generic-api-key:14
 c76e0e22239a41b5053b8db83b08a2e2e2f8204f:tests/lib/ai/chat/model.test.ts:generic-api-key:225
 
+# The Discord changelog test sets a made-up role ID, the digits 1 to 9 twice.
+e7e2368ef9ce25734ad5add14d56c6df3a4927bc:tests/lib/changelog/announce.test.ts:discord-client-id:85
+
 # Setup pages, READMEs, .env.example and check texts, matched once the rules for
 # password settings and database addresses read the whole history. Each value
 # is a placeholder that says so (your-smtp-password, STRONG_PASSWORD, sk_test_xxx).
