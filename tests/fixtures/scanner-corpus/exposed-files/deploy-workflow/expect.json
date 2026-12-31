@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "supply-chain-ci-workflow-exposed",
+    "supply-chain-github-action-unpinned-tag"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Staff area</title>\n</head>\n<body>\n<main>\n<h1>Staff area</h1>\n<!-- TODO remove before launch. test login: anna / password: Herbst-2026 -->\n<p>Please sign in.</p>\n</main>\n</body>\n</html>\n"
+}

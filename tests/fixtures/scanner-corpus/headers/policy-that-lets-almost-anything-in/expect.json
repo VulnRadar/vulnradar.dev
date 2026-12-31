@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-csp-frame-ancestors-wildcard",
+    "page-csp-wildcard-host-source",
+    "page-csp-unsafe-eval-effective",
+    "page-csp-script-src-bypass-host"
+  ],
+  "mustNotFire": []
+}

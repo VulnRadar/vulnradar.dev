@@ -1,0 +1,14 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "csrftoken=AwHXWfbZ8WxsAlApjgJWBviaxY2onCCo; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "connect.sid=pvSoJVQCvwOVTNe4r7EqpP0sZiCemsn6; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "laravel_session=bgos7j6XD6PM20VqBjeE40EZCX6CUfrI; Path=/; Secure; HttpOnly; SameSite=Lax",
+      "_shop_session=xrGrTmTbNltoaHA9oG2TFh4X5IRHVOu6; Path=/; Secure; HttpOnly; SameSite=Lax"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

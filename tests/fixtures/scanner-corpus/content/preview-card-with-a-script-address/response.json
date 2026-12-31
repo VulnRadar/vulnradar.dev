@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Profile of anna</title>\n<meta property=\"og:title\" content=\"anna\">\n<meta property=\"og:url\" content=\"javascript:alert(document.domain)\">\n</head>\n<body>\n<main>\n<h1>Profile of anna</h1>\n<p>Member since 2026.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,13 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<script>\nposthog.init(\"{{fake1}}\", { api_host: \"https://eu.i.posthog.com\" });\nSentry.init({ dsn: \"https://{{fake2}}@o4501.ingest.de.sentry.io/4507\" });\nfirebase.initializeApp({ databaseURL: \"https://shop-made-up-default-rtdb.firebaseio.com\" });\n</script>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["phc_", "1Xv8LosED4kOmhgT5oOHKzWmUboQ0OdV6yKqDp9RGFI"],
+    "fake2": ["1cb2aa48fc916df1", "1ae78b06e911260e"]
+  }
+}

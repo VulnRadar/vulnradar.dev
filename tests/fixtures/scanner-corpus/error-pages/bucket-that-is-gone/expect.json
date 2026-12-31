@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["aws-s3-nosuchbucket-error"],
+  "mustNotFire": []
+}

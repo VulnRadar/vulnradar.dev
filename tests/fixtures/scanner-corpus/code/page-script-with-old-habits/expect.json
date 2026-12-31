@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "document-write-sink",
+    "insertadjacenthtml-sink",
+    "outerhtml-xss-sink",
+    "localstorage-sensitive",
+    "page-jwt-in-web-storage",
+    "postmessage-wildcard",
+    "webcam-microphone-access",
+    "code-csp-missing-trusted-types"
+  ],
+  "mustNotFire": []
+}

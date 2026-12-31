@@ -115,7 +115,7 @@ function findJwts(text: string, max = 5): string[] {
 }
 
 const WEB_STORAGE_TOKEN_WRITE =
-  /(?:localStorage|sessionStorage)\.setItem\(\s*["'`]([^"'`]*(?:token|jwt|auth|access_token|id_token)[^"'`]*)["'`]/gi;
+  /(?:localStorage|sessionStorage)\.setItem\(\s*["'`]([^"'`]*(?:token|jwt|auth(?!or))[^"'`]*)["'`]/gi;
 
 export const jwtChecks: PageCheck[] = [
   {

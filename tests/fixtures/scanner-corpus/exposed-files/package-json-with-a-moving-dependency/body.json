@@ -1,0 +1,8 @@
+{
+  "name": "shop",
+  "private": true,
+  "dependencies": {
+    "express": "^4.21.2",
+    "shop-ui": "github:example-shop/shop-ui#main"
+  }
+}

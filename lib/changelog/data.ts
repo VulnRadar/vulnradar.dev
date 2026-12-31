@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.20",
+    date: "December 31, 2026",
+    title: "More Checks Proven, Two Brought Back to Life",
+    highlights: false,
+    summary:
+      "Over 200 more checks now have a saved page that proves they work. Writing those pages showed two checks that never really worked, and both do now.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "Two Checks That Were Asleep",
+        desc: "The check for login tokens that browsers may store never ran on the answers it was made for, and the check for batched GraphQL questions looked for the wrong thing. Both are fixed.",
+        category: "improved",
+      },
+      {
+        icon: CheckCircle,
+        label: "Fewer Warnings About Normal Sites",
+        desc: "Sign-in links with a page to return to, guides about Docker Compose, security headers sent twice, buttons that open another site and links to someone else's admin page are no longer reported.",
+        category: "fixed",
+      },
+      {
+        icon: Code,
+        label: "Error Pages and Build Files It Missed",
+        desc: "The scanner now finds Express error pages, error traces from newer Ruby versions, newer pnpm lock files, backups linked from Amazon S3 in the older address style and React's development build.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "The Right Reason When a Trial Is Refused",
+        desc: "Starting a trial twice at the same moment could blame the email address. The message now says that the account already had its trial.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.19",
     date: "December 31, 2026",
     title: "Checks Tested Against Real Pages",

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-openapi-server-url-plain-http",
+    "api-openapi-oauth2-implicit-flow-declared"
+  ],
+  "mustNotFire": []
+}

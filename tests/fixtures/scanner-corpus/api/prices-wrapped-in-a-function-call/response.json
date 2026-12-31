@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/prices?callback=showPrices",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "hsts-no-preload",
+    "strict-transport-security-include-subdomains"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "cs-document-write-usage",
+    "dangerous-inline-js",
+    "inline-event-handlers",
+    "innerhtml-xss-sink",
+    "unsafe-setattribute",
+    "code-window-open-without-noopener",
+    "geolocation-usage",
+    "clipboard-access",
+    "page-source-map-reference",
+    "vibe-generic-error-message",
+    "vibe-http-not-https"
+  ],
+  "mustNotFire": []
+}

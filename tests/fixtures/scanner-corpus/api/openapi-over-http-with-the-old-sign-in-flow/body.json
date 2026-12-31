@@ -1,0 +1,38 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Orders",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://orders.example.test/v1"
+    }
+  ],
+  "paths": {
+    "/orders": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Orders"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "OAuth": {
+        "type": "oauth2",
+        "flows": {
+          "implicit": {
+            "authorizationUrl": "https://login.example.test/authorize",
+            "scopes": {
+              "read": "Read orders"
+            }
+          }
+        }
+      }
+    }
+  }
+}

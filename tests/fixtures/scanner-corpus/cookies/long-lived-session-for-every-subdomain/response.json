@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "session_token=AhpvvlMX8FIhHIIYSDcPN12alQdBRU8vAZo7gATt; Domain=.example.test; Path=/; Max-Age=94608000; Expires=Wed, 31 Dec 2098 23:59:59 GMT; Secure; HttpOnly"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

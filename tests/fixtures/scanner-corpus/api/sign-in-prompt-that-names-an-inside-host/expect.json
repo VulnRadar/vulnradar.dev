@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-www-authenticate-realm-internal-detail"],
+  "mustNotFire": []
+}

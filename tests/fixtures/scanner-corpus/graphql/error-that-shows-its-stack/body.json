@@ -1,0 +1,17 @@
+{
+  "errors": [
+    {
+      "message": "Cannot read properties of undefined (reading 'id')",
+      "path": ["order"],
+      "extensions": {
+        "code": "INTERNAL_SERVER_ERROR",
+        "stacktrace": [
+          "TypeError: Cannot read properties of undefined (reading 'id')",
+          "    at order (/srv/shop/dist/resolvers/order.js:41:22)",
+          "    at field.resolve (/srv/shop/node_modules/graphql/execution/execute.js:479:20)"
+        ]
+      }
+    }
+  ],
+  "data": null
+}

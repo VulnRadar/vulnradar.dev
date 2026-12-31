@@ -1,0 +1,9 @@
+{
+  "deprecated": true,
+  "message": "Use v2.",
+  "user": {
+    "id": 1,
+    "name": "anna",
+    "role": "admin"
+  }
+}

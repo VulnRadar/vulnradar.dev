@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/v1/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "sunset": "Sat, 31 Jan 2026 23:59:59 GMT",
+    "deprecation": "@1767225600"
+  },
+  "bodyFile": "body.json"
+}

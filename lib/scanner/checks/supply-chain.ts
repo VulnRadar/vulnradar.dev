@@ -79,7 +79,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (/^# yarn lockfile/m.test(body) || /^__metadata:$/m.test(body)) {
       return "yarn.lock exposed: reveals complete dependency tree with exact versions.";
     }
-    if (/^lockfileVersion:\s*\d/m.test(body)) {
+    if (/^lockfileVersion:\s*["']?\d/m.test(body)) {
       return "pnpm-lock.yaml exposed: reveals dependency tree.";
     }
     return null;

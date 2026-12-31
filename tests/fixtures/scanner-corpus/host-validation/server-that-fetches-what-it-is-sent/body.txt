@@ -1,0 +1,5 @@
+app.post("/hooks", async (req, res) => {
+  const webhookUrl = req.body.url;
+  await fetch(webhookUrl, { method: "POST", body: JSON.stringify({ ping: true }) });
+  res.sendStatus(204);
+});

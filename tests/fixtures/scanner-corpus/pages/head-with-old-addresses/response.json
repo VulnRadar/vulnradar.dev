@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n<link rel=\"canonical\" href=\"http://www.example.test/\">\n<meta http-equiv=\"Strict-Transport-Security\" content=\"max-age=31536000\">\n<link rel=\"preconnect\" href=\"http://static.partner.test\">\n<meta property=\"og:image\" content=\"http://www.example.test/card.png\">\n<meta http-equiv=\"refresh\" content=\"0; url=\">\n<meta name=\"session-id\" content=\"da397191ef5bc740ecbf0e74\">\n<link rel=\"stylesheet\" href=\"https://styles.example.net/theme.css\">\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

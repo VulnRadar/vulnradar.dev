@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "supply-chain-cdn-script-unpinned-version",
+    "supply-chain-esm-cdn-unpinned-import",
+    "supply-chain-importmap-unpinned-cdn",
+    "supply-chain-github-raw-script-source",
+    "supply-chain-jsdelivr-gh-branch-reference",
+    "supply-chain-rawgit-cdn-reference"
+  ],
+  "mustNotFire": []
+}

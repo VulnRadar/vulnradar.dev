@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "outdated-js-libs",
+    "page-angularjs-legacy-detected",
+    "supply-chain-cdn-script-unpinned-version",
+    "supply-chain-sri-weak-hash-algorithm",
+    "supply-chain-sri-missing-crossorigin"
+  ]
+}

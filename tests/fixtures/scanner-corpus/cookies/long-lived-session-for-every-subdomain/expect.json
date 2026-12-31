@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "cookie-domain-broad",
+    "cookie-expires-too-far",
+    "cookie-samesite-missing",
+    "page-cookie-missing-samesite",
+    "cookie-maxage-expires-conflict"
+  ],
+  "mustNotFire": []
+}

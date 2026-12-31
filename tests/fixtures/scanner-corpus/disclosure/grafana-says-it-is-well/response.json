@@ -1,0 +1,8 @@
+{
+  "url": "https://stats.example.test/api/health",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

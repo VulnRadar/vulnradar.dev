@@ -1,0 +1,7 @@
+#%RAML 1.0
+title: Orders
+baseUri: https://api.example.test/v1
+/orders:
+  get:
+    responses:
+      200:

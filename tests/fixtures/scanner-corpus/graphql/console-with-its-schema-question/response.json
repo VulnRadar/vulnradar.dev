@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/graphql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>API console</title>\n</head>\n<body>\n<main>\n<h1>API console</h1>\n<div id=\"console\"></div>\n<script>\nconst question = \"query IntrospectionQuery { __schema { queryType { name } } }\";\nrun(question);\n</script>\n</main>\n</body>\n</html>\n"
+}

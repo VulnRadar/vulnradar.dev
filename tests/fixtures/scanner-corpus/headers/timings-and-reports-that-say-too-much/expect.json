@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "server-timing-exposure",
+    "server-timing-cache-timings",
+    "reporting-endpoints-insecure-url",
+    "trace-method-enabled",
+    "xpcdp-missing",
+    "api-retry-after-invalid-value"
+  ],
+  "mustNotFire": []
+}

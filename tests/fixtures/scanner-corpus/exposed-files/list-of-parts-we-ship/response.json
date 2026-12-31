@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/bom.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

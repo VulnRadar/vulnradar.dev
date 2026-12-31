@@ -72,8 +72,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/headers": {
-    "hash": "d6118b0c7306d6b4",
-    "lastModified": "2026-12-30"
+    "hash": "1f4ba48fc6bc941f",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/host-validation": {
     "hash": "d17ef24101f221dc",
@@ -3000,8 +3000,8 @@
     "lastModified": "2026-12-09"
   },
   "referrer-policy-no-referrer-strict-origin-when-cross-origin": {
-    "hash": "f98101db532a7ba7",
-    "lastModified": "2026-12-09"
+    "hash": "b118dd7cb1bb523a",
+    "lastModified": "2026-12-31"
   },
   "referrer-policy-no-valid-token": {
     "hash": "bc37933f1b9a7301",
@@ -4376,8 +4376,8 @@
     "lastModified": "2026-12-09"
   },
   "xpcdp-missing": {
-    "hash": "3c5a1517827a4e48",
-    "lastModified": "2026-12-09"
+    "hash": "1b6c8a5de2298935",
+    "lastModified": "2026-12-31"
   },
   "xxe-server-xml": {
     "hash": "85abb34851d8d754",

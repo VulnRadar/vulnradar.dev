@@ -1,0 +1,7 @@
+# HELP http_requests_total Total number of HTTP requests.
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/orders",code="200"} 184213
+http_requests_total{method="POST",route="/login",code="401"} 912
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 1.8432e+08

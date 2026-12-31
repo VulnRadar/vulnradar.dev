@@ -3243,10 +3243,10 @@
     "title": "Referrer-Policy not set to strict-origin-when-cross-origin",
     "category": "headers",
     "severity": "low",
-    "description": "The Referrer-Policy header is absent or not set to a strict value, potentially leaking full URL referrers to cross-origin destinations.",
+    "description": "The Referrer-Policy header is set to origin or origin-when-cross-origin, which tells other sites where a visitor came from even over plain HTTP.",
     "evidence": "Referrer-Policy not set to a strict value at {{url}}.",
-    "riskImpact": "Without a strict Referrer-Policy, the full URL of pages (including query strings with tokens, user IDs, or search terms) is sent in the Referer header to every third-party origin, leaking user activity and potentially sensitive URL parameters.",
-    "explanation": "strict-origin-when-cross-origin is the recommended value: it sends the full URL for same-origin requests but only the origin for cross-origin HTTPS requests.",
+    "riskImpact": "Anyone who can read an unencrypted connection sees which site the visitor came from. Only the site's address is sent to other sites, not the full address of the page.",
+    "explanation": "strict-origin-when-cross-origin is the recommended value: it sends the full URL for same-origin requests but only the origin for cross-origin HTTPS requests. When a visitor goes from an HTTPS page to a plain HTTP one, it sends nothing at all. origin and origin-when-cross-origin skip that last step, so the name of your site travels unencrypted.",
     "fixSteps": [
       "Add Referrer-Policy: strict-origin-when-cross-origin to all responses"
     ],
@@ -3531,8 +3531,8 @@
     "title": "Missing X-Permitted-Cross-Domain-Policies header",
     "category": "headers",
     "severity": "low",
-    "description": "The server does not send X-Permitted-Cross-Domain-Policies: none, so legacy plugins (Adobe Flash, Acrobat Reader) fall back to permissive cross-domain policy discovery.",
-    "evidence": "Header X-Permitted-Cross-Domain-Policies is absent or not set to 'none' in the response at {{url}}.",
+    "description": "X-Permitted-Cross-Domain-Policies is sent with a value other than none, so old plugins (Adobe Flash, Acrobat Reader) may use this site's cross-domain policy files.",
+    "evidence": "Header X-Permitted-Cross-Domain-Policies is not set to 'none' in the response at {{url}}.",
     "riskImpact": "Without this header set to 'none', a legacy plugin on an older browser may load a permissive crossdomain.xml from this origin (or a parent path) and grant cross-domain data access it shouldn't have.",
     "explanation": "X-Permitted-Cross-Domain-Policies controls whether Adobe Flash and Acrobat treat this domain as willing to share data with other domains via crossdomain.xml. Modern browsers have dropped Flash, but the header is still checked by security scanners and costs nothing to set.",
     "fixSteps": [

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/blog/refused-sign-in",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>What a refused database sign-in gives away</title>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"TechArticle\",\"headline\":\"What a refused database sign-in gives away\"}</script>\n</head>\n<body>\n<main>\n<h1>What a refused database sign-in gives away</h1>\n<p>The message &#x27;Access denied for user &quot;shop&quot;@&quot;db-host&quot; (using password: YES)&#x27; names the account and the server. PDO writes SQLSTATE[HY000][1045] in front of it. Catch the error and show a plain page instead.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "nosniff-incorrect",
+    "x-frame-options-invalid",
+    "referrer-policy-unsafe",
+    "ssl-alt-svc-cleartext-h2c",
+    "ssl-link-header-http-subresource"
+  ],
+  "mustNotFire": []
+}

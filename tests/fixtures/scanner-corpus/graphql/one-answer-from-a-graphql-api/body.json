@@ -1,0 +1,17 @@
+{
+  "data": {
+    "filters": [
+      {
+        "query": "shoes"
+      }
+    ],
+    "orders": [
+      {
+        "id": 1
+      },
+      {
+        "id": 2
+      }
+    ]
+  }
+}

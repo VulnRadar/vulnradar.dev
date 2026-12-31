@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/sign-in?callback=%2Forders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Your orders</title>\n</head>\n<body>\n<main>\n<h1>Your orders</h1>\n<p><a href=\"/sign-in?callback=/orders\">Sign in</a> or <a href=\"/register?plan=free&amp;callback=https%3A%2F%2Fwww.example.test%2Forders\">create an account</a> to see them.</p>\n</main>\n</body>\n</html>\n"
+}

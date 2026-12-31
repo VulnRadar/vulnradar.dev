@@ -1,0 +1,6 @@
+{
+  "id": 7,
+  "event": "order.paid",
+  "webhookUrl": "http://10.0.4.12:8080/hooks/orders",
+  "active": true
+}

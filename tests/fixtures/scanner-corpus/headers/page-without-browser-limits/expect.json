@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "permissions-policy-missing",
+    "referrer-policy-no-referrer-strict-origin-when-cross-origin"
+  ],
+  "mustNotFire": []
+}

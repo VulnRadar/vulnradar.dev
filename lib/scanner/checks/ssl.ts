@@ -84,7 +84,7 @@ function detectMixedContent(url: string, _headers: Headers, body: string) {
   let count = 0;
   for (const idx of offsets) {
     const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+    if (/<code|<pre|```/.test(before)) continue;
     count++;
   }
   if (count === 0) return null;
@@ -261,7 +261,7 @@ export const detectors: Record<string, DetectFn> = {
     for (const script of extractScriptContents(body)) {
       if (script.indexOf("http://") === -1) continue;
       const call =
-        /\b(?:fetch|open|get|post|put|patch|delete|ajax|connect)\s*\(\s*(?:["'](?:GET|POST|PUT|PATCH|DELETE|HEAD)["']\s*,\s*)?["'](http:\/\/[^"']{1,400})["']/i.exec(
+        /(?<!\bwindow\.)\b(?:fetch|open|get|post|put|patch|delete|ajax|connect)\s*\(\s*(?:["'](?:GET|POST|PUT|PATCH|DELETE|HEAD)["']\s*,\s*)?["'](http:\/\/[^"']{1,400})["']/i.exec(
           script,
         );
       if (!call) continue;

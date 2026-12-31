@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/register",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Create an account</title>\n</head>\n<body>\n<main>\n<h1>Create an account</h1>\n<form id=\"form\" method=\"post\" action=\"/register\">\n<p class=\"error\">This email is already registered.</p>\n<label>Email <input type=\"email\" name=\"email\" value=\"anna@example.test\"></label>\n<label>Password <input type=\"password\" name=\"password\" minlength=\"4\"></label>\n<input type=\"password\" name=\"old_password\" style=\"display:none\">\n<button>Sign up</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

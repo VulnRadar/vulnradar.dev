@@ -1,0 +1,22 @@
+{
+  "info": {
+    "_postman_id": "5c1f0a8e-6a0f-4d53-9b7e-1f2f6c0a9d11",
+    "name": "Shop API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": ["{{baseUrl}}"],
+          "path": ["orders"]
+        }
+      },
+      "response": []
+    }
+  ]
+}

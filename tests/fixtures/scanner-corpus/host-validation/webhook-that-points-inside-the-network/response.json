@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/v1/hooks/7",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

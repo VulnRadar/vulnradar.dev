@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-oauth-authorize-missing-pkce",
+    "oauth-authorize-missing-state-param",
+    "api-oauth-authorize-redirect-uri-insecure",
+    "api-oauth-implicit-flow-response-type-token",
+    "api-oauth-authorize-oidc-nonce-missing"
+  ]
+}

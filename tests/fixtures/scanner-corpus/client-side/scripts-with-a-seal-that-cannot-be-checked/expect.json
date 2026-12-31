@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "supply-chain-sri-weak-hash-algorithm",
+    "supply-chain-sri-missing-crossorigin"
+  ],
+  "mustNotFire": []
+}

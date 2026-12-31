@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pubspec.lock",
+  "status": 200,
+  "headers": {
+    "content-type": "text/yaml"
+  },
+  "bodyFile": "body.txt"
+}

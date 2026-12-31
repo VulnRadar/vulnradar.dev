@@ -1,0 +1,10 @@
+PODS:
+  - Alamofire (5.9.1)
+
+DEPENDENCIES:
+  - Alamofire
+
+SPEC CHECKSUMS:
+  Alamofire: a893557a320b50253d680cbb5291bc3e7e87c940
+
+COCOAPODS: 1.15.2

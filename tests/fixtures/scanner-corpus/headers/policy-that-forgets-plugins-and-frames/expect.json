@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "csp-object-src-missing",
+    "csp-frame-ancestors-missing",
+    "page-csp-object-src-unrestricted"
+  ],
+  "mustNotFire": []
+}

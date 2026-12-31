@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["url-import-ssrf-request-input-no-validation"],
+  "mustNotFire": []
+}

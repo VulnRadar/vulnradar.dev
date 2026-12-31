@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "cookie-host-prefix-attribute-mismatch",
+    "page-cookie-host-prefix-violation"
+  ],
+  "mustNotFire": []
+}

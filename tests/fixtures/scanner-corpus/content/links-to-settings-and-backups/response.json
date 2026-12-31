@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Files</title>\n</head>\n<body>\n<main>\n<h1>Files</h1>\n<ul>\n<li><a href=\"/deploy/docker-compose.prod.yml\">Containers</a></li>\n<li><a href=\"/.env.production\">Settings</a></li>\n<li><a href=\"/dumps/shop.sql\">Orders until May</a></li>\n</ul>\n</main>\n</body>\n</html>\n"
+}

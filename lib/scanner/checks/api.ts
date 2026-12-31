@@ -267,12 +267,18 @@ function looksLikeGraphQLBatch(body: string): boolean {
   for (const keyword of ['"query"', '"mutation"']) {
     let at = body.indexOf(keyword);
     while (at !== -1) {
-      const before = body.slice(Math.max(0, at - WINDOW), at);
+      const before = body.slice(Math.max(0, at - 300), at);
       const after = body.slice(at, at + WINDOW);
-      // An array open then an object open before the keyword, and an object
-      // close followed by the next object after it. Both regexes run against
-      // a bounded slice, so neither can blow up on body length.
-      if (/[[sS]*{/.test(before) && /}s*,s*{/.test(after)) return true;
+      // The array opens on an object holding an operation, and another object
+      // follows it. Both regexes run against a bounded slice, so neither can
+      // blow up on body length.
+      if (
+        /\[\s*\{[^[\]{}]*$/.test(before) &&
+        /^"\w+"\s*:\s*"\s*(?:\{|query\b|mutation\b)(?:[^"\\]|\\.)*"[^[\]{}]*(?:\{[^{}]*\}[^[\]{}]*)?\}\s*,\s*\{/.test(
+          after,
+        )
+      )
+        return true;
       at = body.indexOf(keyword, at + keyword.length);
     }
   }
@@ -727,7 +733,7 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── JSONP / older API patterns ───────────────────────────────────────────
 
   "api-jsonp-callback": (url, _headers, body) => {
-    if (/[?&](?:callback|cb|jsonp)\s*=/i.test(url)) {
+    if (/[?&](?:callback|cb|jsonp)\s*=(?!https?(?::|%3a)|\/|%2f)/i.test(url)) {
       return "JSONP callback parameter accepted - XSS via content-type confusion.";
     }
     // Any bare `identifier(...)` shaped body used to match here — true for

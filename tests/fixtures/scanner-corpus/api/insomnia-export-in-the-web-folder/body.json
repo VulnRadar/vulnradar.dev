@@ -1,0 +1,26 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-04-02T09:12:44.120Z",
+  "__export_source": "insomnia.desktop.app:v9.3.3",
+  "resources": [
+    {
+      "_id": "req_4f1c",
+      "parentId": "wrk_91ab",
+      "url": "{{ base_url }}/orders",
+      "name": "List orders",
+      "method": "GET",
+      "headers": [],
+      "_type": "request"
+    },
+    {
+      "_id": "env_77c0",
+      "parentId": "wrk_91ab",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "https://api.example.test"
+      },
+      "_type": "environment"
+    }
+  ]
+}

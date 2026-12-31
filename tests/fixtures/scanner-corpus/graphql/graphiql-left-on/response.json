@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/graphiql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>GraphiQL</title>\n</head>\n<body>\n<main>\n<h1>GraphiQL</h1>\n<div id=\"graphiql\">Loading...</div>\n<script src=\"/assets/graphiql.min.js\"></script>\n<script>\nReactDOM.render(React.createElement(GraphiQL, { fetcher: GraphiQL.createFetcher({ url: \"/graphql\" }) }), document.getElementById(\"graphiql\"));\n</script>\n</main>\n</body>\n</html>\n"
+}

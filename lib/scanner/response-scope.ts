@@ -55,6 +55,7 @@ export function scopeOf(id: string, category?: Category): CheckScope {
   if (
     id.startsWith("page-presigned-url-") ||
     id === "page-inline-script-high-entropy-secret" ||
+    id === "cache-control-no-store-missing-tokens" ||
     id === "page-url-embedded-credentials"
   ) {
     return "any";

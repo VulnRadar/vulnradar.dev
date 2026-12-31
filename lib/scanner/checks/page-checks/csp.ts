@@ -584,11 +584,9 @@ export const cspChecks: PageCheck[] = [
       if (!meta) return null;
       // The header does the work, so the tag is redundant rather than a gap.
       if (ctx.headers.get("x-frame-options")) return null;
-      if (
-        ctx.csp &&
-        !ctx.csp.reportOnly &&
-        "frame-ancestors" in ctx.csp.directives
-      ) {
+      // Only the header counts: frame-ancestors in a meta policy is ignored too.
+      const policy = ctx.headers.get("content-security-policy");
+      if (policy && "frame-ancestors" in parseCsp(policy).directives) {
         return null;
       }
       return {

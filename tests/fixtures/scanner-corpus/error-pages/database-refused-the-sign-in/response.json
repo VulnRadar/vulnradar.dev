@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Whoops, looks like something went wrong.</title>\n</head>\n<body>\n<main>\n<h1>Whoops, looks like something went wrong.</h1>\n<p>SQLSTATE[HY000]: Access denied for user &#039;shop_app&#039;@&#039;10.2.0.14&#039; (using password: YES)</p>\n</main>\n</body>\n</html>\n"
+}

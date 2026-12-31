@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/orders/77",
+  "status": 500,
+  "headers": {
+    "content-type": "application/problem+json"
+  },
+  "bodyFile": "body.json"
+}

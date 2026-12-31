@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-oauth-authorize-missing-pkce",
+    "oauth-authorize-missing-state-param",
+    "api-oauth-authorize-redirect-uri-insecure"
+  ],
+  "mustNotFire": []
+}

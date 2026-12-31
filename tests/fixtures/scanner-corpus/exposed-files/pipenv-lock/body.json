@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "hash": {
+      "sha256": "145ab86d63ff7b1e6f4163bca2a6f1028e984daf400a9e62a9d706d9901cc2c1"
+    },
+    "pipfile-spec": 6,
+    "requires": {
+      "python_version": "3.12"
+    },
+    "sources": []
+  },
+  "default": {
+    "flask": {
+      "version": "==3.0.3"
+    }
+  },
+  "develop": {}
+}

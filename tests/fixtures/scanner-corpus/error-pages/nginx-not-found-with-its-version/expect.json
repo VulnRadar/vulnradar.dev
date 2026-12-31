@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["nginx-version-404-disclosure"],
+  "mustNotFire": []
+}

@@ -1,0 +1,18 @@
+{
+  "asyncapi": "2.6.0",
+  "info": {
+    "title": "Orders events",
+    "version": "1.0.0"
+  },
+  "channels": {
+    "order/paid": {
+      "subscribe": {
+        "message": {
+          "payload": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

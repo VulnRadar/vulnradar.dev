@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "outdated-js-libs",
+    "page-angularjs-legacy-detected",
+    "page-third-party-script-unconstrained-by-csp"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,4 @@
+const { parseStringPromise } = require("xml2js");
+app.post("/import", async (req, res) => {
+  res.json(await parseStringPromise(req.body));
+});

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "ENOENT",
+    "message": "ENOENT: no such file or directory, open '/var/www/shop/storage/invoices/77.pdf'"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/packages.config",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<packages>\n  <package id=\"Newtonsoft.Json\" version=\"13.0.3\" targetFramework=\"net48\" />\n</packages>\n"
+}

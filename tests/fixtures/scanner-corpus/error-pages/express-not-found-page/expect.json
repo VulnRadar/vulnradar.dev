@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "express-error-format-disclosure",
+    "exposed-stack-trace",
+    "page-stack-trace-disclosed"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/orders/77",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>TypeError: Cannot read properties of undefined (reading &#39;id&#39;)<br> &nbsp; &nbsp;at /srv/shop/routes/orders.js:22:31<br> &nbsp; &nbsp;at next (/srv/shop/node_modules/express/lib/router/route.js:149:13)<br> &nbsp; &nbsp;at Route.dispatch (/srv/shop/node_modules/express/lib/router/route.js:119:3)<br> &nbsp; &nbsp;at /srv/shop/node_modules/express/lib/router/index.js:284:15</pre>\n</body>\n</html>\n"
+}

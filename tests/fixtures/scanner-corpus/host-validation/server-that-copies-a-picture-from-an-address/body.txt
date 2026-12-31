@@ -1,0 +1,6 @@
+app.post("/profile", async (req, res) => {
+  const avatarUrl = req.body.avatar;
+  const picture = await fetch(avatarUrl);
+  await save(req.user.id, await picture.arrayBuffer());
+  res.sendStatus(204);
+});

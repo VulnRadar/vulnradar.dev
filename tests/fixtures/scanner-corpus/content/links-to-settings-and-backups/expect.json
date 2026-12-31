@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "config-file-leaked",
+    "sensitive-files",
+    "page-sensitive-file-link-same-origin"
+  ],
+  "mustNotFire": []
+}

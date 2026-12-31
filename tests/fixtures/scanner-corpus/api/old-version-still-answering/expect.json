@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-deprecation-header-missing",
+    "api-rest-mass-assignment-risk"
+  ],
+  "mustNotFire": []
+}

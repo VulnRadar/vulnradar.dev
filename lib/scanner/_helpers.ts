@@ -735,11 +735,17 @@ export function stripArticleProse(body: string): string {
  * code it shows, and on an article without its sentences. A bare <pre> stays,
  * because that is where servers put a stack trace.
  */
-export const printedByServer = remembered("printed", 1, (body) =>
-  stripArticleProse(
-    stripTagElements(body, ["script", "style", "code", "kbd", "samp"]),
-  ),
-);
+export const printedByServer = remembered("printed", 1, (body) => {
+  const printed = stripTagElements(body, [
+    "script",
+    "style",
+    "code",
+    "kbd",
+    "samp",
+  ]);
+  // Asked of the whole page: the JSON-LD that says so is a script.
+  return DECLARES_ARTICLE.test(body) ? stripProse(printed) : printed;
+});
 
 /**
  * On a page that declares itself an article, the body without what it quotes

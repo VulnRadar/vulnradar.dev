@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "csp-base-uri-missing",
+    "csp-form-action-missing",
+    "csp-frame-src-missing",
+    "csp-no-default-src",
+    "page-third-party-iframe-no-sandbox",
+    "iframe-third-party-without-sandbox"
+  ],
+  "mustNotFire": []
+}

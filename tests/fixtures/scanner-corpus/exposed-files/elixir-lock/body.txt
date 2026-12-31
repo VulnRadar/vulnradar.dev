@@ -1,0 +1,4 @@
+%{
+  "cowboy": {:hex, :cowboy, "2.12.0", "ffc994630d861f3559df298e430165ce08087b53b6038ad8d6bbf2f2a8f52024", [:make, :rebar3], [], "hexpm", "0c4c23ece5ea7e050e947f4dfe7b17a96b8359660bd803884f9ec1479f23c444"},
+  "jason": {:hex, :jason, "1.4.4", "d4d4b8fe7631943ff71a5353388d6714eb18e8ff1cc0275c9dcefaf8f1a7ec01", [:mix], [], "hexpm", "e278a8bda0bd191371332b6f5ff8bf8a325984169c2e11ee8c2e62a4099e4e8f"},
+}

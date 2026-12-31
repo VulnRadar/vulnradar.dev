@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-cross-origin-iframe-sensitive-path"],
+  "mustNotFire": []
+}

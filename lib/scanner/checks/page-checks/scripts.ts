@@ -330,7 +330,7 @@ export const scriptChecks: PageCheck[] = [
     references: ["https://react.dev/learn/build-a-react-app-from-scratch"],
     run(ctx) {
       const DEV =
-        /\/(?:react|react-dom|react-dom-server|scheduler|vue|vuex|redux|mobx|preact)[.@-][^/]*\.development(?:\.min)?\.js(?:$|[?#])/i;
+        /\/(?:react|react-dom|react-dom-server|scheduler|vue|vuex|redux|mobx|preact)(?:[.@-][^/]*)?\.development(?:\.min)?\.js(?:$|[?#])/i;
       const hits = ctx.scripts.filter((s) => s.src && DEV.test(s.src));
       if (hits.length === 0) return null;
       return {
