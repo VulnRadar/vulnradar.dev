@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.20 - December 31, 2026
+**More Checks Proven, Two Brought Back to Life**
+
+Over 200 more checks now have a saved page that proves they work. Writing those pages showed two checks that never really worked, and both do now.
+
+### Changes
+- [ShieldCheck] **[IMPROVED]** **Two Checks That Were Asleep**
+  The check for login tokens that browsers may store never ran on the answers it was made for, and the check for batched GraphQL questions looked for the wrong thing. Both are fixed.
+- [CheckCircle] **[FIXED]** **Fewer Warnings About Normal Sites**
+  Sign-in links with a page to return to, guides about Docker Compose, security headers sent twice, buttons that open another site and links to someone else's admin page are no longer reported.
+- [Code] **[FIXED]** **Error Pages and Build Files It Missed**
+  The scanner now finds Express error pages, error traces from newer Ruby versions, newer pnpm lock files, backups linked from Amazon S3 in the older address style and React's development build.
+- [Database] **[FIXED]** **The Right Reason When a Trial Is Refused**
+  Starting a trial twice at the same moment could blame the email address. The message now says that the account already had its trial.
+
+---
+
 ## v4.2.19 - December 31, 2026
 **Checks Tested Against Real Pages**
 
@@ -3116,7 +3133,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 104
-- **Total changes documented:** 1111
-- **Latest:** v4.2.19 (December 31, 2026) - Checks Tested Against Real Pages
+- **Total releases:** 105
+- **Total changes documented:** 1115
+- **Latest:** v4.2.20 (December 31, 2026) - More Checks Proven, Two Brought Back to Life
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
