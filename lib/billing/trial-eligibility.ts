@@ -122,14 +122,22 @@ export async function checkTrialEligibility(input: {
 
   if (!user.has_extra) {
     if (user.used_account) return refuse("used_account");
-    const used = await pool.query<{ email: boolean; card: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM trial_claims WHERE email_hash = $1) AS email,
+    const used = await pool.query<{
+      account: boolean;
+      email: boolean;
+      card: boolean;
+    }>(
+      // The account again: a start at the same moment can claim in between.
+      `SELECT EXISTS (SELECT 1 FROM trial_claims WHERE user_id = $3) AS account,
+              EXISTS (SELECT 1 FROM trial_claims WHERE email_hash = $1) AS email,
               EXISTS (SELECT 1 FROM trial_claims WHERE card_fp_hash = $2) AS card`,
       [
         trialHash(normaliseEmail(user.email)),
         input.cardFingerprint ? trialHash(input.cardFingerprint) : null,
+        input.userId,
       ],
     );
+    if (used.rows[0]?.account) return refuse("used_account");
     if (used.rows[0]?.email) return refuse("used_email");
     if (used.rows[0]?.card) return refuse("used_card");
   }

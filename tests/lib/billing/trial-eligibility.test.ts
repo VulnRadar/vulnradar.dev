@@ -60,12 +60,12 @@ function userRow(over: Record<string, unknown> = {}) {
 
 function answer(
   user: Record<string, unknown> = {},
-  used: { email?: boolean; card?: boolean } = {},
+  used: { account?: boolean; email?: boolean; card?: boolean } = {},
 ) {
   mockQuery.mockImplementation(async (sql: string) =>
     /FROM users u/.test(sql)
       ? { rows: [userRow(user)] }
-      : { rows: [{ email: !!used.email, card: !!used.card }] },
+      : { rows: [{ account: false, email: false, card: false, ...used }] },
   );
 }
 
@@ -149,12 +149,21 @@ describe("checkTrialEligibility", () => {
     },
   );
 
+  it("names the account when its own claim landed between the two reads", async () => {
+    answer({}, { account: true, email: true });
+    expect(await check()).toMatchObject({ reason: "used_account" });
+  });
+
   it("asks about the address and the card by their keyed digests", async () => {
     await check({ cardFingerprint: "fp_x" });
     const used = mockQuery.mock.calls.find(([sql]) =>
       /email_hash = \$1/.test(sql),
     )!;
-    expect(used[1]).toEqual([trialHash("dev@example.com"), trialHash("fp_x")]);
+    expect(used[1]).toEqual([
+      trialHash("dev@example.com"),
+      trialHash("fp_x"),
+      expect.any(Number),
+    ]);
   });
 
   it("skips the used checks for an account staff allowed one more trial", async () => {
