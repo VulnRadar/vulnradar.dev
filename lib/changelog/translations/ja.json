@@ -1,4 +1,12 @@
 {
+  "Every Skipped Version on Discord": "飛ばしたバージョンもすべて Discord に",
+  "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "いくつかのバージョンを飛ばして更新しても、Discord の変更履歴チャンネルにそれぞれのリリースノートが届きます。色が付き、必要ならメンションもできます。",
+  "Skipped Versions Are Posted Too": "飛ばしたバージョンも投稿",
+  "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.": "バージョンを飛ばして更新すると、そのすべてのリリースノートを古い順に Discord に投稿するようになりました。投稿するのは新しいものから最大 10 件で、残りは変更履歴へのリンクで案内します。",
+  "Ping a Role or Everyone": "ロールや全員にメンション",
+  "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.": "管理、設定、詳細設定にある Discord 変更履歴のメンションには、everyone、here、またはいずれかのロールの ID を指定できます。設定するまではオフで、メンションは更新ごとに一度だけです。",
+  "A Colour on Every Post": "すべての投稿に色を",
+  "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.": "各バージョンには、最も多い変更内容の色が付きます。新機能は緑、修正はアンバー、セキュリティは赤、互換性のない変更はオレンジ、それ以外は青です。",
   "Report a Scam Link": "詐欺リンクを報告",
   "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.": "誰でもリンクを詐欺として報告したり、警告が間違っていると知らせたりでき、スタッフがすべての報告を確認します。",
   "Report a Link as a Scam": "リンクを詐欺として報告",

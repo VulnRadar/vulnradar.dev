@@ -25,6 +25,7 @@ const { deleteUserAccountData } = await import("@/lib/auth/account-deletion");
 const { runDiscordRolePass, setDiscordRoleSync, discordRoleStatus } =
   await import("@/lib/discord/roles");
 const { announceRelease } = await import("@/lib/changelog/announce");
+const { CHANGELOG } = await import("@/lib/changelog/data");
 
 /** What each Discord member has, by discord id. */
 const members = new Map<string, Set<string>>();
@@ -261,9 +262,20 @@ describeIntegration("the release note posted to Discord", () => {
     });
     send.mockResolvedValue({ ok: true, status: 204 });
     try {
-      await Promise.all([announceRelease("1.0.0"), announceRelease("1.0.0")]);
-      await announceRelease("1.0.0");
+      const last = CHANGELOG[1].version;
+      await Promise.all([announceRelease(last), announceRelease(last)]);
+      await announceRelease(last);
       expect(send).toHaveBeenCalledTimes(1);
+
+      // Announced once, gone back, then past it: only what is new is posted.
+      send.mockClear();
+      await pool.query(
+        "UPDATE vulnradar_schema_meta SET announced_version = $1",
+        [CHANGELOG[2].version],
+      );
+      await announceRelease(CHANGELOG[4].version);
+      const { embeds } = JSON.parse(send.mock.calls[0][1].body);
+      expect(embeds).toHaveLength(2);
     } finally {
       await clearSettings();
       await pool.query(

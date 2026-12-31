@@ -36,7 +36,7 @@ export const CONFIG_AI_BOT_NAME = "Vera";
 // above with the release's edits below line by line, and two changed lines
 // that touch are one conflict, so a renamed assistant must not sit directly
 // on the version line every release bumps.
-export const CONFIG_APP_VERSION = "4.2.16";
+export const CONFIG_APP_VERSION = "4.2.17";
 // The minimum database schema version this app requires.
 // App 3.0.0 requires schema v3.0.0 (ai_conversations + email unsubscribe).
 // 3.0.1 made no schema changes. 3.0.2 and 3.1.0 both added tables/columns
@@ -702,9 +702,11 @@ export const CONFIG_DB_HEALTHCHECK_TIMEOUT_MS = 3000;
 export const CONFIG_ADMIN_ALERT_WEBHOOK_URL = "";
 export const CONFIG_ADMIN_ALERT_WEBHOOK_SECRET = "";
 
-// Posts this instance's release note to one Discord channel, once per version,
-// after an update (lib/changelog/announce.ts). Empty means off.
+// Posts this instance's release notes to one Discord channel, once per version,
+// after an update (lib/changelog/announce.ts). Empty means off. The ping is
+// "everyone", "here" or a role ID, and empty mentions nobody.
 export const CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL = "";
+export const CONFIG_DISCORD_CHANGELOG_PING = "";
 
 // A staff or admin account without two-factor is refused by every admin
 // route (requireStaff/requireAdmin in lib/auth/authorization.ts). On by

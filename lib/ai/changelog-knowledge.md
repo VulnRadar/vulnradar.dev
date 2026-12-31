@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.17 - December 30, 2026
+**Every Skipped Version on Discord**
+
+Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.
+
+### Changes
+- [MessageSquare] **[IMPROVED]** **Skipped Versions Are Posted Too**
+  An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.
+- [Bell] **[ADDED]** **Ping a Role or Everyone**
+  Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.
+- [Palette] **[IMPROVED]** **A Colour on Every Post**
+  Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.
+
+---
+
 ## v4.2.16 - December 30, 2026
 **Report a Scam Link**
 
@@ -3069,7 +3084,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 101
-- **Total changes documented:** 1101
-- **Latest:** v4.2.16 (December 30, 2026) - Report a Scam Link
+- **Total releases:** 102
+- **Total changes documented:** 1104
+- **Latest:** v4.2.17 (December 30, 2026) - Every Skipped Version on Discord
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

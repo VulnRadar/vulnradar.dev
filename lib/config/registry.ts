@@ -236,6 +236,7 @@ import {
   CONFIG_ADMIN_ALERT_WEBHOOK_URL,
   CONFIG_ADMIN_ALERT_WEBHOOK_SECRET,
   CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL,
+  CONFIG_DISCORD_CHANGELOG_PING,
   CONFIG_ENFORCE_STAFF_2FA,
   CONFIG_NEW_ACCOUNT_SCANS_PRIVATE,
   CONFIG_STAFF_OIDC_ISSUER_URL,
@@ -3808,9 +3809,18 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_DISCORD_CHANGELOG_WEBHOOK_URL,
     group: "Advanced",
     label: "Discord changelog webhook URL",
-    help: "Optional. When set, the first start after an update posts that version's release note (title, summary, what changed and a link to the changelog) to this Discord channel, once per version. Nothing is posted on a first install or when you go back to an older version, and the message cannot mention anyone. Only a Discord webhook URL is accepted. Write-only, because the URL is itself the credential. Reset it to stop posting.",
+    help: "Optional. When set, the first start after an update posts the release notes to this Discord channel, once per version. If the update skipped versions, theirs are posted too, up to the newest 10. Nothing is posted on a first install or when you go back to an older version, and nobody is mentioned unless you set a ping below. Only a Discord webhook URL is accepted. Write-only, because the URL is itself the credential. Reset it to stop posting.",
     max: 2048,
     secret: true,
+  },
+  DISCORD_CHANGELOG_PING: {
+    tier: "runtime",
+    type: "string",
+    default: CONFIG_DISCORD_CHANGELOG_PING,
+    group: "Advanced",
+    label: "Discord changelog ping",
+    help: "Optional. Who the changelog post mentions: everyone, here, or the ID of one role (17 to 20 digits). To copy a role's ID, turn on Developer Mode in Discord and right-click the role. An update that needs several messages pings only in the first. Leave empty to mention nobody.",
+    max: 20,
   },
   ENFORCE_STAFF_2FA: {
     tier: "runtime",
@@ -4305,7 +4315,12 @@ function schemaFor(key: SettingKey): z.ZodType {
               (url) => url === "" || isDiscordWebhookUrl(url),
               "Not a Discord webhook URL",
             )
-          : text;
+          : key === "DISCORD_CHANGELOG_PING"
+            ? text.regex(
+                /^(?:everyone|here|\d{17,20})?$/,
+                "Use everyone, here or a role ID",
+              )
+            : text;
       break;
     }
   }

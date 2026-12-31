@@ -1,4 +1,12 @@
 {
+  "Every Skipped Version on Discord": "Cada versão pulada, no Discord",
+  "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Se você pular várias versões ao atualizar, seu canal do Discord para o changelog recebe as notas de cada uma, com uma cor e, se quiser, uma menção.",
+  "Skipped Versions Are Posted Too": "As versões puladas também são publicadas",
+  "An update that jumps over versions now posts the notes of all of them to Discord, oldest first. It posts up to the newest 10 and links to the changelog for the rest.": "Uma atualização que pula versões agora publica no Discord as notas de todas elas, da mais antiga para a mais nova. Ela publica no máximo as 10 mais recentes e aponta para o changelog para ver o resto.",
+  "Ping a Role or Everyone": "Mencione um cargo ou todo mundo",
+  "Under Admin, Settings, Advanced, the Discord changelog ping takes everyone, here or the ID of one role. It is off until you set it, and an update pings once.": "Em Administração, Configurações, Avançado, a menção no changelog do Discord aceita everyone, here ou o ID de um cargo. Ela fica desligada até você definir, e cada atualização menciona uma única vez.",
+  "A Colour on Every Post": "Uma cor em cada publicação",
+  "Each version has the colour of what it brings most: green for new things, amber for fixes, red for security, orange for breaking changes and blue for the rest.": "Cada versão tem a cor do que mais traz: verde para novidades, âmbar para correções, vermelho para segurança, laranja para mudanças incompatíveis e azul para o resto.",
   "Report a Scam Link": "Denuncie um link de golpe",
   "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.": "Qualquer pessoa pode denunciar um link como golpe ou avisar que um alerta está errado, e nossa equipe analisa cada denúncia.",
   "Report a Link as a Scam": "Denuncie um link como golpe",

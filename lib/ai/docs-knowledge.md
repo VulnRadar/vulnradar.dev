@@ -992,7 +992,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.16",
+          "version": "4.2.17",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1584,9 +1584,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.16^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.17^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.16
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.17
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1694,7 +1694,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.16 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.17 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1704,7 +1704,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.16/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.17/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1735,7 +1735,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.16 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.17 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4774,8 +4774,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.16/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.16/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.17/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.17/.env.example
 ```
 
 ```bash
@@ -4783,7 +4783,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.16
+git switch -c local-config v4.2.17
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5518,7 +5518,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - The /demo page lets unauthenticated visitors run scans. Rate-limited per IP.
 - Disable demo mode entirely with CONFIG_FEATURE_DEMO_MODE = false.
 - Plan catalogs (limits per plan) live in lib/billing/catalog.ts. The values below only configure the upper bounds and the retention window.
-- 353 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there (Operations, General, Social, Branding, SEO, Features, Billing, Referrals, Rate Limits, Scanning, Authentication, AI, Demo, Advanced) and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
+- 354 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there (Operations, General, Social, Branding, SEO, Features, Billing, Referrals, Rate Limits, Scanning, Authentication, AI, Demo, Advanced) and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
 - Every setting on the page is one of two tiers:
 - This page used to say build-tier changes "show up after the next build and deploy". That is false and it is worth being blunt about, because it is the kind of thing an operator only finds out after a deploy that changed nothing. No build step reads system_settings: prebuild only compiles the knowledge files, and next build compiles the literals in lib/config/config-values.ts. So a rebuild reads the source constant again and the saved row stays ignored, forever.
 - To change a build-tier value for real, edit config-values.ts (or set the NEXT_PUBLIC_* variable named in that field's help text) and rebuild.
@@ -5940,7 +5940,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `BADGE_CACHE_MAX_AGE_SECONDS` (runtime tier; int; default 300; min 0; max 604800): Badge cache max age (seconds). How long a CDN or browser caches the embeddable SVG scan-status badge before re-fetching. The badge route caps it at 300 seconds, so a badge edit or a new scan shows within five minutes; set it lower for fresher badges on a frequently rescanned target.
 - `ADMIN_ALERT_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Admin alert webhook URL. Receives a POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). A Slack webhook URL gets a plain text message, a Discord one gets a message that cannot mention anyone, and any other endpoint (PagerDuty, a SIEM, your own receiver) gets the event as JSON. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.
 - `ADMIN_ALERT_WEBHOOK_SECRET` (runtime tier; string; default a secret, never shown; max 256): Admin alert webhook secret. Optional. When set, each JSON alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so a receiver you built can verify it actually came from this app. Slack and Discord alerts are not signed: those two authenticate by the secret inside their URL.
-- `DISCORD_CHANGELOG_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Discord changelog webhook URL. Optional. When set, the first start after an update posts that version's release note (title, summary, what changed and a link to the changelog) to this Discord channel, once per version. Nothing is posted on a first install or when you go back to an older version, and the message cannot mention anyone. Only a Discord webhook URL is accepted. Write-only, because the URL is itself the credential. Reset it to stop posting.
+- `DISCORD_CHANGELOG_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Discord changelog webhook URL. Optional. When set, the first start after an update posts the release notes to this Discord channel, once per version. If the update skipped versions, theirs are posted too, up to the newest 10. Nothing is posted on a first install or when you go back to an older version, and nobody is mentioned unless you set a ping below. Only a Discord webhook URL is accepted. Write-only, because the URL is itself the credential. Reset it to stop posting.
+- `DISCORD_CHANGELOG_PING` (runtime tier; string; default empty; max 20): Discord changelog ping. Optional. Who the changelog post mentions: everyone, here, or the ID of one role (17 to 20 digits). To copy a role's ID, turn on Developer Mode in Discord and right-click the role. An update that needs several messages pings only in the first. Leave empty to mention nobody.
 - `ENFORCE_STAFF_2FA` (runtime tier; bool; default true): Require 2FA for staff/admin panel access. On by default for new installs. While it is on, a staff or admin account without two-factor is refused by every /admin page and admin API, and can still reach Profile, Security to turn two-factor on and get back in. An upgrade from before 4.0.0 whose staff included an account without two-factor keeps it off, saved here as an explicit off, and the server log says how many; the Staff page lists them. Turn it on once they have enrolled.
 - `STAFF_OIDC_ISSUER_URL` (runtime tier; string; default empty; max 512; super admin only): Staff SSO: OIDC issuer URL. Base URL of your OIDC identity provider (e.g. https://your-org.okta.com, https://login.microsoftonline.com/<tenant>/v2.0). Must serve a standard /.well-known/openid-configuration discovery document. Leave empty to disable staff SSO -- privileged accounts sign in with password/OAuth like everyone else. Only the super admin can change this: whoever chooses the provider decides which staff account an ID token signs into, the super admin's included.
 - `STAFF_OIDC_CLIENT_ID` (runtime tier; string; default empty; max 256; super admin only): Staff SSO: OIDC client ID. The client/application ID your IdP issued when you registered this app. Required alongside the issuer URL and client secret for staff SSO to activate. Only the super admin can change this.
