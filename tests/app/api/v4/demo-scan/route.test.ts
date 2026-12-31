@@ -451,6 +451,26 @@ describe("POST /api/v3/demo-scan - a page the site refused the scanner", () => {
     }
   }, 20000);
 
+  it("still says when a 401 asks for the password over plain HTTP", async () => {
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("", {
+          status: 401,
+          headers: { "www-authenticate": 'Basic realm="Admin"' },
+        }),
+    );
+
+    const res = await POST(
+      postRequest({ url: DEAD_HOST.replace("https:", "http:") }),
+    );
+    const json = await res.json();
+
+    expect(json.incomplete).toContain("bot-challenge");
+    expect(
+      (json.findings as { id: string }[]).map((f) => f.id.split("--")[0]),
+    ).toContain("basic-auth-over-http");
+  }, 20000);
+
   it("fetches the page with the scanner's compatible User-Agent", async () => {
     await POST(postRequest({ url: DEAD_HOST }));
 

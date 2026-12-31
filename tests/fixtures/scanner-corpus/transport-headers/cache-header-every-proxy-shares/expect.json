@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "x-amz-cf-id",
+    "x-cache-hits",
+    "x-cache-status-cloudflare",
+    "x-forwarded-method-override",
+    "x-netlify-cache",
+    "x-nextjs-cache",
+    "x-vercel-cache"
+  ]
+}

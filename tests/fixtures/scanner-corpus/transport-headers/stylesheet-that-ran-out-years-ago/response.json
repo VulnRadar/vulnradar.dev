@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/assets/site.css",
+  "status": 200,
+  "headers": {
+    "content-type": "text/css",
+    "expires": "Tue, 01 Jan 2019 00:00:00 GMT"
+  },
+  "body": "body{margin:0}\n"
+}

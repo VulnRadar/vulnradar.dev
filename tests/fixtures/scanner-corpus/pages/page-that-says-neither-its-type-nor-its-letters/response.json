@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "body": "<html>\n<head><title>Opening hours</title></head>\n<body><p>We are open from nine to five.</p></body>\n</html>\n"
+}

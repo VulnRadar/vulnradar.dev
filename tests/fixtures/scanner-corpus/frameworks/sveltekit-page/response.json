@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<link rel=\"modulepreload\" href=\"/_app/immutable/entry/start.4f9c1b.js\">\n<title>Shop</title>\n</head>\n<body>\n<div style=\"display: contents\">\n<h1>Shop</h1>\n<script>\n{\n  __sveltekit_1k2j3h = { base: \"\" };\n  const element = document.currentScript.parentElement;\n  Promise.all([import(\"/_app/immutable/entry/start.4f9c1b.js\"), import(\"/_app/immutable/entry/app.77c0de.js\")]).then(([kit, app]) => { kit.start(app, element); });\n}\n</script>\n</div>\n</body>\n</html>\n"
+}

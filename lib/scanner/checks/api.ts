@@ -350,7 +350,9 @@ const rawDetectors: Record<string, DetectFn> = {
   // jsonp-endpoint handled by content.ts; api-jsonp-callback below is the API-specific version
 
   "soap-endpoint": (_url, _headers, body) => {
-    if (/<(?:soap:)?envelope|<wsdl|\?wsdl|\?wsdl=/i.test(body)) {
+    if (
+      /<(?:(?:soap[\w-]{0,10}|s|env):)?envelope[\s>]|<wsdl|\?wsdl/i.test(body)
+    ) {
       return "SOAP / WSDL endpoint reference found.";
     }
     return null;

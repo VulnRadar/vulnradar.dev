@@ -3468,10 +3468,10 @@
     "title": "Excessive inline style attributes",
     "category": "headers",
     "severity": "info",
-    "description": "The page contains 3 or more HTML elements with inline style attributes, which CSP cannot inspect and which complicate theming.",
+    "description": "The page contains 3 or more HTML elements with inline style attributes, which a strict CSP blocks and which complicate theming.",
     "evidence": "${count} elements have inline style= attributes (CSP hygiene).",
     "riskImpact": "Move inline styles to external stylesheets or design tokens.",
-    "explanation": "Inline style attributes cannot be validated against Content-Security-Policy rules like `style-src 'self'` and they couple layout to markup. External stylesheets or CSS modules make the page easier to theme and audit.",
+    "explanation": "A Content-Security-Policy such as `style-src 'self'` blocks inline style attributes, so sites that use them end up allowing 'unsafe-inline'. They also couple layout to markup. External stylesheets or CSS modules make the page easier to theme and audit.",
     "fixSteps": [
       "Move recurring inline styles into the global CSS or component-level CSS modules.",
       "For dynamic styles (e.g. inline transform values), prefer CSS variables and `style={{ '--var': value }}` over raw inline rules.",

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/sitemap",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Site map</title>\n</head>\n<body>\n<main>\n<h1>Site map</h1>\n<ul><li><a href=\"/\">Home</a></li><li><a href=\"/hours\">Opening hours</a></li></ul>\n</main>\n</body>\n</html>\n"
+}

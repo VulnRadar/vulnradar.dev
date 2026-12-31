@@ -396,13 +396,13 @@
     "title": "X-Cache-Hits Exposes Cache Hit Count",
     "category": "configuration",
     "severity": "info",
-    "description": "Some CDNs (Cloudflare, Fastly) include X-Cache-Hits to indicate how many times an asset was served from cache. This leaks traffic patterns and caching topology.",
+    "description": "Fastly and other Varnish-based caches send X-Cache-Hits to show how many times an asset was served from cache. This leaks traffic patterns and caching topology.",
     "evidence": "Configuration-level finding for `configuration-x-cache-hits-exposed` against {{url}}.",
     "riskImpact": "X-Cache-Hits lets attackers count how many times a resource has been fetched, revealing relative popularity of resources and potentially enabling cache-timing attacks to infer user activity.",
     "explanation": "X-Cache-Hits is a CDN diagnostic header that counts cache hits per resource per edge node. It has no value for end users and leaks CDN behavior and request popularity data.",
     "fixSteps": [
       "Strip X-Cache-Hits using a CDN response header transform rule.",
-      "In Cloudflare: use Transform Rules to remove the header. In Fastly: use VCL to unset resp.http.X-Cache-Hits."
+      "In Fastly or Varnish: unset resp.http.X-Cache-Hits in vcl_deliver."
     ],
     "codeExamples": [
       {
@@ -483,26 +483,26 @@
   {
     "id": "x-cache-status-cloudflare",
     "type": "header",
-    "title": "CF-Cache-Status Exposes Cloudflare Cache State",
+    "title": "X-Cache-Status Shows the Proxy Cache State",
     "category": "configuration",
     "severity": "info",
-    "description": "The CF-Cache-Status header (HIT/MISS/DYNAMIC/BYPASS/EXPIRED/REVALIDATED) is present on responses, confirming Cloudflare usage and revealing edge cache behavior.",
+    "description": "The X-Cache-Status header (HIT/MISS/BYPASS/EXPIRED/STALE) is present on responses. Reverse proxies such as nginx add it to show how the cache answered.",
     "evidence": "Configuration-level finding for `x-cache-status-cloudflare` against {{url}}.",
-    "riskImpact": "Confirms Cloudflare as the CDN provider, helping attackers target Cloudflare-specific misconfigurations. Cache state values can also assist in cache poisoning reconnaissance (identifying which paths are cached vs. dynamic).",
-    "explanation": "CF-Cache-Status is added by Cloudflare to every response to indicate how it was served from the edge cache. While useful for operators debugging cache behavior, it provides no value to end users and reveals infrastructure details.",
+    "riskImpact": "Tells an attacker which paths are cached and which are built for each request. That is the first step in looking for cache poisoning or cache deception.",
+    "explanation": "X-Cache-Status is not a standard header. It usually comes from an nginx rule that copies $upstream_cache_status into the response so that operators can debug the cache. It is harmless on its own and gives visitors nothing.",
     "fixSteps": [
-      "Add a Cloudflare Transform Rule to remove CF-Cache-Status from responses.",
-      "In Cloudflare Workers, delete the header: response.headers.delete('cf-cache-status')"
+      "Remove the add_header X-Cache-Status line from the nginx configuration, or send it only to your own addresses.",
+      "If another proxy sits in front of nginx, hide the header there with proxy_hide_header X-Cache-Status."
     ],
     "codeExamples": [
       {
-        "label": "Cloudflare Worker (strip header)",
-        "language": "javascript",
-        "code": "export default {\n  async fetch(request, env) {\n    const response = await fetch(request);\n    const newResponse = new Response(response.body, response);\n    newResponse.headers.delete('cf-cache-status');\n    return newResponse;\n  },\n};"
+        "label": "nginx (hide the header)",
+        "language": "nginx",
+        "code": "location / {\n  proxy_pass http://app;\n  proxy_hide_header X-Cache-Status;\n}"
       }
     ],
     "references": [
-      "https://developers.cloudflare.com/cache/about/default-cache-behavior/",
+      "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
       "https://owasp.org/www-project-secure-headers/"
     ]
   },

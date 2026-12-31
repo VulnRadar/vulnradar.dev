@@ -127,7 +127,7 @@ export const detectors: Record<string, DetectFn> = {
       return (
         name.includes("session") ||
         name.includes("token") ||
-        name.includes("auth") ||
+        /auth(?!or(?!iz))/.test(name) ||
         name.includes("jwt")
       );
     });
@@ -198,6 +198,8 @@ export const detectors: Record<string, DetectFn> = {
   "cookie-expires-in-past": (_url, headers) => {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
+      // Browsers follow Max-Age over Expires, so this cookie is kept.
+      if (/;\s*max-age\s*=\s*[1-9]/i.test(c)) continue;
       // Capture up to the next ';' only, NOT [^;,\s]+ -- every RFC-1123 cookie
       // date ("Thu, 01 Jan 1970 00:00:00 GMT") contains a comma and spaces, so
       // the old class stopped at "Thu", new Date("Thu") was Invalid, and this

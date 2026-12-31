@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "charset-meta-missing",
+    "doctype-missing",
+    "coep-missing",
+    "coop-missing",
+    "cross-origin-resource-policy-report-only-missing",
+    "coep-credentialless"
+  ]
+}

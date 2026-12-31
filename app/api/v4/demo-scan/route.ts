@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   PAGE_CHECKS_INCOMPLETE,
   dedupeScanFindings,
-  noPageChecks,
+  refusedPageChecks,
   runSyncChecksYielding,
 } from "@/lib/scanner/engine";
 import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
@@ -235,7 +235,13 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
     // product saw a different, noisier verdict than the one an account gets
     // for the same URL.
     const syncResult = pageBlocked
-      ? noPageChecks()
+      ? refusedPageChecks(
+          response.status,
+          url,
+          headers,
+          null,
+          response.url && response.url !== url ? response.url : undefined,
+        )
       : await runSyncChecksYielding(
           url,
           headers,

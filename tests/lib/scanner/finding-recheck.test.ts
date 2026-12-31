@@ -201,6 +201,28 @@ describe("rerunFindingCheck", () => {
     expect(outcome.kind).toBe("inconclusive");
   });
 
+  it.each([
+    ["http://example.com/", true],
+    ["https://example.com/", false],
+  ])(
+    "judges a password prompt by the 401 itself (%s)",
+    async (url, stillPresent) => {
+      mockSafeFetch.mockResolvedValue(
+        new Response("", {
+          status: 401,
+          headers: { "www-authenticate": 'Basic realm="Admin"' },
+        }),
+      );
+      const { generateId } = await import("@/lib/scanner/_helpers");
+      const outcome = await rerunFindingCheck(
+        url,
+        generateId("basic-auth-over-http", url),
+        "host-validation",
+      );
+      expect(outcome).toEqual({ kind: "checked", stillPresent });
+    },
+  );
+
   it("fetches no page for a raw IP target, as a scan does not", async () => {
     await rerunFindingCheck("https://203.0.113.7/", "dns-x--a", "dns", {
       skipPage: true,

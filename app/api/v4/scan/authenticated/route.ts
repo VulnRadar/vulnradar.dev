@@ -45,7 +45,7 @@ import { getFalsePositiveIds } from "@/lib/scanner/remediation-store";
 import {
   PAGE_CHECKS_INCOMPLETE,
   dedupeScanFindings,
-  noPageChecks,
+  refusedPageChecks,
   runSyncChecksYielding,
 } from "@/lib/scanner/engine";
 import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
@@ -611,7 +611,13 @@ async function createAuthenticatedScan(
     // above that one spells out. This handler is already async - there is an
     // await eleven lines up - so the await is free.
     const syncResult = pageBlocked
-      ? noPageChecks()
+      ? refusedPageChecks(
+          pageBlocked.status,
+          url,
+          headers,
+          (scanners as Category[] | undefined) ?? null,
+          finalScanUrl,
+        )
       : await runSyncChecksYielding(
           url,
           headers,

@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "cookie-name-disclosure",
+    "php-version-exposed-in-cookie",
+    "rails-version-exposure",
+    "cookie-no-secure-prefix"
+  ]
+}

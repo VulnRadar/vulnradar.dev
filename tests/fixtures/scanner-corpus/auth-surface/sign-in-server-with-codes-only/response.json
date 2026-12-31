@@ -1,0 +1,8 @@
+{
+  "url": "https://login.example.test/.well-known/openid-configuration",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

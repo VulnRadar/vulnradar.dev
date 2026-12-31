@@ -1,0 +1,13 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "origin-agent-cluster": "?1",
+    "x-xss-protection": "0",
+    "permissions-policy": "camera=(), fullscreen=(self), browsing-topics=()",
+    "server-timing": "db;dur=53",
+    "timing-allow-origin": "https://status.example.test"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Opening hours</title>\n</head>\n<body>\n<main>\n<h1>Opening hours</h1>\n<p>We are open from nine to five.</p>\n</main>\n</body>\n</html>\n"
+}

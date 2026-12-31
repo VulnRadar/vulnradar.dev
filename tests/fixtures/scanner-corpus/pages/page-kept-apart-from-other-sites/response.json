@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "cross-origin-embedder-policy": "require-corp",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin"
+  },
+  "body": "\n<!DOCTYPE HTML>\n<html>\n<head><title>Opening hours</title></head>\n<body><p>We are open from nine to five.</p></body>\n</html>\n"
+}

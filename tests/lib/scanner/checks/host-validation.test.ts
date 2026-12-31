@@ -118,6 +118,18 @@ const fixtures: DetectorFixtures = {
       expect: "skip",
     },
     {
+      description: "Basic offered after another method in the same header",
+      url: "http://example.com/admin",
+      headers: { "www-authenticate": 'Negotiate, Basic realm="Admin"' },
+      expect: "fire",
+    },
+    {
+      description: "a realm that only mentions a Basic plan",
+      url: "http://example.com/api",
+      headers: { "www-authenticate": 'Bearer realm="Members, Basic plan"' },
+      expect: "skip",
+    },
+    {
       description:
         "Bearer challenge over HTTP is a different scheme and not this detector's job",
       url: "http://example.com/api",

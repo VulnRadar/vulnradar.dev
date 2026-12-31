@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/services/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/xml; charset=utf-8"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<soapenv:Body><GetOrderResponse><id>77</id></GetOrderResponse></soapenv:Body>\n</soapenv:Envelope>\n"
+}

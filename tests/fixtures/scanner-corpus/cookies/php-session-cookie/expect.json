@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["cookie-name-disclosure", "php-version-exposed-in-cookie"],
+  "mustNotFire": []
+}

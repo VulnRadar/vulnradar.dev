@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Faster links in SvelteKit</title>\n</head>\n<body>\n<main>\n<h1>Faster links in SvelteKit</h1>\n<p>Add <code>data-sveltekit-preload-data=\"hover\"</code> to the body and the page fetches <code>/orders/__data.json</code> early.</p>\n</main>\n</body>\n</html>\n"
+}

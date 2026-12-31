@@ -23,7 +23,12 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { formatDate } from "@/lib/ui/format-date";
 import { extractCheckId } from "./check-id";
 import { getCheckDef } from "./registry";
-import { noPageChecks, runSyncChecksYielding } from "./engine";
+import {
+  noPageChecks,
+  PASSWORD_PROMPT_CHECKS,
+  refusedPageChecks,
+  runSyncChecksYielding,
+} from "./engine";
 import { startAsyncPhase } from "./async-phase";
 import type { ProvenTarget } from "@/lib/domains/target-proof";
 import { safeFetch } from "./safe-fetch";
@@ -120,7 +125,15 @@ export async function rerunFindingCheck(
       });
       const body = await safeReadBody(response, maxBody);
       const headers = response.headers;
-      if (detectUnusablePage(response.status, headers, body)) {
+      if (response.status === 401 && PASSWORD_PROMPT_CHECKS.has(checkId)) {
+        sync = refusedPageChecks(
+          response.status,
+          url,
+          headers,
+          [category],
+          response.url && response.url !== url ? response.url : undefined,
+        );
+      } else if (detectUnusablePage(response.status, headers, body)) {
         pageProblem = "The site refused the scanner its page.";
       } else {
         const info = describeResponse(response.status, headers, body);

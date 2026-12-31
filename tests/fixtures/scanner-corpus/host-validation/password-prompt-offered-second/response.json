@@ -1,0 +1,9 @@
+{
+  "url": "http://staff.example.test/",
+  "status": 401,
+  "headers": {
+    "content-type": "text/html",
+    "www-authenticate": "Negotiate, Basic realm=\"Staff area\""
+  },
+  "body": "<html>\n<head><title>401 Authorization Required</title></head>\n<body>\n<center><h1>401 Authorization Required</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n"
+}

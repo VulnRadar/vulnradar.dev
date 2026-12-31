@@ -37,9 +37,7 @@ vi.mock("@/lib/rate-limiting/daily-limits", () => ({
 }));
 const mockRunSyncChecks = vi.fn();
 vi.mock("@/lib/scanner/engine", async (importOriginal) => ({
-  dedupeScanFindings: (
-    await importOriginal<typeof import("@/lib/scanner/engine")>()
-  ).dedupeScanFindings,
+  ...(await importOriginal<typeof import("@/lib/scanner/engine")>()),
   runSyncChecksYielding: async (...args: unknown[]) =>
     mockRunSyncChecks(...args),
   getPlannedSyncCategories: () => ["headers"],

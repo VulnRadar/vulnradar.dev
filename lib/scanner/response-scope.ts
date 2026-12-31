@@ -62,6 +62,8 @@ export function scopeOf(id: string, category?: Category): CheckScope {
   }
   if (ANY.test(id)) return "any";
   if (category === "cookies" || ORIGIN.test(id)) return "origin";
+  // Judges a stylesheet, script or image, which is never an HTML page.
+  if (id === "expires-past") return "origin";
   if (EXPOSED.test(id)) return "any";
   if (category === "headers" || id.startsWith("page-") || DOCUMENT.test(id)) {
     return "html-document";

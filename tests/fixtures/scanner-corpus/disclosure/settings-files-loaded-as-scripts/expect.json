@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["config-js-leaked", "env-js-leaked"],
+  "mustNotFire": []
+}

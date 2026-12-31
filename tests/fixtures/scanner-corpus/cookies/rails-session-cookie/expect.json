@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["rails-version-exposure", "cookie-no-secure-prefix"],
+  "mustNotFire": []
+}

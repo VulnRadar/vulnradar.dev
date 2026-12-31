@@ -1046,6 +1046,15 @@ const fixtures: DetectorFixtures = {
 
   "date-time-skew": [
     {
+      description: "a page a cache has kept for an hour",
+      url: "https://example.com/",
+      headers: {
+        date: new Date(Date.now() - 3_600_000).toUTCString(),
+        age: "3600",
+      },
+      expect: "skip",
+    },
+    {
       description: "Date header significantly skewed",
       url: "https://example.com/",
       headers: { date: "Wed, 01 Jan 2025 00:00:00 GMT" },

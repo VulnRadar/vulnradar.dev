@@ -274,7 +274,7 @@ export const detectors: Record<string, DetectFn> = {
 
   "x-cache-status-cloudflare": (_url, headers) => {
     if (hasHeader(headers, "x-cache-status"))
-      return "X-Cache-Status reveals Cloudflare cache state. Strip at the origin if cache status is not for clients.";
+      return "X-Cache-Status shows whether each answer came from the proxy's cache. Strip it at the proxy if visitors do not need it.";
     return null;
   },
 
@@ -320,9 +320,11 @@ export const detectors: Record<string, DetectFn> = {
     // ref: AUDIT-008#scanner-10
     if (
       /^https?:\/\/api\./i.test(url) &&
+      !hasHeader(headers, "ratelimit") &&
       !hasHeader(headers, "ratelimit-limit") &&
       !hasHeader(headers, "ratelimit-policy") &&
       !hasHeader(headers, "x-ratelimit-limit") &&
+      !hasHeader(headers, "x-rate-limit-limit") &&
       !hasHeader(headers, "retry-after")
     ) {
       return "API endpoint has no RateLimit-* family headers. Consider emitting RateLimit-Limit and RateLimit-Policy.";

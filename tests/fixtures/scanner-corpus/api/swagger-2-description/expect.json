@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-openapi-swagger-2-document", "swagger-docs-exposed"],
+  "mustNotFire": []
+}

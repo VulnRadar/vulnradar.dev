@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["ratelimit-policy-missing"],
+  "mustNotFire": []
+}

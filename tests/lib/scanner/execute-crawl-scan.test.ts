@@ -1486,6 +1486,39 @@ describe("executeCrawlScan: pages that could not be read", () => {
     expect(meta.incomplete ?? []).toEqual([]);
   });
 
+  it("reports a page that asks for a password over plain HTTP, though it was not read", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) =>
+      url.endsWith("/admin")
+        ? new Response("", {
+            status: 401,
+            headers: { "www-authenticate": 'Basic realm="Admin"' },
+          })
+        : new Response("<html></html>", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          }),
+    );
+
+    await executeCrawlScan(
+      baseParams({
+        scanId: 401401,
+        normalizedMainUrl: "http://example.com/",
+        mainOrigin: "http://example.com",
+        selectedUrls: ["http://example.com/", "http://example.com/admin"],
+      }),
+    );
+
+    expect(completedMeta(401401).crawl.pagesUnreachable).toEqual([
+      { url: "http://example.com/admin", reason: "HTTP 401" },
+    ]);
+    const saved = mockQuery.mock.calls.flatMap((call) =>
+      ((call[1] as unknown[]) ?? []).filter(
+        (v) => typeof v === "string" && v.includes("basic-auth-over-http"),
+      ),
+    );
+    expect(saved.length).toBeGreaterThan(0);
+  });
+
   /** A crawl whose listed paths redirect to another host. */
   async function crawlWithRedirects(
     scanId: number,
