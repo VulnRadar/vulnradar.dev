@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<script type=\"module\" src=\"/@vite/client\"></script>\n<title>Shop</title>\n</head>\n<body>\n<div id=\"root\"></div>\n<script type=\"module\" src=\"/src/main.tsx\"></script>\n</body>\n</html>\n"
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "note": "The word secure stands only in the paths.",
+  "mustFire": [
+    "cookie-host-prefix-not-secure",
+    "cookie-host-prefix-wrong-path",
+    "cookie-secure-prefix-not-secure",
+    "cookie-partitioned-without-secure",
+    "code-cookie-samesite-none-http",
+    "page-cookie-samesite-none-without-secure",
+    "set-cookie-samesite-none-no-secure"
+  ],
+  "mustNotFire": []
+}

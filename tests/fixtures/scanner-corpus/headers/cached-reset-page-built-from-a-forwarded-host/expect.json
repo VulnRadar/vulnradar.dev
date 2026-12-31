@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["host-header-injection", "cache-poisoning-unkeyed-header"],
+  "mustNotFire": []
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "note": "The second cookie asks for HTTPS on a page that has none.",
+  "mustFire": [
+    "unencrypted-connection",
+    "deprecated-tls",
+    "ssl-https-only-cookie-on-http"
+  ],
+  "mustNotFire": []
+}

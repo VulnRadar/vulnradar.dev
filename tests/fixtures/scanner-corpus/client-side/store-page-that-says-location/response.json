@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Stores</title>\n</head>\n<body>\n<main>\n<h1>Stores</h1>\n<p id=\"q\"></p>\n<script>\ndocument.getElementById(\"q\").innerHTML = \"<p>Choose your location</p>\";\nfunction done(){list.innerHTML=\"\";window.location.reload()}\nfunction out(){box.innerHTML=\"\",window.location.href=\"/bye\"}\nif (!user) { location.href = \"/login\"; } var tab = location.hash;\n</script>\n</main>\n</body>\n</html>\n"
+}

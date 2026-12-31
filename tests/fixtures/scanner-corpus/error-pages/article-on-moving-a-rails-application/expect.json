@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["rails-error-page-disclosure", "django-debug-page-exposure"]
+}

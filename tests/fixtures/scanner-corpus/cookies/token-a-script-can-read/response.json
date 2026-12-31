@@ -1,0 +1,16 @@
+{
+  "comment": "The token is made up: its header and body decode, its signature is random letters.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": "auth={{fake1}}; Path=/; Secure; SameSite=Lax"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Garden tools</title>\n</head>\n<body>\n<main>\n<h1>Garden tools</h1>\n<p>Spades, rakes and gloves.</p>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": [
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+      ".eyJzdWIiOiIxMDQyIiwibmFtZSI6IlNhbXBsZSJ9.q3Zk1dT7xVnB0sLw9mYpRc4uHa2eJf8gKo6iNtXbQvE"
+    ]
+  }
+}

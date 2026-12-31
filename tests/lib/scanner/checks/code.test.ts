@@ -940,9 +940,10 @@ const fixtures: DetectorFixtures = {
       expect: "fire",
     },
     {
-      description: "HMAC twice before a === on a later line",
+      description:
+        "regression: HMAC in a comment above an unrelated comparison",
       body: "<script>// HMAC check, HMAC digest\nif (digest === expected) ok();</script>",
-      expect: "fire",
+      expect: "skip",
     },
     {
       description: "regression: an empty hmac() call",

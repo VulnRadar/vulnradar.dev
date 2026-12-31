@@ -1,0 +1,6 @@
+async function sign(key, text) {
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return hex(mac);
+}
+function show(state) { if (state === "done") close(); }
+async function ok(key, sig, text) { return (await crypto.subtle.verify("HMAC", key, sig, text)) === true; }

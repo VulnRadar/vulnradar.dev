@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["vibe-debug-endpoint"],
+  "mustNotFire": []
+}

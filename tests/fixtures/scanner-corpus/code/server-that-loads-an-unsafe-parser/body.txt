@@ -1,0 +1,2 @@
+const serialize = require("node-serialize");
+app.post("/cart", (req, res) => res.json(serialize.unserialize(req.body.cart)));

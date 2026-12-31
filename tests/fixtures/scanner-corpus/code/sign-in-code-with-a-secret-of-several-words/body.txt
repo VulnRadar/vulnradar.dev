@@ -1,0 +1,1 @@
+const token = jwt.sign({ id: user.id }, "my-secret-key", { expiresIn: "7d" });

@@ -453,7 +453,7 @@ export const detectors: Record<string, DetectFn> = {
       (/Django\s+Version\s*:\s*\d+\.\d+/i.test(body) &&
         /Environment:/i.test(body) &&
         /Request Method:/i.test(body)) ||
-      /You're\s+seeing\s+this\s+error\s+because\s+you\s+have\s+<code>DJANGO_DEBUG<\/code>\s+set\s+to\s+True/i.test(
+      /You(?:'|\u2019|&#x27;|&#39;|&rsquo;)re\s+seeing\s+this\s+error\s+because\s+you\s+have\s+<code>D(?:JANGO_DEBUG<\/code>\s+set\s+to\s+True|EBUG\s*=\s*True<\/code>\s+in\s+your\s+Django)/i.test(
         body,
       )
     ) {
@@ -477,7 +477,7 @@ export const detectors: Record<string, DetectFn> = {
       // occurrence; Rails prints "Rails 7.0.4 application starting in
       // development", so 80 characters is far more room than the real page
       // needs.
-      /Rails\s{1,20}\d{1,4}\.\d{1,4}\.\d{1,4}[^\n]{0,80}application/i.test(
+      /Rails\s{1,20}\d{1,4}\.\d{1,4}\.\d{1,4}[^\n]{0,80}application\s+starting/i.test(
         body,
       ) ||
       /Rails\.root\s*:/i.test(body)

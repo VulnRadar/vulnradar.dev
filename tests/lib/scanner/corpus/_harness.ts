@@ -116,11 +116,11 @@ function optionalJson<T>(file: string): T | undefined {
   return existsSync(file) ? readJson<T>(file) : undefined;
 }
 
-function toHeaders(raw: CorpusResponse["headers"]): Headers {
+function toHeaders(response: CorpusResponse, id: string): Headers {
   const headers = new Headers();
-  for (const [name, value] of Object.entries(raw)) {
+  for (const [name, value] of Object.entries(response.headers)) {
     for (const v of Array.isArray(value) ? value : [value])
-      headers.append(name, v);
+      headers.append(name, withFakes(v, response, id));
   }
   return headers;
 }
@@ -150,7 +150,7 @@ export function loadCase(dir: string, id: string): CorpusCase {
     id,
     dir,
     response,
-    headers: toHeaders(response.headers),
+    headers: toHeaders(response, id),
     body,
     expect: readJson<CorpusExpect>(path.join(dir, "expect.json")),
     probes: optionalJson(path.join(dir, "probes.json")),

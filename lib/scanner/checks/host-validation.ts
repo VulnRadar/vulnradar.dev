@@ -104,7 +104,11 @@ export const detectors: Record<string, DetectFn> = {
   "host-header-injection": (url, headers, body) => {
     const xForwardedHost = getHeader(headers, "x-forwarded-host");
     const location = getHeader(headers, "location");
-    if (xForwardedHost) {
+    // A page names its own address in every canonical link.
+    if (
+      xForwardedHost &&
+      xForwardedHost.toLowerCase() !== URL.parse(url)?.host
+    ) {
       if (location && location.includes(xForwardedHost)) {
         return `Location header reflects X-Forwarded-Host (${xForwardedHost}): host header injection in redirect.`;
       }

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html>\n<html>\n<head><title>Site not found &middot; GitHub Pages</title></head>\n<body><h1>404</h1>\n<p><strong>There isn't a GitHub Pages site here.</strong></p>\n</body>\n</html>\n"
+}

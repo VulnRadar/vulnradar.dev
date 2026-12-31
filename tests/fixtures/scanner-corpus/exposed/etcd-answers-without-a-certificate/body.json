@@ -1,0 +1,4 @@
+{
+  "etcdserver": "3.5.17",
+  "etcdcluster": "3.5.0"
+}

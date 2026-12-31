@@ -1,0 +1,13 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "__Host-session=5d41402abc4b2a76; Path=/app; HttpOnly; SameSite=Lax",
+      "__Secure-account=b9719d911017c592; Path=/secure; HttpOnly; SameSite=Lax",
+      "embed=2; Path=/secure-embed; SameSite=None; Partitioned"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Garden tools</title>\n</head>\n<body>\n<main>\n<h1>Garden tools</h1>\n<p>Spades, rakes and gloves.</p>\n</main>\n</body>\n</html>\n"
+}

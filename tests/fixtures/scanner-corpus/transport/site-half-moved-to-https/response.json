@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Live scores</title>\n<base href=\"http://www.example.test/\">\n<script src=\"http://cdn.example.test/jquery-3.7.1.min.js\"></script>\n</head>\n<body>\n<main>\n<h1>Live scores</h1>\n<form action=\"http://www.example.test/newsletter\" method=\"post\">\n<label for=\"mail\">Email</label>\n<input id=\"mail\" name=\"mail\" type=\"email\">\n<button>Sign up</button>\n</form>\n<script>\nvar feed = new WebSocket(\"ws://live.example.test/scores\");\nfeed.onmessage = function (e) { document.title = e.data; };\n</script>\n</main>\n</body>\n</html>\n"
+}

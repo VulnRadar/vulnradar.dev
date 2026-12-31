@@ -29,6 +29,9 @@ const ASSIGNMENT =
 const SECRET_NAME =
   /(?:api|secret|private|access|auth|client)[_-]?(?:key|token|secret)|password|passwd/i;
 const TOKEN_SUFFIX = /token$/i;
+/** HTML writes the & of a link as &amp;, and JSON in a page as \u0026. */
+const plainAmpersands = (body: string) =>
+  body.replace(/&(?:amp|#38|#x26);|\\u0026/gi, "&");
 /** password_changes = "email_change_notice": a label, not a value. */
 const WORDS = /^(?:[a-z]+(?:[_-][a-z]+)+|[A-Z]+(?:_[A-Z]+)+)$/;
 const NAMES_THE_PASSWORD = /pass(?:word|wd)$/i;
@@ -162,13 +165,14 @@ export const leakedSecretChecks: PageCheck[] = [
       // Both halves are required. The 64-hex signature alone could be any
       // hash; the credential alone appears in documentation. Together they are
       // the shape only a real signing produces.
-      const sig = ctx.body.match(/[?&]X-Amz-Signature=([0-9a-f]{64})\b/i);
+      const body = plainAmpersands(ctx.body);
+      const sig = body.match(/[?&]X-Amz-Signature=([0-9a-f]{64})\b/i);
       if (!sig) return null;
-      const cred = ctx.body.match(
+      const cred = body.match(
         /[?&]X-Amz-Credential=(?!AKIAIOSFODNN7EXAMPLE)[A-Z0-9]{16,}(?:%2F|\/)/i,
       );
       if (!cred) return null;
-      const expires = ctx.body.match(/[?&]X-Amz-Expires=(\d+)/i);
+      const expires = body.match(/[?&]X-Amz-Expires=(\d+)/i);
       const window = expires
         ? ` The signature is valid for ${Math.round(Number(expires[1]) / 3600)} hours.`
         : "";
@@ -178,7 +182,7 @@ export const leakedSecretChecks: PageCheck[] = [
           excerpt(
             "Signature",
             `X-Amz-Signature=${sig[1].slice(0, 12)}...`,
-            lineAt(ctx.body, sig.index ?? 0),
+            lineAt(body, sig.index ?? 0),
           ),
         ],
       };
@@ -227,8 +231,9 @@ export const leakedSecretChecks: PageCheck[] = [
       // ambiguous after it, so it is linear. The two required parameters are
       // then tested against that candidate on their own, where neither can
       // interact with the other.
+      const body = plainAmpersands(ctx.body);
       let m: RegExpMatchArray | null = null;
-      for (const candidate of ctx.body.matchAll(
+      for (const candidate of body.matchAll(
         /https?:\/\/[a-z0-9-]{3,63}\.(?:blob|file|queue|table|dfs)\.core\.windows\.net\/[^\s"'<>]{0,2048}/gi,
       )) {
         const url = candidate[0];
@@ -249,7 +254,7 @@ export const leakedSecretChecks: PageCheck[] = [
           excerpt(
             "SAS",
             `${host}/... sp=${permissions || "(unstated)"}`,
-            lineAt(ctx.body, m.index ?? 0),
+            lineAt(body, m.index ?? 0),
           ),
         ],
       };
@@ -284,9 +289,10 @@ export const leakedSecretChecks: PageCheck[] = [
       "https://cloud.google.com/storage/docs/access-control/signed-urls",
     ],
     run(ctx) {
-      const sig = ctx.body.match(/[?&]X-Goog-Signature=([0-9a-f]{64,})/i);
+      const body = plainAmpersands(ctx.body);
+      const sig = body.match(/[?&]X-Goog-Signature=([0-9a-f]{64,})/i);
       if (!sig) return null;
-      if (!/[?&]X-Goog-Credential=/i.test(ctx.body)) return null;
+      if (!/[?&]X-Goog-Credential=/i.test(body)) return null;
       return {
         evidence:
           "A Cloud Storage signed URL is rendered into the page, granting the signer's access to anyone who reads it.",
@@ -294,7 +300,7 @@ export const leakedSecretChecks: PageCheck[] = [
           excerpt(
             "Signature",
             `X-Goog-Signature=${sig[1].slice(0, 12)}...`,
-            lineAt(ctx.body, sig.index ?? 0),
+            lineAt(body, sig.index ?? 0),
           ),
         ],
       };

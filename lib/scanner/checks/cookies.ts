@@ -300,9 +300,10 @@ export const detectors: Record<string, DetectFn> = {
   "cookie-partitioned-without-secure": (_url, headers) => {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
-      // Partitioned and Secure are boolean flags (no = sign), check attributes after first ;
-      const attrs = c.includes(";") ? c.substring(c.indexOf(";")) : "";
-      if (/\bpartitioned\b/i.test(attrs) && !/\bsecure\b/i.test(attrs)) {
+      if (
+        cookieHasAttribute(c, "partitioned") &&
+        !cookieHasAttribute(c, "secure")
+      ) {
         return `Cookie '${parseCookieName(c)}' has Partitioned but is missing Secure (browsers will reject).`;
       }
     }
@@ -313,12 +314,8 @@ export const detectors: Record<string, DetectFn> = {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
       const name = parseCookieName(c);
-      if (name.startsWith("__Secure-")) {
-        // Check attributes only (after first ;) so the prefix name "Secure" doesn't match itself.
-        const attrs = c.includes(";") ? c.substring(c.indexOf(";")) : "";
-        if (!/\bsecure\b/i.test(attrs)) {
-          return `Cookie '${name}' uses __Secure- prefix but is missing Secure attribute.`;
-        }
+      if (name.startsWith("__Secure-") && !cookieHasAttribute(c, "secure")) {
+        return `Cookie '${name}' uses __Secure- prefix but is missing Secure attribute.`;
       }
     }
     // Removed fallback that fired for any cookie missing Secure; that is

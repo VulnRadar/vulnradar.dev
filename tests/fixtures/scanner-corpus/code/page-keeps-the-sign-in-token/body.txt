@@ -1,0 +1,3 @@
+login(form).then((r) => {
+  localStorage.setItem("access_token", r.token);
+});

@@ -1,0 +1,2 @@
+const expected = crypto.createHmac("sha256", secret).update(raw).digest("hex");
+if (signature !== expected) return res.sendStatus(401);

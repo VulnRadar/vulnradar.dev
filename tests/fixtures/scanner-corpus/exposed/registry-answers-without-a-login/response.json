@@ -1,0 +1,10 @@
+{
+  "url": "https://registry.example.test/v2/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "docker-distribution-api-version": "registry/2.0",
+    "x-content-type-options": "nosniff"
+  },
+  "bodyFile": "body.json"
+}

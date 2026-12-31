@@ -1,0 +1,8 @@
+{
+  "http-basic": {
+    "repo.packages.example.net": {
+      "username": "shop",
+      "password": "5eb57608a0886c400a23901bae461f63"
+    }
+  }
+}

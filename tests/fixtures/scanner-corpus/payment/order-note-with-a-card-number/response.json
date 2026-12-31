@@ -1,0 +1,9 @@
+{
+  "comment": "The card number is made up: it only passes the check digit.",
+  "url": "https://www.example.test/orders/4182.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

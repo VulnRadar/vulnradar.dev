@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/orders/9",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\">\n  <title>DoesNotExist at /orders/9</title>\n</head>\n<body>\n<header id=\"summary\">\n  <h1>DoesNotExist at /orders/9</h1>\n  <pre class=\"exception_value\">Order matching query does not exist.</pre>\n  <table class=\"meta\">\n    <tr><th scope=\"row\">Request Method:</th><td>GET</td></tr>\n    <tr><th scope=\"row\">Django Version:</th><td>5.1.4</td></tr>\n  </table>\n</header>\n<textarea id=\"traceback_area\" cols=\"140\" rows=\"25\">\nEnvironment:\n\n\nRequest Method: GET\nRequest URL: https://www.example.test/orders/9\n\nDjango Version: 5.1.4\nPython Version: 3.12.8\n</textarea>\n</body>\n</html>\n"
+}

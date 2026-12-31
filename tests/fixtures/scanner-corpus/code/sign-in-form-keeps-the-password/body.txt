@@ -1,0 +1,3 @@
+form.addEventListener("submit", () => {
+  sessionStorage.setItem("password", form.elements.password.value);
+});

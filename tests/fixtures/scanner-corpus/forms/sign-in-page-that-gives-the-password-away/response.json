@@ -1,0 +1,9 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://www.example.test/admin/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<p>Demo login: admin/admin</p>\n<form action=\"/admin/login\" method=\"post\">\n<label for=\"u\">User</label>\n<input id=\"u\" name=\"user\" value=\"demo\">\n<label for=\"p\">Password</label>\n<input id=\"p\" name=\"password\" type=\"password\" value=\"Tulip-88-river\">\n<button>Sign in</button>\n</form>\n<script>\n// password: Winter-2024!x\ndocument.querySelector(\"#u\").focus();\n</script>\n</main>\n</body>\n</html>\n"
+}

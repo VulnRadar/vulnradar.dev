@@ -8,6 +8,8 @@
  */
 
 import {
+  holdsDatabaseLogin,
+  isPlaceholderPassword,
   extractScriptContents,
   findAwsAccessKeyIds,
   getEffectiveCsp,
@@ -39,6 +41,7 @@ import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
 import {
   callsTo,
+  withoutStrings,
   isInString,
   looksBundled,
   OVER_HTTP,
@@ -452,6 +455,45 @@ function carriesPassword(address: string): boolean {
   );
 }
 
+/** What somebody who makes a link decides: the address, the referrer, the name. */
+const PAGE_ADDRESS =
+  /(?<![\w$.])(?:(?:window|document|self|top|parent)\.)?location(?:\.(?:hash|search|href|pathname)(?![\w$])|(?![\w$.:]))|\bdocument\.(?:URL|referrer|documentURI|baseURI)\b|\bwindow\.name\b/;
+
+/** The places a script puts the page's own address in unread. */
+function pageAddressSinks(script: string): string[] {
+  const reads = (value: string) => PAGE_ADDRESS.test(withoutStrings(value));
+  const found: string[] = [];
+  const add = (name: string, sink: RegExp, bad: (value: string) => boolean) => {
+    for (const { args } of callsTo(script, sink, { lines: true })) {
+      if (!args.some(bad)) continue;
+      found.push(name);
+      return;
+    }
+  };
+  const first = (sink: RegExp) =>
+    [...callsTo(script, sink, { lines: true })].some(({ args }) =>
+      reads(args[0]),
+    );
+  if (first(/\.(?:inner|outer)HTML\s*\+?=(?!=)/g))
+    found.push("innerHTML with URL data");
+  add("document.write with URL", /\bdocument\.write(?:ln)?\s*\(/g, reads);
+  add("eval with URL data", /(?<![\w$.])eval\s*\(/g, reads);
+  // "/login?next=" + location.search stays on the site, so only what the new
+  // address starts with counts.
+  for (const { args } of callsTo(
+    script,
+    /(?<![\w$])location(?:\.href)?\s*=(?!=)/g,
+    { lines: true },
+  )) {
+    const start = withoutStrings(args[0]).split("+")[0];
+    if (/location\.(?:hash|search)\b|document\.referrer\b/.test(start)) {
+      found.push("location assignment");
+      break;
+    }
+  }
+  return found;
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── iframes ──────────────────────────────────────────────────────────────
 
@@ -543,7 +585,7 @@ const rawDetectors: Record<string, DetectFn> = {
     let insecure = 0;
     let thirdParty = 0;
     for (const f of forms) {
-      const match = f.match(/action=["'](https?:\/\/[^"'/]+)/i);
+      const match = f.match(/\saction=["'](https?:\/\/[^"'/]+)/i);
       if (!match) continue;
       // A plain-http action puts the submission on the wire in cleartext no
       // matter whose host it points at, so the same-site and processor
@@ -1366,32 +1408,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // one giant minified line, so "same line" degrades to "anywhere in the
     // file" there, matching a sink and a tainted source with no actual
     // data-flow relationship.
-    const sinks = [
-      {
-        name: "innerHTML with URL data",
-        pattern:
-          /\.innerHTML\s*=\s*(?:.{0,120}(?:location|document\.URL|document\.referrer|window\.name))/gi,
-      },
-      {
-        name: "document.write with URL",
-        pattern:
-          /document\.write(?:ln)?\s*\(.{0,120}(?:location|document\.URL|document\.referrer)/gi,
-      },
-      {
-        name: "eval with URL data",
-        pattern:
-          /eval\s*\(.{0,120}(?:location|document\.URL|document\.referrer|window\.name)/gi,
-      },
-      {
-        name: "location assignment",
-        pattern:
-          /(?:location|location\.href)\s*=\s*(?:.{0,120}(?:location\.hash|location\.search|document\.referrer))/gi,
-      },
-    ];
-    const found: string[] = [];
-    for (const { name, pattern } of sinks) {
-      if (pattern.test(body)) found.push(name);
-    }
+    const found = pageAddressSinks(body);
     return found.length > 0
       ? `DOM XSS sinks detected: ${found.join(", ")}`
       : null;
@@ -1826,10 +1843,10 @@ const rawDetectors: Record<string, DetectFn> = {
     // rescanned to the end of the document from every unclosed <script> and
     // read data-src as src.
     const inlineScripts = extractScriptContents(body);
-    const SOURCE_TO_SINK =
-      /(?:document\.write(?:ln)?\s*\(|\.(?:innerHTML|outerHTML)\s*\+?=)\s*[^;\n]{0,120}?(?:document\.(?:URL|referrer|documentURI|baseURI)|location\.(?:search|hash|href)|window\.name|\blocation\b)/i;
     for (const script of inlineScripts) {
-      if (SOURCE_TO_SINK.test(script)) {
+      if (
+        pageAddressSinks(script).some((sink) => /^(?:inner|doc)/.test(sink))
+      ) {
         return "DOM XSS sink: an inline script writes a URL-derived value (location, referrer, or window.name) straight into a page-rendering sink.";
       }
     }
@@ -2362,22 +2379,22 @@ const rawDetectors: Record<string, DetectFn> = {
     // the scanned site's own. With both runs free to hold anything, every
     // start tried every colon with every @ after it: repeated "mongodb://a"
     // was cubic, 23 seconds at 16 KB. No real credential is near these lengths.
-    const patterns = [
-      /(?:postgres|postgresql|mysql|mongodb|redis|mssql):\/\/[^\s"':]{1,256}:[^\s"'@]{1,512}@[^\s"']+/gi,
-      /Server=[\w.-]+;Database=[\w.-]+;User\s*Id=[\w.-]+;Password=[\w.-]+/gi,
-      /DATA\s+SOURCE=[^;]{1,256};USER\s+ID=[^;]{1,256};PASSWORD=[^;]+/gi,
-    ];
-    const placeholder =
-      /myserveraddress|mydatabase|myusername|mypassword|user:pass(?:word)?@/i;
-    // Every occurrence, not just the first: the old non-global html.match
-    // judged only match[0], so a "postgresql://user:password@host/db" getting-
-    // started example near the top of a page masked a real connection string
-    // with live credentials further down it.
-    for (const p of patterns) {
-      for (const m of html.matchAll(p)) {
-        if (!placeholder.test(m[0]))
-          return "Database connection string pattern detected.";
-      }
+    // The user may be empty: redis://:password@host.
+    for (const [address] of html.matchAll(
+      /(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|mssql|sqlserver)(?:\+[a-z0-9]{1,20})?:\/\/[^\s"':/]{0,256}:[^\s"'@]{1,512}@[^\s"']+/gi,
+    )) {
+      if (holdsDatabaseLogin(address) && !/\/\/user:pass@/i.test(address))
+        return "Database connection string pattern detected.";
+    }
+    // ADO.NET and Npgsql: the settings between the two come in any order.
+    for (const [settings, password] of html.matchAll(
+      /\b(?:Server|Data Source|Host)\s{0,3}=[^;"'<>\r\n]{1,256};(?:[^;"'<>\r\n=]{1,60}=[^;"'<>\r\n]{0,256};){0,12}(?:Password|Pwd)\s{0,3}=([^;"'<>\r\n]{1,256})/gi,
+    )) {
+      if (
+        !isPlaceholderPassword(password) &&
+        !/myserveraddress|mydatabase|myusername/i.test(settings)
+      )
+        return "Database connection string pattern detected.";
     }
     return null;
   },

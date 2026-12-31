@@ -562,24 +562,15 @@ const rawDetectors: Record<string, DetectFn> = {
     // securitySchemes object first (one level of nested braces, matching
     // how scheme entries are actually shaped) and test both conditions only
     // within it.
-    const schemesBlock =
-      /"securitySchemes"\s*:\s*\{((?:[^{}]|\{[^{}]*\})*)\}/i.exec(body)?.[1];
+    if (!/"(?:securitySchemes|securityDefinitions)"\s*:/.test(body))
+      return null;
+    // A scheme is an object with nothing nested in it, whatever its name is. A
+    // key in the address that operations use is the api-security pack's finding.
     if (
-      schemesBlock &&
-      (/"basic"/i.test(schemesBlock) ||
-        /"apiKey"\s*:\s*\{[^}]*"in"\s*:\s*"query"/i.test(schemesBlock))
-    ) {
+      /\{[^{}]{0,500}"(?:scheme|type)"\s*:\s*"basic"/i.test(body) ||
+      /"apiKey"\s*:\s*\{[^{}]{0,500}"in"\s*:\s*"query"/i.test(body)
+    )
       return "OpenAPI document declares weak security scheme (basic auth or apiKey in query).";
-    }
-    // The URL branch that used to sit here reported "OpenAPI document
-    // reachable" at high severity for the URL alone, having found no weak
-    // scheme in it. Publishing a spec is what a spec is for, and this check's
-    // whole subject is the securitySchemes it declares, so a spec whose
-    // schemes are correct was scored the same as one using basic auth. Every
-    // site that serves an OpenAPI document, which this product does, got a
-    // high finding for doing so. swagger-docs-exposed already reports a
-    // reachable spec, at medium, which is the right severity for a fact
-    // about discoverability.
     return null;
   },
 
@@ -655,10 +646,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // bounds the run: a first argument that is not an object and is longer
     // than 200 characters does not occur, and the bound is what makes the
     // failed match cost 200 steps instead of one per offset.
+    //
+    // HS256 wants a secret of 32 characters or more, so any shorter one counts.
     const OBJECT_PAYLOAD =
-      /jwt\.sign\(\s*\{[^{}]{0,2000}\}\s*,\s*['"][a-zA-Z0-9]{1,15}['"]/i;
+      /jwt\.sign\(\s*\{[^{}]{0,2000}\}\s*,\s*['"][^'"\s]{1,31}['"]/i;
+    // A comma inside a call belongs to that call: sign(claims(user, "x"), key).
     const BARE_PAYLOAD =
-      /jwt\.sign\([^,{}]{1,200},\s*['"][a-zA-Z0-9]{1,15}['"]/i;
+      /jwt\.sign\((?:[^,{}()]|\([^,{}()]{0,100}\)){1,200},\s*['"][^'"\s]{1,31}['"]/i;
     if (OBJECT_PAYLOAD.test(body) || BARE_PAYLOAD.test(body)) {
       return "JWT signed with short or hardcoded HS256 secret.";
     }

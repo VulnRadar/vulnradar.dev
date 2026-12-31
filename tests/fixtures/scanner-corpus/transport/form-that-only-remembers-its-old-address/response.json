@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Newsletter</title>\n</head>\n<body>\n<main>\n<h1>Newsletter</h1>\n<form data-action=\"http://www.example.test/old-newsletter\" action=\"/newsletter\" method=\"post\">\n<label for=\"mail\">Email</label>\n<input id=\"mail\" name=\"mail\" type=\"email\">\n<button>Sign up</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

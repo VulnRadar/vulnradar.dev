@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.19 - December 31, 2026
+**Checks Tested Against Real Pages**
+
+About 100 more checks are now proven on saved pages. That turned up problems the scanner missed and alarms it should not have raised, and both are fixed.
+
+### Changes
+- [ShieldCheck] **[IMPROVED]** **Finds More Leaked Database Logins**
+  The scanner now also recognises logins for hosted MongoDB, Redis without a user name and Azure SQL, and signed download links whose address is written the way HTML writes it.
+- [Code] **[FIXED]** **Unsafe Code Is Read the Way People Write It**
+  Webhook signatures compared with an ordinary equals sign, commands built in a template and short signing secrets of several words are now found. Django's current debug page and newer Compose files are too.
+- [CheckCircle] **[FIXED]** **Quieter on Ordinary Pages**
+  A setup guide with a sample login, a page that says Choose your location, an offline worker that repeats a request and an article about Rails are no longer reported as problems.
+- [Database] **[IMPROVED]** **Clearer Wording for Two Checks**
+  The texts for a secure cookie set over plain HTTP and for weak sign-in in an OpenAPI file now say what really happens.
+
+---
+
 ## v4.2.18 - December 30, 2026
 **Fresh Packages and a Quieter Log**
 
@@ -3099,7 +3116,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 103
-- **Total changes documented:** 1107
-- **Latest:** v4.2.18 (December 30, 2026) - Fresh Packages and a Quieter Log
+- **Total releases:** 104
+- **Total changes documented:** 1111
+- **Latest:** v4.2.19 (December 31, 2026) - Checks Tested Against Real Pages
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=600",
+    "set-cookie": "PHPSESSID=q8t1v7c0m5r2k9d3b6n4h1j7s0; path=/; secure; HttpOnly; SameSite=Lax"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Garden tools</title>\n</head>\n<body>\n<main>\n<h1>Garden tools</h1>\n<p>Spades, rakes and gloves.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-oidc-discovery-alg-none-supported"],
+  "mustNotFire": []
+}

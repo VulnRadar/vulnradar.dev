@@ -1,0 +1,8 @@
+{
+  "url": "https://lab.example.test/lab",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>JupyterLab</title><script id=\"jupyter-config-data\" type=\"application/json\">{\"appName\": \"JupyterLab\", \"appVersion\": \"4.3.1\", \"baseUrl\": \"/\", \"terminalsAvailable\": true, \"token\": \"\"}</script></head><body></body></html>\n"
+}

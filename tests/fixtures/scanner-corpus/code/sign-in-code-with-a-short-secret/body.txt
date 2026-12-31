@@ -1,0 +1,2 @@
+const token = jwt.sign({ id: user.id, role: user.role }, "secret", { expiresIn: "7d" });
+const claims = jwt.verify(token, "");

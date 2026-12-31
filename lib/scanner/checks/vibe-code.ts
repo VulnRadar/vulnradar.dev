@@ -479,10 +479,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-insecure-deserialize": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
+    if (!carriesCode(body)) return null;
     const patterns = [
       /JSON\.parse\s*\(\s*(?:req\.|request\.)(?:body|params|query)/i,
-      /JSON\.parse\s*\(\s*\w*[Ii]nput/i,
+      // A parser of its own in a library file is called with an "input" too.
+      ...(hasScript(body) ? [/JSON\.parse\s*\(\s*\w*[Ii]nput/i] : []),
       // The module being loaded, not its name anywhere: a link to a page
       // about node-serialize is not an import of it.
       /require\s*\(\s*["']node-serialize["']\s*\)|from\s+["']node-serialize["']/i,
@@ -562,8 +563,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-base64-sensitive": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    // The value used to be accepted on its character class alone
+    if (!carriesCode(body)) return null; // The value used to be accepted on its character class alone
     // (`[A-Za-z0-9+/]{20,}`), which is satisfied by every hex digest,
     // random session/CSRF token, build id and opaque public key on the
     // page. None of those are "base64-encoded credentials", and the check
@@ -675,8 +675,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-no-input-validation": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    // An API handler that spreads req.body straight into an object, so every
+    if (!carriesCode(body)) return null; // An API handler that spreads req.body straight into an object, so every
     // field the client sends is written, including the ones it should not be
     // able to set (isAdmin, role, credits).
     const MASS_ASSIGN =

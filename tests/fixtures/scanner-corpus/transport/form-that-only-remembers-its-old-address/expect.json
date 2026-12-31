@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The browser never reads data-action.",
+  "mustFire": [],
+  "mustNotFire": [
+    "form-action-http",
+    "open-form-action",
+    "insecure-form-submission"
+  ]
+}

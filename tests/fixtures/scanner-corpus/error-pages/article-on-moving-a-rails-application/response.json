@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/blog/rails",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Moving house</title>\n</head>\n<body>\n<main>\n<h1>Moving house</h1>\n<p>We moved a Rails 7.1.2 application to a new server in one evening.</p>\n<p>Set DEBUG to False in your Django settings file first.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Chart</title>\n<script type=\"importmap\">\n{ \"imports\": { \"charts\": \"http://cdn.example.test/charts@4/index.js\" } }\n</script>\n</head>\n<body>\n<main>\n<h1>Chart</h1>\n<div id=\"chart\"></div>\n<script type=\"module\">import { draw } from \"charts\"; draw(\"#chart\");</script>\n</main>\n</body>\n</html>\n"
+}
