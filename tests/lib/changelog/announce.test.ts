@@ -64,7 +64,9 @@ describe("announceRelease", () => {
     expect(body.content).toBeUndefined();
     expect(body.embeds).toHaveLength(1);
     expect(body.embeds[0].title).toContain(release.title);
-    expect(body.embeds[0].url).toBe("https://scanner.example.com/changelog");
+    expect(body.embeds[0].url).toBe(
+      `https://scanner.example.com/changelog/${APP_VERSION}`,
+    );
     expect(body.embeds[0].description).toContain(release.changes[0].label);
   });
 
@@ -196,6 +198,8 @@ describe("releaseMessages", () => {
     const messages = releaseMessages(releases, URL);
     expect(messages).toHaveLength(1);
     expect(messages[0].embeds).toHaveLength(10);
+    // Discord may join embeds that share an address.
+    expect(new Set(messages[0].embeds.map((e) => e.url)).size).toBe(10);
     expect(messages[0].embeds[0].title).toContain("1.0.4");
     expect(messages[0].content).toContain("3 older versions");
     expect(messages[0].allowed_mentions).toEqual({ parse: [] });

@@ -47,8 +47,11 @@ function releaseColor(release: Release): number {
   return best;
 }
 
-/** One release note as a Discord embed. */
-export function releaseEmbed(release: Release, url: string) {
+/**
+ * One release note as a Discord embed. It links to its own page: Discord may
+ * join embeds of one message that share an address.
+ */
+export function releaseEmbed(release: Release, changelogUrl: string) {
   let description = cut(release.summary ?? "", 1500);
   if (description) description += "\n\n";
   for (const [i, change] of release.changes.entries()) {
@@ -68,7 +71,7 @@ export function releaseEmbed(release: Release, url: string) {
       `${APP_NAME} ${release.version}: ${release.title}`,
       EMBED_TITLE_MAX,
     ),
-    url,
+    url: `${changelogUrl}/${release.version}`,
     description: description.trimEnd(),
     color: releaseColor(release),
   };
@@ -87,14 +90,18 @@ function pingFor(setting: string) {
  * oldest first so the channel reads in order. Only the first message can
  * mention anyone, and only whoever `ping` names.
  */
-export function releaseMessages(releases: Release[], url: string, ping = "") {
+export function releaseMessages(
+  releases: Release[],
+  changelogUrl: string,
+  ping = "",
+) {
   const shown = releases.slice(0, RELEASES_MAX).reverse();
   const older = releases.length - shown.length;
 
   const groups: ReturnType<typeof releaseEmbed>[][] = [];
   let chars = 0;
   for (const release of shown) {
-    const embed = releaseEmbed(release, url);
+    const embed = releaseEmbed(release, changelogUrl);
     const size = embed.title.length + embed.description.length;
     const group = groups.at(-1);
     if (
@@ -117,7 +124,7 @@ export function releaseMessages(releases: Release[], url: string, ping = "") {
         ? [
             mention?.text,
             older > 0 &&
-              `This update also brings ${older} older ${older === 1 ? "version" : "versions"}: <${url}>`,
+              `This update also brings ${older} older ${older === 1 ? "version" : "versions"}: <${changelogUrl}>`,
           ]
             .filter(Boolean)
             .join(" ")
