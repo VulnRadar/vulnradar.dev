@@ -1,0 +1,16 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "Microsoft-IIS/10.0",
+    "x-aspnet-version": "4.0.30319",
+    "x-aspnetmvc-version": "5.2",
+    "x-backend-server": "web-03",
+    "x-runtime": "0.043211",
+    "via": "1.1 proxy-7.example.test",
+    "etag": "\"2c0f1a-1b6-5f0c2a7b9d400\"",
+    "x-build-id": "8412"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "third-party-tracker-on-login-page",
+    "page-password-field-autocomplete-wrong",
+    "page-open-redirect-param-shape",
+    "page-script-missing-sri"
+  ],
+  "mustNotFire": []
+}

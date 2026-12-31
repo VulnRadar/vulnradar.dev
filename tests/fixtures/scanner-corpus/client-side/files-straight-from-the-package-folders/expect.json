@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "supply-chain-node-modules-path-served",
+    "supply-chain-bower-components-reference"
+  ],
+  "mustNotFire": []
+}

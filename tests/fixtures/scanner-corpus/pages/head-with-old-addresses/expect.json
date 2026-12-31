@@ -1,0 +1,13 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "ssl-canonical-link-http",
+    "ssl-hsts-meta-tag-ineffective",
+    "ssl-http-resource-hint-tag",
+    "open-graph-image-not-https",
+    "meta-redirect-no-url",
+    "sensitive-meta-tags",
+    "page-stylesheet-missing-sri"
+  ],
+  "mustNotFire": []
+}

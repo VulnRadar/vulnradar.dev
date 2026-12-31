@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pom.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>test.example</groupId>\n  <artifactId>shop</artifactId>\n  <version>1.0.0</version>\n</project>\n"
+}

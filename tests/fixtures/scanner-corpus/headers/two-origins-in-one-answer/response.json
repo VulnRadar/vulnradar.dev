@@ -1,0 +1,10 @@
+{
+  "url": "https://api.example.test/v1/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "access-control-allow-origin": "https://app.example.test, https://admin.example.test",
+    "vary": "Origin"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

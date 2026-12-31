@@ -1,0 +1,9 @@
+{
+  "url": "https://ci.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-jenkins": "2.440.1"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Dashboard [Jenkins]</title>\n</head>\n<body>\n<main>\n<h1>Dashboard [Jenkins]</h1>\n<p>Build queue: empty.</p>\n</main>\n</body>\n</html>\n"
+}

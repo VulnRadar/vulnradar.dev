@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "secret-posthog-project-api-key",
+    "secret-sentry-dsn-public",
+    "hardcoded-secrets-low-risk"
+  ],
+  "mustNotFire": []
+}

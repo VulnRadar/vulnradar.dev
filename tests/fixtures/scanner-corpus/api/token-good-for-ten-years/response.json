@@ -1,0 +1,16 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://api.example.test/v1/widget",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "cache-control": "no-store"
+  },
+  "bodyFile": "body.json",
+  "fakes": {
+    "fake1": [
+      "eyJhbGciOi",
+      "JIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ3aWRnZXQtNyIsImlhdCI6MTc2NzAwMDAwMCwiZXhwIjoyMDgyMzYwMDAwfQ.sNBgzf8JqnCY8BB44Q5tvszE6SA6ntUQkbFvJTu2NVK"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/assets/site.css",
+  "status": 200,
+  "headers": {
+    "content-type": "text/css; charset=utf-8",
+    "vary": "Cookie"
+  },
+  "body": "body { margin: 0 }\n"
+}

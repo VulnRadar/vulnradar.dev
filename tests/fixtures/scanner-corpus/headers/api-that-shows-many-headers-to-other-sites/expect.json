@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "access-control-expose-broad",
+    "access-control-max-age-long",
+    "vary-origin-missing-cors",
+    "timing-allow-origin-wide"
+  ],
+  "mustNotFire": []
+}

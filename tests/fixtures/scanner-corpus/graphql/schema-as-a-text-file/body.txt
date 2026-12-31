@@ -1,0 +1,12 @@
+type Query {
+  order(id: ID!): Order
+}
+
+type Mutation {
+  refundOrder(id: ID!): Order
+}
+
+type Order {
+  id: ID!
+  total: Float!
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "csp-incompatible-directives",
+    "page-clickjacking-xfo-csp-contradiction"
+  ],
+  "mustNotFire": []
+}

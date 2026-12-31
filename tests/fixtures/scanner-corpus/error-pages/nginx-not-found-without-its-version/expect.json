@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "nginx-version-404-disclosure",
+    "apache-version-404-disclosure"
+  ]
+}

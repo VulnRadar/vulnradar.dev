@@ -1,0 +1,15 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "version-disclosure",
+    "x-aspnet-version-exposed",
+    "x-aspnetmvc-version-exposed",
+    "x-backend-server-exposed",
+    "x-runtime-exposed",
+    "via-header-exposed",
+    "iis-version-404-disclosure",
+    "etag-inode",
+    "exposed-api-version"
+  ],
+  "mustNotFire": []
+}

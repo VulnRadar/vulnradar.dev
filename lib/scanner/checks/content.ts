@@ -1097,7 +1097,7 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "sensitive-endpoints": (_url, _headers, body) => {
+  "sensitive-endpoints": (url, _headers, body) => {
     // stripExampleContent so a docs page whose actual subject matter IS one
     // of these paths (our own /docs/webhooks documenting /api/v3/webhook,
     // /docs/contributing documenting /.env) doesn't flag itself -- same pairing
@@ -1111,10 +1111,11 @@ const rawDetectors: Record<string, DetectFn> = {
       /(?:\/api\/v\d+\/(?:admin|internal|debug|webhook)|\/wp-admin|\/phpmyadmin|\/\.env|\/actuator|\/elmah\.axd|\/server-status)(?=[/?#"']|$)/i;
     const found: string[] = [];
     for (const m of html.matchAll(
-      /(?:href|src|action)\s*=\s*["'](?:https?:\/\/[^/"']+)?(\/[^"']*)["']/gi,
+      /(?:href|src|action)\s*=\s*["']((?:https?:\/\/[^/"']+)?(\/[^"']*))["']/gi,
     )) {
-      const hit = endpoint.exec(m[1]);
-      if (hit && hit.index === 0) found.push(hit[0]);
+      const hit = endpoint.exec(m[2]);
+      if (hit && hit.index === 0 && siteOf(m[1], url) === siteOf(url))
+        found.push(hit[0]);
     }
     const unique = [...new Set(found)];
     return unique.length > 0

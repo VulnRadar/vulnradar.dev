@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["apache-version-404-disclosure"],
+  "mustNotFire": []
+}

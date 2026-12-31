@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/rest/application.wadl",
+  "status": 200,
+  "headers": {
+    "content-type": "application/vnd.sun.wadl+xml"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application xmlns=\"http://wadl.dev.java.net/2009/02\">\n<resources base=\"https://api.example.test/rest/\">\n<resource path=\"orders\"><method id=\"list\" name=\"GET\"/></resource>\n</resources>\n</application>\n"
+}

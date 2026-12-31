@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-cookie-session-missing-host-prefix"],
+  "mustNotFire": []
+}

@@ -1,0 +1,14 @@
+{
+  "pins": [
+    {
+      "identity": "alamofire",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/Alamofire/Alamofire.git",
+      "state": {
+        "revision": "afff81e73a66875f8feefe0995107c7f207a15aa",
+        "version": "5.9.1"
+      }
+    }
+  ],
+  "version": 2
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/login",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/login?returnUrl=https%3A%2F%2Forders.example.net%2F\">\n<label>Password <input type=\"password\" name=\"password\" autocomplete=\"off\"></label>\n<button>Sign in</button>\n</form>\n<script async src=\"https://connect.facebook.net/en_US/fbevents.js\"></script>\n<script src=\"https://widgets.example.net/chat.js\"></script>\n</main>\n</body>\n</html>\n"
+}

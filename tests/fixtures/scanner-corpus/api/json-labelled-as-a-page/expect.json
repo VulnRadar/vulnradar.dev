@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-json-response-content-type-mismatch"],
+  "mustNotFire": []
+}

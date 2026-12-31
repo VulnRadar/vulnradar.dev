@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "code-cookie-without-httponly",
+    "code-cookie-write-no-samesite",
+    "document-cookie-access"
+  ],
+  "mustNotFire": []
+}

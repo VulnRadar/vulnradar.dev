@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Servers</title>\n</head>\n<body>\n<main>\n<h1>Servers</h1>\n<table><tr><td>web 1</td><td>81.2.69.160</td></tr><tr><td>web 2</td><td>81.2.69.161</td></tr></table>\n</main>\n</body>\n</html>\n"
+}

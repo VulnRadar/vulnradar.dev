@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/orders/77",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "body": "<html>\r\n<head><title>404 Not Found</title></head>\r\n<body>\r\n<center><h1>404 Not Found</h1></center>\r\n<hr><center>nginx/1.24.0 (Ubuntu)</center>\r\n</body>\r\n</html>\r\n"
+}

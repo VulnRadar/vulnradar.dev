@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Your details</title>\n</head>\n<body>\n<main>\n<h1>Your details</h1>\n<label>Tax number <input type=\"text\" name=\"tax_id\" value=\"00-1234567\" readonly></label>\n</main>\n</body>\n</html>\n"
+}

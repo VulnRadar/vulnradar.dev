@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "www-authenticate": "Basic realm=\"reports01.corp.internal\""
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Reports</title>\n</head>\n<body>\n<main>\n<h1>Reports</h1>\n<p>Public summary.</p>\n</main>\n</body>\n</html>\n"
+}

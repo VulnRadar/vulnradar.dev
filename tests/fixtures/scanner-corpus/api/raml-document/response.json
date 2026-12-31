@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/api.raml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/raml+yaml"
+  },
+  "bodyFile": "body.txt"
+}
