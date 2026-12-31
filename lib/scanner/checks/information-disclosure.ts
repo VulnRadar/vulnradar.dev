@@ -683,11 +683,12 @@ export const detectors: Record<string, DetectFn> = {
     // "using password: YES/NO" and "mysqli_connect...failed" alone match
     // troubleshooting prose with no real error on the page; restricted to
     // the two patterns that are unambiguously "Access denied"-specific.
+    const page = printedByServer(body);
     if (
       /Access denied for user\s+(?:['"]|&#0?39;|&quot;)[^'"&]{1,100}(?:['"]|&#0?39;|&quot;)@(?:['"]|&#0?39;|&quot;)[^'"&]{1,255}(?:['"]|&#0?39;|&quot;)/i.test(
-        body,
+        page,
       ) ||
-      /SQLSTATE\[HY000\]\[1045\]/i.test(body)
+      /SQLSTATE\[HY000\]\[1045\]/i.test(page)
     ) {
       return "MySQL 'Access denied' error pattern exposed. Catch the exception in the app layer and return a generic 500.";
     }
