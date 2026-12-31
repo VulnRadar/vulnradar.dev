@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.21",
+    date: "December 31, 2026",
+    title: "Passwords Asked For Without HTTPS",
+    highlights: false,
+    summary:
+      "The scanner now warns when a site asks for a password over plain HTTP. 49 more checks also have saved pages that prove they work.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "The Password Warning Works Now",
+        desc: "A site that asks for a password before showing anything counted as unread, so this warning almost never appeared. It now works in every kind of scan and when you check a finding again. Nothing else on such a page is judged.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Fewer Warnings About Normal Pages",
+        desc: "Pages kept in a cache no longer look like a server with a wrong clock. Cookies that name an author, cookies a browser keeps, comments about life hacks and articles about SvelteKit are no longer reported either.",
+        category: "fixed",
+      },
+      {
+        icon: Code,
+        label: "Things It Used to Miss",
+        desc: "The scanner now recognises Rails cookies with longer names, SOAP services in their usual spelling, SvelteKit sites, settings files loaded with a version number and stylesheets with an expiry date long past.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "Clearer Descriptions",
+        desc: "The descriptions for cache headers and inline styles now say what the check really looks at.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.2.20",
     date: "December 31, 2026",
     title: "More Checks Proven, Two Brought Back to Life",
