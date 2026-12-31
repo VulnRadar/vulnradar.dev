@@ -55,7 +55,7 @@ export async function buildTemplateCorpus(
   const { signedInCodeEmail } = await import("@/lib/auth/step-up-email");
   const { bulkScanCompleteEmail } = await import("@/lib/email/bulk-scan-email");
   const e = email;
-  return Promise.all([
+  return [
     // Account and onboarding
     {
       name: "emailVerification",
@@ -764,5 +764,5 @@ export async function buildTemplateCorpus(
         timestamp: WHEN,
       })),
     },
-  ]);
+  ];
 }

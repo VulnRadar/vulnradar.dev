@@ -1557,6 +1557,7 @@ export function ChatWidget({
             aria-valuenow={Math.round(appliedWidth)}
             aria-valuemin={PANEL_MIN_WIDTH}
             aria-valuemax={PANEL_MAX_WIDTH}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a separator that resizes is a control: arrow keys move it
             tabIndex={0}
             onMouseDown={onWidthResizeStart}
             onKeyDown={onWidthResizeKey}
@@ -1574,6 +1575,7 @@ export function ChatWidget({
             aria-valuenow={Math.round(appliedHeight)}
             aria-valuemin={PANEL_MIN_HEIGHT}
             aria-valuemax={PANEL_MAX_HEIGHT}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a separator that resizes is a control: arrow keys move it
             tabIndex={0}
             onMouseDown={onHeightResizeStart}
             onKeyDown={onHeightResizeKey}

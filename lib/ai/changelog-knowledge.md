@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.18 - December 30, 2026
+**Fresh Packages and a Quieter Log**
+
+The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.
+
+### Changes
+- [Package] **[IMPROVED]** **Packages Brought Up to Date**
+  Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.
+- [Server] **[FIXED]** **No Warning When You Scan an IP Address**
+  A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.
+- [Mail] **[IMPROVED]** **A Proper Sender When the Mail Login Is No Address**
+  If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.
+
+---
+
 ## v4.2.17 - December 30, 2026
 **Every Skipped Version on Discord**
 
@@ -3084,7 +3099,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 102
-- **Total changes documented:** 1104
-- **Latest:** v4.2.17 (December 30, 2026) - Every Skipped Version on Discord
+- **Total releases:** 103
+- **Total changes documented:** 1107
+- **Latest:** v4.2.18 (December 30, 2026) - Fresh Packages and a Quieter Log
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

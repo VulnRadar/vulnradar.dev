@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * what an SMTP server would receive.
  */
 
-type Sent = { envelope: { to: string[] }; message: Buffer };
+type Sent = { envelope: { from: string; to: string[] }; message: Buffer };
 
 const sent: Sent[] = [];
 
@@ -67,6 +67,29 @@ const HOSTILE = [
   "Your scan\rBcc: victim@example.net",
 ];
 
+describe("the sender when only the SMTP login is set", () => {
+  it.each([
+    ["user@example.com", "user@example.com"],
+    ["apikey", "noreply@scanner.example"],
+  ])("login %s sends from %s", async (login, sender) => {
+    vi.stubEnv("SMTP_USER", login);
+    vi.stubEnv("SMTP_FROM", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://scanner.example");
+    const { sendEmail } = await import("@/lib/email/email");
+    await sendEmail({
+      to: "owner@example.com",
+      subject: "Hello",
+      text: "body",
+      html: "<p>body</p>",
+      template: "threat-model-fixture",
+    });
+    expect(sent[0].envelope).toEqual({
+      from: sender,
+      to: ["owner@example.com"],
+    });
+  });
+});
+
 describe("sendEmail keeps caller text inside its own header", () => {
   it.each(HOSTILE)(
     "a line break in the subject adds no header (%j)",
@@ -100,7 +123,8 @@ describe("sendEmail keeps caller text inside its own header", () => {
 
     const lines = headerLines();
     expect(lines.filter((l) => /^bcc:/i.test(l))).toEqual([]);
-    expect(lines.filter((l) => /^reply-to:/i.test(l))).toHaveLength(1);
+    // nodemailer 11 drops an address it cannot read as one.
+    expect(lines.filter((l) => /^reply-to:/i.test(l))).toEqual([]);
     expect(sent[0].envelope.to).toEqual(["owner@example.com"]);
   });
 

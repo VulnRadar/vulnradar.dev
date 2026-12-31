@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.18",
+    date: "December 30, 2026",
+    title: "Fresh Packages and a Quieter Log",
+    highlights: false,
+    summary:
+      "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.",
+    changes: [
+      {
+        icon: Package,
+        label: "Packages Brought Up to Date",
+        desc: "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.",
+        category: "improved",
+      },
+      {
+        icon: Server,
+        label: "No Warning When You Scan an IP Address",
+        desc: "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.",
+        category: "fixed",
+      },
+      {
+        icon: Mail,
+        label: "A Proper Sender When the Mail Login Is No Address",
+        desc: "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.2.17",
     date: "December 30, 2026",
     title: "Every Skipped Version on Discord",

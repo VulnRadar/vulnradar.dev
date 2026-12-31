@@ -84,8 +84,17 @@ const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 const SMTP_USER = process.env.SMTP_USER || "";
 const SMTP_PASS = process.env.SMTP_PASS || "";
 // Most providers reject a From that is not the authenticated mailbox, so an
-// unset SMTP_FROM falls back to the login.
-const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
+// unset SMTP_FROM falls back to the login. Some relays use a login that is not
+// an address ("apikey", an access key id): nodemailer refuses that as a sender,
+// and it should not be shown to recipients.
+function defaultSender(): string {
+  if (SMTP_USER.includes("@")) return SMTP_USER;
+  try {
+    return `noreply@${new URL(APP_URL).hostname}`;
+  } catch {
+    return SMTP_USER;
+  }
+}
 
 /**
  * The name this server gives in EHLO.
@@ -1172,7 +1181,7 @@ export async function sendEmail({
     process.env.SMTP_FROM ||
     (configuredNoReply && configuredNoReply !== NOREPLY_EMAIL
       ? configuredNoReply
-      : SMTP_FROM);
+      : defaultSender());
   const from = `"${APP_NAME}" <${fromAddress}>`;
 
   // Gmail and Yahoo's bulk sender rules want a one-click unsubscribe
