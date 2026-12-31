@@ -1,4 +1,12 @@
 {
+  "Fresh Packages and a Quieter Log": "Paquetes al día y un registro más tranquilo",
+  "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.": "Los paquetes sobre los que se construye VulnRadar están al día, y analizar una dirección IP ya no escribe un aviso en el registro del servidor.",
+  "Packages Brought Up to Date": "Paquetes puestos al día",
+  "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.": "Casi todos los paquetes que usa VulnRadar tienen una versión más nueva, entre ellos los que envían correos, copian copias de seguridad a otro servidor y muestran el formulario de pago.",
+  "No Warning When You Scan an IP Address": "Sin avisos al analizar una dirección IP",
+  "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.": "Al analizar una dirección IP, el servidor registraba un aviso de obsolescencia sobre el TLS ServerName. El escáner ya no envía una dirección donde solo corresponde un nombre.",
+  "A Proper Sender When the Mail Login Is No Address": "Un remitente correcto cuando el usuario de correo no es una dirección",
+  "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.": "Si tu servidor de correo usa un usuario como apikey y no hay remitente definido, los correos ahora salen de noreply en tu propio dominio. El usuario nunca se muestra como remitente.",
   "Every Skipped Version on Discord": "Cada versión que te saltaste, en Discord",
   "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Si te saltas varias versiones al actualizar, tu canal de Discord para el registro de cambios recibe las notas de cada una, con un color y, si quieres, una mención.",
   "Skipped Versions Are Posted Too": "Las versiones saltadas también se publican",

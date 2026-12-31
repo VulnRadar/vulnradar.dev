@@ -135,14 +135,14 @@ beforeEach(() => {
 });
 
 describe("grabBanner: implicit-TLS protocols use tls.connect", () => {
-  it("connects smtps via tls.connect with the target as servername and rejectUnauthorized false", async () => {
+  it("connects smtps via tls.connect without an address as servername and with rejectUnauthorized false", async () => {
     const resultPromise = grabBanner("smtps", PUBLIC_IP, 465, 2000);
     await Promise.resolve();
 
     expect(tlsConnectMock).toHaveBeenCalledWith({
       host: PUBLIC_IP,
       port: 465,
-      servername: PUBLIC_IP,
+      servername: undefined,
       rejectUnauthorized: false,
     });
     expect(FakeSocket.instances.length).toBe(0);

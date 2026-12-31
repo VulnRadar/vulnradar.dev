@@ -1,4 +1,12 @@
 {
+  "Fresh Packages and a Quieter Log": "Frische Pakete und ein ruhigeres Log",
+  "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.": "Die Pakete, auf denen VulnRadar aufbaut, sind auf dem neuesten Stand, und der Scan einer IP-Adresse schreibt keine Warnung mehr ins Server-Log.",
+  "Packages Brought Up to Date": "Pakete auf den neuesten Stand gebracht",
+  "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.": "Fast jedes Paket, das VulnRadar nutzt, hat jetzt eine neuere Version, darunter die für den E-Mail-Versand, das Kopieren von Backups auf einen anderen Server und das Zahlungsformular.",
+  "No Warning When You Scan an IP Address": "Keine Warnung beim Scan einer IP-Adresse",
+  "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.": "Beim Scan einer reinen IP-Adresse schrieb der Server eine Warnung zum TLS ServerName ins Log. Der Scanner sendet dort, wo nur ein Name hingehört, keine Adresse mehr.",
+  "A Proper Sender When the Mail Login Is No Address": "Ein richtiger Absender, wenn der Mail-Login keine Adresse ist",
+  "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.": "Nutzt dein Mail-Relay einen Login wie apikey und ist kein Absender gesetzt, kommen E-Mails jetzt von noreply auf deiner eigenen Domain. Der Login wird nie als Absender angezeigt.",
   "Every Skipped Version on Discord": "Jede übersprungene Version auf Discord",
   "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Überspringst du beim Update mehrere Versionen, bekommt dein Discord-Kanal für das Änderungsprotokoll die Hinweise zu jeder davon, mit einer Farbe und auf Wunsch mit einem Ping.",
   "Skipped Versions Are Posted Too": "Auch übersprungene Versionen werden gepostet",

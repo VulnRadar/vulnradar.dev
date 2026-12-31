@@ -31,6 +31,7 @@ import * as tls from "tls";
 import { generateId, type EvidenceFn as DetectFn } from "../_helpers";
 import type { Vulnerability, Severity } from "../types";
 import { safeFetch, validateScanTarget } from "../safe-fetch";
+import { tlsServerName } from "../sni";
 import { readTlsHandshake, type TlsHandshake } from "../tls-handshake";
 import { SCANNER_UA } from "../user-agent";
 import { packFinding, packTlsChecks, TLS_PACK_METHOD } from "../packs";
@@ -866,7 +867,7 @@ export async function checkLegacyTlsProtocolAccepted(
         {
           host: safeIp,
           port,
-          servername: hostname,
+          servername: tlsServerName(hostname),
           minVersion: "TLSv1",
           maxVersion: "TLSv1.1",
           // OpenSSL 3 puts the suites TLS 1.0/1.1 need below the default

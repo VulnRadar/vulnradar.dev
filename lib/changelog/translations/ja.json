@@ -1,4 +1,12 @@
 {
+  "Fresh Packages and a Quieter Log": "パッケージの更新と、静かになったログ",
+  "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.": "VulnRadar を支えるパッケージを最新にしました。IP アドレスをスキャンしても、サーバーのログに警告が出なくなりました。",
+  "Packages Brought Up to Date": "パッケージを最新に",
+  "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.": "VulnRadar が使うほぼすべてのパッケージを新しいバージョンにしました。メールの送信、別のサーバーへのバックアップのコピー、支払いフォームの表示に使うものも含まれます。",
+  "No Warning When You Scan an IP Address": "IP アドレスのスキャンで警告が出ないように",
+  "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.": "IP アドレスをスキャンすると、サーバーのログに TLS ServerName に関する非推奨の警告が出ていました。名前だけを入れるべき場所に、スキャナーがアドレスを送ることはなくなりました。",
+  "A Proper Sender When the Mail Login Is No Address": "メールのログイン名がアドレスでないときも正しい差出人に",
+  "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.": "メールリレーのログイン名が apikey のような形で、差出人が設定されていない場合、メールは自分のドメインの noreply から届くようになりました。ログイン名が差出人として表示されることはありません。",
   "Every Skipped Version on Discord": "飛ばしたバージョンもすべて Discord に",
   "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "いくつかのバージョンを飛ばして更新しても、Discord の変更履歴チャンネルにそれぞれのリリースノートが届きます。色が付き、必要ならメンションもできます。",
   "Skipped Versions Are Posted Too": "飛ばしたバージョンも投稿",

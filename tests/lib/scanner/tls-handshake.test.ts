@@ -109,6 +109,16 @@ describe("readTlsHandshake", () => {
     expect(opts.requestOCSP).toBe(true);
   });
 
+  it.each(["93.184.216.34", "[2606:2800:220:1::1]"])(
+    "sends no server name for the address %s",
+    async (address) => {
+      answeringSocket();
+      await readTlsHandshake(address, `https://${address}`);
+      const opts = tlsMock.connect.mock.calls[0][0] as { servername?: string };
+      expect(opts.servername).toBeUndefined();
+    },
+  );
+
   it("never connects to a target that did not validate as a public address", async () => {
     mockValidate.mockResolvedValue({ safe: false });
     expect(

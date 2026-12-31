@@ -1,4 +1,12 @@
 {
+  "Fresh Packages and a Quieter Log": "Pacotes em dia e um log mais tranquilo",
+  "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.": "Os pacotes que formam a base do VulnRadar estão em dia, e escanear um endereço IP não grava mais um aviso no log do servidor.",
+  "Packages Brought Up to Date": "Pacotes atualizados",
+  "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.": "Quase todos os pacotes que o VulnRadar usa estão em uma versão mais nova, entre eles os que enviam e-mails, copiam backups para outro servidor e mostram o formulário de pagamento.",
+  "No Warning When You Scan an IP Address": "Sem aviso ao escanear um endereço IP",
+  "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.": "Escanear um endereço IP fazia o servidor registrar um aviso de descontinuação sobre o TLS ServerName. O scanner não envia mais um endereço onde só cabe um nome.",
+  "A Proper Sender When the Mail Login Is No Address": "Um remetente correto quando o login de e-mail não é um endereço",
+  "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.": "Se o seu servidor de e-mail usa um login como apikey e nenhum remetente está definido, os e-mails agora saem de noreply no seu próprio domínio. O login nunca aparece como remetente.",
   "Every Skipped Version on Discord": "Cada versão pulada, no Discord",
   "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Se você pular várias versões ao atualizar, seu canal do Discord para o changelog recebe as notas de cada uma, com uma cor e, se quiser, uma menção.",
   "Skipped Versions Are Posted Too": "As versões puladas também são publicadas",

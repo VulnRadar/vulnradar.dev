@@ -1,4 +1,12 @@
 {
+  "Fresh Packages and a Quieter Log": "Des paquets à jour et un journal plus calme",
+  "The packages VulnRadar is built on are up to date, and scanning an IP address no longer writes a warning to the server log.": "Les paquets sur lesquels repose VulnRadar sont à jour, et l'analyse d'une adresse IP n'écrit plus d'avertissement dans le journal du serveur.",
+  "Packages Brought Up to Date": "Paquets mis à jour",
+  "Almost every package VulnRadar uses is on a newer version, among them the ones that send email, copy backups to another server and show the payment form.": "Presque tous les paquets utilisés par VulnRadar ont une version plus récente, dont ceux qui envoient les e-mails, copient les sauvegardes vers un autre serveur et affichent le formulaire de paiement.",
+  "No Warning When You Scan an IP Address": "Plus d'avertissement en analysant une adresse IP",
+  "A scan of a plain IP address made the server log a deprecation warning about the TLS ServerName. The scanner no longer sends an address where only a name belongs.": "L'analyse d'une simple adresse IP faisait écrire au serveur un avertissement d'obsolescence sur le TLS ServerName. Le scanner n'envoie plus d'adresse là où seul un nom a sa place.",
+  "A Proper Sender When the Mail Login Is No Address": "Un vrai expéditeur quand l'identifiant de messagerie n'est pas une adresse",
+  "If your mail relay uses a login such as apikey and no sender is set, emails now come from noreply at your own domain. The login is never shown as the sender.": "Si ton relais de messagerie utilise un identifiant comme apikey et qu'aucun expéditeur n'est défini, les e-mails partent désormais de noreply sur ton propre domaine. L'identifiant n'apparaît jamais comme expéditeur.",
   "Every Skipped Version on Discord": "Chaque version sautée, sur Discord",
   "Update past several versions and your Discord changelog channel gets the notes of each one, with a colour and, if you want it, a ping.": "Si tu sautes plusieurs versions en mettant à jour, ton salon Discord du journal des modifications reçoit les notes de chacune, avec une couleur et, si tu le veux, une mention.",
   "Skipped Versions Are Posted Too": "Les versions sautées sont publiées aussi",

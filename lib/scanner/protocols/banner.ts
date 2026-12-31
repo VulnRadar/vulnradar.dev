@@ -26,6 +26,7 @@ import * as net from "node:net";
 import * as tls from "node:tls";
 import { isPrivateHostname } from "@/lib/scanner/safe-fetch";
 import { resolveSafePublicIp } from "@/lib/scanner/port-scan";
+import { tlsServerName } from "@/lib/scanner/sni";
 
 export interface BannerResult {
   protocol: string;
@@ -222,7 +223,7 @@ export async function grabBanner(
         tls.connect({
           host: safeIp,
           port,
-          servername: host,
+          servername: tlsServerName(host),
           // Intentional for a scanner: banner-grabbing MUST connect to targets
           // with invalid/expired/self-signed certs to inspect them. This is an
           // outbound probe to a validated public IP (resolveSafePublicIp,
