@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["csp-report-only"],
+  "mustNotFire": []
+}

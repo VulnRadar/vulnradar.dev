@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/shop.postman_collection.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

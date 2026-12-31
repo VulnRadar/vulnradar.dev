@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["api-graphql-error-stack-trace", "api-graphql-no-rate-limit"],
+  "mustNotFire": []
+}

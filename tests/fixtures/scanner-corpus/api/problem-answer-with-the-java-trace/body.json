@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Internal Server Error",
+  "status": 500,
+  "instance": "/orders/77",
+  "exception": "org.springframework.dao.DataIntegrityViolationException"
+}

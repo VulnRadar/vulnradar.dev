@@ -215,6 +215,17 @@ function afterProlog(body: string): string {
   }
 }
 
+const REFERRER_POLICIES = new Set([
+  "no-referrer",
+  "no-referrer-when-downgrade",
+  "same-origin",
+  "origin",
+  "strict-origin",
+  "origin-when-cross-origin",
+  "strict-origin-when-cross-origin",
+  "unsafe-url",
+]);
+
 export const detectors: Record<string, DetectFn> = {
   // ── Security header presence ────────────────────────────────────────────────
 
@@ -584,11 +595,13 @@ export const detectors: Record<string, DetectFn> = {
   "referrer-policy-unsafe": (_url, headers) => {
     const rp = h(headers, "referrer-policy");
     if (!rp) return null;
-    if (
-      ["unsafe-url", "no-referrer-when-downgrade"].includes(
-        rp.toLowerCase().trim(),
-      )
-    ) {
+    // A list is a set of fallbacks, and browsers use the last one they know.
+    const used = rp
+      .toLowerCase()
+      .split(",")
+      .map((v) => v.trim())
+      .findLast((v) => REFERRER_POLICIES.has(v));
+    if (used === "unsafe-url" || used === "no-referrer-when-downgrade") {
       return `Referrer-Policy '${rp}' leaks full URL including paths and query parameters.`;
     }
     return null;
@@ -603,7 +616,8 @@ export const detectors: Record<string, DetectFn> = {
   "nosniff-incorrect": (_url, headers) => {
     const xcto = h(headers, "x-content-type-options");
     if (!xcto) return null;
-    if (xcto.toLowerCase().trim() === "nosniff") return null;
+    // Sent twice, the two arrive joined, and browsers act on the first.
+    if (xcto.toLowerCase().split(",")[0].trim() === "nosniff") return null;
     return `X-Content-Type-Options has unexpected value: '${xcto}'. Expected 'nosniff'.`;
   },
 
@@ -1493,9 +1507,11 @@ export const detectors: Record<string, DetectFn> = {
     if (!/\bnew\s+SharedArrayBuffer\s*\(/.test(scripts)) return null;
     const coop = (h(headers, "cross-origin-opener-policy") || "")
       .toLowerCase()
+      .split(";")[0]
       .trim();
     const coep = (h(headers, "cross-origin-embedder-policy") || "")
       .toLowerCase()
+      .split(";")[0]
       .trim();
     const isolated =
       coop === "same-origin" &&

@@ -1,0 +1,3 @@
+NoMethodError: undefined method `total' for nil:NilClass
+app/services/invoice.rb:18:in `total'
+app/controllers/orders_controller.rb:41:in `show'

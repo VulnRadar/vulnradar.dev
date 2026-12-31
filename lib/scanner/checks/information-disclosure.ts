@@ -420,7 +420,9 @@ export const detectors: Record<string, DetectFn> = {
     // Bounded, and [ \t\r]* rather than \s* before the line end: `.*` and
     // `\s*` let every "at x (" rescan the rest of its line, and blank lines
     // after it, which is quadratic on one long line of them.
-    if (/at\s+\S{1,300}\s+\([^\n]{0,500}?:\d+:\d+\)[ \t\r]*$/m.test(body)) {
+    if (
+      /at\s+\S{1,300}\s+\([^\n]{0,500}?:\d+:\d+\)[ \t\r]*(?:$|<br)/m.test(body)
+    ) {
       return "Express default error page / stack trace detected. Set NODE_ENV=production and use a sanitized error handler.";
     }
     return null;
@@ -682,7 +684,9 @@ export const detectors: Record<string, DetectFn> = {
     // troubleshooting prose with no real error on the page; restricted to
     // the two patterns that are unambiguously "Access denied"-specific.
     if (
-      /Access denied for user\s+['"][^'"]+['"]@['"][^'"]+['"]/i.test(body) ||
+      /Access denied for user\s+(?:['"]|&#0?39;|&quot;)[^'"&]{1,100}(?:['"]|&#0?39;|&quot;)@(?:['"]|&#0?39;|&quot;)[^'"&]{1,255}(?:['"]|&#0?39;|&quot;)/i.test(
+        body,
+      ) ||
       /SQLSTATE\[HY000\]\[1045\]/i.test(body)
     ) {
       return "MySQL 'Access denied' error pattern exposed. Catch the exception in the app layer and return a generic 500.";
@@ -736,7 +740,8 @@ export const detectors: Record<string, DetectFn> = {
     // The lookbehind makes only the first position of a run eligible.
     // ref: AUDIT-012#inj-03
     if (!body.includes(".rb:")) return null;
-    const frames = body.match(/(?<![\w./-])[\w./-]+\.rb:\d+:in `[^']+'/g) || [];
+    const frames =
+      body.match(/(?<![\w./-])[\w./-]+\.rb:\d+:in [`'][^']+'/g) || [];
     if (frames.length >= 2) {
       return `Ruby exception backtrace exposed in response (${pluralize(frames.length, "frame")}, e.g. '${frames[0]}'): leaks source file paths.`;
     }

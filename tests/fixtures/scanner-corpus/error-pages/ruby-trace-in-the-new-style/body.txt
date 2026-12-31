@@ -1,0 +1,3 @@
+undefined method 'total' for nil (NoMethodError)
+/srv/shop/app/services/invoice.rb:18:in 'Invoice#total'
+/srv/shop/app/controllers/orders_controller.rb:41:in 'OrdersController#show'

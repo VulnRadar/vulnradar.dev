@@ -1,0 +1,1 @@
+showPrices({"currency":"EUR","items":[{"sku":"A-100","price":19.5}]});

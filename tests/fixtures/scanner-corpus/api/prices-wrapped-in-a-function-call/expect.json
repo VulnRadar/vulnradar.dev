@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-jsonp-callback",
+    "jsonp-endpoint",
+    "jsonp-callback-endpoint"
+  ],
+  "mustNotFire": []
+}

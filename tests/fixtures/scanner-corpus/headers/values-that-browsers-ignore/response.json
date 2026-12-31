@@ -1,0 +1,13 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "no-sniff",
+    "x-frame-options": "ALLOW-FROM https://partner.example.test",
+    "referrer-policy": "strict-origin, unsafe-url",
+    "alt-svc": "h2c=\":8080\"; ma=3600",
+    "link": "<http://static.example.test/site.css>; rel=preload; as=style"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

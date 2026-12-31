@@ -506,7 +506,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const sensitivePath =
       /(?:^|[/_.-])(?:backups?|dumps?|db[_-]?dumps?|credentials?|secrets?|id_rsa|private[_-]?keys?)(?:$|[/_.-])|\.(?:env|sql|bak|dump|pem|key|p12|pfx|kdbx)(?:$|[?#.])/i;
     const re =
-      /https?:\/\/[\w.-]+\.s3(?:\.[\w-]+)?\.amazonaws\.com(\/[^\s"'<>]*)?/gi;
+      /https?:\/\/(?:[\w.-]{1,120}\.)?s3(?:[.-][\w.-]{1,40})?\.amazonaws\.com(\/[^\s"'<>]*)?/gi;
     const matches = [...body.matchAll(re)].filter((m) =>
       sensitivePath.test(m[1] || ""),
     );

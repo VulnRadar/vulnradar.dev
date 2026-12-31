@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Branches</title>\n<meta http-equiv=\"refresh\" content=\"300;url=http://www.example.test/branches\">\n</head>\n<body>\n<main>\n<h1>Branches</h1>\n<p>Where to find us.</p>\n<iframe src=\"http://maps.partner.test/embed?id=7\" title=\"Map\"></iframe>\n<img src=\"/img/shop.jpg\" srcset=\"http://img.partner.test/shop-2x.jpg 2x\" alt=\"The shop\">\n<script>\nfetch(\"http://hours.example.net/today\").then((r) => r.json()).then(show);\n</script>\n</main>\n</body>\n</html>\n"
+}

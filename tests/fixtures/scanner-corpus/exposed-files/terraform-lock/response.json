@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/.terraform.lock.hcl",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

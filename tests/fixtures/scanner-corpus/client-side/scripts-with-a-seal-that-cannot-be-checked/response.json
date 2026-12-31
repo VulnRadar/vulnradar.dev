@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<script src=\"https://cdn.example.net/cart-2.1.0.js\" integrity=\"sha1-SmQcJVs6cq5KIs927NGtH754wfG=\" crossorigin=\"anonymous\"></script>\n<script src=\"https://cdn.example.net/stock-1.4.2.js\" integrity=\"sha384-1GzOFZi9pMtdp1tOnwdyaI75Vbs5rqWFH4YoNHn7L42HmefU4H3utNgFOCca04qT\"></script>\n</main>\n</body>\n</html>\n"
+}

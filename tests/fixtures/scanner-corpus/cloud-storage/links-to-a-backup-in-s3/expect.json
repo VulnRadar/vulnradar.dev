@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["s3-bucket-exposed"],
+  "mustNotFire": []
+}

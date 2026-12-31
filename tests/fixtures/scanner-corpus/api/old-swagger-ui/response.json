@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/docs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Orders API</title>\n</head>\n<body>\n<main>\n<h1>Orders API</h1>\n<div id=\"swagger-ui\"></div>\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/3.25.0/swagger-ui-bundle.js\"></script>\n<script>\nSwaggerUIBundle({ url: \"/openapi.json\", dom_id: \"#swagger-ui\" });\n</script>\n</main>\n</body>\n</html>\n"
+}

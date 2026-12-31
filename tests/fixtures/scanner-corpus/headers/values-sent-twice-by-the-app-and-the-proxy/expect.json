@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "nosniff-incorrect",
+    "x-frame-options-invalid",
+    "referrer-policy-unsafe"
+  ]
+}

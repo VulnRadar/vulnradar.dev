@@ -1,0 +1,14 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "django-csrftoken-cookie-exposed",
+    "express-cookie-exposes",
+    "laravel-session-cookie-exposes",
+    "rails-cookie-httponly",
+    "code-cookie-missing-secure-http",
+    "page-cookie-missing-httponly",
+    "page-cookie-missing-secure",
+    "debug-via-cookie"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin; report-to=\"coop\"",
+    "cross-origin-embedder-policy": "require-corp; report-to=\"coep\""
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Video editor</title>\n</head>\n<body>\n<main>\n<h1>Video editor</h1>\n<canvas id=\"stage\"></canvas>\n<script>\nconst shared = new SharedArrayBuffer(1024 * 1024);\nworker.postMessage(shared);\n</script>\n</main>\n</body>\n</html>\n"
+}

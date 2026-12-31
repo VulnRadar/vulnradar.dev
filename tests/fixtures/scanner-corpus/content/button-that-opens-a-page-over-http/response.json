@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Partners</title>\n</head>\n<body>\n<main>\n<h1>Partners</h1>\n<button id=\"visit\">Visit our partner</button>\n<script>\ndocument.getElementById(\"visit\").onclick = () => window.open(\"http://partner.example.net/\");\n</script>\n</main>\n</body>\n</html>\n"
+}

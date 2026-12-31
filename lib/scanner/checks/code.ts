@@ -1522,7 +1522,7 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "localstorage-sensitive": (_url, _headers, body) => {
     if (
-      /localStorage\.setItem\s*\(\s*["'](?:token|jwt|auth|password|secret|session|api[_-]?key|ssn|credit)/i.test(
+      /localStorage\.setItem\s*\(\s*["'](?:token|jwt|auth(?!or)|password|secret|session|api[_-]?key|ssn|credit)/i.test(
         body,
       )
     ) {

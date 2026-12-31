@@ -1,0 +1,15 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "csrftoken=LoKvetYsvks2eoN3uiJLLvuSil5bJso6; Path=/",
+      "connect.sid=s%3AzdKrPEyJdDqA9sluoMnODjT8; Path=/",
+      "laravel_session=35vezE89nfIDOfriEwvfCk7IuNaApCrLPZZMRL17; Path=/",
+      "_shop_session=tz2vFZbLjPolViFTeYyY49KLhv8Ybubf4gAb1q5c; Path=/",
+      "debug=true; Path=/"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n</main>\n</body>\n</html>\n"
+}

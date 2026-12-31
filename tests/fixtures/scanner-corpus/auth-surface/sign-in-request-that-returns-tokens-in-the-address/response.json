@@ -1,0 +1,8 @@
+{
+  "url": "https://login.example.test/oauth2/authorize?client_id=shop-web&scope=openid%20profile&response_type=id_token%20token&state=9f2c7a&redirect_uri=https%3A%2F%2Fshop.example.test%2Fcallback",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/oauth2/login\">\n<label>Email <input type=\"email\" name=\"email\"></label>\n<button>Continue</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

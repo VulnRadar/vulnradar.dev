@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-meta-csp-directive-ignored",
+    "page-meta-x-frame-options-ignored"
+  ],
+  "mustNotFire": []
+}

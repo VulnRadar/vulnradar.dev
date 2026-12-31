@@ -392,7 +392,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // five digits and a URL tail this check cares about is well under 300
     // characters, and bounding both is what caps the failed match.
     const pattern =
-      /(?:baseURL|apiUrl|API_URL|API_BASE_URL|endpoint)\s*[:=]\s*["']https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?[^"']{0,300}["']/i;
+      /(?:baseURL|apiUrl|API_URL|API_BASE_URL|endpoint)["']?\s*[:=]\s*["']https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?[^"']{0,300}["']/i;
     if (pattern.test(scripts)) {
       return "Client-side script hardcodes an API base URL pointing at localhost: looks like a dev config that was never swapped for production before shipping.";
     }

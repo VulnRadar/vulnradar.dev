@@ -1,0 +1,8 @@
+{
+  "url": "https://tools.example.test/run?cmd=ping&host=192.0.2.7",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Network tools</title>\n</head>\n<body>\n<main>\n<h1>Network tools</h1>\n<pre>PING 192.0.2.7: 56 data bytes</pre>\n</main>\n</body>\n</html>\n"
+}

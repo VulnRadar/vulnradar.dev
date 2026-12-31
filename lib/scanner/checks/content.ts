@@ -918,12 +918,12 @@ const rawDetectors: Record<string, DetectFn> = {
     const libs: { name: string; pattern: RegExp; maxSafe: string }[] = [
       {
         name: "Lodash < 4.17.21",
-        pattern: /lodash[./-]([0-9]+\.[0-9]+\.[0-9]+)/i,
+        pattern: /lodash(?:\.js)?[./@-]([0-9]+\.[0-9]+\.[0-9]+)/i,
         maxSafe: "4.17.21",
       },
       {
         name: "Bootstrap < 5.3.0",
-        pattern: /bootstrap[./-]([0-9]+\.[0-9]+\.[0-9]+)/i,
+        pattern: /bootstrap[./@-]([0-9]+\.[0-9]+\.[0-9]+)/i,
         maxSafe: "5.3.0",
       },
       {
@@ -2082,7 +2082,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // nothing about what this site serves.
     const m = [
       ...body.matchAll(
-        /(?:href|src|action)=["']([^"']*(?:config\.ya?ml|config\.json|\.env(?:\.\w+)?|docker-compose)[^"']*)["']/gi,
+        /(?:href|src|action)=["']([^"']*(?:config\.ya?ml|config\.json|\.env(?:\.\w+)?(?![\w-])|docker-compose[\w.-]*\.ya?ml)[^"']*)["']/gi,
       ),
     ]
       .filter((hit) => pointsAtScannedHost(hit[1], url))
@@ -3119,9 +3119,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "jsonp-endpoint": (url, _headers, body) => {
-    if (/[?&](?:callback|jsonp)\s*=/i.test(url))
-      return "JSONP callback parameter present in URL.";
-    if (/[?&](?:callback|jsonp)\s*=/i.test(body))
+    // `/login?callback=/account` names a page to go back to, not a function.
+    const jsonp = /[?&](?:callback|jsonp)\s*=(?!https?(?::|%3a)|\/|%2f)/i;
+    if (jsonp.test(url)) return "JSONP callback parameter present in URL.";
+    if (jsonp.test(body))
       return "JSONP callback parameter reference detected in body.";
     return null;
   },

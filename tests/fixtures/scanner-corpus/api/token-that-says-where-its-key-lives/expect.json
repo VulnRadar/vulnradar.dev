@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-jwt-jku-x5u-header-claim",
+    "cache-control-no-store-missing-tokens"
+  ],
+  "mustNotFire": []
+}

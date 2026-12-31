@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "email-enumeration",
+    "weak-password-policy",
+    "hidden-password-field",
+    "dom-clobbering-vulnerable",
+    "page-form-missing-csrf-token"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "insecure-iframes",
+    "mixed-protocol-content",
+    "ssl-meta-refresh-http-target",
+    "ssl-mixed-content-non-src-attribute",
+    "ssl-http-fetch-endpoint-in-script"
+  ],
+  "mustNotFire": []
+}

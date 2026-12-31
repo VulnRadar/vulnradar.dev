@@ -1,0 +1,15 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Opening hours</title>\n</head>\n<body>\n<main>\n<h1>Opening hours</h1>\n<div id=\"chat\"></div>\n<script>\nChat.start({ el: \"#chat\", jwt: \"{{fake1}}\" });\n</script>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": [
+      "eyJhbGciOi",
+      "JIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ3aWRnZXQtNyIsImlhdCI6MTc2NzAwMDAwMH0.kqWws2eaL6lXvcEGLa7jfwKuEKMQHoT3ex16KODwmRk"
+    ]
+  }
+}

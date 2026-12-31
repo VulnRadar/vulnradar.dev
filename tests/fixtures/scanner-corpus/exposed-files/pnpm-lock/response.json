@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pnpm-lock.yaml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/yaml"
+  },
+  "bodyFile": "body.txt"
+}

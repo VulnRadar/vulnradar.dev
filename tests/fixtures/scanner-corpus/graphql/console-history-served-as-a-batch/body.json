@@ -1,0 +1,8 @@
+[
+  {
+    "query": "query Orders { orders { id total } }"
+  },
+  {
+    "query": "query Me { me { id name } }"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/.github/workflows/deploy.yml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/yaml"
+  },
+  "bodyFile": "body.txt"
+}

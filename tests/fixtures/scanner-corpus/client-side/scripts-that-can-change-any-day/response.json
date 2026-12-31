@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<script type=\"importmap\">\n{\"imports\":{\"vue\":\"https://unpkg.com/vue/dist/vue.esm-browser.js\"}}\n</script>\n<script src=\"https://unpkg.com/htmx.org\"></script>\n<script src=\"https://raw.githubusercontent.com/example-shop/widgets/main/cart.js\"></script>\n<script src=\"https://cdn.jsdelivr.net/gh/example-shop/widgets@main/stock.js\"></script>\n<script src=\"https://cdn.rawgit.com/example-shop/widgets/v1/price.js\"></script>\n<script type=\"module\">\nimport confetti from \"https://esm.sh/canvas-confetti\";\nconfetti();\n</script>\n</main>\n</body>\n</html>\n"
+}

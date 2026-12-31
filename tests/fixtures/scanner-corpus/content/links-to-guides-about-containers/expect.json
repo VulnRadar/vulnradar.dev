@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "config-file-leaked",
+    "sensitive-files",
+    "page-sensitive-file-link-same-origin"
+  ]
+}

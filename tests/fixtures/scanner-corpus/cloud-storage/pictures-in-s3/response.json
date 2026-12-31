@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Gallery</title>\n</head>\n<body>\n<main>\n<h1>Gallery</h1>\n<p><img src=\"https://s3.eu-central-1.amazonaws.com/shop-media/img/backdrop.jpg\" alt=\"A backdrop\"> <a href=\"https://shop-media.s3.amazonaws.com/press/logo.zip\">Logo</a></p>\n</main>\n</body>\n</html>\n"
+}

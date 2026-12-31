@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Video call</title>\n</head>\n<body>\n<main>\n<h1>Video call</h1>\n<div id=\"list\"></div>\n<script>\ndocument.write(\"<p>Room \" + location.hash.slice(1) + \"</p>\");\ndocument.getElementById(\"list\").insertAdjacentHTML(\"beforeend\", row);\ndocument.getElementById(\"list\").outerHTML = answer.html;\nlist.innerHTML = answer.names;\nlocalStorage.setItem(\"token\", answer.token);\nwindow.parent.postMessage(answer, \"*\");\nnavigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(start);\n</script>\n</main>\n</body>\n</html>\n"
+}
