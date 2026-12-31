@@ -24,6 +24,7 @@
 
 import * as tls from "tls";
 import { validateScanTarget } from "./safe-fetch";
+import { tlsServerName } from "./sni";
 
 export interface TlsHandshake {
   /** Whether the chain verified. The connection never enforces it. */
@@ -91,7 +92,7 @@ async function handshake(
         {
           host: safeIp,
           port,
-          servername: hostname,
+          servername: tlsServerName(hostname),
           // rejectUnauthorized: false lets the handshake complete for an
           // expired, self-signed or mismatched certificate so it can be
           // inspected; `authorized` is read by hand instead.

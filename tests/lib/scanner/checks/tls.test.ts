@@ -877,6 +877,24 @@ describe("checkLegacyTlsProtocolAccepted", () => {
     expect(findings[0].evidence).toContain("TLSv1.1");
   });
 
+  it("sends no server name when the target is an address", async () => {
+    let servername: unknown = "not called";
+    tlsMock.connect.mockImplementationOnce(((
+      opts: Record<string, unknown>,
+      cb?: () => void,
+    ) => {
+      servername = opts.servername;
+      setImmediate(() => cb?.());
+      return { on: vi.fn(), destroy: vi.fn(), getProtocol: () => "TLSv1.1" };
+    }) as unknown as typeof tls.connect);
+    await checkLegacyTlsProtocolAccepted(
+      "93.184.216.34",
+      "https://93.184.216.34",
+      443,
+    );
+    expect(servername).toBeUndefined();
+  });
+
   it("reports nothing when the legacy handshake is refused", async () => {
     const handlers: Record<string, (...args: unknown[]) => void> = {};
     const sock: Record<string, unknown> = {
