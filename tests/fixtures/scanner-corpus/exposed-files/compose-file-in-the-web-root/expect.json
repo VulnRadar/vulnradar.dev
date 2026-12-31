@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "supply-chain-dockerfile-exposed"
-  ],
+  "mustFire": ["supply-chain-dockerfile-exposed"],
   "mustNotFire": []
 }

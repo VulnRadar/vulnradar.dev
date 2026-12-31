@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "supply-chain-env-file-exposed"
-  ],
+  "mustFire": ["supply-chain-env-file-exposed"],
   "mustNotFire": []
 }

@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "code-deser-base64-eval"
-  ],
+  "mustFire": ["code-deser-base64-eval"],
   "mustNotFire": []
 }

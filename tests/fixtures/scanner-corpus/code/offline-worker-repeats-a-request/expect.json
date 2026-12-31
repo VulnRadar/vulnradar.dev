@@ -1,7 +1,5 @@
 {
   "kind": "look-alike",
   "mustFire": [],
-  "mustNotFire": [
-    "code-ssrf-fetch-user-input"
-  ]
+  "mustNotFire": ["code-ssrf-fetch-user-input"]
 }

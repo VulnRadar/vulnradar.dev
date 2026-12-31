@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "code-clickjack-target-blank-js-href"
-  ],
+  "mustFire": ["code-clickjack-target-blank-js-href"],
   "mustNotFire": []
 }

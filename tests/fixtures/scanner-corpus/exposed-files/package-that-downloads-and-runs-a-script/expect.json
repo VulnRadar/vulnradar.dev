@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "supply-chain-malicious-install-script"
-  ],
+  "mustFire": ["supply-chain-malicious-install-script"],
   "mustNotFire": []
 }

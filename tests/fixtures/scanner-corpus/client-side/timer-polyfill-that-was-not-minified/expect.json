@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "The page posts a number to itself, and the listener only runs its own queue.",
   "mustFire": [],
-  "mustNotFire": [
-    "postmessage-no-origin-check"
-  ]
+  "mustNotFire": ["postmessage-no-origin-check"]
 }

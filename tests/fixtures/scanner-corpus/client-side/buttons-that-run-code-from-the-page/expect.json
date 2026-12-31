@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "dangerous-html-attrs"
-  ],
+  "mustFire": ["dangerous-html-attrs"],
   "mustNotFire": []
 }

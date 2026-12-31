@@ -1,6 +1,4 @@
 {
   "consul": [],
-  "shop-web": [
-    "v4"
-  ]
+  "shop-web": ["v4"]
 }

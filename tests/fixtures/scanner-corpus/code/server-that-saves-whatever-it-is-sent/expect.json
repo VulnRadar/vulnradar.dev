@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "vibe-no-input-validation"
-  ],
+  "mustFire": ["vibe-no-input-validation"],
   "mustNotFire": []
 }

@@ -1,7 +1,5 @@
 {
   "kind": "look-alike",
   "mustFire": [],
-  "mustNotFire": [
-    "api-openapi-security-scheme-weak"
-  ]
+  "mustNotFire": ["api-openapi-security-scheme-weak"]
 }

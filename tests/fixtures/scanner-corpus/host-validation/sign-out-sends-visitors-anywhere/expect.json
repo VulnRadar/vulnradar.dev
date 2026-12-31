@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "open-redirect-location-confirmed"
-  ],
+  "mustFire": ["open-redirect-location-confirmed"],
   "mustNotFire": []
 }

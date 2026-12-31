@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "api-graphql-introspection-mutation-heavy"
-  ],
+  "mustFire": ["api-graphql-introspection-mutation-heavy"],
   "mustNotFire": []
 }

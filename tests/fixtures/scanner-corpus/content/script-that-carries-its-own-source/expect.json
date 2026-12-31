@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "page-inline-source-map-data-uri"
-  ],
+  "mustFire": ["page-inline-source-map-data-uri"],
   "mustNotFire": []
 }

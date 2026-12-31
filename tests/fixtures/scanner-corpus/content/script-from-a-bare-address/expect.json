@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "script-loaded-from-raw-ip"
-  ],
+  "mustFire": ["script-loaded-from-raw-ip"],
   "mustNotFire": []
 }

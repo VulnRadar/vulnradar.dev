@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "exposed-session-id"
-  ],
+  "mustFire": ["exposed-session-id"],
   "mustNotFire": []
 }

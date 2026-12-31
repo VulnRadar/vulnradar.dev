@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "rails-error-page-disclosure"
-  ],
+  "mustFire": ["rails-error-page-disclosure"],
   "mustNotFire": []
 }

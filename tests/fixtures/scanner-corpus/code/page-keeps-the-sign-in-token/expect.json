@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "localstorage-sensitive-data"
-  ],
+  "mustFire": ["localstorage-sensitive-data"],
   "mustNotFire": []
 }

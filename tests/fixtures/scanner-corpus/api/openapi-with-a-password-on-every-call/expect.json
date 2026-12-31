@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "api-openapi-security-scheme-weak"
-  ],
+  "mustFire": ["api-openapi-security-scheme-weak"],
   "mustNotFire": []
 }
