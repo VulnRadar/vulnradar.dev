@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, one {# résultat} other {# résultats}}, analysée le {date}",
     "unknownDate": "Date inconnue"
   },
+  "scamReports": {
+    "loading": "Chargement des signalements d'arnaque",
+    "loadFailed": "Impossible de charger cette liste",
+    "loadFailedBody": "Utilisez Actualiser pour réessayer.",
+    "reportsTitle": "Signalements ouverts",
+    "reportsSubtitle": "Ce qui a été envoyé depuis la vérification d'arnaque. D'abord ceux du propriétaire du site, puis les plus anciens.",
+    "noReports": "Aucun signalement ouvert",
+    "noReportsBody": "Les nouveaux apparaîtront ici.",
+    "kind": {
+      "scam": "Signalé comme arnaque",
+      "not-scam": "Dit que ce n'est pas une arnaque"
+    },
+    "fromOwner": "Du propriétaire du site",
+    "count": "{count, plural, one {# signalement} other {# signalements}}",
+    "sent": "Envoyé le {date}",
+    "coversSite": "Tout {target}",
+    "coversLink": "Seulement la page {target}",
+    "check": "Vérifier ce lien",
+    "checking": "Vérification du lien",
+    "checkFailed": "La vérification n'a pas abouti. Réessayez.",
+    "confirm": {
+      "button": "Confirmer l'arnaque",
+      "title": "Confirmer cette arnaque ?",
+      "description": "Chaque vérification de {target} indiquera que notre équipe a confirmé l'arnaque, jusqu'à ce que quelqu'un retire la décision.",
+      "done": "Arnaque confirmée."
+    },
+    "clear": {
+      "button": "Mettre hors de cause",
+      "title": "Mettre ce site hors de cause ?",
+      "description": "Pendant {days} jours, les vérifications de {target} laissent de côté nos propres règles sur l'adresse, son ancienneté et la page. Les listes d'alerte comptent toujours, et le résultat ne dit jamais que le site est sûr.",
+      "done": "Site mis hors de cause."
+    },
+    "dismiss": {
+      "button": "Écarter",
+      "title": "Écarter ce signalement ?",
+      "description": "Il quitte la file. Rien ne change dans la vérification de {target}.",
+      "done": "Signalement écarté."
+    },
+    "withdraw": {
+      "button": "Retirer",
+      "title": "Retirer cette décision ?",
+      "description": "Les vérifications de {target} indiquent de nouveau ce qu'elles trouvent elles-mêmes.",
+      "done": "Décision retirée."
+    },
+    "reasonLabel": "Raison interne (facultatif). Visible uniquement par l'équipe.",
+    "decisionsTitle": "Décisions",
+    "decisionsSubtitle": "Ce que suit la vérification d'arnaque. Une mise hors de cause expire après {days} jours.",
+    "search": "Rechercher des sites",
+    "noDecisions": "Aucune décision pour le moment",
+    "noDecisionsBody": "Les sites confirmés et mis hors de cause apparaîtront ici.",
+    "noMatch": "Aucun site correspondant",
+    "noMatchBody": "Aucune décision ne contient \"{query}\".",
+    "verdict": {
+      "scam": "Arnaque confirmée",
+      "clear": "Hors de cause"
+    },
+    "ranOut": "Expirée",
+    "decided": "{date}, {name}",
+    "formerStaff": "ancien membre de l'équipe",
+    "actionFailed": "L'action n'a pas abouti. Rien n'a été modifié. Réessayez.",
+    "refusal": {
+      "gone": "Cet élément a été supprimé ou retiré entre-temps. Rien n'a été modifié.",
+      "alreadyDecided": "Quelqu'un d'autre a déjà traité ce signalement. Rien n'a été modifié.",
+      "justDecided": "Quelqu'un d'autre vient de prendre une décision sur le même site. Rien n'a été modifié.",
+      "ownSite": "C'est notre propre site : le signalement ne peut qu'être écarté.",
+      "notOnePage": "Beaucoup de personnes publient sur cet hôte, et la partie qui désignait la page suivait le point d'interrogation. Le signalement ne peut qu'être écarté."
+    }
+  },
   "feedback": {
     "title": "Retours sur le moteur",
     "aboutLabel": "À propos des retours sur le moteur",

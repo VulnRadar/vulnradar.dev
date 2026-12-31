@@ -1532,7 +1532,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       (pr) => pr.url === startPage,
     )?.readForScam;
     const scamCheck = domainAgePromise
-      ? scamCheckForScan({
+      ? await scamCheckForScan({
           url: normalizedMainUrl,
           read:
             startRead ?? (() => ({ page: null, unread: "pageUnreachable" })),

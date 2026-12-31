@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.16",
+    date: "December 30, 2026",
+    title: "Report a Scam Link",
+    highlights: false,
+    summary:
+      "Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.",
+    changes: [
+      {
+        icon: Flag,
+        label: "Report a Link as a Scam",
+        desc: "Check a link on the Link Checker page and a button under the result reports it, no account needed. A report changes nothing until our staff have looked at it.",
+        category: "added",
+      },
+      {
+        icon: MessageSquare,
+        label: "Tell Us When a Warning Is Wrong",
+        desc: "Every scam warning has a button that says this isn't a scam, also above your own scan results. Reports from an account that has verified the site come first.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Staff Decisions Show in the Scam Check",
+        desc: "A scam our staff confirmed is shown as one, with the date. For a site they cleared, our own rules stay out of it for 180 days, while warning lists still count. It is never called safe.",
+        category: "changed",
+      },
+      {
+        icon: Lock,
+        label: "Little Data in a Report",
+        desc: "A report holds the link without anything after a question mark, what you entered, the date and whether your account has verified the site. No name, email or IP address, and it is deleted after 180 days.",
+        category: "security",
+      },
+      {
+        icon: UserCheck,
+        label: "A Queue for Scam Reports",
+        desc: "Admin has a Scam Reports tab. Check a reported link from the server without opening it yourself, then confirm it, clear the site or dismiss the report. You can withdraw a decision at any time.",
+        category: "admin",
+      },
+    ],
+  },
+  {
     version: "4.2.15",
     date: "December 30, 2026",
     title: "100 Smaller Checks Tested Both Ways",

@@ -15,7 +15,10 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { useToast } from "@/components/ui/use-toast";
 import { ScanResultDetail } from "@/components/scanner/scan-result-detail";
-import { ScamVerdict, fetchScamCheck } from "@/components/scanner/scam-verdict";
+import {
+  ScanScamCheck,
+  fetchScamCheck,
+} from "@/components/scanner/scam-verdict";
 import type { ScamCheck } from "@/lib/scanner/scam/verdict";
 import {
   PaginationControl,
@@ -868,7 +871,13 @@ export default function HistoryPage() {
                           onPrivacyChanged={handlePrivacyChanged}
                         />
 
-                        {scamCheck && <ScamVerdict check={scamCheck} />}
+                        {scamCheck && (
+                          <ScanScamCheck
+                            key={selectedScanId}
+                            check={scamCheck}
+                            link={scanDetail.url}
+                          />
+                        )}
                         <ScanResultDetail
                           result={scanDetail}
                           onSelectIssue={setSelectedIssue}

@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, other {# 件の検出}}、スキャン日時: {date}",
     "unknownDate": "日付不明"
   },
+  "scamReports": {
+    "loading": "詐欺の報告を読み込み中",
+    "loadFailed": "この一覧を読み込めませんでした",
+    "loadFailedBody": "「更新」でもう一度お試しください。",
+    "reportsTitle": "未対応の報告",
+    "reportsSubtitle": "詐欺チェックから送られた報告です。サイト所有者からのものが先、その後は古い順です。",
+    "noReports": "未対応の報告はありません",
+    "noReportsBody": "新しい報告はここに表示されます。",
+    "kind": {
+      "scam": "詐欺として報告",
+      "not-scam": "詐欺ではないとの報告"
+    },
+    "fromOwner": "サイト所有者から",
+    "count": "{count, plural, other {報告 # 件}}",
+    "sent": "{date}に送信",
+    "coversSite": "{target} 全体",
+    "coversLink": "ページ {target} のみ",
+    "check": "このリンクを確認",
+    "checking": "リンクを確認しています",
+    "checkFailed": "確認が完了しませんでした。もう一度お試しください。",
+    "confirm": {
+      "button": "詐欺と確認",
+      "title": "詐欺と確認しますか?",
+      "description": "誰かがこの判断を取り消すまで、{target} のチェックには毎回、当社のスタッフが詐欺と確認したと表示されます。",
+      "done": "詐欺と確認しました。"
+    },
+    "clear": {
+      "button": "疑いを解除",
+      "title": "このサイトの疑いを解除しますか?",
+      "description": "{days} 日間、{target} のチェックでは、アドレス、その古さ、ページについての当社独自のルールを使いません。警告リストは引き続き有効で、サイトが安全だと表示されることはありません。",
+      "done": "疑いを解除しました。"
+    },
+    "dismiss": {
+      "button": "却下",
+      "title": "この報告を却下しますか?",
+      "description": "一覧から消えます。{target} のチェックは何も変わりません。",
+      "done": "報告を却下しました。"
+    },
+    "withdraw": {
+      "button": "取り消す",
+      "title": "この判断を取り消しますか?",
+      "description": "{target} のチェックは、チェック自体の結果に戻ります。",
+      "done": "判断を取り消しました。"
+    },
+    "reasonLabel": "内部の理由 (任意)。スタッフにのみ表示されます。",
+    "decisionsTitle": "判断",
+    "decisionsSubtitle": "詐欺チェックが従う判断です。疑いの解除は {days} 日で切れます。",
+    "search": "サイトを検索",
+    "noDecisions": "判断はまだありません",
+    "noDecisionsBody": "確認または解除したサイトはここに表示されます。",
+    "noMatch": "一致するサイトはありません",
+    "noMatchBody": "\"{query}\" を含む判断はありません。",
+    "verdict": {
+      "scam": "詐欺と確認済み",
+      "clear": "疑いを解除"
+    },
+    "ranOut": "期限切れ",
+    "decided": "{date}、{name}",
+    "formerStaff": "元スタッフ",
+    "actionFailed": "完了できませんでした。何も変更されていません。もう一度お試しください。",
+    "refusal": {
+      "gone": "その間に削除または取り消されました。何も変更されていません。",
+      "alreadyDecided": "この報告は別のスタッフがすでに判断しました。何も変更されていません。",
+      "justDecided": "別のスタッフがたった今、同じサイトについて判断しました。何も変更されていません。",
+      "ownSite": "これは当社自身のサイトなので、却下のみできます。",
+      "notOnePage": "このホストでは多くの人が公開しており、ページを示す部分は疑問符より後ろにありました。却下のみできます。"
+    }
+  },
   "feedback": {
     "title": "エンジンへのフィードバック",
     "aboutLabel": "エンジンへのフィードバックについて",

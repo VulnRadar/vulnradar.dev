@@ -134,6 +134,8 @@ async function scriptedQuery(sql: string, params?: unknown[]) {
     return { rowCount: 13, rows: [] };
   if (s.startsWith("DELETE FROM processed_stripe_events"))
     return { rowCount: 14, rows: [] };
+  if (s.startsWith("DELETE FROM scam_reports"))
+    return { rowCount: 15, rows: [] };
   if (s.startsWith("DELETE FROM browser_sessions")) {
     events.push("delete browser_sessions");
     return { rowCount: 4, rows: expiredBrowserSessionRows };
@@ -322,6 +324,7 @@ describe("performDatabaseCleanup", () => {
     expect(stats.oldAiUsage).toBe(12);
     expect(stats.oldBrowserbaseUsage).toBe(13);
     expect(stats.oldStripeEvents).toBe(14);
+    expect(stats.oldScamReports).toBe(15);
   });
 
   // bug-db-7: the archive was a SELECT followed by an INSERT and a DELETE, so
@@ -444,6 +447,13 @@ describe("performDatabaseCleanup", () => {
     );
     expect(prune?.sql).toContain("WHERE processed_at < NOW()");
     expect(prune?.params).toEqual([30]);
+  });
+
+  it("prunes scam_reports after the 180 days the reporter is told", async () => {
+    await performDatabaseCleanup();
+    expect(
+      calls.find((c) => c.sql.startsWith("DELETE FROM scam_reports"))?.params,
+    ).toEqual([180]);
   });
 
   it("deletes a browser session by its own expires_at, with a created_at fallback for one that never got an expiry", async () => {
@@ -1134,6 +1144,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     expect(formatCleanupStats(zeroStats)).toBe("no records to clean");
   });
@@ -1173,6 +1184,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     const summary = formatCleanupStats(stats);
     expect(summary).toContain("5 total");
@@ -1216,6 +1228,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     const summary = formatCleanupStats(stats);
     expect(summary).toContain("4 total");
@@ -1257,6 +1270,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     const summary = formatCleanupStats(stats);
     expect(summary).toContain("12 total");
@@ -1298,6 +1312,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     const summary = formatCleanupStats(stats);
     // Same 6 rows counted once via oldAuditLogs -- archivedAuditLogs
@@ -1342,6 +1357,7 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 0,
       oldBrowserbaseUsage: 0,
       oldStripeEvents: 0,
+      oldScamReports: 0,
     };
     const summary = formatCleanupStats(stats);
     expect(summary).toContain("23 total");
@@ -1387,8 +1403,10 @@ describe("formatCleanupStats", () => {
       oldAiUsage: 3,
       oldBrowserbaseUsage: 2,
       oldStripeEvents: 4,
+      oldScamReports: 6,
     });
-    expect(summary).toContain("9 total");
+    expect(summary).toContain("15 total");
+    expect(summary).toContain("6 scam reports");
     expect(summary).toContain("3 AI usage rows");
     expect(summary).toContain("2 browser usage rows");
     expect(summary).toContain("4 Stripe event markers");

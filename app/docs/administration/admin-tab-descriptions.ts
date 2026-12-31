@@ -24,6 +24,8 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
     "Drafts version checks from public advisories (OSV, NVD, CISA's known exploited list). A draft reaches scans only once it is approved and enabled: by hand, or with Ask AI to review, which turns on the ones the server's AI is sure about and leaves the rest with its reason. Also lists proposals for built-in checks, the advisories and a run log. Admin only.",
   content:
     "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. Both can be searched.",
+  "scam-reports":
+    "What visitors sent from the scam check: links they call a scam, and warnings they call wrong. Run our own check on a link, then confirm it, clear the site or dismiss the report. A decision covers the whole site, or one page where many people publish on the same host, and shows in every later check until it is withdrawn. A cleared site runs out after 180 days.",
   "queue-status":
     "Pending and running scans right now, with completed and failed counts over a recent window, and a flag when the queue is backed up.",
   notifications:

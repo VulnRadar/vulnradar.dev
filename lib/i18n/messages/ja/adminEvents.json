@@ -158,6 +158,12 @@
     "purge_host_reputation": "ホストレポートを消去",
     "revoke_public_share": "共有を取り消し",
     "unlist_public_share": "共有を一覧から除外",
+    "scam_report": {
+      "confirmed": "詐欺を確認",
+      "cleared": "サイトの疑いを解除",
+      "dismissed": "詐欺の報告を却下",
+      "withdrawn": "詐欺の判断を取り消し"
+    },
     "boot": {
       "started": "アプリを起動",
       "version_changed": "バージョン変更",

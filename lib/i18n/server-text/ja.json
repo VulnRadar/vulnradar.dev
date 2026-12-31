@@ -882,5 +882,13 @@
   "Send minSeverity instead.": "代わりにminSeverityを送ってください。",
   "No such finding on a scan of yours.": "自分のスキャンにその検出はありません。",
   "No such scan, or it has no screenshot.": "そのスキャンが存在しないか、スクリーンショットがありません。",
-  "Enter a web address that starts with http:// or https://.": "http:// または https:// で始まるウェブアドレスを入力してください。"
+  "Enter a web address that starts with http:// or https://.": "http:// または https:// で始まるウェブアドレスを入力してください。",
+  "Send kind (scam or not-scam), url (a full web address), type (for a scam) and an optional note of up to 500 characters.": "kind (scam または not-scam)、url (完全なウェブアドレス)、type (scam の場合)、任意で 500 文字以内の note を送信してください。",
+  "This report or decision no longer exists.": "この報告または判断はもう存在しません。",
+  "Somebody already decided this report.": "この報告は別のスタッフがすでに判断しました。",
+  "Somebody decided about the same site at the same moment.": "同じサイトについて、別のスタッフが同時に判断しました。",
+  "This is this server's own site.": "これはこのサーバー自身のサイトです。",
+  "Without the part after the question mark, this is not one page.": "疑問符より後ろの部分がないと、1 つのページを示しません。",
+  "Send action ({0}), id and an optional reason of up to {1} characters.": "action ({0})、id、任意で {1} 文字以内の reason を送信してください。",
+  "This report no longer exists.": "この報告はもう存在しません。"
 }

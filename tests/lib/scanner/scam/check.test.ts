@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   traceLink: vi.fn(),
   gatherReputation: vi.fn(),
   domainAge: vi.fn(),
+  staffDecisionFor: vi.fn(),
 }));
 vi.mock("@/lib/scanner/scam/trace", () => ({ traceLink: mocks.traceLink }));
 vi.mock("@/lib/scanner/scam/domain-age", () => ({
@@ -12,6 +13,10 @@ vi.mock("@/lib/scanner/scam/domain-age", () => ({
 vi.mock("@/lib/scanner/reputation-lookup", () => ({
   WEB_RISK_METHOD: "Google Web Risk uris.search",
   gatherReputation: mocks.gatherReputation,
+}));
+
+vi.mock("@/lib/scanner/scam/reports", () => ({
+  staffDecisionFor: mocks.staffDecisionFor,
 }));
 
 import { checkLink, scamCheckForScan } from "@/lib/scanner/scam/check";
@@ -45,6 +50,7 @@ function chain(body: string, ...urls: string[]) {
 }
 
 beforeEach(() => {
+  mocks.staffDecisionFor.mockReset().mockResolvedValue(null);
   mocks.gatherReputation.mockReset().mockResolvedValue(quad9("clean"));
   mocks.domainAge
     .mockReset()
@@ -106,6 +112,30 @@ describe("checkLink", () => {
     expect(mocks.gatherReputation).not.toHaveBeenCalled();
     expect(mocks.domainAge).not.toHaveBeenCalled();
   });
+
+  it("asks what staff decided about every address on the way", async () => {
+    chain(PLAIN, "https://bit.ly/abc", "https://sam:pw@garden.example/a?b=1#c");
+    mocks.staffDecisionFor.mockResolvedValue({
+      verdict: "scam",
+      at: "2026-12-01T00:00:00.000Z",
+    });
+    const got = await checkLink(new URL("https://bit.ly/abc"), everywhere);
+    expect(got.verdict).toBe("known-scam");
+    // What a report of this result will name.
+    expect(got.end).toBe("https://garden.example/a?");
+    expect(
+      mocks.staffDecisionFor.mock.calls[0]![0].map((u: URL) => u.hostname),
+    ).toEqual(["bit.ly", "garden.example"]);
+  });
+
+  it("answers without the decision when it cannot be read", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    chain(PLAIN, "https://garden.example/");
+    mocks.staffDecisionFor.mockRejectedValue(new Error("no database"));
+    const got = await checkLink(new URL("https://garden.example/"), everywhere);
+    expect(got.verdict).toBe("no-signs");
+    quiet.mockRestore();
+  });
 });
 
 describe("scamCheckForScan", () => {
@@ -119,20 +149,31 @@ describe("scamCheckForScan", () => {
       ...over,
     });
 
-  it("takes an exact listing from the scan's own finding", () => {
+  it("takes an exact listing from the scan's own finding", async () => {
     const listed = {
       detectionMethod: "Google Web Risk uris.search",
     } as Vulnerability;
-    expect(scan({ findings: [listed] })?.verdict).toBe("known-scam");
-    expect(scan()?.verdict).toBe("could-not-check");
+    expect((await scan({ findings: [listed] }))?.verdict).toBe("known-scam");
+    expect((await scan())?.verdict).toBe("could-not-check");
   });
 
-  it("is absent, not an error, when reading the page breaks", () => {
+  it("puts a staff decision about the site on the scan", async () => {
+    mocks.staffDecisionFor.mockResolvedValue({
+      verdict: "scam",
+      at: "2026-12-01T00:00:00.000Z",
+    });
+    expect((await scan())?.verdict).toBe("known-scam");
+    expect(mocks.staffDecisionFor.mock.calls[0]![0][0].href).toBe(
+      "https://shop.example/",
+    );
+  });
+
+  it("is absent, not an error, when reading the page breaks", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const read = () => {
       throw new Error("broken page");
     };
-    expect(scan({ read })).toBeUndefined();
+    expect(await scan({ read })).toBeUndefined();
     quiet.mockRestore();
   });
 

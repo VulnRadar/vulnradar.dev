@@ -311,7 +311,8 @@
       "resetAccessRules": "Contadores de regras de acesso redefinidos: <num>{count}</num>",
       "oldAiUsage": "Dados antigos de uso de IA: <num>{count}</num>",
       "oldBrowserbaseUsage": "Dados antigos de uso do Browserbase: <num>{count}</num>",
-      "oldStripeEvents": "Eventos antigos do Stripe: <num>{count}</num>"
+      "oldStripeEvents": "Eventos antigos do Stripe: <num>{count}</num>",
+      "oldScamReports": "Denúncias de golpe antigas: <num>{count}</num>"
     },
     "valueStored": "(armazenado)",
     "valueNotSet": "(não definido)",

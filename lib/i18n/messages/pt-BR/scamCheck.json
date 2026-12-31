@@ -4,6 +4,7 @@
   "verdict": {
     "known-scam": {
       "headline": "Este link está em uma lista de sites perigosos",
+      "headlineStaff": "Nossa equipe confirmou que é um golpe",
       "body": "Não abra o link, não pague nem faça login. Se já fez isso, ligue para o seu banco ou troque essa senha."
     },
     "high-risk": {
@@ -25,6 +26,8 @@
   },
   "sawHeading": "O que vimos",
   "reason": {
+    "staffConfirmed": "Nossa equipe confirmou este golpe em {date}.",
+    "staffCleared": "Nossa equipe analisou este site em {date} e não encontrou golpe.",
     "listed": "Listado como perigoso por {source}.",
     "listedFiles": "{source} tem registro de arquivos perigosos neste site, agora ou no passado.",
     "listedSharedHost": "{source} lista algo neste host. Muitas pessoas sem relação entre si publicam aqui, então pode não ser esta página.",
@@ -79,5 +82,39 @@
     "heading": "Peça uma segunda opinião",
     "body": "Estes links abrem o relatório de outro site sobre {domain}. Ele recebe o domínio, nunca o seu link.",
     "open": "Consultar em {service}"
+  },
+  "report": {
+    "scam": {
+      "button": "Denunciar como golpe",
+      "title": "Denunciar este link como golpe",
+      "description": "Nossa equipe vai analisar. Até lá, o resultado não muda.",
+      "note": "O que aconteceu? (opcional)"
+    },
+    "not-scam": {
+      "button": "Isto não é golpe",
+      "title": "Diga que isto não é golpe",
+      "description": "Nossa equipe vai analisar. Até lá, o resultado não muda.",
+      "note": "Por que você acha isso? (opcional)"
+    },
+    "link": "Link",
+    "type": "Que tipo de golpe é?",
+    "choose": "Escolha uma opção",
+    "types": {
+      "fake-shop": "Loja falsa",
+      "phishing": "Página falsa de login ou de banco",
+      "investment": "Oferta de investimento ou criptomoeda",
+      "support": "Suporte falso",
+      "advance-fee": "Pede uma taxa antes (encomenda, prêmio, empréstimo)",
+      "other": "Outra coisa"
+    },
+    "noteHint": "Até {max} caracteres. Não inclua senhas, números de cartão nem nomes.",
+    "privacy": "Guardamos o link sem nada do que vem depois de um ponto de interrogação, o que você escrever aqui, a data e se a sua conta verificou este site. Não guardamos seu nome, e-mail nem endereço IP. Apagamos tudo após 180 dias.",
+    "send": "Enviar denúncia",
+    "sending": "Enviando",
+    "thanks": "Obrigado. Nossa equipe vai analisar. Até lá, nada muda.",
+    "invalid": "Este link não pode ser denunciado. Confira o link e tente de novo.",
+    "limited": "Envios demais por enquanto. Tente de novo mais tarde.",
+    "captcha": "A verificação contra robôs não passou. Tente de novo.",
+    "failed": "O envio não foi concluído. Tente de novo."
   }
 }

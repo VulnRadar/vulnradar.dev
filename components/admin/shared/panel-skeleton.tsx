@@ -382,6 +382,12 @@ export const ADMIN_PANEL_SHAPES: Record<ShapedAdminTab, PanelShape> = {
       },
     ],
   },
+  "scam-reports": {
+    cards: [
+      { section: "reports", body: "rows", rows: 3 },
+      { section: "decisions", filterRows: 1, body: "rows", rows: 3 },
+    ],
+  },
   broadcast: {
     stats: 3,
     cards: [

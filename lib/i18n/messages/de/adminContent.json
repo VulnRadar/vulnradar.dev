@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, one {# Fund} other {# Funde}}, gescannt am {date}",
     "unknownDate": "Unbekanntes Datum"
   },
+  "scamReports": {
+    "loading": "Betrugsmeldungen werden geladen",
+    "loadFailed": "Diese Liste konnte nicht geladen werden",
+    "loadFailedBody": "Versuche es mit Aktualisieren noch einmal.",
+    "reportsTitle": "Offene Meldungen",
+    "reportsSubtitle": "Was Besucher aus der Betrugsprüfung geschickt haben. Zuerst vom Inhaber der Website, dann die ältesten.",
+    "noReports": "Keine offenen Meldungen",
+    "noReportsBody": "Neue erscheinen hier.",
+    "kind": {
+      "scam": "Als Betrug gemeldet",
+      "not-scam": "Sagt, es ist kein Betrug"
+    },
+    "fromOwner": "Vom Inhaber der Website",
+    "count": "{count, plural, one {# Meldung} other {# Meldungen}}",
+    "sent": "Gesendet am {date}",
+    "coversSite": "Ganz {target}",
+    "coversLink": "Nur die Seite {target}",
+    "check": "Diesen Link prüfen",
+    "checking": "Link wird geprüft",
+    "checkFailed": "Die Prüfung wurde nicht fertig. Versuche es noch einmal.",
+    "confirm": {
+      "button": "Als Betrug bestätigen",
+      "title": "Als Betrug bestätigen?",
+      "description": "Jede Prüfung von {target} sagt dann, dass unser Team es als Betrug bestätigt hat, bis jemand die Entscheidung zurücknimmt.",
+      "done": "Als Betrug bestätigt."
+    },
+    "clear": {
+      "button": "Entwarnung geben",
+      "title": "Für diese Website Entwarnung geben?",
+      "description": "{days} Tage lang lassen Prüfungen von {target} unsere eigenen Regeln zu Adresse, Alter und Seite weg. Warnlisten zählen weiter, und das Ergebnis sagt nie, dass die Website sicher ist.",
+      "done": "Entwarnung gegeben."
+    },
+    "dismiss": {
+      "button": "Verwerfen",
+      "title": "Diese Meldung verwerfen?",
+      "description": "Sie verschwindet aus der Liste. An der Prüfung von {target} ändert sich nichts.",
+      "done": "Meldung verworfen."
+    },
+    "withdraw": {
+      "button": "Zurücknehmen",
+      "title": "Diese Entscheidung zurücknehmen?",
+      "description": "Prüfungen von {target} zeigen wieder, was sie selbst finden.",
+      "done": "Entscheidung zurückgenommen."
+    },
+    "reasonLabel": "Interner Grund (optional). Nur Mitarbeiter sehen ihn.",
+    "decisionsTitle": "Entscheidungen",
+    "decisionsSubtitle": "Danach richtet sich die Betrugsprüfung. Eine Entwarnung läuft nach {days} Tagen ab.",
+    "search": "Websites suchen",
+    "noDecisions": "Noch keine Entscheidungen",
+    "noDecisionsBody": "Bestätigter Betrug und Entwarnungen erscheinen hier.",
+    "noMatch": "Keine passenden Websites",
+    "noMatchBody": "Keine Entscheidung enthält \"{query}\".",
+    "verdict": {
+      "scam": "Bestätigter Betrug",
+      "clear": "Entwarnung"
+    },
+    "ranOut": "Abgelaufen",
+    "decided": "{date}, {name}",
+    "formerStaff": "ehemaliger Mitarbeiter",
+    "actionFailed": "Das hat nicht geklappt. Es wurde nichts geändert. Versuche es noch einmal.",
+    "refusal": {
+      "gone": "Das wurde inzwischen gelöscht oder zurückgenommen. Es wurde nichts geändert.",
+      "alreadyDecided": "Jemand anderes hat diese Meldung schon entschieden. Es wurde nichts geändert.",
+      "justDecided": "Jemand anderes hat gerade über dieselbe Website entschieden. Es wurde nichts geändert.",
+      "ownSite": "Das ist unsere eigene Website. Die Meldung lässt sich nur verwerfen.",
+      "notOnePage": "Auf diesem Host veröffentlichen viele Leute, und der Teil, der die Seite benannte, stand nach dem Fragezeichen. Die Meldung lässt sich nur verwerfen."
+    }
+  },
   "feedback": {
     "title": "Engine-Feedback",
     "aboutLabel": "Über das Engine-Feedback",

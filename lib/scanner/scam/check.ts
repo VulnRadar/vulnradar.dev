@@ -13,6 +13,8 @@ import type { Vulnerability } from "../types";
 import { lookalikeOf } from "./brands";
 import { domainAge, type DomainAge } from "./domain-age";
 import { readPageSigns, type PageSigns } from "./page-signs";
+import { reportableLink } from "./report-shared";
+import { staffDecisionFor } from "./reports";
 import { isSharedHost } from "./shared-hosts";
 import { traceLink, type StopReason } from "./trace";
 import {
@@ -20,6 +22,7 @@ import {
   type Listing,
   type PageUnread,
   type ScamCheck,
+  type StaffDecision,
 } from "./verdict";
 
 export interface PageRead {
@@ -61,19 +64,33 @@ function listingsOf(
   return listings;
 }
 
+/** Null rather than an error: without it the check still says what it saw. */
+async function staffDecision(
+  urls: readonly URL[],
+): Promise<StaffDecision | null> {
+  try {
+    return await staffDecisionFor(urls);
+  } catch (err) {
+    logError("scan", "the staff decision lookup failed", err);
+    return null;
+  }
+}
+
 /** The verdict for a finished scan, from what the scan already fetched. Absent
  *  rather than an error: it is an extra, and must not cost somebody a scan. */
-export function scamCheckForScan(scan: {
+export async function scamCheckForScan(scan: {
   /** Where the page was read from. */
   url: string;
   read: () => PageRead;
   findings: readonly Vulnerability[];
   threatIntel: ThreatIntelSummary | undefined;
   age: DomainAge;
-}): ScamCheck | undefined {
+}): Promise<ScamCheck | undefined> {
   try {
-    const host = new URL(scan.url).hostname;
+    const url = new URL(scan.url);
+    const host = url.hostname;
     return judge({
+      staff: await staffDecision([url]),
       listings: listingsOf(host, scan.findings, scan.threatIntel),
       listsReached: (scan.threatIntel?.reachableCount ?? 0) > 0,
       age: scan.age,
@@ -95,6 +112,8 @@ export interface LinkCheck extends ScamCheck {
    *  links keep their tokens. */
   chain: { address: string; status: number | null }[];
   stopped: StopReason | null;
+  /** The address the chain ends on, as a report names it (reportableLink). */
+  end: string;
 }
 
 const MAX_SHOWN = 300;
@@ -122,7 +141,8 @@ export async function checkLink(
     .filter((u) => u !== undefined)
     .map((u) => `${u.origin}${u.pathname}`)
     .filter((u, i, all) => all.indexOf(u) === i);
-  const [age, ...reputations] = await Promise.all([
+  const [staff, age, ...reputations] = await Promise.all([
+    staffDecision(trace.hops.map((h) => h.url)),
     trace.stopped === "refused"
       ? ({ notChecked: "ageFailed" } as const)
       : domainAge(end.hostname),
@@ -142,6 +162,7 @@ export async function checkLink(
 
   return {
     ...judge({
+      staff,
       listings: reputations.flatMap((r, i) =>
         listingsOf(new URL(asked[i]!).hostname, r.findings, r.summary),
       ),
@@ -157,5 +178,6 @@ export async function checkLink(
     domain: isAddress ? null : registrableDomain(end.hostname),
     chain: trace.hops.map((h) => ({ address: shown(h.url), status: h.status })),
     stopped: trace.stopped,
+    end: reportableLink(end),
   };
 }

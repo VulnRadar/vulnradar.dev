@@ -157,7 +157,7 @@ const EGRESS_KEY_GATED: KeyedEgressRow[] = [
   {
     host: "challenges.cloudflare.com",
     needs: "TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY",
-    sent: "The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms, in the link check and when a support ticket is created.",
+    sent: "The visitor's Turnstile token, your secret and the visitor's IP address, at signup, on the contact forms, in the link check, with a scam report and when a support ticket is created.",
     blocked:
       "Those forms cannot be submitted, because the check cannot pass without an answer from Cloudflare.",
   },

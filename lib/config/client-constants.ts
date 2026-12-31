@@ -419,6 +419,8 @@ export const API = {
   CONTACT: int("/contact"),
   /** Where a pasted link goes and which scam signs it shows (POST { url }). */
   LINK_CHECK: int("/link-check"),
+  /** Report a link as a scam, or a warning as wrong (POST). */
+  SCAM_REPORT: int("/scam-report"),
   /** In-app support tickets: GET the caller's own tickets, POST to open one. */
   SUPPORT_TICKETS: int("/support-tickets"),
   /** One ticket + its thread: GET (owner or staff), POST a reply, PATCH status. */
@@ -447,6 +449,10 @@ export const API = {
   ADMIN_SCAN: (id: string | number) => int(`/admin/scans/${segment(id)}`),
   /** Contact-form submissions, with whether the staff email went out. */
   ADMIN_CONTACT_SUBMISSIONS: int("/admin/contact-submissions"),
+  /** Scam reports and decisions (GET), and deciding or withdrawing (POST). */
+  ADMIN_SCAM_REPORTS: int("/admin/scam-reports"),
+  /** Runs the link check on a reported link (POST { id }). */
+  ADMIN_SCAM_REPORTS_CHECK: int("/admin/scam-reports/check"),
   /** Auto-tag rules promoted from AI tags: GET to list, DELETE to remove
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),

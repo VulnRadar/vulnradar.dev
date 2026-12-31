@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.16 - December 30, 2026
+**Report a Scam Link**
+
+Anyone can report a link as a scam or tell us that a warning is wrong, and our staff look at each report.
+
+### Changes
+- [Flag] **[ADDED]** **Report a Link as a Scam**
+  Check a link on the Link Checker page and a button under the result reports it, no account needed. A report changes nothing until our staff have looked at it.
+- [MessageSquare] **[ADDED]** **Tell Us When a Warning Is Wrong**
+  Every scam warning has a button that says this isn't a scam, also above your own scan results. Reports from an account that has verified the site come first.
+- [ShieldCheck] **[CHANGED]** **Staff Decisions Show in the Scam Check**
+  A scam our staff confirmed is shown as one, with the date. For a site they cleared, our own rules stay out of it for 180 days, while warning lists still count. It is never called safe.
+- [Lock] **[SECURITY]** **Little Data in a Report**
+  A report holds the link without anything after a question mark, what you entered, the date and whether your account has verified the site. No name, email or IP address, and it is deleted after 180 days.
+- [UserCheck] **[ADMIN]** **A Queue for Scam Reports**
+  Admin has a Scam Reports tab. Check a reported link from the server without opening it yourself, then confirm it, clear the site or dismiss the report. You can withdraw a decision at any time.
+
+---
+
 ## v4.2.15 - December 30, 2026
 **100 Smaller Checks Tested Both Ways**
 
@@ -3050,7 +3069,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 100
-- **Total changes documented:** 1096
-- **Latest:** v4.2.15 (December 30, 2026) - 100 Smaller Checks Tested Both Ways
+- **Total releases:** 101
+- **Total changes documented:** 1101
+- **Latest:** v4.2.16 (December 30, 2026) - Report a Scam Link
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

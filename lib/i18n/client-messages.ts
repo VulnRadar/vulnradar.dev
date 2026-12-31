@@ -36,6 +36,7 @@ export const SECTION_WORDS = {
     "adminShell",
     "adminSystem",
     "notifications",
+    "scamCheck",
     "support",
     "teams",
   ],

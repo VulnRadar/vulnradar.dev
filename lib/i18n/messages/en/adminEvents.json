@@ -158,6 +158,12 @@
     "purge_host_reputation": "Host Report Purged",
     "revoke_public_share": "Share Revoked",
     "unlist_public_share": "Share Unlisted",
+    "scam_report": {
+      "confirmed": "Scam Confirmed",
+      "cleared": "Site Cleared",
+      "dismissed": "Scam Report Dismissed",
+      "withdrawn": "Scam Decision Withdrawn"
+    },
     "boot": {
       "started": "App Started",
       "version_changed": "Version Changed",

@@ -4,6 +4,7 @@
   "verdict": {
     "known-scam": {
       "headline": "Ce lien figure sur une liste de sites dangereux",
+      "headlineStaff": "Notre équipe a confirmé qu'il s'agit d'une arnaque",
       "body": "N'ouvrez pas le lien, ne payez pas et ne vous connectez pas. Si c'est déjà fait, appelez votre banque ou changez ce mot de passe."
     },
     "high-risk": {
@@ -25,6 +26,8 @@
   },
   "sawHeading": "Ce que nous avons vu",
   "reason": {
+    "staffConfirmed": "Notre équipe a confirmé cette arnaque le {date}.",
+    "staffCleared": "Notre équipe a examiné ce site le {date} et n'a trouvé aucune arnaque.",
     "listed": "Signalé comme dangereux par {source}.",
     "listedFiles": "{source} a relevé des fichiers dangereux sur ce site, actuellement ou par le passé.",
     "listedSharedHost": "{source} signale quelque chose sur cet hôte. Beaucoup de personnes sans lien entre elles y publient, il ne s'agit donc pas forcément de cette page.",
@@ -79,5 +82,39 @@
     "heading": "Demander un second avis",
     "body": "Ces liens ouvrent le rapport d'un autre site sur {domain}. Il reçoit le domaine, jamais votre lien.",
     "open": "Consulter {service}"
+  },
+  "report": {
+    "scam": {
+      "button": "Signaler comme arnaque",
+      "title": "Signaler ce lien comme arnaque",
+      "description": "Notre équipe va l'examiner. D'ici là, le résultat ne change pas.",
+      "note": "Que s'est-il passé ? (facultatif)"
+    },
+    "not-scam": {
+      "button": "Ce n'est pas une arnaque",
+      "title": "Nous dire que ce n'est pas une arnaque",
+      "description": "Notre équipe va l'examiner. D'ici là, le résultat ne change pas.",
+      "note": "Pourquoi le pensez-vous ? (facultatif)"
+    },
+    "link": "Lien",
+    "type": "De quel type d'arnaque s'agit-il ?",
+    "choose": "Choisissez",
+    "types": {
+      "fake-shop": "Fausse boutique",
+      "phishing": "Fausse page de connexion ou de banque",
+      "investment": "Offre d'investissement ou de cryptomonnaie",
+      "support": "Faux support",
+      "advance-fee": "Demande d'abord des frais (colis, gain, prêt)",
+      "other": "Autre chose"
+    },
+    "noteHint": "Jusqu'à {max} caractères. N'indiquez ni mot de passe, ni numéro de carte, ni nom.",
+    "privacy": "Nous conservons le lien sans ce qui suit un point d'interrogation, ce que vous saisissez ici, la date et si votre compte a vérifié ce site. Pas votre nom, votre e-mail ni votre adresse IP. Nous supprimons le tout après 180 jours.",
+    "send": "Envoyer le signalement",
+    "sending": "Envoi en cours",
+    "thanks": "Merci. Notre équipe va l'examiner. Rien ne change d'ici là.",
+    "invalid": "Ce lien ne peut pas être signalé. Vérifiez le lien et réessayez.",
+    "limited": "Trop d'envois pour le moment. Réessayez plus tard.",
+    "captcha": "Le contrôle anti-robot n'a pas abouti. Réessayez.",
+    "failed": "L'envoi n'a pas abouti. Réessayez."
   }
 }

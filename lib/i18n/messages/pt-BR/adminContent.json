@@ -1369,6 +1369,74 @@
     "mobileSummary": "{count, plural, one {# achado} other {# achados}}, escaneado em {date}",
     "unknownDate": "Data desconhecida"
   },
+  "scamReports": {
+    "loading": "Carregando denúncias de golpe",
+    "loadFailed": "Não foi possível carregar esta lista",
+    "loadFailedBody": "Use Atualizar para tentar de novo.",
+    "reportsTitle": "Denúncias abertas",
+    "reportsSubtitle": "O que as pessoas enviaram pela verificação de golpe. Primeiro as do dono do site, depois as mais antigas.",
+    "noReports": "Nenhuma denúncia aberta",
+    "noReportsBody": "As novas aparecem aqui.",
+    "kind": {
+      "scam": "Denunciado como golpe",
+      "not-scam": "Diz que não é golpe"
+    },
+    "fromOwner": "Do dono do site",
+    "count": "{count, plural, one {# denúncia} other {# denúncias}}",
+    "sent": "Enviada em {date}",
+    "coversSite": "Todo o {target}",
+    "coversLink": "Só a página {target}",
+    "check": "Verificar este link",
+    "checking": "Verificando o link",
+    "checkFailed": "A verificação não terminou. Tente de novo.",
+    "confirm": {
+      "button": "Confirmar como golpe",
+      "title": "Confirmar como golpe?",
+      "description": "Toda verificação de {target} dirá que nossa equipe confirmou o golpe, até alguém retirar a decisão.",
+      "done": "Confirmado como golpe."
+    },
+    "clear": {
+      "button": "Liberar o site",
+      "title": "Liberar este site?",
+      "description": "Por {days} dias, as verificações de {target} deixam de lado nossas próprias regras sobre o endereço, a idade dele e a página. As listas de alerta continuam valendo, e o resultado nunca diz que o site é seguro.",
+      "done": "Site liberado."
+    },
+    "dismiss": {
+      "button": "Descartar",
+      "title": "Descartar esta denúncia?",
+      "description": "Ela sai da fila. Nada muda na verificação de {target}.",
+      "done": "Denúncia descartada."
+    },
+    "withdraw": {
+      "button": "Retirar",
+      "title": "Retirar esta decisão?",
+      "description": "As verificações de {target} voltam a mostrar o que elas mesmas encontram.",
+      "done": "Decisão retirada."
+    },
+    "reasonLabel": "Motivo interno (opcional). Só a equipe vê.",
+    "decisionsTitle": "Decisões",
+    "decisionsSubtitle": "O que a verificação de golpe segue. A liberação de um site expira após {days} dias.",
+    "search": "Buscar sites",
+    "noDecisions": "Nenhuma decisão ainda",
+    "noDecisionsBody": "Os sites confirmados e liberados aparecem aqui.",
+    "noMatch": "Nenhum site correspondente",
+    "noMatchBody": "Nenhuma decisão contém \"{query}\".",
+    "verdict": {
+      "scam": "Golpe confirmado",
+      "clear": "Liberado"
+    },
+    "ranOut": "Expirada",
+    "decided": "{date}, {name}",
+    "formerStaff": "ex-membro da equipe",
+    "actionFailed": "Não foi possível concluir. Nada foi alterado. Tente de novo.",
+    "refusal": {
+      "gone": "Isto foi apagado ou retirado nesse meio-tempo. Nada foi alterado.",
+      "alreadyDecided": "Outra pessoa já decidiu esta denúncia. Nada foi alterado.",
+      "justDecided": "Outra pessoa acabou de decidir sobre o mesmo site. Nada foi alterado.",
+      "ownSite": "Este é o nosso próprio site, então a denúncia só pode ser descartada.",
+      "notOnePage": "Muita gente publica neste host, e a parte que indicava a página vinha depois do ponto de interrogação. A denúncia só pode ser descartada."
+    }
+  },
   "feedback": {
     "title": "Feedback do motor",
     "aboutLabel": "Sobre o feedback do motor",

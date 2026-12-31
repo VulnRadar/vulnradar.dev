@@ -1287,7 +1287,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
 
     const pageUrl = finalScanUrl ?? normalizedUrl;
     const scamCheck = domainAgePromise
-      ? scamCheckForScan({
+      ? await scamCheckForScan({
           url: pageUrl,
           read: () =>
             response

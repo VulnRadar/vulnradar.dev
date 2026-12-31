@@ -11,6 +11,7 @@
 import { withDeadline } from "../_helpers";
 import { readBoundedBody } from "../read-bounded-body";
 import { pinToResolvedIp, validateScanTarget } from "../safe-fetch";
+import { HAS_SCHEME } from "../scan-identity";
 import { SCANNER_UA } from "../user-agent";
 
 export const MAX_HOPS = 10;
@@ -34,6 +35,14 @@ export interface Trace {
   /** The last page, or null when the chain stopped before one. */
   page: { status: number; headers: Headers; body: string; cut: boolean } | null;
   stopped: StopReason | null;
+}
+
+/** A link as somebody typed or pasted it, or null when it is not one. */
+export function parseLink(value: unknown): URL | null {
+  if (typeof value !== "string" || value.length > MAX_URL) return null;
+  const typed = value.trim();
+  const full = HAS_SCHEME.test(typed) ? typed : `https://${typed}`;
+  return typed !== "" && URL.canParse(full) ? new URL(full) : null;
 }
 
 /** Whether an address may be asked for at all, before anything is resolved. */

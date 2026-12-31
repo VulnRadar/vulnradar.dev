@@ -3,9 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink } from "lucide-react";
+import { ScamReportActions } from "@/components/scanner/scam-report";
 import {
+  LinkChain,
   ScamVerdict,
   ScamVerdictSkeleton,
+  isScamWarning,
 } from "@/components/scanner/scam-verdict";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { TurnstileWidget } from "@/components/shared/turnstile-widget";
@@ -129,28 +132,7 @@ export function LinkCheckBox() {
       {busy && <ScamVerdictSkeleton />}
       {result && (
         <ScamVerdict check={result} live="assertive">
-          <h3 className="mt-5 text-sm font-medium text-foreground">
-            {t("chain.heading")}
-          </h3>
-          {/* Text on purpose: a link here would be one click into the very
-              page the verdict may be warning about. */}
-          <ol className="mt-1 divide-y divide-border/50 font-mono text-xs">
-            {result.chain.map((hop, i) => (
-              <li key={i} className="flex items-baseline gap-3 py-1.5">
-                <span className="min-w-0 flex-1 wrap-anywhere text-foreground">
-                  {hop.address}
-                </span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {hop.status ?? t("chain.noAnswer")}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {result.stopped && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t(`chain.${result.stopped}`)}
-            </p>
-          )}
+          <LinkChain check={result} />
           {result.domain && (
             <>
               <h3 className="mt-5 text-sm font-medium text-foreground">
@@ -181,6 +163,10 @@ export function LinkCheckBox() {
               </div>
             </>
           )}
+          <ScamReportActions
+            link={result.end}
+            kinds={isScamWarning(result) ? ["scam", "not-scam"] : ["scam"]}
+          />
         </ScamVerdict>
       )}
     </div>

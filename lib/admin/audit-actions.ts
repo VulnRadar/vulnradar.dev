@@ -1019,6 +1019,35 @@ export const AUDIT_ACTIONS = {
     verb: "removed a scan from the public directory",
     icon: "eye-off",
   },
+  // Confirm and clear change what the link check tells everyone.
+  "scam_report.confirmed": {
+    category: "logs_data",
+    tone: "warning",
+    label: "Scam Confirmed",
+    verb: "confirmed a reported scam",
+    icon: "shield-alert",
+  },
+  "scam_report.cleared": {
+    category: "logs_data",
+    tone: "warning",
+    label: "Site Cleared",
+    verb: "cleared a site in the scam check",
+    icon: "shield-check",
+  },
+  "scam_report.dismissed": {
+    category: "logs_data",
+    tone: "muted",
+    label: "Scam Report Dismissed",
+    verb: "dismissed a scam report",
+    icon: "x-circle",
+  },
+  "scam_report.withdrawn": {
+    category: "logs_data",
+    tone: "warning",
+    label: "Scam Decision Withdrawn",
+    verb: "withdrew a scam decision",
+    icon: "undo-2",
+  },
 } satisfies Record<string, AuditActionDef>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

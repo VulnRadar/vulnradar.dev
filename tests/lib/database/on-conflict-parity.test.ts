@@ -63,6 +63,10 @@ describe("ON CONFLICT parity with the boot schema", () => {
     expect(uniqueTargets.get("broadcast_templates")?.has("lower(name)")).toBe(
       true,
     );
+    // A partial index only under its predicate, which the clause must repeat.
+    const reports = uniqueTargets.get("scam_reports");
+    expect(reports?.has("kind,link where status='new'")).toBe(true);
+    expect(reports?.has("kind,link")).toBe(false);
   });
 
   it("spells a target the same way from source, schema and catalog", () => {

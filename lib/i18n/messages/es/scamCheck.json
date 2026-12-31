@@ -4,6 +4,7 @@
   "verdict": {
     "known-scam": {
       "headline": "Este enlace está en una lista de sitios dañinos",
+      "headlineStaff": "Nuestro equipo confirmó que es una estafa",
       "body": "No abras el enlace, no pagues ni inicies sesión. Si ya lo hiciste, llama a tu banco o cambia esa contraseña."
     },
     "high-risk": {
@@ -25,6 +26,8 @@
   },
   "sawHeading": "Lo que vimos",
   "reason": {
+    "staffConfirmed": "Nuestro equipo confirmó que es una estafa el {date}.",
+    "staffCleared": "Nuestro equipo revisó este sitio el {date} y no encontró ninguna estafa.",
     "listed": "{source} lo tiene en su lista de sitios dañinos.",
     "listedFiles": "{source} tiene registrados archivos dañinos en este sitio, ahora o en el pasado.",
     "listedSharedHost": "{source} incluye algo de este servidor. Aquí publican muchas personas sin relación entre sí, así que puede no ser esta página.",
@@ -79,5 +82,39 @@
     "heading": "Pide una segunda opinión",
     "body": "Estos enlaces abren el informe propio de otro sitio sobre {domain}. Recibe el dominio, nunca tu enlace.",
     "open": "Consultar en {service}"
+  },
+  "report": {
+    "scam": {
+      "button": "Denunciar como estafa",
+      "title": "Denunciar este enlace como estafa",
+      "description": "Nuestro equipo lo revisará. Hasta entonces, el resultado no cambia.",
+      "note": "¿Qué pasó? (opcional)"
+    },
+    "not-scam": {
+      "button": "No es una estafa",
+      "title": "Dinos que no es una estafa",
+      "description": "Nuestro equipo lo revisará. Hasta entonces, el resultado no cambia.",
+      "note": "¿Por qué lo crees? (opcional)"
+    },
+    "link": "Enlace",
+    "type": "¿Qué tipo de estafa es?",
+    "choose": "Elige una opción",
+    "types": {
+      "fake-shop": "Tienda falsa",
+      "phishing": "Página falsa de inicio de sesión o de banco",
+      "investment": "Oferta de inversión o criptomonedas",
+      "support": "Soporte falso",
+      "advance-fee": "Pide primero un pago (paquete, premio, préstamo)",
+      "other": "Otra cosa"
+    },
+    "noteHint": "Hasta {max} caracteres. No incluyas contraseñas, números de tarjeta ni nombres.",
+    "privacy": "Guardamos el enlace sin nada de lo que va tras un signo de interrogación, lo que escribas aquí, la fecha y si tu cuenta ha verificado este sitio. No guardamos tu nombre, tu correo ni tu dirección IP. Lo borramos a los 180 días.",
+    "send": "Enviar denuncia",
+    "sending": "Enviando",
+    "thanks": "Gracias. Nuestro equipo lo revisará. Hasta entonces no cambia nada.",
+    "invalid": "Este enlace no se puede denunciar. Revisa el enlace e inténtalo de nuevo.",
+    "limited": "Demasiados envíos por ahora. Inténtalo más tarde.",
+    "captcha": "No se superó la verificación contra bots. Inténtalo de nuevo.",
+    "failed": "No se envió. Inténtalo de nuevo."
   }
 }
