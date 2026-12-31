@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n<link rel=\"stylesheet\" href=\"/static/debug_toolbar/css/toolbar.css\">\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<p>Welcome.</p>\n<div id=\"djDebug\" class=\"djdt-hidden\" data-store-id=\"2f7f5527b49be39547f2e51c102eddc0\"></div>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "credit-card-pattern"
+  ],
+  "mustNotFire": []
+}

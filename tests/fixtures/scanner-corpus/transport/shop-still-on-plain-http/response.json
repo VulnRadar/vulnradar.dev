@@ -1,0 +1,12 @@
+{
+  "url": "http://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "basket=7f3a91; Path=/; Expires=Wed, 09 Jun 2027 10:18:14 GMT",
+      "visitor=c0ffee12; Path=/; Secure; HttpOnly"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Garden tools</title>\n</head>\n<body>\n<main>\n<h1>Garden tools</h1>\n<p>Spades, rakes and gloves.</p>\n</main>\n</body>\n</html>\n"
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-cms-core-severely-outdated"
+  ],
+  "mustNotFire": []
+}

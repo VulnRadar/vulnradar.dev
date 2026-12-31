@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "code-auth-sessionstorage-passwords"
+  ],
+  "mustNotFire": []
+}

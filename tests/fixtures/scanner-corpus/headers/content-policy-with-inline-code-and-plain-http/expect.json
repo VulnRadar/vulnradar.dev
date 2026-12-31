@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-csp-http-source-on-https-page",
+    "page-csp-unsafe-inline-effective"
+  ],
+  "mustNotFire": []
+}

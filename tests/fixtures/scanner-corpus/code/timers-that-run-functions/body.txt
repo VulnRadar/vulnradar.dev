@@ -1,0 +1,1 @@
+let n=0;setTimeout(_=>n+=1,50);const wait=(t,j)=>new Promise(r=>setTimeout(r,t+j));setTimeout(()=>{n+=2},100);

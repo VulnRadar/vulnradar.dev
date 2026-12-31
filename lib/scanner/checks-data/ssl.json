@@ -5,10 +5,10 @@
     "title": "Secure Cookie Set on HTTP Endpoint",
     "category": "ssl",
     "severity": "high",
-    "description": "A Set-Cookie header with the Secure attribute was observed on a plain HTTP response. Browsers silently ignore the Secure flag on non-HTTPS connections, so the cookie is transmitted in cleartext on every subsequent request.",
+    "description": "A plain HTTP response sets a cookie with the Secure attribute. Browsers refuse such a cookie, so it is never stored.",
     "evidence": "SSL/TLS-layer finding for `ssl-https-only-cookie-on-http` against {{url}}.",
-    "riskImpact": "Any network observer can intercept the cookie in cleartext, including session tokens marked Secure, because the browser ignores the Secure flag and sends the cookie over HTTP anyway.",
-    "explanation": "The Secure attribute on a cookie tells the browser to transmit it only over HTTPS. When the server sets a Secure cookie from an HTTP endpoint, the browser still sends the cookie on subsequent HTTP requests to the same origin, defeating the entire purpose of the flag.",
+    "riskImpact": "Whatever needs the cookie, such as staying signed in, does not work for visitors on HTTP. The value has also crossed the network once without encryption, in this response, where anyone on the path could read it.",
+    "explanation": "The Secure attribute limits a cookie to HTTPS. Current browsers also drop a Secure cookie that arrives over plain HTTP, so an attacker on the network cannot plant or replace one. A server that sends one over HTTP is usually an HTTPS site that also still answers on HTTP.",
     "fixSteps": [
       "Serve every page and API endpoint over HTTPS and redirect all HTTP traffic to HTTPS.",
       "Never issue a Secure-flagged cookie from an HTTP handler.",

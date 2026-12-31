@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-script-from-suspicious-host"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/checkout",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "public, max-age=300"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Checkout</title>\n</head>\n<body>\n<main>\n<h1>Checkout</h1>\n<form action=\"/checkout\" method=\"post\">\n<label for=\"n\">Card number</label>\n<input id=\"n\" name=\"card_number\" inputmode=\"numeric\" autocomplete=\"cc-number\">\n<button>Pay</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

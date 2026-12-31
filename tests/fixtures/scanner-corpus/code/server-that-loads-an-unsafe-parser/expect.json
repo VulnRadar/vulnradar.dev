@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "vibe-insecure-deserialize"
+  ],
+  "mustNotFire": []
+}

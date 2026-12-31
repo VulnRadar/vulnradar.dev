@@ -1,0 +1,4 @@
+app.patch("/me", async (req, res) => {
+  const user = await db.user.update({ where: { id: req.user.id }, data: { ...req.body } });
+  res.json(user);
+});

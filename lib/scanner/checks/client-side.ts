@@ -69,7 +69,7 @@ const NON_WINDOW_MESSAGE_TARGET =
  * can only name a task the page had queued anyway.
  */
 const SET_IMMEDIATE_POLYFILL =
-  /\.importScripts\)?&&[^;]{0,80}["']file:["']\s*!==/;
+  /\.importScripts\s{0,3}\)?\s{0,40}&&[^;]{0,120}(?:["']file:["']\s{0,3}!==|!==\s{0,3}["']file:["'])/;
 
 /** `event.origin`, a destructured `{ origin }`, or a compared `event.source`. */
 const CHECKS_MESSAGE_SENDER =
@@ -156,7 +156,7 @@ const rawDetectors: Record<string, DetectFn> = {
         ).test(body)
       )
         continue;
-      const guard = body.slice(Math.max(0, m.index - 240), m.index);
+      const guard = body.slice(Math.max(0, m.index - 400), m.index);
       if (SET_IMMEDIATE_POLYFILL.test(guard)) continue;
       const handlerRegion = namedHandler(body, m[1]) ?? m[1];
       // Match any identifier's .origin access, not just the literal names

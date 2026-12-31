@@ -800,7 +800,11 @@ export const detectors: Record<string, DetectFn> = {
 
   "form-action-http": (url, _headers, body) => {
     if (!url.startsWith("https://")) return null;
-    const httpForms = tagsWith(body, "form", /action=["']http:\/\/[^"']+["']/i);
+    const httpForms = tagsWith(
+      body,
+      "form",
+      /\saction=["']http:\/\/[^"']+["']/i,
+    );
     return httpForms.length > 0
       ? `Found ${pluralize(httpForms.length, "form")} submitting over HTTP.`
       : null;

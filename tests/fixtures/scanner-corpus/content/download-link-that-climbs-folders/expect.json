@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "path-traversal-indicators"
+  ],
+  "mustNotFire": []
+}

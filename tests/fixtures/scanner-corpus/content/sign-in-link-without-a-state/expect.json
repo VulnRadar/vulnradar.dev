@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "oauth-state-missing"
+  ],
+  "mustNotFire": []
+}

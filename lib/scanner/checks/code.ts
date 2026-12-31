@@ -9,6 +9,7 @@
  */
 
 import {
+  holdsDatabaseLogin,
   escapeRegExp,
   indexOfText,
   isFillerValue,
@@ -349,18 +350,22 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     name: "MongoDB URI",
     pattern:
       /mongodb(?:\+srv)?:\/\/[^:]{1,256}:[^\s@"'<>]{1,512}@[^\s"'<>]{5,}/g,
+    accept: holdsDatabaseLogin,
   },
   {
     name: "PostgreSQL URI",
     pattern: /postgres(?:ql)?:\/\/[^:]{1,256}:[^\s@"'<>]{1,512}@[^\s"'<>]{5,}/g,
+    accept: holdsDatabaseLogin,
   },
   {
     name: "MySQL URI",
     pattern: /mysql:\/\/[^:]{1,256}:[^\s@"'<>]{1,512}@[^\s"'<>]{5,}/g,
+    accept: holdsDatabaseLogin,
   },
   {
     name: "Redis URI",
     pattern: /rediss?:\/\/[^:]{1,256}:[^\s@"'<>]{1,512}@[^\s"'<>]{5,}/g,
+    accept: holdsDatabaseLogin,
   },
   { name: "OAuth Token", pattern: /ya29\.[0-9A-Za-z_-]{68,}/g },
   {
@@ -410,6 +415,7 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     name: "Connection String",
     pattern:
       /(?:connection_string|database_url|dsn)\s*[:=]\s*["'](?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|rediss|mssql|oracle|sqlserver):\/\/[^"']{10,}["']/gi,
+    accept: holdsDatabaseLogin,
   },
 ];
 
@@ -430,7 +436,7 @@ const ELEVATED_RISK_SECRET_PATTERNS: SecretPattern[] = [
     pattern: /AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140}/g,
   },
   { name: "HuggingFace Token", pattern: /hf_[A-Za-z0-9]{34,}/g },
-  { name: "Replicate Token", pattern: /r8_[A-Za-z0-9]{40}/g },
+  { name: "Replicate Token", pattern: /\br8_[A-Za-z0-9]{37}\b/g },
 ];
 
 /** Regex source for the host in front of a Discord webhook path, port and all. */
@@ -1202,14 +1208,19 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "command-injection": (_url, _headers, body) => {
-    const patterns = [
-      /(?:exec|spawn|execSync|system|popen)\s*\([^)]*\+\s*(?:req|request|params|query|body)\./gi,
-    ];
-    const found: string[] = [];
-    for (const p of patterns) {
-      if (p.test(body)) found.push(p.source.slice(0, 30));
+    for (const { args } of callsTo(
+      body,
+      /(?:exec|spawn|execSync|system|popen)\s*\(/gi,
+    )) {
+      const code = withoutStrings(args[0]);
+      if (
+        /\+/.test(code) &&
+        (readsRequest(body, args[0]) ||
+          /(?<![\w$.])(?:params|query|body)\./i.test(code))
+      )
+        return "Command injection patterns detected.";
     }
-    return found.length > 0 ? `Command injection patterns detected.` : null;
+    return null;
   },
 
   "command-injection-indicators": (url, _headers, _body) => {
@@ -1487,7 +1498,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "insecure-form-submission": (_url, _headers, body) => {
     // A loopback action never leaves the visitor's machine.
     const plainHttpAction =
-      /action\s*=\s*["']http:\/\/(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?[/"'?#])/i;
+      /\saction\s*=\s*["']http:\/\/(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?[/"'?#])/i;
     if (hasTagWith(body, "form", plainHttpAction)) {
       return "Form posts data over insecure HTTP.";
     }
@@ -2022,8 +2033,14 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-ssrf-fetch-user-input": (_url, _headers, body) => {
-    if (/fetch\s*\(\s*(?:req|request|params|query|body)\./i.test(body)) {
-      return "fetch() URL built from user input - SSRF.";
+    for (const { args } of callsTo(body, /(?<![\w$.])fetch\s*\(/g)) {
+      // Not request.url or request.clone(): an offline worker repeats those.
+      const part = hostPart(args[0]);
+      if (
+        part &&
+        (REQUEST_DATA.exec(part)?.index === 0 || isRequestData(body, part))
+      )
+        return "fetch() URL built from user input - SSRF.";
     }
     return null;
   },
@@ -2416,18 +2433,32 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Timing-safe compare (code-timing-*) ──────────────────────────────────
 
   "code-timing-hmac-equality": (_url, _headers, body) => {
-    // Both patterns used to rescan to the end of the body from every copy of
-    // their start word, so a page of repeated "hmac(" or "HMAC" held this
-    // detector for minutes. The first now starts at the ")" and looks back
-    // for the call only where a === follows it; the second may not cross
-    // another "HMAC", so only the last one before a === is tried. Both
-    // match exactly what they matched before, the second still across
-    // lines as [^=] always did.
-    if (
-      /\)(?=\s*===)(?<=hmac\s*\([^)]+\))/.test(body) ||
-      /HMAC(?:(?!HMAC)[^=])*===/.test(body)
-    ) {
-      return "HMAC comparison via === - byte-by-byte timing leak.";
+    const found = "HMAC comparison via === - byte-by-byte timing leak.";
+    for (const { args, index, end } of callsTo(
+      body,
+      /(?<![\w$])(?:create)?hmac(?:sha\d{1,3}|md5)?\s*\(/gi,
+    )) {
+      if (!args[0]) continue;
+      // createHmac(...).update(body).digest("hex") === given
+      if (
+        /^\)(?:\s{0,20}\.\s{0,20}\w{1,20}\s{0,3}\((?:[^()]|\([^()]*\)){0,300}\)){0,5}\s{0,20}[!=]==?/.test(
+          body.slice(end, end + 1000),
+        )
+      )
+        return found;
+      // ...or kept in a variable first and compared further down.
+      const name =
+        /(?<![\w$.])([A-Za-z_$][\w$]{0,60})\s{0,3}=\s{0,20}(?:await\s)?\s{0,3}(?:[\w$]{1,40}\.)?$/.exec(
+          body.slice(Math.max(0, index - 160), index),
+        )?.[1];
+      if (!name) continue;
+      const mac = escapeRegExp(name);
+      if (
+        new RegExp(
+          `(?<![\\w$.])${mac}\\s{0,3}[!=]==?(?!=|\\s{0,3}(?:null|undefined|void|["']))|[\\w$\\])]\\s{0,3}[!=]==?\\s{0,3}${mac}(?![\\w$.])`,
+        ).test(body.slice(end, end + 2000))
+      )
+        return found;
     }
     return null;
   },
@@ -2503,12 +2534,16 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "code-eval-setinterval-string": (_url, headers, body) => {
-    if (
-      /set(?:Timeout|Interval)\s*\(\s*["'`]/i.test(body) ||
-      /set(?:Timeout|Interval)\s*\(\s*[^,)]*[+`][^,)]*,/i.test(body)
-    ) {
-      return "setTimeout / setInterval with string argument - implicit eval().";
+  "code-eval-setinterval-string": (_url, _headers, body) => {
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])set(?:Timeout|Interval)\s*\(/gi,
+    )) {
+      const code = withoutStrings(args[0]);
+      if (/=>|\bfunction\b/.test(code)) continue;
+      // Text, or something joined to text. a[i + 1] is neither.
+      if (/^""|\+\s*""|^[\w$.]+(?:\([^()]*\))?\s*\+(?!\+)/.test(code))
+        return "setTimeout / setInterval with string argument - implicit eval().";
     }
     return null;
   },

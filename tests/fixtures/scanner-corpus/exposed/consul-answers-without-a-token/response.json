@@ -1,0 +1,12 @@
+{
+  "url": "https://consul.example.test/v1/catalog/services",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "x-consul-index": "4182",
+    "x-consul-knownleader": "true",
+    "x-consul-lastcontact": "0",
+    "x-consul-default-acl-policy": "allow"
+  },
+  "bodyFile": "body.json"
+}

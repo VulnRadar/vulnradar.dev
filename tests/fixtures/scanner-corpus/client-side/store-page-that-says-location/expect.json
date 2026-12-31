@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "dom-xss-sinks",
+    "reflected-input"
+  ]
+}

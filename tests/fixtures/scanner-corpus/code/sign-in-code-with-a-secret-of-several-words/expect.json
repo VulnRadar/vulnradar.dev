@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "api-jwt-hs256-weak-secret"
+  ],
+  "mustNotFire": []
+}

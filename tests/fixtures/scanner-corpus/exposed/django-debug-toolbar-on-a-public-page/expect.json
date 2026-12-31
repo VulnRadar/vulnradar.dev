@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "debug-toolbar-assets-exposed"
+  ],
+  "mustNotFire": []
+}

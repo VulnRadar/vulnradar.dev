@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "jupyter-server-unauthenticated"
+  ],
+  "mustNotFire": []
+}

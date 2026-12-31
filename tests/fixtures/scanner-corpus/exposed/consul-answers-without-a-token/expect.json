@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "consul-api-exposed"
+  ],
+  "mustNotFire": []
+}

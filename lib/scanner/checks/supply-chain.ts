@@ -170,7 +170,8 @@ const rawDetectors: Record<string, DetectFn> = {
       return "Dockerfile exposed: reveals base image, build steps, environment variables, and infrastructure details.";
     }
     if (
-      /^version:\s*["']\d+(?:\.\d+)?["']$/m.test(body) &&
+      // The version line is optional: Compose has ignored it since 2020.
+      /^(?:version:\s*["']\d+(?:\.\d+)?["']|services:)[ \t]*\r?$/m.test(body) &&
       // [ \t]+, not \s+: with the m flag ^ is every line start, and \s+ ate
       // the newlines of every blank line after it, once per line.
       /^[ \t]+image:\s+/m.test(body)

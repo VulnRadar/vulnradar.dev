@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notes</title>
+</head>
+<body>
+<main>
+<h1>Notes</h1>
+<script>
+var queue = {}, counter = 0, defer;
+var run = function (id) {
+  if (Object.prototype.hasOwnProperty.call(queue, id)) {
+    var fn = queue[id];
+    delete queue[id];
+    fn();
+  }
+};
+var eventListener = function (event) {
+  run(event.data);
+};
+var globalPostMessageDefer = function (id) {
+  window.postMessage(String(id), $location.protocol + "//" + $location.host);
+};
+if (
+  window.addEventListener &&
+  isCallable(window.postMessage) &&
+  !window.importScripts &&
+  $location && $location.protocol !== 'file:' &&
+  !fails(globalPostMessageDefer)
+) {
+  defer = globalPostMessageDefer;
+  window.addEventListener('message', eventListener, false);
+}
+</script>
+</main>
+</body>
+</html>

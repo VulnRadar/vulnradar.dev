@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "vibe-password-in-comment",
+    "page-password-field-prefilled-value",
+    "default-credentials"
+  ],
+  "mustNotFire": []
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "code-ssrf-fetch-user-input"
+  ],
+  "mustNotFire": []
+}

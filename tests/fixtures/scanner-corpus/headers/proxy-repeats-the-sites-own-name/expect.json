@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page names its own address, as every canonical link does.",
+  "mustFire": [],
+  "mustNotFire": ["host-header-injection"]
+}

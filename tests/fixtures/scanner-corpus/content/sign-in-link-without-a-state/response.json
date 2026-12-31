@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<a href=\"https://accounts.example.net/oauth2/authorize?client_id=shop-web&amp;response_type=code&amp;redirect_uri=https%3A%2F%2Fwww.example.test%2Fcallback\">Sign in</a>\n</main>\n</body>\n</html>\n"
+}

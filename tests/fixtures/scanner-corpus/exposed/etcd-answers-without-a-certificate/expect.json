@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "etcd-api-exposed"
+  ],
+  "mustNotFire": []
+}

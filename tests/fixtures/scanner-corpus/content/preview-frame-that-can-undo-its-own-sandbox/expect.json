@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "iframe-allow-scripts-allow-same-origin"
+  ],
+  "mustNotFire": []
+}

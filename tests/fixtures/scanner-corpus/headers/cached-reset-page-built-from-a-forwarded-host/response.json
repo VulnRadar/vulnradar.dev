@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/reset",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "x-cache": "HIT",
+    "age": "41",
+    "x-forwarded-host": "attacker.example.net"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Reset your password</title>\n</head>\n<body>\n<main>\n<h1>Reset your password</h1>\n<p>Open <a href=\"https://attacker.example.net/reset?step=2\">the next step</a>.</p>\n</main>\n</body>\n</html>\n"
+}

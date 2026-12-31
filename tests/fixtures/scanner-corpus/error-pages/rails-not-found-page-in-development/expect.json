@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "rails-error-page-disclosure"
+  ],
+  "mustNotFire": []
+}

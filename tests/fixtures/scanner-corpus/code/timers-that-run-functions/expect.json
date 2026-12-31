@@ -1,0 +1,7 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-eval-setinterval-string"
+  ]
+}

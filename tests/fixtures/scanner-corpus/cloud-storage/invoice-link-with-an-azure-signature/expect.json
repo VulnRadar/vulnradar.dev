@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "page-presigned-url-azure-sas-exposed"
+  ],
+  "mustNotFire": []
+}

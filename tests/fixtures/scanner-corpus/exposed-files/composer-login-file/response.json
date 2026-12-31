@@ -1,0 +1,9 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://www.example.test/auth.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.json"
+}

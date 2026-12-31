@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "open-redirect-meta-refresh-confirmed"
+  ],
+  "mustNotFire": []
+}

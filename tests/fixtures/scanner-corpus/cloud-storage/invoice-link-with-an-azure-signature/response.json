@@ -1,0 +1,15 @@
+{
+  "comment": "Every key and password here is made up: random letters in the shape the provider uses.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Invoices</title>\n</head>\n<body>\n<main>\n<h1>Invoices</h1>\n<a href=\"https://shopfiles.blob.core.windows.net/invoices/2026-07.pdf?sv=2024-11-04&amp;st=2026-07-01T00%3A00%3A00Z&amp;se=2027-07-01T00%3A00%3A00Z&amp;sr=c&amp;sp=rwdl&amp;sig={{fake1}}\">July</a>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": [
+      "20JmuBbrMdJPaKBiMiHR",
+      "sJchkGXl3BpaTuTLEfmne%3D"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "dom-xss-sinks",
+    "reflected-input"
+  ],
+  "mustNotFire": []
+}

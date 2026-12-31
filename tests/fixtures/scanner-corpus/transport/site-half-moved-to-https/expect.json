@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "base-tag-insecure",
+    "supply-chain-http-script-on-https",
+    "form-action-http",
+    "websocket-unencrypted"
+  ],
+  "mustNotFire": []
+}

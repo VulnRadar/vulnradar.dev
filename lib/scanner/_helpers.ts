@@ -1048,6 +1048,29 @@ export function findAwsAccessKeyIds(text: string): string[] {
   return [...found];
 }
 
+const DATABASE_LOGIN =
+  /:\/\/([^\s"'<>:/]{0,256}):([^\s"'<>@]{1,512})@([^\s"'<>]+)/;
+const PLACEHOLDER_PASSWORD =
+  /^(?:[{<$[*]|%[A-Z_]+%$|&lt;|x{3}|your|my[-_]?password$|pass(?:word|wd)$)/i;
+const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])(?![\w.-])/i;
+
+/** Whether the password a guide or a template shows is a blank to fill in. */
+export function isPlaceholderPassword(password: string): boolean {
+  return PLACEHOLDER_PASSWORD.test(password);
+}
+
+/** Whether a database address carries a login somebody could use. */
+export function holdsDatabaseLogin(address: string): boolean {
+  const m = DATABASE_LOGIN.exec(address);
+  if (!m) return false;
+  const [, user, password, host] = m;
+  // redis://localhost:6379/0 with an @ further on: a port, not a password.
+  if (/^\d{1,5}\//.test(password) || isPlaceholderPassword(password))
+    return false;
+  // postgres:postgres on the developer's own machine opens nothing.
+  return !(user === password && LOOPBACK.test(host));
+}
+
 /**
  * Whether a value could be an AWS secret access key: exactly forty characters
  * of unpadded base64 (thirty random bytes), so it mixes upper case, lower case

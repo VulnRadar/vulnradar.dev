@@ -1,0 +1,7 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "docker-registry-v2-exposed"
+  ],
+  "mustNotFire": []
+}

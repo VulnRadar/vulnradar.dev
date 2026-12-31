@@ -1,0 +1,3 @@
+app.get("/file", (req, res) => {
+  fs.createReadStream("./uploads/" + req.query.name).pipe(res);
+});
