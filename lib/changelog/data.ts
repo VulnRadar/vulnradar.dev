@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.19",
+    date: "December 31, 2026",
+    title: "Checks Tested Against Real Pages",
+    highlights: false,
+    summary:
+      "About 100 more checks are now proven on saved pages. That turned up problems the scanner missed and alarms it should not have raised, and both are fixed.",
+    changes: [
+      {
+        icon: ShieldCheck,
+        label: "Finds More Leaked Database Logins",
+        desc: "The scanner now also recognises logins for hosted MongoDB, Redis without a user name and Azure SQL, and signed download links whose address is written the way HTML writes it.",
+        category: "improved",
+      },
+      {
+        icon: Code,
+        label: "Unsafe Code Is Read the Way People Write It",
+        desc: "Webhook signatures compared with an ordinary equals sign, commands built in a template and short signing secrets of several words are now found. Django's current debug page and newer Compose files are too.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Quieter on Ordinary Pages",
+        desc: "A setup guide with a sample login, a page that says Choose your location, an offline worker that repeats a request and an article about Rails are no longer reported as problems.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "Clearer Wording for Two Checks",
+        desc: "The texts for a secure cookie set over plain HTTP and for weak sign-in in an OpenAPI file now say what really happens.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.2.18",
     date: "December 30, 2026",
     title: "Fresh Packages and a Quieter Log",

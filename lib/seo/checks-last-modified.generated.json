@@ -40,8 +40,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/api": {
-    "hash": "dd7065fd0758a4e5",
-    "lastModified": "2026-12-30"
+    "hash": "9b7f0120c5b49f53",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/client-side": {
     "hash": "4cc7ae644554fa91",
@@ -92,8 +92,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/ssl": {
-    "hash": "afa74d1638823fbe",
-    "lastModified": "2026-12-30"
+    "hash": "da194c8c0dcf6433",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/supply-chain": {
     "hash": "ccc687f0ff1d14ec",
@@ -352,8 +352,8 @@
     "lastModified": "2026-12-21"
   },
   "api-openapi-security-scheme-weak": {
-    "hash": "3ded315ee179817b",
-    "lastModified": "2026-12-09"
+    "hash": "a3f9f2d333d34d3f",
+    "lastModified": "2026-12-31"
   },
   "api-openapi-server-url-leak": {
     "hash": "0e59b2577641d148",
@@ -3520,8 +3520,8 @@
     "lastModified": "2026-12-09"
   },
   "ssl-https-only-cookie-on-http": {
-    "hash": "af281e3fd48d58b1",
-    "lastModified": "2026-12-09"
+    "hash": "9251ff52e94ca6ea",
+    "lastModified": "2026-12-31"
   },
   "ssl-link-header-http-subresource": {
     "hash": "80d934965a28d39e",
