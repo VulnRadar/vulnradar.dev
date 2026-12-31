@@ -146,7 +146,8 @@ describeIntegration("schedules route, against scheduled_scans", () => {
     const patched = await call(PATCH, "PATCH", {
       id,
       frequency: "daily",
-      preferredHourUtc: 4,
+      // The new schedule took the current hour, so move half a day away.
+      preferredHourUtc: (before.next_run_at.getUTCHours() + 12) % 24,
     });
     expect(patched.status).toBe(200);
 
