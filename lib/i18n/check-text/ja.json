@@ -2251,5 +2251,11 @@
   "Auth Check Fails Open on Error": "認証チェックがエラー時に通過する",
   "An authentication check is wrapped in try/catch, and the catch block only logs the error rather than denying access, letting a thrown/rejected auth check silently succeed.": "認証の確認が try/catch で囲まれ、catch ブロックがアクセスを拒否せずにエラーをログに残すだけのため、例外や拒否が発生した認証確認がそのまま成功扱いになります。",
   "Dynamic import() Called With Request-Derived Path": "リクエスト由来のパスでdynamic import()を呼び出し",
-  "A dynamic import() call's module specifier is built from request params, query, or body data.": "動的 import() のモジュール指定子が、リクエストのparams、query、bodyのデータから組み立てられています。"
+  "A dynamic import() call's module specifier is built from request params, query, or body data.": "動的 import() のモジュール指定子が、リクエストのparams、query、bodyのデータから組み立てられています。",
+  "Server runs text from the request as code": "サーバーがリクエストの文字列をコードとして実行",
+  "Server code passes something a visitor sent to eval(), Function() or Python's exec(), which runs it as a program.": "サーバーコードが、訪問者の送ったデータを eval()、Function()、または Python の exec() に渡し、プログラムとして実行しています。",
+  "Server code allows every site that asks, with cookies": "サーバーコードが、要求したすべてのサイトを Cookie 付きで許可",
+  "Server code copies the request's Origin into Access-Control-Allow-Origin and allows credentials, without checking it.": "サーバーコードが、リクエストの Origin を確認せずに Access-Control-Allow-Origin へコピーし、認証情報も許可しています。",
+  "Server writes request text into its HTML": "サーバーがリクエストの文字列を HTML に書き込み",
+  "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "サーバーコードが、訪問者の送ったデータをエスケープせずに HTML の応答へ入れているため、その文字列にスクリプトを含めることができます。"
 }
