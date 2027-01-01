@@ -1,4 +1,12 @@
 {
+  "One Problem, One Finding": "Un problema, un hallazgo",
+  "Four problems that a scan used to list two or three times now appear once each.": "Cuatro problemas que un análisis mostraba dos o tres veces ahora aparecen una sola vez.",
+  "Duplicate Findings Are Merged": "Los hallazgos duplicados se unen",
+  "A site without HTTPS, a SameSite=None cookie without Secure, a JSONP answer and a server version shown twice now give one finding each. It keeps the highest rating and lists the other checks that agree, so a score can go up a little. A cookie with another problem or a second server still gets its own finding.": "Un sitio sin HTTPS, una cookie SameSite=None sin Secure, una respuesta JSONP y una versión del servidor visible dos veces dan ahora un hallazgo cada uno. Conserva la gravedad más alta e indica las otras comprobaciones que coinciden, así que la puntuación puede subir un poco. Una cookie con otro problema o un segundo servidor sigue teniendo su propio hallazgo.",
+  "Clearer Name for a Cookie Warning": "Un nombre más claro para un aviso de cookies",
+  "One cookie warning said it was about HTTP pages, although it also appears on HTTPS pages. It now says what is wrong: browsers reject the cookie.": "Un aviso de cookies hablaba de páginas HTTP, aunque también aparece en páginas HTTPS. Ahora dice cuál es el problema: los navegadores rechazan la cookie.",
+  "Scam Check Explained in the Docs": "La comprobación de estafas, explicada en la documentación",
+  "The results page in the docs now explains what each answer of the scam check means, what it cannot tell you, and how to report a mistake.": "La página de resultados de la documentación explica ahora qué significa cada respuesta de la comprobación de estafas, qué no puede decirte y cómo avisar de un error.",
   "DNS and Certificate Checks That Look in the Right Place": "Comprobaciones de DNS y certificados en el lugar correcto",
   "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "Al analizar una dirección www, ahora se comprueban los registros DNS de todo el dominio. Otras 36 comprobaciones de DNS, correo y certificados tienen ejemplos guardados que demuestran que funcionan.",
   "www Addresses Get the Full DNS Check": "Las direcciones www reciben la comprobación DNS completa",

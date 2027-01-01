@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.23 - December 31, 2026
+**One Problem, One Finding**
+
+Four problems that a scan used to list two or three times now appear once each.
+
+### Changes
+- [Layers] **[CHANGED]** **Duplicate Findings Are Merged**
+  A site without HTTPS, a SameSite=None cookie without Secure, a JSONP answer and a server version shown twice now give one finding each. It keeps the highest rating and lists the other checks that agree, so a score can go up a little. A cookie with another problem or a second server still gets its own finding.
+- [CheckCircle] **[FIXED]** **Clearer Name for a Cookie Warning**
+  One cookie warning said it was about HTTP pages, although it also appears on HTTPS pages. It now says what is wrong: browsers reject the cookie.
+- [BookOpen] **[ADDED]** **Scam Check Explained in the Docs**
+  The results page in the docs now explains what each answer of the scam check means, what it cannot tell you, and how to report a mistake.
+
+---
+
 ## v4.2.22 - December 31, 2026
 **DNS and Certificate Checks That Look in the Right Place**
 
@@ -3165,7 +3180,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 107
-- **Total changes documented:** 1122
-- **Latest:** v4.2.22 (December 31, 2026) - DNS and Certificate Checks That Look in the Right Place
+- **Total releases:** 108
+- **Total changes documented:** 1125
+- **Latest:** v4.2.23 (December 31, 2026) - One Problem, One Finding
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
