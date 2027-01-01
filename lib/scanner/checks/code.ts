@@ -746,6 +746,34 @@ export function hostPart(expr: string): string | null {
     : null;
 }
 
+/**
+ * Whether something is joined into the string that opens just before `at`, or
+ * undefined when no string opens there. A tagged template such as sql`...`
+ * hands its values over apart from the text.
+ */
+function isPutTogether(body: string, at: number): boolean | undefined {
+  const before = body.slice(Math.max(0, at - 80), at);
+  const open = /["'`]\s{0,40}$/.exec(before);
+  if (!open) return undefined;
+  const start = at - open[0].length;
+  const end = endOfStringLiteral(body, start, {
+    interpolated: true,
+    limit: start + 2000,
+  });
+  if (end === -1) return undefined;
+  const lead = before.slice(0, open.index);
+  if (body[start] === "`") {
+    if (/[\w$)\]]$/.test(lead) && !/\breturn$/.test(lead)) return false;
+    if (body.slice(start, end).includes("${")) return true;
+  }
+  return (
+    /\+\s{0,20}$/.test(lead) ||
+    /^\s{0,20}(?:\+|%\s|\.\s{0,5}(?:format|concat|replace)\b)/.test(
+      body.slice(end, end + 40),
+    )
+  );
+}
+
 /** Whether a server request built from `expr` goes to a host the visitor picks. */
 function hostFromRequest(body: string, expr: string): boolean {
   const part = hostPart(expr);
@@ -1177,11 +1205,8 @@ const rawDetectors: Record<string, DetectFn> = {
       // concatenation/interpolation signal nearby, the same gate the
       // code-sqli-* checks below use, so the query has to actually be BUILT
       // from something else to count.
-      const around = body.slice(
-        Math.max(0, idx - 80),
-        Math.min(body.length, idx + text.length + 80),
-      );
-      if (!/\+|\$\{/.test(around)) continue;
+      const near = body.slice(Math.max(0, idx - 80), idx + text.length + 80);
+      if (!(isPutTogether(body, idx) ?? /\+|\$\{/.test(near))) continue;
       statements.push(text);
       if (statements.length >= 2) break;
     }
