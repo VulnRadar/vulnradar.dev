@@ -1006,7 +1006,7 @@
   "Pages that render user-controlled HTML but lack both a Trusted Types policy and the CSP directive to enforce it leave classic DOM XSS vectors undefended.": "ユーザーが制御するHTMLを描画しながら、Trusted TypesのポリシーもそれをCSPで強制するディレクティブもないページは、典型的なDOM XSSの経路が無防備です。",
   "Passwords stored in sessionStorage": "sessionStorageにパスワードを保存",
   "sessionStorage.setItem('password', pwd) or sessionStorage.setItem('pwd', val) keeps plaintext credentials in the browser for the lifetime of the tab. Any XSS reads it instantly.": "sessionStorage.setItem('password', pwd) や sessionStorage.setItem('pwd', val) は、タブが開いている間、平文の認証情報をブラウザーに保持します。XSSがあればすぐに読み取られます。",
-  "SameSite=None cookie on HTTP page": "HTTPページのSameSite=None Cookie",
+  "SameSite=None cookie that browsers reject": "ブラウザーが拒否するSameSite=NoneのCookie",
   "Cookies set with SameSite=None but without the Secure flag are rejected by current browsers, so the feature that needs the cookie breaks. An older browser that accepts it sends it cross-site over an unencrypted connection.": "SameSite=NoneでSecure属性のないCookieは、現在のブラウザーでは拒否されるため、そのCookieを必要とする機能が動かなくなります。受け入れてしまう古いブラウザーでは、暗号化されていない接続でサイトをまたいで送信されます。",
   "Cookie written without Secure flag on HTTP": "HTTPでSecureフラグなしのCookieを書き込み",
   "document.cookie = 'sid=' + token without '; Secure' allows the cookie to be transmitted over HTTP. Network observers and downgrade attackers can read or replay it.": "'; Secure' のない document.cookie = 'sid=' + token では、CookieがHTTPで送信される可能性があります。ネットワークを盗聴する者やダウングレード攻撃者は、読み取りや再利用ができます。",
