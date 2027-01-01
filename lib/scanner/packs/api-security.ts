@@ -126,6 +126,99 @@ function listed(items: readonly string[], limit = 3): string {
 const OPEN_ENTRY_POINT =
   /(?:log-?in|sign-?in|sign-?up|sign-?on|register|oauth|authori[sz]e|authenticat|password|forgot|reset|verify|confirm|activate|magic|subscri|contact|feedback|webhook|csp-report|report-uri|beacon|telemetry|\b(?:tokens?|auth|otp|ping|health|callbacks?|sessions?|track|events?)\b)/i;
 
+// The field names are compared without case, hyphens and underscores.
+const ACCOUNT_TOKEN_FIELD =
+  /^(?:(?:password)?reset(?:password)?(?:token|code|key)|(?:forgot|recover)password(?:token|code)|passwordrecoverytoken|(?:email)?(?:verification|activation)token|magic(?:link)?token|(?:totp|otp|mfa|2fa|twofactor)secret)$/;
+const LOGIN_CODE_FIELD =
+  /^(?:otp|otpcode|onetime(?:code|password|passcode)|(?:login|sms|mfa|2fa|twofactor|verification|passwordreset|reset)code)$/;
+
+/** The path of the first field that holds such a value, or null. */
+function accountSecretField(root: unknown): string | null {
+  const queue: { value: unknown; path: string; depth: number }[] = [
+    { value: root, path: "", depth: 0 },
+  ];
+  for (let i = 0; i < queue.length && i < MAX_WALK_NODES; i++) {
+    const { value, path, depth } = queue[i]!;
+    if (typeof value !== "object" || value === null || depth > MAX_WALK_DEPTH)
+      continue;
+    for (const [key, child] of Object.entries(value)) {
+      if (queue.length >= MAX_WALK_NODES) break;
+      const at = path ? `${path}.${key}` : key;
+      if (typeof child === "object") {
+        queue.push({ value: child, path: at, depth: depth + 1 });
+        continue;
+      }
+      if (typeof child !== "string" && typeof child !== "number") continue;
+      const name = key.toLowerCase().replace(/[-_]/g, "");
+      const text = String(child);
+      if (LOGIN_CODE_FIELD.test(name) && /^\d{4,8}$/.test(text)) return at;
+      if (
+        ACCOUNT_TOKEN_FIELD.test(name) &&
+        /^[\w.~+/=-]{12,2000}$/.test(text) &&
+        /[A-Za-z]/.test(text) &&
+        /\d/.test(text) &&
+        !/your|example|sample|placeholder|x{4}/i.test(text)
+      )
+        return at;
+    }
+  }
+  return null;
+}
+
+const accountSecretInAnswer: PackPageCheck = {
+  id: "api-answer-holds-account-secret",
+  title: "The API's answer holds a reset token or a login code",
+  category: "api",
+  severity: "high",
+  method: "body-pattern",
+  needs: ["body"],
+  evidenceClass: "observed",
+  evidenceNote: "The field and a value in the right form are in the answer.",
+  description:
+    "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.",
+  riskImpact:
+    "Whoever reads the answer can finish somebody else's password reset or pass their second step. With a reset endpoint that answers this way, knowing an email address is enough to take the account.",
+  explanation:
+    "These values prove that a person can read a certain mailbox, phone or authenticator app, so they must travel only that way. They end up in an API answer when a record is sent as it is stored, or when a code is returned to make testing easier and the line stays in. The check reads field names such as resetToken, otp or totp_secret and wants a value in the matching form: four to eight digits for a code, a long mixed string for a token. An empty field, a yes or no, and an API description with examples are not reported. The finding names the field and never repeats the value.",
+  fixSteps: [
+    "Send the token or the code only by email, text message or app, and answer the request with a plain confirmation.",
+    "List the fields an API answer may have, instead of sending the stored record.",
+    "End the tokens and codes that are still open, and set up the two-factor secrets again if those were in the answer.",
+    "Look through the access log for requests to this address that you cannot explain.",
+  ],
+  codeExamples: [
+    {
+      label: "Send the token by email and keep it out of the answer",
+      language: "typescript",
+      code: `const token = await createResetToken(email);
+await sendResetEmail(email, token);
+// The same answer whether the address is known or not.
+return Response.json({ ok: true });`,
+    },
+  ],
+  references: [
+    "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html",
+  ],
+  cwe: "CWE-201",
+  owasp: "A01:2021",
+  seoDescription:
+    "An API answer that holds a password reset token, a one-time login code or a two-factor secret lets others take over the account.",
+  tier: "exploitable",
+  run({ body }) {
+    const json = parseJson(body);
+    if (json === null) return null;
+    if (isRecord(json) && (json.openapi || json.swagger || json.$schema))
+      return null;
+    const field = accountSecretField(json);
+    return field
+      ? {
+          evidence: `The field ${field.slice(0, 120)} holds a value only the account's owner may get. The value is not shown here.`,
+        }
+      : null;
+  },
+};
+
 const credentialInUrl: PackPageCheck = {
   id: "api-openapi-credential-sent-in-url",
   dedupeGroup: "openapi-weak-security-scheme",
@@ -532,6 +625,7 @@ const paginationDowngrade: PackPageCheck = {
 };
 
 const pageChecks: readonly PackPageCheck[] = [
+  accountSecretInAnswer,
   credentialInUrl,
   writesBypassSecurity,
   passwordFlow,

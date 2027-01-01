@@ -2267,5 +2267,7 @@
   "Permissions-Policy is written in a form browsers ignore": "Permissions-Policy está escrita de uma forma que os navegadores ignoram",
   "The response sends a Permissions-Policy header that browsers cannot read, so they drop all of it and every feature keeps its default.": "A resposta envia um cabeçalho Permissions-Policy que os navegadores não conseguem ler, então eles o descartam inteiro e cada recurso mantém o padrão.",
   "The page links to a database backup": "A página tem um link para um backup do banco de dados",
-  "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "Um link da página aponta para um arquivo deste site com nome de backup de banco de dados, como /backup/shop-2026-01.sql.gz."
+  "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "Um link da página aponta para um arquivo deste site com nome de backup de banco de dados, como /backup/shop-2026-01.sql.gz.",
+  "The API's answer holds a reset token or a login code": "A resposta da API contém um token de redefinição ou um código de login",
+  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "A resposta JSON contém um token de redefinição de senha, um código de uso único ou um segredo de dois fatores, que só o dono da conta deve receber."
 }

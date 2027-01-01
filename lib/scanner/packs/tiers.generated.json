@@ -1,6 +1,7 @@
 {
   "actuator-env-readable": "exploitable",
   "airflow-api-unauthenticated": "exploitable",
+  "api-answer-holds-account-secret": "exploitable",
   "client-secret-age-secret-key": "exploitable",
   "client-secret-airtable-token": "exploitable",
   "client-secret-atlassian-api-token": "exploitable",

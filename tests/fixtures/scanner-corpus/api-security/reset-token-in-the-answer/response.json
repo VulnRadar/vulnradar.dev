@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters; the value opens no account.",
+  "url": "https://api.example.test/password/forgot",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "bodyFile": "body.json",
+  "fakes": {
+    "fake1": ["3f9ac1d27be8", "4f0a9d21c4b7e5"]
+  }
+}

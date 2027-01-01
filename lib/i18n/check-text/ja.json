@@ -2267,5 +2267,7 @@
   "Permissions-Policy is written in a form browsers ignore": "Permissions-Policy がブラウザーに無視される書き方になっています",
   "The response sends a Permissions-Policy header that browsers cannot read, so they drop all of it and every feature keeps its default.": "応答の Permissions-Policy ヘッダーをブラウザーが読み取れないため、ヘッダー全体が破棄され、すべての機能が既定のままになります。",
   "The page links to a database backup": "ページからデータベースのバックアップにリンクしています",
-  "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "ページ内のリンクが、/backup/shop-2026-01.sql.gz のようにデータベースのバックアップと思われる名前の、このサイト上のファイルを指しています。"
+  "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "ページ内のリンクが、/backup/shop-2026-01.sql.gz のようにデータベースのバックアップと思われる名前の、このサイト上のファイルを指しています。",
+  "The API's answer holds a reset token or a login code": "API の応答にリセットトークンまたはログインコードが含まれています",
+  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "JSON の応答に、アカウントの所有者だけが受け取るべきパスワードリセットトークン、ワンタイムコード、または二要素認証のシークレットが含まれています。"
 }
