@@ -1,4 +1,10 @@
 {
+  "Real Problems the Scan Walked Past": "De vrais problèmes que l'analyse laissait passer",
+  "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "Les analyses trouvent plus de messages, de requêtes et de rapports d'erreur écrits d'une façon que les vérifications ne connaissaient pas.",
+  "More Ways of Writing the Same Mistake": "La même erreur, écrite autrement",
+  "Scans now find data that a page sends to any website when it is packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, and the crash message that Node 15 and later print.": "Les analyses trouvent maintenant les données qu'une page envoie à n'importe quel site sous forme de JSON, les requêtes HTTP non chiffrées faites avec axios, jQuery ou EventSource, et le message d'erreur que Node affiche depuis la version 15.",
+  "A Docs Link No Longer Hides a Finding": "Un lien vers la doc ne cache plus un résultat",
+  "Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.": "Les vérifications ignorent les exemples de code dans la documentation. Un lien Documentation dans le menu ou le mot Example dans le titre de la page suffisait pour ignorer la suite. Une page intégrée qui n'envoie que sa propre hauteur n'est plus signalée.",
   "One Problem, One Finding": "Un problème, un résultat",
   "Four problems that a scan used to list two or three times now appear once each.": "Quatre problèmes qu'une analyse affichait deux ou trois fois n'apparaissent plus qu'une fois.",
   "Duplicate Findings Are Merged": "Les résultats en double sont regroupés",

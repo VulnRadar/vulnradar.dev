@@ -1,4 +1,10 @@
 {
+  "Real Problems the Scan Walked Past": "スキャンが見落としていた本当の問題",
+  "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "チェックが知らない書き方をしていたメッセージ、リクエスト、クラッシュ報告を、より多く見つけるようになりました。",
+  "More Ways of Writing the Same Mistake": "同じ間違いの別の書き方",
+  "Scans now find data that a page sends to any website when it is packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, and the crash message that Node 15 and later print.": "JSON にまとめてどのサイトにも送られるデータ、axios、jQuery、EventSource による暗号化されていない HTTP リクエスト、Node 15 以降が出すクラッシュメッセージを見つけるようになりました。",
+  "A Docs Link No Longer Hides a Finding": "ドキュメントへのリンクが検出を隠さないように",
+  "Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.": "チェックは、ドキュメントにあるコードの例を読み飛ばします。これまでは、メニューの Documentation リンクやページタイトルの Example という語があるだけで、その後ろも読み飛ばしていました。自分の高さだけを送る埋め込みページは、報告されなくなりました。",
   "One Problem, One Finding": "一つの問題は一つの検出に",
   "Four problems that a scan used to list two or three times now appear once each.": "これまでスキャン結果に二、三回表示されていた四つの問題が、それぞれ一回だけ表示されるようになりました。",
   "Duplicate Findings Are Merged": "重複した検出をまとめました",

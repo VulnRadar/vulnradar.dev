@@ -223,6 +223,28 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.24",
+    date: "December 31, 2026",
+    title: "Real Problems the Scan Walked Past",
+    highlights: false,
+    summary:
+      "Scans find more messages, requests and crash reports that were written in a way the checks did not know.",
+    changes: [
+      {
+        icon: Search,
+        label: "More Ways of Writing the Same Mistake",
+        desc: "Scans now find data that a page sends to any website when it is packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, and the crash message that Node 15 and later print.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "A Docs Link No Longer Hides a Finding",
+        desc: "Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.23",
     date: "December 31, 2026",
     title: "One Problem, One Finding",
