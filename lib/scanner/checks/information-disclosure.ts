@@ -55,6 +55,36 @@ function hasGrafanaPathTraversal(version: string): boolean {
   return patch < fixedAt;
 }
 
+/** What a database, its driver or the layer above it prints, with what went wrong. */
+const SQL_ERROR_BY_DRIVER: [name: string, pattern: RegExp][] = [
+  ["Oracle", /\bORA-\d{5}: [a-z]/i],
+  [
+    "SQL Server",
+    /Unclosed quotation mark after the character string|\bIncorrect syntax near (?:the keyword )?\\?['"&]/,
+  ],
+  ["Perl's database driver", /\bDBD::\w{1,40}::\w{1,10} \w{1,40} failed: /],
+  [
+    "PostgreSQL",
+    /\b(?:column|relation) \\?"[^"\\\n]{1,80}\\?" (?:of relation \\?"[^"\\\n]{1,80}\\?" )?does not exist\b|"code"\s{0,5}:\s{0,5}"(?:22|23|42)\w{3}"[^{}]{0,400}"routine"\s{0,5}:|\bpsycopg2?\.errors\.\w/,
+  ],
+  [
+    "MySQL",
+    /"code"\s{0,5}:\s{0,5}"ER_[A-Z_]{4,60}"|"sqlMessage"\s{0,5}:\s{0,5}"./,
+  ],
+  ["SQLite", /\bSQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE)\w{0,30}: \S/],
+  ["Prisma", /Invalid `(?:\w{1,60}\.){1,4}\w{1,60}\(\)` invocation\b/],
+  [
+    "Sequelize",
+    /["']name["']\s{0,5}:\s{0,5}["']Sequelize\w{0,40}Error["']|\bSequelize\w{1,40}Error: \S/,
+  ],
+  ["SQLAlchemy", /\bsqlalchemy\.exc\.\w{1,40}: \(/],
+  ["TypeORM", /\bQueryFailedError: \S/],
+  [
+    "Java's database driver",
+    /\b(?:java\.sql\.SQL\w{0,60}Exception|org\.hibernate\.exception\.\w{1,60}): \S/,
+  ],
+];
+
 export const detectors: Record<string, DetectFn> = {
   // ── New JSON entries ─────────────────────────────────────────────────────
 
@@ -128,7 +158,15 @@ export const detectors: Record<string, DetectFn> = {
         return `SQL error message exposed in body: matches pattern ${p.source}.`;
       }
     }
-    return null;
+    // A page that is nothing but an error prints it in a bare <pre>. On a
+    // longer page that is where a guide shows one.
+    const printed = printedByServer(body);
+    const answer =
+      body.length > 4000 && /^\s*</.test(body)
+        ? stripTagElements(printed, ["pre", "textarea"])
+        : printed;
+    const source = SQL_ERROR_BY_DRIVER.find(([, p]) => p.test(answer))?.[0];
+    return source ? `The response prints an error from ${source}.` : null;
   },
 
   "server-header-truncated": (_url, headers, _body) => {

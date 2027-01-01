@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/42",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Error</title></head><body><pre>Unclosed quotation mark after the character string '42'.\nIncorrect syntax near '42'.\n</pre></body></html>\n"
+}

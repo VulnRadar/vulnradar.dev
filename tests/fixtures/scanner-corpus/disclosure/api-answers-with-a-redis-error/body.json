@@ -1,0 +1,4 @@
+{
+  "error": "ReplyError: WRONGTYPE Operation against a key holding the wrong kind of value",
+  "command": { "name": "get", "args": ["session:42"] }
+}

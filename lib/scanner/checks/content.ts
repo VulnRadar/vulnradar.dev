@@ -516,7 +516,7 @@ function linkTextSinks(script: string): string[] {
     name: string,
     sink: RegExp,
     which = 0,
-    { whole = false, where = (_before: string) => true } = {},
+    { whole = false, where = (_before: string): boolean => true } = {},
   ) => {
     for (const { callee, args, index } of callsTo(script, sink, {
       lines: true,
@@ -2754,6 +2754,8 @@ const rawDetectors: Record<string, DetectFn> = {
       />\s*Mongo\w{0,30}(?:Error|Exception)\s*</,
       /E11000 duplicate key error (?:collection|index|dup key):/i,
       /Cast to ObjectId failed for value/i,
+      // Redis, by the codes its own answers begin with.
+      /\bReplyError: (?:ERR|WRONGTYPE|WRONGPASS|NOAUTH|NOPERM|MOVED)\s/,
     ];
     for (const p of patterns) {
       if (p.test(html)) return "NoSQL error message exposed in response.";

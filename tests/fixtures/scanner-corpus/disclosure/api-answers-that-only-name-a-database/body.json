@@ -1,0 +1,7 @@
+{
+  "status": "error",
+  "code": "ER42",
+  "message": "The order could not be saved. Please try again.",
+  "help": "Column \"Name\" is required.",
+  "supported": ["PostgreSQL", "MySQL", "SQLite", "Prisma", "Redis"]
+}

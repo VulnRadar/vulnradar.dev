@@ -1,0 +1,8 @@
+{
+  "name": "SequelizeDatabaseError",
+  "parent": {
+    "code": "ER_BAD_FIELD_ERROR",
+    "sql": "SELECT `id`, `usr` FROM `orders` WHERE `id` = 42"
+  },
+  "sql": "SELECT `id`, `usr` FROM `orders` WHERE `id` = 42"
+}

@@ -62,7 +62,10 @@ const STACK_TRACE_PATTERNS: { name: string; re: RegExp }[] = [
     name: "PHP",
     re: /(?:Fatal error|Warning|Notice):.{0,200}?\bin\s+\S{1,500}\.php(?:\s+on line\s+\d+| on line \d+)/is,
   },
-  { name: "Java", re: /at\s+[\w.$]{1,300}\([\w.]{1,300}\.java:\d+\)/ },
+  {
+    name: "Java",
+    re: /at\s+[\w.$]{1,300}\([\w.]{1,300}\.(?:java|kt|scala|groovy):\d+\)/,
+  },
   {
     name: ".NET",
     re: /System\.[\w.]{0,300}Exception:[^\n]{0,1000}\n[ \t]*at\s+[\w.]+/,

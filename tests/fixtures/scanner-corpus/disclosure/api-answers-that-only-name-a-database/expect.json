@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "sql-error-exposure",
+    "nosql-error-exposed",
+    "sql-error-in-page"
+  ]
+}

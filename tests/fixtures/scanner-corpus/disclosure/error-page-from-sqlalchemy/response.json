@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/42",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Error</title></head><body><pre>sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column orders.usr does not exist\n[SQL: SELECT orders.id, orders.usr FROM orders WHERE orders.id = %(id)s]\n[parameters: {'id': 42}]\n</pre></body></html>\n"
+}
