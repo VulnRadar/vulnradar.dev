@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "note": "Checked by a schema, turned into text, picked field by field, or taken from the path.",
+  "mustFire": [],
+  "mustNotFire": [
+    "vibe-mass-assignment",
+    "code-sqli-mongoose-find-user",
+    "vibe-sql-string-concat",
+    "command-injection"
+  ]
+}

@@ -1,0 +1,7 @@
+@app.route("/user")
+def user():
+    name = request.args.get("name")
+    cursor.execute("SELECT id FROM users WHERE name = %s", (name,))
+    page = int(request.args.get("page", 1))
+    cursor.execute(f"SELECT id FROM posts ORDER BY id LIMIT 20 OFFSET {page * 20}")
+    return jsonify(cursor.fetchall())

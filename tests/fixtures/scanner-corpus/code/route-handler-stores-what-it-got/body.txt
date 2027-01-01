@@ -1,0 +1,5 @@
+export async function PUT(request) {
+  const data = await request.json();
+  const user = await prisma.user.update({ where: { id: session.id }, data });
+  return Response.json(user);
+}

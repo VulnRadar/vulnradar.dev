@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "note": "Sent as JSON, the password can be an object such as {\"$ne\": null}.",
+  "mustFire": [
+    "code-sqli-mongoose-find-user"
+  ],
+  "mustNotFire": []
+}

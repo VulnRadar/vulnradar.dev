@@ -566,3 +566,74 @@ export function readsRequest(body: string, expr: string): boolean {
 /** Marks of code that answers requests, which a page's own script has not. */
 export const RUNS_ON_A_SERVER =
   /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(/m;
+
+/** Code a server runs, handed out as it is. */
+export function isServerCode(body: string): boolean {
+  return (
+    /^\s*<\?php/.test(body) || (!isPage(body) && RUNS_ON_A_SERVER.test(body))
+  );
+}
+
+/** Where a route, an exported function or a Python function begins. */
+const HANDLER_START =
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|all|use)\s{0,5}\(\s{0,20}["'`]\/|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?(?:function|const)\b|^(?:async\s{1,5})?def\s/gm;
+
+/**
+ * The code before `at` in the same handler. Every route has an `id` or an
+ * `email` of its own, and one may check what the next one does not.
+ */
+function handlerBefore(body: string, at: number): string {
+  const before = body.slice(Math.max(0, at - 3000), at);
+  let start = 0;
+  for (const m of before.matchAll(HANDLER_START)) start = m.index;
+  return before.slice(start);
+}
+
+/** What `name` was set to before `at` in the same handler, the last one last. */
+export function setBefore(body: string, name: string, at: number): string[] {
+  const set = new RegExp(
+    `(?<![\\w$.])${name.replace(/\$/g, "\\$&")}\\s{0,5}\\+?=(?![=>])`,
+    "g",
+  );
+  return Array.from(
+    callsTo(handlerBefore(body, at), set, { lines: true }),
+    ({ args }) => args[0],
+  );
+}
+
+/** The names an expression uses, and the variables in a string of PHP. */
+function namesIn(body: string, expr: string): string[] {
+  const names =
+    withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [];
+  const php = /^\s*<\?php/.test(body) ? (expr.match(/\$\w+/g) ?? []) : [];
+  return [...new Set([...names, ...php])].slice(0, 6);
+}
+
+/** Opens with what a visitor sent, and does not only ask about it. */
+const FROM_VISITOR =
+  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$_(?:GET|POST|REQUEST)\b)(?![^?]{0,200}\?(?![.?]))/;
+
+/**
+ * What the variables in an expression took from the request on an earlier
+ * line: `req.query.term` for the term in `%${term}%` after
+ * `const { term } = req.query`, also through one more variable.
+ */
+export function visitorValues(
+  body: string,
+  expr: string,
+  at: number,
+  again = true,
+): string[] {
+  const handler = handlerBefore(body, at);
+  return namesIn(body, expr).flatMap((name) =>
+    [...setBefore(body, name, at), ...pickedFrom(handler, name)].flatMap(
+      (value) => {
+        if (FROM_VISITOR.test(value)) return [value];
+        const from = /^([A-Za-z_$][\w$]*)(?:\??\.[\w$]+)*$/.exec(value)?.[1];
+        return again && from && from !== name
+          ? visitorValues(body, from, at, false)
+          : [];
+      },
+    ),
+  );
+}

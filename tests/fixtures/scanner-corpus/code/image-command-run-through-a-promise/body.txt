@@ -1,0 +1,5 @@
+app.post("/convert", async (req, res) => {
+  const name = req.body.name;
+  await promisify(exec)("convert " + name + " out.png");
+  res.end();
+});

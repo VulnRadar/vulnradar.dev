@@ -57,6 +57,8 @@ import {
   PROTO_WRITE,
   looksBundled,
   storedCredentials,
+  isServerCode,
+  visitorValues,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -781,6 +783,31 @@ function hostFromRequest(body: string, expr: string): boolean {
   return !(part.startsWith("body") && FETCHED_BODY.test(body));
 }
 
+/**
+ * Whether a filter such as `{ email, password }` holds values a visitor sent
+ * as JSON, where an object like {"$ne": null} can stand in for the text. A
+ * value from the path or from searchParams is always text.
+ */
+function filtersByVisitorObject(
+  body: string,
+  filter: string,
+  at: number,
+): boolean {
+  if (!filter.startsWith("{") || /\bwhere\s*:/.test(filter)) return false;
+  if (!isServerCode(body) || /mongo-?sanitize|sanitizeFilter/i.test(body))
+    return false;
+  const before = body.slice(Math.max(0, at - 800), at);
+  if (/typeof\s|parse\(|valid|sanit|schema|isEmail/i.test(before)) return false;
+  const values = filter
+    .replace(/([{,]\s{0,20})["']?[\w$.]{1,60}["']?\s{0,5}:/g, "$1")
+    .replace(/[\w$]{1,40}\([^()]{0,200}\)/g, "");
+  return visitorValues(body, values, at).some(
+    (value) =>
+      /\.(?:body|query|json\(\))/.test(value) &&
+      !/String\s*\(|\.(?:toString|trim|toLowerCase)\(/.test(value),
+  );
+}
+
 /** Text the page or the server holds itself: its own markup, a file, a copy. */
 const OWN_TEXT =
   /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b/;
@@ -1238,7 +1265,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "command-injection": (_url, _headers, body) => {
     for (const { args } of callsTo(
       body,
-      /(?:exec|spawn|execSync|system|popen)\s*\(/gi,
+      /(?:exec|spawn|execSync|system|popen|promisify\s{0,5}\(\s{0,5}exec\s{0,5}\))\s*\(/gi,
     )) {
       const code = withoutStrings(args[0]);
       if (
@@ -1946,7 +1973,11 @@ const rawDetectors: Record<string, DetectFn> = {
         /^JSON\.parse\s*\(\s*|^\{\s*\.\.\.\s*/,
         "",
       );
-      if (!STARTS_WITH_REQUEST.test(filter)) continue;
+      if (!STARTS_WITH_REQUEST.test(filter)) {
+        if (filtersByVisitorObject(body, filter, index))
+          return "Mongoose .find() with user-supplied filter - operator injection risk.";
+        continue;
+      }
       // One value from the path is a string, which can hold no operator.
       if (
         /^(?:req|request)\.params\.\w|^(?:ctx\.)?params\.(?:\w*[iI]d|slug)\b|\.param\s*\(/.test(

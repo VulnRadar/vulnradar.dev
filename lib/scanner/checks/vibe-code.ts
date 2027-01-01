@@ -28,8 +28,9 @@ import {
   PROTO_WRITE,
   readsRequest,
   withoutStrings,
-  pickedFrom,
-  RUNS_ON_A_SERVER,
+  isServerCode,
+  setBefore,
+  visitorValues,
 } from "./_sinks";
 import { isSessionLikeName } from "../cookie-names";
 import { opensAnyAddress } from "./code";
@@ -86,6 +87,27 @@ const STORES_WHOLE_BODY = new RegExp(
   String.raw`^${WHOLE_BODY}\s*$|\.\.\.\s*${WHOLE_BODY}|(?:^|[{,\s])["']?(?:data|values|\$set)["']?\s*:\s*${WHOLE_BODY}`,
 );
 const HAS_WHOLE_BODY = new RegExp(WHOLE_BODY);
+const IS_WHOLE_BODY = new RegExp(`^${WHOLE_BODY}\\s*$`);
+
+/** An argument with a variable that holds the whole body written out. */
+function withWholeBody(body: string, arg: string, at: number): string {
+  return arg.replace(
+    /(^|[{,]\s{0,20}|\b(?:data|values|\$set)\s{0,5}:\s{0,20}|\.\.\.\s{0,5})([A-Za-z_$][\w$]*)(?=\s{0,20}(?:[,}]|$))/g,
+    (whole, lead: string, name: string) => {
+      const value = setBefore(body, name, at).at(-1);
+      if (!value || !IS_WHOLE_BODY.test(value)) return whole;
+      const before = body.slice(Math.max(0, at - 1000), at);
+      if (
+        new RegExp(`\\w\\(\\s{0,5}${name.replace(/\$/g, "\\$&")}\\b`).test(
+          before,
+        )
+      )
+        return whole;
+      return /[{,]/.test(lead) ? `${lead}${name}: ${value}` : lead + value;
+    },
+  );
+}
+
 /** Methods that write a record. */
 const WRITES = String.raw`(?:create|insert(?:One|Many)?|update(?:One|Many)?|upsert|findByIdAndUpdate|findOneAnd(?:Update|Replace)|replaceOne|build|assign|set|save)`;
 const WRITES_RECORD = new RegExp(String.raw`\.${WRITES}\s*\($`);
@@ -202,22 +224,6 @@ function joinsInputToPrompt(code: string): boolean {
 const PROMPT_VARIABLE =
   /(?:\b(?:prompt|contents?|input|instructions|system|text)["']?\s{0,5}:\s{0,20}|[{,]\s{0,20}(?=(?:prompt|contents?|input|instructions|system)\s{0,20}[,}])|^)([A-Za-z_$][\w$]{2,60})\s{0,20}(?=[,}\]]|$)/g;
 
-/**
- * What `name` was set to in the code just before `at`. The same name can mean
- * something else further away in the script.
- */
-function setBefore(body: string, name: string, at: number): string[] {
-  const set = new RegExp(
-    `(?<![\\w$.])${name.replace(/\$/g, "\\$&")}\\s{0,5}\\+?=(?![=>])`,
-    "g",
-  );
-  const before = body.slice(Math.max(0, at - 3000), at);
-  return Array.from(
-    callsTo(before, set, { lines: true }),
-    ({ args }) => args[0],
-  );
-}
-
 /** What the variables in a call to a model were set to. */
 function promptVariables(body: string, call: string, at: number): string[] {
   const names = new Set(
@@ -242,65 +248,50 @@ const CHECKS_THE_PATH =
  * path taken out of the request on an earlier line.
  */
 function opensNamedFile(body: string): boolean {
-  if (isPage(body) || !RUNS_ON_A_SERVER.test(body)) return false;
-  const valuesOf = (expr: string): string[] =>
-    (withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [])
-      .slice(0, 5)
-      .flatMap((name) => [
-        ...assignmentsOf(body, name),
-        ...pickedFrom(body, name),
-      ]);
-  const byVisitor = (value: string) =>
-    NAMED_BY_VISITOR.test(withoutStrings(value)) && !CUT_TO_SIZE.test(value);
+  if (!isServerCode(body)) return false;
   for (const { args, index } of callsTo(body, OPENS_A_FILE)) {
     // Express refuses to leave the folder given as root.
     if (/\broot\s{0,5}:/.test(args[1] ?? "")) continue;
-    if (CUT_TO_SIZE.test(args[0])) continue;
     if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
       continue;
-    const values = valuesOf(args[0]);
-    const named = /^[\w$]+$/.test(args[0]) ? values.flatMap(valuesOf) : [];
-    if (
-      values.some(byVisitor) ||
-      (named.some(byVisitor) && !values.some((v) => CUT_TO_SIZE.test(v)))
-    )
-      return true;
+    for (const path of writtenAs(body, args[0], index)) {
+      if (CUT_TO_SIZE.test(path)) continue;
+      if (
+        NAMED_BY_VISITOR.test(withoutStrings(path)) ||
+        visitorValues(body, path, index).some((v) => !CUT_TO_SIZE.test(v))
+      )
+        return true;
+    }
   }
   return false;
 }
 
-const RUNS_SQL =
-  /\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\s{0,5}\(/g;
-const SQL_TEXT =
-  /^\s{0,20}["'`]\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
-/** A value straight from the request, not one picked with its help. */
-const IS_VISITORS =
-  /^\(?\s{0,5}(?:String\s{0,5}\(\s{0,5})?(?:req|request)\??\.(?:params?|query|body)\b(?![^?]{0,200}\?(?![.?]))/;
+/** An argument, or what the variable given in its place was set to. */
+function writtenAs(body: string, arg: string, at: number): string[] {
+  const values = /^[A-Za-z_$][\w$]*$/.test(arg) ? setBefore(body, arg, at) : [];
+  return [arg, ...values];
+}
 
+const RUNS_SQL =
+  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
+const SQL_TEXT =
+  /^\s{0,20}[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
 /**
  * Whether a server runs a query with something in its text that an earlier
  * line took out of the request. A tagged template such as sql`...` sends its
  * values apart from the text, and so does a list of parameters.
  */
 function queriesWithVisitorText(body: string): boolean {
-  if (isPage(body) || !RUNS_ON_A_SERVER.test(body)) return false;
-  for (const { args, index } of callsTo(body, RUNS_SQL)) {
-    const texts = /^[A-Za-z_$][\w$]*$/.test(args[0])
-      ? setBefore(body, args[0], index)
-      : [args[0]];
-    for (const text of texts) {
+  if (!isServerCode(body)) return false;
+  for (const { callee, args, index } of callsTo(body, RUNS_SQL)) {
+    const query = /_query/.test(callee) && args[1] ? args[1] : args[0];
+    for (const text of writtenAs(body, query, index)) {
       if (!SQL_TEXT.test(text)) continue;
       if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
       if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
         continue;
-      const names = withoutStrings(text).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g);
-      const taken = [...new Set(names ?? [])]
-        .slice(0, 6)
-        .flatMap((name) => [
-          ...setBefore(body, name, index),
-          ...pickedFrom(body, name),
-        ]);
-      if (taken.some((v) => IS_VISITORS.test(v))) return true;
+      if (visitorValues(body, text, index).some((v) => !CUT_TO_SIZE.test(v)))
+        return true;
     }
   }
   return false;
@@ -860,7 +851,11 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-mass-assignment": (_url, _headers, body) => {
     if (!carriesCode(body) || !HAS_WHOLE_BODY.test(body)) return null;
-    for (const { callee, args } of callsTo(body, MAY_WRITE_RECORD)) {
+    for (const { callee, args: given, index } of callsTo(
+      body,
+      MAY_WRITE_RECORD,
+    )) {
+      const args = given.map((a) => withWholeBody(body, a, index));
       if (!args.some((a) => STORES_WHOLE_BODY.test(a))) continue;
       const spread = args.slice(1).some((a) => /^\{[^]*\.\.\./.test(a));
       if (

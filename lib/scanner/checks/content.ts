@@ -2331,7 +2331,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // own into the browser. Every pattern has to be a use, in code, a command
     // or an error. DOMParser is the browser's and is left out.
     const patterns = [
-      /(?:\brequire\s{0,5}\(|\bfrom|\bimport)\s{0,5}\(?\s{0,5}["'](?:xml2js|libxml[\w-]{0,20})["'\/]/i,
+      /(?:\brequire\s{0,5}\(|\bfrom|\bimport)\s{0,5}\(?\s{0,5}["'](?:xml2js|libxml[\w-]{0,20})["'/]/i,
       /\b(?:SAXParserFactory|DocumentBuilderFactory|XMLReaderFactory)\w{0,10}\s{0,5}\.\s{0,5}\w{1,40}\(/,
       /\b(?:SAXParser|XMLReader)(?:Impl)?(?:\.(?:parse|Create)\(|::open\b)/,
       /\$\w{1,40}\s{0,5}=\s{0,5}new\s{1,5}\\?XMLReader\b/,
