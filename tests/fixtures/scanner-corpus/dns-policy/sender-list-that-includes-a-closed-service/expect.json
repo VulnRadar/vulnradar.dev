@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-spf-include-unresolvable"],
+  "mustNotFire": []
+}

@@ -1,0 +1,33 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": ["v=spf1 mx -all"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  },
+  "shop.example.test": {
+    "cname": ["a.example.net"]
+  },
+  "a.example.net": {
+    "cname": ["b.example.net"]
+  },
+  "b.example.net": {
+    "cname": ["c.example.net"]
+  },
+  "c.example.net": {
+    "cname": ["d.example.net"]
+  },
+  "d.example.net": {
+    "a": ["192.0.2.80"]
+  }
+}

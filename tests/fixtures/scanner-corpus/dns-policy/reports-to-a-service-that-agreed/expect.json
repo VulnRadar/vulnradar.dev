@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-dmarc-multiple-records",
+    "email-dmarc-rua-invalid-uri",
+    "email-dmarc-rua-external-unauthorized"
+  ]
+}

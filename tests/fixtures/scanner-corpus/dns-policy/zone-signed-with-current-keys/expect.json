@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "dns-dnssec-algorithm-weak",
+    "dns-dnssec-key-size-weak",
+    "dns-ds-digest-algorithm-weak",
+    "dns-nsec3-iterations-nonzero",
+    "dns-nsec-zone-walking"
+  ]
+}

@@ -1,4 +1,12 @@
 {
+  "DNS and Certificate Checks That Look in the Right Place": "Comprobaciones de DNS y certificados en el lugar correcto",
+  "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "Al analizar una dirección www, ahora se comprueban los registros DNS de todo el dominio. Otras 36 comprobaciones de DNS, correo y certificados tienen ejemplos guardados que demuestran que funcionan.",
+  "www Addresses Get the Full DNS Check": "Las direcciones www reciben la comprobación DNS completa",
+  "Signing keys, certificate rules and verification records belong to the main domain. A scan of a www address looked for them in the wrong place and found nothing, so you may see a few new DNS findings.": "Las claves de firma, las reglas de certificados y los registros de verificación pertenecen al dominio principal. Al analizar una dirección www se buscaban en el lugar equivocado y no se encontraba nada, así que puede que veas algunos hallazgos de DNS nuevos.",
+  "More Precise Certificate Warnings": "Avisos de certificados más precisos",
+  "A certificate that is not valid yet now gets its own warning. When a certificate is not trusted, the scan also reports an outdated signature and weak encryption.": "Un certificado que aún no es válido recibe ahora su propio aviso. Cuando un certificado no es de confianza, el análisis también señala una firma anticuada y un cifrado débil.",
+  "Fewer False DNS and Email Warnings": "Menos avisos falsos de DNS y correo",
+  "A DNS server that fails to answer no longer counts as a missing record. An email encryption policy (MTA-STS) that is switched off is no longer judged as if it were on.": "Un servidor DNS que no consigue responder ya no cuenta como un registro que falta. Una política de cifrado de correo (MTA-STS) desactivada ya no se juzga como si estuviera activa.",
   "Passwords Asked For Without HTTPS": "Contraseñas pedidas sin HTTPS",
   "The scanner now warns when a site asks for a password over plain HTTP. 49 more checks also have saved pages that prove they work.": "El escáner avisa ahora cuando un sitio pide una contraseña por HTTP sin cifrar. Además, otras 49 comprobaciones tienen páginas guardadas que demuestran que funcionan.",
   "The Password Warning Works Now": "El aviso de contraseñas ya funciona",

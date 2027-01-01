@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dns-txt-verification-tokens-stale"],
+  "mustNotFire": []
+}

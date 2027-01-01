@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "note": "Scanned at www: the keys belong to the zone, not to that name.",
+  "mustFire": [
+    "dns-dnssec-algorithm-weak",
+    "dns-dnssec-key-size-weak",
+    "dns-ds-digest-algorithm-weak",
+    "dns-nsec3-iterations-nonzero"
+  ],
+  "mustNotFire": []
+}

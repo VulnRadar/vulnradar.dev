@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dns-cname-chain-too-long"],
+  "mustNotFire": ["dns-cname-at-apex"]
+}

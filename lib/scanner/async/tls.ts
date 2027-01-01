@@ -13,6 +13,7 @@ import {
   recordSslGrade,
 } from "@/lib/scanner/ssl-grade";
 import { makeVuln } from "@/lib/scanner/async-finding";
+import { notYetValidFinding } from "@/lib/scanner/checks/tls";
 import {
   readTlsHandshake,
   type TlsHandshake,
@@ -163,12 +164,16 @@ export function certificateFindings(
             94,
           ),
         );
+      } else if (authCode === "CERT_NOT_YET_VALID") {
+        findings.push({
+          ...notYetValidFinding(hostname, url, cert?.valid_from),
+          category: emitCategory,
+        });
       } else {
-        // Everything else that failed verification: a private or
-        // enterprise CA, a revoked or not-yet-valid certificate, an
-        // unknown issuer. Reported rather than dropped, with the
-        // verifier's own code, which is the most precise statement
-        // of the problem available.
+        // Everything else that failed verification: a private or enterprise
+        // CA, a revoked certificate, an unknown issuer. Reported rather than
+        // dropped, with the verifier's own code, which is the most precise
+        // statement of the problem available.
         findings.push(
           makeVuln(
             url,

@@ -294,12 +294,14 @@ function buildBranches(
           resolveWithin<Vulnerability[] | null>(
             withDnsMemo(() =>
               Promise.allSettled([
-                checkDnssecAlgorithmStrength(hostname, url),
-                checkDsDigestAlgorithm(hostname, url),
-                checkNsecParameters(hostname, url),
+                // Published once for the whole zone. Asked for at www they
+                // are simply not there, so a scan of www found none of them.
+                checkDnssecAlgorithmStrength(mailDomain, url),
+                checkDsDigestAlgorithm(mailDomain, url),
+                checkNsecParameters(mailDomain, url),
+                checkCaaIodef(mailDomain, url),
+                checkVerificationTokenSprawl(mailDomain, url),
                 checkCnameChain(hostname, url),
-                checkCaaIodef(hostname, url),
-                checkVerificationTokenSprawl(hostname, url),
                 checkSpfRecordQuality(mailDomain, url),
                 checkDmarcReporting(mailDomain, url),
                 checkDkimSelectorFlags(mailDomain, url),

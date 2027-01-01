@@ -500,7 +500,7 @@ function certLabel(cert: InspectablePeerCert, fallback: string): string {
   return cert.subject?.CN ?? cert.issuer?.CN ?? fallback;
 }
 
-interface HandshakeFacts {
+export interface HandshakeFacts {
   authorized: boolean;
   cert: InspectablePeerCert;
   cipher: { name?: string; standardName?: string; version?: string } | null;
@@ -509,14 +509,46 @@ interface HandshakeFacts {
   stapled: boolean;
 }
 
-function inspectHandshake(
+/**
+ * A certificate whose first day is still to come. The verifier refuses it, so
+ * this is read where a failed verification is (async/tls.ts), not off a
+ * trusted handshake.
+ */
+export function notYetValidFinding(
+  hostname: string,
+  url: string,
+  validFrom: string | undefined,
+): Vulnerability {
+  return makeTlsVuln(
+    "tls-cert-not-yet-valid",
+    url,
+    "Certificate Is Not Yet Valid",
+    "high",
+    `The certificate served by ${hostname} has a notBefore date in the future, so it is not yet valid.`,
+    `Certificate notBefore is ${validFrom ?? "in the future"}, which is later than the time of this scan.`,
+    "Clients whose clock is correct reject the certificate outright with a validity error, so the site is unreachable over HTTPS for them. Users who are trained to click through that warning learn to ignore exactly the interstitial that protects them from a real interception.",
+    "This is nearly always a clock problem rather than a certificate problem: either the issuing system's clock was ahead, or the server's clock is behind, which makes a perfectly good certificate look premature. Checking the server's own time against NTP is the first step.",
+    [
+      "Check the server's system clock and confirm NTP is running and synchronised.",
+      "If the clock is right, reissue the certificate: its notBefore was set in the future at issuance.",
+      `Verify with: openssl s_client -connect ${hostname}:443 < /dev/null | openssl x509 -noout -dates; date -u`,
+    ],
+    85,
+  );
+}
+
+export function inspectHandshake(
   hostname: string,
   url: string,
   facts: HandshakeFacts,
 ): Vulnerability[] {
   const findings: Vulnerability[] = [];
-  const { cert } = facts;
-  if (!facts.authorized || !cert || !cert.subject) return findings;
+  // A certificate nobody trusts is checkTLSCert's finding, and a private CA's
+  // habits (long validity, short serials, no public log) are not news on top
+  // of it. What the server signs and negotiates with is, whoever issued it:
+  // a verifier refuses a SHA-1 chain, so a trusted one never shows it.
+  const { cert, authorized } = facts;
+  if (!cert || !cert.subject) return findings;
 
   // ── Signature algorithm across the served chain ──────────────────────
   for (const node of chainWithoutRoot(cert)) {
@@ -548,7 +580,7 @@ function inspectHandshake(
   const to = cert.valid_to ? Date.parse(cert.valid_to) : NaN;
   if (Number.isFinite(from) && Number.isFinite(to)) {
     const days = Math.round((to - from) / 86_400_000);
-    if (days > 398) {
+    if (authorized && days > 398) {
       findings.push(
         makeTlsVuln(
           "tls-cert-validity-period-excessive",
@@ -568,26 +600,6 @@ function inspectHandshake(
         ),
       );
     }
-    if (from > Date.now()) {
-      findings.push(
-        makeTlsVuln(
-          "tls-cert-not-yet-valid",
-          url,
-          "Certificate Is Not Yet Valid",
-          "high",
-          `The certificate served by ${hostname} has a notBefore date in the future, so it is not yet valid.`,
-          `Certificate notBefore is ${cert.valid_from}, which is later than the time of this scan.`,
-          "Clients whose clock is correct reject the certificate outright with a validity error, so the site is unreachable over HTTPS for them. Users who are trained to click through that warning learn to ignore exactly the interstitial that protects them from a real interception.",
-          "This is nearly always a clock problem rather than a certificate problem: either the issuing system's clock was ahead, or the server's clock is behind, which makes a perfectly good certificate look premature. Checking the server's own time against NTP is the first step.",
-          [
-            "Check the server's system clock and confirm NTP is running and synchronised.",
-            "If the clock is right, reissue the certificate: its notBefore was set in the future at issuance.",
-            `Verify with: openssl s_client -connect ${hostname}:443 < /dev/null | openssl x509 -noout -dates; date -u`,
-          ],
-          85,
-        ),
-      );
-    }
   }
 
   // ── Subject Alternative Name breadth ─────────────────────────────────
@@ -595,7 +607,7 @@ function inspectHandshake(
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (sanEntries.length > 50) {
+  if (authorized && sanEntries.length > 50) {
     findings.push(
       makeTlsVuln(
         "tls-cert-san-count-excessive",
@@ -618,7 +630,7 @@ function inspectHandshake(
 
   // ── Serial-number entropy ────────────────────────────────────────────
   const serial = (cert.serialNumber ?? "").replace(/[^0-9a-fA-F]/g, "");
-  if (serial.length > 0 && serial.length < 16) {
+  if (authorized && serial.length > 0 && serial.length < 16) {
     findings.push(
       makeTlsVuln(
         "tls-cert-serial-low-entropy",
@@ -640,7 +652,7 @@ function inspectHandshake(
   }
 
   // ── Certificate Transparency ─────────────────────────────────────────
-  if (cert.raw && !certContains(cert, SCT_LIST_OID_DER)) {
+  if (authorized && cert.raw && !certContains(cert, SCT_LIST_OID_DER)) {
     findings.push(
       makeTlsVuln(
         "tls-cert-no-embedded-sct",
@@ -663,7 +675,7 @@ function inspectHandshake(
   }
 
   // ── OCSP Must-Staple declared but not honoured ───────────────────────
-  if (certContains(cert, MUST_STAPLE_DER) && !facts.stapled) {
+  if (authorized && certContains(cert, MUST_STAPLE_DER) && !facts.stapled) {
     findings.push(
       makeTlsVuln(
         "tls-must-staple-not-stapled",

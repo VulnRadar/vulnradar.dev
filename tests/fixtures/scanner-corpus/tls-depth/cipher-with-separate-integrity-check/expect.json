@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["tls-cipher-cbc-mode"],
+  "mustNotFire": ["tls-cipher-no-forward-secrecy"]
+}

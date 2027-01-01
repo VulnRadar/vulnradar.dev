@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "tls-cipher-no-forward-secrecy",
+    "tls-cipher-cbc-mode",
+    "tls-ephemeral-key-weak",
+    "tls-protocol-version"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": [
+      "v=spf1 mx -all",
+      "google-site-verification=4f9c1b7de20",
+      "google-site-verification=4f9c1b7de21",
+      "google-site-verification=4f9c1b7de22",
+      "google-site-verification=4f9c1b7de23",
+      "google-site-verification=4f9c1b7de24"
+    ]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  }
+}

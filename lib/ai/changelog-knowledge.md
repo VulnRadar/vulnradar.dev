@@ -20,6 +20,21 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.22 - December 31, 2026
+**DNS and Certificate Checks That Look in the Right Place**
+
+Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.
+
+### Changes
+- [Globe] **[FIXED]** **www Addresses Get the Full DNS Check**
+  Signing keys, certificate rules and verification records belong to the main domain. A scan of a www address looked for them in the wrong place and found nothing, so you may see a few new DNS findings.
+- [ShieldCheck] **[FIXED]** **More Precise Certificate Warnings**
+  A certificate that is not valid yet now gets its own warning. When a certificate is not trusted, the scan also reports an outdated signature and weak encryption.
+- [CheckCircle] **[FIXED]** **Fewer False DNS and Email Warnings**
+  A DNS server that fails to answer no longer counts as a missing record. An email encryption policy (MTA-STS) that is switched off is no longer judged as if it were on.
+
+---
+
 ## v4.2.21 - December 31, 2026
 **Passwords Asked For Without HTTPS**
 
@@ -3150,7 +3165,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 106
-- **Total changes documented:** 1119
-- **Latest:** v4.2.21 (December 31, 2026) - Passwords Asked For Without HTTPS
+- **Total releases:** 107
+- **Total changes documented:** 1122
+- **Latest:** v4.2.22 (December 31, 2026) - DNS and Certificate Checks That Look in the Right Place
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

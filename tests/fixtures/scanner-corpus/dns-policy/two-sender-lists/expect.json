@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-spf-multiple-records"],
+  "mustNotFire": [
+    "email-spf-all-mechanism-missing",
+    "email-spf-redirect-ignored-with-all",
+    "email-spf-macro-mechanism",
+    "email-spf-include-unresolvable"
+  ]
+}

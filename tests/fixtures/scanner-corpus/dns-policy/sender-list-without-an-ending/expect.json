@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-spf-all-mechanism-missing"],
+  "mustNotFire": ["email-spf-multiple-records"]
+}

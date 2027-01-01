@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.22",
+    date: "December 31, 2026",
+    title: "DNS and Certificate Checks That Look in the Right Place",
+    highlights: false,
+    summary:
+      "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.",
+    changes: [
+      {
+        icon: Globe,
+        label: "www Addresses Get the Full DNS Check",
+        desc: "Signing keys, certificate rules and verification records belong to the main domain. A scan of a www address looked for them in the wrong place and found nothing, so you may see a few new DNS findings.",
+        category: "fixed",
+      },
+      {
+        icon: ShieldCheck,
+        label: "More Precise Certificate Warnings",
+        desc: "A certificate that is not valid yet now gets its own warning. When a certificate is not trusted, the scan also reports an outdated signature and weak encryption.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Fewer False DNS and Email Warnings",
+        desc: "A DNS server that fails to answer no longer counts as a missing record. An email encryption policy (MTA-STS) that is switched off is no longer judged as if it were on.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.21",
     date: "December 31, 2026",
     title: "Passwords Asked For Without HTTPS",

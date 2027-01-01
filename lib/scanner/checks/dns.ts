@@ -407,6 +407,13 @@ async function dohAnswers(
       },
     ).then((r) => r.json()),
   ]);
+  // A resolver that failed (SERVFAIL, REFUSED) still replies, with a status
+  // and no records. That is no answer, not "no records".
+  const answered = (r: PromiseSettledResult<unknown>) =>
+    r.status === "fulfilled" &&
+    [undefined, DNS_RCODE_NOERROR, DNS_RCODE_NXDOMAIN].includes(
+      (r.value as DohResponse | null)?.Status,
+    );
   const answersOf = (value: unknown): DohAnswer[] | null => {
     const answer = (value as { Answer?: unknown })?.Answer;
     if (!Array.isArray(answer)) return null;
@@ -424,7 +431,7 @@ async function dohAnswers(
   }
   // A resolver that answered with no Answer section is a real "no records"
   // result; only treat it as unknown when neither resolver answered at all.
-  if (g.status === "fulfilled" || c.status === "fulfilled") return [];
+  if (answered(g) || answered(c)) return [];
   return null;
 }
 

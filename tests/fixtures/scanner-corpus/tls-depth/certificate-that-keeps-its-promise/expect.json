@@ -1,0 +1,18 @@
+{
+  "kind": "look-alike",
+  "note": "Asks for a stapled status and gets one.",
+  "mustFire": [],
+  "mustNotFire": [
+    "tls-cert-signature-algorithm-weak",
+    "tls-cert-validity-period-excessive",
+    "tls-cert-not-yet-valid",
+    "tls-cert-san-count-excessive",
+    "tls-cert-serial-low-entropy",
+    "tls-cert-no-embedded-sct",
+    "tls-must-staple-not-stapled",
+    "tls-cipher-no-forward-secrecy",
+    "tls-cipher-cbc-mode",
+    "tls-ephemeral-key-weak",
+    "tls-protocol-version"
+  ]
+}

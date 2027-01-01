@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-dkim-revoked-key"],
+  "mustNotFire": ["email-dkim-testing-mode"]
+}

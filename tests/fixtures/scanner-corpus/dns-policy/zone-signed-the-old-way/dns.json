@@ -1,0 +1,26 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": ["v=spf1 mx -all"],
+    "dnskey": [
+      "257 3 7 AwEAAcEpcrsETZbfKHG6A0yV3idwuQJLlN0mb7gBSpPcJW63AEmS2yRttv9IkdojbLX+R5DZImu0/UaP2CFqs/xFjtcgabL7RI3WH2ix+kOM1R5nsPlCi9QdZq/4QYrTHGWu90CJ0htkrfY/iNEaY6z1PofQGWKr9D2GzxhhqvM8hc4X"
+    ],
+    "ds": ["2371 7 1 9F0C2A41D7B35E6810F4C2D9A7B6E5F401928374"],
+    "nsec3param": ["1 0 10 AABBCCDD"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  },
+  "www.example.test": {
+    "cname": ["example.test"]
+  }
+}

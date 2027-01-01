@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["tls-ephemeral-key-weak"],
+  "mustNotFire": []
+}

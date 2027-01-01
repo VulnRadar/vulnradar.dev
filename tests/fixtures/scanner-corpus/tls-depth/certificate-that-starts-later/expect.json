@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["tls-cert-not-yet-valid"],
+  "mustNotFire": ["tls-cert-untrusted"]
+}

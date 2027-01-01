@@ -1,4 +1,12 @@
 {
+  "DNS and Certificate Checks That Look in the Right Place": "Verificações de DNS e certificados no lugar certo",
+  "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "Escanear um endereço www agora verifica os registros DNS do domínio inteiro. Mais 36 verificações de DNS, e-mail e certificados têm exemplos salvos que provam que funcionam.",
+  "www Addresses Get the Full DNS Check": "Endereços www recebem a verificação completa de DNS",
+  "Signing keys, certificate rules and verification records belong to the main domain. A scan of a www address looked for them in the wrong place and found nothing, so you may see a few new DNS findings.": "Chaves de assinatura, regras de certificados e registros de verificação pertencem ao domínio principal. O escaneamento de um endereço www procurava no lugar errado e não achava nada, então você pode ver alguns achados novos de DNS.",
+  "More Precise Certificate Warnings": "Avisos de certificado mais precisos",
+  "A certificate that is not valid yet now gets its own warning. When a certificate is not trusted, the scan also reports an outdated signature and weak encryption.": "Um certificado que ainda não é válido agora recebe um aviso próprio. Quando um certificado não é confiável, o escaneamento também aponta uma assinatura ultrapassada e criptografia fraca.",
+  "Fewer False DNS and Email Warnings": "Menos avisos falsos de DNS e e-mail",
+  "A DNS server that fails to answer no longer counts as a missing record. An email encryption policy (MTA-STS) that is switched off is no longer judged as if it were on.": "Um servidor DNS que não consegue responder não conta mais como registro ausente. Uma política de criptografia de e-mail (MTA-STS) desligada não é mais avaliada como se estivesse ligada.",
   "Passwords Asked For Without HTTPS": "Senhas pedidas sem HTTPS",
   "The scanner now warns when a site asks for a password over plain HTTP. 49 more checks also have saved pages that prove they work.": "O scanner agora avisa quando um site pede uma senha por HTTP simples. Além disso, mais 49 verificações têm páginas salvas que provam que funcionam.",
   "The Password Warning Works Now": "O aviso de senha agora funciona",

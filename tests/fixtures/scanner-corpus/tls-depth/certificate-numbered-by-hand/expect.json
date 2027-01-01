@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["tls-cert-serial-low-entropy"],
+  "mustNotFire": []
+}

@@ -1,0 +1,26 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": ["v=spf1 mx -all"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  },
+  "selector1._domainkey.example.test": {
+    "txt": ["v=DKIM1; p="]
+  },
+  "selector2._domainkey.example.test": {
+    "txt": [
+      "v=DKIM1; h=sha1:sha256; k=rsa; t=s; p=B2K9GHPOKYTfOpXwS6YBXLcSbcgjftk0j+pFoPtWsQxnwh140y6J5D+a9VCrBmG8F3LNKIPeOZTvSqUAW7YRbMcifdgzjulEn/pVsAtmwRx30i2I4z6Z9E+qBWC7FnHMJ4LdOJPuSaT/WrUQa8YhfNcyjehDnvlUrwplwBt20SyH4j2Y806pBF+6FXDLJoHcN5LtSKP+WbQPasUge9YxjOdCnfhTrglkvxp10CuG4TyX8k2oA165FG/KJYDbNpHsR6L9WLMOacQfetUwi+ZBnPdSrQhjvhl0zyqF4DuW8UynAl24E27JJH/aNZDrRqH8V7INaMMeedQviuVAm/ZRrAdivRhzzimE3zqV8EumAVy3Em3II37ZNI/qRaD7VrEMZ8IdeNMu"
+    ]
+  }
+}
