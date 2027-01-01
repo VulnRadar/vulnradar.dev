@@ -514,6 +514,7 @@ describe("GET /api/v3/shared/[token]", () => {
             result_meta: {
               dangerScore: 0,
               siteGrade: "A+",
+              gradeRules: { version: "1.0", broken: [], unchecked: [] },
               engineConfidence: 100,
               incomplete: ["dns"],
             },
@@ -534,8 +535,42 @@ describe("GET /api/v3/shared/[token]", () => {
     // The SQL injection breaks a rule no other answer can outweigh, so the
     // unchecked DNS does not matter: F, never their A+.
     expect(json.siteGrade).toBe("F");
+    expect(json.gradeRules.broken).not.toEqual([]);
     expect(json.engineConfidence).toBe(getEngineConfidence(findings, true));
     expect(json.engineConfidence).not.toBe(100);
+  });
+
+  it("sends no letter for a scan that was not graded", async () => {
+    const gradeRules = { version: "1.0", broken: [], unchecked: ["F2"] };
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 66,
+            url: "https://example.com",
+            scanned_at: "2026-03-01T00:00:00.000Z",
+            duration: 700,
+            summary: { total: 0 },
+            findings: [],
+            findings_count: 0,
+            response_headers: null,
+            notes: "",
+            user_id: 42,
+            authenticated: false,
+            result_meta: { siteGrade: null, gradeRules },
+            scanned_by: "Alice",
+            scanned_by_avatar: null,
+            limited: false,
+            scanned_by_role: "user",
+          },
+        ],
+      })
+      .mockResolvedValue({ rows: [] });
+
+    const json = await (await callGet("4".repeat(64))).json();
+
+    expect(json).not.toHaveProperty("siteGrade");
+    expect(json.gradeRules).toEqual(gradeRules);
   });
 
   it("keeps the owner's own summary and danger score on their own badge", async () => {
