@@ -39,7 +39,7 @@
       "ca": true,
       "bits": 4096,
       "valid_from": "Jan  1 00:00:00 2024 GMT",
-      "valid_to": "Jan  1 00:00:00 2050 GMT",
+      "valid_to": "Jan  1 00:00:00 2099 GMT",
       "issuerCertificate": {
         "subject": {
           "CN": "Example Trust Root"
@@ -50,7 +50,7 @@
         "ca": true,
         "bits": 4096,
         "valid_from": "Jan  1 00:00:00 2020 GMT",
-        "valid_to": "Jan  1 00:00:00 2050 GMT",
+        "valid_to": "Jan  1 00:00:00 2099 GMT",
         "issuerCertificate": "self"
       }
     }
