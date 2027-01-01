@@ -1,4 +1,12 @@
 {
+  "DNS and Certificate Checks That Look in the Right Place": "DNS- und Zertifikatsprüfungen an der richtigen Stelle",
+  "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "Ein Scan einer www-Adresse prüft jetzt die DNS-Einträge der ganzen Domain. 36 weitere Prüfungen zu DNS, E-Mail und Zertifikaten haben gespeicherte Beispiele, die zeigen, dass sie funktionieren.",
+  "www Addresses Get the Full DNS Check": "www-Adressen bekommen die volle DNS-Prüfung",
+  "Signing keys, certificate rules and verification records belong to the main domain. A scan of a www address looked for them in the wrong place and found nothing, so you may see a few new DNS findings.": "Signaturschlüssel, Zertifikatsregeln und Bestätigungseinträge gehören zur Hauptdomain. Ein Scan einer www-Adresse suchte sie an der falschen Stelle und fand nichts, deshalb siehst du vielleicht ein paar neue DNS-Befunde.",
+  "More Precise Certificate Warnings": "Genauere Warnungen zu Zertifikaten",
+  "A certificate that is not valid yet now gets its own warning. When a certificate is not trusted, the scan also reports an outdated signature and weak encryption.": "Ein Zertifikat, das noch nicht gültig ist, bekommt jetzt eine eigene Warnung. Ist ein Zertifikat nicht vertrauenswürdig, meldet der Scan auch eine veraltete Signatur und schwache Verschlüsselung.",
+  "Fewer False DNS and Email Warnings": "Weniger falsche Warnungen zu DNS und E-Mail",
+  "A DNS server that fails to answer no longer counts as a missing record. An email encryption policy (MTA-STS) that is switched off is no longer judged as if it were on.": "Ein DNS-Server, der nicht antworten kann, zählt nicht mehr als fehlender Eintrag. Eine abgeschaltete Richtlinie zur E-Mail-Verschlüsselung (MTA-STS) wird nicht mehr bewertet, als wäre sie aktiv.",
   "Passwords Asked For Without HTTPS": "Passwortabfragen ohne HTTPS",
   "The scanner now warns when a site asks for a password over plain HTTP. 49 more checks also have saved pages that prove they work.": "Der Scanner warnt jetzt, wenn eine Website über einfaches HTTP nach einem Passwort fragt. Außerdem haben 49 weitere Prüfungen gespeicherte Seiten, die zeigen, dass sie funktionieren.",
   "The Password Warning Works Now": "Die Passwort-Warnung funktioniert jetzt",
