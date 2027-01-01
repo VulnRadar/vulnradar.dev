@@ -1,7 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": [
-    "vibe-mass-assignment"
-  ],
+  "mustFire": ["vibe-mass-assignment"],
   "mustNotFire": []
 }

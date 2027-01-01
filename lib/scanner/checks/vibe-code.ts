@@ -10,6 +10,7 @@
  * these are heuristic-based pattern matches.
  */
 
+import { escapeRegExp } from "@/lib/utils/escape";
 import {
   withDocBlocksStripped,
   withProseStripped,
@@ -97,11 +98,7 @@ function withWholeBody(body: string, arg: string, at: number): string {
       const value = setBefore(body, name, at).at(-1);
       if (!value || !IS_WHOLE_BODY.test(value)) return whole;
       const before = body.slice(Math.max(0, at - 1000), at);
-      if (
-        new RegExp(`\\w\\(\\s{0,5}${name.replace(/\$/g, "\\$&")}\\b`).test(
-          before,
-        )
-      )
+      if (new RegExp(`\\w\\(\\s{0,5}${escapeRegExp(name)}\\b`).test(before))
         return whole;
       return /[{,]/.test(lead) ? `${lead}${name}: ${value}` : lead + value;
     },

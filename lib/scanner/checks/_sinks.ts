@@ -3,6 +3,7 @@
  * could actually reach it.
  */
 
+import { escapeRegExp } from "@/lib/utils/escape";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 function skipSpace(src: string, from: number): number {
@@ -592,7 +593,7 @@ function handlerBefore(body: string, at: number): string {
 /** What `name` was set to before `at` in the same handler, the last one last. */
 export function setBefore(body: string, name: string, at: number): string[] {
   const set = new RegExp(
-    `(?<![\\w$.])${name.replace(/\$/g, "\\$&")}\\s{0,5}\\+?=(?![=>])`,
+    `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}\\+?=(?![=>])`,
     "g",
   );
   // shortcut: the last 10, raise it if a name really is set more often.
