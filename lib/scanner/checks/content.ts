@@ -2391,6 +2391,7 @@ const rawDetectors: Record<string, DetectFn> = {
       // encryption.
       /\b(?:aes|des|camellia|bf)-(?:\d{2,3}-)?ecb\b/i,
       /\b(?:AES|DES|DESede|Blowfish)\/ECB\//i,
+      /\bmode\s{0,5}:\s{0,5}CryptoJS\.mode\.ECB\b/,
     ];
     for (const p of patterns) {
       if (p.test(body))

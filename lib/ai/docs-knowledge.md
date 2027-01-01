@@ -1006,7 +1006,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.26",
+          "version": "4.2.27",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1598,9 +1598,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.26^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.27^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.26
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.27
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1708,7 +1708,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.26 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.27 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1718,7 +1718,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.26/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.27/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1749,7 +1749,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.26 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.27 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4074,9 +4074,9 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1121,
+  "count": 1128,
   "categories": {
-    "headers": 155,
+    "headers": 156,
     "ssl": 14,
     "tls": 31
   },
@@ -4788,8 +4788,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.26/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.26/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.27/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.27/.env.example
 ```
 
 ```bash
@@ -4797,7 +4797,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.26
+git switch -c local-config v4.2.27
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5611,8 +5611,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,120+ checks: 585 deterministic, 536 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
-- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,120+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,125+ checks: 590 deterministic, 538 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,125+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects, staff SSO, referral links, security.txt and some notification emails. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else (pages, canonical and social tags, sitemap.xml, reports, other emails) reads the same two variables when the server starts, so set one and restart to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
 - `DISCORD_INVITE_URL` (build tier; url; default "https://discord.gg/Y7R6hdGbNe"; env NEXT_PUBLIC_DISCORD_INVITE_URL): Discord invite URL. Community link shown in the footer and support pages.
@@ -5659,7 +5659,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: SEO
 - `SEO_TAGLINE` (build tier; string; default "Web Vulnerability Scanner"; min 1; max 200): Tagline. Short pitch used as the default meta description and OpenGraph description.
 - `SEO_KEYWORDS` (build tier; string; default "vulnerability scanner, web security scanner, website security check, security headers scanner, SSL TLS scanner, open source security scanner, OWASP scanner, API security testing, self-hosted vulnerability scanner, CI security scanning, vulnerability assessment, vulnerability assessment pricing, vulnerability management pricing, vulnerability scanning service pricing, api scanner online, online vulnerability scanner"; max 1000): Keywords. Comma-separated terms to rank for. Keep them honest: stuffing unrelated terms is penalised.
-- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=1ca90bae"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
+- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=cdcca9f8"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
 - `SEO_OG_IMAGE_WIDTH` (build tier; int; default 1200; min 200; max 4096): Social card width. Pixel width declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_HEIGHT` (build tier; int; default 630; min 200; max 4096): Social card height. Pixel height declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_ALT` (build tier; string; default "VulnRadar wordmark and the headline Scan any website for security issues, beside a sample result card for example.com with grade A, the verdict Nothing exploitable found, a findings bar, a risk score of 2 out of 10 and an SSL grade of A+."; min 1; max 420): Social card alt text. One plain sentence saying what the social card image shows, for people who cannot see it. Keep it under 420 characters.
@@ -6635,20 +6635,20 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 
 | Category | Id | What it covers | Checks |
 |---|---|---|---|
-| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 155 |
+| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 156 |
 | SSL | ssl | Certificate chain, signature algorithm, issuer, expiry date. | 14 |
 | TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 31 |
 | Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 153 |
 | Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 41 |
 | Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 54 |
-| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 123 |
+| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 124 |
 | DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 49 |
 | Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 42 |
-| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 95 |
+| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 96 |
 | Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 110 |
-| Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 100 |
+| Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 102 |
 | AI code | vibe-code | Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with. | 36 |
-| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 29 |
+| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 31 |
 | Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 63 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
@@ -6657,7 +6657,7 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
-- Of the 1,120+ checks, 585 are deterministic and 536 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- Of the 1,125+ checks, 590 are deterministic and 538 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
 - A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
 - The opt-in active probes number 16: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.

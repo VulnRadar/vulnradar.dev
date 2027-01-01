@@ -2531,9 +2531,9 @@ const rawDetectors: Record<string, DetectFn> = {
       )
         continue;
       if (/target\s*=\s*["']_blank["']/i.test(tag)) {
-        return "Anchor with javascript: href and target=_blank - executes in new tab.";
+        return "A link with target=_blank has a javascript: address, which runs code when clicked.";
       }
-      return "javascript: href in source - even with noopener it executes.";
+      return "A link has a javascript: address, which runs code when clicked.";
     }
     return null;
   },

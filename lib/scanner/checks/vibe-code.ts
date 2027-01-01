@@ -483,7 +483,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /(?:password|passwd|pwd)\s*(?:===|==)\s*["'](?:admin|password|pass|secret|12345|test|demo|root|1234|letmein|qwerty)["']/gi,
       /["'](?:admin|password|pass|secret|test|demo|root|letmein)["']\s*(?:===|==)\s*(?:password|passwd|pwd)/gi,
       // One that somebody chose: it mixes letters and digits.
-      /(?:\b(?:password|passwd|pwd|passcode)(?:\.value)?|getElementById\(\s{0,5}["'][\w-]{0,40}(?:pass|pw)[\w-]{0,40}["']\s{0,5}\)\.value)\s{0,5}={2,3}\s{0,5}(["'])(?=[^"'\s]{0,40}\d)(?=[^"'\s]{0,40}[a-z])[^"'\s]{6,40}\1/gi,
+      /(?:\b(?:password|passwd|pwd|passcode)(?:\.value)?|(?:getElementById|querySelector)\(\s{0,5}["'][^\n)]{0,60}(?:pass|pw)[^\n)]{0,60}["']\s{0,5}\)\.value|\$\(\s{0,5}["'][^\n)]{0,60}(?:pass|pw)[^\n)]{0,60}["']\s{0,5}\)\.val\(\))\s{0,5}={2,3}\s{0,5}(["'])(?=[^"'\s]{0,40}\d)(?=[^"'\s]{0,40}[a-z])[^"'\s]{6,40}\1/gi,
     ];
     for (const p of patterns) {
       let m: RegExpExecArray | null;

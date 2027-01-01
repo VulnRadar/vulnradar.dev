@@ -310,6 +310,64 @@ const referrerNoToken: PackPageCheck = {
   },
 };
 
+/**
+ * One entry of the header: a feature, then `=` and a token, a quoted origin or
+ * a list in brackets. It is a structured field, so `camera 'none'` is no entry.
+ */
+const POLICY_VALUE = String.raw`(?:\*|[A-Za-z][\w:/!#$%&+.^|~*-]{0,300}|"[^"\\]{0,300}"|-?\d[\d.]{0,20}|\?[01])`;
+const POLICY_ENTRY = new RegExp(
+  String.raw`^[a-z*][a-z0-9_.*-]{0,80}(?:=(?:\( {0,20}(?:${POLICY_VALUE}(?: {1,20}|(?=\)))){0,60}\)|${POLICY_VALUE}))?(?: {0,20}; {0,20}[a-z*][a-z0-9_.*-]{0,80}(?:=${POLICY_VALUE})?){0,10}$`,
+);
+
+const permissionsPolicyUnreadable: PackPageCheck = {
+  ...BASE,
+  id: "permissions-policy-unreadable",
+  title: "Permissions-Policy is written in a form browsers ignore",
+  severity: "low",
+  cwe: "CWE-16",
+  owasp: "A05:2021",
+  evidenceNote:
+    "An entry of the Permissions-Policy header breaks the syntax the specification defines, and a browser drops the whole header for it.",
+  seoDescription:
+    "A Permissions-Policy header in the old Feature-Policy form, such as camera 'none', cannot be parsed, so browsers ignore the whole header.",
+  description:
+    "The response sends a Permissions-Policy header that browsers cannot read, so they drop all of it and every feature keeps its default.",
+  riskImpact:
+    "The site believes it turned off the camera, the microphone or the location, and nothing is turned off. A script or a frame on the page can still ask the visitor for them.",
+  explanation:
+    "Permissions-Policy replaced Feature-Policy and changed the way it is written. The old header listed features as camera 'none'; microphone 'self'. The new one is a structured field: camera=(), microphone=(self), with commas between the features, brackets around the list and double quotes around an address. One entry a browser cannot read makes it drop all of them, and the only sign is a line in the console. A feature the browser does not know is fine and is not reported here.",
+  fixSteps: [
+    "Write each feature as name=(list): camera=() turns it off, camera=(self) keeps it for this site.",
+    "Put commas between the features, not semicolons.",
+    'Put an address in double quotes, and write self without quotes: geolocation=(self "https://maps.example.com").',
+    "Load the page and check that the browser's console no longer shows an error about the header.",
+  ],
+  codeExamples: [
+    example(
+      "nginx",
+      "nginx",
+      `add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;`,
+    ),
+  ],
+  references: [
+    "https://www.w3.org/TR/permissions-policy/",
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy",
+  ],
+  run(ctx) {
+    const value = header(ctx, "permissions-policy");
+    if (!value) return null;
+    const broken = value
+      .split(",")
+      .map((entry) => entry.trim())
+      .find((entry) => !POLICY_ENTRY.test(entry));
+    if (broken === undefined) return null;
+    return {
+      evidence: `Permissions-Policy has ${broken ? `the entry ${JSON.stringify(broken.slice(0, 120))}` : "an empty entry"}, which browsers cannot read, so they ignore the whole header.`,
+      excerpts: [excerpt("Permissions-Policy", value)],
+    };
+  },
+};
+
 const LEAKY_REFERRER = new Set(["unsafe-url", "no-referrer-when-downgrade"]);
 
 const referrerUnsafeList: PackPageCheck = {
@@ -924,6 +982,7 @@ export const pack: CheckPack = {
     hstsComma,
     referrerNoToken,
     referrerUnsafeList,
+    permissionsPolicyUnreadable,
     coopInvalid,
     coepInvalid,
     corpInvalid,

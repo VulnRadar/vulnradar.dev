@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Empty fields, placeholders and a booking number.",
+  "mustFire": [],
+  "mustNotFire": ["api-answer-holds-account-secret"]
+}

@@ -2422,12 +2422,12 @@
   {
     "id": "code-clickjack-target-blank-js-href",
     "type": "body-pattern",
-    "title": "target=_blank with javascript: href",
+    "title": "Link runs code through a javascript: address",
     "category": "code",
     "severity": "high",
-    "description": "Anchor patterns like <a target=\"_blank\" href=\"javascript:...\"> combine reverse tabnabbing risk with javascript: URL execution. Even with noopener, javascript: still runs in the new tab.",
+    "description": "A link's address starts with javascript:, so a click runs code in the page. If a visitor can set that address, they can run their own.",
     "evidence": "Source-code pattern matched for `code-clickjack-target-blank-js-href`.",
-    "riskImpact": "Opening a javascript: URL in a new tab executes attacker code in that tab's origin context.",
+    "riskImpact": "Code in a link's address runs as the site itself: it can read the page and act as the signed-in visitor.",
     "explanation": "A javascript: URL runs when the link is followed, so it is an XSS sink whenever part of the href can be influenced. Frameworks that put user-supplied profile links or redirect targets into href are the usual way it gets there. Inert forms such as javascript:void(0) are ignored by this check, so what remains is either dead markup to replace with a button or a real sink.",
     "fixSteps": [
       "Validate href against an allowlist of http(s) URLs; reject javascript:, data:, vbscript:.",

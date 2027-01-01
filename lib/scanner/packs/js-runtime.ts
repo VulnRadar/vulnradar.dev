@@ -109,6 +109,11 @@ export const PATTERNS = {
     /\/\/[#@]\s{0,3}source(?:Mapping)?URL\s{0,3}=\s{0,3}((?:file:\/{2,3})?(?:\/(?:Users|home)\/[^\s"'`]{1,150}|[A-Za-z]:[\\/][^\s"'`]{1,150}))/g,
   localPublicPath:
     /__webpack_require__\.p\s{0,3}=\s{0,3}["']((?:\/(?:Users|home)\/|[A-Za-z]:[\\/]{1,2})[^"']{1,150})["']/g,
+  publicCorsProxy:
+    /https?:\/\/(cors-anywhere\.herokuapp\.com|(?:www\.)?corsproxy\.io|api\.allorigins\.win|thingproxy\.freeboard\.io|proxy\.cors\.sh|api\.codetabs\.com\/v1\/proxy)(?![\w.-])/i,
+  // id_token_hint at sign-out and an OAuth address that asks for a token are fine.
+  tokenInAddress:
+    /(?:\blocation(?:\.href)?\s{0,3}=(?!=)|\blocation\.(?:assign|replace)\(|\bwindow\.open\(|\brouter\.(?:push|replace)\()[^;\n]{0,200}?[?&]((?:access|auth|session|id)[_-]?token|jwt)=(?:["'`]\s{0,3}\+|\$\{)/i,
   nuxtState: /\bwindow\.__NUXT__\s{0,3}=/,
   nuxtSecretKey:
     /["']?\b([A-Za-z_$][\w$]{0,40})["']?\s{0,3}:\s{0,3}"([^"\\\s]{12,200})"/g,
@@ -126,6 +131,110 @@ const flat = (s: string) => s.replace(/\s+/g, " ").trim();
 // ── The checks ─────────────────────────────────────────────────────────────
 
 const pageChecks: PackPageCheck[] = [
+  {
+    id: "js-runtime-public-cors-proxy",
+    title: "Requests go through a public CORS proxy",
+    category: "client-side",
+    severity: "medium",
+    method: "script-analysis",
+    description:
+      "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.",
+    riskImpact:
+      "The proxy sees the full request and the full answer, a login token in the header included, and it can put its own text or script in the answer. When the free service stops or changes hands, the page breaks or serves what the new owner wants.",
+    explanation:
+      "These proxies exist to get around the rule that one site may not read another site's answers, and they do it by fetching the address themselves. That is handy while building and wrong on a live site. The check looks for the address of a known public proxy in the page's own scripts. A proxy on the site's own domain is not reported, and neither is a guide that shows such an address as text.",
+    fixSteps: [
+      "Add a route on your own server that calls the other service, and let the page call that route.",
+      "If the other service is yours too, let it allow this site by name in Access-Control-Allow-Origin.",
+      "Replace every token that went through the proxy.",
+    ],
+    codeExamples: [
+      {
+        label: "Call the other service from your own server",
+        language: "typescript",
+        code: `// app/api/rates/route.ts
+export async function GET() {
+  const res = await fetch("https://api.example.com/rates", {
+    headers: { authorization: \`Bearer \${process.env.RATES_TOKEN}\` },
+  });
+  return Response.json(await res.json());
+}`,
+      },
+    ],
+    references: [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/",
+    ],
+    cwe: "CWE-441",
+    owasp: "A08:2021",
+    seoDescription:
+      "Finds a page whose script sends requests through a public CORS proxy such as corsproxy.io, and how to replace it with your own route.",
+    evidenceClass: "observed",
+    evidenceNote: "The proxy's address is in the page's own script.",
+    tier: "exploitable",
+    run(ctx) {
+      const m = PATTERNS.publicCorsProxy.exec(codeOf(ctx));
+      return m
+        ? {
+            evidence: `The code in ${where(ctx)} sends requests through ${m[1]}, a proxy anyone can use and somebody else runs.`,
+            excerpts: [excerpt("Proxy address", m[0], lineOf(ctx, m[0]))],
+          }
+        : null;
+    },
+  },
+  {
+    id: "js-runtime-login-token-in-address",
+    title: "A login token is put in a page address",
+    category: "client-side",
+    severity: "medium",
+    method: "script-analysis",
+    description:
+      "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.",
+    riskImpact:
+      "Addresses are written down in many places: the browser's history, server and proxy logs, analytics, and the Referer header sent to other sites. Whoever reads one of them can use the token until it ends.",
+    explanation:
+      "The check looks for a script that opens a new address (location, window.open or the router) and adds a value after a name such as access_token, auth_token or jwt. A token for a single link, such as a password reset, has another name and is not reported, and neither is id_token_hint at sign-out.",
+    fixSteps: [
+      "Keep the login in a cookie with HttpOnly, Secure and SameSite, and open the plain address.",
+      "If another app has to take over the login, hand it a code that works once and ends within a minute, and swap it on the server.",
+      "End the tokens that were already sent this way.",
+    ],
+    codeExamples: [
+      {
+        label: "Let the server set a cookie and open the plain address",
+        language: "typescript",
+        code: `// the login route answers with Set-Cookie: session=...; HttpOnly; Secure; SameSite=Lax
+await fetch("/api/login", { method: "POST", body: form });
+location.href = "/app";`,
+      },
+    ],
+    references: [
+      "https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    ],
+    cwe: "CWE-598",
+    owasp: "A04:2021",
+    seoDescription:
+      "Finds a script that puts a login token such as access_token in a page address, where logs, browser history and other sites can read it.",
+    evidenceClass: "observed",
+    evidenceNote: "The line that builds the address is in the page's script.",
+    tier: "exploitable",
+    run(ctx) {
+      const m = PATTERNS.tokenInAddress.exec(codeOf(ctx));
+      return m
+        ? {
+            evidence: `The code in ${where(ctx)} opens an address and adds a value to it as ${m[1]}.`,
+            excerpts: [
+              excerpt(
+                "Address with a token",
+                m[0].slice(0, 160),
+                lineOf(ctx, m[0]),
+              ),
+            ],
+          }
+        : null;
+    },
+  },
   {
     id: "js-runtime-react-dev-build",
     title: "React development build in the page's code",

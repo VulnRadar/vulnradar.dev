@@ -20,6 +20,27 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.27 - January 1, 2027
+**Keys, Login Codes and Backups Left in the Page**
+
+Scans find more of the things that let a stranger into an account or a database.
+
+### Changes
+- [Search] **[ADDED]** **Keys of Eight More Services**
+  Scans now recognise the secret key of Supabase, which opens the whole database, and the keys of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud and EasyPost.
+- [Search] **[ADDED]** **Reset Tokens and Login Codes**
+  Scans now report an API that sends a password reset token, a one-time login code or a two-factor secret back in its answer. The value itself is never shown.
+- [Search] **[ADDED]** **Logins That Travel in the Open**
+  Scans now report a script that puts a login token in a page address, and a script that sends its requests through a free public proxy.
+- [Search] **[ADDED]** **Links to Database Backups**
+  Scans now report a page that links to a database backup on the same site. Samples and course files are left out.
+- [Search] **[ADDED]** **Permissions That Do Nothing**
+  Scans now report a Permissions-Policy header that browsers cannot read, such as one in the old style, because they ignore all of it.
+- [CheckCircle] **[FIXED]** **More Logins Checked in the Page**
+  Scans find more scripts that compare a password in the page itself, and encryption in ECB mode. The finding about links that run code has a clearer name.
+
+---
+
 ## v4.2.26 - January 1, 2027
 **Passwords and Errors Left in the Open**
 
@@ -3225,7 +3246,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 111
-- **Total changes documented:** 1134
-- **Latest:** v4.2.26 (January 1, 2027) - Passwords and Errors Left in the Open
+- **Total releases:** 112
+- **Total changes documented:** 1140
+- **Latest:** v4.2.27 (January 1, 2027) - Keys, Login Codes and Backups Left in the Page
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

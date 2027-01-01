@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.27",
+    date: "January 1, 2027",
+    title: "Keys, Login Codes and Backups Left in the Page",
+    highlights: false,
+    summary:
+      "Scans find more of the things that let a stranger into an account or a database.",
+    changes: [
+      {
+        icon: Search,
+        label: "Keys of Eight More Services",
+        desc: "Scans now recognise the secret key of Supabase, which opens the whole database, and the keys of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud and EasyPost.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Reset Tokens and Login Codes",
+        desc: "Scans now report an API that sends a password reset token, a one-time login code or a two-factor secret back in its answer. The value itself is never shown.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Logins That Travel in the Open",
+        desc: "Scans now report a script that puts a login token in a page address, and a script that sends its requests through a free public proxy.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Links to Database Backups",
+        desc: "Scans now report a page that links to a database backup on the same site. Samples and course files are left out.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Permissions That Do Nothing",
+        desc: "Scans now report a Permissions-Policy header that browsers cannot read, such as one in the old style, because they ignore all of it.",
+        category: "added",
+      },
+      {
+        icon: CheckCircle,
+        label: "More Logins Checked in the Page",
+        desc: "Scans find more scripts that compare a password in the page itself, and encryption in ECB mode. The finding about links that run code has a clearer name.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.26",
     date: "January 1, 2027",
     title: "Passwords and Errors Left in the Open",

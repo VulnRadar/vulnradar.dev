@@ -117,8 +117,8 @@ describe("api-security evidence", () => {
 
 describe("api-security pack declarations", () => {
   it("builds six checks", () => {
-    expect(checks).toHaveLength(6);
-    expect(new Set(checks.map((c) => c.id)).size).toBe(6);
+    expect(checks).toHaveLength(7);
+    expect(new Set(checks.map((c) => c.id)).size).toBe(7);
   });
 
   it("sends only GET and leaves quick scans alone", () => {

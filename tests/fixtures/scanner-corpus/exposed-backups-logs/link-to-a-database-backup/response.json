@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Bakery</title>\n</head>\n<body>\n<main>\n<h1>Bakery</h1>\n<h1>Bakery</h1><p>Open from 7 to 18.</p><a href=\"/backup/shop-2026-01.sql.gz\">old</a></main>\n</body>\n</html>\n"
+}

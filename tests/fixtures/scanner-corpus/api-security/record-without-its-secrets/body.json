@@ -1,0 +1,15 @@
+{
+  "data": {
+    "user": {
+      "id": "u_81",
+      "name": "Ana",
+      "otp": null,
+      "otp_enabled": true,
+      "reset_token": "",
+      "verification_token": "string",
+      "two_factor_secret": "your-secret-goes-here-1",
+      "confirmation_code": "482913",
+      "verification_code": "required"
+    }
+  }
+}

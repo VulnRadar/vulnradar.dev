@@ -1,0 +1,14 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Connect your tools</title>\n</head>\n<body>\n<main>\n<h1>Connect your tools</h1>\n<h1>Connect your tools</h1><p>A Supabase secret key starts with sb_secret_ and a Notion key with ntn_.</p><pre><code>SUPABASE_SECRET_KEY={{fake1}}</code></pre><script>\nstart({ url: \"https://db.example.test\", key: \"{{fake2}}\", hint: \"sb_secret_your-key-goes-right-here\", css: \"sb_secret_settings-panel-is-open-now\", id: \"4b1d{{fake3}}\" });\n</script></main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["sb_secret_wwjh", "CS6jkdFKsvw8f46QqX_YilvBSbE"],
+    "fake2": ["sb_publishable_LgGO", "BomUOLc877EgNB6bfb_dUwFDrzI"],
+    "fake3": ["26b715", "568b9126bef73fecde3b53f79a8afb"]
+  }
+}
