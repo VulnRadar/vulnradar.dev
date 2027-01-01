@@ -233,7 +233,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Search,
         label: "More Ways of Writing the Same Mistake",
-        desc: "Scans now find data that a page sends to any website when it is packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, and the crash message that Node 15 and later print.",
+        desc: "Scans now find more data that a page sends to any website packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, the crash message that Node 15 and later print, and scripts that block pasting a password.",
         category: "fixed",
       },
       {

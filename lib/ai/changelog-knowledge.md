@@ -27,7 +27,7 @@ Scans find more messages, requests and crash reports that were written in a way 
 
 ### Changes
 - [Search] **[FIXED]** **More Ways of Writing the Same Mistake**
-  Scans now find data that a page sends to any website when it is packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, and the crash message that Node 15 and later print.
+  Scans now find more data that a page sends to any website packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, the crash message that Node 15 and later print, and scripts that block pasting a password.
 - [CheckCircle] **[FIXED]** **A Docs Link No Longer Hides a Finding**
   Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.
 

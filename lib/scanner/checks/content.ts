@@ -40,6 +40,7 @@ import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
 import {
+  assignmentsOf,
   callsTo,
   withoutStrings,
   isInString,
@@ -493,6 +494,53 @@ function pageAddressSinks(script: string): string[] {
     }
   }
   return found;
+}
+
+/**
+ * The lookups (`getElementById("pw")`, `querySelector("[type=password]")`) of
+ * the fields a script stops from being pasted into. A handler that reads the
+ * clipboard puts the text in by itself, so it blocks nothing.
+ */
+function pasteBlockedOn(script: string): string[] {
+  const fields: string[] = [];
+  const handlers = /\.(?:addEventListener\s*\(|onpaste\s*=(?!=))/g;
+  for (const { callee, args, index } of callsTo(script, handlers)) {
+    const listens = callee.endsWith("(");
+    if (listens && !/^["'`]paste["'`]$/.test(args[0] ?? "")) continue;
+    const handler = args[listens ? 1 : 0] ?? "";
+    if (!/preventDefault/.test(handler) || /clipboardData/.test(handler)) {
+      continue;
+    }
+    const before = script.slice(Math.max(0, index - 300), index);
+    const lookup =
+      /(?:getElementById|querySelector)\s*\([^()]{0,200}\)\s*[?!]?$/.exec(
+        before,
+      );
+    if (lookup) {
+      fields.push(lookup[0]);
+      continue;
+    }
+    const name = /([\w$]{1,80})\s*[?!]?$/.exec(before)?.[1];
+    if (!name) continue;
+    fields.push(...assignmentsOf(script, name));
+    const each =
+      /querySelectorAll\s*\(([^()]{0,200})\)\s*\.forEach\s*\(\s*(?:function\b[^(]{0,40})?\(?\s*([\w$]{1,80})/g;
+    for (const [, selector, item] of before.matchAll(each)) {
+      if (item === name) fields.push(`querySelector(${selector})`);
+    }
+  }
+  return fields;
+}
+
+/** Whether a lookup finds the password field with this id. */
+function selects(lookup: string, id: string | undefined): boolean {
+  if (/\btype\s*=\s*\\?["']?password/i.test(lookup)) return true;
+  const named =
+    /getElementById\s*\(\s*["'`]([^"'`]{1,100})["'`]/.exec(lookup)?.[1] ??
+    /querySelector\s*\(\s*["'`][^"'`]{0,100}#([\w-]{1,100})["'`]/.exec(
+      lookup,
+    )?.[1];
+  return named !== undefined && named === id;
 }
 
 const rawDetectors: Record<string, DetectFn> = {
@@ -2232,10 +2280,12 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "password-no-paste": (url, _headers, body) => {
+    const blocked = pasteBlockedOn(extractScriptContents(body).join("\n"));
     const blocksPaste = liveTags(body, "input").filter(
       (attrs) =>
         attrs.type?.toLowerCase() === "password" &&
-        /\breturn\s{1,5}false|preventDefault/i.test(attrs.onpaste ?? ""),
+        (/\breturn\s{1,5}false|preventDefault/i.test(attrs.onpaste ?? "") ||
+          blocked.some((field) => selects(field, attrs.id))),
     );
     if (blocksPaste.length > 0)
       return `Found ${pluralize(blocksPaste.length, "password field")} blocking paste.`;

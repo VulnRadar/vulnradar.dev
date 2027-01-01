@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/session\">\n<label>Email <input id=\"mail\" name=\"mail\" type=\"email\" autocomplete=\"username\"></label>\n<label>Password <input id=\"secret\" name=\"secret\" type=\"password\" autocomplete=\"current-password\"></label>\n<button>Sign in</button>\n</form>\n<script>\ndocument.querySelectorAll(\"input[type='password']\").forEach(function (field) {\n  field.addEventListener(\"paste\", function (event) { event.preventDefault(); });\n});\n</script>\n</main>\n</body>\n</html>\n"
+}
