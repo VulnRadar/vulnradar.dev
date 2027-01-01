@@ -99,7 +99,7 @@ export interface ScamFacts {
   unread: PageUnread | null;
 }
 
-const YOUNG_DAYS = 30;
+export const YOUNG_DAYS = 30;
 const MANY_SITES = 4;
 const DAY_MS = 86_400_000;
 

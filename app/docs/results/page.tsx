@@ -47,6 +47,7 @@ import {
   OPENAPI_WELL_KNOWN_PATHS,
 } from "@/lib/scanner/api-quality/openapi-match";
 import { LEGACY_UMBRELLA_PROBE_IDS } from "@/lib/scanner/active-probe-catalog";
+import { CLEARED_DAYS, YOUNG_DAYS } from "@/lib/scanner/scam/verdict";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -474,6 +475,60 @@ export default function ResultsDocsPage() {
             Triage and remediation
           </Link>
           .
+        </p>
+      </DocsSection>
+
+      <DocsSection id="scam-check" title="Scam check">
+        <p>
+          A scan also looks for signs that the site is a scam, such as a page
+          that asks to be paid with gift cards. To check one link without a scan
+          or an account, paste it into the{" "}
+          <Link href="/tools/link-checker" className={LINK}>
+            Link Checker
+          </Link>
+          . The scam check has its own answer and does not change the score, the
+          grade or the verdict. Shared and public pages leave it out.
+        </p>
+        <DocsTable
+          caption="Each answer the scam check can give, and what leads to it"
+          columns={[
+            { key: "answer", header: "Answer", className: "w-[30%]" },
+            { key: "why", header: "What leads to it" },
+          ]}
+          data={[
+            {
+              answer: "On a list, or confirmed as a scam",
+              why: "A warning list names the link or its site, or staff confirmed a report about it.",
+            },
+            {
+              answer: "High risk",
+              why: "The page asks for something scams ask for, and something else about the site is wrong too. For example, it wants card details, names no company, and its domain is a few days old.",
+            },
+            {
+              answer: "Be careful",
+              why: "One strong sign, such as an address that imitates a known brand, or two weak ones, such as a new domain and no contact details.",
+            },
+            {
+              answer: "No warning signs found",
+              why: "We read the page and saw none of the signs above. That is no proof: a new scam often shows no signs yet.",
+            },
+            {
+              answer: "Could not check",
+              why: "We could not read the page, and nothing else about the link stood out.",
+            },
+          ]}
+        />
+        <p>
+          Every answer lists what we saw and what we did not check. We read one
+          page, and we do not run its scripts, submit a form or sign in. A
+          domain counts as new for its first {YOUNG_DAYS} days.
+        </p>
+        <p>
+          If a warning is wrong, choose This isn&rsquo;t a scam under it. If the
+          Link Checker missed one, choose Report as a scam. Staff look at every
+          report, and nothing changes until they have. When they clear a site,
+          our own signs about it are set aside for {CLEARED_DAYS} days. The
+          warning lists still count.
         </p>
       </DocsSection>
 
