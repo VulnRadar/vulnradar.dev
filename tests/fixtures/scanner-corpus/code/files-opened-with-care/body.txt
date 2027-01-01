@@ -1,0 +1,22 @@
+app.get("/invoice/:id", (req, res) => {
+  const id = Number(req.params.id);
+  res.download(path.join(INVOICES, `${id}.pdf`));
+});
+
+app.get("/photo/:name", (req, res) => {
+  const { name } = req.params;
+  res.sendFile(name, { root: PHOTOS });
+});
+
+app.post("/avatar", upload.single("photo"), async (req, res) => {
+  const { path: uploaded } = req.file;
+  const picture = await fs.promises.readFile(uploaded);
+  res.json({ size: picture.length });
+});
+
+app.get("/report/:name", async (req, res) => {
+  const { name } = req.params;
+  const full = path.resolve(REPORTS, name);
+  if (!full.startsWith(REPORTS + path.sep)) return res.sendStatus(404);
+  res.type("text").send(await fs.promises.readFile(full, "utf8"));
+});

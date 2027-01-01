@@ -555,7 +555,11 @@ const CALLS_ANOTHER_SERVER =
  * Whether the visitor's request decides which server an address points at. A
  * header that is passed on, or an id at the end of a fixed address, does not.
  */
-function hostComesFromRequest(code: string, url: string): boolean {
+function hostComesFromRequest(
+  code: string,
+  url: string,
+  onServer: () => boolean,
+): boolean {
   // Python's f"https://{host}/" read as the template it is.
   const part = hostPart(
     url.replace(
@@ -566,7 +570,7 @@ function hostComesFromRequest(code: string, url: string): boolean {
   if (!part) return false;
   if (/(?<![\w$])(?:req|request)\??\./i.test(withoutStrings(part))) return true;
   if (!/^[A-Za-z_$][\w$]*$/.test(part)) return false;
-  if (isPage(code) || !RUNS_ON_A_SERVER.test(code)) return false;
+  if (!onServer()) return false;
   return [...assignmentsOf(code, part), ...pickedFrom(code, part)].some(
     (value) => REQUEST_DATA.test(withoutStrings(hostPart(value) ?? "")),
   );
@@ -2344,12 +2348,16 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "ssrf-vectors": (url, _headers, body) => {
     const code = withoutWorkerRequests(body);
+    // Read once, and only when a page has an address to follow.
+    let known: boolean | undefined;
+    const onServer = () =>
+      (known ??= !isPage(code) && RUNS_ON_A_SERVER.test(code));
     for (const { args } of callsTo(code, CALLS_ANOTHER_SERVER)) {
       const named = /^\{[\s\S]*?[{,\s]url\s*:/.exec(args[0]);
       const url = named
         ? expressionsFrom(args[0], named[0].length).list[0]
         : args[0];
-      if (hostComesFromRequest(code, url))
+      if (hostComesFromRequest(code, url, onServer))
         return "Potential SSRF: server request object forwarded to HTTP client.";
     }
     return null;

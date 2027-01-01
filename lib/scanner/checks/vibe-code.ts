@@ -28,6 +28,8 @@ import {
   PROTO_WRITE,
   readsRequest,
   withoutStrings,
+  pickedFrom,
+  RUNS_ON_A_SERVER,
 } from "./_sinks";
 import { isSessionLikeName } from "../cookie-names";
 import { opensAnyAddress } from "./code";
@@ -219,6 +221,49 @@ function promptVariables(body: string, call: string, at: number): string[] {
       ({ args }) => args[0],
     );
   });
+}
+
+const OPENS_A_FILE =
+  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download))\s{0,5}\(/g;
+const NAMED_BY_VISITOR =
+  /(?<![\w$])(?:req|request)\??\.(?:params?|query|body)\b/;
+/** Cuts a name down to something that cannot leave the folder. */
+const CUT_TO_SIZE =
+  /\b(?:basename|Number|parseInt|encodeURIComponent)\s{0,5}\(/;
+/** A look at the path or its name before the file is opened. */
+const CHECKS_THE_PATH =
+  /\.startsWith\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid/i;
+
+/**
+ * Whether a server opens a file the visitor names, with the name or the whole
+ * path taken out of the request on an earlier line.
+ */
+function opensNamedFile(body: string): boolean {
+  if (isPage(body) || !RUNS_ON_A_SERVER.test(body)) return false;
+  const valuesOf = (expr: string): string[] =>
+    (withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [])
+      .slice(0, 5)
+      .flatMap((name) => [
+        ...assignmentsOf(body, name),
+        ...pickedFrom(body, name),
+      ]);
+  const byVisitor = (value: string) =>
+    NAMED_BY_VISITOR.test(withoutStrings(value)) && !CUT_TO_SIZE.test(value);
+  for (const { args, index } of callsTo(body, OPENS_A_FILE)) {
+    // Express refuses to leave the folder given as root.
+    if (/\broot\s{0,5}:/.test(args[1] ?? "")) continue;
+    if (CUT_TO_SIZE.test(args[0])) continue;
+    if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
+      continue;
+    const values = valuesOf(args[0]);
+    const named = /^[\w$]+$/.test(args[0]) ? values.flatMap(valuesOf) : [];
+    if (
+      values.some(byVisitor) ||
+      (named.some(byVisitor) && !values.some((v) => CUT_TO_SIZE.test(v)))
+    )
+      return true;
+  }
+  return false;
 }
 
 const AUTH_CALL =
@@ -890,7 +935,7 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     const fsPattern =
       /fs\.(?:promises\.)?(?:readFile|writeFile|readdir|createReadStream)(?:Sync)?\s*\((?![^)]{0,300}\bbasename\()[^)]{0,300}(?:req\.|request\.)(?:params|query)/i;
-    if (fsPattern.test(body)) {
+    if (fsPattern.test(body) || opensNamedFile(body)) {
       return "File system operation using request parameters. Validate path stays within allowed directory.";
     }
     return null;

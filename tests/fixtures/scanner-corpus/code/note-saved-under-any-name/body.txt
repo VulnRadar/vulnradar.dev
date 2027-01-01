@@ -1,0 +1,5 @@
+router.post("/notes", async (req, res) => {
+  const title = req.body.title;
+  await fs.promises.writeFile(`./notes/${title}.md`, req.body.text);
+  res.json({ saved: true });
+});

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A number, a folder Express will not leave, a check before the read, and an upload the server named itself.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-path-traversal"]
+}

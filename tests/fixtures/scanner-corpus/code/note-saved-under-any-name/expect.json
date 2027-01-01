@@ -1,5 +1,5 @@
 {
   "kind": "true-positive",
-  "mustFire": ["xxe-server-xml"],
+  "mustFire": ["vibe-path-traversal"],
   "mustNotFire": []
 }
