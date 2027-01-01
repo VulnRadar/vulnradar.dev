@@ -1494,6 +1494,17 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     if (hits.length > 0)
       return `Hardcoded credentials pattern detected: ${hits.slice(0, 3).join("; ")}`;
+    // Firebase takes the login as plain arguments, so no name sits beside it.
+    for (const { args } of callsTo(
+      body,
+      /\bsignInWithEmailAndPassword\)?\s*\(/g,
+    )) {
+      const [email, password] = args
+        .slice(-2)
+        .map((arg) => /^(["'`])([^"'`$]+)\1$/.exec(arg)?.[2]);
+      if (email && password && isPlausibleCredentialValue(password))
+        return "A script signs in to Firebase with an email address and a password that are written in the page.";
+    }
     const setting = passwordSetting(body);
     return setting
       ? `The file sets a password in the open (${setting}).`

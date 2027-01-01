@@ -397,6 +397,27 @@ const fixtures: DetectorFixtures = {
       body: '<script>const links = { password: "/account/password" };</script>',
       expect: "skip",
     },
+    {
+      description: "a Firebase sign-in with the password written in it fires",
+      body: '<script type="module">const auth = getAuth(app); await signInWithEmailAndPassword(auth, "kiosk@example.com", "Tr0ub4dor&3xyz");</script>',
+      expect: "fire",
+    },
+    {
+      description: "the older Firebase call on the auth object fires too",
+      body: "<script>firebase.auth().signInWithEmailAndPassword('kiosk@example.com', 'Tr0ub4dor&3xyz');</script>",
+      expect: "fire",
+    },
+    {
+      description:
+        "a Firebase sign-in with what the visitor typed does not fire",
+      body: "<script>signInWithEmailAndPassword(auth, form.email.value, form.password.value);</script>",
+      expect: "skip",
+    },
+    {
+      description: "a Firebase sign-in with a placeholder does not fire",
+      body: '<script>signInWithEmailAndPassword(auth, "you@example.com", "password");</script>',
+      expect: "skip",
+    },
   ],
 
   "insecure-auth": [

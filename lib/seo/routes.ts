@@ -193,6 +193,9 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
  */
 export const DISALLOWED_PATHS: readonly string[] = [
   "/api/",
+  // Cloudflare's own addresses. It rewrites anything shaped like an email
+  // address into a link to one of them, and a crawler that follows it gets 404.
+  "/cdn-cgi/",
   // One-time-token pages: a crawler FETCHING one can consume the token and
   // break the user's real click. Not an indexing decision. /forgot-password
   // is not one of them: it is the form that asks for a reset email, holds no
