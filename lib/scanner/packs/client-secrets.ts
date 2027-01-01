@@ -271,6 +271,26 @@ const TERRAFORM = bounded(
 const VAULT = bounded(
   String.raw`(?:hvs\.[A-Za-z0-9_-]{90,120}|hvb\.[A-Za-z0-9_-]{138,300})`,
 );
+const SUPABASE_SECRET = bounded(String.raw`sb_secret_[A-Za-z0-9_-]{24,64}`);
+/** Services whose keys carry a prefix and a length of their own. */
+const SERVICE_KEYS: { name: string; re: RegExp }[] = [
+  { name: "Notion", re: bounded(String.raw`ntn_[0-9]{11}[A-Za-z0-9]{35}`) },
+  {
+    name: "Brevo",
+    re: bounded(String.raw`xkeysib-[a-f0-9]{64}-[A-Za-z0-9]{16}`),
+  },
+  {
+    name: "LangSmith",
+    re: bounded(String.raw`lsv2_(?:pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}`),
+  },
+  { name: "Buildkite", re: bounded(String.raw`bkua_[a-z0-9]{40}`) },
+  { name: "Prefect", re: bounded(String.raw`pnu_[A-Za-z0-9]{36}`) },
+  { name: "ClickHouse Cloud", re: bounded(String.raw`4b1d[A-Za-z0-9]{38}`) },
+  { name: "EasyPost", re: bounded(String.raw`EZAK[A-Za-z0-9]{54}`) },
+];
+/** Random keys mix digits in; a run of words in the same shape does not. */
+const withDigits = (token: string) =>
+  /\d/.test(token.slice(token.indexOf("_", 3) + 1)) ? "" : null;
 const SHIPPO = bounded(String.raw`shippo_live_[a-f0-9]{40}`);
 const CONTENTFUL = bounded(String.raw`CFPAT-[A-Za-z0-9_-]{43}`);
 const AIRTABLE = bounded(String.raw`pat[A-Za-z0-9]{14}\.[a-f0-9]{64}`);
@@ -804,6 +824,69 @@ export const pack: CheckPack = {
       id: "client-secret-terraform-cloud-token",
       run: (ctx) =>
         report(ctx, "A Terraform Cloud API token", scan(ctx, TERRAFORM)),
+    },
+    {
+      ...secret({
+        title: "Supabase secret key in the page",
+        severity: "critical",
+        description:
+          "The page carries a Supabase secret key (sb_secret_), which skips every row level security rule of the project.",
+        riskImpact:
+          "Anyone can read, change and delete every row of every table through the project's public API, list its users and open its private files. Row level security does not apply to this key, so correct rules do not help.",
+        explanation:
+          "Supabase issues two kinds of key. The publishable key (sb_publishable_) belongs in a page and is not reported. The secret key starts with sb_secret_ and is for servers only. The check needs the full key standing on its own, not the prefix a guide shows.",
+        evidenceNote: "A Supabase key in its own sb_secret_ format.",
+        rotate:
+          "Create a new secret key under Project Settings, API Keys, move the server to it, then delete the old one.",
+        code: proxy(
+          "Orders query",
+          "SUPABASE_SECRET_KEY",
+          "const db = createClient(process.env.SUPABASE_URL!, token);\n  const { data } = await db.from('orders').select('id, total').eq('user_id', await signedInUser(req));\n  return Response.json(data);",
+        ),
+        references: ["https://supabase.com/docs/guides/api/api-keys"],
+      }),
+      id: "client-secret-supabase-secret-key",
+      run: (ctx) =>
+        report(
+          ctx,
+          "A Supabase secret key",
+          scan(ctx, SUPABASE_SECRET, withDigits),
+        ),
+    },
+    {
+      ...secret({
+        title: "Live API key of a connected service in the page",
+        severity: "high",
+        description:
+          "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.",
+        riskImpact:
+          "The key does what its owner can do in that service: read the workspace's pages, send email to its contacts, read the prompts and answers it logged, start builds or buy postage. The service cannot tell a stranger from the site.",
+        explanation:
+          "Each of these services issues keys with a prefix and a length of its own, and none of them is meant for a browser. The finding names the service whose format matched. The check needs the whole key, so a prefix in a guide does not count.",
+        evidenceNote:
+          "A key in the format only the named service issues, standing on its own.",
+        evidenceClass: "inferred",
+        confidence: 75,
+        rotate:
+          "Delete the key in the settings of the service the finding names, and create a new one for the server.",
+        code: proxy(
+          "Newsletter signup",
+          "BREVO_API_KEY",
+          "const { email } = await req.json();\n  await fetch('https://api.brevo.com/v3/contacts', {\n    method: 'POST',\n    headers: { 'api-key': token, 'Content-Type': 'application/json' },\n    body: JSON.stringify({ email }),\n  });\n  return Response.json({ ok: true });",
+        ),
+        references: [
+          "https://developers.notion.com/docs/authorization",
+          "https://developers.brevo.com/docs/getting-started",
+        ],
+      }),
+      id: "client-secret-service-api-key",
+      run(ctx) {
+        for (const { name, re } of SERVICE_KEYS) {
+          const hit = report(ctx, `A ${name} API key`, scan(ctx, re));
+          if (hit) return hit;
+        }
+        return null;
+      },
     },
     {
       ...secret({

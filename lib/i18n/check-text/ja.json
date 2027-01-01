@@ -2259,5 +2259,9 @@
   "Server writes request text into its HTML": "サーバーがリクエストの文字列を HTML に書き込み",
   "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "サーバーコードが、訪問者の送ったデータをエスケープせずに HTML の応答へ入れているため、その文字列にスクリプトを含めることができます。",
   "Password hash in the response": "応答にパスワードのハッシュが含まれています",
-  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "応答に、bcrypt、Argon2、.htpasswd の行など、保存されたパスワードのハッシュが含まれており、誰でも読めます。"
+  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "応答に、bcrypt、Argon2、.htpasswd の行など、保存されたパスワードのハッシュが含まれており、誰でも読めます。",
+  "Supabase secret key in the page": "ページに Supabase のシークレットキーがあります",
+  "The page carries a Supabase secret key (sb_secret_), which skips every row level security rule of the project.": "ページに Supabase のシークレットキー (sb_secret_) が含まれています。このキーには、プロジェクトの行レベルセキュリティのルールが一切適用されません。",
+  "Live API key of a connected service in the page": "ページに連携サービスの有効な API キーがあります",
+  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "ページに Notion、Brevo、LangSmith、Buildkite、Prefect、ClickHouse Cloud、EasyPost のいずれかの有効な API キーが含まれています。"
 }

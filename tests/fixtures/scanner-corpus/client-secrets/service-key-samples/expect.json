@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A guide, a publishable key, two names and a longer hash.",
+  "mustFire": [],
+  "mustNotFire": [
+    "client-secret-service-api-key",
+    "client-secret-supabase-secret-key"
+  ]
+}

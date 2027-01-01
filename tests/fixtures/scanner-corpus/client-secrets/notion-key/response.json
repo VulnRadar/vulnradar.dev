@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters from a seeded generator in the provider's format; the value belongs to no account.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<h1>Shop</h1><div id=\"app\"></div><script>\nstart({ pages: \"{{fake1}}\" });\n</script></main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["ntn_3862", "5511848Enomef2mSJ5CMTIeg1ZTVnVv2fgKD0f6YYI"]
+  }
+}

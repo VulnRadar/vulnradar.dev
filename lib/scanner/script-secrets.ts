@@ -103,6 +103,8 @@ export const SCRIPT_CHECKS: ReadonlySet<string> = new Set([
   "client-secret-sentry-auth-token",
   "client-secret-databricks-token",
   "client-secret-pulumi-token",
+  "client-secret-supabase-secret-key",
+  "client-secret-service-api-key",
   "client-secret-terraform-cloud-token",
   "client-secret-vault-token",
   "client-secret-shippo-live-token",

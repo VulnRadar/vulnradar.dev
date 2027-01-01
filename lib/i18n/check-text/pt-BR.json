@@ -2259,5 +2259,9 @@
   "Server writes request text into its HTML": "O servidor escreve texto da requisição no seu HTML",
   "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "O código do servidor coloca algo que um visitante enviou em uma resposta HTML sem escapar, então o texto pode levar um script.",
   "Password hash in the response": "Hash de senha na resposta",
-  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "A resposta contém o hash armazenado da senha de alguém, como bcrypt, Argon2 ou uma linha de .htpasswd, legível por qualquer um."
+  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "A resposta contém o hash armazenado da senha de alguém, como bcrypt, Argon2 ou uma linha de .htpasswd, legível por qualquer um.",
+  "Supabase secret key in the page": "Chave secreta do Supabase na página",
+  "The page carries a Supabase secret key (sb_secret_), which skips every row level security rule of the project.": "A página contém uma chave secreta do Supabase (sb_secret_), que ignora todas as regras de segurança por linha do projeto.",
+  "Live API key of a connected service in the page": "Chave de API ativa de um serviço conectado na página",
+  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "A página contém uma chave de API ativa do Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud ou EasyPost."
 }
