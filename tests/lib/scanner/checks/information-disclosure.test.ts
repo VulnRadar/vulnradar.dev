@@ -323,6 +323,16 @@ const fixtures: DetectorFixtures = {
       cookies: ["_session_id=abc"],
       expect: "fire",
     },
+    {
+      description: "the app's own name, as Rails writes it",
+      cookies: ["_shop_session=abc"],
+      expect: "fire",
+    },
+    {
+      description: "session cookies of other frameworks and a debugger's",
+      cookies: ["ci_session=abc", "laravel_session=abc", "XDEBUG_SESSION=1"],
+      expect: "skip",
+    },
   ],
 
   "nextjs-app-router-rsc-headers": [

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["debug-via-cookie"],
+  "mustNotFire": ["rails-cookie-httponly", "page-cookie-missing-httponly"]
+}
