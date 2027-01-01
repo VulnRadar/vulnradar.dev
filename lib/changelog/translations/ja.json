@@ -1,4 +1,10 @@
 {
+  "Server Code That Trusts Its Visitors": "訪問者の入力を信じるサーバーコード",
+  "Scans find many more mistakes in server code that a site hands out by accident.": "サイトが誤って公開しているサーバーコードから、はるかに多くの間違いを見つけるようになりました。",
+  "Visitor Input Followed From Line to Line": "訪問者の入力を行から行へ追跡",
+  "Scans now follow what a visitor sent from the line that reads it to the line that uses it. That finds database queries, file downloads, server requests, login look-ups, record updates and AI prompts that trust it. Database queries are followed in JavaScript, Python and PHP.": "訪問者が送ったデータを、読み取る行から使う行まで追跡するようになりました。これにより、そのデータを信じてしまうデータベースクエリ、ファイルのダウンロード、サーバーからのリクエスト、ログイン時の検索、レコードの更新、AI プロンプトを見つけます。データベースクエリは JavaScript、Python、PHP で追跡します。",
+  "Fewer False Alarms in Code": "コードでの誤検出が減少",
+  "Scans no longer report a file that only names an XML library, a request to a fixed address that passes a header on, or a safe query that stands beside other joined text.": "XML ライブラリの名前が出てくるだけのファイル、ヘッダーを渡すだけの固定アドレスへのリクエスト、別の連結された文字列のそばにある安全なクエリは、報告されなくなりました。",
   "Real Problems the Scan Walked Past": "スキャンが見落としていた本当の問題",
   "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "チェックが知らない書き方をしていたメッセージ、リクエスト、クラッシュ報告を、より多く見つけるようになりました。",
   "More Ways of Writing the Same Mistake": "同じ間違いの別の書き方",
