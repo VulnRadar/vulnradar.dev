@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/export/people.csv",
+  "status": 200,
+  "headers": {
+    "content-type": "text/csv; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

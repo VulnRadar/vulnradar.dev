@@ -1,0 +1,2 @@
+2026-12-30 10:01:02 DEBUG login attempt user=jane password=Winter-Ridge-4182
+2026-12-30 10:01:03 INFO login ok user=jane

@@ -34,9 +34,9 @@ const answer = (
 };
 
 describe("the pack's declarations", () => {
-  it("holds 15 path probes, one page check and nothing else", () => {
+  it("holds 15 path probes, five page checks and nothing else", () => {
     expect(probes).toHaveLength(15);
-    expect(pack.pageChecks).toHaveLength(1);
+    expect(pack.pageChecks).toHaveLength(5);
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
     expect(pack.referenced).toHaveLength(0);

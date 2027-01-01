@@ -1,0 +1,4 @@
+2026-12-30 10:01:02 DEBUG login attempt user=jane password=********
+2026-12-30 10:01:03 DEBUG login attempt user=tom password=[FILTERED]
+2026-12-30 10:01:04 WARN password=required for user=ana
+2026-12-30 10:01:05 INFO settings reloaded password=policy

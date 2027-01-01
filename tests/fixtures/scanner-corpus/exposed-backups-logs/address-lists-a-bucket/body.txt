@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>shop-files</Name><Contents><Key>invoices/2026-12.pdf</Key><Size>812</Size></Contents><Contents><Key>invoices/2026-11.pdf</Key><Size>790</Size></Contents></ListBucketResult>

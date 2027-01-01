@@ -1,0 +1,7 @@
+-- MySQL dump 10.13  Distrib 8.0.40, for Linux (x86_64)
+
+CREATE TABLE `towns` (
+  `id` int NOT NULL,
+  `name` varchar(255) NOT NULL
+);
+INSERT INTO `towns` VALUES (1,'Leeds'),(2,'York');

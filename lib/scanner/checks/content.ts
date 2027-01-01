@@ -2748,6 +2748,11 @@ const rawDetectors: Record<string, DetectFn> = {
       if (!isFillerValue(key!))
         return "npm authentication token detected in source.";
     }
+    // A private registry hands out tokens without a prefix.
+    const own =
+      /^\s{0,20}\/\/\S{1,200}:_authToken=([\w-]{20,200})\s{0,20}$/m.exec(body);
+    if (own && !isFillerValue(own[1]!))
+      return "An .npmrc file with the login token of a package registry is served.";
     return null;
   },
 

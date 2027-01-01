@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bodyFile": "body.txt"
+}
