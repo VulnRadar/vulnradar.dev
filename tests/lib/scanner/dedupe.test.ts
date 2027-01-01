@@ -252,7 +252,7 @@ describe("dedupeFindings", () => {
           "http://www.example.net/",
           [],
           PAGE,
-          /deprecated-tls|unencrypted-connection$/,
+          /(?:deprecated-tls|unencrypted-connection)$/,
         ),
       ).toEqual(["critical unencrypted-connection"]);
     });
