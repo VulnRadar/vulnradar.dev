@@ -2518,6 +2518,7 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Timing-safe compare (code-timing-*) ──────────────────────────────────
 
   "code-timing-hmac-equality": (_url, _headers, body) => {
+    if (!/[!=]=/.test(body)) return null;
     const found = "HMAC comparison via === - byte-by-byte timing leak.";
     for (const { args, index, end } of callsTo(
       body,
