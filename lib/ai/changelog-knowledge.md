@@ -20,6 +20,29 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.0 - January 1, 2027 **(highlights)**
+**A Grade Built on Public Rules**
+
+The letter grade now follows rules anyone can read, so many grades change even though the site did not.
+
+### Changes
+- [Gauge] **[CHANGED]** **Your Grade May Change**
+  The letter no longer comes from the risk score. It follows 23 public rules, so a site's grade can go up or down on its next scan without the site having changed. Findings, severities and the risk score stay as they were.
+- [List] **[ADDED]** **Every Rule on One Page**
+  The new Baseline page lists every rule: what it asks, why, the checks behind it and how to fix each one. Anyone may reuse the rules with credit.
+- [Search] **[ADDED]** **What Stands Between You and the Next Grade**
+  A report now names the rules that still have to hold for the next letter. PDF and Markdown exports show the grade too.
+- [Eye] **[CHANGED]** **No Grade When Something Was Not Checked**
+  A scan that could not check everything the grade needs now shows no grade and says so, instead of a letter that only looks good.
+- [ShieldCheck] **[ADDED]** **A Badge for Your Baseline Grade**
+  A new badge shows the grade, the version of the rules and the date of the scan. It needs a verified domain and shows no grade once the scan is 30 days old. It is free on every plan, and badges you already use stay as they are.
+- [ScanSearch] **[ADDED]** **Tests for JSON Requests**
+  A new optional test sends test text through the JSON requests a site's own scripts make and looks for injection. It is off by default, needs a verified domain and never sends a password.
+- [Key] **[ADDED]** **Passwords in Firebase Sign-Ins**
+  Scans now report an email address and password written straight into a page's own Firebase sign-in.
+
+---
+
 ## v4.2.28 - January 1, 2027
 **Leaked Files and Easy Login Cookies**
 
@@ -3267,7 +3290,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 113
-- **Total changes documented:** 1146
-- **Latest:** v4.2.28 (January 1, 2027) - Leaked Files and Easy Login Cookies
+- **Total releases:** 114
+- **Total changes documented:** 1153
+- **Latest:** v4.3.0 (January 1, 2027) - A Grade Built on Public Rules
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

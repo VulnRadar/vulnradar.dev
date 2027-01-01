@@ -299,7 +299,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The curve changed in 4.0, and again in 4.1, which stopped giving an A to a site with a high-severity finding the scanner is sure of, or to one that sends none of the four main security headers (CSP, HSTS, clickjacking protection and nosniff). A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, and so does a 4.0 scan, so do not read scores from different curves against each other as if the site had changed. Since 4.3 the letter no longer comes from this score: rules decide it, as the next section sets out.
 - Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
 - Rules decide the grade, not the danger score. A site starts at F and climbs one grade each time every rule of the next grade holds, so the easiest rule it breaks sets the letter and the report names the rules that hold it back.
-- Only a finding with high confidence breaks a rule. A scan that did not finish a part some rule needs, or that ran chosen categories only, gets no grade: a letter would claim more than was tested. The danger score beside it still counts everything that was found.
+- Only a finding with high confidence breaks a rule. A scan that left out something that could change the letter, or that ran chosen categories only, gets no grade: a letter would claim more than was tested. The danger score beside it still counts everything that was found.
 - Every finding carries a confidence score from 1 to 99: how sure the scanner is that the finding is real. It is not how bad the finding is, which is its severity. The score starts from what the finding stands on, which is one of four kinds of evidence.
 - A check can sit a little off its kind's start when it is stronger or weaker than the rest of its kind. The reasons are on the finding: each step is listed with what it added or took away, from up to five sources.
 - The score maps to three labels, and the label is what the grade reads.
@@ -1023,7 +1023,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.28",
+          "version": "4.3.0",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1615,9 +1615,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.28^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.3.0^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.28
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.3.0
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1725,7 +1725,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.28 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1735,7 +1735,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1766,7 +1766,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.28 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4260,11 +4260,11 @@ Which API versions this server speaks, the retirement date of any that is deprec
   "clients": {
     "python-sdk": {
       "minimum": "3.0.0b1",
-      "latest": "4.1.0"
+      "latest": "4.2.1"
     },
     "cli": {
       "minimum": "0.3.0",
-      "latest": "0.4.1"
+      "latest": "0.4.2"
     },
     "extension": {
       "minimum": "0.2.5",
@@ -4805,8 +4805,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/.env.example
 ```
 
 ```bash
@@ -4814,7 +4814,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.28
+git switch -c local-config v4.3.0
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

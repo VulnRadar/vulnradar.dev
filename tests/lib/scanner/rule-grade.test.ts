@@ -22,7 +22,11 @@ describe("the rules", () => {
     const unknown = GRADE_RULES.flatMap((rule) =>
       rule.checks.filter(
         (id) =>
-          !getCheckDef(id) && !getAsyncCheckDef(id) && !evidenceClassOf(id),
+          !getCheckDef(id) &&
+          !getAsyncCheckDef(id) &&
+          !evidenceClassOf(id) &&
+          // Written by lib/scanner/reputation-lookup.ts, outside the registry.
+          id !== "host-listed-threat-intel",
       ),
     );
     expect(unknown).toEqual([]);

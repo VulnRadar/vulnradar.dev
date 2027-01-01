@@ -223,6 +223,58 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.0",
+    date: "January 1, 2027",
+    title: "A Grade Built on Public Rules",
+    highlights: true,
+    summary:
+      "The letter grade now follows rules anyone can read, so many grades change even though the site did not.",
+    changes: [
+      {
+        icon: Gauge,
+        label: "Your Grade May Change",
+        desc: "The letter no longer comes from the risk score. It follows 23 public rules, so a site's grade can go up or down on its next scan without the site having changed. Findings, severities and the risk score stay as they were.",
+        category: "changed",
+      },
+      {
+        icon: List,
+        label: "Every Rule on One Page",
+        desc: "The new Baseline page lists every rule: what it asks, why, the checks behind it and how to fix each one. Anyone may reuse the rules with credit.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "What Stands Between You and the Next Grade",
+        desc: "A report now names the rules that still have to hold for the next letter. PDF and Markdown exports show the grade too.",
+        category: "added",
+      },
+      {
+        icon: Eye,
+        label: "No Grade When Something Was Not Checked",
+        desc: "A scan that could not check everything the grade needs now shows no grade and says so, instead of a letter that only looks good.",
+        category: "changed",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A Badge for Your Baseline Grade",
+        desc: "A new badge shows the grade, the version of the rules and the date of the scan. It needs a verified domain and shows no grade once the scan is 30 days old. It is free on every plan, and badges you already use stay as they are.",
+        category: "added",
+      },
+      {
+        icon: ScanSearch,
+        label: "Tests for JSON Requests",
+        desc: "A new optional test sends test text through the JSON requests a site's own scripts make and looks for injection. It is off by default, needs a verified domain and never sends a password.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Passwords in Firebase Sign-Ins",
+        desc: "Scans now report an email address and password written straight into a page's own Firebase sign-in.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.28",
     date: "January 1, 2027",
     title: "Leaked Files and Easy Login Cookies",
