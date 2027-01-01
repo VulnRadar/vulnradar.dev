@@ -269,7 +269,7 @@ function opensNamedFile(body: string): boolean {
 /** An argument, or what the variable given in its place was set to. */
 function writtenAs(body: string, arg: string, at: number): string[] {
   const values = /^[A-Za-z_$][\w$]*$/.test(arg) ? setBefore(body, arg, at) : [];
-  return [arg, ...values];
+  return [...new Set([arg, ...values])];
 }
 
 const RUNS_SQL =

@@ -595,10 +595,11 @@ export function setBefore(body: string, name: string, at: number): string[] {
     `(?<![\\w$.])${name.replace(/\$/g, "\\$&")}\\s{0,5}\\+?=(?![=>])`,
     "g",
   );
+  // shortcut: the last 10, raise it if a name really is set more often.
   return Array.from(
     callsTo(handlerBefore(body, at), set, { lines: true }),
     ({ args }) => args[0],
-  );
+  ).slice(-10);
 }
 
 /** The names an expression uses, and the variables in a string of PHP. */
@@ -626,14 +627,14 @@ export function visitorValues(
 ): string[] {
   const handler = handlerBefore(body, at);
   return namesIn(body, expr).flatMap((name) =>
-    [...setBefore(body, name, at), ...pickedFrom(handler, name)].flatMap(
-      (value) => {
-        if (FROM_VISITOR.test(value)) return [value];
-        const from = /^([A-Za-z_$][\w$]*)(?:\??\.[\w$]+)*$/.exec(value)?.[1];
-        return again && from && from !== name
-          ? visitorValues(body, from, at, false)
-          : [];
-      },
-    ),
+    [
+      ...new Set([...setBefore(body, name, at), ...pickedFrom(handler, name)]),
+    ].flatMap((value) => {
+      if (FROM_VISITOR.test(value)) return [value];
+      const from = /^([A-Za-z_$][\w$]*)(?:\??\.[\w$]+)*$/.exec(value)?.[1];
+      return again && from && from !== name
+        ? visitorValues(body, from, at, false)
+        : [];
+    }),
   );
 }
