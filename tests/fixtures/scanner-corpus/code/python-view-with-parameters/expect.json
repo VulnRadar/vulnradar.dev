@@ -1,7 +1,5 @@
 {
   "kind": "look-alike",
   "mustFire": [],
-  "mustNotFire": [
-    "vibe-sql-string-concat"
-  ]
+  "mustNotFire": ["vibe-sql-string-concat"]
 }
