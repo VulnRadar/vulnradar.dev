@@ -49,6 +49,7 @@
   "siteGradeSummaryF": "Un archivo privado, un secreto o una forma probada de entrar está al alcance de cualquiera, o HTTPS no funciona.",
   "gradeNextStep": "Para llegar a {grade} aún tienen que cumplirse estas reglas: {rules}.",
   "gradeNone": "Sin nota: este análisis no revisó todo lo que la nota necesita.",
+  "gradeRulesLink": "Todas las reglas",
   "gradeRuleF1": "HTTPS en el que confían los navegadores",
   "gradeRuleF2": "Ningún archivo privado en el servidor web",
   "gradeRuleF3": "Ningún secreto en la página ni en sus scripts",

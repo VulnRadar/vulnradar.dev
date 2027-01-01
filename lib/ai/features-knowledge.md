@@ -76,6 +76,13 @@ Also known as: embed snippet readme svg
 
 Pick a scan, choose what the badge says, and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
+### The VulnRadar Baseline: How a Site Is Graded
+Route: /baseline
+Access: public, no account needed
+Page title: The VulnRadar Baseline: How a Site Is Graded
+
+This page exists at /baseline. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
 ### Brand kit
 Route: /brand
 Access: public, no account needed

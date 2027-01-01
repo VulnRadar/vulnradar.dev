@@ -1,0 +1,24 @@
+{
+  "version": "Version {version}",
+  "title": "La Baseline {app}",
+  "intro": "{count} règles décident de la note de chaque site que nous analysons. Un site part de F et gagne une note chaque fois que toutes les règles de la note suivante sont respectées. La règle la plus facile qu'il enfreint fixe la lettre.",
+  "notes": {
+    "sure": "Seul un résultat dont le scanner est sûr enfreint une règle.",
+    "unfinished": "Si une analyse n'a pas pu vérifier ce dont une règle a besoin, il n'y a pas de note, et le rapport le dit.",
+    "outside": "Tout est vérifié de l'extérieur, comme un visiteur voit le site.",
+    "optIn": "Les tests qui envoient des valeurs d'attaque ne sont lancés que si le propriétaire le demande. Le rapport dit s'ils l'ont été."
+  },
+  "step": "Pour atteindre {grade}",
+  "stepFirst": "{count, plural, one {# règle} other {# règles}}. Une seule enfreinte, et la note est F.",
+  "stepNext": "{count, plural, one {# règle de plus} other {# règles de plus}}, en plus des précédentes.",
+  "basedOn": "Fondée sur : {sources}",
+  "guides": "{count, plural, one {# guide de correction} other {# guides de correction}}",
+  "limits": {
+    "heading": "Ce qu'une note ne dit pas",
+    "body": "Une note décrit ce qui était visible de l'extérieur le jour de l'analyse. Ce n'est ni un certificat ni un audit, et un A+ ne veut pas dire qu'un site n'a aucune faille. Le code derrière une connexion et tout ce qui se trouve sur le serveur restent invisibles."
+  },
+  "reuse": {
+    "heading": "Utiliser ces règles",
+    "body": "Le texte peut être réutilisé librement, y compris à des fins commerciales, sous <license>CC BY 4.0</license>, à condition de citer {app}. Une règle est fausse ou manque ? <contact>Dites-le-nous</contact>. Le texte anglais fait foi."
+  }
+}

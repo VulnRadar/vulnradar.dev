@@ -252,11 +252,12 @@ describe("the frozen 3.9.1 copies", () => {
     expect(rows).toHaveLength(170);
   });
 
-  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit, the About page, the roadmap, the sitemap stylesheet and referral links", () => {
+  it("keep their pages in PUBLIC_PATHS, which gained only the brand kit, the About page, the grade rules, the roadmap, the sitemap stylesheet and referral links", () => {
     const pages391 = PUBLIC_PATHS_3_9_1.filter((p) => !p.startsWith("/api/"));
     const added = new Set([
       "/brand",
       "/about",
+      "/baseline",
       "/roadmap",
       "/sitemap.css",
       "/r/",

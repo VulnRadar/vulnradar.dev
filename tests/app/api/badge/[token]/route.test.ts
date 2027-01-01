@@ -666,6 +666,48 @@ describe("saved badge options", () => {
 
   // Decision B5: the legacy badge took the stranger's stored grade while its
   // colour was already recounted.
+  describe("the baseline label", () => {
+    const BASELINE = { ...CUSTOM, label: "baseline", parts: ["grade", "date"] };
+    const DAY = 86_400_000;
+    const draw = async (
+      extra: Record<string, unknown>,
+      findings = CRITICAL,
+    ) => {
+      resolveBadgeTo(
+        savedRow(BASELINE, {
+          scanned_at: new Date(Date.now() - 2 * DAY).toISOString(),
+          domain_verified: true,
+          whole_scan: true,
+          rules_version: "1.0",
+          ...extra,
+        }),
+        findings,
+      );
+      return (await callGet("a".repeat(64))).text();
+    };
+
+    it("grades from every finding, a marked false positive included", async () => {
+      // The row's stored grade is B: the owner marked the finding away.
+      const body = await draw({});
+      expect(body).toContain("Baseline 1.0");
+      expect(body).toMatch(/>F - /);
+    });
+
+    it.each([
+      ["Domain not verified", { domain_verified: false }],
+      [
+        "Out of date",
+        { scanned_at: new Date(Date.now() - 31 * DAY).toISOString() },
+      ],
+      ["Not graded", { rules_version: null }],
+      ["Not graded", { whole_scan: false }],
+      ["Not graded", { incomplete: ["tls"] }],
+    ])("says %s instead of a grade", async (words, extra) => {
+      const body = await draw(extra, []);
+      expect(body).toContain(`>${words}<`);
+    });
+  });
+
   it("grades a stranger's scan from its findings on a legacy badge too", async () => {
     resolveBadgeTo(
       savedRow(null, {

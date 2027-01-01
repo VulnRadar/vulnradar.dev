@@ -49,6 +49,7 @@
   "siteGradeSummaryF": "非公開のファイル、シークレット、または証明済みの侵入経路が誰にでも開かれているか、HTTPS が機能していません。",
   "gradeNextStep": "{grade} になるには、次のルールを満たす必要があります：{rules}。",
   "gradeNone": "評価なし：このスキャンでは、評価に必要なすべての項目を確認していません。",
+  "gradeRulesLink": "すべてのルール",
   "gradeRuleF1": "ブラウザーが信頼する HTTPS",
   "gradeRuleF2": "Web サーバーに非公開のファイルがない",
   "gradeRuleF3": "ページやスクリプトにシークレットがない",

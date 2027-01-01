@@ -47,7 +47,9 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
 
   const row = badge.rows[0];
   const options = storedOptions(row.options);
-  const resolved = await resolveBadge(row.badge_token_hash);
+  const resolved = await resolveBadge(row.badge_token_hash, {
+    preview: true,
+  });
   return NextResponse.json({
     scope: row.scope,
     options,

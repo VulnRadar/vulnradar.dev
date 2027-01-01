@@ -12,6 +12,7 @@ import {
   type BadgeOptions,
 } from "@/lib/badge/options";
 import {
+  BADGE_STATE_FILLS,
   badgeLabelText,
   badgeValueText,
   renderBadgeSvg,
@@ -97,6 +98,7 @@ describe("renderBadgeSvg text", () => {
       "Secured by VulnRadar",
       "VulnRadar",
       "shop.example.com",
+      "VulnRadar Baseline 1.0",
     ]);
   });
 
@@ -219,4 +221,32 @@ describe("renderBadgeSvg safety", () => {
       expect(media).toHaveLength(expected);
     },
   );
+});
+
+describe("the baseline badge", () => {
+  const draw = (baseline?: BadgeData["baseline"]) =>
+    renderBadgeSvg(BADGE_PRESETS.baseline, { ...DATA, baseline });
+
+  it("names the rules' version, the grade and the date, in the grade's colour", () => {
+    const svg = draw({ grade: "D" });
+    expect(svg).toContain("Baseline 1.0");
+    expect(svg).toMatch(/>D - \w{3} \d+, \d{4}</);
+    expect(svg).toContain(BADGE_STATE_FILLS.unsafe);
+    expect(draw({ grade: "A+" })).toContain(BADGE_STATE_FILLS.safe);
+  });
+
+  it.each([
+    ["unverified", "Domain not verified"],
+    ["outdated", "Out of date"],
+    ["ungraded", "Not graded"],
+  ] as const)("prints no grade and no date when %s", (refused, words) => {
+    const svg = draw({ refused });
+    expect(svg).toContain(`>${words}<`);
+    expect(svg).not.toMatch(/\d{4}</);
+    expect(svg).toContain(BADGE_STATE_FILLS.neutral);
+  });
+
+  it("never falls back to the scan's own grade", () => {
+    expect(draw()).toContain(">Not graded<");
+  });
 });

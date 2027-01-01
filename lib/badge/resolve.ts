@@ -22,9 +22,16 @@ import {
   BADGE_SCAN_JOIN_SQL,
   LIVE_BADGE_SQL,
   LIVE_SHARE_LINK_SQL,
+  ownerVerifiedSql,
+  wholeScanSql,
 } from "@/lib/shared/publishable-scan-sql";
-import { parseBadgeOptions, type BadgeOptions } from "./options";
-import type { BadgeData } from "./svg";
+import { hostOfUrlSql } from "@/lib/database/sql-fragments";
+import {
+  BASELINE_BADGE_MAX_AGE_DAYS,
+  parseBadgeOptions,
+  type BadgeOptions,
+} from "./options";
+import type { BadgeData, BaselineBadge } from "./svg";
 
 const SAFETY_RATINGS: readonly SafetyRating[] = ["safe", "caution", "unsafe"];
 
@@ -58,6 +65,10 @@ interface BadgeRow {
   options: unknown;
   /** Only on the badge fallback: a 'global' badge landed on someone else's scan. */
   foreign_scan?: boolean;
+  /** Also only there: what a Baseline badge needs to show a grade. */
+  domain_verified?: boolean;
+  whole_scan?: boolean;
+  rules_version?: string | null;
 }
 
 export type ResolvedBadge =
@@ -82,7 +93,29 @@ export function hostOf(url: string): string | null {
   }
 }
 
-export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
+/**
+ * The grade a Baseline badge shows. Every finding counts, the ones the owner
+ * marked as a false positive too: a mark nobody else checked cannot raise a
+ * grade shown on the owner's own site. Only a whole scan graded by these rules
+ * has one, for a domain its owner still has verified.
+ */
+function baselineOf(row: BadgeRow, findings: Vulnerability[]): BaselineBadge {
+  if (!row.domain_verified) return { refused: "unverified" };
+  const age = Date.now() - new Date(row.scanned_at).getTime();
+  if (age > BASELINE_BADGE_MAX_AGE_DAYS * 86_400_000)
+    return { refused: "outdated" };
+  const grade =
+    row.whole_scan && row.rules_version
+      ? getSiteGrade(findings, scoreOptionsOf({ incomplete: row.incomplete }))
+      : null;
+  return grade ? { grade } : { refused: "ungraded" };
+}
+
+/** `preview` also works out the Baseline grade for a badge not saved as one yet. */
+export async function resolveBadge(
+  tokenHash: string,
+  { preview = false }: { preview?: boolean } = {},
+): Promise<ResolvedBadge> {
   let result = await pool.query<BadgeRow>(
     `SELECT ${BADGE_COLUMNS}, NULL::jsonb AS options
      FROM scan_history sh
@@ -97,9 +130,13 @@ export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
   // they opted into hb.scope = 'global' (lib/shared/publishable-scan-sql.ts).
   if (result.rows.length === 0) {
     result = await pool.query<BadgeRow>(
-      `SELECT ${BADGE_COLUMNS}, hb.options, sh.user_id <> hb.user_id AS foreign_scan
+      `SELECT ${BADGE_COLUMNS}, hb.options, sh.user_id <> hb.user_id AS foreign_scan,
+              ${ownerVerifiedSql("hb.user_id", hostOfUrlSql("sh.url"))} AS domain_verified,
+              (${wholeScanSql("sh")}) AS whole_scan,
+              sh.result_meta->'gradeRules'->>'version' AS rules_version
        FROM ${BADGE_SCAN_JOIN_SQL}
        WHERE ${LIVE_BADGE_SQL}
+         AND (hb.options->>'label' IS DISTINCT FROM 'baseline' OR (${wholeScanSql("sh")}))
        ORDER BY sh.scanned_at DESC
        LIMIT 1`,
       [tokenHash],
@@ -123,10 +160,19 @@ export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
     !foreign && isSiteGrade(row.site_grade) ? row.site_grade : null;
   const storedRisk = foreign ? null : num(row.danger_score);
   const wantsRisk = options?.parts.includes("risk") === true;
+  // A per-scan share link has no badge row, so no Baseline badge either.
+  const wantsBaseline =
+    row.foreign_scan !== undefined &&
+    (preview || options?.label === "baseline");
 
   let findings: Vulnerability[] | null = null;
   const graded = storedGrade !== null || (!foreign && row.not_graded === true);
-  if (!storedRating || !graded || (wantsRisk && storedRisk === null)) {
+  if (
+    !storedRating ||
+    !graded ||
+    wantsBaseline ||
+    (wantsRisk && storedRisk === null)
+  ) {
     const legacy = await pool.query<{ findings: unknown }>(
       `SELECT findings FROM scan_history WHERE id = $1`,
       [row.id],
@@ -152,6 +198,7 @@ export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
       dangerScore: storedRisk ?? (findings ? getDangerScore(findings) : null),
       checksRun: num(row.checks_run),
       host: hostOf(row.url),
+      ...(wantsBaseline && { baseline: baselineOf(row, findings ?? []) }),
     },
     scoreVersion: num(row.score_version),
   };

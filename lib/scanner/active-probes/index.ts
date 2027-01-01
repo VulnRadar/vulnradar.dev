@@ -14,6 +14,7 @@ export { checkSqlBooleanProbe } from "./sqli-boolean";
 export { checkSqlTimeProbe } from "./sqli-time";
 export { checkCrlfInjectionProbe } from "./crlf-injection";
 export { checkXssParameterProbe } from "./xss-parameter";
+export { checkJsonBodyProbe } from "./json-body";
 // The API quality report's two active items: they return answers for the
 // report, never findings, so buildBranches does not run them.
 export { probeApiMethods } from "./api-methods";

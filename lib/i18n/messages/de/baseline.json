@@ -1,0 +1,24 @@
+{
+  "version": "Version {version}",
+  "title": "Die {app} Baseline",
+  "intro": "{count} Regeln bestimmen die Note jeder Website, die wir scannen. Eine Website beginnt bei F und steigt jedes Mal um eine Note, wenn alle Regeln der nächsten Note erfüllt sind. Die einfachste verletzte Regel bestimmt den Buchstaben.",
+  "notes": {
+    "sure": "Nur ein Befund, bei dem der Scanner sicher ist, verletzt eine Regel.",
+    "unfinished": "Konnte ein Scan etwas nicht prüfen, das eine Regel braucht, gibt es keine Note, und der Bericht sagt das.",
+    "outside": "Alles hier wird von außen geprüft, so wie Besucher die Website sehen.",
+    "optIn": "Tests, die Angriffswerte senden, laufen nur, wenn der Besitzer sie anfordert. Der Bericht sagt, ob sie gelaufen sind."
+  },
+  "step": "Für die Note {grade}",
+  "stepFirst": "{count, plural, one {# Regel} other {# Regeln}}. Ist eine verletzt, ist die Note F.",
+  "stepNext": "{count, plural, one {# weitere Regel} other {# weitere Regeln}} zusätzlich zu denen darüber.",
+  "basedOn": "Grundlage: {sources}",
+  "guides": "{count, plural, one {# Anleitung zum Beheben} other {# Anleitungen zum Beheben}}",
+  "limits": {
+    "heading": "Was eine Note nicht sagt",
+    "body": "Eine Note beschreibt, was am Tag des Scans von außen sichtbar war. Sie ist kein Zertifikat und keine Prüfung durch Auditoren, und ein A+ heißt nicht, dass eine Website keine Lücken hat. Code hinter einer Anmeldung und alles auf dem Server bleibt ungesehen."
+  },
+  "reuse": {
+    "heading": "Diese Regeln nutzen",
+    "body": "Der Text darf unter <license>CC BY 4.0</license> frei weiterverwendet werden, auch kommerziell, solange du {app} nennst. Ist eine Regel falsch oder fehlt eine? <contact>Sag uns Bescheid</contact>. Verbindlich ist der englische Text."
+  }
+}

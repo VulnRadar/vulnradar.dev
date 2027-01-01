@@ -147,6 +147,8 @@
   "probeCrlfInjectionDescription": "ページのパラメーターに改行とテスト用ヘッダーを加え、それが実際のレスポンスヘッダーとして返るものを検出します。",
   "probeXssParameterLabel": "ページのパラメーターの XSS",
   "probeXssParameterDescription": "ページのパラメーターにランダムな単語を入れ、表示された場所ごとに、値がそこから抜け出してページの一部になるかどうかを確認します。",
+  "probeJsonBodyLabel": "JSON リクエストへのインジェクション",
+  "probeJsonBodyDescription": "サイト自身のスクリプトが送る JSON リクエストを見つけ、その項目にテスト用の文字列を入れます。1 件につき最大 5 通、1 ページにつき 10 件までです。データベースのエラーと、計算されて返ってきた文字列を報告します。",
   "ctaLabel": "スキャンするサイトまたはURL",
   "ctaButton": "スキャンする"
 }

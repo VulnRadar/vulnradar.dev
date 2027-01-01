@@ -24,7 +24,7 @@ export interface GradeRule {
   checks: readonly string[];
 }
 
-export const GRADE_RULES_VERSION = "1.0";
+export { GRADE_RULES_VERSION } from "@/lib/badge/options";
 
 export const GRADE_RULES: readonly GradeRule[] = [
   {
@@ -355,7 +355,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
     id: "B5",
     opens: "B",
     title: "No debug tools or source left out",
-    text: "No debug page, profiler, phpinfo page, database admin login or source map with the original code is public.",
+    text: "No debug page, development server, server status page, profiler, phpinfo page, database admin login or source map with the original code is public.",
     basedOn: "ASVS 5.0 13.4.2, 13.4.5, 15.2.3; Top 10 2025 A02",
     needs: ["live-fetch", "page"],
     checks: [
@@ -386,7 +386,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
     id: "A1",
     opens: "A",
     title: "All four core headers",
-    text: "The same four as B3, with none missing.",
+    text: "The same four headers, with none missing.",
     basedOn: "As B3",
     needs: ["page"],
     checks: [

@@ -194,9 +194,13 @@ const SCAN_PROPERTIES = {
   gradeRules: {
     type: "object",
     required: ["broken", "unchecked"],
-    properties: { broken: STRINGS, unchecked: STRINGS },
+    properties: {
+      version: { type: "string" },
+      broken: STRINGS,
+      unchecked: STRINGS,
+    },
     description:
-      "Ids of the grade rules that do not hold, and of those this scan could not check. What each rule asks is on /docs/results#grade.",
+      "Ids of the grade rules that do not hold, and of those this scan could not check. What each rule asks is on /baseline.",
   },
   engineConfidence: { type: "number", minimum: 0, maximum: 100 },
   sslGrade: { type: "string" },

@@ -12,6 +12,7 @@
   "contact": "Contact",
   "documentation": "Documentation",
   "apiReference": "Référence de l'API",
+  "baseline": "Comment la note est donnée",
   "roadmap": "Feuille de route",
   "setupGuide": "Guide d'installation",
   "changelog": "Nouveautés",

@@ -131,6 +131,12 @@
           "after": "scan selected"
         },
         {
+          "name": "preset baseline",
+          "open": "button[data-badge-preset='baseline']",
+          "mockup": null,
+          "after": "scan selected"
+        },
+        {
           "name": "label host",
           "open": "label[data-badge-option='label:host']",
           "mockup": "badge-label-host.html",

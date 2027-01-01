@@ -49,6 +49,7 @@
   "siteGradeSummaryF": "A private file, a secret or a proven way in is open to anyone, or HTTPS does not work.",
   "gradeNextStep": "To reach {grade}, these rules still have to hold: {rules}.",
   "gradeNone": "No grade: this scan did not check everything the grade needs.",
+  "gradeRulesLink": "All rules",
   "gradeRuleF1": "HTTPS that browsers trust",
   "gradeRuleF2": "No private file on the web server",
   "gradeRuleF3": "No secret in the page or its scripts",

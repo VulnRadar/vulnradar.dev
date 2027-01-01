@@ -3,6 +3,7 @@ import type { Vulnerability } from "../types";
 import {
   buildFinding,
   discoverProbableForms,
+  sentThrough,
   type ProbableForm,
 } from "./shared";
 
@@ -98,7 +99,7 @@ export async function probeFormsForSsti(
         "server-side-template-injection",
         url,
         distinguisher,
-        `A tagged arithmetic expression submitted through the form at ${form.action} came back evaluated (computed result present in the response), indicating the input is rendered as template code rather than inert text.`,
+        `A tagged arithmetic expression submitted through the ${sentThrough(form)} came back evaluated (computed result present in the response), indicating the input is rendered as template code rather than inert text.`,
         92,
         "Active canary probe (arithmetic template evaluation, form submission)",
       );

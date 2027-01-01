@@ -106,14 +106,16 @@ export async function setBadgeOptions(
     // The builder is a Pro feature from the 4.0 plan-changes date on. The
     // basic badge (no saved options) stays on every plan, and options already
     // saved keep rendering.
-    if (!(await userHasPlanFeature(userId, "badge_builder"))) {
+    // The Baseline badge as it comes is free on every plan, like the grade.
+    const parsed = parseBadgeOptions(input);
+    const free = parsed.ok && presetOf(parsed.options) === "baseline";
+    if (!free && !(await userHasPlanFeature(userId, "badge_builder"))) {
       return {
         ok: false,
         reason: "plan",
         error: planFeatureMessage("The custom badge builder", "badge_builder"),
       };
     }
-    const parsed = parseBadgeOptions(input);
     if (!parsed.ok) {
       return { ok: false, reason: "invalid", error: parsed.error };
     }

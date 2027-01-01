@@ -3,6 +3,7 @@
   "scanned": "スキャン日時: {date}",
   "riskScore": "リスクスコア: {score, number}/10",
   "safetyRating": "安全性の評価: {rating}",
+  "siteGrade": "サイト評価: {grade}",
   "safety": {
     "safe": "安全に閲覧できます",
     "caution": "閲覧には注意が必要です",

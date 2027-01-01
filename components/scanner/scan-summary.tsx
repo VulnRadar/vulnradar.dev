@@ -24,6 +24,7 @@ import type { ScanResult } from "@/lib/scanner/types";
 import { SITE_GRADE_SUMMARY, type SiteGrade } from "@/lib/scanner/site-grade";
 import { setQueryParam, useQueryParam } from "@/lib/ui/url-state";
 import { cn } from "@/lib/ui/utils";
+import { focus } from "@/lib/ui/animations";
 import { shortUrl } from "@/lib/ui/parse-url";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -384,7 +385,13 @@ function GradeNextStep({ result }: { result: ScanResult }) {
               .map((id) => t(`gradeRule${id}`))
               .join("; "),
           })
-        : t("gradeNone")}
+        : t("gradeNone")}{" "}
+      <Link
+        href={ROUTES.BASELINE}
+        className={cn("text-primary underline underline-offset-4", focus.ring)}
+      >
+        {t("gradeRulesLink")}
+      </Link>
     </p>
   );
 }

@@ -30,6 +30,7 @@ import {
   checkSqlBooleanProbe,
   checkSqlTimeProbe,
   checkXssParameterProbe,
+  checkJsonBodyProbe,
   checkCrlfInjectionProbe,
   createProbeContext,
   type ContextProbe,
@@ -521,6 +522,8 @@ function buildBranches(
         tasks.push(
           checkCommandInjectionProbe(url, stop, notDone, proof.testedForms),
         );
+      if (selectedProbes.has("json-body"))
+        tasks.push(checkJsonBodyProbe(url, stop, notDone, proof.testedForms));
       if (selectedProbes.has("open-redirect"))
         tasks.push(checkOpenRedirectProbe(url, stop, notDone));
       if (selectedProbes.has("graphql"))

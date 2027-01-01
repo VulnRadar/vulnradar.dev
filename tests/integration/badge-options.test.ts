@@ -268,4 +268,50 @@ describeIntegration("host_badges.options", () => {
     // The stranger's own badge reads their stored grade: it is their scan.
     expect(await badgeSvg(legacy)).toContain("A - Nov 29, 2026");
   });
+
+  it("shows a Baseline grade only while the owner has the domain verified", async () => {
+    const owner = await createUser();
+    const host = `${unique("baseline")}.example.test`;
+    const url = `https://${host}/`;
+    await insertScan(
+      owner.id,
+      url,
+      { gradeRules: { version: "1.0" } },
+      CRITICAL,
+    );
+    await pool.query(
+      `UPDATE scan_history SET scanned_at = NOW() WHERE user_id = $1`,
+      [owner.id],
+    );
+    const token = await insertBadge(
+      owner.id,
+      url,
+      "user",
+      BADGE_PRESETS.baseline,
+    );
+
+    expect(await badgeSvg(token)).toContain("Domain not verified");
+
+    const { rows } = await pool.query(
+      `INSERT INTO domains (user_id, domain, verification_token, status)
+       VALUES ($1, $2, $3, 'verified') RETURNING id`,
+      [owner.id, host, unique("tok")],
+    );
+    expect(await badgeSvg(token)).toMatch(/>F - /);
+
+    // A newer scan of a few chosen categories does not take the badge over.
+    await insertScan(owner.id, url, {
+      gradeRules: { version: "1.0" },
+      scanners: ["headers"],
+    });
+    await pool.query(
+      `UPDATE scan_history SET scanned_at = NOW() + interval '1 minute'
+        WHERE user_id = $1 AND result_meta ? 'scanners'`,
+      [owner.id],
+    );
+    expect(await badgeSvg(token)).toMatch(/>F - /);
+
+    await pool.query(`DELETE FROM domains WHERE id = $1`, [rows[0].id]);
+    expect(await badgeSvg(token)).toContain("Domain not verified");
+  });
 });

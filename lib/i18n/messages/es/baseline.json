@@ -1,0 +1,24 @@
+{
+  "version": "Versión {version}",
+  "title": "La Baseline de {app}",
+  "intro": "{count} reglas deciden la nota de cada sitio que analizamos. Un sitio empieza en F y sube una nota cada vez que se cumplen todas las reglas de la nota siguiente. La regla más fácil que incumple fija la letra.",
+  "notes": {
+    "sure": "Solo un hallazgo del que el escáner está seguro incumple una regla.",
+    "unfinished": "Si un análisis no pudo comprobar algo que una regla necesita, no hay nota, y el informe lo dice.",
+    "outside": "Todo se comprueba desde fuera, tal como un visitante ve el sitio.",
+    "optIn": "Las pruebas que envían valores de ataque solo se ejecutan si el dueño las pide. El informe dice si se ejecutaron."
+  },
+  "step": "Para llegar a {grade}",
+  "stepFirst": "{count, plural, one {# regla} other {# reglas}}. Si se incumple una, la nota es F.",
+  "stepNext": "{count, plural, one {# regla más} other {# reglas más}}, además de las anteriores.",
+  "basedOn": "Basada en: {sources}",
+  "guides": "{count, plural, one {# guía para corregirlo} other {# guías para corregirlo}}",
+  "limits": {
+    "heading": "Lo que una nota no dice",
+    "body": "Una nota describe lo que se veía desde fuera el día del análisis. No es un certificado ni una auditoría, y un A+ no significa que un sitio no tenga fallos. El código detrás de un inicio de sesión y todo lo que hay en el servidor quedan sin ver."
+  },
+  "reuse": {
+    "heading": "Usar estas reglas",
+    "body": "El texto se puede reutilizar libremente, también con fines comerciales, bajo <license>CC BY 4.0</license>, siempre que menciones a {app}. ¿Hay una regla equivocada o falta alguna? <contact>Cuéntanoslo</contact>. El texto vinculante es el inglés."
+  }
+}

@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { Vulnerability } from "../types";
-import { buildFinding, discoverProbableForms } from "./shared";
+import {
+  buildFinding,
+  discoverProbableForms,
+  sentThrough,
+  type ProbableForm,
+} from "./shared";
 
 // Common, distinctive error-message fragments a database engine emits when
 // it chokes on a malformed query -- the same signature-matching approach
@@ -44,9 +49,21 @@ export async function checkSqlInjectionProbe(
     "sqli",
     testedForms,
   );
-  if (!discovered) return [];
-  const { forms, submit, baselineHtml } = discovered;
+  return discovered
+    ? probeFormsForSqlErrors(url, discovered, cancelSignal)
+    : [];
+}
 
+/** The probe itself, over forms already found. */
+export async function probeFormsForSqlErrors(
+  url: string,
+  {
+    forms,
+    submit,
+    baselineHtml,
+  }: Pick<ProbableForm, "forms" | "submit" | "baselineHtml">,
+  cancelSignal?: AbortSignal,
+): Promise<Vulnerability[]> {
   // A signature already present on the UNPROBED page (a database/dev-
   // tooling documentation page or Q&A thread that quotes a real SQL error
   // message as example content) would keep matching every probed response
@@ -83,7 +100,7 @@ export async function checkSqlInjectionProbe(
       "sql-injection-error-based",
       url,
       distinguisher,
-      `Submitting a single unescaped quote through the form at ${form.action} produced a database error in the response, twice, and the same text without the quote did not, indicating the input reaches a query unsanitized.`,
+      `Submitting a single unescaped quote through the ${sentThrough(form)} produced a database error in the response, twice, and the same text without the quote did not, indicating the input reaches a query unsanitized.`,
       85,
       "Active canary probe (error-based SQL injection, form submission)",
     );

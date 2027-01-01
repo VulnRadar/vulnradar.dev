@@ -147,6 +147,8 @@
   "probeCrlfInjectionDescription": "Añade un salto de línea y una cabecera de prueba a los parámetros de página y avisa cuando vuelve como cabecera real de la respuesta.",
   "probeXssParameterLabel": "XSS en parámetros de página",
   "probeXssParameterDescription": "Pone una palabra aleatoria en los parámetros de página y, allí donde aparece, comprueba si un valor puede salirse de ese lugar y pasar a formar parte de la página.",
+  "probeJsonBodyLabel": "Inyección en solicitudes JSON",
+  "probeJsonBodyDescription": "Encuentra las solicitudes JSON que envían los propios scripts del sitio y pone texto de prueba en sus campos: hasta 5 mensajes a cada una, 10 solicitudes por página. Señala errores de base de datos y texto que vuelve calculado.",
   "ctaLabel": "Sitio o URL que escanear",
   "ctaButton": "Escanear"
 }

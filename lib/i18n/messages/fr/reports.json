@@ -3,6 +3,7 @@
   "scanned": "Analysé : {date}",
   "riskScore": "Score de risque : {score, number}/10",
   "safetyRating": "Évaluation de sécurité : {rating}",
+  "siteGrade": "Note du site : {grade}",
   "safety": {
     "safe": "Consultation sans danger",
     "caution": "À consulter avec prudence",

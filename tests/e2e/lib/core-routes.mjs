@@ -27,6 +27,7 @@ export const PUBLIC_ROUTES = Object.freeze([
   { path: "/security" },
   { path: "/brand" },
   { path: "/donate" },
+  { path: "/baseline" },
   { path: "/roadmap" },
   { path: "/signup" },
   { path: "/login" },

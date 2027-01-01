@@ -302,7 +302,9 @@ describe("GET /api/internal/badge/site", () => {
         legacySvg: renderLegacyBadgeFor(data as never),
       },
     });
-    expect(mockResolveBadge).toHaveBeenCalledWith("h".repeat(64));
+    expect(mockResolveBadge).toHaveBeenCalledWith("h".repeat(64), {
+      preview: true,
+    });
   });
 
   it("answers a legacy badge with null options and a null preview when nothing resolves", async () => {
@@ -375,6 +377,18 @@ describe("PATCH /api/internal/badge/site options", () => {
     );
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("saves the Baseline badge on the free plan, but not a restyled one", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "77", before: null }] });
+    const save = (options: unknown) =>
+      PATCH(patchRequest({ url: "https://example.com/app", options }));
+
+    expect((await save(BADGE_PRESETS.baseline)).status).toBe(200);
+    expect(
+      (await save({ ...BADGE_PRESETS.baseline, style: "flat" })).status,
+    ).toBe(403);
   });
 
   it("still lets the free plan go back to the basic badge (options: null) after the date", async () => {

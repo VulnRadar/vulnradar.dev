@@ -538,6 +538,15 @@ export function generatePdfReport(
   addText(upper(t("pdf.rating")), 9, true, TEXT_MUTED);
   addSpacer(4);
   addText(rc.label, 20, true, rc.color);
+  if (result.siteGrade) {
+    addSpacer(2);
+    addText(
+      t("siteGrade", { grade: result.siteGrade }),
+      11,
+      true,
+      TEXT_PRIMARY,
+    );
+  }
   addSpacer(2);
   addText(result.limited ? t("limited") : rc.desc, 10, false, TEXT_SECONDARY);
 

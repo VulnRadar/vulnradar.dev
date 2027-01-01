@@ -37,6 +37,7 @@ export type ActiveProbeId =
   | "sqli-time"
   | "crlf-injection"
   | "xss-parameter"
+  | "json-body"
   | "api-methods"
   | "graphql-depth";
 
@@ -150,6 +151,12 @@ export const ACTIVE_PROBE_OPTIONS: readonly ActiveProbeOption[] = [
     label: "XSS in page parameters",
     description:
       "Puts a random word in page parameters and, wherever it is printed, checks whether a value can break out of that spot and become part of the page.",
+  },
+  {
+    id: "json-body",
+    label: "Injection in JSON requests",
+    description:
+      "Finds the JSON requests the site's own scripts send and puts test text in their fields: up to 5 messages to each, 10 requests a page. Flags database errors and text that comes back computed.",
   },
 ];
 
