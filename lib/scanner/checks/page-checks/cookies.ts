@@ -46,7 +46,10 @@ export const cookieChecks: PageCheck[] = [
     needs: ["cookies", "https"],
     dedupeGroup: "cookie-missing-secure",
     run(ctx) {
-      const offending = ctx.cookies.filter((c) => !c.secure);
+      // SameSite=None without Secure is page-cookie-samesite-none-without-secure's.
+      const offending = ctx.cookies.filter(
+        (c) => !c.secure && c.sameSite !== "none",
+      );
       if (offending.length === 0) return null;
       return {
         evidence: `${offending.length} of ${ctx.cookies.length} cookie(s) missing Secure: ${offending.map(label).join(", ")}.`,

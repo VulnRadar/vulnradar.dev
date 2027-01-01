@@ -302,6 +302,17 @@ export function cookieHasAttribute(cookie: string, attribute: string): boolean {
   return false;
 }
 
+/**
+ * SameSite=None without Secure is its own finding, rated high, so the checks
+ * for a missing Secure leave such a cookie to it.
+ */
+export function isSameSiteNone(setCookie: string): boolean {
+  return setCookie
+    .split(";")
+    .slice(1)
+    .some((part) => part.trim().toLowerCase() === "samesite=none");
+}
+
 export type EvidenceFn = (
   url: string,
   headers: Headers,

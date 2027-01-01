@@ -121,6 +121,13 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "version-disclosure": "server-version-disclosure",
   "x-powered-by-exposed": "server-version-disclosure",
   "x-aspnet-version-exposed": "server-version-disclosure",
+  "nginx-version-404-disclosure": "server-version-disclosure",
+  "apache-version-404-disclosure": "server-version-disclosure",
+  "iis-version-404-disclosure": "server-version-disclosure",
+
+  // The scanned address is http://. Both checks read nothing else.
+  "deprecated-tls": "site-over-http",
+  "unencrypted-connection": "site-over-http",
 
   // Timing-Allow-Origin set to a wildcard.
   "timing-allow-origin-wide": "timing-allow-origin-wildcard",
@@ -175,6 +182,7 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "code-cookie-without-httponly": "script-readable-session-cookie",
   "document-cookie-access": "script-readable-session-cookie",
   "set-cookie-samesite-none-no-secure": "cookie-samesite-none-no-secure",
+  "code-cookie-samesite-none-http": "cookie-samesite-none-no-secure",
   "cookie-host-prefix-not-secure": "cookie-prefix-violation",
   "cookie-host-prefix-wrong-path": "cookie-prefix-violation",
   "cookie-secure-prefix-not-secure": "cookie-prefix-violation",
@@ -269,9 +277,11 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // operations that send a credential in the URL, and declares this group.
   "api-openapi-security-scheme-weak": "openapi-weak-security-scheme",
 
-  // JSONP on an API. The legacy check reads the scanned answer; the
+  // JSONP on an API. The legacy checks read the scanned answer; the
   // api-security pack sends its own callback name and declares this group.
   "api-jsonp-callback": "api-jsonp-callback",
+  "jsonp-endpoint": "api-jsonp-callback",
+  "jsonp-callback-endpoint": "api-jsonp-callback",
 
   // A Vite dev server on a live site: the page references /@vite/client, or
   // the admin-devtools probe fetched /@vite/client and got the client itself.
@@ -320,6 +330,20 @@ const CONFIRMING_CHECKS: ReadonlySet<string> = new Set([
   "async-symfony-profiler-exposed",
 ]);
 
+/**
+ * Checks that read two places. They join their group only when the evidence
+ * is about the place the group is about: a cookie a script writes, a JSONP
+ * address a page links to, or a version printed on an error page can belong to
+ * another cookie, service or server, and then it stays a finding of its own.
+ */
+const GROUPED_ONLY_WHEN: Readonly<Record<string, string>> = {
+  "code-cookie-samesite-none-http": "Set-Cookie",
+  "jsonp-endpoint": "JSONP callback parameter present in URL",
+  "nginx-version-404-disclosure": "Server header",
+  "apache-version-404-disclosure": "Server header",
+  "iis-version-404-disclosure": "Server header",
+};
+
 /** The check ID a finding came from, recovered from its stable finding ID. */
 export function checkIdOf(finding: Vulnerability): string {
   const sep = finding.id.lastIndexOf("--");
@@ -338,6 +362,8 @@ function groupOf(
   const id = checkIdOf(finding);
   const group = extra[id] ?? LEGACY_DEDUPE_GROUPS[id] ?? null;
   if (!group) return null;
+  const about = GROUPED_ONLY_WHEN[id];
+  if (about && !finding.evidence.startsWith(about)) return null;
   return finding.component ? `${group}|${finding.component}` : group;
 }
 

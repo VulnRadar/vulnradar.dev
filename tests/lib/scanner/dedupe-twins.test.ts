@@ -323,6 +323,9 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "subdomain-takeover":
     "a bare dangling CNAME is a medium lead, a takeover the service confirms is high",
 
+  "site-over-http":
+    "one check is rated critical, its twin high, and the critical one is shown",
+
   // Legacy wording rated differently from its PageCheck twin. Each is a
   // severity to calibrate in the check that owns it, not a reason to split
   // the group.

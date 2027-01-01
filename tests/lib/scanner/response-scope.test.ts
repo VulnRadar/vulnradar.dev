@@ -150,15 +150,20 @@ describe("response scopes in the engine", () => {
   });
 
   it("nginx404Version: the check that reads error pages still fires", () => {
-    const found = ids(
-      run(
-        404,
-        { "content-type": "text/html", server: "nginx/1.18.0" },
-        "<html><head><title>404 Not Found</title></head><body><center><h1>404 Not Found</h1></center><hr><center>nginx/1.18.0</center></body></html>",
-      ),
+    const page =
+      "<html><head><title>404 Not Found</title></head><body><center><h1>404 Not Found</h1></center><hr><center>nginx/1.18.0</center></body></html>";
+    const html = { "content-type": "text/html" };
+    // Alone when only the page names the version, and merged into the
+    // header's finding when the header names it too.
+    expect(ids(run(404, html, page)).has("nginx-version-404-disclosure")).toBe(
+      true,
     );
-    expect(found.has("nginx-version-404-disclosure")).toBe(true);
+    const result = run(404, { ...html, server: "nginx/1.18.0" }, page);
+    const found = ids(result);
     expect(found.has("server-header-disclosure")).toBe(true);
+    expect(result.findings.flatMap((f) => f.alsoReportedBy ?? [])).toContain(
+      "nginx-version-404-disclosure",
+    );
     // A 404 is still a page the site served (owner decision T1).
     expect(found.has("doctype-missing")).toBe(true);
   });

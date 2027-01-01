@@ -9,6 +9,7 @@
  */
 
 import {
+  isSameSiteNone,
   holdsDatabaseLogin,
   escapeRegExp,
   indexOfText,
@@ -2401,7 +2402,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // to it. code-cookie-samesite-none-http already made this fix.
     for (const cookie of getSetCookies(headers)) {
       const name = cookie.split("=")[0]?.trim() ?? "";
-      if (!isSessionLikeName(name)) continue;
+      if (!isSessionLikeName(name) || isSameSiteNone(cookie)) continue;
       if (!/;\s*Secure(?:\s*;|\s*$)/i.test(cookie)) {
         return `Set-Cookie for '${name}' lacks the Secure flag - sent on plaintext connections.`;
       }
