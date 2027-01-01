@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.26 - January 1, 2027
+**Passwords and Errors Left in the Open**
+
+Scans find more passwords, database errors and debug pages that a site shows to everyone.
+
+### Changes
+- [Search] **[ADDED]** **Four New Checks**
+  Scans now report server code that runs a visitor's input as a program, an API that lets every website read its answers, a page that prints a visitor's text back as HTML, and a stored password hash that anyone can read.
+- [Search] **[FIXED]** **Passwords in Settings Files**
+  The password check now reads the lines of .ini, .properties, YAML, JSON, wp-config and .netrc files. It also finds the login in a curl command that was left in a page comment.
+- [Search] **[FIXED]** **More Database Errors and Debug Pages**
+  Scans now know the errors of SQL Server, Prisma, Sequelize, SQLAlchemy, Hibernate and Redis, the debug pages of Laravel, Symfony and ASP.NET Core, and the open folders that Python, Tomcat and serve show.
+- [Search] **[FIXED]** **Links That Change a Page**
+  Scans now follow a value from a link through the page's own script to the place that shows it or runs it.
+- [CheckCircle] **[FIXED]** **Fewer False Alarms About Passwords**
+  A translation file or a form rule with a field named password is no longer reported as an answer that holds a secret.
+
+---
+
 ## v4.2.25 - January 1, 2027
 **Server Code That Trusts Its Visitors**
 
@@ -3206,7 +3225,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 110
-- **Total changes documented:** 1129
-- **Latest:** v4.2.25 (January 1, 2027) - Server Code That Trusts Its Visitors
+- **Total releases:** 111
+- **Total changes documented:** 1134
+- **Latest:** v4.2.26 (January 1, 2027) - Passwords and Errors Left in the Open
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
