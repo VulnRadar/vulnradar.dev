@@ -1,21 +1,18 @@
 /**
- * Tests for the whole-site A+ to F grade.
- *
- * The grade is deliberately a pure function of the danger score, so it can
- * never contradict the safety rating shown beside it: a "safe" site cannot
- * grade C, and an "unsafe" one cannot grade better than D. The golden rows
- * below are the curve itself (owner decision C1): each letter, what puts a
- * site in it, and the score it lands on. ref: AUDIT-014#comp-03
+ * The danger score's golden rows (owner decision C1), named by the letter each
+ * band stood for while the grade was read off the score, and the guards on a
+ * stored grade. The grade itself is tested in rule-grade.test.ts.
+ * ref: AUDIT-014#comp-03
  */
 import { describe, it, expect } from "vitest";
 import {
   getSiteGrade,
-  GRADE_THRESHOLDS,
   isSiteGrade,
   SITE_GRADE_SUMMARY,
   type SiteGrade,
 } from "@/lib/scanner/site-grade";
 import { getSafetyRating, getDangerScore } from "@/lib/scanner/safety-rating";
+import { scoreLetter } from "./_score-letter";
 
 interface F {
   id: string;
@@ -256,19 +253,19 @@ const golden: {
   },
 ];
 
-describe("the grade curve's golden rows", () => {
+describe("the danger score's golden rows", () => {
   it.each(golden)(
-    "$row: $rating, score $score, grade $grade",
+    "$row: $rating, score $score, band $grade",
     ({ findings, rating, score, grade }) => {
       expect(getSafetyRating(findings)).toBe(rating);
       expect(getDangerScore(findings)).toBe(score);
-      expect(getSiteGrade(findings)).toBe(grade);
+      expect(scoreLetter(findings)).toBe(grade);
     },
   );
 
   it("reaches every letter", () => {
     expect(new Set(golden.map((g) => g.grade))).toEqual(
-      new Set(GRADE_THRESHOLDS.map((t) => t.grade)),
+      new Set(Object.keys(SITE_GRADE_SUMMARY)),
     );
   });
 });
@@ -284,8 +281,8 @@ describe("the curve's boundaries", () => {
 
   it("puts A+ and A apart on whether anything is above informational", () => {
     const info = finding("info", "server-header-disclosure");
-    expect(getSiteGrade([info])).toBe("A+");
-    expect(getSiteGrade([info, finding("low", "zz-unlisted-check")])).toBe("A");
+    expect(scoreLetter([info])).toBe("A+");
+    expect(scoreLetter([info, finding("low", "zz-unlisted-check")])).toBe("A");
   });
 
   it("puts a site on the B floor for one sure exploitable medium, however light", () => {
@@ -304,43 +301,22 @@ describe("the curve's boundaries", () => {
     };
     for (const { findings } of golden) {
       expect(allowed[getSafetyRating(findings)]).toContain(
-        getSiteGrade(findings),
+        scoreLetter(findings),
       );
-    }
-  });
-
-  it("agrees with the danger score for every score the scorer can produce", () => {
-    const expected: Record<number, SiteGrade> = {
-      0: "A+",
-      1: "A",
-      2: "A",
-      3: "B",
-      4: "B",
-      5: "C",
-      6: "C",
-      7: "D",
-      8: "D",
-      9: "F",
-      10: "F",
-    };
-    for (const { findings } of golden) {
-      expect(getSiteGrade(findings)).toBe(expected[getDangerScore(findings)]);
     }
   });
 });
 
-describe("SITE_GRADE_SUMMARY", () => {
-  it("has a summary line for every grade it can return", () => {
-    for (const { grade } of GRADE_THRESHOLDS) {
-      expect(SITE_GRADE_SUMMARY[grade]).toBeTruthy();
-    }
+describe("getSiteGrade", () => {
+  it("grades findings that were stored without a grade", () => {
+    const missing = { id: "hsts-missing--t", evidence: "", confidence: 95 };
+    expect(getSiteGrade([])).toBe("A+");
+    expect(getSiteGrade([missing])).toBe("B");
   });
 
-  it("no longer tells an A+ with a low finding that nothing was found", () => {
-    expect(SITE_GRADE_SUMMARY["A+"]).not.toMatch(/no issues/i);
-    expect(SITE_GRADE_SUMMARY.C).toBe(
-      "Several exploitable medium-severity issues, or many high hardening gaps.",
-    );
+  it("gives none when the scan left out something a rule needs", () => {
+    expect(getSiteGrade([], { incomplete: ["tls"] })).toBeNull();
+    expect(getSiteGrade([], { scanners: ["headers"] })).toBeNull();
   });
 });
 

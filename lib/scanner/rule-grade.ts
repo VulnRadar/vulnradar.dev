@@ -52,11 +52,13 @@ export function gradeByRules(
   const found = new Set<string>();
   for (const f of findings) {
     if (confidenceLabel(gradeConfidence(f)) !== "high") continue;
-    const sep = f.id.lastIndexOf("--");
-    const own = sep === -1 ? f.id : f.id.slice(0, sep);
+    // A finding stored long ago may carry no id.
+    const id = f.id ?? "";
+    const sep = id.lastIndexOf("--");
+    const own = sep === -1 ? id : id.slice(0, sep);
     // A merged finding speaks for every check that agreed with it.
-    for (const id of [own, ...(f.alsoReportedBy ?? [])])
-      if (countsFor(id, f)) found.add(id);
+    for (const check of [own, ...(f.alsoReportedBy ?? [])])
+      if (countsFor(check, f)) found.add(check);
   }
   const missingHeaders = Object.values(CORE_HEADERS).filter((ids) =>
     ids.some((id) => found.has(id)),

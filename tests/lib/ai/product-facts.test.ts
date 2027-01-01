@@ -11,7 +11,7 @@ import { allCheckDefs, getCategoryCounts } from "@/lib/scanner/registry";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { ACTIVE_PROBE_OPTIONS } from "@/lib/scanner/active-probe-catalog";
 import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
-import { GRADE_THRESHOLDS } from "@/lib/scanner/site-grade";
+import { GRADE_RULES } from "@/lib/scanner/grade-rules";
 import { APP_REPO } from "@/lib/config/constants";
 
 const read = (...path: string[]) =>
@@ -88,11 +88,11 @@ describe("scan-results", () => {
     );
   });
 
-  it("lists every site grade with its score range", () => {
-    for (const { grade } of GRADE_THRESHOLDS)
-      expect(text).toContain(`${grade} (score`);
-    expect(text).toContain("A+ (score 0)");
-    expect(text).toContain("F (score 9 to 10)");
+  it("lists every site grade with the rules that open it", () => {
+    for (const grade of ["D", "C", "B", "A", "A+"])
+      expect(text).toContain(`For ${grade}: `);
+    for (const rule of GRADE_RULES) expect(text).toContain(rule.title);
+    expect(text).not.toMatch(/Site grade, from the danger score/);
   });
 
   it("covers SSL grade, DNS, subdomains, every export format and history ids", () => {

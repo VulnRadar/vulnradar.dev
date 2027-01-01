@@ -76,6 +76,7 @@ import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import {
   resultMetaIsIncomplete,
+  scoreOptionsOf,
   scoreFindings,
   scoreMeta,
 } from "./score-findings";
@@ -428,12 +429,15 @@ async function previousCompleteGrade(
     ) {
       return undefined;
     }
-    return scoreFindings(
-      splitNotApplicable(previousFindings, profile).findings.map(
-        withCurrentEvidence,
-      ),
-      suppressedIds,
-    ).siteGrade;
+    return (
+      scoreFindings(
+        splitNotApplicable(previousFindings, profile).findings.map(
+          withCurrentEvidence,
+        ),
+        suppressedIds,
+        scoreOptionsOf(meta),
+      ).siteGrade ?? undefined
+    );
   } catch (err) {
     logError("scan", "could not read the previous scan's grade", err, {
       previousScanId,
@@ -1237,7 +1241,8 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // to colour itself. A failed verdict read counts everything.
     const suppressedIds = await getFalsePositiveIds(authedUserId);
     const score = scoreFindings(findings, suppressedIds, {
-      incomplete: asyncResult.timedOut || incomplete.length > 0,
+      incomplete,
+      scanners: selectedScanners ?? undefined,
     });
     const summary = score.summary;
     const previous = await diffAgainstPreviousScan(

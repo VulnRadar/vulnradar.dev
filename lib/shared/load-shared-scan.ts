@@ -5,10 +5,7 @@ import { publicRole } from "@/lib/auth/permissions-client";
 import { getCachedSubdomainSnapshot } from "@/lib/scanner/subdomain-cache";
 import { countSeverities } from "@/lib/scanner/host-reputation";
 import { attachOwnerNotes } from "@/lib/scanner/remediation-store";
-import {
-  resultMetaIsIncomplete,
-  scoreFindings,
-} from "@/lib/scanner/score-findings";
+import { scoreOptionsOf, scoreFindings } from "@/lib/scanner/score-findings";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   BADGE_LIMITED_SQL,
@@ -49,6 +46,7 @@ const PUBLIC_META_KEYS = [
   "aiSummary",
   "sslGrade",
   "siteGrade",
+  "gradeRules",
   "threatIntel",
   "softwareInventory",
   "dnsRecords",
@@ -224,19 +222,23 @@ export async function loadSharedScan(token: string) {
   let summary = row.summary;
   if (isForeignScan) {
     summary = { ...countSeverities(findings), total: findings.length };
-    const score = scoreFindings(findings, new Set(), {
-      incomplete: resultMetaIsIncomplete(meta),
-    });
+    const score = scoreFindings(findings, new Set(), scoreOptionsOf(meta));
     if (publicMeta.dangerScore !== undefined) {
       publicMeta.dangerScore = score.dangerScore;
     }
     if (publicMeta.siteGrade !== undefined) {
       publicMeta.siteGrade = score.siteGrade;
     }
+    if (publicMeta.gradeRules !== undefined) {
+      publicMeta.gradeRules = score.gradeRules;
+    }
     if (publicMeta.engineConfidence !== undefined) {
       publicMeta.engineConfidence = score.engineConfidence;
     }
   }
+
+  // A scan that was not graded sends no letter, like one from before grades.
+  if (publicMeta.siteGrade === null) delete publicMeta.siteGrade;
 
   // Nobody verified this site and the token is out in public, so the reader is
   // a stranger: lib/shared/stranger-view.ts. The numbers above stay, since they

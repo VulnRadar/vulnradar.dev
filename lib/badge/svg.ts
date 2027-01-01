@@ -133,7 +133,7 @@ export function renderExpiredBadge(): string {
  */
 export function renderLegacyBadgeFor(data: {
   status: BadgeStatus;
-  grade: string;
+  grade: string | null;
   scannedAt: string | null;
 }): string {
   const color = {
@@ -146,7 +146,11 @@ export function renderLegacyBadgeFor(data: {
     day: "numeric",
     year: "numeric",
   });
-  return renderLegacyBadge(data.status, `${data.grade} - ${scanDate}`, color);
+  return renderLegacyBadge(
+    data.status,
+    data.grade ? `${data.grade} - ${scanDate}` : scanDate,
+    color,
+  );
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;

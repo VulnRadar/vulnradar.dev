@@ -3,6 +3,7 @@ import { withErrorHandling } from "@/lib/api/api-utils";
 import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
+import { isSiteGrade } from "@/lib/scanner/site-grade";
 
 /**
  * Well above what anyone keeps live, because the list is also where a share
@@ -45,6 +46,7 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
        share_publicly_listed,
        summary,
        findings_count,
+       result_meta->>'siteGrade' AS site_grade,
        ${RATING_FINDINGS_SQL} AS findings
      FROM scan_history
      WHERE user_id = $1 AND share_token IS NOT NULL
@@ -73,6 +75,8 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
       // of scan_history.is_public. See lib/scanner/share-privacy.ts.
       publiclyListed: row.share_publicly_listed !== false,
       summary,
+      // The stored letter: the slim findings above cannot be graded again.
+      siteGrade: isSiteGrade(row.site_grade) ? row.site_grade : null,
       findings,
       findingsCount: Number(row.findings_count) || findings.length,
     };

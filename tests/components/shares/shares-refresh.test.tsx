@@ -26,6 +26,7 @@ function share(id: number): Share {
     expiresAt: null,
     publiclyListed: false,
     summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+    siteGrade: "B" as const,
     findings: [],
     findingsCount: 0,
   };
@@ -128,8 +129,8 @@ describe("the row menu", () => {
     expect(src).toMatch(/key: "revoke"[\s\S]*danger: true/);
   });
 
-  it("shows the grade tile from the findings it holds", () => {
-    expect(src).toContain("getSiteGrade(share.findings)");
+  it("shows the grade the scan carries, and a dash when it has none", () => {
+    expect(src).toContain('share.siteGrade ?? "–"');
   });
 });
 

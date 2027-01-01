@@ -486,7 +486,11 @@ describe("GET /api/v3/shared/[token]", () => {
   it("grades a foreign scan from its findings too, so the report matches the badge that links to it", async () => {
     const token = "7".repeat(64);
     const findings = [
-      { id: "a", severity: "critical", title: "SQL Injection" },
+      {
+        id: "sql-injection-error-based--a",
+        severity: "critical",
+        title: "SQL Injection",
+      },
       { id: "b", severity: "high", title: "y" },
     ] as unknown as Vulnerability[];
     mockQuery
@@ -527,8 +531,8 @@ describe("GET /api/v3/shared/[token]", () => {
 
     const json = await (await callGet(token)).json();
 
-    expect(json.siteGrade).toBe(getSiteGrade(findings));
-    expect(json.siteGrade).not.toBe("A+");
+    // This scan never checked DNS, so it has no grade: not their A+ either.
+    expect(json).not.toHaveProperty("siteGrade");
     expect(json.engineConfidence).toBe(getEngineConfidence(findings, true));
     expect(json.engineConfidence).not.toBe(100);
   });

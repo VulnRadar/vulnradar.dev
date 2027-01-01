@@ -16,7 +16,7 @@ const { getHostSummary } = await import("@/app/host/[hostname]/host-summary");
 const { getShareSummary } = await import("@/app/shared/[token]/share-summary");
 
 const FINDINGS = [
-  { id: "a", severity: "high" },
+  { id: "sql-injection-error-based--a", severity: "high" },
   { id: "b", severity: "medium" },
 ] as unknown as Vulnerability[];
 

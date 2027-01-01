@@ -15,6 +15,7 @@ import type { ScanResult } from "@/lib/scanner/types";
 import { readScanDiff } from "@/components/scanner/scan-diff";
 import { CONFIDENCE_THRESHOLDS } from "@/lib/scanner/confidence";
 import { readingCount } from "@/lib/history/scan-shape";
+import { GRADE_RULES } from "@/lib/scanner/grade-rules";
 
 vi.mock("@/lib/database/db", () => ({ default: {} }));
 vi.mock("@/components/providers/auth-provider", () => ({
@@ -507,5 +508,50 @@ describe("ScanSummary on a report cut down for strangers", () => {
     expect(out).toContain(en.limitedVerdictDetail);
     expect(out).not.toContain(en.verdictCleanHeadline);
     expect(out).not.toContain(en.noneFired);
+  });
+});
+
+describe("what holds the grade back", () => {
+  const graded = (over: Partial<ScanResult>) =>
+    html("en", { result: result(over) });
+
+  it("names the broken rules of the next grade only", async () => {
+    const out = await graded({
+      siteGrade: "C",
+      gradeRules: { broken: ["B1", "B4", "P4"], unchecked: [] },
+    });
+    expect(out).toContain(
+      "To reach B, these rules still have to hold: HTTP goes to HTTPS; Sign-in cookies are protected.",
+    );
+    expect(out).not.toContain("security.txt");
+  });
+
+  it("names the grade every rule opens", async () => {
+    for (const rule of GRADE_RULES) {
+      const out = await graded({
+        siteGrade: "F",
+        gradeRules: { broken: [rule.id], unchecked: [] },
+      });
+      expect(out, rule.id).toContain(`To reach ${rule.opens},`);
+      expect(out, rule.id).toContain(rule.title);
+    }
+  });
+
+  it("says why there is no grade", async () => {
+    const out = await graded({
+      incomplete: ["tls"],
+      gradeRules: { broken: [], unchecked: ["F1", "B2"] },
+    });
+    expect(out).toContain("No grade: this scan did not check everything");
+  });
+
+  it("says nothing for an A+, or for a scan graded before the rules", async () => {
+    expect(
+      await graded({
+        siteGrade: "A+",
+        gradeRules: { broken: [], unchecked: [] },
+      }),
+    ).not.toContain("data-grade-next");
+    expect(await graded({ siteGrade: "B" })).not.toContain("data-grade-next");
   });
 });

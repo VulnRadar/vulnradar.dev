@@ -27,6 +27,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i / 10);
 
 const complete = (dangerScore: number) => ({
   status: "completed",
+  // Version 4 changed the letter only, so a version 3 score still counts.
   result_meta: { dangerScore, checksRun: 300, scoreVersion: 3 },
 });
 
@@ -125,7 +126,7 @@ describe("BENCHMARK_DISTRIBUTION_SQL", () => {
 
   it("samples only scores from the current grade curve, so a percentile never mixes curves", () => {
     expect(BENCHMARK_DISTRIBUTION_SQL).toContain(
-      "result_meta->'scoreVersion' = '3'::jsonb",
+      "result_meta->'scoreVersion' >= '3'::jsonb",
     );
   });
 });

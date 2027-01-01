@@ -37,7 +37,7 @@ import { cn } from "@/lib/ui/utils";
 
 /** What GET API.BADGE_SITE says the badge shows right now; null is Link Expired. */
 export interface BadgePreviewInfo {
-  data: BadgeData & { status: BadgeStatus; grade: string };
+  data: BadgeData & { status: BadgeStatus };
   /** result_meta.scoreVersion of the scan; null predates version 2. */
   scoreVersion: number | null;
   /** The original badge, drawn by the server so its date matches the embed. */

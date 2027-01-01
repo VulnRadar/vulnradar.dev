@@ -40,11 +40,7 @@ import {
 } from "./safety-rating";
 import { computeAutoTags } from "@/lib/tags/auto-tags";
 import { APP_NAME } from "@/lib/config/constants";
-import {
-  resultMetaIsIncomplete,
-  scoreFindings,
-  scoreMeta,
-} from "./score-findings";
+import { scoreOptionsOf, scoreFindings, scoreMeta } from "./score-findings";
 import type { Vulnerability } from "./types";
 
 const NO_SUPPRESSION: ReadonlySet<string> = new Set();
@@ -185,9 +181,11 @@ export async function upsertHostReputation(
   // extension and /host call it safe. A verified owner's verdicts reach the
   // row through recomputeScanScore instead, which checks that first.
   const severityCounts = countSeverities(findings);
-  const score = scoreFindings(findings, NO_SUPPRESSION, {
-    incomplete: resultMetaIsIncomplete(resultMeta),
-  });
+  const score = scoreFindings(
+    findings,
+    NO_SUPPRESSION,
+    scoreOptionsOf(resultMeta),
+  );
   const dangerScore = score.dangerScore;
   const publicMeta: Record<string, unknown> = {
     ...resultMeta,

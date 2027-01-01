@@ -355,6 +355,40 @@ function SslGradeHint() {
   );
 }
 
+/** What a rule id's first letter says about the grade it opens. */
+const RULE_OPENS: Record<string, SiteGrade> = {
+  F: "D",
+  C: "C",
+  B: "B",
+  A: "A",
+  P: "A+",
+};
+
+/** The broken rules between this grade and the next, or why there is no grade. */
+function GradeNextStep({ result }: { result: ScanResult }) {
+  const t = useTranslations("result");
+  const { gradeRules, siteGrade } = result;
+  // A grade from before the rules names none.
+  if (!gradeRules || (siteGrade && gradeRules.broken.length === 0)) return null;
+  const step = gradeRules.broken[0]?.[0];
+  return (
+    <p
+      data-grade-next
+      className="text-[13.5px] leading-relaxed text-muted-foreground sm:text-sm"
+    >
+      {siteGrade
+        ? t("gradeNextStep", {
+            grade: RULE_OPENS[step],
+            rules: gradeRules.broken
+              .filter((id) => id[0] === step && t.has(`gradeRule${id}`))
+              .map((id) => t(`gradeRule${id}`))
+              .join("; "),
+          })
+        : t("gradeNone")}
+    </p>
+  );
+}
+
 /**
  * The grade, or the verdict's own glyph when the scan carries no grade. The
  * letter is what a reader takes in first, and its tint is the verdict's, so a
@@ -680,6 +714,7 @@ export function ScanSummary({
                   {fixFirst}
                 </p>
               )}
+              <GradeNextStep result={result} />
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-2.5">

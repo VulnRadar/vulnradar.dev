@@ -120,6 +120,7 @@ export interface V4Scan {
   checksErrored?: number;
   dangerScore?: number;
   siteGrade?: ScanResult["siteGrade"];
+  gradeRules?: ScanResult["gradeRules"];
   engineConfidence?: number;
   sslGrade?: string;
   incomplete?: string[];

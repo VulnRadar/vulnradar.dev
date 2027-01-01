@@ -38,6 +38,7 @@ describe("SharesRow copy button", () => {
           expiresAt: null,
           publiclyListed: false,
           summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+          siteGrade: "B" as const,
           findings: [],
           findingsCount: 0,
         }}

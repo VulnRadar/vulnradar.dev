@@ -8,6 +8,7 @@ import {
 } from "@/lib/scanner/host-reputation";
 import { getEngineConfidence } from "@/lib/scanner/safety-rating";
 import { resultMetaIsIncomplete } from "@/lib/scanner/score-findings";
+import { scoreOptionsOf } from "@/lib/scanner/score-findings";
 import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
 import { APP_NAME } from "@/lib/config/constants";
 import { coveringDomainCandidates } from "@/lib/domains/covering";
@@ -258,7 +259,9 @@ export const GET = withErrorHandling(
       const snapshotMeta = row.result_meta ?? {};
       meta.siteGrade = isSiteGrade(snapshotMeta.siteGrade)
         ? snapshotMeta.siteGrade
-        : getSiteGrade(findings);
+        : snapshotMeta.siteGrade === null
+          ? undefined
+          : (getSiteGrade(findings, scoreOptionsOf(snapshotMeta)) ?? undefined);
       meta.engineConfidence =
         typeof snapshotMeta.engineConfidence === "number"
           ? snapshotMeta.engineConfidence

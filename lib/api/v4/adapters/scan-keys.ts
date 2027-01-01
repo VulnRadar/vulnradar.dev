@@ -81,6 +81,7 @@ export const SCAN_KEYS = {
     readBy: "scan-summary, history, /host, extension badge and card",
   },
   siteGrade: { v4: "kept", readBy: "scan-summary, /host" },
+  gradeRules: { v4: "kept", readBy: "scan-summary" },
   previousGrade: {
     v4: "dropped",
     why: "No first-party client reads it yet; the grade-change line that will (wave 8e3) keeps it, with its schema and type entries",

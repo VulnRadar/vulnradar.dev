@@ -49,6 +49,11 @@ describe("the grade", () => {
     expect(grade("csp-script-src-self-only")).toBe("A+");
   });
 
+  it("reads past a finding stored without an id", () => {
+    const old = { evidence: "", confidence: 95 } as never;
+    expect(gradeByRules([old, ...sure("hsts-missing")]).grade).toBe("B");
+  });
+
   it("counts the core headers together", () => {
     expect(grade("hsts-missing")).toBe("B");
     expect(grade("hsts-missing", "hsts-max-age-zero")).toBe("B");

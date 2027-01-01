@@ -18,7 +18,7 @@ import {
 } from "@/lib/scanner/confidence";
 import { CLASS_BASE } from "@/lib/scanner/evidence-class";
 import { SCORE_VERSION } from "@/lib/scanner/score-findings";
-import { GRADE_THRESHOLDS, SITE_GRADE_SUMMARY } from "@/lib/scanner/site-grade";
+import { GRADE_RULES } from "@/lib/scanner/grade-rules";
 import { SAFETY_RATING_LABEL } from "@/components/public-scans/public-scans-types";
 import {
   EXPLOITABLE_EXAMPLE,
@@ -28,7 +28,7 @@ import {
   VERDICT_WORD,
   WORKED_EXAMPLE,
   FIXED_EXAMPLE,
-  gradeRows,
+  gradeRuleRows,
   scenarioRows,
   scoreOf,
 } from "@/app/docs/results/results-data";
@@ -148,27 +148,15 @@ describe("/docs/results renders the thresholds, it does not restate them", () =>
 });
 
 describe("the grade table", () => {
-  it("has one row per threshold, in order, covering 0 to 10 with no gap", () => {
-    const rows = gradeRows();
-    expect(rows.map((r) => r.grade)).toEqual(
-      GRADE_THRESHOLDS.map((t) => t.grade),
+  it("lists every rule once, in the order a site climbs them", () => {
+    expect(gradeRuleRows().map((r) => [r.grade, r.rule])).toEqual(
+      GRADE_RULES.map((rule) => [rule.opens, rule.title]),
     );
-    let next = 0;
-    for (const [i, row] of rows.entries()) {
-      const top = GRADE_THRESHOLDS[i].maxScore;
-      expect(row.range).toBe(next === top ? String(top) : `${next} to ${top}`);
-      next = top + 1;
-    }
-    expect(next).toBe(11);
-    for (const row of rows) {
-      expect(row.meaning).toBe(
-        SITE_GRADE_SUMMARY[row.grade as keyof typeof SITE_GRADE_SUMMARY],
-      );
-    }
   });
 
-  it("says in one sentence that a less sure finding weighs less", () => {
-    expect(flat).toMatch(/less sure of weighs less/);
+  it("says which findings break a rule and which scans get no grade", () => {
+    expect(flat).toMatch(/Only a finding with high confidence breaks a rule/);
+    expect(flat).toMatch(/gets no grade/);
   });
 });
 
@@ -493,16 +481,11 @@ describe("the scored examples", () => {
     );
   });
 
-  it("a Clean site grades no worse than B, Caution C or D, Exploitable D or F", () => {
-    const allowed = {
-      safe: ["A+", "A", "B"],
-      caution: ["C", "D"],
-      unsafe: ["D", "F"],
-    } as const;
+  it("shows every verdict, and never an A on an Exploitable one", () => {
     const rows = scenarioRows();
     expect(rows.length).toBeGreaterThan(3);
-    for (const row of rows) {
-      expect(allowed[row.verdict], row.label).toContain(row.grade);
+    for (const row of rows.filter((r) => r.verdict === "unsafe")) {
+      expect(["D", "F"], row.label).toContain(row.grade);
     }
     expect(new Set(rows.map((r) => r.verdict)).size).toBe(3);
   });

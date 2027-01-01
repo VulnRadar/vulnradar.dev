@@ -694,7 +694,8 @@ async function createAuthenticatedScan(
     // counts everything.
     const suppressedIds = await getFalsePositiveIds(authedUserId);
     const score = scoreFindings(findings, suppressedIds, {
-      incomplete: incomplete.length > 0,
+      incomplete,
+      scanners: scanners ?? undefined,
     });
     const { summary, dangerScore, engineConfidence } = score;
     const resultMeta = {

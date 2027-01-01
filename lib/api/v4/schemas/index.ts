@@ -185,7 +185,19 @@ const SCAN_PROPERTIES = {
   checksErrored: COUNT,
   // getDangerScore answers 0 for a scan with no findings.
   dangerScore: { type: "number", minimum: 0, maximum: 10 },
-  siteGrade: { type: "string", enum: ["A+", "A", "B", "C", "D", "F"] },
+  siteGrade: {
+    type: "string",
+    enum: ["A+", "A", "B", "C", "D", "F"],
+    description:
+      "Absent when the scan did not check everything the grade needs.",
+  },
+  gradeRules: {
+    type: "object",
+    required: ["broken", "unchecked"],
+    properties: { broken: STRINGS, unchecked: STRINGS },
+    description:
+      "Ids of the grade rules that do not hold, and of those this scan could not check. What each rule asks is on /docs/results#grade.",
+  },
   engineConfidence: { type: "number", minimum: 0, maximum: 100 },
   sslGrade: { type: "string" },
   incomplete: {

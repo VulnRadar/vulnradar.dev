@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { countSeverities } from "@/lib/scanner/host-reputation";
+import { scoreOptionsOf } from "@/lib/scanner/score-findings";
 import {
   getSiteGrade,
   isSiteGrade,
@@ -87,6 +88,7 @@ export async function getShareSummary(
       result = await pool.query(
         `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.user_id,
                 sh.result_meta->>'siteGrade' AS site_grade,
+                sh.result_meta->'incomplete' AS incomplete,
                 hb.user_id AS badge_owner_id, ${BADGE_LIMITED_SQL}
            FROM ${BADGE_SCAN_JOIN_SQL}
           WHERE ${LIVE_BADGE_SQL}
@@ -116,7 +118,10 @@ export async function getShareSummary(
         ? row.findings
         : [];
       summary = { ...countSeverities(findings), total: findings.length };
-      grade = getSiteGrade(findings);
+      grade = getSiteGrade(
+        findings,
+        scoreOptionsOf({ incomplete: row.incomplete }),
+      );
     }
 
     const url = String(row.url ?? "");

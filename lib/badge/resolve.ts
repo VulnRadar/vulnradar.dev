@@ -11,7 +11,12 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
-import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
+import { scoreOptionsOf } from "@/lib/scanner/score-findings";
+import {
+  getSiteGrade,
+  isSiteGrade,
+  NOT_GRADED_SQL,
+} from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   BADGE_SCAN_JOIN_SQL,
@@ -32,6 +37,8 @@ const SAFETY_RATINGS: readonly SafetyRating[] = ["safe", "caution", "unsafe"];
 const BADGE_COLUMNS = `sh.id, sh.url, sh.scanned_at,
        sh.result_meta->>'safetyRating' AS safety_rating,
        sh.result_meta->>'siteGrade' AS site_grade,
+       ${NOT_GRADED_SQL} AS not_graded,
+       sh.result_meta->'incomplete' AS incomplete,
        sh.result_meta->'dangerScore' AS danger_score,
        sh.result_meta->'checksRun' AS checks_run,
        sh.result_meta->'scoreVersion' AS score_version`;
@@ -42,6 +49,8 @@ interface BadgeRow {
   scanned_at: string | Date;
   safety_rating: string | null;
   site_grade: string | null;
+  not_graded?: boolean;
+  incomplete?: unknown;
   danger_score: unknown;
   checks_run: unknown;
   score_version: unknown;
@@ -57,7 +66,7 @@ export type ResolvedBadge =
       kind: "ok";
       /** Null renders the legacy badge. */
       options: BadgeOptions | null;
-      data: BadgeData & { status: SafetyRating; grade: string };
+      data: BadgeData & { status: SafetyRating };
       /** result_meta.scoreVersion of the scan; null predates version 2. */
       scoreVersion: number | null;
     };
@@ -116,7 +125,8 @@ export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
   const wantsRisk = options?.parts.includes("risk") === true;
 
   let findings: Vulnerability[] | null = null;
-  if (!storedRating || !storedGrade || (wantsRisk && storedRisk === null)) {
+  const graded = storedGrade !== null || (!foreign && row.not_graded === true);
+  if (!storedRating || !graded || (wantsRisk && storedRisk === null)) {
     const legacy = await pool.query<{ findings: unknown }>(
       `SELECT findings FROM scan_history WHERE id = $1`,
       [row.id],
@@ -132,7 +142,12 @@ export async function resolveBadge(tokenHash: string): Promise<ResolvedBadge> {
     options,
     data: {
       status: storedRating ?? getSafetyRating(findings ?? []),
-      grade: storedGrade ?? getSiteGrade(findings ?? []),
+      grade: graded
+        ? storedGrade
+        : getSiteGrade(
+            findings ?? [],
+            scoreOptionsOf({ incomplete: row.incomplete }),
+          ),
       scannedAt: new Date(row.scanned_at).toISOString(),
       dangerScore: storedRisk ?? (findings ? getDangerScore(findings) : null),
       checksRun: num(row.checks_run),

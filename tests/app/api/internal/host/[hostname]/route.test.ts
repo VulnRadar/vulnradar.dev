@@ -389,7 +389,7 @@ describe("GET /api/v3/host/[hostname]", () => {
     });
     const findings = [
       {
-        id: "c",
+        id: "sql-injection-error-based--c",
         severity: "critical",
         title: "SQL injection",
         category: "content",

@@ -91,8 +91,7 @@ const finding = (checkId: string, severity: string, confidence = 95) => ({
   confidence,
 });
 
-// Three exploitable mediums: the old curve stored D (caution always scored
-// 7), the current one grades C.
+// A proven open redirect breaks C3, so the rules grade D.
 const THREE_MEDIUMS = [1, 2, 3].map((i) => ({
   ...finding("confirmed-open-redirect", "medium"),
   id: `confirmed-open-redirect--prev${i}`,
@@ -169,13 +168,13 @@ beforeEach(() => {
 describe("result_meta.previousGrade", () => {
   it("is the grade of the previous complete scan of the site", async () => {
     install({
-      result_meta: { siteGrade: "C", scoreVersion: 3 },
+      result_meta: { siteGrade: "D", scoreVersion: 4 },
       categories_total: 12,
       findings: THREE_MEDIUMS,
     });
     await run();
     const meta = storedMeta();
-    expect(meta.previousGrade).toBe("C");
+    expect(meta.previousGrade).toBe("D");
     expect(meta.diffAgainst).toMatchObject({
       previousScanId: 77,
       previousScannedAt: "2026-11-12T10:00:00.000Z",
@@ -184,18 +183,18 @@ describe("result_meta.previousGrade", () => {
 
   it("grades the previous scan again with the current curve, not the letter an older one stored", async () => {
     install({
-      result_meta: { siteGrade: "D" },
+      result_meta: { siteGrade: "C" },
       categories_total: 12,
       findings: THREE_MEDIUMS,
     });
     await run();
-    expect(storedMeta().previousGrade).toBe("C");
+    expect(storedMeta().previousGrade).toBe("D");
   });
 
   it("does not carry an F an older curve gave an inferred critical", async () => {
     // A critical the scanner is only fairly sure of, stored on the registry's
-    // old per-type number: unsafe under the old curve, a B under this one when
-    // the number is the one a 4.0 scan keeps in its evidence factor.
+    // old per-type number: unsafe under the old curve. Only a finding the
+    // scanner is sure of breaks a grade rule, so it costs no letter now.
     install({
       result_meta: { siteGrade: "F" },
       categories_total: 12,
@@ -209,7 +208,7 @@ describe("result_meta.previousGrade", () => {
       ],
     });
     await run();
-    expect(storedMeta().previousGrade).toBe("B");
+    expect(storedMeta().previousGrade).toBe("A+");
   });
 
   it("reads a finding stored before reasons at today's evidence number, not the old per-type table's", async () => {
@@ -261,7 +260,7 @@ describe("result_meta.previousGrade", () => {
   it("stamps the scan with the grade curve that scored it", async () => {
     install(null);
     await run();
-    expect(storedMeta().scoreVersion).toBe(3);
+    expect(storedMeta().scoreVersion).toBe(4);
   });
 
   it("is absent on the first scan of a site", async () => {

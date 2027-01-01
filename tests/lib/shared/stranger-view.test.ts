@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import {
+  STRANGER_META_KEYS,
   limitedView,
   strangerFindings,
   strangerHeaders,
@@ -110,5 +111,12 @@ describe("what a stranger may see of an unverified site", () => {
       .map((d) => d.id)
       .filter((id) => !REVIEWED.has(id));
     expect(unreviewed).toEqual([]);
+  });
+});
+
+describe("the keys a stranger gets", () => {
+  // A rule's id says what was found: F2 is an open private file.
+  it("leave out the rules that hold the grade back", () => {
+    expect(STRANGER_META_KEYS).not.toContain("gradeRules");
   });
 });

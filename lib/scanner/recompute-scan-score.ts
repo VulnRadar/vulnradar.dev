@@ -37,11 +37,7 @@ import { coveringDomainCandidates } from "@/lib/domains/covering";
 import { computeAutoTags } from "@/lib/tags/auto-tags";
 import { normalizeHostForReputation } from "./host-reputation";
 import { severityCounts } from "./severity-summary";
-import {
-  resultMetaIsIncomplete,
-  scoreFindings,
-  rescoreMeta,
-} from "./score-findings";
+import { scoreOptionsOf, scoreFindings, rescoreMeta } from "./score-findings";
 import { chosenTarget, splitNotApplicable } from "./scan-profile";
 import type {
   Category,
@@ -137,9 +133,11 @@ export async function recomputeScanScore(
     );
     const suppressed = new Set(fpRes.rows.map((r) => r.finding_id));
 
-    const score = scoreFindings(allFindings, suppressed, {
-      incomplete: resultMetaIsIncomplete(result_meta),
-    });
+    const score = scoreFindings(
+      allFindings,
+      suppressed,
+      scoreOptionsOf(result_meta),
+    );
     // A scan whose findings carry no reasons was scored on the registry's old
     // per-type numbers; stamping it with the current curve would let it into
     // the benchmark and the previous-grade line as if it were comparable.
@@ -310,7 +308,7 @@ export async function applyTargetType(
     const score = scoreFindings(
       findings,
       new Set(fpRes.rows.map((r) => r.finding_id)),
-      { incomplete: resultMetaIsIncomplete(meta) },
+      scoreOptionsOf(meta),
     );
     const { scoreVersion, ...scored } = rescoreMeta(score, meta);
     const merged = {

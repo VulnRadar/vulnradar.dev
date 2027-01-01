@@ -10,12 +10,8 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
-import {
-  GRADE_THRESHOLDS,
-  SITE_GRADE_SUMMARY,
-  getSiteGrade,
-  type SiteGrade,
-} from "@/lib/scanner/site-grade";
+import { GRADE_RULES } from "@/lib/scanner/grade-rules";
+import { getSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
 
 /**
  * The numbers on /docs/results, all read off the code that applies them. The
@@ -62,30 +58,24 @@ export const SEVERITY_ROWS = SEVERITY_ORDER.map((severity) => ({
   label: SEVERITY_LABELS[severity],
 }));
 
-/**
- * The grade table: one row per grade with the score range it covers. The
- * lower end is the previous grade's ceiling plus one, so the range cannot
- * disagree with GRADE_THRESHOLDS.
- */
-export function gradeRows(): {
+/** The rules in the order a site climbs them, each with the grade it opens. */
+export function gradeRuleRows(): {
   grade: SiteGrade;
-  range: string;
-  meaning: string;
+  rule: string;
+  text: string;
 }[] {
-  return GRADE_THRESHOLDS.map(({ maxScore, grade }, i) => {
-    const min = i === 0 ? 0 : GRADE_THRESHOLDS[i - 1].maxScore + 1;
-    return {
-      grade,
-      range: min === maxScore ? String(maxScore) : `${min} to ${maxScore}`,
-      meaning: SITE_GRADE_SUMMARY[grade],
-    };
-  });
+  return GRADE_RULES.map((rule) => ({
+    grade: rule.opens,
+    rule: rule.title,
+    text: rule.text,
+  }));
 }
 
 interface SampleFinding {
   id: string;
   severity: string;
   title: string;
+  evidence: string;
 }
 
 /** The check each example title belongs to: the rating reads the id, not the title. */
@@ -101,7 +91,12 @@ function repeat(
   title: string,
 ): SampleFinding[] {
   const id = `${EXAMPLE_CHECK_ID[title]}--sample`;
-  return Array.from({ length: count }, () => ({ id, severity, title }));
+  return Array.from({ length: count }, () => ({
+    id,
+    severity,
+    title,
+    evidence: "",
+  }));
 }
 
 /**

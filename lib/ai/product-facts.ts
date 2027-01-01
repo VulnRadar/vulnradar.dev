@@ -12,7 +12,7 @@ import {
   CONFIDENCE_MIN,
   CONFIDENCE_THRESHOLDS,
 } from "@/lib/scanner/confidence";
-import { GRADE_THRESHOLDS, SITE_GRADE_SUMMARY } from "@/lib/scanner/site-grade";
+import { GRADE_RULES } from "@/lib/scanner/grade-rules";
 import {
   CONFIG_SSL_GRADE_A_MIN_SCORE,
   CONFIG_SSL_GRADE_A_PLUS_MIN_SCORE,
@@ -91,15 +91,19 @@ function scanResults(): string {
     cautionMediumExploitWeight,
     cautionHighHardeningWeight,
   } = SAFETY_THRESHOLDS;
-  const grades = GRADE_THRESHOLDS.map(
-    ({ grade, maxScore }, i) =>
-      `${grade} (score ${i === 0 ? 0 : `${GRADE_THRESHOLDS[i - 1].maxScore + 1} to ${maxScore}`}): ${SITE_GRADE_SUMMARY[grade]}`,
-  ).join("\n");
+  const grades = (["D", "C", "B", "A", "A+"] as const)
+    .map(
+      (grade) =>
+        `For ${grade}: ${GRADE_RULES.filter((rule) => rule.opens === grade)
+          .map((rule) => rule.title)
+          .join("; ")}.`,
+    )
+    .join("\n");
   return `Every scan reports severity counts AND a safety rating AND a 0 to 10 danger score AND a site grade. They coexist. Never say one of them does not exist.
 
 Safety rating: safe, caution or unsafe. Exploitable means proven attackable (injection, SSRF, traversal, hard-coded secrets); a missing header is a hardening gap, not exploitable. Unsafe: ${unsafeCriticalExploitWeight}+ exploitable critical or ${unsafeHighExploitWeight}+ exploitable high. Caution: an exploitable critical or high below the unsafe bar, ${cautionMediumExploitWeight}+ exploitable mediums, or ${cautionHighHardeningWeight}+ high hardening gaps. Otherwise safe.
 Danger score: shown as "Risk score". Anchored to the rating: safe tops out at 4, caution is 5 to 7, unsafe is 8 to 10, so a safe site never reads 10.
-Site grade, from the danger score:
+Site grade: decided by rules, not by the danger score. A site starts at F and climbs one grade each time every rule of the next grade holds. Only findings with high confidence break a rule. A scan that did not finish, or ran chosen categories only, gets no grade.
 ${grades}
 Engine confidence: how far to trust the findings as a set. It blends how completely the scan ran with the finding confidences, weighted toward serious ones.
 Finding confidence: each finding also has its own ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX} confidence (high ${CONFIDENCE_THRESHOLDS.high}+, medium ${CONFIDENCE_THRESHOLDS.medium} to ${CONFIDENCE_THRESHOLDS.high - 1}, low under ${CONFIDENCE_THRESHOLDS.medium}); get_scan returns it with its reasons.

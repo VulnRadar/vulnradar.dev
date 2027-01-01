@@ -397,7 +397,7 @@ describe("GET /api/v3/badge/[token]", () => {
 
   it("keeps the caution colour while grading a single high-severity exploitable finding D", async () => {
     resolveShareTo(scanRow({}), [
-      { severity: "high", id: "sql-injection-error-based--t" },
+      { severity: "high", id: "open-redirect-location-confirmed--t" },
     ]);
 
     const body = await (await callGet("e".repeat(64))).text();
