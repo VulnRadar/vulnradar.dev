@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Internal Server Error</title></head><body><h1>An unhandled exception occurred while processing the request.</h1><div class=\"titleerror\">InvalidOperationException: Sequence contains no elements</div><p class=\"location\">System.Linq.ThrowHelper.ThrowNoElementsException()</p><ul id=\"header\"><li id=\"stack\" tabindex=\"1\" class=\"selected\">Stack</li><li id=\"query\">Query</li><li id=\"cookies\">Cookies</li><li id=\"headers\">Headers</li></ul></body></html>\n"
+}

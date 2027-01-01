@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/info.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"DTD/xhtml1-transitional.dtd\">\n<html><head><title>PHP 8.2.12 - phpinfo()</title></head><body><div class=\"center\"><h1 class=\"p\">PHP Version 8.2.12</h1><table><tr><td class=\"e\">System </td><td class=\"v\">Linux web1 5.15.0</td></tr><tr><td class=\"e\">Loaded Configuration File </td><td class=\"v\">/etc/php/8.2/fpm/php.ini</td></tr></table></div></body></html>"
+}

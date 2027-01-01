@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Whoops! There was an error.</title></head><body><div class=\"Whoops container\"><div class=\"stack-container\"><div class=\"exception\"><div class=\"exc-title\">Illuminate\\Database\\<span>QueryException</span></div></div></div></div></body></html>\n"
+}

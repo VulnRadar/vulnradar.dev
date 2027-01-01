@@ -90,6 +90,20 @@ const DEBUG_MODE_MARKERS: {
     re: /Whoops,?\\?\s*looks like something went wrong|"exception":"Illuminate\\\\|Illuminate\\\\Foundation\\\\Application/,
   },
   {
+    name: "Laravel",
+    // The data of Ignition's page, and the frame of the older Whoops page.
+    re: /"exception_class":"[^"]{1,200}"|class="Whoops container"/,
+    markup: true,
+  },
+  {
+    name: "Symfony",
+    re: /<h1 class="logo">Symfony Exception<\/h1>/,
+  },
+  {
+    name: "ASP.NET Core",
+    re: /<h1>An unhandled exception occurred while processing the request\.<\/h1>/,
+  },
+  {
     name: "Ruby on Rails",
     re: /ActionController::RoutingError|app\/(?:controllers|models)\/[\w_]+\.rb:\d+:in/,
   },
@@ -219,7 +233,7 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Debug error pages typically include the full stack trace, the offending source line, local variable values, and environment configuration; Werkzeug's interactive debugger in particular allows arbitrary code execution from the browser if reachable.",
     explanation:
-      "Matched against known debug-page markers for Django, Laravel, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
+      "Matched against known debug-page markers for Django, Laravel, Symfony, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
     fixSteps: [
       "Set the framework's debug flag to false in production (DEBUG=False for Django, APP_DEBUG=false for Laravel, config.consider_all_requests_local = false for Rails).",
       "Confirm the Werkzeug interactive debugger is disabled or PIN-protected in any environment reachable from the internet.",

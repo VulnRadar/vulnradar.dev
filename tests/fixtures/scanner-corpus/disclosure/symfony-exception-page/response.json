@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>No route found (404 Not Found)</title></head><body><header><div class=\"container\"><h1 class=\"logo\">Symfony Exception</h1></div></header><div class=\"exception-summary\"><div class=\"exception-http\">HTTP 404</div><h1 class=\"exception-message\">No route found for \"GET /x\"</h1></div></body></html>\n"
+}

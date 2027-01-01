@@ -1213,6 +1213,9 @@ const rawDetectors: Record<string, DetectFn> = {
       /<title>Index of \/[^<]*<\/title>/i,
       /<h1>Index of \/[^<]*<\/h1>/i,
       /\[To Parent Directory\]/i,
+      // Python's http.server and Tomcat, then the "serve" package.
+      /<title>Directory Listing For \[?\/[^<]*<\/title>/i,
+      /<h1>\s{0,20}Index of\s{1,20}<a\s/i,
     ];
     for (const p of indicators) {
       if (p.test(body))
@@ -1387,7 +1390,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // before going live". Require it to appear in an actual href/src/action
     // link, the same guard env-file-reference uses for the same reason.
     if (
-      /<title>phpinfo\(\)/i.test(body) ||
+      /<title>(?:PHP \d[^<]{0,40} - )?phpinfo\(\)/i.test(body) ||
       /(?:href|src|action)=["'][^"']*phpinfo\.php["']/i.test(body)
     ) {
       return "phpinfo() page or reference detected. This exposes complete server configuration.";
