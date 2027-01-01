@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "209598a5799a43c6",
+    "hash": "ddb03ff992d7c60a",
     "lastModified": "2027-01-01"
   },
   "/checks/category/active-probes": {
@@ -48,7 +48,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/code": {
-    "hash": "c79fba0558f0a2c8",
+    "hash": "81cff83bab08ac65",
     "lastModified": "2027-01-01"
   },
   "/checks/category/configuration": {
@@ -2754,6 +2754,10 @@
   "page-stylesheet-missing-sri": {
     "hash": "c03b5eda3fb34bb1",
     "lastModified": "2026-12-09"
+  },
+  "password-hash-exposed": {
+    "hash": "0d0a22144a0d923b",
+    "lastModified": "2027-01-01"
   },
   "password-in-get": {
     "hash": "6481dce24c8888e7",

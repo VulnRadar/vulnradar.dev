@@ -11,7 +11,7 @@ self-hostable.
 
 <!-- checks-count:start -->
 
-1,120+ checks: 585 deterministic, 535 heuristic. A deterministic check reads a
+1,120+ checks: 585 deterministic, 536 heuristic. A deterministic check reads a
 fact from the response (a header, a cookie flag, a certificate, a file that
 came back); a heuristic check matches a pattern that usually means the problem
 and says so in its confidence. The split and the rule behind it are generated

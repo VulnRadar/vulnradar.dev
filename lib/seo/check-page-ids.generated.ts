@@ -665,6 +665,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "page-open-redirect-param-shape",
   "page-script-missing-sri",
   "page-stylesheet-missing-sri",
+  "password-hash-exposed",
   "password-in-get",
   "password-input-no-name",
   "password-no-paste",
