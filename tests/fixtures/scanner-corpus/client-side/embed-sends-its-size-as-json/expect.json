@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Only the height of the frame is sent, which tells another site nothing.",
+  "mustFire": [],
+  "mustNotFire": [
+    "postmessage-star-origin",
+    "postmessage-wildcard",
+    "cs-postmessage-wildcard-origin"
+  ]
+}

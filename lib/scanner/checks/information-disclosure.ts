@@ -12,6 +12,7 @@
 import { pluralize } from "@/lib/ui/plural";
 import { registrableDomain } from "../root-domain";
 import {
+  readsLikeDocs,
   indexOfText,
   cookieHasAttribute,
   extractScriptContents,
@@ -667,7 +668,7 @@ export const detectors: Record<string, DetectFn> = {
       if (!m) continue;
       const idx = indexOfText(body, m[0]);
       const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       return "Vite dev client / HMR script reference found. The dev server is exposed; build with 'vite build' and serve dist/ from a static host.";
     }
     return null;
@@ -795,15 +796,16 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "nodejs-unhandled-rejection-exposed": (_url, _headers, body) => {
+    // Node 15 dropped "Warning" from the name when it began to stop on these.
     // Require an actual JS stack frame near the warning text, the same way
     // page-stack-trace-disclosed requires real frames, otherwise the phrase
     // appearing in a tutorial/doc page (no crash, no leaked stack) matches too.
     if (
-      /UnhandledPromiseRejectionWarning[\s\S]{0,300}?\bat\s[^\n]{1,300}?:\d{1,6}:\d{1,6}/i.test(
+      /UnhandledPromiseRejection(?:Warning)?\b[\s\S]{0,500}?\bat\s[^\n]{1,300}?:\d{1,6}:\d{1,6}/i.test(
         printedByServer(body),
       )
     ) {
-      return "Node.js 'UnhandledPromiseRejectionWarning' text found in response body. Server console/error output is leaking into HTTP responses.";
+      return "Node.js 'UnhandledPromiseRejection' text found in response body. Server console/error output is leaking into HTTP responses.";
     }
     return null;
   },
@@ -832,7 +834,7 @@ export const detectors: Record<string, DetectFn> = {
       const windowStart = Math.max(0, statusIdx - 200);
       const before = body.slice(windowStart, statusIdx).toLowerCase();
       const window = body.slice(windowStart, statusIdx + 500);
-      const isDoc = /<code|<pre|```|example|documentation/i.test(before);
+      const isDoc = readsLikeDocs(before);
       const isStatusShape =
         /"apiVersion"\s*:\s*"v1"/.test(window) &&
         /"code"\s*:\s*\d{3}/.test(window) &&
@@ -850,7 +852,7 @@ export const detectors: Record<string, DetectFn> = {
       const windowStart = Math.max(0, versionIdx - 200);
       const before = body.slice(windowStart, versionIdx).toLowerCase();
       const window = body.slice(windowStart, versionIdx + 500);
-      const isDoc = /<code|<pre|```|example|documentation/i.test(before);
+      const isDoc = readsLikeDocs(before);
       const isVersionShape =
         /"gitCommit"\s*:\s*"[0-9a-f]{7,40}"/.test(window) &&
         /"gitTreeState"\s*:\s*"(?:clean|dirty)"/.test(window);
@@ -878,7 +880,7 @@ export const detectors: Record<string, DetectFn> = {
     if (idx === -1) return null;
     const windowStart = Math.max(0, idx - 200);
     const before = body.slice(windowStart, idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    if (readsLikeDocs(before)) return null;
     const window = body.slice(windowStart, idx + 3000);
     const hasLineage =
       /"lineage"\s*:\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/i.test(
@@ -913,7 +915,7 @@ export const detectors: Record<string, DetectFn> = {
     if (idx === -1) return null;
     const windowStart = Math.max(0, idx - 200);
     const before = body.slice(windowStart, idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    if (readsLikeDocs(before)) return null;
     const window = body.slice(windowStart, idx + 300);
     if (/"etcdcluster"\s*:\s*"\d+\.\d+\.\d+"/.test(window)) {
       return `etcd /version response found at ${url} ('etcdserver' and 'etcdcluster' fields), the API is answering requests without a client certificate.`;
@@ -926,7 +928,7 @@ export const detectors: Record<string, DetectFn> = {
     if (helpIdx === -1) return null;
     const windowStart = Math.max(0, helpIdx - 200);
     const before = body.slice(windowStart, helpIdx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    if (readsLikeDocs(before)) return null;
     const hasType =
       /^# TYPE \S+ (?:counter|gauge|histogram|summary|untyped)\s*$/m.test(body);
     const hasSample =

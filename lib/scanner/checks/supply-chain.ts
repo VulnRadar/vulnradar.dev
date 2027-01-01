@@ -6,7 +6,11 @@
  * tree or enable supply-chain attacks.
  */
 
-import { withProseStripped, type EvidenceFn as DetectFn } from "../_helpers";
+import {
+  readsLikeDocs,
+  withProseStripped,
+  type EvidenceFn as DetectFn,
+} from "../_helpers";
 import { tagsWith, tagElements } from "./_tag-scan";
 
 // ── Shared helpers for the manifest / CDN detectors below ─────────────────
@@ -238,7 +242,7 @@ const rawDetectors: Record<string, DetectFn> = {
     while ((m = authKeyPattern.exec(body)) !== null) {
       const idx = m.index;
       const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-      if (/<code|<pre|```|example|documentation/.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       const window = body.slice(idx, Math.min(body.length, idx + 400));
       // http-basic nests username/password; the OAuth-style keys map a
       // host directly to a token string with no intermediate key name.
@@ -309,7 +313,7 @@ const rawDetectors: Record<string, DetectFn> = {
         )
       )
         continue;
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       return `package.json install hook pipes a remote download directly into a shell: "${scriptValue.slice(0, 120)}".`;
     }
     return null;

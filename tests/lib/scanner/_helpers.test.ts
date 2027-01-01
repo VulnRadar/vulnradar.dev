@@ -5,6 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
+  readsLikeDocs,
   canonicalScanUrl,
   generateId,
   getSetCookies,
@@ -316,5 +317,29 @@ describe("withDeadline", () => {
       "93.184.216.34",
     ]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("readsLikeDocs", () => {
+  it("knows a sample by the text in front of it", () => {
+    for (const before of [
+      "<p>For example, set it to ",
+      "<h2>Example</h2><p>",
+      "see the documentation: ",
+      "<pre>",
+      "```json\n",
+    ]) {
+      expect(readsLikeDocs(before), before).toBe(true);
+    }
+  });
+
+  it("does not take a menu link, a page title or a host for documentation", () => {
+    for (const before of [
+      '<a href="/docs">Documentation</a></nav><div id="app">',
+      "<title>Example shop</title></head><body>",
+      '<link rel="preconnect" href="https://cdn.example.com">',
+    ]) {
+      expect(readsLikeDocs(before), before).toBe(false);
+    }
   });
 });

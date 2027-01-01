@@ -7,6 +7,7 @@
  */
 
 import {
+  readsLikeDocs,
   indexOfText,
   getHeader,
   hasHeader,
@@ -313,7 +314,7 @@ export const detectors: Record<string, DetectFn> = {
       if (idx === -1) continue;
       searchFrom = idx + tag.length;
       const before = body.slice(Math.max(0, idx - 200), idx);
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       let target: URL;
       try {
         target = new URL(m[1], reqUrl);
@@ -373,7 +374,7 @@ export const detectors: Record<string, DetectFn> = {
 
     for (const { source, target, idx } of candidates) {
       const before = body.slice(Math.max(0, idx - 200), idx);
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       let hostname: string;
       try {
         hostname = new URL(target).hostname;
@@ -406,7 +407,7 @@ export const detectors: Record<string, DetectFn> = {
     while ((m = assignRe.exec(body)) !== null) {
       const idx = m.index;
       const before = body.slice(Math.max(0, idx - 200), idx);
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       const windowEnd = Math.min(body.length, idx + m[0].length + 500);
       const after = body.slice(idx + m[0].length, windowEnd);
       if (
@@ -446,7 +447,7 @@ export const detectors: Record<string, DetectFn> = {
     while ((m = assignRe.exec(body)) !== null) {
       const idx = m.index;
       const before = body.slice(Math.max(0, idx - 200), idx);
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       const windowEnd = Math.min(body.length, idx + m[0].length + 500);
       const after = body.slice(idx + m[0].length, windowEnd);
       if (

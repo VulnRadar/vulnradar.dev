@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The message goes through JSON.stringify, so its own bracket closes before the target. Any site that frames the form reads the booking.",
+  "mustFire": ["postmessage-star-origin"],
+  "mustNotFire": []
+}

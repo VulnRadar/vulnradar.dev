@@ -7,6 +7,7 @@
  */
 
 import {
+  readsLikeDocs,
   indexOfText,
   findAwsAccessKeyIds,
   findAwsSecretKey,
@@ -531,7 +532,7 @@ const rawDetectors: Record<string, DetectFn> = {
       if (m) {
         const idx = indexOfText(code, m[0]);
         const before = code.slice(Math.max(0, idx - 200), idx).toLowerCase();
-        if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+        if (readsLikeDocs(before)) continue;
         return "AWS metadata endpoint reference detected.";
       }
     }

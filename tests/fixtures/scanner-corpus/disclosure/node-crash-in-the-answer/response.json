@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "node:internal/process/promises:392\n      new UnhandledPromiseRejection(reason);\n      ^\n\nUnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason \"stock list is empty\".\n    at throwUnhandledRejectionsMode (node:internal/process/promises:392:7)\n    at processPromiseRejections (node:internal/process/promises:475:17)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:32) {\n  code: 'ERR_UNHANDLED_REJECTION'\n}\n\nNode.js v22.23.0\n"
+}

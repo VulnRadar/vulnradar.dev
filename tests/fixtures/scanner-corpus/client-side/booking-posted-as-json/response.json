@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Booking form</title>\n</head>\n<body>\n<main>\n<h1>Booking form</h1>\n<p>Rooms from Friday to Sunday.</p>\n<div id=\"list\"></div>\n<script>\nconst booking = { name: form.guest.value, phone: form.phone.value };\nform.addEventListener(\"submit\", () => {\n  window.parent.postMessage(JSON.stringify(booking), \"*\");\n});\n</script>\n</main>\n</body>\n</html>\n"
+}

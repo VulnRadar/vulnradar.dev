@@ -9,6 +9,7 @@
  */
 
 import {
+  readsLikeDocs,
   isSameSiteNone,
   holdsDatabaseLogin,
   escapeRegExp,
@@ -32,6 +33,7 @@ import { openTags, hasTagWith } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
+  postsToAnyOrigin,
   assignmentsOf,
   isInString,
   isPage,
@@ -1281,7 +1283,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!match) return null;
     const idx = indexOfText(body, match[0]);
     const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    if (readsLikeDocs(before)) return null;
     return "Potential path traversal pattern in URL parameters.";
   },
 
@@ -1510,8 +1512,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "postmessage-wildcard": (_url, _headers, body) => {
-    // [,)]: a third, transfer-list argument does not change the target origin.
-    if (/\.postMessage\s*\([^)]*,\s*["']\*["']\s*[,)]/.test(body)) {
+    if (postsToAnyOrigin(body)) {
       return "postMessage() called with wildcard '*' target origin.";
     }
     // Removed: "postMessage listener found - verify origin is not wildcard."
@@ -2256,7 +2257,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!match) return null;
     const idx = indexOfText(body, match[0]);
     const before = body.slice(Math.max(0, idx - 200), idx).toLowerCase();
-    if (/<code|<pre|```|example|documentation/i.test(before)) return null;
+    if (readsLikeDocs(before)) return null;
     return "jwt.verify() called with an empty/undefined secret - signature check can be bypassed.";
   },
 

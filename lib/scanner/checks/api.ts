@@ -6,6 +6,7 @@
  */
 
 import {
+  readsLikeDocs,
   withoutText,
   externalEntityDeclarationAt,
   getSetCookies,
@@ -385,7 +386,7 @@ const rawDetectors: Record<string, DetectFn> = {
       const before = withoutPingback
         .slice(Math.max(0, match.index - 200), match.index)
         .toLowerCase();
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       return "XML-RPC endpoint reference found (often unauthenticated).";
     }
     return null;

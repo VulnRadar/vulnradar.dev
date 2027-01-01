@@ -45,6 +45,7 @@ import {
   isInString,
   looksBundled,
   OVER_HTTP,
+  postsToAnyOrigin,
   storedCredentials,
 } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
@@ -1355,9 +1356,22 @@ const rawDetectors: Record<string, DetectFn> = {
           args[0] ?? "",
         ) && OVER_HTTP.test(args[1] ?? ""),
     );
+    // axios({ url }) and $.ajax({ url }) name the address in their settings.
+    const settingsOverHttp = [
+      ...callsTo(body, /(?<![\w$])(?:axios|(?:\$|jQuery)\.ajax)\s*\(/g),
+    ].filter(({ args: [settings = ""] }) => {
+      const url = /^\{[^{}]{0,500}?\burl\s*:\s*(["'`][^"'`]{0,300})/.exec(
+        settings,
+      );
+      return url !== null && OVER_HTTP.test(url[1]);
+    }).length;
     const total =
       overHttp(/\bnew\s+WebSocket\s*\(/g) +
-      overHttp(/fetch\s*\(/gi) +
+      overHttp(/\bnew\s+EventSource\s*\(/g) +
+      overHttp(
+        /fetch\s*\(|(?<![\w$])(?:axios(?:\.(?:get|post|put|patch|delete|head))?|(?:\$|jQuery)\.(?:get|post|getJSON|ajax)|navigator\.sendBeacon)\s*\(/gi,
+      ) +
+      settingsOverHttp +
       opened.length;
     return total > 0
       ? `Found ${pluralize(total, "unencrypted connection")} in JavaScript.`
@@ -1365,7 +1379,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "websocket-unencrypted": (_url, _headers, body) => {
-    if (/new\s+WebSocket\s*\(\s*["']ws:\/\//i.test(body)) {
+    if (/new\s+WebSocket\s*\(\s*["'`]ws:\/\//i.test(body)) {
       return "Unencrypted WebSocket (ws://) connection detected. Use wss:// instead.";
     }
     return null;
@@ -1387,16 +1401,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "postmessage-star-origin": (_url, _headers, body) => {
-    // [,)] rather than \) after the origin: postMessage takes an optional
-    // third argument, the transfer list, and `win.postMessage(msg, "*", [port])`
-    // sends to every origin just the same. Requiring ")" straight after "*"
-    // missed exactly the calls that hand over a MessagePort.
-    const sizeOnly =
-      /^\.postMessage\s*\(\s*\{\s*(?:(?:type|event)\s*:\s*["'][\w:.-]{0,60}(?:resize|height)[\w:.-]{0,60}["']\s*,\s*)?(?:(?:frameHeight|height|width)(?:\s*:\s*[\w$.]{1,80})?\s*,?\s*){1,2}\}/i;
-    const calls = body.matchAll(
-      /\.postMessage\s*\([^)]*,\s*["']\*["']\s*[,)]/g,
-    );
-    if ([...calls].some(([call]) => !sizeOnly.test(call))) {
+    if (postsToAnyOrigin(body)) {
       return "postMessage() called with wildcard (*) origin, sending data to any origin.";
     }
     return null;
