@@ -61,6 +61,30 @@ function scriptsLackingIntegrity(
   );
 }
 
+/**
+ * The evidence for files with no hash. Library files at an exact version go
+ * first: a hash costs nothing there, and the evidence names at most three URLs.
+ * The grade by rules reads the sentence about them (lib/scanner/rule-grade.ts).
+ */
+function integrityGap(
+  kind: "script" | "stylesheet",
+  urls: string[],
+  pageUrl: string,
+): { pinned: number; evidence: string } {
+  const isPinned = (url: string) =>
+    classifySubresource(url, pageUrl) === "library-cdn-pinned";
+  const pinned = distinct(urls.filter(isPinned));
+  const rest = distinct(urls.filter((url) => !isPinned(url)));
+  return {
+    pinned: pinned.length,
+    evidence: `${integrityGapEvidence(`third-party ${kind}`, [...pinned, ...rest])}${
+      pinned.length > 0
+        ? `. ${pluralize(pinned.length, `pinned library ${kind}`)} (listed first): a versioned file does not change, so a hash costs nothing.`
+        : ""
+    }`,
+  };
+}
+
 /** Each URL once, so a tag repeated in the page does not pad the evidence. */
 function distinct(urls: string[]): string[] {
   return [...new Set(urls)];
@@ -98,19 +122,10 @@ export const scriptChecks: PageCheck[] = [
       const offending = scriptsLackingIntegrity(ctx.scripts, ctx.url);
       if (offending.length === 0) return null;
       const urlOf = (s: ScriptRef) => s.resolved ?? s.src ?? "";
-      const isPinned = (s: ScriptRef) =>
-        classifySubresource(urlOf(s), ctx.url) === "library-cdn-pinned";
-      // Pinned library scripts go first: they are why the finding is medium,
-      // and the evidence names at most three URLs.
-      const pinned = distinct(offending.filter(isPinned).map(urlOf));
-      const rest = distinct(offending.filter((s) => !isPinned(s)).map(urlOf));
+      const gap = integrityGap("script", offending.map(urlOf), ctx.url);
       return {
-        severity: pinned.length > 0 ? "medium" : "low",
-        evidence: `${integrityGapEvidence("third-party script", [...pinned, ...rest])}${
-          pinned.length > 0
-            ? `. ${pluralize(pinned.length, "pinned library script")} (listed first): a versioned file does not change, so a hash costs nothing.`
-            : ""
-        }`,
+        severity: gap.pinned > 0 ? "medium" : "low",
+        evidence: gap.evidence,
         excerpts: offending.map((s) => excerpt("script src", urlOf(s))),
       };
     },
@@ -139,10 +154,11 @@ export const scriptChecks: PageCheck[] = [
       );
       if (offending.length === 0) return null;
       return {
-        evidence: integrityGapEvidence(
-          "third-party stylesheet",
-          distinct(offending.map((s) => s.resolved ?? s.href)),
-        ),
+        evidence: integrityGap(
+          "stylesheet",
+          offending.map((s) => s.resolved ?? s.href),
+          ctx.url,
+        ).evidence,
         excerpts: offending.map((s) =>
           excerpt("link href", s.resolved ?? s.href),
         ),

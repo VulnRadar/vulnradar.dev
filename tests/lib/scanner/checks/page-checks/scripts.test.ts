@@ -92,6 +92,7 @@ const fixtures: PageCheckFixtures = {
       url: "https://example.com/",
       body: `<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>`,
       expect: "fire",
+      evidenceIncludes: "1 pinned library script (listed first)",
     },
   ],
   "page-stylesheet-missing-sri": [
@@ -113,6 +114,13 @@ const fixtures: PageCheckFixtures = {
       body: `<link rel="stylesheet" href="https://fonts.example.net/a.css">`,
       expect: "fire",
       evidenceIncludes: "https://fonts.example.net/a.css",
+    },
+    {
+      description: "the evidence counts library stylesheets at a fixed version",
+      url: "https://example.com/",
+      body: `<link rel="stylesheet" href="https://fonts.example.net/a.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">`,
+      expect: "fire",
+      evidenceIncludes: "1 pinned library stylesheet (listed first)",
     },
     {
       description: "regression: Google Fonts CSS differs per browser",

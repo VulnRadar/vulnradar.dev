@@ -164,6 +164,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "reflected-parameter-xss",
       "sql-injection-error-based",
       "sql-injection-boolean",
+      "sql-injection-time",
       "server-side-template-injection",
       "os-command-injection",
       "path-traversal-file-read",
@@ -182,6 +183,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "cms-drupal-install-open",
       "cms-strapi-admin-unclaimed",
       "page-form-password-over-http",
+      "basic-auth-over-http",
       "insecure-form-submission",
       "url-flagged-malware",
       "url-flagged-social-engineering",
@@ -220,6 +222,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "async-publicly-listable-azure-blob-storage-bucket",
       "served-log-file",
       "served-storage-listing",
+      "api-answer-holds-account-secret",
     ],
   },
   {
@@ -320,7 +323,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
     id: "B4",
     opens: "B",
     title: "Sign-in cookies are protected",
-    text: "Every session cookie has Secure and HttpOnly.",
+    text: "Every session cookie has Secure and HttpOnly, is not easy to guess and is not sent with a page that shared caches may keep.",
     basedOn:
       "ASVS 5.0 3.3.1, 3.3.4; Top 10 2025 A07; Mozilla Observatory: cookies",
     needs: ["page"],
@@ -331,6 +334,8 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "page-cookie-missing-httponly",
       "page-jwt-cookie-not-httponly",
       "cookie-jwt-value-not-httponly",
+      "session-cookie-hash-of-guessable-value",
+      "page-cache-public-session-cookie",
     ],
   },
   {
@@ -352,6 +357,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "async-symfony-profiler-exposed",
       "async-mcp-server-configuration-exposed",
       "sourcemap-sourcescontent-exposed",
+      "page-inline-source-map-data-uri",
       "symfony-debug-token",
     ],
   },
@@ -385,6 +391,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "csp-data-uri-allowed",
       "csp-allows-http-sources",
       "page-csp-http-source-on-https-page",
+      "page-csp-nonce-low-entropy",
     ],
   },
   {

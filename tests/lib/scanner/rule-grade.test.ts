@@ -5,8 +5,16 @@ import { evidenceClassOf } from "@/lib/scanner/evidence-class";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 
+const EVIDENCE: Record<string, string> = {
+  "page-script-missing-sri": "1 pinned library script (listed first)",
+  "page-stylesheet-missing-sri": "1 pinned library stylesheet (listed first)",
+};
 const sure = (...ids: string[]) =>
-  ids.map((id) => ({ id: `${id}--abc`, evidence: "", confidence: 95 }));
+  ids.map((id) => ({
+    id: `${id}--abc`,
+    evidence: EVIDENCE[id] ?? "",
+    confidence: 95,
+  }));
 const grade = (...ids: string[]) => gradeByRules(sure(...ids)).grade;
 
 describe("the rules", () => {
@@ -78,6 +86,21 @@ describe("the grade", () => {
     const token =
       "HSTS present but: the preload token is present but hstspreload.org would reject this header";
     expect(gradeByRules([{ ...f!, evidence: token }]).grade).toBe("A+");
+  });
+});
+
+describe("files from another host", () => {
+  it("cost A+ only when a fixed version could be pinned", () => {
+    const grade = (kind: "script" | "stylesheet", evidence: string) =>
+      gradeByRules([
+        { id: `page-${kind}-missing-sri--abc`, evidence, confidence: 95 },
+      ]).grade;
+    for (const kind of ["script", "stylesheet"] as const) {
+      expect(grade(kind, `1 third-party ${kind} without integrity`)).toBe("A+");
+      expect(
+        grade(kind, `2 found. 1 pinned library ${kind} (listed first)`),
+      ).toBe("A");
+    }
   });
 });
 

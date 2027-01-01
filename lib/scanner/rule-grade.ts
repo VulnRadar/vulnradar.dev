@@ -32,12 +32,17 @@ const PARTS_LOST: Readonly<Record<string, readonly ScanPart[]>> = {
 
 const STEPS = ["D", "C", "B", "A", "A+"] as const;
 
-/** hsts-no-preload also reports a bad preload token, which costs no grade. */
+/** Checks that report more than their rule asks, and the evidence that counts. */
+const COUNTS_ONLY: ReadonlyMap<string, RegExp> = new Map([
+  // A bad preload token costs no grade.
+  ["hsts-no-preload", /is under one year/],
+  // A file that changes at one address cannot be pinned.
+  ["page-script-missing-sri", /\bpinned library script/],
+  ["page-stylesheet-missing-sri", /\bpinned library stylesheet/],
+]);
+
 function countsFor(checkId: string, finding: GradedFinding): boolean {
-  return (
-    checkId !== "hsts-no-preload" ||
-    /is under one year/.test(finding.evidence ?? "")
-  );
+  return COUNTS_ONLY.get(checkId)?.test(finding.evidence ?? "") ?? true;
 }
 
 export function gradeByRules(
