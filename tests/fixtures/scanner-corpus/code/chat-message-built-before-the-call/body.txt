@@ -1,0 +1,8 @@
+app.post("/chat", async (req, res) => {
+  const question = "You are a travel guide. Answer this: " + req.body.question;
+  const reply = await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: question }],
+  });
+  res.json(reply.choices[0].message);
+});

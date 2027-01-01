@@ -196,6 +196,31 @@ function joinsInputToPrompt(code: string): boolean {
   return false;
 }
 
+/** A variable handed to a model as its text: `prompt: text`, or `{ prompt }`. */
+const PROMPT_VARIABLE =
+  /(?:\b(?:prompt|contents?|input|instructions|system|text)["']?\s{0,5}:\s{0,20}|[{,]\s{0,20}(?=(?:prompt|contents?|input|instructions|system)\s{0,20}[,}])|^)([A-Za-z_$][\w$]{2,60})\s{0,20}(?=[,}\]]|$)/g;
+
+/**
+ * What the variables in a call to a model were set to in the code just before
+ * it. A name can mean something else further away in the same script.
+ */
+function promptVariables(body: string, call: string, at: number): string[] {
+  const names = new Set(
+    Array.from(call.matchAll(PROMPT_VARIABLE), (m) => m[1]),
+  );
+  const before = body.slice(Math.max(0, at - 3000), at);
+  return [...names].slice(0, 6).flatMap((name) => {
+    const set = new RegExp(
+      `(?<![\\w$.])${name.replace(/\$/g, "\\$&")}\\s{0,5}\\+?=(?![=>])`,
+      "g",
+    );
+    return Array.from(
+      callsTo(before, set, { lines: true }),
+      ({ args }) => args[0],
+    );
+  });
+}
+
 const AUTH_CALL =
   /[\w$.]{0,60}(?:verify|authenticate|checkAuth|isLoggedIn)\s*\(/gi;
 /** A check of a person or a code, with no access depending on it. */
@@ -929,8 +954,12 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-prompt-injection-risk": (_url, _headers, body) => {
     if (!carriesCode(body)) return null;
-    for (const { args } of callsTo(body, ASKS_A_MODEL)) {
-      if (joinsInputToPrompt(args.join(","))) {
+    for (const { args, index } of callsTo(body, ASKS_A_MODEL)) {
+      const call = args.join(",");
+      if (
+        joinsInputToPrompt(call) ||
+        promptVariables(body, call, index).some(joinsInputToPrompt)
+      ) {
         return "User input concatenated directly into an LLM prompt without visible isolation/sanitization: prompt injection risk.";
       }
     }

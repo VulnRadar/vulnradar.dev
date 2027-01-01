@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The prompt is put together in a variable before the call.",
+  "mustFire": ["vibe-prompt-injection-risk"],
+  "mustNotFire": []
+}

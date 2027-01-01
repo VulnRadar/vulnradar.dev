@@ -1,0 +1,7 @@
+export async function POST(req) {
+  const { text } = await req.json();
+  const prompt = `Summarise this review in one line.
+Review: ${req.headers.get("x-title")} ${text}`;
+  const answer = await generateText({ model, prompt });
+  return Response.json({ answer: answer.text });
+}
