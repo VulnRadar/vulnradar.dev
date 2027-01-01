@@ -7,6 +7,7 @@
  */
 
 import {
+  readsLikeDocs,
   getHeader,
   getSetCookies,
   hasHeader,
@@ -381,7 +382,7 @@ export const detectors: Record<string, DetectFn> = {
     // negative on a page that genuinely was exposing the debugger.
     const isDocContext = (index: number) => {
       const before = body.slice(Math.max(0, index - 200), index).toLowerCase();
-      return /<code|<pre|```|example|documentation/i.test(before);
+      return readsLikeDocs(before);
     };
     const hasRealReference = (pattern: RegExp) => {
       for (const m of body.matchAll(pattern)) {

@@ -1,4 +1,10 @@
 {
+  "Real Problems the Scan Walked Past": "Echte Probleme, die der Scan übersah",
+  "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "Scans finden mehr Nachrichten, Anfragen und Absturzmeldungen, die anders geschrieben waren, als die Prüfungen es kannten.",
+  "More Ways of Writing the Same Mistake": "Derselbe Fehler, anders geschrieben",
+  "Scans now find more data that a page sends to any website packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, the crash message that Node 15 and later print, and scripts that block pasting a password.": "Scans finden jetzt mehr Daten, die eine Seite als JSON verpackt an jede beliebige Website schickt, unverschlüsselte HTTP-Anfragen mit axios, jQuery oder EventSource, die Absturzmeldung, die Node ab Version 15 ausgibt, und Skripte, die das Einfügen eines Passworts verhindern.",
+  "A Docs Link No Longer Hides a Finding": "Ein Link zur Doku verdeckt keinen Befund mehr",
+  "Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.": "Prüfungen überspringen Codebeispiele in Dokumentationen. Ein Link namens Documentation im Menü oder das Wort Example im Seitentitel reichte, um alles danach zu überspringen. Eine eingebettete Seite, die nur ihre eigene Höhe meldet, wird nicht mehr gemeldet.",
   "One Problem, One Finding": "Ein Problem, ein Befund",
   "Four problems that a scan used to list two or three times now appear once each.": "Vier Probleme, die ein Scan bisher zwei- oder dreimal aufgeführt hat, erscheinen jetzt nur noch einmal.",
   "Duplicate Findings Are Merged": "Doppelte Befunde werden zusammengefasst",

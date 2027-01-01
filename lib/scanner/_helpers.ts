@@ -313,6 +313,20 @@ export function isSameSiteNone(setCookie: string): boolean {
     .some((part) => part.trim().toLowerCase() === "samesite=none");
 }
 
+/**
+ * Whether the text in front of a match reads as documentation, so the match is
+ * a sample and not the site's own. "Documentation" in a menu link, "Example" in
+ * the page title and a host like www.example.com say nothing about what
+ * follows them, so those words do not count.
+ */
+export function readsLikeDocs(before: string): boolean {
+  if (/<code|<pre|```/i.test(before)) return true;
+  const words = before.split(
+    /<\/(?:a|button|head|nav|option|script|title)\s*>/i,
+  );
+  return /example(?!\.[a-z])|documentation/i.test(words[words.length - 1]);
+}
+
 export type EvidenceFn = (
   url: string,
   headers: Headers,

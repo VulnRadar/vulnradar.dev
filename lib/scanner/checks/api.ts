@@ -5,7 +5,9 @@
  * allowlists, rate-limit headers, JSONP, and similar API-shape issues.
  */
 
+import { pluralize } from "@/lib/ui/plural";
 import {
+  readsLikeDocs,
   withoutText,
   externalEntityDeclarationAt,
   getSetCookies,
@@ -385,7 +387,7 @@ const rawDetectors: Record<string, DetectFn> = {
       const before = withoutPingback
         .slice(Math.max(0, match.index - 200), match.index)
         .toLowerCase();
-      if (/<code|<pre|```|example|documentation/i.test(before)) continue;
+      if (readsLikeDocs(before)) continue;
       return "XML-RPC endpoint reference found (often unauthenticated).";
     }
     return null;
@@ -1101,7 +1103,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!looksLikeOpenApiDocument(body)) return null;
     const matches = body.match(/"deprecated"\s*:\s*true/g);
     if (!matches) return null;
-    return `OpenAPI document marks ${matches.length} operation(s) or parameter(s) as "deprecated": true while still publishing them as callable.`;
+    return `OpenAPI document marks ${pluralize(matches.length, "operation or parameter", "operations or parameters")} as "deprecated": true while still publishing them as callable.`;
   },
 
   "api-openapi-oauth2-implicit-flow-declared": (_url, _headers, body) => {

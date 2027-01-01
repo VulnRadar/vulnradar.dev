@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "axios, jQuery and EventSource open the same plain connection fetch() does.",
+  "mustFire": ["unencrypted-connections"],
+  "mustNotFire": []
+}

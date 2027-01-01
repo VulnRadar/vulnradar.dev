@@ -18,6 +18,7 @@ import {
 } from "../_helpers";
 import { directivesFor, hasNonceOrHash } from "./_csp-shape";
 import {
+  SIZE_ONLY,
   assignmentsOf,
   callsTo,
   GLOBAL_EVAL,
@@ -527,7 +528,9 @@ const rawDetectors: Record<string, DetectFn> = {
       /\b(?:contentWindow|opener|parent|top|source|frames\[[^\]]{0,80}\])\s*\??\.\s*postMessage\s*\(/g;
     const leaks = [...callsTo(scripts, sends)].some(
       ({ args: [message, target = ""] }) =>
-        /^(["'`])\*\1$/.test(target) && !isFixedMessage(message),
+        /^(["'`])\*\1$/.test(target) &&
+        !isFixedMessage(message) &&
+        !SIZE_ONLY.test(message),
     );
     if (leaks) {
       return 'postMessage() call targets another window (contentWindow/opener/parent/top/event.source) with a literal "*" targetOrigin: the message is delivered to whatever origin that window currently holds, not a specific expected origin.';

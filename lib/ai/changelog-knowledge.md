@@ -20,6 +20,19 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.24 - December 31, 2026
+**Real Problems the Scan Walked Past**
+
+Scans find more messages, requests and crash reports that were written in a way the checks did not know.
+
+### Changes
+- [Search] **[FIXED]** **More Ways of Writing the Same Mistake**
+  Scans now find more data that a page sends to any website packed as JSON, plain HTTP requests made with axios, jQuery or EventSource, the crash message that Node 15 and later print, and scripts that block pasting a password.
+- [CheckCircle] **[FIXED]** **A Docs Link No Longer Hides a Finding**
+  Checks skip code samples in documentation. A Documentation link in the menu or the word Example in the page title was enough to skip what came after it. An embed that only sends its own height is no longer reported.
+
+---
+
 ## v4.2.23 - December 31, 2026
 **One Problem, One Finding**
 
@@ -3180,7 +3193,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 108
-- **Total changes documented:** 1125
-- **Latest:** v4.2.23 (December 31, 2026) - One Problem, One Finding
+- **Total releases:** 109
+- **Total changes documented:** 1127
+- **Latest:** v4.2.24 (December 31, 2026) - Real Problems the Scan Walked Past
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

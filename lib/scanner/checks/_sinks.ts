@@ -475,6 +475,21 @@ export function isPage(body: string): boolean {
 export const OVER_HTTP =
   /^["'`]?(?:http|ws):\/\/(?!(?:localhost|127\.[\d.]{1,11}|\[::1\])(?:[:/?#"'`]|$))/i;
 
+/**
+ * A message that only says how tall or wide a frame is, as an embed tells the
+ * page around it, written as an object or as JSON.
+ */
+export const SIZE_ONLY =
+  /^(?:JSON\.stringify\s*\(\s*)?\{\s*(?:(?:type|event)\s*:\s*["'][\w:.-]{0,60}(?:resize|height)[\w:.-]{0,60}["']\s*,\s*)?(?:(?:frameHeight|height|width)(?:\s*:\s*[\w$.]{1,80})?\s*,?\s*){1,2}\}\s*\)?$/i;
+
+/** Whether a script posts more than its own size to a window of any origin. */
+export function postsToAnyOrigin(src: string): boolean {
+  return [...callsTo(src, /\.postMessage\s*\(/g)].some(
+    ({ args: [message = "", target = ""] }) =>
+      /^(["'`])\*\1$/.test(target) && !SIZE_ONLY.test(message),
+  );
+}
+
 /** Names that say the value was already made safe; "unsafeHtml" says it was not. */
 const VOUCHED_FOR =
   /(?<![\w$])[\w$.]{0,60}?(?<!un)(?:sanit|clean|purif|safe|escap)\w*(?:\s*\((?:[^()]|\([^()]*\))*\))?/gi;

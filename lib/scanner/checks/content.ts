@@ -40,11 +40,13 @@ import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { plainSlashView } from "./_plain-slashes";
 import {
+  assignmentsOf,
   callsTo,
   withoutStrings,
   isInString,
   looksBundled,
   OVER_HTTP,
+  postsToAnyOrigin,
   storedCredentials,
 } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
@@ -492,6 +494,53 @@ function pageAddressSinks(script: string): string[] {
     }
   }
   return found;
+}
+
+/**
+ * The lookups (`getElementById("pw")`, `querySelector("[type=password]")`) of
+ * the fields a script stops from being pasted into. A handler that reads the
+ * clipboard puts the text in by itself, so it blocks nothing.
+ */
+function pasteBlockedOn(script: string): string[] {
+  const fields: string[] = [];
+  const handlers = /\.(?:addEventListener\s*\(|onpaste\s*=(?!=))/g;
+  for (const { callee, args, index } of callsTo(script, handlers)) {
+    const listens = callee.endsWith("(");
+    if (listens && !/^["'`]paste["'`]$/.test(args[0] ?? "")) continue;
+    const handler = args[listens ? 1 : 0] ?? "";
+    if (!/preventDefault/.test(handler) || /clipboardData/.test(handler)) {
+      continue;
+    }
+    const before = script.slice(Math.max(0, index - 300), index);
+    const lookup =
+      /(?:getElementById|querySelector)\s*\([^()]{0,200}\)\s*[?!]?$/.exec(
+        before,
+      );
+    if (lookup) {
+      fields.push(lookup[0]);
+      continue;
+    }
+    const name = /([\w$]{1,80})\s*[?!]?$/.exec(before)?.[1];
+    if (!name) continue;
+    fields.push(...assignmentsOf(script, name));
+    const each =
+      /querySelectorAll\s*\(([^()]{0,200})\)\s*\.forEach\s*\(\s*(?:function\b[^(]{0,40})?\(?\s*([\w$]{1,80})/g;
+    for (const [, selector, item] of before.matchAll(each)) {
+      if (item === name) fields.push(`querySelector(${selector})`);
+    }
+  }
+  return fields;
+}
+
+/** Whether a lookup finds the password field with this id. */
+function selects(lookup: string, id: string | undefined): boolean {
+  if (/\btype\s*=\s*\\?["']?password/i.test(lookup)) return true;
+  const named =
+    /getElementById\s*\(\s*["'`]([^"'`]{1,100})["'`]/.exec(lookup)?.[1] ??
+    /querySelector\s*\(\s*["'`][^"'`]{0,100}#([\w-]{1,100})["'`]/.exec(
+      lookup,
+    )?.[1];
+  return named !== undefined && named === id;
 }
 
 const rawDetectors: Record<string, DetectFn> = {
@@ -1355,9 +1404,22 @@ const rawDetectors: Record<string, DetectFn> = {
           args[0] ?? "",
         ) && OVER_HTTP.test(args[1] ?? ""),
     );
+    // axios({ url }) and $.ajax({ url }) name the address in their settings.
+    const settingsOverHttp = [
+      ...callsTo(body, /(?<![\w$])(?:axios|(?:\$|jQuery)\.ajax)\s*\(/g),
+    ].filter(({ args: [settings = ""] }) => {
+      const url = /^\{[^{}]{0,500}?\burl\s*:\s*(["'`][^"'`]{0,300})/.exec(
+        settings,
+      );
+      return url !== null && OVER_HTTP.test(url[1]);
+    }).length;
     const total =
       overHttp(/\bnew\s+WebSocket\s*\(/g) +
-      overHttp(/fetch\s*\(/gi) +
+      overHttp(/\bnew\s+EventSource\s*\(/g) +
+      overHttp(
+        /fetch\s*\(|(?<![\w$])(?:axios(?:\.(?:get|post|put|patch|delete|head))?|(?:\$|jQuery)\.(?:get|post|getJSON|ajax)|navigator\.sendBeacon)\s*\(/gi,
+      ) +
+      settingsOverHttp +
       opened.length;
     return total > 0
       ? `Found ${pluralize(total, "unencrypted connection")} in JavaScript.`
@@ -1365,7 +1427,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "websocket-unencrypted": (_url, _headers, body) => {
-    if (/new\s+WebSocket\s*\(\s*["']ws:\/\//i.test(body)) {
+    if (/new\s+WebSocket\s*\(\s*["'`]ws:\/\//i.test(body)) {
       return "Unencrypted WebSocket (ws://) connection detected. Use wss:// instead.";
     }
     return null;
@@ -1387,16 +1449,7 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "postmessage-star-origin": (_url, _headers, body) => {
-    // [,)] rather than \) after the origin: postMessage takes an optional
-    // third argument, the transfer list, and `win.postMessage(msg, "*", [port])`
-    // sends to every origin just the same. Requiring ")" straight after "*"
-    // missed exactly the calls that hand over a MessagePort.
-    const sizeOnly =
-      /^\.postMessage\s*\(\s*\{\s*(?:(?:type|event)\s*:\s*["'][\w:.-]{0,60}(?:resize|height)[\w:.-]{0,60}["']\s*,\s*)?(?:(?:frameHeight|height|width)(?:\s*:\s*[\w$.]{1,80})?\s*,?\s*){1,2}\}/i;
-    const calls = body.matchAll(
-      /\.postMessage\s*\([^)]*,\s*["']\*["']\s*[,)]/g,
-    );
-    if ([...calls].some(([call]) => !sizeOnly.test(call))) {
+    if (postsToAnyOrigin(body)) {
       return "postMessage() called with wildcard (*) origin, sending data to any origin.";
     }
     return null;
@@ -2227,10 +2280,12 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "password-no-paste": (url, _headers, body) => {
+    const blocked = pasteBlockedOn(extractScriptContents(body).join("\n"));
     const blocksPaste = liveTags(body, "input").filter(
       (attrs) =>
         attrs.type?.toLowerCase() === "password" &&
-        /\breturn\s{1,5}false|preventDefault/i.test(attrs.onpaste ?? ""),
+        (/\breturn\s{1,5}false|preventDefault/i.test(attrs.onpaste ?? "") ||
+          blocked.some((field) => selects(field, attrs.id))),
     );
     if (blocksPaste.length > 0)
       return `Found ${pluralize(blocksPaste.length, "password field")} blocking paste.`;

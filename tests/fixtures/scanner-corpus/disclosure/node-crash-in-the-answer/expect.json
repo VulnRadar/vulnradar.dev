@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "What Node 15 and later print when nothing handles the rejection. The older wording ends in Warning.",
+  "mustFire": ["nodejs-unhandled-rejection-exposed"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Paste is off on the email field only, and the password field trims what is pasted.",
+  "mustFire": [],
+  "mustNotFire": ["password-no-paste"]
+}
