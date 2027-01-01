@@ -4074,7 +4074,7 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1125,
+  "count": 1128,
   "categories": {
     "headers": 156,
     "ssl": 14,
@@ -5611,7 +5611,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,125+ checks: 587 deterministic, 538 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,125+ checks: 590 deterministic, 538 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
 - `TOTAL_CHECKS_LABEL` (build tier; string; default "1,125+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects, staff SSO, referral links, security.txt and some notification emails. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else (pages, canonical and social tags, sitemap.xml, reports, other emails) reads the same two variables when the server starts, so set one and restart to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
@@ -6644,11 +6644,11 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 | Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 124 |
 | DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 49 |
 | Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 42 |
-| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 95 |
+| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 96 |
 | Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 110 |
 | Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 102 |
 | AI code | vibe-code | Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with. | 36 |
-| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 29 |
+| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 31 |
 | Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 63 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
@@ -6657,7 +6657,7 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
-- Of the 1,125+ checks, 587 are deterministic and 538 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- Of the 1,125+ checks, 590 are deterministic and 538 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
 - A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
 - The opt-in active probes number 16: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.

@@ -32,79 +32,79 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "2b84a323943b52fb",
+    "hash": "43d27cbbea836ea9",
     "lastModified": "2027-01-01"
   },
   "/checks/category/active-probes": {
-    "hash": "c04170bbd0a211d7",
+    "hash": "58c3f25e7db403d0",
     "lastModified": "2027-01-01"
   },
   "/checks/category/api": {
-    "hash": "a50610b7d4d28f5e",
+    "hash": "834ebf3cddfa67c4",
     "lastModified": "2027-01-01"
   },
   "/checks/category/client-side": {
-    "hash": "86c9485eaaef9110",
+    "hash": "c35d935b4640ecbb",
     "lastModified": "2027-01-01"
   },
   "/checks/category/code": {
-    "hash": "143032372dc4985b",
+    "hash": "2351538f60ce0d1e",
     "lastModified": "2027-01-01"
   },
   "/checks/category/configuration": {
-    "hash": "69a9507d14aefdb6",
+    "hash": "f5339d7c86887129",
     "lastModified": "2027-01-01"
   },
   "/checks/category/content": {
-    "hash": "525dd8cfdb46c753",
+    "hash": "c5ab07bbdf316456",
     "lastModified": "2027-01-01"
   },
   "/checks/category/cookies": {
-    "hash": "6378d5f5efb4a1b2",
+    "hash": "881c92fbce4a750f",
     "lastModified": "2027-01-01"
   },
   "/checks/category/dns": {
-    "hash": "9b4de5917fbca06b",
+    "hash": "07c8bb8308a1d46f",
     "lastModified": "2027-01-01"
   },
   "/checks/category/email": {
-    "hash": "e534fd3452340d64",
+    "hash": "2cd5a180d000fe5b",
     "lastModified": "2027-01-01"
   },
   "/checks/category/headers": {
-    "hash": "474e615823054db2",
+    "hash": "17865840823a7ea4",
     "lastModified": "2027-01-01"
   },
   "/checks/category/host-validation": {
-    "hash": "f18db25d8118f481",
+    "hash": "b4646535c99a27bf",
     "lastModified": "2027-01-01"
   },
   "/checks/category/information-disclosure": {
-    "hash": "99f78c7cb6c87ba9",
+    "hash": "ad0307e7b830856c",
     "lastModified": "2027-01-01"
   },
   "/checks/category/reputation": {
-    "hash": "169df632d3881c0d",
+    "hash": "5f98759066de79d0",
     "lastModified": "2027-01-01"
   },
   "/checks/category/secrets-extended": {
-    "hash": "c7206d796e415ca7",
+    "hash": "35fa23ac94b0c10d",
     "lastModified": "2027-01-01"
   },
   "/checks/category/ssl": {
-    "hash": "586f95756d1139a3",
+    "hash": "4e3ffadc2b14aab4",
     "lastModified": "2027-01-01"
   },
   "/checks/category/supply-chain": {
-    "hash": "44148b275ba454e0",
+    "hash": "30003d7edadeef77",
     "lastModified": "2027-01-01"
   },
   "/checks/category/tls": {
-    "hash": "ff535f9890c01178",
+    "hash": "d414420ca85e4edc",
     "lastModified": "2027-01-01"
   },
   "/checks/category/vibe-code": {
-    "hash": "383f1bece09cb31c",
+    "hash": "3b4a76acf7ba712d",
     "lastModified": "2027-01-01"
   },
   "access-control-allow-headers-wildcard": {
@@ -170,6 +170,10 @@
   "apache-version-404-disclosure": {
     "hash": "fbd47f9e8dae766c",
     "lastModified": "2026-12-09"
+  },
+  "api-answer-holds-account-secret": {
+    "hash": "2d423a7f21e5cf98",
+    "lastModified": "2027-01-01"
   },
   "api-asyncapi-document-exposed": {
     "hash": "e42d7d2305232ef4",
@@ -2491,6 +2495,10 @@
     "hash": "acc4af1b400d5427",
     "lastModified": "2026-12-20"
   },
+  "js-runtime-login-token-in-address": {
+    "hash": "ad74b994b9fda9a2",
+    "lastModified": "2027-01-01"
+  },
   "js-runtime-moment-deprecated": {
     "hash": "12ca70225ff36b49",
     "lastModified": "2026-12-20"
@@ -2498,6 +2506,10 @@
   "js-runtime-nuxt-state-secret-key": {
     "hash": "02558d531fb844e6",
     "lastModified": "2026-12-20"
+  },
+  "js-runtime-public-cors-proxy": {
+    "hash": "e79309c9b71522e8",
+    "lastModified": "2027-01-01"
   },
   "js-runtime-react-dev-build": {
     "hash": "1f2158f1ce2ca242",
