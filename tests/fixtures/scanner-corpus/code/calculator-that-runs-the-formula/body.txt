@@ -1,0 +1,5 @@
+app.post("/calc", (req, res) => {
+  const { formula } = req.body;
+  const answer = eval(formula);
+  res.json({ answer });
+});

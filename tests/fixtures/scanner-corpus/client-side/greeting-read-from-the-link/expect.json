@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The text after # is decoded, so a link can carry markup.",
+  "mustFire": ["dom-xss-sinks"],
+  "mustNotFire": []
+}

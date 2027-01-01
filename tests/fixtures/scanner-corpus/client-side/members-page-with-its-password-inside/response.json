@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<h1>Shop</h1><div id=\"who\"></div><ul id=\"list\"></ul><iframe id=\"frame\" title=\"Help\"></iframe><a class=\"back\" href=\"/\">Back</a><input id=\"pw\" type=\"password\"><button onclick=\"check()\">Open</button><script>\nfunction check() {\n  const password = document.getElementById(\"pw\").value;\n  if (password === \"blue-otter-71\") location.href = \"/members.html\";\n}\n</script></main>\n</body>\n</html>\n"
+}

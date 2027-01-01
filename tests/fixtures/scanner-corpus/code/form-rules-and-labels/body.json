@@ -1,0 +1,4 @@
+{
+  "labels": { "password": "Passwort", "newPassword": "Neues Passwort" },
+  "rules": { "password": "required|min:8", "maxPassword": "128chars" }
+}

@@ -2251,5 +2251,13 @@
   "Auth Check Fails Open on Error": "Verificação de autenticação libera o acesso em caso de erro",
   "An authentication check is wrapped in try/catch, and the catch block only logs the error rather than denying access, letting a thrown/rejected auth check silently succeed.": "Uma verificação de autenticação está envolta em try/catch, e o bloco catch apenas registra o erro em vez de negar o acesso, fazendo com que uma verificação que lance ou rejeite passe silenciosamente.",
   "Dynamic import() Called With Request-Derived Path": "import() dinâmico com caminho derivado da requisição",
-  "A dynamic import() call's module specifier is built from request params, query, or body data.": "O especificador de módulo de uma chamada import() dinâmica é montado a partir de dados de params, query ou corpo da requisição."
+  "A dynamic import() call's module specifier is built from request params, query, or body data.": "O especificador de módulo de uma chamada import() dinâmica é montado a partir de dados de params, query ou corpo da requisição.",
+  "Server runs text from the request as code": "O servidor executa o texto da requisição como código",
+  "Server code passes something a visitor sent to eval(), Function() or Python's exec(), which runs it as a program.": "O código do servidor passa algo que um visitante enviou para eval(), Function() ou o exec() do Python, que o executa como um programa.",
+  "Server code allows every site that asks, with cookies": "O código do servidor permite qualquer site que pedir, com cookies",
+  "Server code copies the request's Origin into Access-Control-Allow-Origin and allows credentials, without checking it.": "O código do servidor copia o Origin da requisição para Access-Control-Allow-Origin e permite credenciais, sem conferir.",
+  "Server writes request text into its HTML": "O servidor escreve texto da requisição no seu HTML",
+  "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "O código do servidor coloca algo que um visitante enviou em uma resposta HTML sem escapar, então o texto pode levar um script.",
+  "Password hash in the response": "Hash de senha na resposta",
+  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "A resposta contém o hash armazenado da senha de alguém, como bcrypt, Argon2 ou uma linha de .htpasswd, legível por qualquer um."
 }

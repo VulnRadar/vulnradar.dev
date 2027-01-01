@@ -53,6 +53,8 @@ import {
   pickedFrom,
   REQUEST_DATA,
   RUNS_ON_A_SERVER,
+  holdsLinkText,
+  setBefore,
 } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
@@ -498,6 +500,78 @@ function pageAddressSinks(script: string): string[] {
       break;
     }
   }
+  return found;
+}
+
+/** A look at a value, or a tool that cleans it, before it is used. */
+const LINK_TEXT_CHECKED =
+  /\.(?:includes|has|test|match|startsWith|hasOwnProperty)\(|sanitiz|escape|purify|allowed|valid|\.origin\b/i;
+
+/** The places a script puts a parameter of the page's address in, by way of a variable. */
+function linkTextSinks(script: string): string[] {
+  if (!/\blocation\b|document\.URL/.test(script) || looksBundled(script))
+    return [];
+  const found: string[] = [];
+  const add = (
+    name: string,
+    sink: RegExp,
+    which = 0,
+    { whole = false, where = (_before: string): boolean => true } = {},
+  ) => {
+    for (const { callee, args, index } of callsTo(script, sink, {
+      lines: true,
+    })) {
+      const value = args[which] ?? "";
+      // "/frames/" + page stays on the site.
+      if (whole && !/^(?:`\$\{|[A-Za-z_$])/.test(value)) continue;
+      if (!holdsLinkText(script, value, index, whole)) continue;
+      const before = script.slice(Math.max(0, index - 500), index);
+      if (LINK_TEXT_CHECKED.test(before) || !where(before + callee)) continue;
+      found.push(name);
+      return;
+    }
+  };
+  const made = (tag: string) => (before: string) => {
+    const target = /([\w$]{1,60})\.src\s*=$/.exec(before)?.[1];
+    return (
+      !!target &&
+      setBefore(script, target, script.length).some((v) =>
+        new RegExp(`createElement\\(\\s{0,5}["'\`]${tag}["'\`]`).test(v),
+      )
+    );
+  };
+  add("innerHTML with a link parameter", /\.(?:inner|outer)HTML\s*\+?=(?!=)/g);
+  add(
+    "insertAdjacentHTML with a link parameter",
+    /\.insertAdjacentHTML\s*\(/g,
+    1,
+  );
+  add(
+    "jQuery .html() with a link parameter",
+    /(?:\$\([^()\n]{0,100}\)|\$[\w$]{1,40})\.html\s*\(/g,
+  );
+  add("document.write with a link parameter", /\bdocument\.write(?:ln)?\s*\(/g);
+  add("eval with a link parameter", /(?<![\w$.])eval\s*\(/g, 0, {
+    whole: true,
+  });
+  add(
+    "timer that runs a link parameter",
+    /(?<![\w$.])(?:window\.)?set(?:Timeout|Interval)\s*\(/g,
+    0,
+    { whole: true },
+  );
+  add("script loaded from a link parameter", /\.src\s*=(?!=)/g, 0, {
+    whole: true,
+    where: made("script"),
+  });
+  add("frame loaded from a link parameter", /\.src\s*=(?!=)/g, 0, {
+    whole: true,
+    where: (before) =>
+      /frame[^;\n]{0,40}\.src\s*=$/i.test(before) || made("iframe")(before),
+  });
+  add("link set from a link parameter", /(?<!location)\.href\s*=(?!=)/g, 0, {
+    whole: true,
+  });
   return found;
 }
 
@@ -1139,6 +1213,9 @@ const rawDetectors: Record<string, DetectFn> = {
       /<title>Index of \/[^<]*<\/title>/i,
       /<h1>Index of \/[^<]*<\/h1>/i,
       /\[To Parent Directory\]/i,
+      // Python's http.server and Tomcat, then the "serve" package.
+      /<title>Directory Listing For \[?\/[^<]*<\/title>/i,
+      /<h1>\s{0,20}Index of\s{1,20}<a\s/i,
     ];
     for (const p of indicators) {
       if (p.test(body))
@@ -1313,7 +1390,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // before going live". Require it to appear in an actual href/src/action
     // link, the same guard env-file-reference uses for the same reason.
     if (
-      /<title>phpinfo\(\)/i.test(body) ||
+      /<title>(?:PHP \d[^<]{0,40} - )?phpinfo\(\)/i.test(body) ||
       /(?:href|src|action)=["'][^"']*phpinfo\.php["']/i.test(body)
     ) {
       return "phpinfo() page or reference detected. This exposes complete server configuration.";
@@ -1495,7 +1572,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // one giant minified line, so "same line" degrades to "anywhere in the
     // file" there, matching a sink and a tainted source with no actual
     // data-flow relationship.
-    const found = pageAddressSinks(body);
+    const scripts = isPage(body) ? extractScriptContents(body) : [body];
+    const found = [
+      ...pageAddressSinks(body),
+      ...new Set(scripts.flatMap(linkTextSinks)),
+    ];
     return found.length > 0
       ? `DOM XSS sinks detected: ${found.join(", ")}`
       : null;
@@ -1754,7 +1835,13 @@ const rawDetectors: Record<string, DetectFn> = {
   "laravel-debug-page": (_url, _headers, body) => {
     // Each bridge stops at the next copy of its own start word, for the
     // reason given on cross-site-websocket above.
-    if (/Whoops(?:(?!Whoops).)*Laravel/i.test(body)) {
+    if (
+      /Whoops(?:(?!Whoops).)*Laravel/i.test(body) ||
+      // The frame of the Whoops page, and the data of Ignition's.
+      /<div class="Whoops container">|window\.data\s{0,3}=\s{0,3}\{[^<]{0,600}"exception_class":"/.test(
+        body,
+      )
+    ) {
       return "Laravel debug page (Whoops) detected with framework details.";
     }
     // A bare "Illuminate\...Exception" class name is also how troubleshooting
@@ -2676,6 +2763,8 @@ const rawDetectors: Record<string, DetectFn> = {
       />\s*Mongo\w{0,30}(?:Error|Exception)\s*</,
       /E11000 duplicate key error (?:collection|index|dup key):/i,
       /Cast to ObjectId failed for value/i,
+      // Redis, by the codes its own answers begin with.
+      /\bReplyError: (?:ERR|WRONGTYPE|WRONGPASS|NOAUTH|NOPERM|MOVED)\s/,
     ];
     for (const p of patterns) {
       if (p.test(html)) return "NoSQL error message exposed in response.";

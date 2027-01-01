@@ -1,0 +1,32 @@
+const escapeHtml = require("escape-html");
+
+app.get("/hello", (req, res) => {
+  const { name } = req.query;
+  res.send(`<h1>Hello ${escapeHtml(name)}</h1>`);
+});
+
+app.get("/search", (req, res) => {
+  const term = escapeHtml(req.query.q);
+  res.send("<p>Nothing found for " + term + "</p>");
+});
+
+app.get("/page", (req, res) => {
+  const page = Number(req.query.page);
+  res.send(`<p>Page ${page}</p>`);
+});
+
+app.get("/about", (req, res) => {
+  const { lang } = req.query;
+  const title = TITLES[lang] ?? "About";
+  res.send(`<h1>${title}</h1>`);
+});
+
+app.get("/echo", (req, res) => {
+  const { text } = req.query;
+  res.type("text").send(`<b> is a tag, and you wrote ${text}`);
+});
+
+app.get("/api/hello", (req, res) => {
+  const { name } = req.query;
+  res.json({ html: "<b>Hello</b>", name });
+});

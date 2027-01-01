@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.26",
+    date: "January 1, 2027",
+    title: "Passwords and Errors Left in the Open",
+    highlights: false,
+    summary:
+      "Scans find more passwords, database errors and debug pages that a site shows to everyone.",
+    changes: [
+      {
+        icon: Search,
+        label: "Four New Checks",
+        desc: "Scans now report server code that runs a visitor's input as a program, an API that lets every website read its answers, a page that prints a visitor's text back as HTML, and a stored password hash that anyone can read.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Passwords in Settings Files",
+        desc: "The password check now reads the lines of .ini, .properties, YAML, JSON, wp-config and .netrc files. It also finds the login in a curl command that was left in a page comment.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "More Database Errors and Debug Pages",
+        desc: "Scans now know the errors of SQL Server, Prisma, Sequelize, SQLAlchemy, Hibernate and Redis, the debug pages of Laravel, Symfony and ASP.NET Core, and the open folders that Python, Tomcat and serve show.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "Links That Change a Page",
+        desc: "Scans now follow a value from a link through the page's own script to the place that shows it or runs it.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Fewer False Alarms About Passwords",
+        desc: "A translation file or a form rule with a field named password is no longer reported as an answer that holds a secret.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.25",
     date: "January 1, 2027",
     title: "Server Code That Trusts Its Visitors",

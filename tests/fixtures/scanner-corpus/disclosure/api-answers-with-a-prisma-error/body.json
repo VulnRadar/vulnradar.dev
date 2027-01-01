@@ -1,0 +1,3 @@
+{
+  "error": "\nInvalid `prisma.order.findUnique()` invocation in\n/srv/shop/src/orders.ts:18:36\n\n  15 export async function getOrder(id) {\n→ 18   return prisma.order.findUnique(\nArgument `id`: Invalid value provided. Expected Int, provided String."
+}

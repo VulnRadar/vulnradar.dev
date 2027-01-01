@@ -639,3 +639,51 @@ export function visitorValues(
     }),
   );
 }
+
+/** Calls that leave nothing of a value but plain text or a number. */
+export const MADE_HARMLESS =
+  /[\w$.]{0,40}(?:escape|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
+
+/** The address of the page, opened up to read one parameter from it. */
+const OPENS_ADDRESS =
+  /^new\s{1,5}URL(?:SearchParams)?\(\s{0,5}(?:window\.|document\.|self\.)?(?:location|URL)\b/;
+/** The same, as one expression, or the address decoded as a whole. */
+const READS_ADDRESS =
+  /^(?:new\s{1,5}URL(?:SearchParams)?\(\s{0,5}(?:window\.|document\.|self\.)?(?:location|URL)\b[^;\n]{0,80}\.get\(|decodeURI(?:Component)?\(\s{0,5}(?:window\.)?location\.(?:hash|search|href)\b)/;
+const RAW_ADDRESS = /^(?:window\.|document\.)?location\.(?:hash|search)\b/;
+/** A question about a value, or a number made of it. */
+const ONLY_ASKS =
+  /[=!]==?|\?(?![.?])|\.(?:includes|has|test|startsWith|endsWith|indexOf|match)\(|\b(?:Number|parseInt|parseFloat)\(/;
+
+/**
+ * Whether an expression holds a parameter of the page's own address, so that
+ * whoever makes a link decides what it says. `raw` also counts location.hash
+ * as it is, which browsers hand over with < and > encoded.
+ */
+export function holdsLinkText(
+  script: string,
+  expr: string,
+  at: number,
+  raw = false,
+): boolean {
+  const left = withoutStrings(expr.replace(MADE_HARMLESS, "0"));
+  const reads = (value: string) =>
+    !ONLY_ASKS.test(value.replace(/\?\?/g, "")) &&
+    (READS_ADDRESS.test(value) ||
+      (raw && RAW_ADDRESS.test(value)) ||
+      fromParameters(value));
+  const fromParameters = (value: string) => {
+    const name = /^([A-Za-z_$][\w$]*)(?:\.searchParams)?\.get\(/.exec(
+      value,
+    )?.[1];
+    return (
+      !!name && setBefore(script, name, at).some((v) => OPENS_ADDRESS.test(v))
+    );
+  };
+  return (
+    left.split("+").some((part) => reads(part.trim())) ||
+    namesIn(script, left).some((name) =>
+      setBefore(script, name, at).some(reads),
+    )
+  );
+}

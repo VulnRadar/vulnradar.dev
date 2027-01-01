@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["directory-listing"],
+  "mustNotFire": []
+}

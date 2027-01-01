@@ -1,0 +1,6 @@
+<?php
+return [
+  'username' => env('DB_USERNAME', 'forge1'),
+  'password' => env('DB_PASSWORD', ''),
+];
+define('DB_PASSWORD', getenv('DB_PASSWORD1'));

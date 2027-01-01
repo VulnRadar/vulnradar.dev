@@ -62,7 +62,10 @@ const STACK_TRACE_PATTERNS: { name: string; re: RegExp }[] = [
     name: "PHP",
     re: /(?:Fatal error|Warning|Notice):.{0,200}?\bin\s+\S{1,500}\.php(?:\s+on line\s+\d+| on line \d+)/is,
   },
-  { name: "Java", re: /at\s+[\w.$]{1,300}\([\w.]{1,300}\.java:\d+\)/ },
+  {
+    name: "Java",
+    re: /at\s+[\w.$]{1,300}\([\w.]{1,300}\.(?:java|kt|scala|groovy):\d+\)/,
+  },
   {
     name: ".NET",
     re: /System\.[\w.]{0,300}Exception:[^\n]{0,1000}\n[ \t]*at\s+[\w.]+/,
@@ -85,6 +88,10 @@ const DEBUG_MODE_MARKERS: {
   {
     name: "Laravel",
     re: /Whoops,?\\?\s*looks like something went wrong|"exception":"Illuminate\\\\|Illuminate\\\\Foundation\\\\Application/,
+  },
+  {
+    name: "Symfony",
+    re: /<h1 class="logo">Symfony Exception<\/h1>/,
   },
   {
     name: "Ruby on Rails",
@@ -216,7 +223,7 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Debug error pages typically include the full stack trace, the offending source line, local variable values, and environment configuration; Werkzeug's interactive debugger in particular allows arbitrary code execution from the browser if reachable.",
     explanation:
-      "Matched against known debug-page markers for Django, Laravel, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
+      "Matched against known debug-page markers for Django, Laravel, Symfony, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
     fixSteps: [
       "Set the framework's debug flag to false in production (DEBUG=False for Django, APP_DEBUG=false for Laravel, config.consider_all_requests_local = false for Rails).",
       "Confirm the Werkzeug interactive debugger is disabled or PIN-protected in any environment reachable from the internet.",

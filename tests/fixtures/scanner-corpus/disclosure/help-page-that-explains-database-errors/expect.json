@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A long page, with the errors quoted in <pre>.",
+  "mustFire": [],
+  "mustNotFire": ["sql-error-exposure", "sql-error-in-page"]
+}

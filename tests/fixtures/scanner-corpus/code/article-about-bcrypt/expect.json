@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page data repeats the article text.",
+  "mustFire": [],
+  "mustNotFire": ["password-hash-exposed"]
+}

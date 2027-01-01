@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shop</title>
+  </head>
+  <body>
+    <main>
+      <h1>Shop</h1>
+      <h1>Shop</h1>
+      <div id="who"></div>
+      <ul id="list"></ul>
+      <iframe id="frame" title="Help"></iframe><a class="back" href="/">Back</a>
+      <script>
+        const params = new URLSearchParams(location.search);
+        const name = params.get("name");
+        document.getElementById("who").textContent = "Hello " + name;
+
+        const query = params.get("q");
+        document.getElementById("list").innerHTML =
+          "<li>" + escapeHtml(query) + "</li>";
+
+        const page = Number(params.get("page"));
+        document.getElementById("list").innerHTML += `<li>Page ${page}</li>`;
+
+        const tab = params.get("tab");
+        document.getElementById(tab === "help" ? "who" : "list").hidden = false;
+
+        const topic = params.get("topic");
+        document.getElementById("frame").src =
+          "/help/" + encodeURIComponent(topic);
+
+        const image = params.get("image");
+        document.querySelector("img.preview").src =
+          "/images/" + encodeURIComponent(image) + ".jpg";
+
+        const wait = params.get("wait");
+        setTimeout(() => show(wait), 100);
+
+        const isHome = location.pathname === "/";
+        document.getElementById("who").innerHTML = isHome
+          ? "<b>Welcome</b>"
+          : "";
+      </script>
+    </main>
+  </body>
+</html>

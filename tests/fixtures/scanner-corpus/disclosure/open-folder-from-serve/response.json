@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Files within shop/</title></head><body><main id=\"files\"><h1>Index of <a href=\"/\">shop/</a></h1><ul id=\"files\"><li><a href=\"/.env\" title=\".env\" class=\"file\">.env</a></li><li><a href=\"/src\" title=\"src/\" class=\"folder\">src/</a></li></ul></main></body></html>\n"
+}

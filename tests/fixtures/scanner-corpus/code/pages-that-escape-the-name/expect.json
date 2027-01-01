@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Escaped in place or before, a number, a fixed title, plain text and JSON.",
+  "mustFire": [],
+  "mustNotFire": ["code-xss-response-html"]
+}

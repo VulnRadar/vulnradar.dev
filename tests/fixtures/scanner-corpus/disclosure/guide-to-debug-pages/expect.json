@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "directory-listing",
+    "page-debug-mode-enabled",
+    "phpinfo-exposed",
+    "laravel-debug-page",
+    "dotnet-core-developer-exception-page"
+  ]
+}

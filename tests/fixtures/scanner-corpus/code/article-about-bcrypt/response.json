@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>How bcrypt works</title>\n</head>\n<body>\n<main>\n<h1>How bcrypt works</h1>\n<article><h1>How bcrypt works</h1><p>A bcrypt hash looks like <code>$2b$10$Nq3vT8rYw1Zx5Lk7Hb2MdeuJ4pXc6Gs9Fa0Qo3Wi1Rn5Ty8Ul2KaB</code> and holds the cost and the salt.</p></article><script>self.__next_f.push([1,\"[\\\"$\\\",\\\"code\\\",null,{\\\"children\\\":\\\"$2b$10$Nq3vT8rYw1Zx5Lk7Hb2MdeuJ4pXc6Gs9Fa0Qo3Wi1Rn5Ty8Ul2KaB\\\"}]\"])</script></main>\n</body>\n</html>\n"
+}

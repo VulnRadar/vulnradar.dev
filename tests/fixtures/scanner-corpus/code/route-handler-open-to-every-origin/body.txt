@@ -1,0 +1,9 @@
+export async function GET(request) {
+  const origin = request.headers.get("origin");
+  return Response.json(await currentUser(request), {
+    headers: {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Credentials": "true",
+    },
+  });
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Shown as text, escaped, a number, a fixed choice, paths on this site and a function.",
+  "mustFire": [],
+  "mustNotFire": ["dom-xss-sinks"]
+}

@@ -1,0 +1,5 @@
+production:
+  adapter: postgresql
+  database: shop
+  username: shop
+  password: blue-Train-77

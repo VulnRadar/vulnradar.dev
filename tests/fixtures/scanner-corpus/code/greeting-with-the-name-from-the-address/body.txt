@@ -1,0 +1,4 @@
+app.get("/hello", (req, res) => {
+  const { name } = req.query;
+  res.send(`<h1>Hello ${name}</h1>`);
+});

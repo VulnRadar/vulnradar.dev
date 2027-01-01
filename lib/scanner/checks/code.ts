@@ -27,9 +27,11 @@ import {
   type EvidenceFn as DetectFn,
   extractScriptContents,
   stripArticleProse,
+  isPlaceholderPassword,
+  isPlausibleCredentialValue,
 } from "../_helpers";
 import { isSessionLikeName } from "../cookie-names";
-import { openTags, hasTagWith } from "./_tag-scan";
+import { openTags, hasTagWith, stripTagElements } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
@@ -59,6 +61,8 @@ import {
   storedCredentials,
   isServerCode,
   visitorValues,
+  setBefore,
+  MADE_HARMLESS,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -603,80 +607,78 @@ function formatSecretFindings(found: string[]): string | null {
     : null;
 }
 
-// Words/phrases the "hardcoded-credentials" patterns below routinely
-// capture as the "value" side of `password: "..."` / `admin: "..."` that
-// are UI copy or React/Vue form-state initializers, not an actual secret --
-// e.g. useState({ password: "" }), a translations blob's "password":
-// "Password", or a role dropdown's { role: "admin" }. Checked
-// case-insensitively against the trimmed captured value.
-const CREDENTIAL_VALUE_PLACEHOLDERS = new Set([
-  "password",
-  "passwd",
-  "pwd",
-  "admin",
-  "root",
-  "username",
-  "user",
-  "email",
-  "text",
-  "string",
-  "true",
-  "false",
-  "null",
-  "undefined",
-  "your password",
-  "enter password",
-  "enter your password",
-  "confirm password",
-  "new password",
-  "old password",
-  "current password",
-  // Form/DOM vocabulary that lands on the value side of `password: "..."`
-  // in field descriptors and validation schemas.
-  "input",
-  "hidden",
-  "field",
-  "label",
-  "value",
-  "required",
-  "optional",
-  "number",
-  "boolean",
-  "object",
-  "array",
-]);
+/** A chosen password: letters and digits mixed, not a name from the code or a length. */
+function isChosenPassword(value: string): boolean {
+  return (
+    /\d/.test(value) &&
+    /[a-z]/i.test(value) &&
+    !/^process\.|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(value) &&
+    !/(?:change|replace|your|example|placeholder|password|passwd)/i.test(
+      value,
+    ) &&
+    !isPlaceholderPassword(value) &&
+    isPlausibleCredentialValue(value)
+  );
+}
 
-/**
- * Whether a value captured by the hardcoded-credentials patterns actually
- * looks like a real, live secret rather than a placeholder/UI-copy string.
- * A real credential is a single opaque token: non-empty, no spaces (UI
- * copy like "Enter your password" always has spaces; a real password
- * rarely does, and even one that legitimately contains a space is
- * indistinguishable from copy here, so excluding it trades a rare miss for
- * a common false positive), and not a template-interpolation placeholder
- * (`{{password}}`, `${password}`) left in a framework template.
- *
- * Two further shapes were added after this check reached a 0-confirmed /
- * all-false-positive record at "critical" severity:
- *
- *  - A route, URL, selector or data URI (`/account/password`, `#password`,
- *    `https://…/reset`). These have no spaces and pass every other rule, but
- *    a link target is not a credential.
- *  - A capitalised, purely alphabetic word. That is the shape of UI copy and
- *    of an i18n bundle's translated label ("Password", "Passwort",
- *    "Contraseña", "Senha"), never of a secret anyone typed into source.
- *    Lower-case dictionary words are deliberately still allowed through:
- *    "changeme", "hunter", "secret" are real hard-coded passwords.
- */
-function isPlausibleCredentialValue(value: string): boolean {
-  const v = value.trim();
-  if (v.length < 4) return false;
-  if (/\s/.test(v)) return false;
-  if (/^[*•.]+$/.test(v)) return false; // masked-input placeholder dots
-  if (/^\{\{.*\}\}$|^\$\{.*\}$|^%[sd]$/.test(v)) return false;
-  if (/^(?:[a-z][a-z0-9+.-]*:|[./#]|\.\.?\/)/i.test(v)) return false; // URL / path / selector
-  if (/^\p{Lu}\p{L}*$/u.test(v)) return false; // "Password", "Contraseña"
-  return !CREDENTIAL_VALUE_PLACEHOLDERS.has(v.toLowerCase());
+/** One setting per line, the way .ini, .properties and YAML files write them. */
+const SETTING_LINE =
+  /^[ \t]{0,40}(?:-[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
+const PHP_SETTING =
+  /(?:\bdefine\(\s{0,5}["'](\w{0,60}PASSWORD)["']\s{0,5},|["'](\w{0,60}password)["']\s{0,5}=>)\s{0,5}(["'])([^"'\n]{6,100})\3/gi;
+const JSON_SETTING =
+  /"([\w.-]{0,60}password)"\s{0,5}:\s{0,5}"([^"\n]{6,100})"/gi;
+const NETRC_LOGIN =
+  /^machine\s{1,5}\S{1,200}\s{1,5}login\s{1,5}\S{1,200}\s{1,5}(password)\s{1,5}(\S{6,100})/gm;
+
+/** The name of a setting that holds a password, in a file that is only settings. */
+function passwordSetting(body: string): string | null {
+  const php = /^\s*<\?php/.test(body);
+  if (isPage(body) && !php) return null;
+  // [client] opens a section of an .ini file, not a list.
+  const json = /^\s*(?:\{|\[\s*[[{"])/.test(body);
+  if (json) {
+    // The example in an API description is nobody's password.
+    if (/"(?:openapi|swagger|\$schema)"\s{0,5}:/.test(body)) return null;
+    for (const [, name, value] of body.matchAll(JSON_SETTING))
+      if (isChosenPassword(value)) return name;
+    return null;
+  }
+  if (php) {
+    for (const [, constant, key, , value] of body.matchAll(PHP_SETTING))
+      if (isChosenPassword(value)) return constant ?? key;
+    return null;
+  }
+  // In a program a bare word after = is a variable, and a guide shows samples.
+  if (
+    /^[ \t]{0,40}(?:import|export[ \t]+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
+      body,
+    )
+  )
+    return null;
+  // A .env file has checks of its own.
+  if ((body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2)
+    return null;
+  for (const [, name, , value] of body.matchAll(SETTING_LINE))
+    if (isChosenPassword(value)) return name;
+  for (const [, name, value] of body.matchAll(NETRC_LOGIN))
+    if (isChosenPassword(value)) return name;
+  return null;
+}
+
+/** A stored password hash in full, in the formats that are only used for that. */
+const HASH_FORMATS = String.raw`\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}(?![./A-Za-z0-9])|\$argon2(?:id|i|d)\$v=\d{1,3}\$m=\d{1,8},t=\d{1,4},p=\d{1,4}\$[+/A-Za-z0-9]{11,90}\$[+/A-Za-z0-9]{20,200}|\$(?:apr1|1)\$[./A-Za-z0-9]{1,8}\$[./A-Za-z0-9]{22}(?![./A-Za-z0-9])|\$[56]\$(?:rounds=\d{1,9}\$)?[./A-Za-z0-9]{1,16}\$(?:[./A-Za-z0-9]{86}|[./A-Za-z0-9]{43})(?![./A-Za-z0-9])`;
+const PASSWORD_HASH = new RegExp(HASH_FORMATS);
+/** The name that data in a page keeps one under, read just before the hash. */
+const NAMES_A_HASH =
+  /(?:pass|pwd|hash|digest)\w{0,40}\\?["']?\s{0,3}:\s{0,3}\\?["']$/i;
+
+/** Whether data in a page holds a hash under its own name, not running text. */
+function holdsNamedHash(body: string): boolean {
+  for (const m of body.matchAll(new RegExp(HASH_FORMATS, "g")))
+    if (NAMES_A_HASH.test(body.slice(Math.max(0, m.index - 80), m.index)))
+      return true;
+  return false;
 }
 
 /** Only what a visitor sends: a session or a cache is the server's own data. */
@@ -807,6 +809,31 @@ function filtersByVisitorObject(
       !/String\s*\(|\.(?:toString|trim|toLowerCase)\(/.test(value),
   );
 }
+
+/** A value a visitor typed, read straight from the request. */
+const VISITOR_TEXT =
+  /(?<![\w$])(?:(?:req|request|ctx\.request|c\.req)\??\.(?:params?|query|query_params|body|args|form|values|GET|POST)(?![\w$])|\$_(?:GET|POST|REQUEST)\b)/;
+
+/** A look at a value before it is used. */
+const LOOKS_AT_VALUE =
+  /\.(?:includes|has|test|match|fullmatch)\(|in_array|sanit|allowed|valid/i;
+
+/** Whether an expression holds what a visitor typed, here or on an earlier line. */
+function holdsVisitorText(body: string, expr: string, at: number): boolean {
+  const left = expr.replace(MADE_HARMLESS, "0");
+  const code = /^\s*<\?php/.test(body) ? left : withoutStrings(left);
+  if (!VISITOR_TEXT.test(code) && visitorValues(body, left, at).length === 0)
+    return false;
+  return !LOOKS_AT_VALUE.test(body.slice(Math.max(0, at - 500), at));
+}
+
+/** The address of the page a request came from, which that page's owner picks. */
+const REQUEST_ORIGIN =
+  /^(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:headers\??(?:\.origin\b|\[\s*["']origin["']|\.get\(\s*["']origin["'])|(?:get|header)\(\s*["']origin["'])|\$_SERVER\[\s*["']HTTP_ORIGIN["'])/i;
+
+/** That address compared with something, or looked up in a list. */
+const CHECKS_ORIGIN =
+  /\.(?:includes|has|test|match|some|find|endsWith|startsWith|indexOf)\(|in_array|[!=]==?\s{0,5}\w{0,20}origin|origin\w{0,20}\s{0,5}[!=]==?|\borigin\s{1,5}(?:not\s{1,5})?in\b|whitelist|trusted|allow(?:ed|list)|valid/i;
 
 /** Text the page or the server holds itself: its own markup, a file, a copy. */
 const OWN_TEXT =
@@ -1465,9 +1492,32 @@ const rawDetectors: Record<string, DetectFn> = {
         if (hits.length >= 5) break;
       }
     }
-    return hits.length > 0
-      ? `Hardcoded credentials pattern detected: ${hits.slice(0, 3).join("; ")}`
+    if (hits.length > 0)
+      return `Hardcoded credentials pattern detected: ${hits.slice(0, 3).join("; ")}`;
+    const setting = passwordSetting(body);
+    return setting
+      ? `The file sets a password in the open (${setting}).`
       : null;
+  },
+
+  "password-hash-exposed": (_url, _headers, body) => {
+    const held = isPage(body)
+      ? holdsNamedHash(body) ||
+        PASSWORD_HASH.test(
+          stripArticleProse(
+            stripTagElements(body, [
+              "code",
+              "pre",
+              "kbd",
+              "samp",
+              "textarea",
+              "script",
+            ]),
+          ),
+        )
+      : // A program keeps one made-up hash to compare with when nobody was found.
+        !isServerCode(body) && PASSWORD_HASH.test(body);
+    return held ? "The response holds a stored password hash." : null;
   },
 
   "default-credentials": (_url, _headers, page) => {
@@ -2491,6 +2541,7 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Timing-safe compare (code-timing-*) ──────────────────────────────────
 
   "code-timing-hmac-equality": (_url, _headers, body) => {
+    if (!/[!=]=/.test(body)) return null;
     const found = "HMAC comparison via === - byte-by-byte timing leak.";
     for (const { args, index, end } of callsTo(
       body,
@@ -2816,13 +2867,100 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Additional eval-family sinks (code-eval-*) ───────────────────────────
 
   "code-eval-vm-module": (_url, _headers, body) => {
-    if (
-      /vm\.(?:runInNewContext|runInThisContext|runInContext)\s*\(\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      ) ||
-      /new\s+vm\.Script\s*\(\s*(?:req|request|params|query|body)\./i.test(body)
-    ) {
-      return "Node.js vm module (runInNewContext/runInThisContext/Script) executed with request-derived source — sandbox escape / RCE risk.";
+    if (!isServerCode(body)) return null;
+    for (const { args, index } of callsTo(
+      body,
+      /\bvm\.(?:runIn(?:New|This)?Context|compileFunction|Script)\s*\(/g,
+    )) {
+      if (holdsVisitorText(body, args[0], index))
+        return "Node.js vm module (runInNewContext/runInThisContext/Script) executed with request-derived source — sandbox escape / RCE risk.";
+    }
+    return null;
+  },
+
+  "code-eval-request-input": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    const runs = /^(?:async\s{1,5})?def\s/m.test(body)
+      ? /(?<![\w$.])(?:eval|exec)\s*\(/g
+      : /(?<![\w$.])(?:eval|Function)\s*\(/g;
+    for (const { args, index } of callsTo(body, runs)) {
+      if (args.some((arg) => holdsVisitorText(body, arg, index)))
+        return "The server runs text from the request as program code.";
+    }
+    return null;
+  },
+
+  "code-cors-request-origin": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    const found =
+      "The server allows any site that asks and accepts the visitor's cookies from it.";
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])(?:cors|register|enableCors)\s*\(/g,
+    )) {
+      const options = args.join();
+      if (
+        /\bcredentials\s*:\s*true\b/.test(options) &&
+        /\borigin\s*:\s*(?:true\b|\(\s*\w+\s*,\s*(\w+)\s*\)\s*=>\s*\1\(\s*null\s*,\s*true\s*\))/.test(
+          options,
+        )
+      )
+        return found;
+    }
+    for (const { callee, args, index } of callsTo(
+      body,
+      /\b(?:setHeader|header|set|append)\s*\((?=\s{0,20}["']Access-Control-Allow-Origin)|["']Access-Control-Allow-Origin["']\s{0,5}(?:\]\s{0,5}=|:)/gi,
+      { lines: true },
+    )) {
+      // PHP writes the name and the value as one text.
+      const value = ((callee.endsWith("(") && args[1]) || args[0]).replace(
+        /^["'][^"']*["']\s*\.\s*/,
+        "",
+      );
+      const values = /^[A-Za-z_$][\w$]*$/.test(value)
+        ? [...setBefore(body, value, index), ...pickedFrom(body, value)]
+        : [value];
+      if (!values.some((v) => REQUEST_ORIGIN.test(v))) continue;
+      const near = body.slice(Math.max(0, index - 1000), index + 1000);
+      if (
+        /Access-Control-Allow-Credentials["']?\]?\s{0,5}[,:=]\s{0,5}["']?true/i.test(
+          near,
+        ) &&
+        !CHECKS_ORIGIN.test(body.slice(Math.max(0, index - 800), index + 200))
+      )
+        return found;
+    }
+    return null;
+  },
+
+  "code-xss-response-html": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    for (const { callee, args, index } of callsTo(
+      body,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
+      { lines: true },
+    )) {
+      const options = args.slice(1).join();
+      if (/^(?:Next)?Response\b/.test(callee) && !/text\/html/i.test(options))
+        continue;
+      if (/json|text\/plain/i.test(options)) continue;
+      if (
+        /text\/plain|\.type\(\s*["'](?:te?xt|json)/i.test(
+          body.slice(Math.max(0, index - 300), index),
+        )
+      )
+        continue;
+      const answers = /^[A-Za-z_$][\w$]*$/.test(args[0])
+        ? setBefore(body, args[0], index)
+        : [args[0]];
+      if (
+        answers.some(
+          (html) =>
+            /<[a-z][\w-]{0,20}[\s>/]/i.test(html) &&
+            holdsVisitorText(body, html, index),
+        )
+      )
+        return "The server writes text from the request into its HTML without escaping it.";
     }
     return null;
   },
@@ -2908,6 +3046,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * must not be handed a pre-stripped one.
  */
 const JUDGES_DOC_BLOCKS_ITSELF = new Set([
+  "password-hash-exposed",
   "hardcoded-secrets",
   "hardcoded-secrets-high-risk",
   "hardcoded-secrets-client-exposed",

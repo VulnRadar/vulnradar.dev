@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Directory Listing For [/files/]</title></head><body><h1>Directory Listing For [/files/]</h1><hr class=\"line\"><table><tr><td><tt>Filename</tt></td></tr><tr><td><a href=\"/files/a.zip\"><tt>a.zip</tt></a></td></tr></table><hr class=\"line\"><h3>Apache Tomcat/10.1.18</h3></body></html>"
+}

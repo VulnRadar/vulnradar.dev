@@ -32,8 +32,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "a415c9c33c854713",
-    "lastModified": "2026-12-31"
+    "hash": "ddb03ff992d7c60a",
+    "lastModified": "2027-01-01"
   },
   "/checks/category/active-probes": {
     "hash": "5dd471e25a8ad2b2",
@@ -48,8 +48,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/code": {
-    "hash": "f7d8042bae7c2967",
-    "lastModified": "2026-12-31"
+    "hash": "81cff83bab08ac65",
+    "lastModified": "2027-01-01"
   },
   "/checks/category/configuration": {
     "hash": "6900e674b8a78519",
@@ -931,6 +931,10 @@
     "hash": "e5dad4ada3ed6ba5",
     "lastModified": "2026-12-09"
   },
+  "code-cors-request-origin": {
+    "hash": "dfdf4a6e0429aacf",
+    "lastModified": "2027-01-01"
+  },
   "code-csp-missing-trusted-types": {
     "hash": "3a7a75ecb7ab8e4f",
     "lastModified": "2026-12-09"
@@ -982,6 +986,10 @@
   "code-eval-php-assert-string": {
     "hash": "0e0258a4c2132978",
     "lastModified": "2026-12-09"
+  },
+  "code-eval-request-input": {
+    "hash": "af534483f202c3a8",
+    "lastModified": "2027-01-01"
   },
   "code-eval-setinterval-string": {
     "hash": "90761547d085e52d",
@@ -1142,6 +1150,10 @@
   "code-xss-insertadjacentelement": {
     "hash": "30009c34566a5557",
     "lastModified": "2026-12-09"
+  },
+  "code-xss-response-html": {
+    "hash": "149bc6d6196b10aa",
+    "lastModified": "2027-01-01"
   },
   "code-xss-vue-v-html-dynamic": {
     "hash": "2aa51b3731547a86",
@@ -2742,6 +2754,10 @@
   "page-stylesheet-missing-sri": {
     "hash": "c03b5eda3fb34bb1",
     "lastModified": "2026-12-09"
+  },
+  "password-hash-exposed": {
+    "hash": "0d0a22144a0d923b",
+    "lastModified": "2027-01-01"
   },
   "password-in-get": {
     "hash": "6481dce24c8888e7",

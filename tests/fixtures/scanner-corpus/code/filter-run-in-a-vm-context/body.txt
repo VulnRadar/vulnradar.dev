@@ -1,0 +1,7 @@
+const vm = require("vm");
+
+app.post("/filter", (req, res) => {
+  const { rule } = req.body;
+  const keep = vm.runInNewContext(rule, { items });
+  res.json(keep);
+});

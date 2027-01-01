@@ -1,0 +1,14 @@
+const ALLOWED = new Set(["https://app.example.test", "https://admin.example.test"]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (ALLOWED.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+  next();
+});
+
+app.use("/partner", cors({ origin: "https://partner.test", credentials: true }));
+app.use("/public", cors({ origin: true }));

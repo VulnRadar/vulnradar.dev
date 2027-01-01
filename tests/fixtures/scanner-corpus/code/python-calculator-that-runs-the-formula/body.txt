@@ -1,0 +1,8 @@
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/calc")
+def calc():
+    formula = request.args.get("formula", "1")
+    return jsonify(answer=eval(formula))

@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "hardcoded-credentials",
+    "cache-control-no-store-missing-tokens"
+  ]
+}

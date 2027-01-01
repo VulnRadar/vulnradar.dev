@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Nothing but the error, in a bare <pre>.",
+  "mustFire": ["sql-error-exposure"],
+  "mustNotFire": []
+}

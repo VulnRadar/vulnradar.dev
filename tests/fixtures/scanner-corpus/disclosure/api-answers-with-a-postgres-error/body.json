@@ -1,0 +1,8 @@
+{
+  "error": "column \"usr\" does not exist",
+  "code": "42703",
+  "position": "15",
+  "file": "parse_relation.c",
+  "line": "3665",
+  "routine": "errorMissingColumn"
+}

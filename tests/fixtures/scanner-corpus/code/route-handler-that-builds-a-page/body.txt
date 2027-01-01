@@ -1,0 +1,5 @@
+export async function GET(request) {
+  const term = new URL(request.url).searchParams.get("q");
+  const html = `<!doctype html><title>Search</title><p>Nothing found for ${term}</p>`;
+  return new Response(html, { headers: { "Content-Type": "text/html" } });
+}

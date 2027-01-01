@@ -1,0 +1,5 @@
+const bcrypt = require("bcrypt");
+const express = require("express");
+const app = express();
+const NOBODY = "$2b$10$Nq3vT8rYw1Zx5Lk7Hb2MdeuJ4pXc6Gs9Fa0Qo3Wi1Rn5Ty8Ul2KaB";
+app.post("/login", async (req, res) => { await bcrypt.compare(req.body.password, NOBODY); });
