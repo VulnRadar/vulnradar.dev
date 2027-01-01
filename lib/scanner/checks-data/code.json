@@ -3096,5 +3096,98 @@
     ],
     "cwe": "CWE-502",
     "owasp": "A08:2021"
+  },
+  {
+    "id": "code-eval-request-input",
+    "type": "body-pattern",
+    "title": "Server runs text from the request as code",
+    "category": "code",
+    "severity": "critical",
+    "description": "Server code passes something a visitor sent to eval(), Function() or Python's exec(), which runs it as a program.",
+    "evidence": "The server runs text from the request as program code.",
+    "riskImpact": "Anyone who can send the request can run their own code on the server: read its files and environment variables, reach the database, and change or stop the application.",
+    "explanation": "eval() and its relatives do not calculate, they run a program, so a field meant for \"2 + 2\" also accepts code that reads a file. The scan followed the value from the line that takes it out of the request to the call. Filtering words or characters does not hold, because the language offers many ways to write the same thing. This is about served source code, so first check whether this file should be public at all.",
+    "fixSteps": [
+      "Replace eval() with something that only does the job: JSON.parse for data, a parser such as mathjs or expr-eval for formulas.",
+      "If a visitor picks an action, look the name up in a fixed list of functions.",
+      "In Python, use ast.literal_eval for plain values.",
+      "Stop the web server from serving its own source files."
+    ],
+    "codeExamples": [
+      {
+        "label": "Calculate without running code",
+        "language": "javascript",
+        "code": "// BAD: runs whatever is sent\nconst { formula } = req.body;\nres.json({ answer: eval(formula) });\n\n// GOOD: a parser that only knows numbers and operators\nimport { Parser } from \"expr-eval\";\nres.json({ answer: Parser.evaluate(String(req.body.formula)) });"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!",
+      "https://cwe.mitre.org/data/definitions/95.html"
+    ],
+    "_idx": 213,
+    "cwe": "CWE-95",
+    "owasp": "A03:2021"
+  },
+  {
+    "id": "code-cors-request-origin",
+    "type": "body-pattern",
+    "title": "Server code allows every site that asks, with cookies",
+    "category": "code",
+    "severity": "high",
+    "description": "Server code copies the request's Origin into Access-Control-Allow-Origin and allows credentials, without checking it.",
+    "evidence": "The server allows any site that asks and accepts the visitor's cookies from it.",
+    "riskImpact": "Any website a signed-in visitor opens can call this API as that visitor and read the answers, such as their profile, messages or tokens.",
+    "explanation": "Browsers refuse the wildcard * together with cookies, and sending the caller's own Origin back is a common way around that refusal. It turns the protection off: every site is on the list. cors({ origin: true, credentials: true }) does the same. Cookies marked SameSite=Lax or Strict are not sent along by other sites, which limits the damage, but that is a second lock and not a reason to leave this one open.",
+    "fixSteps": [
+      "Keep a list of the exact sites that may call the API, and send the header only when the Origin is on it.",
+      "Compare the whole origin. A check for how it starts or ends also lets through names an attacker can register.",
+      "Leave out Access-Control-Allow-Credentials if the API does not use cookies.",
+      "Send Vary: Origin when the answer depends on it."
+    ],
+    "codeExamples": [
+      {
+        "label": "Answer only the sites on your list",
+        "language": "javascript",
+        "code": "// BAD: every origin is allowed\nres.setHeader(\"Access-Control-Allow-Origin\", req.headers.origin);\nres.setHeader(\"Access-Control-Allow-Credentials\", \"true\");\n\n// GOOD\nconst ALLOWED = new Set([\"https://app.example.com\"]);\nif (ALLOWED.has(req.headers.origin)) {\n  res.setHeader(\"Access-Control-Allow-Origin\", req.headers.origin);\n  res.setHeader(\"Access-Control-Allow-Credentials\", \"true\");\n  res.setHeader(\"Vary\", \"Origin\");\n}"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "https://cwe.mitre.org/data/definitions/942.html"
+    ],
+    "_idx": 214,
+    "cwe": "CWE-942",
+    "owasp": "A05:2021"
+  },
+  {
+    "id": "code-xss-response-html",
+    "type": "body-pattern",
+    "title": "Server writes request text into its HTML",
+    "category": "code",
+    "severity": "high",
+    "description": "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.",
+    "evidence": "The server writes text from the request into its HTML without escaping it.",
+    "riskImpact": "An attacker can make a link that runs their script on this site for whoever opens it. The script acts as that visitor: it can read the page, send requests and change what is shown.",
+    "explanation": "A name placed between <h1> and </h1> is read by the browser as HTML, so <img onerror=...> in the address becomes part of the page. Express sends a string as text/html unless told otherwise, and so do Flask and Django. Template engines such as EJS, Jinja2 and React escape values by themselves, which is why building the answer by hand is where this goes wrong.",
+    "fixSteps": [
+      "Render the page with a template engine that escapes values, and do not switch that off.",
+      "If you build HTML by hand, pass each value through an escape function such as escape-html or Python's html.escape.",
+      "If the answer is data and not a page, send JSON with res.json().",
+      "Add a Content-Security-Policy without 'unsafe-inline' as a second layer."
+    ],
+    "codeExamples": [
+      {
+        "label": "Escape what a visitor typed",
+        "language": "javascript",
+        "code": "// BAD: the name can hold a script\nres.send(`<h1>Hello ${req.query.name}</h1>`);\n\n// GOOD\nimport escapeHtml from \"escape-html\";\nres.send(`<h1>Hello ${escapeHtml(String(req.query.name))}</h1>`);"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/79.html"
+    ],
+    "_idx": 215,
+    "cwe": "CWE-79",
+    "owasp": "A03:2021"
   }
 ]

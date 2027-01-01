@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The browser sends the visitor's cookies along, and any site may read the answer.",
+  "mustFire": ["code-cors-request-origin"],
+  "mustNotFire": []
+}

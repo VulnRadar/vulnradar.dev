@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/calc.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

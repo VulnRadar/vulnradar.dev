@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A list, one fixed site, and any site but without cookies.",
+  "mustFire": [],
+  "mustNotFire": ["code-cors-request-origin"]
+}

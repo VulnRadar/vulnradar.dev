@@ -1,0 +1,24 @@
+const { Parser } = require("expr-eval");
+const OPERATIONS = { sum: (a) => a.reduce((x, y) => x + y, 0), max: (a) => Math.max(...a) };
+
+app.post("/calc", (req, res) => {
+  const { formula } = req.body;
+  res.json({ answer: Parser.evaluate(String(formula)) });
+});
+
+app.post("/total", (req, res) => {
+  const { operation, numbers } = req.body;
+  res.json({ answer: OPERATIONS[operation]?.(numbers) });
+});
+
+const compile = (template) => new Function("data", template);
+const greet = compile("return 'Hello ' + data.name");
+
+app.get("/greet", (req, res) => {
+  res.json({ text: greet({ name: req.query.name }) });
+});
+
+app.get("/legacy", (req, res) => {
+  const page = Number(req.query.page);
+  res.json(eval("pages[" + page + "]"));
+});

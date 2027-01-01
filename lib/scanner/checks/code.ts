@@ -59,6 +59,7 @@ import {
   storedCredentials,
   isServerCode,
   visitorValues,
+  setBefore,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -807,6 +808,35 @@ function filtersByVisitorObject(
       !/String\s*\(|\.(?:toString|trim|toLowerCase)\(/.test(value),
   );
 }
+
+/** A value a visitor typed, read straight from the request. */
+const VISITOR_TEXT =
+  /(?<![\w$])(?:(?:req|request|ctx\.request|c\.req)\??\.(?:params?|query|query_params|body|args|form|values|GET|POST)(?![\w$])|\$_(?:GET|POST|REQUEST)\b)/;
+
+/** Calls that leave nothing of a value but plain text or a number. */
+const MADE_HARMLESS =
+  /[\w$.]{0,40}(?:escape|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
+
+/** A look at a value before it is used. */
+const LOOKS_AT_VALUE =
+  /\.(?:includes|has|test|match|fullmatch)\(|in_array|sanit|allowed|valid/i;
+
+/** Whether an expression holds what a visitor typed, here or on an earlier line. */
+function holdsVisitorText(body: string, expr: string, at: number): boolean {
+  const left = expr.replace(MADE_HARMLESS, "0");
+  const code = /^\s*<\?php/.test(body) ? left : withoutStrings(left);
+  if (!VISITOR_TEXT.test(code) && visitorValues(body, left, at).length === 0)
+    return false;
+  return !LOOKS_AT_VALUE.test(body.slice(Math.max(0, at - 500), at));
+}
+
+/** The address of the page a request came from, which that page's owner picks. */
+const REQUEST_ORIGIN =
+  /^(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:headers\??(?:\.origin\b|\[\s*["']origin["']|\.get\(\s*["']origin["'])|(?:get|header)\(\s*["']origin["'])|\$_SERVER\[\s*["']HTTP_ORIGIN["'])/i;
+
+/** That address compared with something, or looked up in a list. */
+const CHECKS_ORIGIN =
+  /\.(?:includes|has|test|match|some|find|endsWith|startsWith|indexOf)\(|in_array|[!=]==?\s{0,5}\w{0,20}origin|origin\w{0,20}\s{0,5}[!=]==?|\borigin\s{1,5}(?:not\s{1,5})?in\b|whitelist|trusted|allow(?:ed|list)|valid/i;
 
 /** Text the page or the server holds itself: its own markup, a file, a copy. */
 const OWN_TEXT =
@@ -2816,13 +2846,100 @@ const rawDetectors: Record<string, DetectFn> = {
   // ── Additional eval-family sinks (code-eval-*) ───────────────────────────
 
   "code-eval-vm-module": (_url, _headers, body) => {
-    if (
-      /vm\.(?:runInNewContext|runInThisContext|runInContext)\s*\(\s*(?:req|request|params|query|body)\./i.test(
-        body,
-      ) ||
-      /new\s+vm\.Script\s*\(\s*(?:req|request|params|query|body)\./i.test(body)
-    ) {
-      return "Node.js vm module (runInNewContext/runInThisContext/Script) executed with request-derived source — sandbox escape / RCE risk.";
+    if (!isServerCode(body)) return null;
+    for (const { args, index } of callsTo(
+      body,
+      /\bvm\.(?:runIn(?:New|This)?Context|compileFunction|Script)\s*\(/g,
+    )) {
+      if (holdsVisitorText(body, args[0], index))
+        return "Node.js vm module (runInNewContext/runInThisContext/Script) executed with request-derived source — sandbox escape / RCE risk.";
+    }
+    return null;
+  },
+
+  "code-eval-request-input": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    const runs = /^(?:async\s{1,5})?def\s/m.test(body)
+      ? /(?<![\w$.])(?:eval|exec)\s*\(/g
+      : /(?<![\w$.])(?:eval|Function)\s*\(/g;
+    for (const { args, index } of callsTo(body, runs)) {
+      if (args.some((arg) => holdsVisitorText(body, arg, index)))
+        return "The server runs text from the request as program code.";
+    }
+    return null;
+  },
+
+  "code-cors-request-origin": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    const found =
+      "The server allows any site that asks and accepts the visitor's cookies from it.";
+    for (const { args } of callsTo(
+      body,
+      /(?<![\w$])(?:cors|register|enableCors)\s*\(/g,
+    )) {
+      const options = args.join();
+      if (
+        /\bcredentials\s*:\s*true\b/.test(options) &&
+        /\borigin\s*:\s*(?:true\b|\(\s*\w+\s*,\s*(\w+)\s*\)\s*=>\s*\1\(\s*null\s*,\s*true\s*\))/.test(
+          options,
+        )
+      )
+        return found;
+    }
+    for (const { callee, args, index } of callsTo(
+      body,
+      /\b(?:setHeader|header|set|append)\s*\((?=\s{0,20}["']Access-Control-Allow-Origin)|["']Access-Control-Allow-Origin["']\s{0,5}(?:\]\s{0,5}=|:)/gi,
+      { lines: true },
+    )) {
+      // PHP writes the name and the value as one text.
+      const value = ((callee.endsWith("(") && args[1]) || args[0]).replace(
+        /^["'][^"']*["']\s*\.\s*/,
+        "",
+      );
+      const values = /^[A-Za-z_$][\w$]*$/.test(value)
+        ? [...setBefore(body, value, index), ...pickedFrom(body, value)]
+        : [value];
+      if (!values.some((v) => REQUEST_ORIGIN.test(v))) continue;
+      const near = body.slice(Math.max(0, index - 1000), index + 1000);
+      if (
+        /Access-Control-Allow-Credentials["']?\]?\s{0,5}[,:=]\s{0,5}["']?true/i.test(
+          near,
+        ) &&
+        !CHECKS_ORIGIN.test(body.slice(Math.max(0, index - 800), index + 200))
+      )
+        return found;
+    }
+    return null;
+  },
+
+  "code-xss-response-html": (_url, _headers, body) => {
+    if (!isServerCode(body)) return null;
+    for (const { callee, args, index } of callsTo(
+      body,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
+      { lines: true },
+    )) {
+      const options = args.slice(1).join();
+      if (/^(?:Next)?Response\b/.test(callee) && !/text\/html/i.test(options))
+        continue;
+      if (/json|text\/plain/i.test(options)) continue;
+      if (
+        /text\/plain|\.type\(\s*["'](?:te?xt|json)/i.test(
+          body.slice(Math.max(0, index - 300), index),
+        )
+      )
+        continue;
+      const answers = /^[A-Za-z_$][\w$]*$/.test(args[0])
+        ? setBefore(body, args[0], index)
+        : [args[0]];
+      if (
+        answers.some(
+          (html) =>
+            /<[a-z][\w-]{0,20}[\s>/]/i.test(html) &&
+            holdsVisitorText(body, html, index),
+        )
+      )
+        return "The server writes text from the request into its HTML without escaping it.";
     }
     return null;
   },
