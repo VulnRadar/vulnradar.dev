@@ -2366,7 +2366,7 @@
   {
     "id": "code-cookie-samesite-none-http",
     "type": "body-pattern",
-    "title": "SameSite=None cookie on HTTP page",
+    "title": "SameSite=None cookie that browsers reject",
     "category": "code",
     "severity": "high",
     "description": "Cookies set with SameSite=None but without the Secure flag are rejected by current browsers, so the feature that needs the cookie breaks. An older browser that accepts it sends it cross-site over an unencrypted connection.",
@@ -2374,7 +2374,7 @@
     "riskImpact": "Cross-site requests over HTTP can carry the cookie, enabling CSRF and session hijacking on downgrade.",
     "explanation": "Browsers require Secure on SameSite=None cookies and drop those that lack it, so the first symptom is usually a broken cross-site login or embed rather than a breach. Older browsers that predate the rule accept the cookie, and then it travels cross-site and over plain HTTP too. This finding means a SameSite=None cookie, in a Set-Cookie header or in code on the page, has no Secure attribute.",
     "fixSteps": [
-      "Pair SameSite=None with Secure; on the same origin.",
+      "Add Secure to every cookie that uses SameSite=None.",
       "Use SameSite=Lax or Strict for any cookie that does not need cross-site delivery.",
       "Set cookies from the server via Set-Cookie, not document.cookie."
     ],

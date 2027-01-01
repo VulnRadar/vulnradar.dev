@@ -1,4 +1,12 @@
 {
+  "One Problem, One Finding": "Un problème, un résultat",
+  "Four problems that a scan used to list two or three times now appear once each.": "Quatre problèmes qu'une analyse affichait deux ou trois fois n'apparaissent plus qu'une fois.",
+  "Duplicate Findings Are Merged": "Les résultats en double sont regroupés",
+  "A site without HTTPS, a SameSite=None cookie without Secure, a JSONP answer and a server version shown twice now give one finding each. It keeps the highest rating and lists the other checks that agree, so a score can go up a little. A cookie with another problem or a second server still gets its own finding.": "Un site sans HTTPS, un cookie SameSite=None sans Secure, une réponse JSONP et une version de serveur visible deux fois donnent maintenant un seul résultat chacun. Il garde la gravité la plus élevée et cite les autres vérifications qui le confirment, donc le score peut monter un peu. Un cookie qui a un autre problème ou un second serveur garde son propre résultat.",
+  "Clearer Name for a Cookie Warning": "Un nom plus clair pour une alerte de cookie",
+  "One cookie warning said it was about HTTP pages, although it also appears on HTTPS pages. It now says what is wrong: browsers reject the cookie.": "Une alerte de cookie parlait de pages HTTP, alors qu'elle apparaît aussi sur des pages HTTPS. Elle dit maintenant ce qui ne va pas : les navigateurs refusent le cookie.",
+  "Scam Check Explained in the Docs": "La vérification des arnaques expliquée dans la doc",
+  "The results page in the docs now explains what each answer of the scam check means, what it cannot tell you, and how to report a mistake.": "La page des résultats de la documentation explique maintenant ce que signifie chaque réponse de la vérification des arnaques, ce qu'elle ne peut pas dire et comment signaler une erreur.",
   "DNS and Certificate Checks That Look in the Right Place": "Des vérifications DNS et de certificats au bon endroit",
   "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "L'analyse d'une adresse www vérifie maintenant les enregistrements DNS de tout le domaine. 36 autres vérifications de DNS, d'e-mail et de certificats ont des exemples enregistrés qui prouvent qu'elles fonctionnent.",
   "www Addresses Get the Full DNS Check": "Les adresses www ont droit à toute la vérification DNS",

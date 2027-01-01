@@ -11,6 +11,7 @@ export const toc: TocItem[] = [
   { id: "confidence", label: "Confidence" },
   { id: "ai", label: "What Verify with AI changes" },
   { id: "feedback", label: "What marking a false positive does" },
+  { id: "scam-check", label: "Scam check" },
   { id: "target-type", label: "Target type" },
   { id: "api-quality", label: "API quality" },
   { id: "example", label: "A worked example" },

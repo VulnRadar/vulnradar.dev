@@ -1,4 +1,12 @@
 {
+  "One Problem, One Finding": "一つの問題は一つの検出に",
+  "Four problems that a scan used to list two or three times now appear once each.": "これまでスキャン結果に二、三回表示されていた四つの問題が、それぞれ一回だけ表示されるようになりました。",
+  "Duplicate Findings Are Merged": "重複した検出をまとめました",
+  "A site without HTTPS, a SameSite=None cookie without Secure, a JSONP answer and a server version shown twice now give one finding each. It keeps the highest rating and lists the other checks that agree, so a score can go up a little. A cookie with another problem or a second server still gets its own finding.": "HTTPS のないサイト、Secure のない SameSite=None の Cookie、JSONP の応答、二か所に表示されるサーバーのバージョンは、それぞれ一つの検出になります。最も高い重大度を保ち、同じ問題を見つけたほかのチェックも示します。そのため、スコアが少し上がることがあります。別の問題がある Cookie や別のサーバーは、これまでどおり別の検出になります。",
+  "Clearer Name for a Cookie Warning": "Cookie の警告の名前をわかりやすく",
+  "One cookie warning said it was about HTTP pages, although it also appears on HTTPS pages. It now says what is wrong: browsers reject the cookie.": "ある Cookie の警告は HTTP ページについてのものと書かれていましたが、HTTPS ページでも表示されます。今は、ブラウザーがその Cookie を拒否するという問題そのものを示します。",
+  "Scam Check Explained in the Docs": "詐欺チェックの説明をドキュメントに追加",
+  "The results page in the docs now explains what each answer of the scam check means, what it cannot tell you, and how to report a mistake.": "ドキュメントの結果ページで、詐欺チェックのそれぞれの答えの意味、わからないこと、間違いの報告方法を説明しています。",
   "DNS and Certificate Checks That Look in the Right Place": "DNS と証明書のチェックが正しい場所を見るように",
   "Scanning a www address now checks the DNS records of the whole domain. 36 more DNS, email and certificate checks have saved examples that prove they work.": "www のアドレスをスキャンすると、ドメイン全体の DNS レコードを確認するようになりました。さらに 36 個の DNS、メール、証明書のチェックに、正しく動くことを示す保存例ができました。",
   "www Addresses Get the Full DNS Check": "www のアドレスでも DNS をすべて確認",

@@ -125,6 +125,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - **Confidence** (`#confidence`)
 - **What Verify with AI changes** (`#ai`)
 - **What marking a false positive does** (`#feedback`)
+- **Scam check** (`#scam-check`)
 - **Target type** (`#target-type`)
 - **API quality** (`#api-quality`)
 - **A worked example** (`#example`)
@@ -176,6 +177,16 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 | Re-check | A re-check that saw the finding again adds 3. | No |
 | AI | Verify with AI adds up to 8 when it confirms a finding and takes off up to 23 when it thinks one is a false positive. | No |
 | You | Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether. | Not applicable |
+
+**Table: Each answer the scam check can give, and what leads to it**
+
+| Answer | What leads to it |
+|---|---|
+| On a list, or confirmed as a scam | A warning list names the link or its site, or staff confirmed a report about it. |
+| High risk | The page asks for something scams ask for, and something else about the site is wrong too. For example, it wants card details, names no company, and its domain is a few days old. |
+| Be careful | One strong sign, such as an address that imitates a known brand, or two weak ones, such as a new domain and no contact details. |
+| No warning signs found | We read the page and saw none of the signs above. That is no proof: a new scam often shows no signs yet. |
+| Could not check | We could not read the page, and nothing else about the link stood out. |
 
 **Table: Each API quality letter and the lowest score that earns it**
 
@@ -280,6 +291,9 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The scan as a whole has its own figure, returned as engineConfidence. It is the grade's confidence averaged across the findings, weighted by severity, and it drops when part of the scan could not finish (DNS records, the TLS and certificate checks, or the live page fetch), because a missing group of checks is not the same as a clean one. A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
 - Verify with AI re-reads a finding against live evidence and attaches a verdict (confirmed, possible false positive, or uncertain) with a reason. That is a suggestion shown on the finding. It does not change the severity, and it does not move the verdict, the danger score or the grade: the page the verifier reads was written by the site being scanned, so its opinion cannot be allowed to lower that site's own rating. Only a mark you give a finding yourself changes what counts. How to run it, and what it costs, is on AI features .
 - Marking a finding as a false positive on your own scan hides it from your views and exports, recomputes the score, grade and verdict without it, and counts against that check's accuracy. Confirmed and Not applicable change nothing about the score. The full table is on Triage and remediation .
+- A scan also looks for signs that the site is a scam, such as a page that asks to be paid with gift cards. To check one link without a scan or an account, paste it into the Link Checker . The scam check has its own answer and does not change the score, the grade or the verdict. Shared and public pages leave it out.
+- Every answer lists what we saw and what we did not check. We read one page, and we do not run its scripts, submit a form or sign in. A domain counts as new for its first 30 days.
+- If a warning is wrong, choose This isn't a scam under it. If the Link Checker missed one, choose Report as a scam. Staff look at every report, and nothing changes until they have. When they clear a site, our own signs about it are set aside for 180 days. The warning lists still count.
 - Before anything is checked, the scanner reads the first answer it got and decides what kind of target it is. A JSON API is never rendered by a browser, so a missing Content-Security-Policy or framing header on it is not a weakness, and grading it as one made every API look worse than it is. The type decides what runs and which findings mean nothing for that target.
 - Only a detection the scanner is sure of, at high confidence , or a type you chose changes anything. A medium or low one runs every category, counts every finding, and is shown on the result as a suggestion. If you picked the check families yourself, exactly those run, and the type only sets findings aside.
 - A finding the type sets aside moves to a Not applicable list under the findings, with the reason. It never counts: not in the grade, the verdict, the totals, the filters, the badge or the alerts. It is never deleted either, so changing the type brings it back.
@@ -992,7 +1006,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.22",
+          "version": "4.2.23",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1584,9 +1598,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.22^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.23^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.22
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.23
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1694,7 +1708,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.22 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.23 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1704,7 +1718,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.22/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.23/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1735,7 +1749,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.22 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.23 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4774,8 +4788,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.22/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.22/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.23/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.23/.env.example
 ```
 
 ```bash
@@ -4783,7 +4797,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.22
+git switch -c local-config v4.2.23
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.

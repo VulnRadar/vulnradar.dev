@@ -236,7 +236,7 @@ export function ContributeCheckCta({
 }
 
 /**
- * The closing call to action on every SEO page (754 check pages, the 18
+ * The closing call to action on every SEO page (the check pages, the 18
  * category pages, /alternatives, /tools, and the three indexes).
  *
  * It used to be a heading, a paragraph and two links. The paragraph on those

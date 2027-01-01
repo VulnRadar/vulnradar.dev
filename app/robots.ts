@@ -60,7 +60,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         // Explicitly allow the AI answer/generative engines onto the full
         // public surface (not the narrow hand-picked list this used to carry,
-        // which left the 754 per-check fix guides and llms.txt out of reach
+        // which left the per-check fix guides and llms.txt out of reach
         // for them). Same private/tokenised paths stay disallowed.
         userAgent: AI_CRAWLERS,
         allow: PUBLIC_ALLOW,

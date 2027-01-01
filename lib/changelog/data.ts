@@ -223,6 +223,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.23",
+    date: "December 31, 2026",
+    title: "One Problem, One Finding",
+    highlights: false,
+    summary:
+      "Four problems that a scan used to list two or three times now appear once each.",
+    changes: [
+      {
+        icon: Layers,
+        label: "Duplicate Findings Are Merged",
+        desc: "A site without HTTPS, a SameSite=None cookie without Secure, a JSONP answer and a server version shown twice now give one finding each. It keeps the highest rating and lists the other checks that agree, so a score can go up a little. A cookie with another problem or a second server still gets its own finding.",
+        category: "changed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Clearer Name for a Cookie Warning",
+        desc: "One cookie warning said it was about HTTP pages, although it also appears on HTTPS pages. It now says what is wrong: browsers reject the cookie.",
+        category: "fixed",
+      },
+      {
+        icon: BookOpen,
+        label: "Scam Check Explained in the Docs",
+        desc: "The results page in the docs now explains what each answer of the scam check means, what it cannot tell you, and how to report a mistake.",
+        category: "added",
+      },
+    ],
+  },
+  {
     version: "4.2.22",
     date: "December 31, 2026",
     title: "DNS and Certificate Checks That Look in the Right Place",

@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "22c52b9337528d04",
+    "hash": "a415c9c33c854713",
     "lastModified": "2026-12-31"
   },
   "/checks/category/active-probes": {
@@ -48,8 +48,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/code": {
-    "hash": "39a9580588ed0de6",
-    "lastModified": "2026-12-30"
+    "hash": "f7d8042bae7c2967",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/configuration": {
     "hash": "6900e674b8a78519",
@@ -916,8 +916,8 @@
     "lastModified": "2026-12-09"
   },
   "code-cookie-samesite-none-http": {
-    "hash": "d8a6ad68129cb478",
-    "lastModified": "2026-12-25"
+    "hash": "85143b1dc0a61264",
+    "lastModified": "2026-12-31"
   },
   "code-cookie-without-httponly": {
     "hash": "cfddf3ca6d618223",

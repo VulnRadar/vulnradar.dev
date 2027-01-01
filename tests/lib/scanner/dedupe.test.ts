@@ -4,6 +4,7 @@ import {
   checkIdOf,
   LEGACY_DEDUPE_GROUPS,
 } from "@/lib/scanner/dedupe";
+import { runSyncChecks } from "@/lib/scanner/engine";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
@@ -227,6 +228,96 @@ describe("dedupeFindings", () => {
     const c = finding("xcto-missing");
     const { findings } = dedupeFindings([a, b, c]);
     expect(findings.map((f) => f.id)).toEqual([a.id, b.id, c.id]);
+  });
+
+  describe("one problem, one finding, on a real answer", () => {
+    const PAGE = "<html><head><title>Shop</title></head><body><p>Open</p>";
+    const titles = (
+      url: string,
+      headers: [string, string][],
+      body: string,
+      about: RegExp,
+    ) =>
+      runSyncChecks(
+        url,
+        new Headers([["content-type", "text/html"], ...headers]),
+        body,
+      )
+        .findings.map((f) => `${f.severity} ${checkIdOf(f)}`)
+        .filter((line) => about.test(line));
+
+    it("says once that a site has no HTTPS, at the higher rating", () => {
+      expect(
+        titles(
+          "http://www.example.net/",
+          [],
+          PAGE,
+          /(?:deprecated-tls|unencrypted-connection)$/,
+        ),
+      ).toEqual(["critical unencrypted-connection"]);
+    });
+
+    it("reports a SameSite=None cookie without Secure once, and another cookie still", () => {
+      const about =
+        /samesite-none-(?:no|without|http)|missing-secure|secure-missing/;
+      const none: [string, string] = [
+        "set-cookie",
+        "sid=a1b2; SameSite=None; HttpOnly",
+      ];
+      for (const url of [
+        "https://www.example.net/",
+        "http://www.example.net/",
+      ]) {
+        expect(titles(url, [none], PAGE, about)).toHaveLength(1);
+      }
+      const both = titles(
+        "https://www.example.net/",
+        [none, ["set-cookie", "token=c3d4; SameSite=Lax; HttpOnly"]],
+        PAGE,
+        about,
+      );
+      expect(both).toHaveLength(2);
+      expect(both.every((line) => line.startsWith("high "))).toBe(true);
+      const written = `${PAGE}<script>document.cookie = "theme=dark; SameSite=None"</script>`;
+      expect(
+        titles("https://www.example.net/", [none], written, about),
+      ).toHaveLength(2);
+    });
+
+    it("reports one JSONP answer once", () => {
+      expect(
+        titles(
+          "https://api.example.net/v1/items?callback=show",
+          [["content-type", "application/javascript"]],
+          'show({"items":[{"id":1}]});',
+          /jsonp/,
+        ),
+      ).toHaveLength(1);
+      const linked = `${PAGE}<script src="https://api.partner.net/items?callback=show"></script>`;
+      expect(
+        titles("https://www.example.net/?callback=show", [], linked, /jsonp/),
+      ).toHaveLength(1);
+    });
+
+    it("reports a server version once, unless the page names another server", () => {
+      const about = /server-|version-disclosure|404-disclosure/;
+      const header: [string, string] = ["server", "nginx/1.18.0"];
+      const footer = (text: string) => `${PAGE}<hr>${text}</body></html>`;
+      const url = "https://www.example.net/";
+      expect(
+        titles(url, [header], footer("<center>nginx/1.18.0</center>"), about),
+      ).toHaveLength(1);
+      expect(
+        titles(
+          url,
+          [header],
+          footer(
+            "<address>Apache/2.4.41 (Ubuntu) Server at example.net Port 80</address>",
+          ),
+          about,
+        ),
+      ).toHaveLength(2);
+    });
   });
 
   // A key naming a check that does not exist merges nothing, and a group with

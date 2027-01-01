@@ -6,6 +6,7 @@
  */
 
 import {
+  isSameSiteNone,
   getSetCookies,
   parseCookieName,
   cookieHasAttribute,
@@ -96,7 +97,9 @@ export const detectors: Record<string, DetectFn> = {
         name.includes("jwt")
       );
     });
-    const missing = sensitive.filter((c) => !cookieHasAttribute(c, "secure"));
+    const missing = sensitive.filter(
+      (c) => !cookieHasAttribute(c, "secure") && !isSameSiteNone(c),
+    );
     return missing.length > 0
       ? `${missing.length} cookie(s) missing Secure: ${missing.map(parseCookieName).join(", ")}`
       : null;
@@ -143,11 +146,7 @@ export const detectors: Record<string, DetectFn> = {
   "set-cookie-samesite-none-no-secure": (_url, headers) => {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
-      const parts = c.split(";").slice(1);
-      const sameSiteNone = parts.some(
-        (p) => p.trim().toLowerCase() === "samesite=none",
-      );
-      if (sameSiteNone && !cookieHasAttribute(c, "secure")) {
+      if (isSameSiteNone(c) && !cookieHasAttribute(c, "secure")) {
         return `Cookie has SameSite=None without Secure flag: ${parseCookieName(c)}.`;
       }
     }

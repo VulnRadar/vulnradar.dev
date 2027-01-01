@@ -58,7 +58,7 @@ describe("a real page behind the gate", () => {
     const found = ids(
       scanBehindGate(
         404,
-        new Headers({ "content-type": "text/html", server: "nginx/1.18.0" }),
+        new Headers({ "content-type": "text/html" }),
         "<html><head><title>404 Not Found</title></head><body><center>nginx/1.18.0</center></body></html>",
       ),
     );
