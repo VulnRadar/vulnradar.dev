@@ -65,6 +65,7 @@ import {
   liveTagsAt,
   openTags,
   openTagsAt,
+  remembered,
   stripTagElements,
   tagElementContents,
   tagElements,
@@ -158,8 +159,14 @@ function framesOf(body: string): Record<string, string>[] {
 
 /** The attributes of each tag of one name that is not commented out. */
 function liveTags(body: string, name: string): Record<string, string>[] {
+  return name === "meta" ? liveMeta(body) : readLiveTags(body, name);
+}
+function readLiveTags(body: string, name: string): Record<string, string>[] {
   return liveTagsAt(body, name).map(({ tag }) => startTagAttributes(tag));
 }
+const liveMeta = remembered("live-meta", 3, (body) =>
+  readLiveTags(body, "meta"),
+);
 
 /** What a button that is meant to skip a form's checks calls itself. */
 const SKIPS_ON_PURPOSE =
@@ -2181,8 +2188,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "meta-referrer-unsafe": (_url, _headers, body) => {
     // Every valid tag replaces the policy, so the last one stands. "always" is
     // the first draft's word for unsafe-url, and browsers still take it.
-    const value = liveTagsAt(body, "meta")
-      .map(({ tag }) => startTagAttributes(tag))
+    const value = liveTags(body, "meta")
       .filter((attrs) => attrs.name?.trim().toLowerCase() === "referrer")
       .map((attrs) => attrs.content?.trim() ?? "")
       .findLast((content) => REFERRER_POLICY.test(content.toLowerCase()));
@@ -3094,6 +3100,7 @@ const rawDetectors: Record<string, DetectFn> = {
       pageOrigin = null;
     }
     let bad = 0;
+    if (!/<iframe/i.test(body)) return null;
     for (const token of tokenize(body)) {
       if (token.kind !== "start" || token.tag !== "iframe") continue;
       const flags = (token.attrs.sandbox ?? "").toLowerCase().split(/\s+/);
