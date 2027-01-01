@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "origin-agent-cluster-invalid-value",
+    "x-xss-protection-block",
+    "permissions-policy-browsing-topics-blocked",
+    "permissions-policy-camera-blocked",
+    "permissions-policy-fullscreen-blocked",
+    "server-timing-allow-origin-public"
+  ],
+  "mustNotFire": []
+}

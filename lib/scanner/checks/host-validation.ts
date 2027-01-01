@@ -140,7 +140,10 @@ export const detectors: Record<string, DetectFn> = {
   "basic-auth-over-http": (url, headers) => {
     const wwwAuth = getHeader(headers, "www-authenticate");
     if (!wwwAuth) return null;
-    if (!/^basic\s/i.test(wwwAuth)) return null;
+    // One header can offer several methods. Quoted text goes first, so a realm
+    // that happens to read "Members, Basic plan" is not one of them.
+    const offered = wwwAuth.replace(/"[^"]*"/g, "");
+    if (!/(?:^|,)\s*basic(?:\s|,|$)/i.test(offered)) return null;
     if (url.startsWith("http://")) {
       return "WWW-Authenticate: Basic on HTTP endpoint: credentials sent as plaintext Base64 over the wire.";
     }

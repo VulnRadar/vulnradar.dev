@@ -1,4 +1,8 @@
-import { runSyncChecks } from "@/lib/scanner/engine";
+import {
+  PASSWORD_PROMPT_CHECKS,
+  refusedPageChecks,
+  runSyncChecks,
+} from "@/lib/scanner/engine";
 import { extractCheckId } from "@/lib/scanner/check-id";
 import {
   describeResponse,
@@ -25,7 +29,7 @@ function responseInfo(c: CorpusCase): ResponseInfo {
 /**
  * The page a scan fetched, through the same call execute-scan makes: every
  * registry detector and every PageCheck, scoped by what the response was
- * (a challenge or a block page runs nothing), then deduplicated. A check that
+ * (a challenge or a block page runs nothing, bar what a 401 shows), then deduplicated. A check that
  * deduplication folded into another finding still fired, so it is reported
  * under its own id with the survivor's evidence.
  */
@@ -39,21 +43,24 @@ export const kind: CorpusKind = {
   // The engine's own scoping: a check it skips on this response proves nothing here.
   runsCheck(c: CorpusCase, checkId: string) {
     const info = responseInfo(c);
-    return (
-      !runsNoPageChecks(info) &&
-      scopeApplies(scopeOf(checkId, getCheckDef(checkId)?.category), info)
-    );
+    if (runsNoPageChecks(info)) {
+      return info.status === 401 && PASSWORD_PROMPT_CHECKS.has(checkId);
+    }
+    return scopeApplies(scopeOf(checkId, getCheckDef(checkId)?.category), info);
   },
   run(c: CorpusCase, body: string = c.body) {
-    const result = runSyncChecks(
-      c.response.url,
-      c.headers,
-      body,
-      null,
-      undefined,
-      undefined,
-      describeResponse(c.response.status, c.headers, body),
-    );
+    const info = describeResponse(c.response.status, c.headers, body);
+    const result = runsNoPageChecks(info)
+      ? refusedPageChecks(info.status, c.response.url, c.headers, null)
+      : runSyncChecks(
+          c.response.url,
+          c.headers,
+          body,
+          null,
+          undefined,
+          undefined,
+          info,
+        );
     const fired: Firing[] = [];
     for (const f of result.findings) {
       const checkId = extractCheckId(f.id);

@@ -16,6 +16,7 @@ import {
 import {
   PAGE_CHECKS_INCOMPLETE,
   dedupeScanFindings,
+  refusedPageChecks,
   runSyncChecksYielding,
   getPlannedSyncCategories,
 } from "./engine";
@@ -461,10 +462,17 @@ async function scanSingleUrl(
         : undefined;
     const refusedApi = wantsApiQuality(refused) ? refused : undefined;
     const apiQuality = refusedApi ? startApiQualityFor(refusedApi) : undefined;
+    const { findings } = refusedPageChecks(
+      response.status,
+      url,
+      headers,
+      scanners as Category[] | null,
+      landedPageUrl(url, response.url),
+    );
     return {
       url,
-      findings: [],
-      summary: summarizeFindings([]),
+      findings,
+      summary: summarizeFindings(findings),
       duration: Date.now() - startTime,
       responseHeaders: redactedHeaders,
       incomplete: challenged ? [BOT_CHALLENGE_INCOMPLETE] : [],

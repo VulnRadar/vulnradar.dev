@@ -14,6 +14,7 @@ import {
   dedupeScanFindings,
   getPlannedSyncCategories,
   noPageChecks,
+  refusedPageChecks,
   runSyncChecksYielding,
 } from "./engine";
 import { startAsyncPhase } from "./async-phase";
@@ -980,7 +981,15 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         : undefined;
 
     const syncResult = noPage
-      ? noPageChecks()
+      ? pageBlocked && response
+        ? refusedPageChecks(
+            response.status,
+            normalizedUrl,
+            headers,
+            scanners as Category[] | null,
+            finalScanUrl,
+          )
+        : noPageChecks()
       : // Yielding variant: this is ~63ms of uninterrupted synchronous work
         // on a 50KB body and ~1.2s at the 1MB cap applied just above, all of
         // it blocking every other scan and status poll sharing this process.

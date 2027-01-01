@@ -1,0 +1,8 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-openapi-deprecated-operations-exposed",
+    "api-openapi-swagger-2-document"
+  ]
+}

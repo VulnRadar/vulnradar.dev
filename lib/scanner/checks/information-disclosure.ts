@@ -14,6 +14,7 @@ import { registrableDomain } from "../root-domain";
 import {
   indexOfText,
   cookieHasAttribute,
+  extractScriptContents,
   getHeader,
   getSetCookies,
   hasHeader,
@@ -25,6 +26,7 @@ import {
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import {
+  anyOpenTags,
   hasTagWith,
   htmlComments,
   openTags,
@@ -158,7 +160,7 @@ export const detectors: Record<string, DetectFn> = {
       // Rails names the key `_<app>_session`, with the leading underscore.
       // Laravel's `<app>_session` and CodeIgniter's `ci_session` do not have
       // it, and a bare `_session$` test blamed both on Rails.
-      if (/^_[A-Za-z0-9-]+_session$/.test(name)) {
+      if (/^_[A-Za-z0-9_-]+_session$/.test(name)) {
         return `Cookie '${name}' matches the Rails '_session' default. Set a custom session_store :key.`;
       }
     }
@@ -271,7 +273,11 @@ export const detectors: Record<string, DetectFn> = {
 
   "config-js-leaked": (_url, _headers, body) => {
     if (
-      hasTagWith(body, "script", /src=["'][^"']*(?:config|settings)\.js["']/i)
+      hasTagWith(
+        body,
+        "script",
+        /src=["'][^"']*(?:config|settings)\.js(?:\?[^"']*)?["']/i,
+      )
     ) {
       return "Public config.js/settings.js loaded as a script. Verify it contains no API keys or credentials.";
     }
@@ -280,7 +286,11 @@ export const detectors: Record<string, DetectFn> = {
 
   "env-js-leaked": (_url, _headers, body) => {
     if (
-      hasTagWith(body, "script", /src=["'][^"']*(?:env|environment)\.js["']/i)
+      hasTagWith(
+        body,
+        "script",
+        /src=["'][^"']*(?:env|environment)\.js(?:\?[^"']*)?["']/i,
+      )
     ) {
       return "Public env.js/environment.js loaded as a script. Never serve environment files from public paths.";
     }
@@ -626,10 +636,16 @@ export const detectors: Record<string, DetectFn> = {
         return `SvelteKit debug header '${name}' detected: informational fingerprint; consider stripping at the reverse proxy.`;
       }
     }
+    // The page's own tags and scripts: an article that shows this markup as
+    // text is not a SvelteKit site. Every SvelteKit page starts itself through
+    // a `__sveltekit_<build>` object.
+    const markup = [...anyOpenTags(body), ...extractScriptContents(body)].join(
+      "\n",
+    );
     if (
-      /\/__data\.json/i.test(body) ||
-      /data-sveltekit/i.test(body) ||
-      /sveltekit:\/\//i.test(body)
+      /\/__data\.json|\sdata-sveltekit|sveltekit:\/\/|\b__sveltekit_\w{1,40}\s*=/i.test(
+        markup,
+      )
     ) {
       return "SvelteKit runtime fingerprint found in body (e.g. __data.json, data-sveltekit): informational only.";
     }

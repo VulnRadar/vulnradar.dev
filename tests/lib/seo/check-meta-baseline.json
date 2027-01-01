@@ -212,7 +212,6 @@
     "webhook-callback-private-ip-target",
     "webhook-ssrf-request-input-no-validation",
     "x-amz-cf-id",
-    "x-cache-status-cloudflare",
     "x-frame-options-invalid",
     "x-xss-protection-block",
     "xml-rpc",

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Hide the WordPress sign-in</title>\n<meta name=\"generator\" content=\"Hugo\">\n</head>\n<body>\n<main>\n<h1>Hide the WordPress sign-in</h1>\n<p>Move <code>/wp-login.php</code> behind a password.</p>\n</main>\n</body>\n</html>\n"
+}

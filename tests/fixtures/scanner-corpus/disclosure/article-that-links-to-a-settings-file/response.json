@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>How to set up the shop</title>\n</head>\n<body>\n<main>\n<h1>How to set up the shop</h1>\n<p>Edit <a href=\"/docs/config.js\">config.js</a> and <a href=\"/docs/env.js\">env.js</a> first.</p>\n<script src=\"/assets/configurator.js\"></script>\n</main>\n</body>\n</html>\n"
+}

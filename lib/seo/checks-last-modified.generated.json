@@ -32,8 +32,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "f18aa0436aa39a6e",
-    "lastModified": "2026-12-30"
+    "hash": "22c52b9337528d04",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/active-probes": {
     "hash": "5dd471e25a8ad2b2",
@@ -52,8 +52,8 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/configuration": {
-    "hash": "b305c94138a8515a",
-    "lastModified": "2026-12-30"
+    "hash": "6900e674b8a78519",
+    "lastModified": "2026-12-31"
   },
   "/checks/category/content": {
     "hash": "700bded15eccdab7",
@@ -72,7 +72,7 @@
     "lastModified": "2026-12-30"
   },
   "/checks/category/headers": {
-    "hash": "1f4ba48fc6bc941f",
+    "hash": "254ef58bb4ab9068",
     "lastModified": "2026-12-31"
   },
   "/checks/category/host-validation": {
@@ -2388,8 +2388,8 @@
     "lastModified": "2026-12-09"
   },
   "inline-style-attr": {
-    "hash": "875fe927242f56af",
-    "lastModified": "2026-12-09"
+    "hash": "5dcb4c58cca17931",
+    "lastModified": "2026-12-31"
   },
   "innerhtml-xss-sink": {
     "hash": "1f9f1d8d1717fcbf",
@@ -4308,12 +4308,12 @@
     "lastModified": "2026-12-09"
   },
   "x-cache-hits": {
-    "hash": "88c622e8121fe25a",
-    "lastModified": "2026-12-09"
+    "hash": "6da8337277cb685b",
+    "lastModified": "2026-12-31"
   },
   "x-cache-status-cloudflare": {
-    "hash": "686fadf4f47ad6da",
-    "lastModified": "2026-12-09"
+    "hash": "a6cec9f16f77e58a",
+    "lastModified": "2026-12-31"
   },
   "x-debug-header-exposed": {
     "hash": "08971eadcb217ebd",

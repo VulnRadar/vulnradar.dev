@@ -424,6 +424,37 @@ describe("executeScan", () => {
       },
     );
 
+    it("reads how a 401 asks for the password, and nothing else of it", async () => {
+      mockSafeFetch.mockResolvedValue(
+        new Response("<html><title>401</title></html>", {
+          status: 401,
+          headers: {
+            "content-type": "text/html",
+            "www-authenticate": 'Basic realm="Admin"',
+          },
+        }),
+      );
+      mockRunAsyncChecksDetailed.mockResolvedValue({
+        findings: [],
+        incomplete: [],
+      });
+
+      await executeScan(
+        baseParams({ scanId: 12, normalizedUrl: "http://example.com/" }),
+      );
+
+      expect(mockRunSyncChecks).not.toHaveBeenCalled();
+      const completedCall = mockQuery.mock.calls.find(([sql]) =>
+        (sql as string).includes("SET status = 'completed'"),
+      );
+      const findings = JSON.parse(
+        (completedCall![1] as unknown[])[0] as string,
+      ) as { id: string }[];
+      expect(findings.map((f) => f.id.split("--")[0])).toEqual([
+        "basic-auth-over-http",
+      ]);
+    });
+
     it("still grades a 404 the site served, and records no block", async () => {
       mockSafeFetch.mockResolvedValue(
         new Response("<html><title>Not found</title></html>", {

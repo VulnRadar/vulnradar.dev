@@ -1,0 +1,11 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "charset-meta-missing",
+    "doctype-missing",
+    "coep-missing",
+    "coop-missing",
+    "cross-origin-resource-policy-report-only-missing"
+  ],
+  "mustNotFire": []
+}

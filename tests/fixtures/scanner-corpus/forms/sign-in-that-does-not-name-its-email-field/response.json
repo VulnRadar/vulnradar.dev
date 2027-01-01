@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/sign-in",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/sign-in\">\n<label>Email <input type=\"email\" name=\"email\"></label>\n<label>Password <input type=\"password\" name=\"password\" autocomplete=\"current-password\"></label>\n<button>Sign in</button>\n</form>\n</main>\n</body>\n</html>\n"
+}

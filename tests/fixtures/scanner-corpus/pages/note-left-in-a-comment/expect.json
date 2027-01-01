@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["source-code-comment"],
+  "mustNotFire": []
+}

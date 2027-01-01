@@ -101,6 +101,35 @@ export function noPageChecks(): SyncCheckResult {
   };
 }
 
+/** Checks about how a password is asked for, which only the 401 itself shows. */
+export const PASSWORD_PROMPT_CHECKS: ReadonlySet<string> = new Set([
+  "basic-auth-over-http",
+]);
+
+/**
+ * The page checks for a site that refused the scanner. A 401 is still no page
+ * to grade, but it is the one answer that shows how the password is asked for.
+ */
+export function refusedPageChecks(
+  status: number,
+  url: string,
+  headers: Headers,
+  categories: Category[] | null,
+  fetchedUrl?: string,
+): SyncCheckResult {
+  if (status !== 401) return noPageChecks();
+  return runSyncChecks(
+    url,
+    headers,
+    "",
+    categories,
+    undefined,
+    fetchedUrl,
+    undefined,
+    PASSWORD_PROMPT_CHECKS,
+  );
+}
+
 /**
  * Dedupe a whole scan's findings: the page checks' own results together with
  * everything that answered later (the async DNS, TLS and live-fetch checks,
@@ -204,6 +233,7 @@ export function runSyncChecks(
   onProgress?: ScanProgressHook,
   fetchedUrl?: string,
   responseInfo?: ResponseInfo,
+  only?: ReadonlySet<string>,
 ): SyncCheckResult {
   const pass = checkPasses(
     url,
@@ -213,6 +243,7 @@ export function runSyncChecks(
     onProgress,
     fetchedUrl,
     responseInfo,
+    only,
   );
   let step = pass.next();
   while (!step.done) step = pass.next();

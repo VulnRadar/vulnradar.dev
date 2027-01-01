@@ -2819,7 +2819,9 @@ const rawDetectors: Record<string, DetectFn> = {
     const comments = htmlComments(body);
     if (
       comments.some((c) =>
-        /\b(?:TODO|FIXME|XXX|HACK)\b|\bconsole\.log\s*\(|\bdebugger\b/i.test(c),
+        /(?<!\w-)\b(?:TODO|FIXME|XXX|HACK)\b|\bconsole\.log\s*\(|\bdebugger\b/i.test(
+          c,
+        ),
       )
     ) {
       return "HTML comment contains developer notes (TODO/FIXME/debugger).";

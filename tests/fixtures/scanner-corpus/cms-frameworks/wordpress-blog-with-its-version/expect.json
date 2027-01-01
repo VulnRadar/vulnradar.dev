@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["wp-login-exposed", "page-cms-version-disclosed"],
+  "mustNotFire": []
+}

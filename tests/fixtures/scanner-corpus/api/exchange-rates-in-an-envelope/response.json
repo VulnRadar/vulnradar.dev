@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/rates.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/xml; charset=utf-8"
+  },
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gesmes:Envelope xmlns:gesmes=\"http://www.gesmes.org/xml/2002-08-01\">\n<gesmes:subject>Reference rates</gesmes:subject>\n<Cube currency=\"USD\" rate=\"1.0821\"/>\n</gesmes:Envelope>\n"
+}

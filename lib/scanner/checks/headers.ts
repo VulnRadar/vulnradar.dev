@@ -435,7 +435,7 @@ export const detectors: Record<string, DetectFn> = {
   "csp-no-upgrade-insecure": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    if (csp.includes("upgrade-insecure-requests")) return null;
+    if (/upgrade-insecure-requests/i.test(csp)) return null;
     return "CSP does not include 'upgrade-insecure-requests' directive.";
   },
 
@@ -765,7 +765,11 @@ export const detectors: Record<string, DetectFn> = {
   "date-time-skew": (_url, headers) => {
     const serverDate = h(headers, "date");
     if (!serverDate) return null;
-    const serverTime = new Date(serverDate).getTime();
+    // A cache keeps the Date the page was made with and says in Age how many
+    // seconds ago that was. Without it every page kept for five minutes
+    // looked like a server with a wrong clock.
+    const age = Number.parseInt(h(headers, "age") ?? "", 10) || 0;
+    const serverTime = new Date(serverDate).getTime() + age * 1000;
     const now = Date.now();
     const skew = Math.abs(serverTime - now);
     if (skew > 300000) {
@@ -1380,7 +1384,9 @@ export const detectors: Record<string, DetectFn> = {
     // and 5477 ms on a 1 MB body of `"<a"` repeated. Walk the tags once and
     // test the attribute against each tag's own text, which is also where an
     // attribute genuinely belongs.
-    const matches = anyOpenTags(body).filter((t) => /\bstyle\s*=/i.test(t));
+    const matches = anyOpenTags(body).filter((t) =>
+      /[\s"'/]style\s*=/i.test(t),
+    );
     if (matches.length >= 3) {
       return `${matches.length} elements have inline style= attributes (CSP hygiene).`;
     }

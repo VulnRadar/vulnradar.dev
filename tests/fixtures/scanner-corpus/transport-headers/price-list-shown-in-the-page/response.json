@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/files/prices.pdf",
+  "status": 200,
+  "headers": {
+    "content-type": "application/pdf",
+    "content-disposition": "inline; filename=\"prices.pdf\""
+  },
+  "body": "%PDF-1.7\n"
+}

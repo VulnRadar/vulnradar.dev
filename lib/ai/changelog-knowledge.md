@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.21 - December 31, 2026
+**Passwords Asked For Without HTTPS**
+
+The scanner now warns when a site asks for a password over plain HTTP. 49 more checks also have saved pages that prove they work.
+
+### Changes
+- [ShieldCheck] **[FIXED]** **The Password Warning Works Now**
+  A site that asks for a password before showing anything counted as unread, so this warning almost never appeared. It now works in every kind of scan and when you check a finding again. Nothing else on such a page is judged.
+- [CheckCircle] **[FIXED]** **Fewer Warnings About Normal Pages**
+  Pages kept in a cache no longer look like a server with a wrong clock. Cookies that name an author, cookies a browser keeps, comments about life hacks and articles about SvelteKit are no longer reported either.
+- [Code] **[FIXED]** **Things It Used to Miss**
+  The scanner now recognises Rails cookies with longer names, SOAP services in their usual spelling, SvelteKit sites, settings files loaded with a version number and stylesheets with an expiry date long past.
+- [Database] **[IMPROVED]** **Clearer Descriptions**
+  The descriptions for cache headers and inline styles now say what the check really looks at.
+
+---
+
 ## v4.2.20 - December 31, 2026
 **More Checks Proven, Two Brought Back to Life**
 
@@ -3133,7 +3150,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 105
-- **Total changes documented:** 1115
-- **Latest:** v4.2.20 (December 31, 2026) - More Checks Proven, Two Brought Back to Life
+- **Total releases:** 106
+- **Total changes documented:** 1119
+- **Latest:** v4.2.21 (December 31, 2026) - Passwords Asked For Without HTTPS
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

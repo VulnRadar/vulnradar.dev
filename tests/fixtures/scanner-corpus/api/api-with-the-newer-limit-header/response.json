@@ -1,0 +1,9 @@
+{
+  "url": "https://api.example.test/orders",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "ratelimit": "\"default\";r=59;t=30"
+  },
+  "bodyFile": "body.json"
+}
