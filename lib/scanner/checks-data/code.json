@@ -3189,5 +3189,36 @@
     "_idx": 215,
     "cwe": "CWE-79",
     "owasp": "A03:2021"
+  },
+  {
+    "id": "password-hash-exposed",
+    "type": "body-pattern",
+    "title": "Password hash in the response",
+    "category": "code",
+    "severity": "high",
+    "description": "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.",
+    "evidence": "The response holds a stored password hash.",
+    "riskImpact": "Anyone who copies the hash can guess the password on their own computer, as often and as fast as they like, and then sign in here or wherever the same password is used.",
+    "explanation": "A hash belongs in the database and nowhere else. It reaches a page when a whole user record is sent along, for example in the JSON a Next.js or Nuxt page carries or in an API answer, or when a file such as .htpasswd or a database dump sits in the public folder. bcrypt and Argon2 make guessing slow, not impossible: a common password falls within minutes. Text shown as an example in code blocks is left out.",
+    "fixSteps": [
+      "Pick the fields that leave the server one by one (id, name) instead of sending the whole user record.",
+      "Move .htpasswd files and database dumps out of the public folder.",
+      "Ask the people whose hashes were readable to choose a new password, and end their sessions.",
+      "Search other API answers for the same field name."
+    ],
+    "codeExamples": [
+      {
+        "label": "Send only the fields the page needs",
+        "language": "javascript",
+        "code": "// BAD: the record holds the password hash\nconst user = await db.user.findUnique({ where: { id } });\nreturn { props: { user } };\n\n// GOOD\nconst user = await db.user.findUnique({\n  where: { id },\n  select: { id: true, name: true },\n});\nreturn { props: { user } };"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/200.html"
+    ],
+    "_idx": 216,
+    "cwe": "CWE-200",
+    "owasp": "A01:2021"
   }
 ]

@@ -106,6 +106,8 @@ export const detectors: Record<string, DetectFn> = {
       // markers, not credential leaks, and don't belong in this list.
       /BEGIN (?:RSA |OPENSSH |)PRIVATE KEY/i,
       /Bearer\s+[A-Za-z0-9\-_.=]{20,}/i,
+      // curl -u name:password
+      /\bcurl\b[^\n]{0,200}\s(?:-u|--user)[ =]["']?[\w.@-]{1,60}:(?![$<{*])[^\s"']{4,100}/,
     ];
     const found: string[] = [];
     for (const c of comments) {

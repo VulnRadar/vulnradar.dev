@@ -1,0 +1,10 @@
+database:
+  username: shop
+  password: ${DB_PASSWORD}
+smtp:
+  password: CHANGE_ME_2024
+redis:
+  password: {{ .Values.redis.password }}
+password: at least 8 characters
+minPassword: 12
+max_password: 128chars

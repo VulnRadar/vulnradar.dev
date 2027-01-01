@@ -482,6 +482,7 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
     "html-comment-leaks",
     "mailchimp-key-exposed",
     "page-inline-script-high-entropy-secret",
+    "password-hash-exposed",
     "page-url-embedded-credentials",
     "private-key-exposed",
     "secret-oracle-cloud-credentials",

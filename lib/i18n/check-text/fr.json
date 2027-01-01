@@ -2257,5 +2257,7 @@
   "Server code allows every site that asks, with cookies": "Le code serveur autorise tout site qui le demande, avec les cookies",
   "Server code copies the request's Origin into Access-Control-Allow-Origin and allows credentials, without checking it.": "Le code serveur copie l'Origin de la requête dans Access-Control-Allow-Origin et autorise les identifiants, sans le vérifier.",
   "Server writes request text into its HTML": "Le serveur écrit le texte de la requête dans son HTML",
-  "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "Le code serveur place ce qu'un visiteur a envoyé dans une réponse HTML sans l'échapper, donc le texte peut contenir un script."
+  "Server code puts something a visitor sent into an HTML answer without escaping it, so the text can carry a script.": "Le code serveur place ce qu'un visiteur a envoyé dans une réponse HTML sans l'échapper, donc le texte peut contenir un script.",
+  "Password hash in the response": "Hachage de mot de passe dans la réponse",
+  "The response holds the stored hash of somebody's password, such as bcrypt, Argon2 or an .htpasswd line, readable by anyone.": "La réponse contient le hachage enregistré du mot de passe de quelqu'un, comme bcrypt, Argon2 ou une ligne .htpasswd, lisible par tous."
 }

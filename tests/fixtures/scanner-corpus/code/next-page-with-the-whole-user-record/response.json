@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Shop</title></head><body><div id=\"__next\"></div><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"user\":{\"id\":7,\"name\":\"Ana\",\"passwordHash\":\"$2b$10$Nq3vT8rYw1Zx5Lk7Hb2MdeuJ4pXc6Gs9Fa0Qo3Wi1Rn5Ty8Ul2KaB\"}}}}</script></body></html>\n"
+}

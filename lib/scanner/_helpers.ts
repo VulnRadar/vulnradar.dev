@@ -1090,6 +1090,84 @@ export function isPlaceholderPassword(password: string): boolean {
   return PLACEHOLDER_PASSWORD.test(password);
 }
 
+// Words/phrases the "hardcoded-credentials" patterns below routinely
+// capture as the "value" side of `password: "..."` / `admin: "..."` that
+// are UI copy or React/Vue form-state initializers, not an actual secret --
+// e.g. useState({ password: "" }), a translations blob's "password":
+// "Password", or a role dropdown's { role: "admin" }. Checked
+// case-insensitively against the trimmed captured value.
+const CREDENTIAL_VALUE_PLACEHOLDERS = new Set([
+  "password",
+  "passwd",
+  "pwd",
+  "admin",
+  "root",
+  "username",
+  "user",
+  "email",
+  "text",
+  "string",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "your password",
+  "enter password",
+  "enter your password",
+  "confirm password",
+  "new password",
+  "old password",
+  "current password",
+  // Form/DOM vocabulary that lands on the value side of `password: "..."`
+  // in field descriptors and validation schemas.
+  "input",
+  "hidden",
+  "field",
+  "label",
+  "value",
+  "required",
+  "optional",
+  "number",
+  "boolean",
+  "object",
+  "array",
+]);
+
+/**
+ * Whether a value captured by the hardcoded-credentials patterns actually
+ * looks like a real, live secret rather than a placeholder/UI-copy string.
+ * A real credential is a single opaque token: non-empty, no spaces (UI
+ * copy like "Enter your password" always has spaces; a real password
+ * rarely does, and even one that legitimately contains a space is
+ * indistinguishable from copy here, so excluding it trades a rare miss for
+ * a common false positive), and not a template-interpolation placeholder
+ * (`{{password}}`, `${password}`) left in a framework template.
+ *
+ * Two further shapes were added after this check reached a 0-confirmed /
+ * all-false-positive record at "critical" severity:
+ *
+ *  - A route, URL, selector or data URI (`/account/password`, `#password`,
+ *    `https://…/reset`). These have no spaces and pass every other rule, but
+ *    a link target is not a credential.
+ *  - A capitalised, purely alphabetic word. That is the shape of UI copy and
+ *    of an i18n bundle's translated label ("Password", "Passwort",
+ *    "Contraseña", "Senha"), never of a secret anyone typed into source.
+ *    Lower-case dictionary words are deliberately still allowed through:
+ *    "changeme", "hunter", "secret" are real hard-coded passwords.
+ */
+export function isPlausibleCredentialValue(value: string): boolean {
+  const v = value.trim();
+  if (v.length < 4) return false;
+  if (/\s/.test(v)) return false;
+  if (/^[*•.]+$/.test(v)) return false; // masked-input placeholder dots
+  if (/^\{\{.*\}\}$|^\$\{.*\}$|^%[sd]$/.test(v)) return false;
+  if (/^(?:[a-z][a-z0-9+.-]*:|[./#]|\.\.?\/)/i.test(v)) return false; // URL / path / selector
+  if (/^\p{Lu}\p{L}*$/u.test(v)) return false; // "Password", "Contraseña"
+  // A form rule: "required|min:8".
+  if (/\b(?:required|nullable|min|max)[:|]/i.test(v)) return false;
+  return !CREDENTIAL_VALUE_PLACEHOLDERS.has(v.toLowerCase());
+}
+
 /** Whether a database address carries a login somebody could use. */
 export function holdsDatabaseLogin(address: string): boolean {
   const m = DATABASE_LOGIN.exec(address);

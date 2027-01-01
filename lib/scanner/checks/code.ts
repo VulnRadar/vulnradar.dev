@@ -27,9 +27,11 @@ import {
   type EvidenceFn as DetectFn,
   extractScriptContents,
   stripArticleProse,
+  isPlaceholderPassword,
+  isPlausibleCredentialValue,
 } from "../_helpers";
 import { isSessionLikeName } from "../cookie-names";
-import { openTags, hasTagWith } from "./_tag-scan";
+import { openTags, hasTagWith, stripTagElements } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
 import {
@@ -605,80 +607,78 @@ function formatSecretFindings(found: string[]): string | null {
     : null;
 }
 
-// Words/phrases the "hardcoded-credentials" patterns below routinely
-// capture as the "value" side of `password: "..."` / `admin: "..."` that
-// are UI copy or React/Vue form-state initializers, not an actual secret --
-// e.g. useState({ password: "" }), a translations blob's "password":
-// "Password", or a role dropdown's { role: "admin" }. Checked
-// case-insensitively against the trimmed captured value.
-const CREDENTIAL_VALUE_PLACEHOLDERS = new Set([
-  "password",
-  "passwd",
-  "pwd",
-  "admin",
-  "root",
-  "username",
-  "user",
-  "email",
-  "text",
-  "string",
-  "true",
-  "false",
-  "null",
-  "undefined",
-  "your password",
-  "enter password",
-  "enter your password",
-  "confirm password",
-  "new password",
-  "old password",
-  "current password",
-  // Form/DOM vocabulary that lands on the value side of `password: "..."`
-  // in field descriptors and validation schemas.
-  "input",
-  "hidden",
-  "field",
-  "label",
-  "value",
-  "required",
-  "optional",
-  "number",
-  "boolean",
-  "object",
-  "array",
-]);
+/** A chosen password: letters and digits mixed, not a name from the code or a length. */
+function isChosenPassword(value: string): boolean {
+  return (
+    /\d/.test(value) &&
+    /[a-z]/i.test(value) &&
+    !/^process\.|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(value) &&
+    !/(?:change|replace|your|example|placeholder|password|passwd)/i.test(
+      value,
+    ) &&
+    !isPlaceholderPassword(value) &&
+    isPlausibleCredentialValue(value)
+  );
+}
 
-/**
- * Whether a value captured by the hardcoded-credentials patterns actually
- * looks like a real, live secret rather than a placeholder/UI-copy string.
- * A real credential is a single opaque token: non-empty, no spaces (UI
- * copy like "Enter your password" always has spaces; a real password
- * rarely does, and even one that legitimately contains a space is
- * indistinguishable from copy here, so excluding it trades a rare miss for
- * a common false positive), and not a template-interpolation placeholder
- * (`{{password}}`, `${password}`) left in a framework template.
- *
- * Two further shapes were added after this check reached a 0-confirmed /
- * all-false-positive record at "critical" severity:
- *
- *  - A route, URL, selector or data URI (`/account/password`, `#password`,
- *    `https://…/reset`). These have no spaces and pass every other rule, but
- *    a link target is not a credential.
- *  - A capitalised, purely alphabetic word. That is the shape of UI copy and
- *    of an i18n bundle's translated label ("Password", "Passwort",
- *    "Contraseña", "Senha"), never of a secret anyone typed into source.
- *    Lower-case dictionary words are deliberately still allowed through:
- *    "changeme", "hunter", "secret" are real hard-coded passwords.
- */
-function isPlausibleCredentialValue(value: string): boolean {
-  const v = value.trim();
-  if (v.length < 4) return false;
-  if (/\s/.test(v)) return false;
-  if (/^[*•.]+$/.test(v)) return false; // masked-input placeholder dots
-  if (/^\{\{.*\}\}$|^\$\{.*\}$|^%[sd]$/.test(v)) return false;
-  if (/^(?:[a-z][a-z0-9+.-]*:|[./#]|\.\.?\/)/i.test(v)) return false; // URL / path / selector
-  if (/^\p{Lu}\p{L}*$/u.test(v)) return false; // "Password", "Contraseña"
-  return !CREDENTIAL_VALUE_PLACEHOLDERS.has(v.toLowerCase());
+/** One setting per line, the way .ini, .properties and YAML files write them. */
+const SETTING_LINE =
+  /^[ \t]{0,40}(?:-[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
+const PHP_SETTING =
+  /(?:\bdefine\(\s{0,5}["'](\w{0,60}PASSWORD)["']\s{0,5},|["'](\w{0,60}password)["']\s{0,5}=>)\s{0,5}(["'])([^"'\n]{6,100})\3/gi;
+const JSON_SETTING =
+  /"([\w.-]{0,60}password)"\s{0,5}:\s{0,5}"([^"\n]{6,100})"/gi;
+const NETRC_LOGIN =
+  /^machine\s{1,5}\S{1,200}\s{1,5}login\s{1,5}\S{1,200}\s{1,5}(password)\s{1,5}(\S{6,100})/gm;
+
+/** The name of a setting that holds a password, in a file that is only settings. */
+function passwordSetting(body: string): string | null {
+  const php = /^\s*<\?php/.test(body);
+  if (isPage(body) && !php) return null;
+  // [client] opens a section of an .ini file, not a list.
+  const json = /^\s*(?:\{|\[\s*[[{"])/.test(body);
+  if (json) {
+    // The example in an API description is nobody's password.
+    if (/"(?:openapi|swagger|\$schema)"\s{0,5}:/.test(body)) return null;
+    for (const [, name, value] of body.matchAll(JSON_SETTING))
+      if (isChosenPassword(value)) return name;
+    return null;
+  }
+  if (php) {
+    for (const [, constant, key, , value] of body.matchAll(PHP_SETTING))
+      if (isChosenPassword(value)) return constant ?? key;
+    return null;
+  }
+  // In a program a bare word after = is a variable, and a guide shows samples.
+  if (
+    /^\s*(?:import|export\s+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
+      body,
+    )
+  )
+    return null;
+  // A .env file has checks of its own.
+  if ((body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2)
+    return null;
+  for (const [, name, , value] of body.matchAll(SETTING_LINE))
+    if (isChosenPassword(value)) return name;
+  for (const [, name, value] of body.matchAll(NETRC_LOGIN))
+    if (isChosenPassword(value)) return name;
+  return null;
+}
+
+/** A stored password hash in full, in the formats that are only used for that. */
+const HASH_FORMATS = String.raw`\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}(?![./A-Za-z0-9])|\$argon2(?:id|i|d)\$v=\d{1,3}\$m=\d{1,8},t=\d{1,4},p=\d{1,4}\$[+/A-Za-z0-9]{11,90}\$[+/A-Za-z0-9]{20,200}|\$(?:apr1|1)\$[./A-Za-z0-9]{1,8}\$[./A-Za-z0-9]{22}(?![./A-Za-z0-9])|\$[56]\$(?:rounds=\d{1,9}\$)?[./A-Za-z0-9]{1,16}\$(?:[./A-Za-z0-9]{86}|[./A-Za-z0-9]{43})(?![./A-Za-z0-9])`;
+const PASSWORD_HASH = new RegExp(HASH_FORMATS);
+/** The name that data in a page keeps one under, read just before the hash. */
+const NAMES_A_HASH =
+  /(?:pass|pwd|hash|digest)\w{0,40}\\?["']?\s{0,3}:\s{0,3}\\?["']$/i;
+
+/** Whether data in a page holds a hash under its own name, not running text. */
+function holdsNamedHash(body: string): boolean {
+  for (const m of body.matchAll(new RegExp(HASH_FORMATS, "g")))
+    if (NAMES_A_HASH.test(body.slice(Math.max(0, m.index - 80), m.index)))
+      return true;
+  return false;
 }
 
 /** Only what a visitor sends: a session or a cache is the server's own data. */
@@ -1492,9 +1492,32 @@ const rawDetectors: Record<string, DetectFn> = {
         if (hits.length >= 5) break;
       }
     }
-    return hits.length > 0
-      ? `Hardcoded credentials pattern detected: ${hits.slice(0, 3).join("; ")}`
+    if (hits.length > 0)
+      return `Hardcoded credentials pattern detected: ${hits.slice(0, 3).join("; ")}`;
+    const setting = passwordSetting(body);
+    return setting
+      ? `The file sets a password in the open (${setting}).`
       : null;
+  },
+
+  "password-hash-exposed": (_url, _headers, body) => {
+    const held = isPage(body)
+      ? holdsNamedHash(body) ||
+        PASSWORD_HASH.test(
+          stripArticleProse(
+            stripTagElements(body, [
+              "code",
+              "pre",
+              "kbd",
+              "samp",
+              "textarea",
+              "script",
+            ]),
+          ),
+        )
+      : // A program keeps one made-up hash to compare with when nobody was found.
+        !isServerCode(body) && PASSWORD_HASH.test(body);
+    return held ? "The response holds a stored password hash." : null;
   },
 
   "default-credentials": (_url, _headers, page) => {
@@ -3023,6 +3046,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * must not be handed a pre-stripped one.
  */
 const JUDGES_DOC_BLOCKS_ITSELF = new Set([
+  "password-hash-exposed",
   "hardcoded-secrets",
   "hardcoded-secrets-high-risk",
   "hardcoded-secrets-client-exposed",

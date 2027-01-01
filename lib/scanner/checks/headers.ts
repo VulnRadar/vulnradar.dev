@@ -14,6 +14,7 @@ import {
   getEffectiveCsp,
   stripProse,
   type EvidenceFn as DetectFn,
+  isPlausibleCredentialValue,
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { startTagAttributes } from "../html/tokenizer";
@@ -1562,6 +1563,8 @@ export const detectors: Record<string, DetectFn> = {
         value.includes("your_")
       )
         continue;
+      // "password": "Passwort" is the label of a field in a translation file.
+      if (key === "password" && !isPlausibleCredentialValue(m[2])) continue;
       found.add(key);
     }
     if (found.size === 0) return null;

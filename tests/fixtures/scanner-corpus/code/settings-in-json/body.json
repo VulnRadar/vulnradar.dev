@@ -1,0 +1,7 @@
+{
+  "db": {
+    "host": "db.example.test",
+    "user": "shop",
+    "password": "blue-Train-77"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Docs</title></head><body><h1>Docs</h1><!-- curl -u $USER:$PASS https://www.example.test/ and curl -u admin:<password> https://www.example.test/ --></body></html>"
+}

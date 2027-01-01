@@ -1,0 +1,4 @@
+<?php
+define( 'DB_NAME', 'shop' );
+define( 'DB_USER', 'shop' );
+define( 'DB_PASSWORD', 'blue-Train-77' );

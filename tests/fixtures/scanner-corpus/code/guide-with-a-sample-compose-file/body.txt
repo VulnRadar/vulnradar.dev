@@ -1,0 +1,10 @@
+# Shop
+
+Run it with Docker:
+
+```yaml
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: s3cretpass
+```
