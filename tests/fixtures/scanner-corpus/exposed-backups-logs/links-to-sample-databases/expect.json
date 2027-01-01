@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Course material, another site, a page about backups and a plugin.",
+  "mustFire": [],
+  "mustNotFire": ["page-links-database-backup"]
+}

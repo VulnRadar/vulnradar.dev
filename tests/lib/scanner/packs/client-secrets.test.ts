@@ -26,7 +26,7 @@ const ids = pack.pageChecks.map((c) => c.id);
 describe("client-secrets pack", () => {
   it("holds 27 page checks and nothing of the other kinds", () => {
     expect(ids).toHaveLength(27);
-    expect(new Set(ids).size).toBe(25);
+    expect(new Set(ids).size).toBe(27);
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
     expect(pack.pathProbes).toHaveLength(0);

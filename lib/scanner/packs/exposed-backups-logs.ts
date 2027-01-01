@@ -2,6 +2,8 @@ import type { CodeExample } from "../check-types";
 import type { CheckPack, ProbeResponse } from "./types";
 import { pluralize } from "@/lib/ui/plural";
 import { pathOf } from "./_probe-helpers";
+import { tagsWith } from "../checks/_tag-scan";
+import { startTagAttributes } from "../html/tokenizer";
 
 /**
  * Check pack: exposed backups, dumps and logs.
@@ -153,8 +155,71 @@ const ZSH_HISTORY_PREFIX = /^: \d{9,11}:\d+;/;
 
 const SQLITE_MAGIC = [...ascii("SQLite format 3"), 0];
 
+/** /backup/shop-2026-01.sql.gz, /files/prod_db.dump, /db.bak */
+const DATABASE_FILE = /\.(?:sql|dump|bak)(?:\.(?:gz|zip|bz2|xz|zst))?$/i;
+const BACKUP_WORD =
+  /(?:^|[^a-z])(?:backups?|dumps?|db|database|prod|production|mysql|postgres)(?=[^a-z]|$)/i;
+/** A file meant to be downloaded: course material and sample data. */
+const SAMPLE_WORD =
+  /(?:^|[^a-z])(?:samples?|examples?|demo|tests?|schema|seeds?|tutorials?|courses?|lessons?|exercises?|northwind|sakila|chinook|world|open-?data|datasets?)(?=[^a-z]|$)/i;
+
 export const pack: CheckPack = {
-  pageChecks: [],
+  pageChecks: [
+    {
+      id: "page-links-database-backup",
+      method: "dom-structure",
+      title: "The page links to a database backup",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.",
+      riskImpact:
+        "If the file opens, anyone who follows the link gets the database: names, email addresses, orders and password hashes. Search engines follow links too, so the file can turn up in their results.",
+      explanation:
+        "The check reads the links of the page and looks for a file on the same host that ends in .sql, .dump or .bak, packed or not, and has a word such as backup, dump or db in its path. The scanner did not open the file, so it cannot say what is in it or whether it still exists, and the rating stays at medium for that reason. Files named as samples, schemas, course material or open data are left out.",
+      fixSteps: [
+        "Open the link in a private window. If the file downloads, move it out of the web root now.",
+        "Treat what was in it as read by others: change the passwords and keys it holds, and check the access log for the path.",
+        "Keep backups where the web server cannot serve them, and hand them out through a page that asks who is asking.",
+        "Remove the link.",
+      ],
+      codeExamples: denyExamples(
+        "[.](sql|dump|bak)([.](gz|zip|bz2|xz))?$",
+        "[.](sql|dump|bak)([.](gz|zip|bz2|xz))?$",
+      ),
+      references: [
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/530.html",
+      ],
+      cwe: "CWE-530",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds a link on your page to a database backup such as backup.sql.gz on the same site, which anyone who follows it could download.",
+      evidenceClass: "inferred",
+      confidence: 70,
+      evidenceNote:
+        "The link and the file name are in the page. The scanner did not open the file.",
+      tier: "exploitable",
+      run({ url, body }) {
+        const page = URL.parse(url);
+        if (!page) return null;
+        for (const tag of tagsWith(body, "a", /\.(?:sql|dump|bak)\b/i)) {
+          const link = URL.parse(startTagAttributes(tag).href ?? "", url);
+          if (!link || link.host !== page.host) continue;
+          const path = link.pathname;
+          if (
+            DATABASE_FILE.test(path) &&
+            BACKUP_WORD.test(path) &&
+            !SAMPLE_WORD.test(path)
+          )
+            return {
+              evidence: `The page links to ${path.slice(0, 200)}, a file named like a database backup. The scanner did not open it.`,
+            };
+        }
+        return null;
+      },
+    },
+  ],
   tlsChecks: [],
   dnsChecks: [],
   pathProbes: [

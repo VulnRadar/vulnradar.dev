@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>SQL course</title>\n</head>\n<body>\n<main>\n<h1>SQL course</h1>\n<h1>SQL course</h1><ul><li><a href=\"/downloads/sample-db.sql\">Sample database</a></li><li><a href=\"/downloads/northwind-database.sql.zip\">Northwind</a></li><li><a href=\"https://partner.test/backup/shop.sql.gz\">A file on another site</a></li><li><a href=\"/docs/backup.sql.html\">How to write backup.sql</a></li><li><a href=\"/plugins/db-backup.zip\">A backup plugin</a></li></ul></main>\n</body>\n</html>\n"
+}

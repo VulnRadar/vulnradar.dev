@@ -82,6 +82,7 @@
   "jolokia-list-readable": "exploitable",
   "laravel-telescope-dashboard-open": "exploitable",
   "nginx-stub-status-exposed": "informational",
+  "page-links-database-backup": "exploitable",
   "permissive-clientaccesspolicy": "hardening",
   "rabbitmq-management-api-open": "exploitable",
   "storybook-index-public": "informational",
