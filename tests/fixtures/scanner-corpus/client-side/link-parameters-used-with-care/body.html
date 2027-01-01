@@ -31,7 +31,8 @@
           "/help/" + encodeURIComponent(topic);
 
         const image = params.get("image");
-        document.querySelector("img.preview").src = image;
+        document.querySelector("img.preview").src =
+          "/images/" + encodeURIComponent(image) + ".jpg";
 
         const wait = params.get("wait");
         setTimeout(() => show(wait), 100);
