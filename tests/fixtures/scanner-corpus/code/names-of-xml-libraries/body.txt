@@ -1,0 +1,9 @@
+const PHP_WORDS = "simplexml_load_file|simplexml_load_string|libxml_clear_errors|libxml_get_errors|XMLReader|xmllint";
+const JAVA_WORDS = ["SAXParser", "DocumentBuilderFactory", "SAXBuilder", "SAXReader"];
+function SAXParser(strict, options) {
+  this.strict = strict;
+  this.options = options || {};
+}
+SAXParser.prototype.write = write;
+export const parser = (strict, options) => new SAXParser(strict, options);
+export const reader = new XMLReader();

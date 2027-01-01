@@ -2293,16 +2293,22 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "xxe-server-xml": (url, _headers, body) => {
+    // A name alone says nothing: a syntax highlighter lists every function of
+    // PHP, and sax-js and xmldom bring a SAXParser and an XMLReader of their
+    // own into the browser. Every pattern has to be a use, in code, a command
+    // or an error. DOMParser is the browser's and is left out.
     const patterns = [
-      // Removed DOMParser — it is a native browser API used all the time on
-      // the client and fires on virtually any modern SPA.
-      /xml2js|libxml|SAXParser|XMLReader/i,
-      /DocumentBuilderFactory|SAXBuilder|SAXReader/i,
-      /xmllint|simplexml_load|XML::Simple/i,
+      /(?:\brequire\s{0,5}\(|\bfrom|\bimport)\s{0,5}\(?\s{0,5}["'](?:xml2js|libxml[\w-]{0,20})["'\/]/i,
+      /\b(?:SAXParserFactory|DocumentBuilderFactory|XMLReaderFactory)\w{0,10}\s{0,5}\.\s{0,5}\w{1,40}\(/,
+      /\b(?:SAXParser|XMLReader)(?:Impl)?(?:\.(?:parse|Create)\(|::open\b)/,
+      /\$\w{1,40}\s{0,5}=\s{0,5}new\s{1,5}\\?XMLReader\b/,
+      /\bnew\s{1,5}(?:SAXBuilder|SAXReader)\s{0,5}\(/,
+      /\b(?:simplexml_load_(?:string|file)|libxml_[a-z]\w{0,40})\s{0,5}\(/i,
+      /\bxmllint\s{1,5}--?\w/,
+      /\buse\s{1,5}XML::Simple\b|\bXML::Simple\s{0,5}->/,
     ];
     for (const p of patterns) {
-      if (p.test(body))
-        return "Server-side XML parsing library reference detected.";
+      if (p.test(body)) return "Server-side XML parsing library in use.";
     }
     return null;
   },

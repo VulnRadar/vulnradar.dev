@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>News</title>\n</head>\n<body>\n<main>\n<h1>News</h1>\n<h1>News</h1>\n<b>Warning</b>: simplexml_load_string(): Entity: line 1: parser error : Start tag expected in <b>/srv/www/news.php</b> on line <b>12</b><br></main>\n</body>\n</html>\n"
+}

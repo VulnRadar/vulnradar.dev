@@ -757,7 +757,7 @@
     "seoDescription": "Your page mentions a server-side XML parser. This is a lead for XXE: what to check, how to disable external entities and when to ignore it.",
     "evidence": "Server-side XML parsing patterns.",
     "riskImpact": "An XML parser that resolves external entities lets an attacker read local files such as /etc/passwd or make the server call internal URLs, so the library name is a lead worth checking.",
-    "explanation": "VulnRadar looks for the names of common server-side XML libraries in the response body and does not send an XXE payload, so this is a lead and not a confirmed flaw. It leaves out DOMParser because every browser has it. A false positive is common: a tutorial, a bundled client script that uses xml2js, or a page that quotes server code, none of which parses attacker XML on your server. Check your own server code for the real settings.",
+    "explanation": "VulnRadar looks in the response body for code, a command or an error message that uses a common server-side XML library, and does not send an XXE payload, so this is a lead and not a confirmed flaw. It leaves out DOMParser because every browser has it, and a library that is only named. A page that quotes server code can still be reported, although nothing there parses attacker XML on your server. Check your own server code for the real settings.",
     "fixSteps": [
       "Find where the server parses XML and turn off DTDs and external entities. In Java set the disallow-doctype-decl feature on DocumentBuilderFactory.",
       "For libxmljs set noent to false and nonet to true; in Python lxml pass resolve_entities=False and no_network=True to the parser.",

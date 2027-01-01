@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A highlighter names the functions of PHP, and a library for the browser has an XML reader of its own.",
+  "mustFire": [],
+  "mustNotFire": ["xxe-server-xml"]
+}
