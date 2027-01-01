@@ -2263,5 +2263,7 @@
   "Supabase secret key in the page": "ページに Supabase のシークレットキーがあります",
   "The page carries a Supabase secret key (sb_secret_), which skips every row level security rule of the project.": "ページに Supabase のシークレットキー (sb_secret_) が含まれています。このキーには、プロジェクトの行レベルセキュリティのルールが一切適用されません。",
   "Live API key of a connected service in the page": "ページに連携サービスの有効な API キーがあります",
-  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "ページに Notion、Brevo、LangSmith、Buildkite、Prefect、ClickHouse Cloud、EasyPost のいずれかの有効な API キーが含まれています。"
+  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "ページに Notion、Brevo、LangSmith、Buildkite、Prefect、ClickHouse Cloud、EasyPost のいずれかの有効な API キーが含まれています。",
+  "Permissions-Policy is written in a form browsers ignore": "Permissions-Policy がブラウザーに無視される書き方になっています",
+  "The response sends a Permissions-Policy header that browsers cannot read, so they drop all of it and every feature keeps its default.": "応答の Permissions-Policy ヘッダーをブラウザーが読み取れないため、ヘッダー全体が破棄され、すべての機能が既定のままになります。"
 }

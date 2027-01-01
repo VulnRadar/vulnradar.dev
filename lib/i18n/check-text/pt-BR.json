@@ -2263,5 +2263,7 @@
   "Supabase secret key in the page": "Chave secreta do Supabase na página",
   "The page carries a Supabase secret key (sb_secret_), which skips every row level security rule of the project.": "A página contém uma chave secreta do Supabase (sb_secret_), que ignora todas as regras de segurança por linha do projeto.",
   "Live API key of a connected service in the page": "Chave de API ativa de um serviço conectado na página",
-  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "A página contém uma chave de API ativa do Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud ou EasyPost."
+  "The page carries a live API key of Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud or EasyPost.": "A página contém uma chave de API ativa do Notion, Brevo, LangSmith, Buildkite, Prefect, ClickHouse Cloud ou EasyPost.",
+  "Permissions-Policy is written in a form browsers ignore": "Permissions-Policy está escrita de uma forma que os navegadores ignoram",
+  "The response sends a Permissions-Policy header that browsers cannot read, so they drop all of it and every feature keeps its default.": "A resposta envia um cabeçalho Permissions-Policy que os navegadores não conseguem ler, então eles o descartam inteiro e cada recurso mantém o padrão."
 }

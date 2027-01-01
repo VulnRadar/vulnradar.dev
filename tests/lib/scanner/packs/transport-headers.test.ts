@@ -15,8 +15,8 @@ const corpus = loadCorpus().filter((c) =>
 );
 
 describe("the transport-headers pack", () => {
-  it("declares 15 page checks, once each, all known to the registry", () => {
-    expect(checks).toHaveLength(15);
+  it("declares 16 page checks, once each, all known to the registry", () => {
+    expect(checks).toHaveLength(16);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(CHECK_IDS.has(id), id).toBe(true);
   });
