@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<h1>Shop</h1><div id=\"who\"></div><ul id=\"list\"></ul><iframe id=\"frame\" title=\"Help\"></iframe><a class=\"back\" href=\"/\">Back</a><script>\nconst back = new URL(location.href).searchParams.get(\"back\");\ndocument.querySelector(\"a.back\").href = back;\n</script></main>\n</body>\n</html>\n"
+}

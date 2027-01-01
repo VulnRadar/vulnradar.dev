@@ -60,6 +60,7 @@ import {
   isServerCode,
   visitorValues,
   setBefore,
+  MADE_HARMLESS,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -812,10 +813,6 @@ function filtersByVisitorObject(
 /** A value a visitor typed, read straight from the request. */
 const VISITOR_TEXT =
   /(?<![\w$])(?:(?:req|request|ctx\.request|c\.req)\??\.(?:params?|query|query_params|body|args|form|values|GET|POST)(?![\w$])|\$_(?:GET|POST|REQUEST)\b)/;
-
-/** Calls that leave nothing of a value but plain text or a number. */
-const MADE_HARMLESS =
-  /[\w$.]{0,40}(?:escape|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
 
 /** A look at a value before it is used. */
 const LOOKS_AT_VALUE =

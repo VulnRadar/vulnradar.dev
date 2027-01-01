@@ -53,6 +53,8 @@ import {
   pickedFrom,
   REQUEST_DATA,
   RUNS_ON_A_SERVER,
+  holdsLinkText,
+  setBefore,
 } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
@@ -498,6 +500,78 @@ function pageAddressSinks(script: string): string[] {
       break;
     }
   }
+  return found;
+}
+
+/** A look at a value, or a tool that cleans it, before it is used. */
+const LINK_TEXT_CHECKED =
+  /\.(?:includes|has|test|match|startsWith|hasOwnProperty)\(|sanitiz|escape|purify|allowed|valid|\.origin\b/i;
+
+/** The places a script puts a parameter of the page's address in, by way of a variable. */
+function linkTextSinks(script: string): string[] {
+  if (!/\blocation\b|document\.URL/.test(script) || looksBundled(script))
+    return [];
+  const found: string[] = [];
+  const add = (
+    name: string,
+    sink: RegExp,
+    which = 0,
+    { whole = false, where = (_before: string) => true } = {},
+  ) => {
+    for (const { callee, args, index } of callsTo(script, sink, {
+      lines: true,
+    })) {
+      const value = args[which] ?? "";
+      // "/frames/" + page stays on the site.
+      if (whole && !/^(?:`\$\{|[A-Za-z_$])/.test(value)) continue;
+      if (!holdsLinkText(script, value, index, whole)) continue;
+      const before = script.slice(Math.max(0, index - 500), index);
+      if (LINK_TEXT_CHECKED.test(before) || !where(before + callee)) continue;
+      found.push(name);
+      return;
+    }
+  };
+  const made = (tag: string) => (before: string) => {
+    const target = /([\w$]{1,60})\.src\s*=$/.exec(before)?.[1];
+    return (
+      !!target &&
+      setBefore(script, target, script.length).some((v) =>
+        new RegExp(`createElement\\(\\s{0,5}["'\`]${tag}["'\`]`).test(v),
+      )
+    );
+  };
+  add("innerHTML with a link parameter", /\.(?:inner|outer)HTML\s*\+?=(?!=)/g);
+  add(
+    "insertAdjacentHTML with a link parameter",
+    /\.insertAdjacentHTML\s*\(/g,
+    1,
+  );
+  add(
+    "jQuery .html() with a link parameter",
+    /(?:\$\([^()\n]{0,100}\)|\$[\w$]{1,40})\.html\s*\(/g,
+  );
+  add("document.write with a link parameter", /\bdocument\.write(?:ln)?\s*\(/g);
+  add("eval with a link parameter", /(?<![\w$.])eval\s*\(/g, 0, {
+    whole: true,
+  });
+  add(
+    "timer that runs a link parameter",
+    /(?<![\w$.])(?:window\.)?set(?:Timeout|Interval)\s*\(/g,
+    0,
+    { whole: true },
+  );
+  add("script loaded from a link parameter", /\.src\s*=(?!=)/g, 0, {
+    whole: true,
+    where: made("script"),
+  });
+  add("frame loaded from a link parameter", /\.src\s*=(?!=)/g, 0, {
+    whole: true,
+    where: (before) =>
+      /frame[^;\n]{0,40}\.src\s*=$/i.test(before) || made("iframe")(before),
+  });
+  add("link set from a link parameter", /(?<!location)\.href\s*=(?!=)/g, 0, {
+    whole: true,
+  });
   return found;
 }
 
@@ -1495,7 +1569,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // one giant minified line, so "same line" degrades to "anywhere in the
     // file" there, matching a sink and a tainted source with no actual
     // data-flow relationship.
-    const found = pageAddressSinks(body);
+    const scripts = isPage(body) ? extractScriptContents(body) : [body];
+    const found = [
+      ...pageAddressSinks(body),
+      ...new Set(scripts.flatMap(linkTextSinks)),
+    ];
     return found.length > 0
       ? `DOM XSS sinks detected: ${found.join(", ")}`
       : null;
