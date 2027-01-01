@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The query is a variable of its own, over two lines.",
+  "mustFire": ["vibe-sql-string-concat"],
+  "mustNotFire": []
+}
