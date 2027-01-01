@@ -2269,5 +2269,9 @@
   "The page links to a database backup": "Die Seite verlinkt auf eine Datenbanksicherung",
   "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "Ein Link auf der Seite zeigt auf eine Datei dieser Website, die wie eine Datenbanksicherung heißt, zum Beispiel /backup/shop-2026-01.sql.gz.",
   "The API's answer holds a reset token or a login code": "Die API-Antwort enthält ein Reset-Token oder einen Anmeldecode",
-  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "Die JSON-Antwort enthält ein Token zum Zurücksetzen des Passworts, einen Einmalcode oder ein Zwei-Faktor-Geheimnis. Das darf nur der Kontoinhaber bekommen."
+  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "Die JSON-Antwort enthält ein Token zum Zurücksetzen des Passworts, einen Einmalcode oder ein Zwei-Faktor-Geheimnis. Das darf nur der Kontoinhaber bekommen.",
+  "Requests go through a public CORS proxy": "Anfragen laufen über einen öffentlichen CORS-Proxy",
+  "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.": "Ein Skript der Seite sendet Anfragen über einen kostenlosen öffentlichen Proxy wie corsproxy.io. Dessen Betreiber kann alles darin lesen und ändern.",
+  "A login token is put in a page address": "Ein Anmeldetoken steht in einer Seitenadresse",
+  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "Ein Skript öffnet eine Adresse mit einem Anmeldetoken, etwa /app?access_token=. Dort können Protokolle, Verlauf und andere Websites es abgreifen."
 }

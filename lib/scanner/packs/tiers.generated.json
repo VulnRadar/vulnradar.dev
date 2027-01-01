@@ -81,6 +81,8 @@
   "exposed-vim-swap-file": "exploitable",
   "exposed-wp-config-backup": "exploitable",
   "jolokia-list-readable": "exploitable",
+  "js-runtime-login-token-in-address": "exploitable",
+  "js-runtime-public-cors-proxy": "exploitable",
   "laravel-telescope-dashboard-open": "exploitable",
   "nginx-stub-status-exposed": "informational",
   "page-links-database-backup": "exploitable",

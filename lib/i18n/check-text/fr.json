@@ -2269,5 +2269,9 @@
   "The page links to a database backup": "La page contient un lien vers une sauvegarde de base de données",
   "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "Un lien de la page mène à un fichier de ce site dont le nom évoque une sauvegarde de base de données, comme /backup/shop-2026-01.sql.gz.",
   "The API's answer holds a reset token or a login code": "La réponse de l'API contient un jeton de réinitialisation ou un code de connexion",
-  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "La réponse JSON contient un jeton de réinitialisation du mot de passe, un code à usage unique ou un secret de double authentification, réservé au titulaire du compte."
+  "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "La réponse JSON contient un jeton de réinitialisation du mot de passe, un code à usage unique ou un secret de double authentification, réservé au titulaire du compte.",
+  "Requests go through a public CORS proxy": "Des requêtes passent par un proxy CORS public",
+  "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.": "Un script de la page envoie des requêtes par un proxy public gratuit comme corsproxy.io, dont l'exploitant peut tout lire et tout modifier.",
+  "A login token is put in a page address": "Un jeton de connexion est placé dans l'adresse d'une page",
+  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "Un script ouvre une adresse qui contient un jeton de connexion, comme /app?access_token=, où les journaux, l'historique et d'autres sites peuvent le récupérer."
 }

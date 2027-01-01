@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "A guide, a route of its own, a sign-out hint and a map request.",
+  "mustFire": [],
+  "mustNotFire": [
+    "js-runtime-public-cors-proxy",
+    "js-runtime-login-token-in-address"
+  ]
+}

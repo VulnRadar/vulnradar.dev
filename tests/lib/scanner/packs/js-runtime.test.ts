@@ -15,6 +15,8 @@ const ids = pack.pageChecks.map((c) => c.id);
 
 // What each check's evidence sentence must name, so a finding says what was seen.
 const NAMES: Record<string, RegExp> = {
+  "js-runtime-public-cors-proxy": /through corsproxy\.io/,
+  "js-runtime-login-token-in-address": /adds a value to it as access_token/,
   "js-runtime-react-dev-build":
     /react-dom\.development\.js \(React 18\.2\.0\)|only React's development build prints/,
   "js-runtime-vue-dev-build": /development-build message: "You are running/,
@@ -36,8 +38,8 @@ const NAMES: Record<string, RegExp> = {
 
 describe("js-runtime pack", () => {
   it("holds page checks only", () => {
-    expect(ids).toHaveLength(12);
-    expect(new Set(ids).size).toBe(12);
+    expect(ids).toHaveLength(14);
+    expect(new Set(ids).size).toBe(14);
     expect(Object.keys(NAMES).sort()).toEqual([...ids].sort());
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
