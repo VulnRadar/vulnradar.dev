@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.28",
+    date: "January 1, 2027",
+    title: "Leaked Files and Easy Login Cookies",
+    highlights: false,
+    summary:
+      "Scans find private files at any address, and login cookies a stranger could work out.",
+    changes: [
+      {
+        icon: Search,
+        label: "Private Files at Any Address",
+        desc: "Scans now report a page address that hands out a database dump with email addresses or passwords, or a server log, whatever the file is called. Samples and course files are left out, and no row or line is copied into the report.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Tables of People and Open Storage",
+        desc: "Scans now report a CSV table that lists people beside passwords, card numbers, identity numbers or dates of birth, and a storage bucket that lists its files to anyone.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Login Cookies That Are Easy to Guess",
+        desc: "Scans now report a login cookie that is only the hash of something simple, such as a user number, because anyone can make the next one.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Cookies That Say Who Is an Admin",
+        desc: "Scans now also report an unsigned cookie that says a visitor is not an admin or has an ordinary role, since visitors can change it.",
+        category: "added",
+      },
+      {
+        icon: Search,
+        label: "Tokens of Private Package Registries",
+        desc: "Scans find the login token in a served .npmrc file for any registry, not only npm's own.",
+        category: "added",
+      },
+      {
+        icon: CheckCircle,
+        label: "Debug Cookies Named Correctly",
+        desc: "A cookie of the PHP debugger Xdebug is no longer reported as a login cookie of Rails.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.27",
     date: "January 1, 2027",
     title: "Keys, Login Codes and Backups Left in the Page",
