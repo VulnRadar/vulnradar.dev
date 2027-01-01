@@ -1,0 +1,4 @@
+@app.route("/status")
+def status():
+    answer = requests.get(f"https://{request.args['host']}/health", timeout=5)
+    return answer.text

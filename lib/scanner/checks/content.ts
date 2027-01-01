@@ -34,7 +34,7 @@ import { guardedCheck } from "../check-guard";
 import { safeReadBody } from "../read-bounded-body";
 import { versionBelow } from "../library-fingerprints";
 import { SCANNER_UA } from "../user-agent";
-import { DISCORD_HOST_RUN } from "./code";
+import { DISCORD_HOST_RUN, hostPart } from "./code";
 import { isSessionLikeName } from "../cookie-names";
 import { startTagAt, startTagAttributes, tokenize } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
@@ -48,6 +48,11 @@ import {
   OVER_HTTP,
   postsToAnyOrigin,
   storedCredentials,
+  expressionsFrom,
+  isPage,
+  pickedFrom,
+  REQUEST_DATA,
+  RUNS_ON_A_SERVER,
 } from "./_sinks";
 import { looksLikeNotFoundPage } from "./_not-found";
 import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
@@ -541,6 +546,30 @@ function selects(lookup: string, id: string | undefined): boolean {
       lookup,
     )?.[1];
   return named !== undefined && named === id;
+}
+
+const CALLS_ANOTHER_SERVER =
+  /(?<![\w$])(?:fetch|axios\s{0,5}(?:\.\s{0,5}(?:get|post|put|patch|delete|head|request)\s{0,5})?|requests\.(?:get|post|put|patch|delete|head)|urllib2?\.(?:request\.)?(?:urlopen|Request))\s{0,5}\(/g;
+
+/**
+ * Whether the visitor's request decides which server an address points at. A
+ * header that is passed on, or an id at the end of a fixed address, does not.
+ */
+function hostComesFromRequest(code: string, url: string): boolean {
+  // Python's f"https://{host}/" read as the template it is.
+  const part = hostPart(
+    url.replace(
+      /^[fr]{1,2}(["'])([\s\S]*)\1$/i,
+      (_, _quote, text) => `\`${text.replace(/\{/g, "${")}\``,
+    ),
+  );
+  if (!part) return false;
+  if (/(?<![\w$])(?:req|request)\??\./i.test(withoutStrings(part))) return true;
+  if (!/^[A-Za-z_$][\w$]*$/.test(part)) return false;
+  if (isPage(code) || !RUNS_ON_A_SERVER.test(code)) return false;
+  return [...assignmentsOf(code, part), ...pickedFrom(code, part)].some(
+    (value) => REQUEST_DATA.test(withoutStrings(hostPart(value) ?? "")),
+  );
 }
 
 const rawDetectors: Record<string, DetectFn> = {
@@ -2314,19 +2343,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "ssrf-vectors": (url, _headers, body) => {
-    // Removed patterns with "url" and "input" as match terms — they fire on
-    // any fetch(url) or fetch('/api/input') call, which is ubiquitous.
-    // Keep only patterns where the server-side request object (req./request.)
-    // is clearly forwarded directly to the HTTP client.
-    const patterns = [
-      /fetch\s*\([^)]*(?:req\.|request\.)/i,
-      /axios\s*\.\s*(?:get|post|put)\s*\([^)]*(?:req\.|request\.)/i,
-      /requests\.(?:get|post|put)\s*\([^)]*(?:request\.)/i,
-      /urllib\.(?:request|urlopen)\s*\([^)]*(?:request\.)/i,
-    ];
     const code = withoutWorkerRequests(body);
-    for (const p of patterns) {
-      if (p.test(code))
+    for (const { args } of callsTo(code, CALLS_ANOTHER_SERVER)) {
+      const named = /^\{[\s\S]*?[{,\s]url\s*:/.exec(args[0]);
+      const url = named
+        ? expressionsFrom(args[0], named[0].length).list[0]
+        : args[0];
+      if (hostComesFromRequest(code, url))
         return "Potential SSRF: server request object forwarded to HTTP client.";
     }
     return null;

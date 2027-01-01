@@ -730,7 +730,7 @@ const FETCHED_BODY = /\bbody\s*=\s*await\s+(?!(?:[\w$]+\.)?req(?:uest)?\b)/;
  * text leaves the host open ("https://" + host). Null when the text names the
  * host or starts a path on this site, so nothing joined on can change it.
  */
-function hostPart(expr: string): string | null {
+export function hostPart(expr: string): string | null {
   const value = expr.trim().replace(PASSES_THROUGH, "");
   const end = endOfStringLiteral(value, 0, { interpolated: true });
   if (end === -1) return value || null;
