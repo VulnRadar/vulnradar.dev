@@ -4,7 +4,7 @@
   "intro": "{count} Regeln bestimmen die Note jeder Website, die wir scannen. Eine Website beginnt bei F und steigt jedes Mal um eine Note, wenn alle Regeln der nächsten Note erfüllt sind. Die einfachste verletzte Regel bestimmt den Buchstaben.",
   "notes": {
     "sure": "Nur ein Befund, bei dem der Scanner sicher ist, verletzt eine Regel.",
-    "unfinished": "Konnte ein Scan etwas nicht prüfen, das eine Regel braucht, gibt es keine Note, und der Bericht sagt das.",
+    "unfinished": "Konnte ein Scan etwas nicht prüfen, das die Note ändern könnte, gibt es keine Note, und der Bericht sagt das.",
     "outside": "Alles hier wird von außen geprüft, so wie Besucher die Website sehen.",
     "optIn": "Tests, die Angriffswerte senden, laufen nur, wenn der Besitzer sie anfordert. Der Bericht sagt, ob sie gelaufen sind."
   },

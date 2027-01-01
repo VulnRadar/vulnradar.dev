@@ -36,6 +36,7 @@ export const SHARED_GUIDES: Readonly<Record<string, string>> = {
   "async-jenkins-ci-panel-exposed": "jenkins-version-exposure",
   "async-hashicorp-consul-ui-exposed": "consul-api-exposed",
   "async-symfony-profiler-exposed": "symfony-debug-token",
+  "host-listed-threat-intel": "url-flagged-malware",
   "page-cache-public-session-cookie": "cache-control-public-sensitive",
   "page-cookie-missing-httponly": "cookie-httponly-missing",
   "page-cookie-missing-samesite": "cookie-samesite-missing",

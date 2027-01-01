@@ -184,7 +184,7 @@
   "hintSiteGradeLabel": "What does the site grade mean?",
   "hintSiteGradeTitle": "Site grade",
   "hintSiteGradeBody1": "One letter for the whole site, A+ to F. A site starts at F and climbs one grade each time every rule of the next grade holds, so the easiest rule it breaks sets the letter.",
-  "hintSiteGradeBody2": "Only a finding with high confidence breaks a rule. A scan that did not finish, or that ran chosen categories only, gets no grade. The AI second opinion does not change it. Your own False positive mark does, because it takes the finding out of the count.",
+  "hintSiteGradeBody2": "Only a finding with high confidence breaks a rule. A scan that left out something that could change the letter, or that ran chosen categories only, gets no grade. The AI second opinion does not change it. Your own False positive mark does, because it takes the finding out of the count.",
   "hintDangerScoreLabel": "What does the risk score mean?",
   "hintDangerScoreTitle": "Risk score, 0 to 10",
   "hintDangerScoreBody1": "How much trouble the findings add up to. 0 to 4 is safe, 5 to 7 is caution and 8 to 10 is unsafe, and the band is decided first: any critical exploitable finding is unsafe, one high exploitable finding is caution. Only an exploitable finding the scanner is sure of decides the band.",

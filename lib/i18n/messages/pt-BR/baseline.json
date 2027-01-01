@@ -4,7 +4,7 @@
   "intro": "{count} regras decidem a nota de cada site que escaneamos. Um site começa em F e sobe uma nota cada vez que todas as regras da próxima nota são cumpridas. A regra mais fácil que ele descumpre define a letra.",
   "notes": {
     "sure": "Só um achado de que o scanner tem certeza descumpre uma regra.",
-    "unfinished": "Se um escaneamento não conseguiu verificar algo de que uma regra precisa, não há nota, e o relatório diz isso.",
+    "unfinished": "Se um escaneamento não conseguiu verificar algo que poderia mudar a nota, não há nota, e o relatório diz isso.",
     "outside": "Tudo aqui é verificado de fora, como um visitante vê o site.",
     "optIn": "Testes que enviam valores de ataque só rodam quando o dono pede. O relatório diz se eles rodaram."
   },

@@ -189,6 +189,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "url-flagged-malware",
       "url-flagged-social-engineering",
       "url-flagged-unwanted-software",
+      "host-listed-threat-intel",
     ],
   },
   {

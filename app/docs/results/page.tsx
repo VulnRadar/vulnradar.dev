@@ -323,10 +323,11 @@ export default function ResultsDocsPage() {
           data={gradeRuleRows()}
         />
         <p>
-          Only a finding with high confidence breaks a rule. A scan that did not
-          finish a part some rule needs, or that ran chosen categories only,
-          gets no grade: a letter would claim more than was tested. The danger
-          score beside it still counts everything that was found.
+          Only a finding with high confidence breaks a rule. A scan that left
+          out something that could change the letter, or that ran chosen
+          categories only, gets no grade: a letter would claim more than was
+          tested. The danger score beside it still counts everything that was
+          found.
         </p>
       </DocsSection>
 

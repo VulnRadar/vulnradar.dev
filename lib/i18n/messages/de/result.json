@@ -184,7 +184,7 @@
   "hintSiteGradeLabel": "Was bedeutet die Website-Note?",
   "hintSiteGradeTitle": "Website-Note",
   "hintSiteGradeBody1": "Ein Buchstabe für die ganze Website, von A+ bis F. Eine Website beginnt bei F und steigt jedes Mal um eine Note, wenn alle Regeln der nächsten Note erfüllt sind. Die einfachste verletzte Regel bestimmt also den Buchstaben.",
-  "hintSiteGradeBody2": "Nur ein Befund mit hoher Sicherheit verletzt eine Regel. Ein Scan, der nicht fertig wurde oder nur ausgewählte Kategorien geprüft hat, bekommt keine Note. Die Zweitmeinung der KI ändert sie nicht. Deine eigene Markierung „Fehlalarm“ schon, weil der Befund dann nicht mehr zählt.",
+  "hintSiteGradeBody2": "Nur ein Befund mit hoher Sicherheit verletzt eine Regel. Ein Scan, bei dem etwas fehlt, das die Note ändern könnte, oder der nur ausgewählte Kategorien geprüft hat, bekommt keine Note. Die Zweitmeinung der KI ändert sie nicht. Deine eigene Markierung „Fehlalarm“ schon, weil der Befund dann nicht mehr zählt.",
   "hintDangerScoreLabel": "Was bedeutet der Risikowert?",
   "hintDangerScoreTitle": "Risikowert, 0 bis 10",
   "hintDangerScoreBody1": "Wie viel Ärger die Funde zusammen ergeben. 0 bis 4 ist sicher, 5 bis 7 Vorsicht und 8 bis 10 unsicher. Das Band wird zuerst festgelegt: Jeder kritische ausnutzbare Fund ist unsicher, ein hoher ausnutzbarer Fund ist Vorsicht. Nur ein ausnutzbarer Fund, dessen sich der Scanner sicher ist, bestimmt das Band.",

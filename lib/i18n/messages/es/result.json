@@ -184,7 +184,7 @@
   "hintSiteGradeLabel": "¿Qué significa la nota del sitio?",
   "hintSiteGradeTitle": "Nota del sitio",
   "hintSiteGradeBody1": "Una letra para todo el sitio, de A+ a F. Un sitio empieza en F y sube una nota cada vez que se cumplen todas las reglas de la nota siguiente, así que la regla más fácil que incumple fija la letra.",
-  "hintSiteGradeBody2": "Solo un hallazgo con confianza alta incumple una regla. Un análisis que no terminó, o que solo revisó categorías elegidas, no recibe nota. La segunda opinión de la IA no la cambia. Tu propia marca de falso positivo sí, porque saca el hallazgo del recuento.",
+  "hintSiteGradeBody2": "Solo un hallazgo con confianza alta incumple una regla. Un análisis al que le falta algo que podría cambiar la nota, o que solo revisó categorías elegidas, no recibe nota. La segunda opinión de la IA no la cambia. Tu propia marca de falso positivo sí, porque saca el hallazgo del recuento.",
   "hintDangerScoreLabel": "¿Qué significa la puntuación de riesgo?",
   "hintDangerScoreTitle": "Puntuación de riesgo, de 0 a 10",
   "hintDangerScoreBody1": "Cuántos problemas suman los hallazgos. De 0 a 4 es seguro, de 5 a 7 precaución y de 8 a 10 inseguro, y primero se decide la banda: cualquier hallazgo crítico explotable es inseguro, uno alto explotable es precaución. Solo un hallazgo explotable del que el escáner esté seguro decide la banda.",

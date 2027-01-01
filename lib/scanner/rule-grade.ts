@@ -10,7 +10,7 @@ import type { SiteGrade } from "./site-grade";
 import type { Vulnerability } from "./types";
 
 export interface RuleGrade {
-  /** Null when a part of the scan some rule needs did not run. */
+  /** Null when a part that did not run could have changed the letter. */
   grade: SiteGrade | null;
   /** The rules that do not hold, in the order of the climb. */
   broken: string[];
@@ -78,13 +78,14 @@ export function gradeByRules(
     (rule) => scan.scanners?.length || rule.needs.some((p) => lost.has(p)),
   );
 
-  let grade: SiteGrade = "F";
+  let grade: SiteGrade | null = scan.scanners?.length ? null : "F";
   for (const step of STEPS) {
-    if (broken.some((rule) => rule.opens === step)) break;
-    grade = step;
+    // A broken rule ends the climb, whatever was not tested at or above it.
+    if (!grade || broken.some((rule) => rule.opens === step)) break;
+    grade = unchecked.some((rule) => rule.opens === step) ? null : step;
   }
   return {
-    grade: unchecked.length > 0 ? null : grade,
+    grade,
     broken: broken.map((rule) => rule.id),
     unchecked: unchecked.map((rule) => rule.id),
   };

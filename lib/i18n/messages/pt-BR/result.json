@@ -184,7 +184,7 @@
   "hintSiteGradeLabel": "O que significa a nota do site?",
   "hintSiteGradeTitle": "Nota do site",
   "hintSiteGradeBody1": "Uma letra para o site inteiro, de A+ a F. Um site começa em F e sobe uma nota cada vez que todas as regras da próxima nota são cumpridas, então a regra mais fácil que ele descumpre define a letra.",
-  "hintSiteGradeBody2": "Só um achado com confiança alta descumpre uma regra. Um escaneamento que não terminou, ou que rodou só categorias escolhidas, não recebe nota. A segunda opinião da IA não muda a nota. A sua própria marca de falso positivo muda, porque tira o achado da contagem.",
+  "hintSiteGradeBody2": "Só um achado com confiança alta descumpre uma regra. Um escaneamento em que faltou algo que poderia mudar a nota, ou que rodou só categorias escolhidas, não recebe nota. A segunda opinião da IA não muda a nota. A sua própria marca de falso positivo muda, porque tira o achado da contagem.",
   "hintDangerScoreLabel": "O que significa a pontuação de risco?",
   "hintDangerScoreTitle": "Pontuação de risco, de 0 a 10",
   "hintDangerScoreBody1": "O quanto de problema os achados somam. De 0 a 4 é seguro, de 5 a 7 é atenção e de 8 a 10 é inseguro, e a faixa é decidida primeiro: qualquer achado crítico explorável é inseguro, um alto explorável é atenção. Só um achado explorável do qual o scanner tenha certeza decide a faixa.",

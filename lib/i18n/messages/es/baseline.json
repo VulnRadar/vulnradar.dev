@@ -4,7 +4,7 @@
   "intro": "{count} reglas deciden la nota de cada sitio que analizamos. Un sitio empieza en F y sube una nota cada vez que se cumplen todas las reglas de la nota siguiente. La regla más fácil que incumple fija la letra.",
   "notes": {
     "sure": "Solo un hallazgo del que el escáner está seguro incumple una regla.",
-    "unfinished": "Si un análisis no pudo comprobar algo que una regla necesita, no hay nota, y el informe lo dice.",
+    "unfinished": "Si un análisis no pudo comprobar algo que podría cambiar la nota, no hay nota, y el informe lo dice.",
     "outside": "Todo se comprueba desde fuera, tal como un visitante ve el sitio.",
     "optIn": "Las pruebas que envían valores de ataque solo se ejecutan si el dueño las pide. El informe dice si se ejecutaron."
   },

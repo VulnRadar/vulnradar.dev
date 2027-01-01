@@ -184,7 +184,7 @@
   "hintSiteGradeLabel": "Que signifie la note du site ?",
   "hintSiteGradeTitle": "Note du site",
   "hintSiteGradeBody1": "Une lettre pour tout le site, de A+ à F. Un site part de F et gagne une note chaque fois que toutes les règles de la note suivante sont respectées : la règle la plus facile qu'il enfreint fixe donc la lettre.",
-  "hintSiteGradeBody2": "Seul un résultat à confiance élevée enfreint une règle. Une analyse qui ne s'est pas terminée, ou limitée à des catégories choisies, ne reçoit pas de note. Le second avis de l'IA ne la change pas. Votre propre marque de faux positif, si : elle retire le résultat du compte.",
+  "hintSiteGradeBody2": "Seul un résultat à confiance élevée enfreint une règle. Une analyse à laquelle il manque quelque chose qui pourrait changer la note, ou limitée à des catégories choisies, ne reçoit pas de note. Le second avis de l'IA ne la change pas. Votre propre marque de faux positif, si : elle retire le résultat du compte.",
   "hintDangerScoreLabel": "Que signifie le score de risque ?",
   "hintDangerScoreTitle": "Score de risque, de 0 à 10",
   "hintDangerScoreBody1": "Le total des problèmes que représentent les résultats. De 0 à 4, c'est sûr, de 5 à 7, prudence, et de 8 à 10, risqué. La plage est décidée en premier : tout résultat critique exploitable est risqué, un résultat élevé exploitable donne prudence. Seul un résultat exploitable dont le scanner est sûr décide de la plage.",

@@ -119,6 +119,21 @@ describe("a scan that did not test everything", () => {
     expect(gradeByRules([], { scanners: ["headers"] }).grade).toBeNull();
   });
 
+  it("keeps the letter when what was not tested could not change it", () => {
+    const graded = (id: string, part: string) =>
+      gradeByRules(sure(id), { incomplete: [part] }).grade;
+    // B3 is a header alone; a broken F rule ends it whatever else is open.
+    expect(graded("async-environment-file-exposed", "tls")).toBe("F");
+    expect(graded("cookie-httponly-missing", "osv-libraries")).toBe("C");
+    expect(graded("hsts-missing", "osv-libraries")).toBe("B");
+    expect(graded("cookie-httponly-missing", "tls")).toBeNull();
+    expect(graded("async-missing-security-txt", "osv-libraries")).toBeNull();
+  });
+
+  it("gives F to a host on a malware list", () => {
+    expect(grade("host-listed-threat-intel")).toBe("F");
+  });
+
   it("keeps its grade without the opt-in probes, or past a page limit", () => {
     const incomplete = ["active-probes", "crawl-page-limit"];
     expect(gradeByRules([], { incomplete }).grade).toBe("A+");

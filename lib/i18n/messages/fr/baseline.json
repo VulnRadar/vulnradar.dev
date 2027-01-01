@@ -4,7 +4,7 @@
   "intro": "{count} règles décident de la note de chaque site que nous analysons. Un site part de F et gagne une note chaque fois que toutes les règles de la note suivante sont respectées. La règle la plus facile qu'il enfreint fixe la lettre.",
   "notes": {
     "sure": "Seul un résultat dont le scanner est sûr enfreint une règle.",
-    "unfinished": "Si une analyse n'a pas pu vérifier ce dont une règle a besoin, il n'y a pas de note, et le rapport le dit.",
+    "unfinished": "Si une analyse n'a pas pu vérifier quelque chose qui pourrait changer la note, il n'y a pas de note, et le rapport le dit.",
     "outside": "Tout est vérifié de l'extérieur, comme un visiteur voit le site.",
     "optIn": "Les tests qui envoient des valeurs d'attaque ne sont lancés que si le propriétaire le demande. Le rapport dit s'ils l'ont été."
   },

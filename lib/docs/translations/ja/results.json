@@ -62,7 +62,7 @@
   "Needed for": "必要な評価",
   "Rule": "ルール",
   "What has to hold": "満たすべきこと",
-  "Only a finding with high confidence breaks a rule. A scan that did not finish a part some rule needs, or that ran chosen categories only, gets no grade: a letter would claim more than was tested. The danger score beside it still counts everything that was found.": "ルール違反になるのは信頼度が高い検出だけです。ルールに必要な部分が完了しなかったスキャンや、選んだカテゴリだけのスキャンには評価が付きません。テストした以上のことを文字が示してしまうためです。隣のリスクスコアは、見つかったものすべてを引き続き数えます。",
+  "Only a finding with high confidence breaks a rule. A scan that left out something that could change the letter, or that ran chosen categories only, gets no grade: a letter would claim more than was tested. The danger score beside it still counts everything that was found.": "ルール違反になるのは信頼度が高い検出だけです。評価が変わる可能性のある項目を確認できなかったスキャンや、選んだカテゴリだけのスキャンには評価が付きません。テストした以上のことを文字が示してしまうためです。隣のリスクスコアは、見つかったものすべてを引き続き数えます。",
   "The site answers over HTTPS with a certificate that is valid today, matches the name and comes from a trusted authority.": "サイトは HTTPS で応答し、証明書は現在有効で、名前が一致し、信頼された認証局から発行されています。",
   "No .env, no Git, SVN or other source folder, no database dump, no backup of a config file, no key file and no memory dump can be downloaded.": ".env、Git や SVN などのソースフォルダー、データベースのダンプ、設定ファイルのバックアップ、鍵ファイル、メモリダンプのどれもダウンロードできません。",
   "No private key, server token or password that the scanner recognises for certain is sent to visitors. Keys made to be public do not count.": "スキャナーが確実に見分けられる秘密鍵、サーバートークン、パスワードは訪問者に送られていません。公開を前提としたキーは数えません。",

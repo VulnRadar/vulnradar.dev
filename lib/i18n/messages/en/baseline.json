@@ -4,7 +4,7 @@
   "intro": "{count} rules decide the grade of every site we scan. A site starts at F and climbs one grade each time every rule of the next grade holds. The easiest rule it breaks sets the letter.",
   "notes": {
     "sure": "Only a finding the scanner is sure of breaks a rule.",
-    "unfinished": "A scan that could not check something a rule needs gets no grade, and the report says so.",
+    "unfinished": "If a scan could not check something that could change the letter, there is no grade, and the report says so.",
     "outside": "Everything here is checked from outside, the way a visitor sees the site.",
     "optIn": "Tests that send attack values only run when the owner asks for them. The report says whether they ran."
   },
