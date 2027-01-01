@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.well-known/security.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Shop</title></head><body><div id=\"app\"></div></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/adminer.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Page moved</title></head><body><p>We removed Adminer from this server.</p></body></html>"
+}

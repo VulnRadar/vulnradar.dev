@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A complete security.txt whose Expires date is far away.",
+  "mustFire": [],
+  "mustNotFire": ["security-txt"]
+}

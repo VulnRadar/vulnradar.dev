@@ -2,6 +2,7 @@ import {
   exposedFileCheckIds,
   runExposedFileTable,
 } from "@/lib/scanner/exposed-files";
+import informationChecks from "@/lib/scanner/checks-data/information-disclosure.json";
 import { runPathProbes } from "@/lib/scanner/probe-runner";
 import { readSoft404Baseline } from "@/lib/scanner/soft-404";
 import { packPathProbes } from "@/lib/scanner/packs";
@@ -14,6 +15,11 @@ import {
   storedFetch,
   storedProbeFetch,
 } from "../_probe-fixtures";
+
+/** The guides that document a check of the table, as in the tls-certificate kind. */
+const documents = new Map<string, string>();
+for (const check of informationChecks as { id: string; emittedAs?: string[] }[])
+  for (const id of check.emittedAs ?? []) documents.set(id, check.id);
 
 /**
  * Path probes over a case's probes.json: today's exposed-file table and every
@@ -37,7 +43,13 @@ async function runCaseProbes(
     budget: Infinity,
   });
   return {
-    fired: recordFirings(c.id, firingsOf([...table, ...packs.findings])),
+    fired: recordFirings(
+      c.id,
+      firingsOf([...table, ...packs.findings]).map((f) => ({
+        ...f,
+        checkId: documents.get(f.checkId) ?? f.checkId,
+      })),
+    ),
     errored: [],
   };
 }
@@ -50,7 +62,7 @@ for (const c of casesWith("probes.json")) {
 export const kind: CorpusKind = {
   name: "path-probe",
   checkIds: new Set([
-    ...exposedFileCheckIds(),
+    ...exposedFileCheckIds().map((id) => documents.get(id) ?? id),
     ...packPathProbes.map((c) => c.id),
   ]),
   applies: (c: CorpusCase) => results.has(c.id),

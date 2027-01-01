@@ -276,9 +276,9 @@ export default function ResultsDocsPage() {
           clickjacking protection and nosniff). A scan from before 4.0 keeps the
           score it was given on the old curve until it is scanned or recomputed
           again, and so does a 4.0 scan, so do not read scores from different
-          curves against each other as if the site had changed. Since 4.3 the
-          letter no longer comes from this score: rules decide it, as the next
-          section sets out.
+          curves against each other as if the site had changed. The letter does
+          not come from this score: rules decide it, as the next section sets
+          out.
         </p>
         <DocsTable
           caption="Scans of different shapes and the verdict, score and grade each one produces"

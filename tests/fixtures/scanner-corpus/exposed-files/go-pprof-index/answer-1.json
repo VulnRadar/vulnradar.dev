@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/debug/pprof/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<html><head><title>/debug/pprof/</title></head><body>/debug/pprof/<br>Types of profiles available:<table><thead><td>Count</td><td>Profile</td></thead><tr><td>12</td><td><a href='goroutine?debug=1'>goroutine</a></td></tr><tr><td>40</td><td><a href='heap?debug=1'>heap</a></td></tr></table></body></html>"
+}

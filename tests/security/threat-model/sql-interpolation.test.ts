@@ -176,6 +176,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "column from OAUTH_IDENTITY_COLUMNS, and nothing is queried when the provider is not in it",
   },
+  "lib/badge/resolve.ts": {
+    sites: 1,
+    why: "fixed column list and join, plus conditions publishable-scan-sql.ts builds from column names written here; the token is $1",
+  },
   "lib/billing/admin-credit-grant.ts": {
     sites: 1,
     why: "column from CREDIT_COLUMNS, and an unknown credit type throws first",

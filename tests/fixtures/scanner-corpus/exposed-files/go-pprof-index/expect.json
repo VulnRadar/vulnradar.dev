@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The index page net/http/pprof serves, open to anyone.",
+  "mustFire": ["go-pprof-exposed"],
+  "mustNotFire": []
+}

@@ -130,7 +130,7 @@ describe("the row menu", () => {
   });
 
   it("shows the grade the scan carries, and a dash when it has none", () => {
-    expect(src).toContain('share.siteGrade ?? "–"');
+    expect(src).toContain('share.siteGrade ?? "-"');
   });
 });
 

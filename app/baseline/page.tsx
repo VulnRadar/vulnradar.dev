@@ -100,7 +100,7 @@ export default async function BaselinePage() {
                   const guides = guidesOf(rule.checks);
                   return (
                     <section key={rule.id} id={rule.id.toLowerCase()}>
-                      <h3 className="font-medium text-foreground">
+                      <h3 className="text-base font-medium text-foreground">
                         <span className="mr-2 font-mono text-sm text-muted-foreground">
                           {rule.id}
                         </span>
@@ -114,7 +114,7 @@ export default async function BaselinePage() {
                       </p>
                       {guides.length > 0 && (
                         <details className="mt-1 text-sm">
-                          <summary className="-ml-1 inline-flex min-h-6 cursor-pointer items-center rounded-sm px-1 text-foreground">
+                          <summary className="w-fit cursor-pointer rounded-sm py-0.5 text-foreground">
                             {t("guides", { count: guides.length })}
                           </summary>
                           <ul className="mt-2 flex flex-wrap gap-x-4">
@@ -122,7 +122,7 @@ export default async function BaselinePage() {
                               <li key={href}>
                                 <InlineLink
                                   href={href}
-                                  className="block break-all py-1 font-mono text-xs"
+                                  className="block wrap-anywhere py-1 font-mono text-xs"
                                 >
                                   {id}
                                 </InlineLink>

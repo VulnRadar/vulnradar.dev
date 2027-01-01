@@ -531,8 +531,9 @@ describe("GET /api/v3/shared/[token]", () => {
 
     const json = await (await callGet(token)).json();
 
-    // This scan never checked DNS, so it has no grade: not their A+ either.
-    expect(json).not.toHaveProperty("siteGrade");
+    // The SQL injection breaks a rule no other answer can outweigh, so the
+    // unchecked DNS does not matter: F, never their A+.
+    expect(json.siteGrade).toBe("F");
     expect(json.engineConfidence).toBe(getEngineConfidence(findings, true));
     expect(json.engineConfidence).not.toBe(100);
   });

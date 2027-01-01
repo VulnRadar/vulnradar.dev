@@ -1,5 +1,4 @@
 import {
-  ACTIVE_PROBE_LIMITS_NOTE,
   ACTIVE_PROBE_OPTIONS,
   LEGACY_UMBRELLA_PROBE_IDS,
   activeProbeScanner,
@@ -122,12 +121,12 @@ function activeProbes(): string {
     .filter((d) => d.category === "active-probes")
     .map((d) => d.id)
     .join(", ");
-  return `Active probing is ${ACTIVE_PROBE_OPTIONS.length} individually selectable probes. Each is OFF by default and needs a verified domain, one whose ownership you have proven. Request one in the scanners array by its token; the bare active-probes token means the original ${LEGACY_UMBRELLA_PROBE_IDS.length} (${LEGACY_UMBRELLA_PROBE_IDS.join(", ")}), and any other runs only when named. They are separate from the portScan boolean (the tcp banner sweep), which also needs a verified domain.
+  return `Active probing is ${ACTIVE_PROBE_OPTIONS.length} individually selectable probes, each OFF by default and only for a verified domain. Name one in the scanners array by its token; the bare active-probes token means the original ${LEGACY_UMBRELLA_PROBE_IDS.length} (${LEGACY_UMBRELLA_PROBE_IDS.join(", ")}); others run only when named. portScan (tcp banner sweep) is separate and needs a verified domain too.
 
 ${probes}
 
-Findings are filed under the active-probes category: ${findings}.
-${ACTIVE_PROBE_LIMITS_NOTE}`;
+Findings land in active-probes: ${findings}.
+Only what a response proves counts; out-of-band flaws are out of scope.`;
 }
 
 // Each block here exists to stop one wrong answer, named in its line.

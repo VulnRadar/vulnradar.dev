@@ -49,6 +49,7 @@ const WRITTEN_PAGES = [
   "ai-credits",
   "alternatives",
   "badge",
+  "baseline",
   "brand",
   "browser-credits",
   "changelog",

@@ -71,7 +71,7 @@ export function SharesRow({
           severity.color,
         )}
       >
-        {share.siteGrade ?? "–"}
+        {share.siteGrade ?? "-"}
       </span>
 
       {/* Report */}

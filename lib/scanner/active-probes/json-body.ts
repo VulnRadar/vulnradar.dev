@@ -19,6 +19,12 @@ const MAX_SCRIPTS = 12;
 /** Longer than any options object a person writes by hand. */
 const MAX_OBJECT_CHARS = 2000;
 
+/**
+ * shortcut: calls past this many in one file are not read. Each one can cost a
+ * full MAX_OBJECT_CHARS read; raise it if a real script holds more.
+ */
+const MAX_CALLS = 1000;
+
 /** The text between `{` at `open` and its `}`, or null when it never closes. */
 function objectAt(code: string, open: number): string | null {
   const closes: string[] = [];
@@ -86,9 +92,11 @@ function fieldsOf(object: string) {
 export function jsonRequests(code: string, pageUrl: string): TestForm[] {
   const { host } = new URL(pageUrl);
   const found: TestForm[] = [];
+  let calls = 0;
   for (const call of code.matchAll(
     /(?:\bfetch|(?<!\$|\bjQuery)\.post)\(\s*(["'`])([^"'`\s\\]{1,300})\1\s*,\s*(?=\{)/g,
   )) {
+    if (++calls > MAX_CALLS) break;
     let body = objectAt(code, call.index + call[0].length);
     if (body !== null && call[0].startsWith("fetch")) {
       const json = /\bJSON\.stringify\(\s*(?=\{)/.exec(body);

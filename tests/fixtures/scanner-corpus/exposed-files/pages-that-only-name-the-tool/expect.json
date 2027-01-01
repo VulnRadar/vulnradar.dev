@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "The same five addresses answer with something else: a help text, articles about the tools and a service manifest.",
+  "mustFire": [],
+  "mustNotFire": [
+    "htpasswd-file-exposed",
+    "adminer-panel-exposed",
+    "minio-console-exposed",
+    "go-pprof-exposed",
+    "mcp-config-exposed"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/adminer.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>Login - Adminer</title></head><body><h1><a href=\"https://www.adminer.org/\">Adminer</a></h1><form action=\"\" method=\"post\"><select name=\"auth[driver]\"><option value=\"server\">MySQL</option></select><input name=\"auth[username]\"></form></body></html>"
+}

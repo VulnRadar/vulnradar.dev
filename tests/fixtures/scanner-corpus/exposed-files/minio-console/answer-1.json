@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/minio/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><title>MinIO Console</title></head><body><div id=\"root\"></div></body></html>"
+}

@@ -203,6 +203,7 @@ export function badgeAltText(
 ): string {
   if (options?.label === "host" && host) return `${host} security badge`;
   if (options?.label === "brand") return APP_NAME;
+  if (options?.label === "baseline") return `${APP_NAME} Baseline grade`;
   return `Secured by ${APP_NAME}`;
 }
 
