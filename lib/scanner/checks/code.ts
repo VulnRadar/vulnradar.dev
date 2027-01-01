@@ -651,7 +651,7 @@ function passwordSetting(body: string): string | null {
   }
   // In a program a bare word after = is a variable, and a guide shows samples.
   if (
-    /^\s*(?:import|export\s+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
+    /^[ \t]{0,40}(?:import|export[ \t]+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
       body,
     )
   )
