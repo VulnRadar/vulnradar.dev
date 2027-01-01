@@ -1,5 +1,6 @@
 /**
- * Every id in dns.json, email.json and tls.json is one of three things, and a
+ * Every id in dns.json, email.json and tls.json, and every write-up for a probe
+ * of exposed files in the two files of MIXED, is one of three things, and a
  * page or an API row may only promise what is true of its kind:
  *
  *   - emitted: a probe in lib/scanner builds a finding whose id starts with it
@@ -23,6 +24,8 @@ import { ALL_CATEGORIES } from "@/lib/scanner/types";
 const SCANNER_DIR = path.join(process.cwd(), "lib", "scanner");
 const DATA_DIR = path.join(SCANNER_DIR, "checks-data");
 const FILES_WITH_EMISSION = ["dns", "email", "tls"] as const;
+/** Mostly checks with a detector of their own, plus a few mapped write-ups. */
+const MIXED = ["configuration", "information-disclosure"] as const;
 
 interface Entry {
   id: string;
@@ -61,9 +64,14 @@ function isEmittedUnderOwnId(id: string): boolean {
 }
 
 describe("emittedAs and documentationOnly", () => {
-  for (const category of FILES_WITH_EMISSION) {
+  for (const category of [...FILES_WITH_EMISSION, ...MIXED]) {
     describe(`${category}.json`, () => {
-      const entries = load(category);
+      const entries = load(category).filter(
+        (e) =>
+          !(MIXED as readonly string[]).includes(category) ||
+          e.emittedAs !== undefined ||
+          e.documentationOnly !== undefined,
+      );
 
       it("gives every entry exactly one story: emitted, mapped, or documentation only", () => {
         for (const entry of entries) {
@@ -105,9 +113,13 @@ describe("emittedAs and documentationOnly", () => {
     });
   }
 
-  it("keeps the fields to the three files whose probes live in code", () => {
+  it("keeps the fields to the files whose probes live in code", () => {
     for (const category of ALL_CATEGORIES) {
-      if ((FILES_WITH_EMISSION as readonly string[]).includes(category)) {
+      if (
+        ([...FILES_WITH_EMISSION, ...MIXED] as readonly string[]).includes(
+          category,
+        )
+      ) {
         continue;
       }
       for (const entry of load(category)) {
@@ -120,7 +132,7 @@ describe("emittedAs and documentationOnly", () => {
   });
 
   it("reads back through getCheckEmission the way the JSON says it", () => {
-    for (const category of FILES_WITH_EMISSION) {
+    for (const category of [...FILES_WITH_EMISSION, ...MIXED]) {
       for (const entry of load(category)) {
         const emission = getCheckEmission(entry.id);
         const mapped = Array.isArray(entry.emittedAs);

@@ -10,7 +10,11 @@ import {
   ASYNC_CHECK_PAGE_IDS,
   CHECK_PAGE_IDS,
 } from "@/lib/seo/check-page-ids.generated";
-import { checkPageHref, checkPageId } from "@/lib/seo/check-page-href";
+import {
+  checkPageHref,
+  checkPageId,
+  SHARED_GUIDES,
+} from "@/lib/seo/check-page-href";
 
 describe("CHECK_PAGE_IDS", () => {
   it("is exactly the id space the check pages render", () => {
@@ -74,7 +78,7 @@ describe("checkPageHref", () => {
   });
 
   it("returns null for a check with no page rather than a link that 404s", () => {
-    expect(checkPageHref("async-environment-file-exposed--k3j9")).toBeNull();
+    expect(checkPageHref("async-dkim-check-did-not-complete--k3j9")).toBeNull();
     expect(checkPageHref("page-not-a-real-check--k3j9")).toBeNull();
     expect(checkPageHref("")).toBeNull();
   });
@@ -87,5 +91,16 @@ describe("checkPageHref", () => {
 
   it("tolerates a stored finding with no id", () => {
     expect(checkPageId(undefined as unknown as string)).toBeNull();
+  });
+});
+
+describe("SHARED_GUIDES", () => {
+  it("sends a finding to a page that exists, and only when it has none", () => {
+    for (const [id, page] of Object.entries(SHARED_GUIDES)) {
+      expect(CHECK_PAGE_IDS, id).toContain(page);
+      expect(CHECK_PAGE_IDS, id).not.toContain(id);
+      expect(Object.hasOwn(ASYNC_CHECK_PAGE_IDS, id), id).toBe(false);
+      expect(checkPageHref(`${id}--abc123`)).toBe(`/checks/${page}`);
+    }
   });
 });
