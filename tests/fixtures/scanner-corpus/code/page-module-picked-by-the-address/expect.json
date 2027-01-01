@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "params comes from the address, in the signature of the exported loader.",
+  "mustFire": ["vibe-dynamic-import-user-input"],
+  "mustNotFire": []
+}

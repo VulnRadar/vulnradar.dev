@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The handler takes the host out of the request in its own signature.",
+  "mustFire": ["command-injection"],
+  "mustNotFire": []
+}

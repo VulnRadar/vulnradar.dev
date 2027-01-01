@@ -341,8 +341,24 @@ function notePicked(
 }
 
 /**
+ * Handlers that take the request apart in their own signature:
+ * `({ body }, res) =>`, and the exported `GET(request, { params })` and
+ * `loader({ params })` of Next.js, Remix and SvelteKit.
+ */
+const HANDLER_FIELDS: readonly [RegExp, string][] = [
+  [
+    /\(\s*\{(?=[^{}()]{0,200}(?:\{[^{}()]{0,200}\}[^{}()]{0,100}){0,3}\}\s*,\s*(?:res|response|reply)\b)/g,
+    "req",
+  ],
+  [
+    /\bexport\s+(?:async\s+)?(?:function\s+|const\s+)(?:GET|POST|PUT|PATCH|DELETE|loader|action)\s*(?:=\s*(?:async\s*)?)?\([^(){}]{0,100}\{/g,
+    "request",
+  ],
+];
+
+/**
  * What `name` was taken out of: `req.query.q` for the q in
- * `const { q } = req.query`.
+ * `const { q } = req.query`, or `req.body` for the body in `({ body }, res)`.
  *
  * shortcut: the first 200 such statements of a script, as callsTo reads them.
  */
@@ -355,6 +371,11 @@ export function pickedFrom(script: string, name: string): string[] {
         script.slice(end, end + 260),
       )?.[1];
       if (from) notePicked(picked, args, from.trim());
+    }
+    for (const [handler, from] of HANDLER_FIELDS) {
+      for (const { args } of callsTo(script, handler)) {
+        notePicked(picked, args, from);
+      }
     }
     lookedUp.picked = picked;
   }

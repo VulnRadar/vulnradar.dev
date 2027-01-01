@@ -1,0 +1,5 @@
+const { exec } = require("child_process");
+
+app.get("/ping", ({ query: { host } }, res) => {
+  exec("ping -c 1 " + host, (error, out) => res.type("text").send(out));
+});

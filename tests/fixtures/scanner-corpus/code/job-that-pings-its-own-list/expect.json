@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The same shape, but the host comes from a list in the code and not from a request.",
+  "mustFire": [],
+  "mustNotFire": ["command-injection", "vibe-dynamic-import-user-input"]
+}
