@@ -1,0 +1,6 @@
+router.get("/orders", (req, res) => {
+  const customer = req.query.customer;
+  const sql = "SELECT id, total FROM orders WHERE customer = '" +
+    customer + "' ORDER BY id";
+  pool.query(sql, (error, rows) => res.json(rows));
+});

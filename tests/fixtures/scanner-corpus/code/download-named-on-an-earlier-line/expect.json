@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The name is taken out of the request, joined to a folder and opened, each on a line of its own.",
+  "mustFire": ["vibe-path-traversal"],
+  "mustNotFire": []
+}

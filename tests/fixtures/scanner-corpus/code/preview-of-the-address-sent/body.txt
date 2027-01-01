@@ -1,0 +1,5 @@
+app.post("/preview", async (req, res) => {
+  const { link } = req.body;
+  const page = await fetch(link);
+  res.send(await page.text());
+});

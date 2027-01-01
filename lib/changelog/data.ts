@@ -223,6 +223,28 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.2.25",
+    date: "January 1, 2027",
+    title: "Server Code That Trusts Its Visitors",
+    highlights: false,
+    summary:
+      "Scans find many more mistakes in server code that a site hands out by accident.",
+    changes: [
+      {
+        icon: Search,
+        label: "Visitor Input Followed From Line to Line",
+        desc: "Scans now follow what a visitor sent from the line that reads it to the line that uses it. That finds database queries, file downloads, server requests, login look-ups, record updates and AI prompts that trust it. Database queries are followed in JavaScript, Python and PHP.",
+        category: "fixed",
+      },
+      {
+        icon: CheckCircle,
+        label: "Fewer False Alarms in Code",
+        desc: "Scans no longer report a file that only names an XML library, a request to a fixed address that passes a header on, or a safe query that stands beside other joined text.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.2.24",
     date: "December 31, 2026",
     title: "Real Problems the Scan Walked Past",

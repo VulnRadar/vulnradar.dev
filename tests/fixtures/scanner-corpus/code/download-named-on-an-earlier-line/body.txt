@@ -1,0 +1,5 @@
+app.get("/files/:name", (req, res) => {
+  const { name } = req.params;
+  const full = path.join(FILES, name);
+  res.download(full);
+});

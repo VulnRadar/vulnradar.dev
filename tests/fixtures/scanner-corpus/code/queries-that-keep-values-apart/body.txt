@@ -1,0 +1,17 @@
+app.get("/stock", async (req, res) => {
+  const { term } = req.query;
+  const rows = await db.query("SELECT id FROM stock WHERE name = $1", [term]);
+  const more = await sql`SELECT id FROM stock WHERE note = ${term}`;
+  res.json({ rows, more });
+});
+
+app.get("/stock/page", async (req, res) => {
+  const page = Number(req.query.page);
+  res.json(await db.query(`SELECT id FROM stock ORDER BY id LIMIT 20 OFFSET ${page * 20}`));
+});
+
+app.get("/stock/sorted", async (req, res) => {
+  const column = COLUMNS[req.query.sort] ?? "id";
+  const order = req.query.order === "down" ? "DESC" : "ASC";
+  res.json(await db.query(`SELECT id FROM stock ORDER BY ${column} ${order}`));
+});

@@ -1,0 +1,7 @@
+const { exec } = require("child_process");
+const HOSTS = [{ host: "db.example.test" }, { host: "mail.example.test" }];
+
+function ping({ host }, done) {
+  exec("ping -c 1 " + host, done);
+}
+HOSTS.forEach((entry) => ping(entry, report));

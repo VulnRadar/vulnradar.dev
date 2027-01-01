@@ -1,0 +1,5 @@
+app.put("/me", async (req, res) => {
+  const changes = req.body;
+  await User.updateOne({ _id: req.user.id }, changes);
+  res.end();
+});

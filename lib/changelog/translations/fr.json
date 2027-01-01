@@ -1,4 +1,10 @@
 {
+  "Server Code That Trusts Its Visitors": "Du code serveur qui fait confiance aux visiteurs",
+  "Scans find many more mistakes in server code that a site hands out by accident.": "Les analyses trouvent beaucoup plus d'erreurs dans le code serveur qu'un site livre par accident.",
+  "Visitor Input Followed From Line to Line": "Les données du visiteur suivies ligne par ligne",
+  "Scans now follow what a visitor sent from the line that reads it to the line that uses it. That finds database queries, file downloads, server requests, login look-ups, record updates and AI prompts that trust it. Database queries are followed in JavaScript, Python and PHP.": "Les analyses suivent maintenant ce qu'un visiteur a envoyé, de la ligne qui le lit à la ligne qui l'utilise. Elles trouvent ainsi les requêtes de base de données, les téléchargements de fichiers, les requêtes du serveur, les recherches de compte à la connexion, les modifications d'enregistrements et les prompts d'IA qui s'y fient. Les requêtes de base de données sont suivies en JavaScript, Python et PHP.",
+  "Fewer False Alarms in Code": "Moins de fausses alertes dans le code",
+  "Scans no longer report a file that only names an XML library, a request to a fixed address that passes a header on, or a safe query that stands beside other joined text.": "Les analyses ne signalent plus un fichier qui ne fait que nommer une bibliothèque XML, une requête vers une adresse fixe qui transmet seulement un en-tête, ni une requête sûre placée à côté d'un autre texte assemblé.",
   "Real Problems the Scan Walked Past": "De vrais problèmes que l'analyse laissait passer",
   "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "Les analyses trouvent plus de messages, de requêtes et de rapports d'erreur écrits d'une façon que les vérifications ne connaissaient pas.",
   "More Ways of Writing the Same Mistake": "La même erreur, écrite autrement",

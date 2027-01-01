@@ -1,0 +1,6 @@
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+  const rows = await db.query(`SELECT * FROM users WHERE id = ${id}`);
+  return Response.json(rows);
+}

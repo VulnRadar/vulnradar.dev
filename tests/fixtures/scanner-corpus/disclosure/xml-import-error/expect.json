@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An upload that is not XML, answered with the trace of the parser that read it.",
+  "mustFire": ["xxe-server-xml"],
+  "mustNotFire": []
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The address is taken out of the request first and fetched on the next line.",
+  "mustFire": ["ssrf-vectors"],
+  "mustNotFire": []
+}

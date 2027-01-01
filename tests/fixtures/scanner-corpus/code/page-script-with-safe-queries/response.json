@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Offline shop</title>\n</head>\n<body>\n<main>\n<h1>Offline shop</h1>\n<h1>Offline shop</h1>\n<div id=\"list\"></div>\n<script>\nconst label = \"Found for \" + term.value;\nlocal.exec(\"SELECT id, name FROM goods WHERE name = ?\", [term.value]);\nconst more = sql`SELECT id FROM goods WHERE note = ${term.value}`;\n</script></main>\n</body>\n</html>\n"
+}

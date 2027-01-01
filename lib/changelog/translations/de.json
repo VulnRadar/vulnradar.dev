@@ -1,4 +1,10 @@
 {
+  "Server Code That Trusts Its Visitors": "Servercode, der Besuchern vertraut",
+  "Scans find many more mistakes in server code that a site hands out by accident.": "Scans finden viel mehr Fehler in Servercode, den eine Website versehentlich herausgibt.",
+  "Visitor Input Followed From Line to Line": "Eingaben von Zeile zu Zeile verfolgt",
+  "Scans now follow what a visitor sent from the line that reads it to the line that uses it. That finds database queries, file downloads, server requests, login look-ups, record updates and AI prompts that trust it. Database queries are followed in JavaScript, Python and PHP.": "Scans verfolgen jetzt, was ein Besucher gesendet hat, von der Zeile, die es liest, bis zu der Zeile, die es benutzt. So finden sie Datenbankabfragen, Datei-Downloads, Serveranfragen, Anmeldeprüfungen, Änderungen an Datensätzen und KI-Prompts, die dem vertrauen. Datenbankabfragen werden in JavaScript, Python und PHP verfolgt.",
+  "Fewer False Alarms in Code": "Weniger Fehlalarme bei Code",
+  "Scans no longer report a file that only names an XML library, a request to a fixed address that passes a header on, or a safe query that stands beside other joined text.": "Scans melden keine Datei mehr, die eine XML-Bibliothek nur nennt, keine Anfrage an eine feste Adresse, die nur einen Header weitergibt, und keine sichere Abfrage, die neben anderem zusammengesetzten Text steht.",
   "Real Problems the Scan Walked Past": "Echte Probleme, die der Scan übersah",
   "Scans find more messages, requests and crash reports that were written in a way the checks did not know.": "Scans finden mehr Nachrichten, Anfragen und Absturzmeldungen, die anders geschrieben waren, als die Prüfungen es kannten.",
   "More Ways of Writing the Same Mistake": "Derselbe Fehler, anders geschrieben",

@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The term is taken out of the request first and put in the text of the query on the next line.",
+  "mustFire": ["vibe-sql-string-concat"],
+  "mustNotFire": []
+}

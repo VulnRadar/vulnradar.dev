@@ -1,0 +1,13 @@
+app.post("/guide", async (req, res) => {
+  const instructions = "You are a travel guide. Only answer questions about trips.";
+  const question = req.body.question;
+  const greeting = `Hello ${req.body.name}`;
+  const reply = await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      { role: "system", content: instructions },
+      { role: "user", content: question },
+    ],
+  });
+  res.json({ greeting, answer: reply.choices[0].message.content });
+});

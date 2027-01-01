@@ -1,0 +1,9 @@
+app.get("/orders/:id", async (req, res) => {
+  const order = await fetch(`https://partner.test/orders/${req.params.id}`, {
+    headers: { authorization: req.headers.authorization },
+  });
+  const notes = await fetch("https://partner.test/notes", { method: "POST", body: req.body });
+  const target = `https://partner.test/stock/${req.params.id}`;
+  const stock = await fetch(target);
+  res.json({ order: await order.json(), notes: await notes.json(), stock: await stock.json() });
+});

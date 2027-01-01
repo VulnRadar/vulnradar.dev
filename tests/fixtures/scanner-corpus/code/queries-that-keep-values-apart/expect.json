@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Parameters, a tagged template, a number and a column picked from a fixed list.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-sql-string-concat"]
+}

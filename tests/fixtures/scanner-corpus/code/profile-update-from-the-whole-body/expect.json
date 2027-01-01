@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The body is kept in a variable and stored as it came.",
+  "mustFire": ["vibe-mass-assignment"],
+  "mustNotFire": []
+}

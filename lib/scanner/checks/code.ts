@@ -57,6 +57,8 @@ import {
   PROTO_WRITE,
   looksBundled,
   storedCredentials,
+  isServerCode,
+  visitorValues,
 } from "./_sinks";
 import {
   discordWebhookPattern,
@@ -730,7 +732,7 @@ const FETCHED_BODY = /\bbody\s*=\s*await\s+(?!(?:[\w$]+\.)?req(?:uest)?\b)/;
  * text leaves the host open ("https://" + host). Null when the text names the
  * host or starts a path on this site, so nothing joined on can change it.
  */
-function hostPart(expr: string): string | null {
+export function hostPart(expr: string): string | null {
   const value = expr.trim().replace(PASSES_THROUGH, "");
   const end = endOfStringLiteral(value, 0, { interpolated: true });
   if (end === -1) return value || null;
@@ -746,11 +748,64 @@ function hostPart(expr: string): string | null {
     : null;
 }
 
+/**
+ * Whether something is joined into the string that opens just before `at`, or
+ * undefined when no string opens there. A tagged template such as sql`...`
+ * hands its values over apart from the text.
+ */
+function isPutTogether(body: string, at: number): boolean | undefined {
+  const before = body.slice(Math.max(0, at - 80), at);
+  const open = /["'`]\s{0,40}$/.exec(before);
+  if (!open) return undefined;
+  const start = at - open[0].length;
+  const end = endOfStringLiteral(body, start, {
+    interpolated: true,
+    limit: start + 2000,
+  });
+  if (end === -1) return undefined;
+  const lead = before.slice(0, open.index);
+  if (body[start] === "`") {
+    if (/[\w$)\]]$/.test(lead) && !/\breturn$/.test(lead)) return false;
+    if (body.slice(start, end).includes("${")) return true;
+  }
+  return (
+    /\+\s{0,20}$/.test(lead) ||
+    /^\s{0,20}(?:\+|%\s|\.\s{0,5}(?:format|concat|replace)\b)/.test(
+      body.slice(end, end + 40),
+    )
+  );
+}
+
 /** Whether a server request built from `expr` goes to a host the visitor picks. */
 function hostFromRequest(body: string, expr: string): boolean {
   const part = hostPart(expr);
   if (!part || !STARTS_WITH_REQUEST.test(part)) return false;
   return !(part.startsWith("body") && FETCHED_BODY.test(body));
+}
+
+/**
+ * Whether a filter such as `{ email, password }` holds values a visitor sent
+ * as JSON, where an object like {"$ne": null} can stand in for the text. A
+ * value from the path or from searchParams is always text.
+ */
+function filtersByVisitorObject(
+  body: string,
+  filter: string,
+  at: number,
+): boolean {
+  if (!filter.startsWith("{") || /\bwhere\s*:/.test(filter)) return false;
+  if (!isServerCode(body) || /mongo-?sanitize|sanitizeFilter/i.test(body))
+    return false;
+  const before = body.slice(Math.max(0, at - 800), at);
+  if (/typeof\s|parse\(|valid|sanit|schema|isEmail/i.test(before)) return false;
+  const values = filter
+    .replace(/([{,]\s{0,20})["']?[\w$.]{1,60}["']?\s{0,5}:/g, "$1")
+    .replace(/[\w$]{1,40}\([^()]{0,200}\)/g, "");
+  return visitorValues(body, values, at).some(
+    (value) =>
+      /\.(?:body|query|json\(\))/.test(value) &&
+      !/String\s*\(|\.(?:toString|trim|toLowerCase)\(/.test(value),
+  );
 }
 
 /** Text the page or the server holds itself: its own markup, a file, a copy. */
@@ -1177,11 +1232,8 @@ const rawDetectors: Record<string, DetectFn> = {
       // concatenation/interpolation signal nearby, the same gate the
       // code-sqli-* checks below use, so the query has to actually be BUILT
       // from something else to count.
-      const around = body.slice(
-        Math.max(0, idx - 80),
-        Math.min(body.length, idx + text.length + 80),
-      );
-      if (!/\+|\$\{/.test(around)) continue;
+      const near = body.slice(Math.max(0, idx - 80), idx + text.length + 80);
+      if (!(isPutTogether(body, idx) ?? /\+|\$\{/.test(near))) continue;
       statements.push(text);
       if (statements.length >= 2) break;
     }
@@ -1213,7 +1265,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "command-injection": (_url, _headers, body) => {
     for (const { args } of callsTo(
       body,
-      /(?:exec|spawn|execSync|system|popen)\s*\(/gi,
+      /(?:exec|spawn|execSync|system|popen|promisify\s{0,5}\(\s{0,5}exec\s{0,5}\))\s*\(/gi,
     )) {
       const code = withoutStrings(args[0]);
       if (
@@ -1921,7 +1973,11 @@ const rawDetectors: Record<string, DetectFn> = {
         /^JSON\.parse\s*\(\s*|^\{\s*\.\.\.\s*/,
         "",
       );
-      if (!STARTS_WITH_REQUEST.test(filter)) continue;
+      if (!STARTS_WITH_REQUEST.test(filter)) {
+        if (filtersByVisitorObject(body, filter, index))
+          return "Mongoose .find() with user-supplied filter - operator injection risk.";
+        continue;
+      }
       // One value from the path is a string, which can hold no operator.
       if (
         /^(?:req|request)\.params\.\w|^(?:ctx\.)?params\.(?:\w*[iI]d|slug)\b|\.param\s*\(/.test(

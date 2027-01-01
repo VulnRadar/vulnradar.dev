@@ -1,0 +1,30 @@
+app.post("/login", async (req, res) => {
+  const email = String(req.body.email);
+  const { password } = req.body;
+  const user = await User.findOne({ email });
+  res.json({ ok: await compare(password, user.hash) });
+});
+
+app.post("/reset", async (req, res) => {
+  const { email } = req.body;
+  if (typeof email !== "string") return res.sendStatus(400);
+  res.json({ found: Boolean(await User.findOne({ email })) });
+});
+
+app.get("/team/:slug", async (req, res) => {
+  const { slug } = req.params;
+  res.json(await Team.findOne({ slug }));
+});
+
+app.put("/me", async (req, res) => {
+  const { name, language } = req.body;
+  await User.updateOne({ _id: req.user.id }, { name, language });
+  res.end();
+});
+
+app.put("/settings", async (req, res) => {
+  const sent = req.body;
+  const changes = Settings.parse(sent);
+  await User.updateOne({ _id: req.user.id }, changes);
+  res.end();
+});

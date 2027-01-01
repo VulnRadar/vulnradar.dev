@@ -10,6 +10,7 @@
  * these are heuristic-based pattern matches.
  */
 
+import { escapeRegExp } from "@/lib/utils/escape";
 import {
   withDocBlocksStripped,
   withProseStripped,
@@ -28,6 +29,9 @@ import {
   PROTO_WRITE,
   readsRequest,
   withoutStrings,
+  isServerCode,
+  setBefore,
+  visitorValues,
 } from "./_sinks";
 import { isSessionLikeName } from "../cookie-names";
 import { opensAnyAddress } from "./code";
@@ -84,6 +88,23 @@ const STORES_WHOLE_BODY = new RegExp(
   String.raw`^${WHOLE_BODY}\s*$|\.\.\.\s*${WHOLE_BODY}|(?:^|[{,\s])["']?(?:data|values|\$set)["']?\s*:\s*${WHOLE_BODY}`,
 );
 const HAS_WHOLE_BODY = new RegExp(WHOLE_BODY);
+const IS_WHOLE_BODY = new RegExp(`^${WHOLE_BODY}\\s*$`);
+
+/** An argument with a variable that holds the whole body written out. */
+function withWholeBody(body: string, arg: string, at: number): string {
+  return arg.replace(
+    /(^|[{,]\s{0,20}|\b(?:data|values|\$set)\s{0,5}:\s{0,20}|\.\.\.\s{0,5})([A-Za-z_$][\w$]*)(?=\s{0,20}(?:[,}]|$))/g,
+    (whole, lead: string, name: string) => {
+      const value = setBefore(body, name, at).at(-1);
+      if (!value || !IS_WHOLE_BODY.test(value)) return whole;
+      const before = body.slice(Math.max(0, at - 1000), at);
+      if (new RegExp(`\\w\\(\\s{0,5}${escapeRegExp(name)}\\b`).test(before))
+        return whole;
+      return /[{,]/.test(lead) ? `${lead}${name}: ${value}` : lead + value;
+    },
+  );
+}
+
 /** Methods that write a record. */
 const WRITES = String.raw`(?:create|insert(?:One|Many)?|update(?:One|Many)?|upsert|findByIdAndUpdate|findOneAnd(?:Update|Replace)|replaceOne|build|assign|set|save)`;
 const WRITES_RECORD = new RegExp(String.raw`\.${WRITES}\s*\($`);
@@ -192,6 +213,83 @@ function joinsInputToPrompt(code: string): boolean {
     if (/(?:>|"""|```|\\`)\s*(?:\\n)?\s*$/.test(before)) continue;
     if (/`\s*$/.test(before) && /^\s*`/.test(after)) continue;
     return true;
+  }
+  return false;
+}
+
+/** A variable handed to a model as its text: `prompt: text`, or `{ prompt }`. */
+const PROMPT_VARIABLE =
+  /(?:\b(?:prompt|contents?|input|instructions|system|text)["']?\s{0,5}:\s{0,20}|[{,]\s{0,20}(?=(?:prompt|contents?|input|instructions|system)\s{0,20}[,}])|^)([A-Za-z_$][\w$]{2,60})\s{0,20}(?=[,}\]]|$)/g;
+
+/** What the variables in a call to a model were set to. */
+function promptVariables(body: string, call: string, at: number): string[] {
+  const names = new Set(
+    Array.from(call.matchAll(PROMPT_VARIABLE), (m) => m[1]),
+  );
+  return [...names].slice(0, 6).flatMap((name) => setBefore(body, name, at));
+}
+
+const OPENS_A_FILE =
+  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download))\s{0,5}\(/g;
+const NAMED_BY_VISITOR =
+  /(?<![\w$])(?:req|request)\??\.(?:params?|query|body)\b/;
+/** Cuts a name down to something that cannot leave the folder. */
+const CUT_TO_SIZE =
+  /\b(?:basename|Number|parseInt|encodeURIComponent)\s{0,5}\(/;
+/** A look at the path or its name before the file is opened. */
+const CHECKS_THE_PATH =
+  /\.startsWith\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid/i;
+
+/**
+ * Whether a server opens a file the visitor names, with the name or the whole
+ * path taken out of the request on an earlier line.
+ */
+function opensNamedFile(body: string): boolean {
+  if (!isServerCode(body)) return false;
+  for (const { args, index } of callsTo(body, OPENS_A_FILE)) {
+    // Express refuses to leave the folder given as root.
+    if (/\broot\s{0,5}:/.test(args[1] ?? "")) continue;
+    if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
+      continue;
+    for (const path of writtenAs(body, args[0], index)) {
+      if (CUT_TO_SIZE.test(path)) continue;
+      if (
+        NAMED_BY_VISITOR.test(withoutStrings(path)) ||
+        visitorValues(body, path, index).some((v) => !CUT_TO_SIZE.test(v))
+      )
+        return true;
+    }
+  }
+  return false;
+}
+
+/** An argument, or what the variable given in its place was set to. */
+function writtenAs(body: string, arg: string, at: number): string[] {
+  const values = /^[A-Za-z_$][\w$]*$/.test(arg) ? setBefore(body, arg, at) : [];
+  return [...new Set([arg, ...values])];
+}
+
+const RUNS_SQL =
+  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
+const SQL_TEXT =
+  /^\s{0,20}[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
+/**
+ * Whether a server runs a query with something in its text that an earlier
+ * line took out of the request. A tagged template such as sql`...` sends its
+ * values apart from the text, and so does a list of parameters.
+ */
+function queriesWithVisitorText(body: string): boolean {
+  if (!isServerCode(body)) return false;
+  for (const { callee, args, index } of callsTo(body, RUNS_SQL)) {
+    const query = /_query/.test(callee) && args[1] ? args[1] : args[0];
+    for (const text of writtenAs(body, query, index)) {
+      if (!SQL_TEXT.test(text)) continue;
+      if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
+      if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
+        continue;
+      if (visitorValues(body, text, index).some((v) => !CUT_TO_SIZE.test(v)))
+        return true;
+    }
   }
   return false;
 }
@@ -433,6 +531,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-sql-string-concat": (_url, _headers, body) => {
+    if (queriesWithVisitorText(body))
+      return "SQL string concatenation with request data detected: direct SQL injection vector.";
     if (!hasScript(body)) return null;
     const patterns = [
       // `\s+` followed by `.*` let both runs claim the same spaces with
@@ -748,7 +848,11 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-mass-assignment": (_url, _headers, body) => {
     if (!carriesCode(body) || !HAS_WHOLE_BODY.test(body)) return null;
-    for (const { callee, args } of callsTo(body, MAY_WRITE_RECORD)) {
+    for (const { callee, args: given, index } of callsTo(
+      body,
+      MAY_WRITE_RECORD,
+    )) {
+      const args = given.map((a) => withWholeBody(body, a, index));
       if (!args.some((a) => STORES_WHOLE_BODY.test(a))) continue;
       const spread = args.slice(1).some((a) => /^\{[^]*\.\.\./.test(a));
       if (
@@ -865,7 +969,7 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     const fsPattern =
       /fs\.(?:promises\.)?(?:readFile|writeFile|readdir|createReadStream)(?:Sync)?\s*\((?![^)]{0,300}\bbasename\()[^)]{0,300}(?:req\.|request\.)(?:params|query)/i;
-    if (fsPattern.test(body)) {
+    if (fsPattern.test(body) || opensNamedFile(body)) {
       return "File system operation using request parameters. Validate path stays within allowed directory.";
     }
     return null;
@@ -929,8 +1033,12 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-prompt-injection-risk": (_url, _headers, body) => {
     if (!carriesCode(body)) return null;
-    for (const { args } of callsTo(body, ASKS_A_MODEL)) {
-      if (joinsInputToPrompt(args.join(","))) {
+    for (const { args, index } of callsTo(body, ASKS_A_MODEL)) {
+      const call = args.join(",");
+      if (
+        joinsInputToPrompt(call) ||
+        promptVariables(body, call, index).some(joinsInputToPrompt)
+      ) {
         return "User input concatenated directly into an LLM prompt without visible isolation/sanitization: prompt injection risk.";
       }
     }

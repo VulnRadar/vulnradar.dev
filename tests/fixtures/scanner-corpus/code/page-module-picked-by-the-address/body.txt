@@ -1,0 +1,4 @@
+export const loader = async ({ params }) => {
+  const page = await import(`../pages/${params.slug}.js`);
+  return page.default();
+};

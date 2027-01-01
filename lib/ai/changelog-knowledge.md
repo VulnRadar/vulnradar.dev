@@ -20,6 +20,19 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.25 - January 1, 2027
+**Server Code That Trusts Its Visitors**
+
+Scans find many more mistakes in server code that a site hands out by accident.
+
+### Changes
+- [Search] **[FIXED]** **Visitor Input Followed From Line to Line**
+  Scans now follow what a visitor sent from the line that reads it to the line that uses it. That finds database queries, file downloads, server requests, login look-ups, record updates and AI prompts that trust it. Database queries are followed in JavaScript, Python and PHP.
+- [CheckCircle] **[FIXED]** **Fewer False Alarms in Code**
+  Scans no longer report a file that only names an XML library, a request to a fixed address that passes a header on, or a safe query that stands beside other joined text.
+
+---
+
 ## v4.2.24 - December 31, 2026
 **Real Problems the Scan Walked Past**
 
@@ -3193,7 +3206,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 109
-- **Total changes documented:** 1127
-- **Latest:** v4.2.24 (December 31, 2026) - Real Problems the Scan Walked Past
+- **Total releases:** 110
+- **Total changes documented:** 1129
+- **Latest:** v4.2.25 (January 1, 2027) - Server Code That Trusts Its Visitors
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

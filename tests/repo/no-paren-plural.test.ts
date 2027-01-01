@@ -43,7 +43,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/auth/login.ts": 1,
   "lib/scanner/auth/scan-session.ts": 1,
   "lib/scanner/checks/code.ts": 1,
-  "lib/scanner/checks/content.ts": 1,
   "lib/scanner/checks/cookies.ts": 4,
   "lib/scanner/checks/dns.ts": 1,
   "lib/scanner/checks/page-checks/cookies.ts": 7,
