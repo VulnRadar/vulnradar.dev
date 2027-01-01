@@ -814,7 +814,7 @@ export const detectors: Record<string, DetectFn> = {
       /An unhandled exception occurred while processing the request/i.test(
         body,
       ) &&
-      /Microsoft\.AspNetCore/i.test(body) &&
+      /Microsoft\.AspNetCore|<h1>An unhandled exception occurred/i.test(body) &&
       /\bid=["']stackpage["']|class=["']titleerror["']/i.test(body)
     ) {
       return "ASP.NET Core Developer Exception Page is enabled in a publicly reachable environment. Restrict UseDeveloperExceptionPage() to the Development environment only.";

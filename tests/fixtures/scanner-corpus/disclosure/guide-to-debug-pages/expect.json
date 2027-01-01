@@ -5,6 +5,7 @@
     "directory-listing",
     "page-debug-mode-enabled",
     "phpinfo-exposed",
-    "laravel-debug-page"
+    "laravel-debug-page",
+    "dotnet-core-developer-exception-page"
   ]
 }

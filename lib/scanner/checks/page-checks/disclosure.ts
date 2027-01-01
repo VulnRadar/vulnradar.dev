@@ -90,18 +90,8 @@ const DEBUG_MODE_MARKERS: {
     re: /Whoops,?\\?\s*looks like something went wrong|"exception":"Illuminate\\\\|Illuminate\\\\Foundation\\\\Application/,
   },
   {
-    name: "Laravel",
-    // The data of Ignition's page, and the frame of the older Whoops page.
-    re: /"exception_class":"[^"]{1,200}"|class="Whoops container"/,
-    markup: true,
-  },
-  {
     name: "Symfony",
     re: /<h1 class="logo">Symfony Exception<\/h1>/,
-  },
-  {
-    name: "ASP.NET Core",
-    re: /<h1>An unhandled exception occurred while processing the request\.<\/h1>/,
   },
   {
     name: "Ruby on Rails",

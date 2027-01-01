@@ -1835,7 +1835,13 @@ const rawDetectors: Record<string, DetectFn> = {
   "laravel-debug-page": (_url, _headers, body) => {
     // Each bridge stops at the next copy of its own start word, for the
     // reason given on cross-site-websocket above.
-    if (/Whoops(?:(?!Whoops).)*Laravel/i.test(body)) {
+    if (
+      /Whoops(?:(?!Whoops).)*Laravel/i.test(body) ||
+      // The frame of the Whoops page, and the data of Ignition's.
+      /<div class="Whoops container">|window\.data\s{0,3}=\s{0,3}\{[^<]{0,600}"exception_class":"/.test(
+        body,
+      )
+    ) {
       return "Laravel debug page (Whoops) detected with framework details.";
     }
     // A bare "Illuminate\...Exception" class name is also how troubleshooting
