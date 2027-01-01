@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "mode: none is how a domain turns the policy off, whatever else it says.",
+  "mustFire": [],
+  "mustNotFire": ["email-mta-sts-max-age-short", "email-mta-sts-mx-mismatch"]
+}

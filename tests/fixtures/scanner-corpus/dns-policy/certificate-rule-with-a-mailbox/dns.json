@@ -1,0 +1,28 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": ["v=spf1 mx -all"],
+    "caa": [
+      {
+        "critical": 0,
+        "issue": "letsencrypt.org"
+      },
+      {
+        "critical": 0,
+        "iodef": "mailto:security@example.test"
+      }
+    ]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  }
+}

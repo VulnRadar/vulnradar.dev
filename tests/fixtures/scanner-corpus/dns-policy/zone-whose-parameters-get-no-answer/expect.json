@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The resolver failed, which says nothing about NSEC3.",
+  "mustFire": [],
+  "mustNotFire": ["dns-nsec-zone-walking"]
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-dmarc-multiple-records"],
+  "mustNotFire": [
+    "email-dmarc-rua-invalid-uri",
+    "email-dmarc-rua-external-unauthorized"
+  ]
+}

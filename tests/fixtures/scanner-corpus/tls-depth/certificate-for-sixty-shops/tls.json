@@ -1,0 +1,57 @@
+{
+  "authorized": true,
+  "protocol": "TLSv1.3",
+  "cipher": {
+    "name": "TLS_AES_128_GCM_SHA256",
+    "standardName": "TLS_AES_128_GCM_SHA256",
+    "version": "TLSv1.3"
+  },
+  "ephemeral": {
+    "type": "ECDH",
+    "name": "X25519",
+    "size": 253
+  },
+  "stapled": true,
+  "cert": {
+    "subject": {
+      "CN": "www.example.test"
+    },
+    "issuer": {
+      "CN": "Example Trust Issuing CA 1"
+    },
+    "ca": false,
+    "bits": 256,
+    "asn1Curve": "prime256v1",
+    "serialNumber": "4F9C1B7DE2A05533C1",
+    "valid_from": "Jan  1 00:00:00 2026 GMT",
+    "valid_to": "Feb  1 00:00:00 2027 GMT",
+    "subjectaltname": "DNS:www.example.test, DNS:shop1.example.test, DNS:shop2.example.test, DNS:shop3.example.test, DNS:shop4.example.test, DNS:shop5.example.test, DNS:shop6.example.test, DNS:shop7.example.test, DNS:shop8.example.test, DNS:shop9.example.test, DNS:shop10.example.test, DNS:shop11.example.test, DNS:shop12.example.test, DNS:shop13.example.test, DNS:shop14.example.test, DNS:shop15.example.test, DNS:shop16.example.test, DNS:shop17.example.test, DNS:shop18.example.test, DNS:shop19.example.test, DNS:shop20.example.test, DNS:shop21.example.test, DNS:shop22.example.test, DNS:shop23.example.test, DNS:shop24.example.test, DNS:shop25.example.test, DNS:shop26.example.test, DNS:shop27.example.test, DNS:shop28.example.test, DNS:shop29.example.test, DNS:shop30.example.test, DNS:shop31.example.test, DNS:shop32.example.test, DNS:shop33.example.test, DNS:shop34.example.test, DNS:shop35.example.test, DNS:shop36.example.test, DNS:shop37.example.test, DNS:shop38.example.test, DNS:shop39.example.test, DNS:shop40.example.test, DNS:shop41.example.test, DNS:shop42.example.test, DNS:shop43.example.test, DNS:shop44.example.test, DNS:shop45.example.test, DNS:shop46.example.test, DNS:shop47.example.test, DNS:shop48.example.test, DNS:shop49.example.test, DNS:shop50.example.test, DNS:shop51.example.test, DNS:shop52.example.test, DNS:shop53.example.test, DNS:shop54.example.test, DNS:shop55.example.test, DNS:shop56.example.test, DNS:shop57.example.test, DNS:shop58.example.test, DNS:shop59.example.test",
+    "ext_key_usage": ["1.3.6.1.5.5.7.3.1"],
+    "raw": "308201f63082019da00302010202094f9c1b7de2a05533c1300a06082a8648ce3d040302303d31163014060355040a0c0d4578616d706c652054727573743123302106035504030c1a4578616d706c652054727573742049737375696e672043412031301e170d3236313233313233353433385a170d3237303333313233353433385a301b3119301706035504030c107777772e6578616d706c652e746573743059301306072a8648ce3d020106082a8648ce3d03010703420004a29c23cf76ec6dc0170adfe26ed2b6e6a32a2b33ad42233ffda416097d84d18bc57e4261e40a1f7a534ff3609d8246c69eab581a8abc6081517f9408a40689c2a381a73081a430090603551d130402300030130603551d25040c300a06082b06010505070301301b0603551d110414301282107777772e6578616d706c652e746573743025060a2b06010401d679020402041704156d61646520757020666f7220746869732074657374301d0603551d0e04160414929b1dd0ceaed5f25d655a80b38bb550600ded32301f0603551d23041830168014367ea3c75826850f1b9eed9a674ce22eb6848c35300a06082a8648ce3d040302034700304402205c8f1252286200f5c88f1646cb4acff44edcf0b0b97f751a8a318fe900d07ab002205d9b241d02a6dbfe3888054d70eb51db6d08c8e1df20b8bd0a37483f6f40cce6",
+    "issuerCertificate": {
+      "subject": {
+        "CN": "Example Trust Issuing CA 1"
+      },
+      "issuer": {
+        "CN": "Example Trust Root"
+      },
+      "ca": true,
+      "bits": 4096,
+      "valid_from": "Jan  1 00:00:00 2024 GMT",
+      "valid_to": "Jan  1 00:00:00 2050 GMT",
+      "issuerCertificate": {
+        "subject": {
+          "CN": "Example Trust Root"
+        },
+        "issuer": {
+          "CN": "Example Trust Root"
+        },
+        "ca": true,
+        "bits": 4096,
+        "valid_from": "Jan  1 00:00:00 2020 GMT",
+        "valid_to": "Jan  1 00:00:00 2050 GMT",
+        "issuerCertificate": "self"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dns-caa-record-missing"],
+  "mustNotFire": ["dns-caa-iodef-missing"]
+}

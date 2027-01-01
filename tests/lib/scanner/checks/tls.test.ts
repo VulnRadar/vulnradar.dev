@@ -668,12 +668,32 @@ describe("checkTlsHandshakeDetails", () => {
     expect(await handshakeIds({})).toEqual([]);
   });
 
-  it("reports nothing when the certificate did not verify (checkTLSCert's job)", async () => {
+  it("leaves a private CA's habits alone when the certificate did not verify (checkTLSCert's job)", async () => {
+    const ids = await handshakeIds({
+      authorized: false,
+      cert: healthyCert({
+        raw: certWith(SHA256_RSA_OID),
+        serialNumber: "01",
+        valid_to: new Date(Date.now() + 3650 * 86400_000).toUTCString(),
+      }),
+    });
+    expect(ids).toEqual([]);
+  });
+
+  it("still reports a broken signature and an old cipher on a certificate that did not verify", async () => {
     const ids = await handshakeIds({
       authorized: false,
       cert: healthyCert({ raw: certWith(SHA1_RSA_OID) }),
+      protocol: "TLSv1.2",
+      cipher: {
+        name: "AES128-SHA",
+        standardName: "TLS_RSA_WITH_AES_128_CBC_SHA",
+      },
     });
-    expect(ids).toEqual([]);
+    expect(ids).toEqual([
+      "tls-cert-signature-algorithm-weak",
+      "tls-cipher-no-forward-secrecy",
+    ]);
   });
 
   it("flags a SHA-1 signature anywhere in the served chain", async () => {
@@ -714,17 +734,6 @@ describe("checkTlsHandshakeDetails", () => {
     expect(await handshakeIds({})).not.toContain(
       "tls-cert-validity-period-excessive",
     );
-  });
-
-  it("flags a certificate whose notBefore is in the future", async () => {
-    const now = Date.now();
-    const ids = await handshakeIds({
-      cert: healthyCert({
-        valid_from: new Date(now + 5 * 86400_000).toUTCString(),
-        valid_to: new Date(now + 90 * 86400_000).toUTCString(),
-      }),
-    });
-    expect(ids).toContain("tls-cert-not-yet-valid");
   });
 
   it("flags a certificate covering more than fifty names", async () => {

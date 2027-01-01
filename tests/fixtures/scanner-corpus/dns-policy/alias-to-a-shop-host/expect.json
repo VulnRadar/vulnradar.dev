@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": ["dns-cname-chain-too-long", "dns-cname-at-apex"]
+}

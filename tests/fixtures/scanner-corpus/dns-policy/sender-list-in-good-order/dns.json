@@ -1,0 +1,27 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": [
+      "v=spf1 include:_spf.example.net redirect=_spf2.example.net",
+      "v=spf2.0/pra mx -all"
+    ]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  },
+  "_spf.example.net": {
+    "txt": ["v=spf1 ip4:192.0.2.0/28 -all"]
+  },
+  "_spf2.example.net": {
+    "txt": ["v=spf1 -all"]
+  }
+}

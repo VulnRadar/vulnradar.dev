@@ -1,0 +1,12 @@
+{
+  "kind": "true-positive",
+  "note": "A verifier refuses a SHA-1 signature, so the certificate is never trusted either.",
+  "mustFire": ["tls-cert-signature-algorithm-weak"],
+  "mustNotFire": [
+    "tls-cert-validity-period-excessive",
+    "tls-cert-not-yet-valid",
+    "tls-cert-san-count-excessive",
+    "tls-cert-serial-low-entropy",
+    "tls-cert-no-embedded-sct"
+  ]
+}

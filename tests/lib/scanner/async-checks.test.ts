@@ -1997,6 +1997,29 @@ describe("the dns branch and hosting platforms", () => {
     expect(titles).not.toContain("Null MX Recommended for Non-Mail Domain");
   });
 
+  it("asks for a domain's signing keys at the domain when www is scanned", async () => {
+    dnsMock.resolveTxt.mockRejectedValue(dnsError("ENODATA"));
+    dnsMock.resolveMx.mockRejectedValue(dnsError("ENODATA"));
+    vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      async (input: unknown) => {
+        const query = new URL(String(input)).searchParams;
+        const isZone = query.get("name") === "fastmail.com";
+        return {
+          json: async () =>
+            isZone && query.get("type") === "DS"
+              ? { Status: 0, Answer: [{ data: "2371 13 1 9F0C2A41D7B3" }] }
+              : { Status: 0 },
+        };
+      },
+    );
+
+    const titles = (
+      await runAsyncChecks("https://www.fastmail.com/", ["dns"])
+    ).map((f) => f.title);
+
+    expect(titles).toContainEqual(expect.stringMatching(/SHA-1/));
+  });
+
   it("leaves no timer pending once the dns branch has finished", async () => {
     vi.useFakeTimers();
     try {
@@ -2208,6 +2231,24 @@ describe("checkTLSCert", () => {
     expect(hit?.severity).toBe("high");
     expect(hit?.evidence).toContain("other.example.net");
     expect(hit?.evidence).toContain("example.com");
+  });
+
+  it("names a certificate that is not valid yet, and only that", async () => {
+    unauthorized(
+      "CERT_NOT_YET_VALID",
+      makeFakeCert({
+        valid_from: new Date(Date.now() + 5 * 86400_000).toUTCString(),
+      }),
+    );
+    const findings = await checkTLSCert(
+      "example.com",
+      "https://example.com",
+      443,
+      "ssl",
+    );
+    expect(findings.map((f) => [f.title, f.category])).toEqual([
+      ["Certificate Is Not Yet Valid", "ssl"],
+    ]);
   });
 
   it("reports any other verification failure instead of dropping it", async () => {

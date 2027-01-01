@@ -1,0 +1,27 @@
+{
+  "example.test": {
+    "a": ["192.0.2.10"],
+    "mx": [
+      {
+        "priority": 10,
+        "exchange": "mail.example.test"
+      }
+    ],
+    "txt": ["v=spf1 mx -all"]
+  },
+  "mail.example.test": {
+    "a": ["192.0.2.25"]
+  },
+  "_dmarc.example.test": {
+    "txt": ["v=DMARC1; p=reject; rua=mailto:dmarc@example.test"]
+  },
+  "_mta-sts.example.test": {
+    "txt": ["v=STSv1; id=20260402"]
+  },
+  "mta-sts.example.test": {
+    "policy": {
+      "status": 200,
+      "body": "version: STSv1\nmode: enforce\nmx: *.example.test\nmax_age: 1209600\n"
+    }
+  }
+}

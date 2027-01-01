@@ -6,7 +6,7 @@ import { withDnsMemo } from "@/lib/scanner/dns-memo";
 import { extractRootDomain } from "@/lib/scanner/root-domain";
 // Types only: the harness imports every kind, so a value import would be a cycle.
 import type { CorpusCase, CorpusKind, Firing } from "../_harness";
-import { casesWith, storedDns } from "../_probe-fixtures";
+import { casesWith, StoredAnswers, storedDns } from "../_probe-fixtures";
 
 /**
  * The DNSSEC, name server, CAA and mail checks over a case's dns.json. Their
@@ -18,6 +18,7 @@ vi.doMock("@/lib/config/runtime-config", () => ({ getSetting: vi.fn() }));
 // The module reads its time limits from settings, and those from the database.
 const {
   axfrRecordCount,
+  checkCAA,
   checkCAAPermissive,
   checkDanglingCNAME,
   checkDNSKEYRecord,
@@ -56,6 +57,7 @@ const {
 vi.doUnmock("@/lib/config/runtime-config");
 
 const EMITS = [
+  "async-caa-record-missing",
   "async-potential-subdomain-takeover-via-dangling-cname",
   "async-dangling-cname-record",
   "async-dnskey-record-missing",
@@ -105,21 +107,6 @@ function axfrMessage(records: number): Buffer {
   message.writeUInt16BE(12, 0);
   message.writeUInt16BE(records, 8);
   return message;
-}
-
-/** A per-scan memo in which every lookup is already answered by dns.json. */
-class StoredAnswers extends Map<string, Promise<unknown>> {
-  constructor(private answer: ReturnType<typeof storedDns>["lookup"]) {
-    super();
-  }
-  override get(key: string) {
-    const [, type, name] = /^(\w+):(.*)$/.exec(key)!;
-    const stored = this.answer(name, type as "txt");
-    // dns.json holds a record whole; the resolver hands it over in pieces.
-    return type === "txt"
-      ? stored.then((records) => (records as string[]).map((r) => [r]))
-      : stored;
-  }
 }
 
 const documents = new Map([
@@ -201,6 +188,7 @@ for (const c of casesWith("dns.json")) {
             }),
             checkSPF(mailDomain, url),
             checkSPFChain(mailDomain, url),
+            checkCAA(host, url),
             checkCAAPermissive(host, url),
             checkDMARC(mailDomain, url),
             checkDMARCSubdomainPolicy(mailDomain, url),

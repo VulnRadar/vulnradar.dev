@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-spf-redirect-ignored-with-all"],
+  "mustNotFire": ["email-spf-all-mechanism-missing"]
+}

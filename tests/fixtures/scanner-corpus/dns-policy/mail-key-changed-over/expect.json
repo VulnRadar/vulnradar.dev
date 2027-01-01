@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The old key is withdrawn and the new one is in use.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-dkim-testing-mode",
+    "email-dkim-revoked-key",
+    "email-dkim-sha1-hash"
+  ]
+}

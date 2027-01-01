@@ -200,6 +200,9 @@ type DnsFixture = Record<
     ds?: string[] | null;
     dnskey?: string[] | null;
     tlsa?: string[] | null;
+    nsec3param?: string[] | null;
+    /** The zone writes its "no such name" answers per question, as Cloudflare does. */
+    deniesOnTheFly?: boolean;
     /** Whether a validating resolver accepts the name, or null for an outage. */
     validated?: boolean | null;
     /** What an mta-sts host answers for its policy file. */
@@ -250,6 +253,21 @@ export function storedDns(c: StoredCase): {
     return published === null ? null : (published ?? []).length > 0;
   };
   return { records, lookup, hasAnswer, table };
+}
+
+/** A per-scan memo in which every lookup is already answered by dns.json. */
+export class StoredAnswers extends Map<string, Promise<unknown>> {
+  constructor(private answer: ReturnType<typeof storedDns>["lookup"]) {
+    super();
+  }
+  override get(key: string) {
+    const [, type, name] = /^(\w+):(.*)$/.exec(key)!;
+    const stored = this.answer(name, type as "txt");
+    // dns.json holds a record whole; the resolver hands it over in pieces.
+    return type === "txt"
+      ? stored.then((records) => (records as string[]).map((r) => [r]))
+      : stored;
+  }
 }
 
 export function firingsOf(findings: Vulnerability[]): Firing[] {

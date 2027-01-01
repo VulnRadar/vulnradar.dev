@@ -761,6 +761,7 @@ export function isRefusedRedirect(err: unknown): boolean {
 export async function checkMtaStsPolicyContent(
   domain: string,
   url: string,
+  fetchPolicy: typeof safeFetch = safeFetch,
 ): Promise<Vulnerability[]> {
   const dnsRecords = await txtRecords(`_mta-sts.${domain}`);
   if (dnsRecords === null) return [];
@@ -769,7 +770,7 @@ export async function checkMtaStsPolicyContent(
   const policyUrl = `https://mta-sts.${domain}/.well-known/mta-sts.txt`;
   let text: string;
   try {
-    const res = await safeFetch(policyUrl, {
+    const res = await fetchPolicy(policyUrl, {
       method: "GET",
       redirect: "error",
       headers: { "User-Agent": SCANNER_UA },
@@ -787,6 +788,8 @@ export async function checkMtaStsPolicyContent(
     return [];
   }
   if (!/version:\s*STSv1/i.test(text)) return []; // malformed is reported elsewhere
+  // "none" is how a domain switches MTA-STS off: senders ignore the rest.
+  if (/^[ \t]{0,20}mode:[ \t]{0,20}none[ \t\r]{0,20}$/im.test(text)) return [];
 
   const findings: Vulnerability[] = [];
 

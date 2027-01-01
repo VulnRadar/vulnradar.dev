@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["email-bimi-without-vmc"],
+  "mustNotFire": []
+}

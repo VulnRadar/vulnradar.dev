@@ -1,0 +1,11 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-spf-multiple-records",
+    "email-spf-all-mechanism-missing",
+    "email-spf-redirect-ignored-with-all",
+    "email-spf-macro-mechanism",
+    "email-spf-include-unresolvable"
+  ]
+}
