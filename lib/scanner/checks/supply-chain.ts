@@ -11,7 +11,7 @@ import {
   withProseStripped,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { tagsWith, tagElements } from "./_tag-scan";
+import { remembered, tagsWith, tagElements } from "./_tag-scan";
 
 // ── Shared helpers for the manifest / CDN detectors below ─────────────────
 //
@@ -73,6 +73,10 @@ function cdnPathIsUnpinned(afterHost: string): boolean {
   const version = nameOnly.slice(at + 1);
   return version === "" || /^latest$/i.test(version);
 }
+
+const trimmedLines = remembered("lines", 1, (body) =>
+  body.split("\n").map((line) => line.trim()),
+);
 
 const rawDetectors: Record<string, DetectFn> = {
   "supply-chain-lockfile-exposed": (_url, _headers, body) => {
@@ -187,9 +191,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "supply-chain-env-file-exposed": (_url, _headers, body) => {
     // .env file fingerprint: lines of KEY=value with common secret names
-    const envLines = body
-      .split("\n")
-      .filter((l) => /^[A-Z_]+=/.test(l.trim())).length;
+    const envLines = trimmedLines(body).filter((l) =>
+      /^[A-Z_]+=/.test(l),
+    ).length;
     if (envLines >= 3) {
       const hasSecrets =
         /(?:PASSWORD|SECRET|KEY|TOKEN|API|DSN|DATABASE_URL)\s*=/i.test(body);
@@ -285,13 +289,11 @@ const rawDetectors: Record<string, DetectFn> = {
   "supply-chain-go-sum-exposed": (_url, _headers, body) => {
     // go.sum lines are "<module path> <version>[/go.mod] h1:<base64 hash>=";
     // require 2+ to rule out a coincidental single-line match.
-    const goSumLines = body
-      .split("\n")
-      .filter((l) =>
-        /^[\w.-]+(?:\/[\w.-]+)+ v\d+\.\d+\.\d+\S* h1:[A-Za-z0-9+/]{20,}=+$/.test(
-          l.trim(),
-        ),
-      );
+    const goSumLines = trimmedLines(body).filter((l) =>
+      /^[\w.-]+(?:\/[\w.-]+)+ v\d+\.\d+\.\d+\S* h1:[A-Za-z0-9+/]{20,}=+$/.test(
+        l,
+      ),
+    );
     if (goSumLines.length >= 2) {
       return `Go go.sum file exposed with ${goSumLines.length}+ module checksum entries, revealing the full dependency tree.`;
     }
@@ -344,9 +346,9 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "supply-chain-gradle-lockfile-exposed": (_url, _headers, body) => {
     const banner = /Gradle generated file for dependency locking/i.test(body);
-    const entries = body
-      .split("\n")
-      .filter((l) => /^[\w.-]+:[\w.-]+:[\w.+-]+=[\w,]+$/.test(l.trim())).length;
+    const entries = trimmedLines(body).filter((l) =>
+      /^[\w.-]+:[\w.-]+:[\w.+-]+=[\w,]+$/.test(l),
+    ).length;
     if (!banner && entries < 3) return null;
     return `Gradle dependency lockfile exposed with ${entries} locked coordinate entries, revealing every resolved JVM dependency and the configurations it is used in.`;
   },

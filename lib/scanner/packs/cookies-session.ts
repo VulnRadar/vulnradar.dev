@@ -1,5 +1,5 @@
 import { excerpt } from "../check-types";
-import type { CookieInfo } from "../page-context";
+import type { CookieInfo, PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck } from "./types";
 
 /**
@@ -182,7 +182,51 @@ function hmac(
 }
 
 /** Exported so the test can hold the digests to node:crypto's answers. */
-export const COOKIE_PACK_CRYPTO = { sha1, sha256, hmac };
+/** RFC 1321. The shifts and the sine table, 16 steps to a round. */
+const MD5_SHIFT = [
+  [7, 12, 17, 22],
+  [5, 9, 14, 20],
+  [4, 11, 16, 23],
+  [6, 10, 15, 21],
+] as const;
+const MD5_SINE = Int32Array.from(
+  { length: 64 },
+  (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) | 0,
+);
+
+function md5(data: Uint8Array): Uint8Array {
+  const view = padMessage(data);
+  // The same padding as SHA, with the length written the other way round.
+  const end = view.byteLength;
+  view.setUint32(end - 8, (data.length * 8) >>> 0, true);
+  view.setUint32(end - 4, Math.floor((data.length * 8) / 2 ** 32), true);
+  const h = [0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476];
+  for (let off = 0; off < end; off += 64) {
+    let [a, b, c, d] = h as [number, number, number, number];
+    for (let i = 0; i < 64; i++) {
+      const round = i >> 4;
+      const [f, g] =
+        round === 0
+          ? [(b & c) | (~b & d), i]
+          : round === 1
+            ? [(d & b) | (~d & c), (5 * i + 1) % 16]
+            : round === 2
+              ? [b ^ c ^ d, (3 * i + 5) % 16]
+              : [c ^ (b | ~d), (7 * i) % 16];
+      const t = (a + f + MD5_SINE[i]! + view.getInt32(off + g * 4, true)) | 0;
+      a = d;
+      d = c;
+      c = b;
+      b = (b + rotl(t, MD5_SHIFT[round]![i % 4]!)) | 0;
+    }
+    [a, b, c, d].forEach((v, i) => (h[i] = (h[i]! + v) | 0));
+  }
+  const out = new DataView(new ArrayBuffer(16));
+  h.forEach((v, i) => out.setInt32(i * 4, v, true));
+  return new Uint8Array(out.buffer);
+}
+
+export const COOKIE_PACK_CRYPTO = { md5, sha1, sha256, hmac };
 
 /* ───────────────────────────── small decoders ───────────────────────────── */
 
@@ -782,6 +826,8 @@ const ADMIN_KEY =
   /^(?:is_?admin|is_?super_?user|is_?staff|is_?root|admin|superuser)$/i;
 const ROLE_KEY =
   /^(?:role|roles|user_?role|access_?level|account_?type|privilege|privileges|permissions)$/i;
+const ROLE_WORD =
+  /^(?:user|admin|administrator|guest|member|editor|moderator|staff|superuser|root|customer|manager|owner|subscriber|anonymous|visitor)$/i;
 const IDENTITY_NAME =
   /user|account|identity|login|profile|auth|member|acl|usr/i;
 
@@ -824,21 +870,20 @@ function authorityClaims(
 const unsignedClaims: PackPageCheck = {
   ...BASE,
   id: "session-cookie-unsigned-json-privilege-claim",
-  shortTitle: "Plain JSON cookie says whether the user is an admin",
-  title: "Cookie holds plain JSON that says whether the user is an admin",
+  title: "Cookie says in readable text whether the user is an admin",
   severity: "medium",
   confidence: 68,
   evidenceNote:
-    "The cookie decodes to plain JSON with a role or admin claim and nothing signs it, but the scanner cannot tell whether the server trusts the claim.",
+    "The cookie holds a readable role or admin claim and nothing signs it, but the scanner cannot tell whether the server trusts the claim.",
   cwe: "CWE-565",
   seoDescription:
-    "A cookie carries unsigned JSON with an isAdmin or role claim, which the visitor can edit if the server believes it.",
+    "A cookie carries an unsigned isAdmin or role claim in readable text, which the visitor can edit if the server believes it.",
   description:
-    "A cookie's value is plain JSON, or base64 of it, with a claim such as isAdmin or role, and no signature cookie goes with it.",
+    "A cookie says isAdmin or role in plain text, in JSON or in base64 of it, and no signature cookie goes with it.",
   riskImpact:
     "A visitor controls their own cookies. If the server reads the role from this value, changing false to true in the browser's cookie editor is a privilege escalation that needs no tool.",
   explanation:
-    "The check decodes the value (URL-decoded JSON, or standard or URL-safe base64 of JSON, with no dots so a signed token or a Flask session is not read) and looks for an admin flag at any cookie, or a role claim in a cookie named like a login. A cookie with a .sig or _sig cookie beside it is signed and is skipped, as is anything that does not decode. It reports what is there; whether the server believes it is for the owner to confirm, which is why this is medium and not high.",
+    "The check decodes the value (URL-decoded JSON, or standard or URL-safe base64 of JSON, with no dots so a signed token or a Flask session is not read) and looks for an admin flag at any cookie, or a role claim in a cookie named like a login. It also reads a cookie that is the claim itself, such as is_admin=false or role=user. A cookie with a .sig or _sig cookie beside it is signed and is skipped, as is anything that does not decode. It reports what is there; whether the server believes it is for the owner to confirm, which is why this is medium and not high.",
   fixSteps: [
     "Keep the role on the server, keyed by a session id, and read it from there on every request.",
     "If a claim must travel with the client, put it in a signed token (JWT with a real secret, or a signed session) and verify the signature on each request.",
@@ -863,6 +908,15 @@ if (!user.isAdmin) return res.sendStatus(403);`,
     for (const cookie of ctx.cookies) {
       if (hasSignatureSibling(ctx.cookies, cookie)) continue;
       const value = cookieText(cookie).trim();
+      if (cookie.maxAge === 0) continue;
+      if (
+        (ADMIN_KEY.test(cookie.name) &&
+          /^(?:true|false|yes|no|[01])$/i.test(value)) ||
+        (ROLE_KEY.test(cookie.name) && ROLE_WORD.test(value))
+      ) {
+        found.push({ cookie, claims: [cookie.name] });
+        continue;
+      }
       let obj: Record<string, unknown> | null = null;
       if (value.startsWith("{") && value.length <= 4096)
         obj = jsonObject(utf8(value));
@@ -880,7 +934,7 @@ if (!user.isAdmin) return res.sendStatus(403);`,
     if (found.length === 0) return null;
     const first = found[0]!;
     return {
-      evidence: `The ${names(found.map((f) => f.cookie))} cookie holds plain JSON with the claim ${[...new Set(first.claims)].join(", ")} and no signature cookie beside it.`,
+      evidence: `The ${names(found.map((f) => f.cookie))} cookie holds a readable claim, ${[...new Set(first.claims)].join(", ")} and no signature cookie beside it.`,
       excerpts: redacted(found.map((f) => f.cookie)),
     };
   },
@@ -997,6 +1051,114 @@ session.use_strict_mode = 1`,
     return {
       evidence: `The ${names(found)} cookie holds a ${cookieText(found[0]!).length} character value, under the 16 an unguessable id needs.`,
       excerpts: redacted(found),
+    };
+  },
+};
+
+/** What a home-made session id gets hashed from, besides the time and a name beside it. */
+const GUESSABLE_WORDS = [
+  "admin",
+  "administrator",
+  "root",
+  "user",
+  "guest",
+  "test",
+  "demo",
+  "anonymous",
+  "default",
+  "password",
+  "secret",
+  "session",
+  "login",
+  "null",
+  "123456",
+];
+const LAST_NUMBER = 2000;
+const HASHES = {
+  32: ["MD5", md5],
+  40: ["SHA-1", sha1],
+  64: ["SHA-256", sha256],
+} as const;
+const NAMED_HASH =
+  /^(?:([^:|]{1,64})[:|])?([0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})$/i;
+
+const hex = (bytes: Uint8Array) =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Which guessable text the cookie is the hash of, in words, or null. */
+function hashedGuess(ctx: PageContext, cookie: CookieInfo): string | null {
+  const m = NAMED_HASH.exec(cookieText(cookie));
+  if (!m) return null;
+  const want = m[2]!.toLowerCase();
+  const [label, hash] = HASHES[want.length as keyof typeof HASHES];
+  const is = (text: string) => hex(hash(utf8(text))) === want;
+  const sent = Math.floor(Date.parse(ctx.headers.get("date") ?? "") / 1000);
+
+  if (is("")) return `the ${label} hash of an empty text`;
+  if (m[1] && is(m[1])) return `the ${label} hash of the name in front of it`;
+  const twin = ctx.cookies.find(
+    (c) =>
+      c !== cookie &&
+      c.value.length > 0 &&
+      c.value.length <= 64 &&
+      is(cookieText(c)),
+  );
+  if (twin) return `the ${label} hash of the "${twin.name}" cookie`;
+  if (GUESSABLE_WORDS.some(is)) return `the ${label} hash of a common word`;
+  for (let ago = -2; ago <= 5; ago++)
+    if (sent > 0 && is(String(sent - ago)))
+      return `the ${label} hash of the time the response was sent`;
+  for (let n = 0; n <= LAST_NUMBER; n++)
+    if (is(String(n)))
+      return `the ${label} hash of a number under ${LAST_NUMBER + 1}`;
+  return null;
+}
+
+const guessableHash: PackPageCheck = {
+  ...BASE,
+  id: "session-cookie-hash-of-guessable-value",
+  title: "Session cookie is the hash of something easy to guess",
+  severity: "high",
+  evidenceClass: "observed",
+  evidenceNote:
+    "The same hash was worked out here from a guessable text and it matched the cookie, so anyone else can work it out too.",
+  cwe: "CWE-340",
+  seoDescription:
+    "The session cookie is the MD5, SHA-1 or SHA-256 of a number, a name or the time, so an attacker can work out other people's.",
+  description:
+    "A session or login cookie is the MD5, SHA-1 or SHA-256 hash of a small number, a common name, another cookie or the time.",
+  riskImpact:
+    "A hash looks random and is not. Someone who finds out that the cookie is the hash of a user number can work out the cookie of every other user and take over their accounts.",
+  explanation:
+    "The check takes cookies with a session or login name whose value is 32, 40 or 64 hex digits, with or without a name in front. It hashes a short list on its own side: an empty text, the numbers up to 2,000, some common names, the other cookies and the seconds around the time of the response. A match is a fact: a random id does not equal one of these by chance. A hash with an unknown secret mixed in does not match and is not reported. Nothing is sent to the site.",
+  fixSteps: [
+    "Make session ids with a secure random generator, at least 128 bits, or let the framework do it.",
+    "Keep the user number on the server, looked up by that id.",
+    "End all current sessions after the change, because the old cookies can be worked out.",
+  ],
+  codeExamples: [
+    example(
+      "Node.js",
+      "javascript",
+      `import { randomBytes } from "node:crypto";
+const sessionId = randomBytes(32).toString("hex"); // not md5(user.id)`,
+    ),
+  ],
+  references: [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-id-entropy",
+    "https://cwe.mitre.org/data/definitions/340.html",
+  ],
+  run(ctx) {
+    const found: { cookie: CookieInfo; what: string }[] = [];
+    for (const cookie of ctx.cookies) {
+      if (!cookie.sessionLike || cookie.maxAge === 0) continue;
+      const what = hashedGuess(ctx, cookie);
+      if (what) found.push({ cookie, what });
+    }
+    if (found.length === 0) return null;
+    return {
+      evidence: `The "${found[0]!.cookie.name}" cookie is ${found[0]!.what}.`,
+      excerpts: redacted(found.map((f) => f.cookie)),
     };
   },
 };
@@ -1342,6 +1504,7 @@ export const pack: CheckPack = {
     unsignedClaims,
     maxAge,
     shortId,
+    guessableHash,
     passwordCookie,
     serialized,
     railsMarshal,

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["session-cookie-unsigned-json-privilege-claim"],
+  "mustNotFire": []
+}

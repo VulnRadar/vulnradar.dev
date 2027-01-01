@@ -361,6 +361,7 @@ function* checkPasses(
       (!allowedCategories || allowedCategories.has(c.category)) &&
       (!only || only.has(c.id)),
   );
+  const pageChecksOf = Map.groupBy(applicablePageChecks, (c) => c.category);
   const iterCategories = getPlannedSyncCategories(categories);
 
   // Only built when at least one PageCheck will actually run, same as
@@ -399,10 +400,15 @@ function* checkPasses(
     erroredChecks.push(checkId);
     notReached.push(checkId);
   };
+  const applies: Record<CheckScope, boolean> = {
+    any: scopeApplies("any", responseInfo),
+    origin: scopeApplies("origin", responseInfo),
+    "html-document": scopeApplies("html-document", responseInfo),
+  };
   const inScope = (id: string, checkCategory: Category): boolean => {
     let scope = scopes.get(id);
     if (!scope) scopes.set(id, (scope = scopeOf(id, checkCategory)));
-    if (scopeApplies(scope, responseInfo)) return true;
+    if (applies[scope]) return true;
     checksSkipped++;
     return false;
   };
@@ -431,8 +437,8 @@ function* checkPasses(
         },
       });
     }
-    for (const check of applicablePageChecks) {
-      if (check.category !== category || !inScope(check.id, category)) continue;
+    for (const check of pageChecksOf.get(category) ?? []) {
+      if (!inScope(check.id, category)) continue;
       if (!page) {
         didNotRun(check.id);
         continue;

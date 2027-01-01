@@ -1,0 +1,3 @@
+name,email,phone,date_of_birth
+Jane Hill,jane@example.test,555-0142,1990-02-01
+Tom Reed,tom@example.test,555-0143,1984-07-12

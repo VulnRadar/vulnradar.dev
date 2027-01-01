@@ -3,11 +3,11 @@
 // Content hash of public/og-image.png, used to bust the caches that key on
 // the image URL. Re-run the script whenever app/_og/card.tsx changes, or social
 // platforms will keep serving the previous card.
-export const OG_IMAGE_HASH = "cdcca9f8";
+export const OG_IMAGE_HASH = "fb0cce4b";
 
 // The check count drawn on it. The test compares it with the real one, so the
 // card cannot keep an old number.
-export const OG_IMAGE_CHECKS_LABEL = "1,125+";
+export const OG_IMAGE_CHECKS_LABEL = "1,130+";
 
 // The address drawn on it. An instance with another one links /site-card.png.
 export const OG_IMAGE_APP_URL = "https://vulnradar.dev";

@@ -92,6 +92,8 @@ export function canonicalScanUrl(input: string): string {
   return canonicalScanTarget(input) ?? input;
 }
 
+const canonicalIdUrl = remembered("id-url", 1, canonicalScanUrl);
+
 /**
  * Stable, deterministic finding ID: `<checkId>--<hash>`.
  * Two scans of the same URL produce the same IDs for the same findings,
@@ -114,7 +116,7 @@ export function generateId(
   url: string,
   distinguisher?: string,
 ): string {
-  return legacyFindingId(checkId, canonicalScanUrl(url), distinguisher);
+  return legacyFindingId(checkId, canonicalIdUrl(url), distinguisher);
 }
 
 /**
@@ -222,6 +224,12 @@ export function hasHeader(headers: Headers, key: string): boolean {
 
 export { escapeRegExp } from "@/lib/utils/escape";
 
+const cspMetaTag = remembered("csp-meta", 3, (body) =>
+  openTags(body, "meta", Infinity).find((t) =>
+    /http-equiv=["']?content-security-policy["']?/i.test(t),
+  ),
+);
+
 /**
  * The CSP header string plus any <meta http-equiv="Content-Security-Policy">
  * content, concatenated. A meta-tag CSP is exactly as binding on the
@@ -244,9 +252,7 @@ export function getEffectiveCsp(headers: Headers, body: string): string {
   // strict policy with a long source list or a set of hashes runs past 2000
   // characters, and missing it here would report "no CSP at all" on a page
   // that has a perfectly good one.
-  const metaTag = openTags(body, "meta", Infinity).find((t) =>
-    /http-equiv=["']?content-security-policy["']?/i.test(t),
-  );
+  const metaTag = cspMetaTag(body);
   // A real CSP value is full of single quotes ('self', 'unsafe-inline',
   // ...), so a shared [^"']* class terminates at the FIRST one -- e.g.
   // content="default-src 'self'; form-action 'self'" would capture only
@@ -736,15 +742,19 @@ function isTagStartCode(code: number): boolean {
  * checks/_tag-scan.ts, so a hostile page costs linear time.
  */
 export function stripProse(body: string): string {
-  if (body === lastProseInput) return lastProseOutput;
-  lastProseOutput = buildProseView(body);
-  lastProseInput = body;
-  return lastProseOutput;
+  return proseView(body);
 }
+
+// On an article three texts take turns: the page, the page without its
+// examples, and what the server printed.
+const proseView = remembered("prose", 3, (body) => buildProseView(body));
 
 /** og:type article, or a schema.org article type in the page's JSON-LD. */
 const DECLARES_ARTICLE =
   /<meta\b[^>]{0,200}\bcontent=["']article["']|"@type"\s{0,5}:\s{0,5}\[?\s{0,5}"(?:Article|TechArticle|BlogPosting|NewsArticle)"/i;
+const declaresArticle = remembered("article", 3, (body) =>
+  DECLARES_ARTICLE.test(body),
+);
 
 /**
  * {@link stripProse}, but only for a page that declares itself an article: its
@@ -752,7 +762,7 @@ const DECLARES_ARTICLE =
  * Any other page is returned as it is, because there the text is evidence.
  */
 export function stripArticleProse(body: string): string {
-  return DECLARES_ARTICLE.test(body) ? stripProse(body) : body;
+  return declaresArticle(body) ? stripProse(body) : body;
 }
 
 /**
@@ -769,7 +779,7 @@ export const printedByServer = remembered("printed", 1, (body) => {
     "samp",
   ]);
   // Asked of the whole page: the JSON-LD that says so is a script.
-  return DECLARES_ARTICLE.test(body) ? stripProse(printed) : printed;
+  return declaresArticle(body) ? stripProse(printed) : printed;
 });
 
 /**
@@ -778,7 +788,7 @@ export const printedByServer = remembered("printed", 1, (body) => {
  * not an error this site raised. <pre> stays, because real traces use it.
  */
 export function stripArticleQuotes(body: string): string {
-  return DECLARES_ARTICLE.test(body)
+  return declaresArticle(body)
     ? stripTagElements(body, ["code", "blockquote"])
     : body;
 }
@@ -798,9 +808,6 @@ export function withoutWorkerRequests(body: string): string {
       )
     : body;
 }
-
-let lastProseInput: string | null = null;
-let lastProseOutput = "";
 
 const HTML_ELEMENT_START =
   /^<(?:!doctype\s+html|html|head|body|meta|link|script|style|title|base|noscript|div|span|p|a|main|section|article|header|footer|nav|aside|form|input|button|table|ul|ol|li|img|svg|iframe|h[1-6]|br|hr|pre|code|template)\b/i;

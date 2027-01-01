@@ -35,8 +35,8 @@ const hm = (alg: string, key: string | Buffer, msg: string | Buffer) =>
   createHmac(alg, key).update(msg).digest();
 
 describe("the cookies-session pack", () => {
-  it("declares 14 page checks, once each, and nothing of the other kinds", () => {
-    expect(checks).toHaveLength(14);
+  it("declares 15 page checks, once each, and nothing of the other kinds", () => {
+    expect(checks).toHaveLength(15);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(CHECK_IDS.has(id), id).toBe(true);
     expect(pack.tlsChecks).toEqual([]);
@@ -88,12 +88,13 @@ describe("the cookies-session pack", () => {
 });
 
 describe("the digests written for this pack", () => {
-  const { sha1, sha256, hmac } = COOKIE_PACK_CRYPTO;
+  const { md5, sha1, sha256, hmac } = COOKIE_PACK_CRYPTO;
   const lengths = [0, 1, 3, 55, 56, 57, 63, 64, 65, 119, 120, 128, 1000];
   const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
 
   it.each(lengths)("match node:crypto for %i bytes", (n) => {
     const data = randomBytes(n);
+    expect(hex(md5(data))).toBe(createHash("md5").update(data).digest("hex"));
     expect(hex(sha1(data))).toBe(createHash("sha1").update(data).digest("hex"));
     expect(hex(sha256(data))).toBe(
       createHash("sha256").update(data).digest("hex"),
@@ -147,9 +148,11 @@ describe("the corpus cases", () => {
     "session-cookie-jwt-lifetime-over-30-days":
       /"auth_token" cookie holds a JWT issued for 365 days/,
     "session-cookie-unsigned-json-privilege-claim":
-      /"user_info" cookie holds plain JSON with the claim isAdmin, role/,
+      /"(?:user_info" cookie holds a readable claim, isAdmin, role|is_admin" cookie holds a readable claim, is_admin)/,
     "session-cookie-max-age-over-30-days": /Max-Age=7776000, 90 days/,
     "session-cookie-short-id": /"PHPSESSID" cookie holds a 7 character value/,
+    "session-cookie-hash-of-guessable-value":
+      /"sessionid" cookie is the MD5 hash of a number under 2001/,
     "cookie-named-password-holds-value":
       /"password" cookie is set with a 11 character value/,
     "session-cookie-serialized-object":
@@ -330,6 +333,64 @@ describe("what a value check leaves alone", () => {
         `ui=${json({ admin: "yes please" })}`,
       ]),
     ).toBeNull();
+  });
+
+  it("reads a cookie that is the claim itself", () => {
+    const id = "session-cookie-unsigned-json-privilege-claim";
+    for (const c of [
+      "is_admin=false",
+      "admin=0",
+      "role=guest",
+      "user_role=admin",
+    ])
+      expect(run(id, [c]), c).not.toBeNull();
+    for (const c of [
+      "admin=dark",
+      "role=main",
+      "theme=user",
+      "is_admin=0; Max-Age=0",
+    ])
+      expect(run(id, [c]), c).toBeNull();
+  });
+
+  it("works out a session id that is only a hash, and leaves a random one alone", () => {
+    const id = "session-cookie-hash-of-guessable-value";
+    const h = (alg: string, text: string) =>
+      createHash(alg).update(text).digest("hex");
+    for (const [cookies, what] of [
+      [[`sessionid=${h("md5", "1482")}`], /number under/],
+      [[`auth_token=${h("sha1", "admin")}`], /common word/],
+      [[`sid=${h("sha256", "")}`], /empty text/],
+      [[`remember_me=jane:${h("md5", "jane")}`], /name in front/],
+      [[`user=jane`, `token=${h("md5", "jane")}`], /"user" cookie/],
+    ] as const)
+      expect([run(id, [...cookies])].flat()[0]?.evidence).toMatch(what);
+    for (const c of [
+      `sessionid=${randomBytes(16).toString("hex")}`,
+      `sessionid=${h("md5", "1482" + "a-secret-of-the-site")}`,
+      `csrf_token=${h("md5", "1482")}`,
+      `page_hash=${h("md5", "1482")}`,
+      `sessionid=${h("md5", "1482")}; Max-Age=0`,
+    ])
+      expect(run(id, [c]), c).toBeNull();
+  });
+
+  it("knows the hash of the time the response was sent", () => {
+    const check = checks.find(
+      (c) => c.id === "session-cookie-hash-of-guessable-value",
+    )!;
+    const at = Date.UTC(2026, 11, 30, 12, 0, 0);
+    const headers = new Headers({
+      "content-type": "text/html",
+      date: new Date(at).toUTCString(),
+      "set-cookie": `sid=${createHash("md5")
+        .update(String(at / 1000 - 1))
+        .digest("hex")}; ${FLAGS}`,
+    });
+    const page = buildPageContext("https://app.example.test/", headers, "");
+    expect([check.run(page)].flat()[0]?.evidence).toMatch(
+      /time the response was sent/,
+    );
   });
 
   it("reads URL-encoded JSON and one nested level", () => {

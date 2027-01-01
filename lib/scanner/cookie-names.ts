@@ -53,6 +53,8 @@ const CSRF_NAME = /csrf|xsrf/i;
  */
 export function isSessionLikeName(name: string): boolean {
   const n = name.trim();
+  // The on switch of a PHP debugger. It names a tool, not a visitor.
+  if (/^XDEBUG_/i.test(n)) return false;
   if (isCsrfTokenReadableByDesign(n) || CSRF_NAME.test(n)) return false;
   const words = n.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
   // PHPSESSID and JSESSIONID are one run with no separator, and IIS appends a

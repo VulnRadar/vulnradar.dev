@@ -301,7 +301,12 @@ export const detectors: Record<string, DetectFn> = {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
       const name = parseCookieName(c);
-      if (/_session(?:_id)?$/i.test(name) && !/httponly/i.test(c)) {
+      // Rails' own names start with an underscore. Any other *_session cookie
+      // is reported by page-cookie-missing-httponly, without blaming Rails.
+      if (
+        /^_(?:[\w-]+_)?session(?:_id)?$/i.test(name) &&
+        !/httponly/i.test(c)
+      ) {
         return `Rails-style session cookie '${name}' is missing the HttpOnly flag. Set config.session_store :httponly => true.`;
       }
     }

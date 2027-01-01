@@ -237,7 +237,7 @@ export const detectors: Record<string, DetectFn> = {
     const cookies = getSetCookies(headers);
     for (const c of cookies) {
       const name = parseCookieName(c);
-      if (/x-debug/i.test(name)) {
+      if (/x-?debug/i.test(name)) {
         return "Debug flag set via cookie: easy to forget when promoting from staging to production.";
       }
       if (/^debug$/i.test(name)) {

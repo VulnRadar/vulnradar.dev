@@ -20,6 +20,27 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.2.28 - January 1, 2027
+**Leaked Files and Easy Login Cookies**
+
+Scans find private files at any address, and login cookies a stranger could work out.
+
+### Changes
+- [Search] **[ADDED]** **Private Files at Any Address**
+  Scans now report a page address that hands out a database dump with email addresses or passwords, or a server log, whatever the file is called. Samples and course files are left out, and no row or line is copied into the report.
+- [Search] **[ADDED]** **Tables of People and Open Storage**
+  Scans now report a CSV table that lists people beside passwords, card numbers, identity numbers or dates of birth, and a storage bucket that lists its files to anyone.
+- [Search] **[ADDED]** **Login Cookies That Are Easy to Guess**
+  Scans now report a login cookie that is only the hash of something simple, such as a user number, because anyone can make the next one.
+- [Search] **[ADDED]** **Cookies That Say Who Is an Admin**
+  Scans now also report an unsigned cookie that says a visitor is not an admin or has an ordinary role, since visitors can change it.
+- [Search] **[ADDED]** **Tokens of Private Package Registries**
+  Scans find the login token in a served .npmrc file for any registry, not only npm's own.
+- [CheckCircle] **[FIXED]** **Debug Cookies Named Correctly**
+  A cookie of the PHP debugger Xdebug is no longer reported as a login cookie of Rails.
+
+---
+
 ## v4.2.27 - January 1, 2027
 **Keys, Login Codes and Backups Left in the Page**
 
@@ -3246,7 +3267,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 112
-- **Total changes documented:** 1140
-- **Latest:** v4.2.27 (January 1, 2027) - Keys, Login Codes and Backups Left in the Page
+- **Total releases:** 113
+- **Total changes documented:** 1146
+- **Latest:** v4.2.28 (January 1, 2027) - Leaked Files and Easy Login Cookies
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

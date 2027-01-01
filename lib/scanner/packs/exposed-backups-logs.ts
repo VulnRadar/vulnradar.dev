@@ -1,5 +1,7 @@
 import type { CodeExample } from "../check-types";
 import type { CheckPack, ProbeResponse } from "./types";
+import type { PageContext } from "../page-context";
+import { isPlausibleCredentialValue } from "../_helpers";
 import { pluralize } from "@/lib/ui/plural";
 import { pathOf } from "./_probe-helpers";
 import { tagsWith } from "../checks/_tag-scan";
@@ -163,8 +165,276 @@ const BACKUP_WORD =
 const SAMPLE_WORD =
   /(?:^|[^a-z])(?:samples?|examples?|demo|tests?|schema|seeds?|tutorials?|courses?|lessons?|exercises?|northwind|sakila|chinook|world|open-?data|datasets?)(?=[^a-z]|$)/i;
 
+// --- the scanned address is itself the file -------------------------------
+
+/** Code that builds a table, or the rows a project ships to try it out with. */
+const PROJECT_FILE =
+  /(?:^|[^a-z])(?:migrations?|fixtures?|mocks?|docs?)(?=[^a-z]|$)/i;
+
+/** The lines of a scanned answer that is a file of data, or null for the rest. */
+function dataFileLines({ isHtml, contentType, path, body }: PageContext) {
+  if (isHtml || /script|json|css|image/.test(contentType)) return null;
+  if (SAMPLE_WORD.test(path) || PROJECT_FILE.test(path)) return null;
+  return linesOf(body);
+}
+
+/** A column that holds what a person's account or identity rests on. */
+const PRIVATE_COLUMN =
+  /[`"'(,\s](?:e_?mail(?:_address)?|user_email|password(?:_hash)?|passwd|user_pass|ssn|card_number)[`"'),\s]/i;
+
+/** A dated line, which is how an application's own log begins each entry. */
+const DATED_LINE = /^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}/;
+const LOGGED_PASSWORD =
+  /\b(?:password|passwd|pwd)(?:=|["']\s{0,3}[:=]>?\s{0,3}["'])([^\s"',;&]{4,200})/i;
+
+function logsPassword(line: string): boolean {
+  const value = DATED_LINE.test(line) && LOGGED_PASSWORD.exec(line)?.[1];
+  return (
+    !!value &&
+    // "password=policy" is a sentence about passwords.
+    /[^a-z]/i.test(value) &&
+    isPlausibleCredentialValue(value) &&
+    !/redacted|filtered|masked|hidden|removed|secret|null|undefined/i.test(
+      value,
+    )
+  );
+}
+
+const EMAIL_COLUMN = /^(?:user_|customer_|contact_)?e_?mail(?:_address)?$/;
+/** With an email address beside it, each of these is nobody else's business. */
+const PRIVATE_FIELD =
+  /^(?:password|passwd|pwd|password_hash|ssn|social_security_(?:number|no)|national_id|passport(?:_(?:number|no))?|card_number|credit_card(?:_number)?|cvv|cvc|iban|dob|date_of_birth|birth_?da(?:te|y))$/;
+const SAMPLE_EMAIL = /@(?:example\.(?:com|org|net)|test\.com|email\.com)$/i;
+
+const NAME_COLUMN =
+  /^(?:(?:first|last|full|customer|user|account)_?)?(?:name|user)$/;
+/** These need no email address beside them: a name is enough. */
+const OPENS_SOMETHING = /^(?:pass(?:word|wd)|pwd|ssn|card|credit|cvv|cvc)/;
+/** A cell somebody filled in, not blanks, stars or a card number for testing. */
+const FILLED = /^(?!4111|4242|5555555555554444|(.)\1*$).*[a-z0-9]{3}/i;
+
+/** The private columns of a table of people, when at least two rows fill them. */
+function privateColumns(lines: readonly string[]): [string[], number] | null {
+  const split = (line: string, by: string) =>
+    line.split(by).map((cell) => cell.trim().replace(/^"|"$/g, ""));
+  const head = lines[0] ?? "";
+  const by = [",", ";", "\t"].find((c) => head.includes(c));
+  if (!by) return null;
+  const columns = split(head, by).map((c) =>
+    c.toLowerCase().replace(/[\s-]+/g, "_"),
+  );
+  const email = columns.findIndex((c) => EMAIL_COLUMN.test(c));
+  const named = email === -1 && columns.some((c) => NAME_COLUMN.test(c));
+  const fields = columns.filter(
+    (c) => PRIVATE_FIELD.test(c) && (email !== -1 || OPENS_SOMETHING.test(c)),
+  );
+  if ((email === -1 && !named) || fields.length === 0) return null;
+  const rows = lines
+    .slice(1)
+    .map((line) => split(line, by))
+    .filter(
+      (cells) =>
+        (named ||
+          (/^[^\s@]{1,100}@[^\s@]{1,100}\.[a-z]{2,24}$/i.test(
+            cells[email] ?? "",
+          ) &&
+            !SAMPLE_EMAIL.test(cells[email]!))) &&
+        fields.some((f) => FILLED.test(cells[columns.indexOf(f)] ?? "")),
+    );
+  return rows.length < 2 ? null : [fields, rows.length];
+}
+
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      id: "served-database-dump",
+      method: "body-pattern",
+      title: "This address serves a database dump with people's data",
+      category: "information-disclosure",
+      severity: "critical",
+      description:
+        "The scanned address answered with a SQL dump that holds rows and a column for email addresses or passwords.",
+      riskImpact:
+        "Anyone with the address can download the accounts in it. Email addresses are used for phishing, and password hashes are cracked offline and tried on other sites.",
+      explanation:
+        "The check reads the answer as a file. It looks for the header a dump tool writes, or for CREATE TABLE statements, and then needs at least one INSERT or COPY statement and a column named for an email address, a password, a card or an identity number. A web page that shows SQL is never read this way, and files named as samples, schemas, migrations or course material are left out. No row is copied into the report.",
+      fixSteps: [
+        "Take the file off the web server now and keep dumps where it cannot serve them.",
+        "Treat the accounts as disclosed: reset the passwords, revoke tokens stored in the tables, and find out whether the law where you are wants the breach reported.",
+        "Look through the access log for the address to see who fetched it and when.",
+      ],
+      codeExamples: denyExamples(
+        "[.](sql|sqlite3?|dump)$",
+        "[.](sql|sqlite3?|dump)$",
+      ),
+      references: [
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/530.html",
+      ],
+      cwe: "CWE-530",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an address on your site that hands out a SQL dump with email addresses or password hashes in it, and how to take it down.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer itself is the dump: the scanner read its statements and column names.",
+      tier: "exploitable",
+      run(ctx) {
+        const lines = dataFileLines(ctx);
+        if (!lines) return null;
+        const marker = SQL_DUMP_MARKERS.find(([re]) => re.test(ctx.body))?.[1];
+        const rows = countMatching(
+          lines,
+          /^[ \t]*(?:INSERT INTO\b|COPY \S{1,100} ?\([^)]{1,500}\) FROM stdin)/i,
+        );
+        if (rows === 0 || !lines.some((l) => PRIVATE_COLUMN.test(l)))
+          return null;
+        if (!marker && countMatching(lines, /^[ \t]*CREATE TABLE\b/i) === 0)
+          return null;
+        return {
+          evidence: `The address answered with a SQL dump (${marker ?? "CREATE TABLE and INSERT INTO statements"}) that fills a column for email addresses, passwords or identity numbers. No rows are copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "served-log-file",
+      method: "body-pattern",
+      title: "This address serves a log of visits or passwords",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "The scanned address answered with a web server access log, or with an application log that has passwords written in it.",
+      riskImpact:
+        "An access log lists who asked for what, with every token that was in a URL, such as a password reset link. A password in a log works for whoever reads it first.",
+      explanation:
+        "The check reads the answer as a file. It needs two lines in the combined format that Apache and nginx write, or a dated log line in which a password has a value that is not masked. A web page that shows log lines is never read this way, and files named as samples or course material are left out. The report counts the lines and copies none of them.",
+      fixSteps: [
+        "Take the file off the web server and write logs outside the web root, for example to /var/log.",
+        "Change every password that is in the log, and end the sessions and reset links whose tokens are in it.",
+        "Stop logging passwords: log who signed in and whether it worked.",
+      ],
+      codeExamples: denyExamples("[.]log([.][0-9]+)?$", "[.]log"),
+      references: [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+        "https://cwe.mitre.org/data/definitions/532.html",
+      ],
+      cwe: "CWE-532",
+      owasp: "A09:2021",
+      seoDescription:
+        "Finds an address on your site that hands out a server log with visitors' requests or written-out passwords, and how to take it down.",
+      evidenceClass: "proof",
+      evidenceNote: "The answer itself is the log: the scanner read its lines.",
+      tier: "exploitable",
+      run(ctx) {
+        const lines = dataFileLines(ctx);
+        if (!lines) return null;
+        const passwords = lines.filter(logsPassword).length;
+        if (passwords > 0)
+          return {
+            evidence: `The address answered with a log in which ${pluralize(passwords, "line")} in the part read shows a password. None is copied into this report.`,
+          };
+        const visits = countMatching(lines, ACCESS_LOG_LINE);
+        if (visits < 2) return null;
+        return {
+          evidence: `The address answered with a web server access log: ${pluralize(visits, "request line")} in the part read. No address or URL is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "served-table-of-personal-data",
+      method: "body-pattern",
+      title: "This address serves a table of people's private data",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "The scanned address answered with a CSV table that lists people beside passwords, card numbers, identity numbers or dates of birth.",
+      riskImpact:
+        "Anyone with the address can download the list. That is enough to open accounts in someone's name, and in most countries the people in it have to be told.",
+      explanation:
+        "The check reads the first line of the answer as column names. It needs an email column and one that is private beside it (a password, a card, bank or identity number, or a date of birth), and at least two rows that fill both. Beside a password, a card or a social security number, a column of names is enough. A list of names and email addresses alone is not reported, because contact lists are often public on purpose. Files named as samples and rows with example.com addresses are left out. No row is copied into the report.",
+      fixSteps: [
+        "Take the file off the web server now, and check the access log for who fetched it.",
+        "Hand exports out through a page that checks who is asking, or a link that expires soon.",
+        "Find out whether the law where you are wants the people in the list or a regulator told.",
+      ],
+      codeExamples: denyExamples("[.](csv|tsv)$", "[.](csv|tsv)$"),
+      references: [
+        "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+        "https://cwe.mitre.org/data/definitions/359.html",
+      ],
+      cwe: "CWE-359",
+      owasp: "A01:2021",
+      seoDescription:
+        "Finds an address on your site that hands out a CSV of people with their passwords, card numbers or dates of birth, and how to fix it.",
+      evidenceClass: "observed",
+      evidenceNote:
+        "The column names and the filled rows are in the answer. Whether the people are real is not something the scanner can tell.",
+      tier: "exploitable",
+      run(ctx) {
+        const lines = dataFileLines(ctx);
+        const found = lines && privateColumns(lines);
+        if (!found) return null;
+        const [fields, rows] = found;
+        return {
+          evidence: `The address answered with a table of people with the columns ${fields.join(", ")} filled in on ${pluralize(rows, "row")} in the part read. No row is copied into this report.`,
+        };
+      },
+    },
+    {
+      id: "served-storage-listing",
+      method: "body-pattern",
+      title: "This address lists the files of a storage bucket",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "The scanned address answered with the XML file list that Amazon S3, Google Cloud Storage or Azure Blob Storage gives to anyone who may list a bucket.",
+      riskImpact:
+        "Files that were only safe because nobody knew their names can now be found: uploads, invoices, exports and old backups.",
+      explanation:
+        "The check looks for the list format of the storage service with at least one file in it. Some buckets are open on purpose, such as public data sets, so this is rated medium and the scanner does not open the files. If the bucket holds anything people uploaded, treat it as urgent.",
+      fixSteps: [
+        "Take away the permission to list: s3:ListBucket for everyone on S3, storage.objects.list for allUsers on Google Cloud, container access on Azure.",
+        "Read through the list as a stranger would and move anything private to a bucket that is closed.",
+        "Put the files behind a CDN that may read single files and not the list.",
+      ],
+      codeExamples: [
+        {
+          label: "AWS CLI: close a bucket to the public",
+          language: "bash",
+          code: "aws s3api put-public-access-block --bucket NAME --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+        },
+      ],
+      references: [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+        "https://learn.microsoft.com/azure/storage/blobs/anonymous-read-access-prevent",
+        "https://cwe.mitre.org/data/definitions/548.html",
+      ],
+      cwe: "CWE-548",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an address on your site that answers with the file list of an S3, Google Cloud or Azure storage bucket, and how to close it.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer itself is the list: the scanner read the format and a file name in it.",
+      tier: "exploitable",
+      run({ body }) {
+        const s3 =
+          /^\s{0,20}(?:<\?xml[^>]{0,200}>\s{0,20})?<ListBucketResult[\s>]/.test(
+            body,
+          );
+        const azure =
+          !s3 &&
+          /^\s{0,20}(?:<\?xml[^>]{0,200}>\s{0,20})?<EnumerationResults[\s>]/.test(
+            body,
+          );
+        if (!s3 && !azure) return null;
+        const files = body.split(s3 ? "<Contents>" : "<Blob>").length - 1;
+        if (files === 0) return null;
+        return {
+          evidence: `The address answered with the file list of ${s3 ? "a storage bucket in the S3 format" : "an Azure storage container"}: ${pluralize(files, "file")} in the part read.`,
+        };
+      },
+    },
     {
       id: "page-links-database-backup",
       method: "dom-structure",
