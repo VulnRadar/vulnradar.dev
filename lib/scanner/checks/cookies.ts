@@ -6,10 +6,12 @@
  */
 
 import {
+  attributeOf,
   isSameSiteNone,
   getSetCookies,
   parseCookieName,
   cookieHasAttribute,
+  isRemovedCookie,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import {
@@ -42,30 +44,13 @@ function hasJwtHeader(value: string): boolean {
   }
 }
 
-/** What an attribute of a cookie is set to. A value can hold `path=` itself. */
-function attributeOf(cookie: string, attribute: string): string | undefined {
-  return cookie
-    .split(";")
-    .slice(1)
-    .map((part) => part.split("="))
-    .findLast(([name]) => name.trim().toLowerCase() === attribute)?.[1]
-    ?.trim();
-}
-
-/** Whether the header takes the cookie away instead of setting it. */
-function isRemoved(cookie: string): boolean {
-  const maxAge = attributeOf(cookie, "max-age");
-  if (maxAge) return Number(maxAge) <= 0;
-  return Date.parse(attributeOf(cookie, "expires") ?? "") < Date.now();
-}
-
 /** What a remote access gateway sets for the visitor's own sign-in. */
 const GATEWAY_COOKIE =
   /^NSC_(?:AAAC|TMA[ACPS]|EPAC|USER|TEMP|PERS|CERT|DLGE|FSSO|SAMS|TASS|LDAP|ESNS|BASEURL|VPNERR|CLIENTTYPE)$/i;
 
 export const detectors: Record<string, DetectFn> = {
   "cookie-httponly-missing": (_url, headers) => {
-    const cookies = getSetCookies(headers);
+    const cookies = getSetCookies(headers).filter((c) => !isRemovedCookie(c));
     const sensitive = cookies.filter((c) => {
       const name = parseCookieName(c).toLowerCase();
       // A double-submit CSRF token has to be readable by the page's own
@@ -87,7 +72,7 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "cookie-secure-missing": (_url, headers) => {
-    const cookies = getSetCookies(headers);
+    const cookies = getSetCookies(headers).filter((c) => !isRemovedCookie(c));
     const sensitive = cookies.filter((c) => {
       const name = parseCookieName(c).toLowerCase();
       return (
@@ -106,7 +91,7 @@ export const detectors: Record<string, DetectFn> = {
   },
 
   "cookie-samesite-missing": (_url, headers) => {
-    const cookies = getSetCookies(headers);
+    const cookies = getSetCookies(headers).filter((c) => !isRemovedCookie(c));
     const sensitive = cookies.filter((c) => {
       const name = parseCookieName(c).toLowerCase();
       return (
@@ -339,7 +324,7 @@ export const detectors: Record<string, DetectFn> = {
 
   "cookie-duplicate-name-different-path": (url, headers) => {
     // Clearing the old path while the new one is set leaves one cookie.
-    const cookies = getSetCookies(headers).filter((c) => !isRemoved(c));
+    const cookies = getSetCookies(headers).filter((c) => !isRemovedCookie(c));
     // Without a path the browser takes the folder of the page.
     const folder = URL.canParse(url)
       ? new URL(url).pathname.replace(/\/[^/]*$/, "") || "/"

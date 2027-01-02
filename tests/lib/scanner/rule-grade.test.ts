@@ -8,6 +8,12 @@ import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 const EVIDENCE: Record<string, string> = {
   "page-script-missing-sri": "1 pinned library script (listed first)",
   "page-stylesheet-missing-sri": "1 pinned library stylesheet (listed first)",
+  "csp-wildcard-source": "CSP uses a wildcard source: 'script-src-elem *'.",
+  "page-csp-wildcard-host-source":
+    "Wildcard host source in script-src. Scripts may load from any site.",
+  "csp-no-default-src":
+    "It has no script-src either, so it does not limit scripts.",
+  "page-csp-frame-ancestors-wildcard": "frame-ancestors permits a wildcard: *.",
 };
 const sure = (...ids: string[]) =>
   ids.map((id) => ({
@@ -121,6 +127,21 @@ describe("a scan that did not test everything", () => {
       gradeByRules([], { incomplete: ["bot-challenge"] }).grade,
     ).toBeNull();
     expect(gradeByRules([], { scanners: ["headers"] }).grade).toBeNull();
+  });
+
+  it("counts a cookie without a flag only when it is a sign-in", () => {
+    const secure = (names: string, id = "page-cookie-missing-secure") =>
+      gradeByRules([
+        {
+          id: `${id}--abc`,
+          evidence: `1 of 3 cookie(s) missing Secure: ${names}.`,
+          confidence: 97,
+        },
+      ]).grade;
+    expect(secure("theme, _ga, SERVERID")).toBe("A+");
+    expect(secure("csrftoken", "cookie-secure-missing")).toBe("A+");
+    expect(secure("theme, connect.sid (session-like)")).toBe("C");
+    expect(secure("authtoken")).toBe("C");
   });
 
   it("keeps the letter when what was not tested could not change it", () => {
