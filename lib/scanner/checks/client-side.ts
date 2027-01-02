@@ -163,7 +163,8 @@ const rawDetectors: Record<string, DetectFn> = {
       if (
         name &&
         new RegExp(
-          `(?<![\\w$])${escapeRegExp(name)}\\s*=\\s*new\\s+(?:WebSocket|EventSource|BroadcastChannel|(?:Shared)?Worker)\\b`,
+          // A window has no binaryType, and never opens or closes.
+          `(?<![\\w$.])${escapeRegExp(name)}(?:\\s*=\\s*new\\s+(?:WebSocket|EventSource|BroadcastChannel|(?:Shared)?Worker)\\b|\\.binaryType\\b|\\.addEventListener\\(\\s*["'](?:open|close)["'])`,
         ).test(body)
       )
         continue;

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Status</title>\n</head>\n<body>\n<main>\n<h1>Status</h1>\n<p>One moment.</p><script>function retryDelay(n, err) { const ms = 500 * 2 ** n * (0.5 + Math.random());\n  return err instanceof TokenError ? ms : 0; }</script></main>\n</body>\n</html>\n"
+}

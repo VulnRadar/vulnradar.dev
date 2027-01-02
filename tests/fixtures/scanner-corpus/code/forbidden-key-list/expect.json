@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The list is the guard against the write, not the write.",
+  "mustFire": [],
+  "mustNotFire": ["prototype-pollution"]
+}

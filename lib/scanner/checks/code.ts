@@ -256,6 +256,12 @@ function weakCallProtectingSecret(html: string, callPattern: RegExp): boolean {
       m.index + 1000 < body.length
     )
       to = m.index;
+    // A wait before the next try is meant to be a guess.
+    if (
+      m[0].startsWith("Math") &&
+      /backoff|jitter|delay|retry|\bwait/i.test(body.slice(from, m.index))
+    )
+      continue;
     if (namesASecret(body.slice(from, to))) return true;
   }
   return false;
@@ -1207,7 +1213,14 @@ const rawDetectors: Record<string, DetectFn> = {
     // as a pollution sink. This naturally excludes defensive guards like
     // `key === '__proto__'`, which never put a `:` or `]` after the literal,
     // and callsTo leaves out a comment that explains one.
-    const keys = [...callsTo(body, /["'`]__proto__["'`]\s*[:\]]/g)];
+    // A list that ends in the name is what a guard looks it up in, and
+    // `"__proto__": null` is an object made without one.
+    const keys = [
+      ...callsTo(
+        body,
+        /[\w$)\]]\s*(?:\?\.\s*)?\[\s*["'`]__proto__["'`]\s*\]|["'`]__proto__["'`]\s*(?:\]\s*)?:(?!\s*null\b)/g,
+      ),
+    ];
     if (keys.length > 0)
       found.push(`${keys[0].callee.slice(0, 25)} (${keys.length})`);
     for (const p of patterns) {
