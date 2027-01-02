@@ -2849,7 +2849,15 @@ const rawDetectors: Record<string, DetectFn> = {
     const modes = Array.from(
       body.matchAll(/\bpk_(live|test)_([0-9a-zA-Z]{20,})/g),
     )
-      .filter(([, , value]) => !isFillerValue(value))
+      // Clerk spells its keys the same way: the address of its API and a $,
+      // in base64.
+      .filter(
+        ([, , value]) =>
+          !isFillerValue(value) &&
+          !/^[\w.-]+\.[a-z]{2,}\$/i.test(
+            Buffer.from(value, "base64").toString("latin1"),
+          ),
+      )
       .map(([, mode]) => mode);
     if (modes.includes("live"))
       return "Stripe live publishable key in client source - rotate if unintended.";

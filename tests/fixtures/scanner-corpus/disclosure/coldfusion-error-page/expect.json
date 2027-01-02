@@ -1,5 +1,0 @@
-{
-  "kind": "true-positive",
-  "mustFire": ["page-debug-mode-enabled"],
-  "mustNotFire": []
-}

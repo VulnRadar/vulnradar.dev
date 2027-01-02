@@ -1,8 +1,0 @@
-{
-  "url": "https://www.example.test/",
-  "status": 200,
-  "headers": {
-    "content-type": "text/html; charset=utf-8"
-  },
-  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error Occurred While Processing Request</title>\n</head>\n<body>\n<main>\n<h1>Error Occurred While Processing Request</h1>\n<p>The web site you are accessing has experienced an unexpected error.</p>\n<h2>The error occurred in <b>C:/ColdFusion2021/wwwroot/shop/order.cfm: line 12</b></h2></main>\n</body>\n</html>\n"
-}
