@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pb_schema.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[\n  {\n    \"name\": \"orders\",\n    \"type\": \"base\",\n    \"listRule\": \"owner = @request.auth.id\",\n    \"viewRule\": \"owner = @request.auth.id\",\n    \"createRule\": \"\",\n    \"updateRule\": \"owner = @request.auth.id\",\n    \"deleteRule\": \"owner = @request.auth.id\"\n  }\n]"
+}

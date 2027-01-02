@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Every change is tied to the owner; only adding is open.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

@@ -223,6 +223,74 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.4.1",
+    date: "January 2, 2027",
+    title: "Private Keys in JSON and Open Rules of More Databases",
+    highlights: true,
+    summary:
+      "The private key check now reads keys written as JSON, the database rules check reads files of Appwrite, PocketBase, Hasura and Amplify, and a script that posts a message is no longer called JSONP.",
+    changes: [
+      {
+        icon: Key,
+        label: "Private Keys Written as JSON",
+        desc: "Apps for sign-in and push messages often keep their keys as JSON Web Keys. A scan now says when one reaches the browser with its private part, or when an address hands out a shared signing key. Public keys and examples in a guide are left alone.",
+        category: "improved",
+      },
+      {
+        icon: Database,
+        label: "Open Rules in Appwrite, PocketBase, Hasura and Amplify",
+        desc: "A scan already read Firebase and Supabase rules. It now reads the permission files of these backends too and says when anyone may change or delete what is stored. Lists that anyone may read stay unreported.",
+        category: "improved",
+      },
+      {
+        icon: Link2,
+        label: "Code Loaded From an Address in the Link",
+        desc: "A page that imports a module named in its own link lets whoever makes the link run code. A scan now finds this whatever the variable is called.",
+        category: "improved",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Posted Messages Are No Longer Called JSONP",
+        desc: "A script that sends a message to the page around it looks a bit like a JSONP answer. A scan now tells the two apart.",
+        category: "improved",
+      },
+    ],
+  },
+  {
+    version: "4.4.0",
+    date: "January 2, 2027",
+    title: "Updates Without a Build or a Restart",
+    highlights: true,
+    summary:
+      "Press Update now and the rest happens by itself: VulnRadar builds the new version beside the running one and switches over. For this one update you still build and restart by hand, because the old updater installs it.",
+    changes: [
+      {
+        icon: ServerCog,
+        label: "Update Now Does the Whole Update",
+        desc: "The in-app updater used to stop after copying files and left the build and the restart to you. It now builds the new version in a folder of its own, backs up and migrates the database, and switches over once the new version answers.",
+        category: "added",
+      },
+      {
+        icon: Eye,
+        label: "Visitors Keep Browsing During an Update",
+        desc: "The old version answers until the new one is ready, and then has up to 30 seconds to finish its requests. A scan that takes longer has to be started again. Pages that were open before the update keep working, because the files they load stay for 30 days.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A Failed Update Leaves the Running Version Alone",
+        desc: "When the download, the build or the start of the new version fails, the version you have keeps running. The Updater page says which step failed and why, and the database backup made right before the migration is there if you need it.",
+        category: "improved",
+      },
+      {
+        icon: FileText,
+        label: "One Last Restart for This Update",
+        desc: "The updater you have now installs this version, so run npm run build and restart once more. Docker installs update by pulling the new image, as before. An install without room for a second copy of the app is updated the old way, and the log says so.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.10",
     date: "January 2, 2027",
     title: "Server Secrets in Front-End Settings and Open Cloud Access Rules",

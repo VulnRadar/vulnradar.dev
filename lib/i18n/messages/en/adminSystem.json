@@ -571,7 +571,7 @@
   },
   "updater": {
     "title": "Updater",
-    "subtitle": "Pull and install the latest release from GitHub. You build and restart the server yourself once it finishes.",
+    "subtitle": "Install the latest release from GitHub. The site stays up while the new version is built, then switches to it.",
     "updateAvailable": "Update available",
     "upToDate": "Up to date",
     "refreshLabel": "Refresh update status",
@@ -599,7 +599,9 @@
       "verifying": "Verifying",
       "extracting": "Extracting",
       "installing": "Installing",
+      "building": "Building",
       "migrating": "Migrating",
+      "switching": "Switching over",
       "completed": "Completed",
       "failed": "Failed",
       "starting": "Starting"
@@ -611,21 +613,24 @@
       "signature": "Verify cosign signature",
       "extract": "Extract tarball",
       "previous-release": "Fetch the running release to compare against",
+      "stage": "Make a copy to update",
       "local-edits": "Merge your config edits",
       "backup": "Back up the database",
-      "copy": "Copy files into app directory",
-      "prune": "Remove files the new release dropped"
+      "copy": "Copy the release's files",
+      "prune": "Remove files the new release dropped",
+      "switch": "Switch to the new version"
     },
     "unsignedTitle": "This update was installed without a signature check",
     "unsignedText": "cosign was not available and VULNRADAR_UPDATER_ALLOW_UNSIGNED is set, so only a checksum from the same release was compared. Nothing proves it came from the project.",
     "applied": "Update applied. Run <code>npm run build</code>, then restart your server process, to run the new version.",
+    "switched": "The new version is running. Reload this page to use it.",
     "halfTitle": "Do not restart the server: this install is half-updated",
     "halfText": "Files were copied before this step failed, so the source on disk is part old, part new. Run \"Update now\" again (copying is safe to repeat) before any restart.",
     "startFailed": "Failed to start update.",
     "dialog": {
       "title": "Apply update",
-      "description": "This downloads, verifies, and installs v{version} over this app's files, then runs npm ci and npm run db:migrate (backing up the database first). It does not build or restart the server; you do that yourself once it finishes.",
-      "descriptionLatest": "This downloads, verifies, and installs the latest release over this app's files, then runs npm ci and npm run db:migrate (backing up the database first). It does not build or restart the server; you do that yourself once it finishes."
+      "description": "This downloads and verifies v{version}, builds it in a copy of this app, backs up and migrates the database, and then switches to it. The site stays up. If this install can't switch by itself, you build and restart the server once it finishes.",
+      "descriptionLatest": "This downloads and verifies the latest release, builds it in a copy of this app, backs up and migrates the database, and then switches to it. The site stays up. If this install can't switch by itself, you build and restart the server once it finishes."
     }
   },
   "apiKeys": {

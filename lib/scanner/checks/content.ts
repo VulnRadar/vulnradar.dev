@@ -77,6 +77,11 @@ import {
   isDiscordHost,
 } from "@/lib/net/discord-webhook";
 
+/** A JSON Web Key's members, also inside a string of JSON. */
+const JWK_TYPE = /\\?["']?kty\\?["']?\s{0,5}:\s{0,5}\\?["'](RSA|EC|OKP|oct)\b/;
+const JWK_PRIVATE = /[{,\s]\\?["']?d\\?["']?\s{0,5}:\s{0,5}\\?["'][\w-]{43}/;
+const JWK_SHARED = /[{,\s]\\?["']?k\\?["']?\s{0,5}:\s{0,5}\\?["'][\w-]{20}/;
+
 /**
  * One error line as PHP's display_errors prints it: the level, the message,
  * then the file and line, with or without html_errors' <b> tags. The message
@@ -2641,6 +2646,19 @@ const rawDetectors: Record<string, DetectFn> = {
       )
     ) {
       return "WireGuard private key detected in source.";
+    }
+    // The JSON form: "d" is the private half of a key pair, "k" a shared key.
+    // A guide prints the keys of the standard as an example.
+    if (body.includes("kty")) {
+      for (const [jwk] of stripDocBlocks(body).matchAll(
+        /\{[^{}]{40,8000}\}/g,
+      )) {
+        const type = JWK_TYPE.exec(jwk)?.[1];
+        if (type && (type === "oct" ? JWK_SHARED : JWK_PRIVATE).test(jwk))
+          return type === "oct"
+            ? "Shared signing key detected in source, in JSON Web Key form."
+            : "Private key material detected in source, in JSON Web Key form.";
+      }
     }
     return null;
   },

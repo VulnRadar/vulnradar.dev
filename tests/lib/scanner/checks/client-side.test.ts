@@ -69,6 +69,11 @@ const fixtures: DetectorFixtures = {
       body: 'define({ "greeting": "hello" });',
       expect: "skip",
     },
+    {
+      description: "regression: a script that posts a message is not JSONP",
+      body: 'window.parent.postMessage({ type: "height", height: 300 }, "*");',
+      expect: "skip",
+    },
   ],
   // The port run and the trailing URL run both matched digits, so a value
   // that never closed its quote traded characters between them at every

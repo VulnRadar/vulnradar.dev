@@ -17,7 +17,7 @@ import type { AdminTabKey } from "@/components/admin/nav";
  */
 export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   updater:
-    "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button.",
+    "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. It is built beside the running app, which then switches to it. On the official Docker image and on Vercel it shows why it is unavailable instead of a button.",
   "engine-feedback":
     "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically.",
   "check-research":

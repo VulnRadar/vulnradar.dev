@@ -474,10 +474,40 @@ function supabaseHole({ body, path }: PageContext): string | null {
   return null;
 }
 
+/** Appwrite: what anyone may do with a collection. Adding is a contact form. */
+const APPWRITE_ANYONE =
+  /"\$?permissions"\s{0,5}:\s{0,5}\[[^\]]{0,1000}"(?:write|update|delete)\(\\"any\\"\)"/;
+/** PocketBase: an empty rule lets anyone, null only its own admin. */
+const POCKETBASE_ANYONE = /"(?:update|delete)Rule"\s{0,5}:\s{0,5}""/;
+/** Hasura: a filter with nothing in it is every row. */
+const HASURA_ANYONE =
+  /"role"\s{0,40}:\s{0,40}"(?:anonymous|public|anon)"\s{0,40},\s{0,40}"permission"\s{0,40}:\s{0,40}\{[^{}]{0,2000}"filter"\s{0,40}:\s{0,40}\{\s{0,40}\}/;
+/** Amplify: with no list of operations, it is all of them. */
+const AMPLIFY_ANYONE = /\{\s{0,5}allow\s{0,5}:\s{0,5}public\s{0,5}\}/;
+
+function backendHole(body: string): string | null {
+  const change = "lets anyone change or delete what is stored";
+  if (/"projectId"/.test(body) && APPWRITE_ANYONE.test(body)) return change;
+  if (/"listRule"\s{0,5}:/.test(body) && POCKETBASE_ANYONE.test(body))
+    return change;
+  for (const kind of ["update_permissions", "delete_permissions"]) {
+    const at = body.indexOf(`"${kind}"`);
+    if (at < 0) continue;
+    const list = body.slice(at, at + 5000).split("_permissions")[1];
+    if (HASURA_ANYONE.test(list)) return change;
+  }
+  return /@model\b/.test(body) && AMPLIFY_ANYONE.test(body)
+    ? "lets anyone who has the public key of the app change or delete what is stored"
+    : null;
+}
+
 function openDatabaseRules(ctx: PageContext): string | null {
   if (ctx.isHtml || RULES_TO_SHOW.test(ctx.path)) return null;
   const hole =
-    firestoreHole(ctx.body) ?? realtimeHole(ctx.body) ?? supabaseHole(ctx);
+    firestoreHole(ctx.body) ??
+    realtimeHole(ctx.body) ??
+    supabaseHole(ctx) ??
+    backendHole(ctx.body);
   return (
     hole && `The address answered with database rules. One of them ${hole}.`
   );
@@ -567,6 +597,10 @@ export const RULE_PATTERNS: readonly RegExp[] = [
   USES_SUPABASE,
   RLS_OFF,
   POLICY,
+  APPWRITE_ANYONE,
+  POCKETBASE_ANYONE,
+  HASURA_ANYONE,
+  AMPLIFY_ANYONE,
   TERRAFORM_ACL,
   TERRAFORM_BINDING,
 ];
@@ -623,11 +657,11 @@ export const pack: CheckPack = {
       category: "information-disclosure",
       severity: "high",
       description:
-        "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.",
+        "The scanned address answered with database rules, such as those of Firebase or Supabase, that let strangers change or read what is stored.",
       riskImpact:
         "Firebase and Supabase are asked straight from the browser with a key that is public. The rules are the only lock, so with an open rule anyone can change, delete or copy the data without touching your site.",
       explanation:
-        "The check reads the answer as a file of rules: Firestore and Storage rules, the JSON of the Realtime Database, or SQL with row level security policies for Supabase. It reports writing that is open to everyone or to everyone who signs up, row level security that is turned off, and a database that can be read as a whole. A list that anyone may read, and a form that anyone may add to, are not reported. Whether these rules are the ones in use was not tested.",
+        "The check reads the answer as a file of rules: Firestore and Storage rules, the JSON of the Realtime Database, or SQL with row level security policies for Supabase. It reports writing that is open to everyone or to everyone who signs up, row level security that is turned off, and a database that can be read as a whole. Permission files of Appwrite, PocketBase, Hasura and Amplify are read the same way. A list that anyone may read, and a form that anyone may add to, are not reported. Whether these rules are the ones in use was not tested.",
       fixSteps: [
         "Tie every rule to the owner of the row: request.auth.uid == userId in Firebase, auth.uid() = user_id in Supabase.",
         "Turn on row level security for every table in the public schema, then add only the policies the app needs.",

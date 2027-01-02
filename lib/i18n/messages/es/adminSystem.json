@@ -571,7 +571,7 @@
   },
   "updater": {
     "title": "Actualizador",
-    "subtitle": "Descarga e instala la última versión desde GitHub. Cuando termine, compilas y reinicias el servidor tú.",
+    "subtitle": "Instala la última versión desde GitHub. El sitio sigue disponible mientras se compila la nueva versión y luego cambia a ella.",
     "updateAvailable": "Actualización disponible",
     "upToDate": "Al día",
     "refreshLabel": "Actualizar el estado de la actualización",
@@ -599,7 +599,9 @@
       "verifying": "Verificando",
       "extracting": "Extrayendo",
       "installing": "Instalando",
+      "building": "Compilando",
       "migrating": "Migrando",
+      "switching": "Cambiando de versión",
       "completed": "Completada",
       "failed": "Fallida",
       "starting": "Iniciando"
@@ -611,21 +613,24 @@
       "signature": "Verificar la firma de cosign",
       "extract": "Extraer el tarball",
       "previous-release": "Obtener la versión en ejecución para comparar",
+      "stage": "Crear una copia para actualizar",
       "local-edits": "Fusionar tus cambios de configuración",
       "backup": "Hacer una copia de seguridad de la base de datos",
-      "copy": "Copiar los archivos al directorio de la aplicación",
-      "prune": "Eliminar los archivos que la nueva versión quitó"
+      "copy": "Copiar los archivos de la versión",
+      "prune": "Eliminar los archivos que la nueva versión quitó",
+      "switch": "Cambiar a la nueva versión"
     },
     "unsignedTitle": "Esta actualización se instaló sin comprobar la firma",
     "unsignedText": "cosign no estaba disponible y VULNRADAR_UPDATER_ALLOW_UNSIGNED está definido, así que solo se comparó una suma de comprobación de la misma versión. Nada prueba que venga del proyecto.",
     "applied": "Actualización aplicada. Ejecuta <code>npm run build</code> y reinicia el proceso del servidor para usar la nueva versión.",
+    "switched": "La nueva versión está en marcha. Recarga esta página para usarla.",
     "halfTitle": "No reinicies el servidor: esta instalación está a medio actualizar",
     "halfText": "Se copiaron archivos antes de que este paso fallara, así que el código en disco es en parte antiguo y en parte nuevo. Vuelve a ejecutar \"Actualizar ahora\" (repetir la copia es seguro) antes de cualquier reinicio.",
     "startFailed": "No se pudo iniciar la actualización.",
     "dialog": {
       "title": "Aplicar actualización",
-      "description": "Esto descarga, verifica e instala v{version} sobre los archivos de esta aplicación y después ejecuta npm ci y npm run db:migrate (haciendo antes una copia de la base de datos). No compila ni reinicia el servidor; lo haces tú cuando termine.",
-      "descriptionLatest": "Esto descarga, verifica e instala la última versión sobre los archivos de esta aplicación y después ejecuta npm ci y npm run db:migrate (haciendo antes una copia de la base de datos). No compila ni reinicia el servidor; lo haces tú cuando termine."
+      "description": "Esto descarga y verifica v{version}, la compila en una copia de esta aplicación, hace una copia de seguridad de la base de datos y la migra, y después cambia a ella. El sitio sigue disponible. Si esta instalación no puede cambiar por sí sola, compilas y reinicias el servidor cuando termine.",
+      "descriptionLatest": "Esto descarga y verifica la última versión, la compila en una copia de esta aplicación, hace una copia de seguridad de la base de datos y la migra, y después cambia a ella. El sitio sigue disponible. Si esta instalación no puede cambiar por sí sola, compilas y reinicias el servidor cuando termine."
     }
   },
   "apiKeys": {

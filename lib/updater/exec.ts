@@ -13,6 +13,7 @@
  */
 
 import { execFile, spawn } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -43,6 +44,11 @@ export function runCommand(
     timeoutMs: number;
     env?: NodeJS.ProcessEnv;
     onOutput?: OutputListener;
+    /**
+     * When the server runs out of memory, Linux ends this command and not the
+     * app that is answering visitors.
+     */
+    expendable?: boolean;
   },
 ): Promise<RunResult> {
   return new Promise((resolve, reject) => {
@@ -52,6 +58,11 @@ export function runCommand(
       shell: false,
       windowsHide: true,
     });
+
+    if (options.expendable && child.pid)
+      void writeFile(`/proc/${child.pid}/oom_score_adj`, "1000").catch(
+        () => {},
+      );
 
     let timedOut = false;
     let settled = false;

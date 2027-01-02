@@ -20,6 +20,40 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.4.1 - January 2, 2027 **(highlights)**
+**Private Keys in JSON and Open Rules of More Databases**
+
+The private key check now reads keys written as JSON, the database rules check reads files of Appwrite, PocketBase, Hasura and Amplify, and a script that posts a message is no longer called JSONP.
+
+### Changes
+- [Key] **[IMPROVED]** **Private Keys Written as JSON**
+  Apps for sign-in and push messages often keep their keys as JSON Web Keys. A scan now says when one reaches the browser with its private part, or when an address hands out a shared signing key. Public keys and examples in a guide are left alone.
+- [Database] **[IMPROVED]** **Open Rules in Appwrite, PocketBase, Hasura and Amplify**
+  A scan already read Firebase and Supabase rules. It now reads the permission files of these backends too and says when anyone may change or delete what is stored. Lists that anyone may read stay unreported.
+- [Link2] **[IMPROVED]** **Code Loaded From an Address in the Link**
+  A page that imports a module named in its own link lets whoever makes the link run code. A scan now finds this whatever the variable is called.
+- [ShieldCheck] **[IMPROVED]** **Posted Messages Are No Longer Called JSONP**
+  A script that sends a message to the page around it looks a bit like a JSONP answer. A scan now tells the two apart.
+
+---
+
+## v4.4.0 - January 2, 2027 **(highlights)**
+**Updates Without a Build or a Restart**
+
+Press Update now and the rest happens by itself: VulnRadar builds the new version beside the running one and switches over. For this one update you still build and restart by hand, because the old updater installs it.
+
+### Changes
+- [ServerCog] **[ADDED]** **Update Now Does the Whole Update**
+  The in-app updater used to stop after copying files and left the build and the restart to you. It now builds the new version in a folder of its own, backs up and migrates the database, and switches over once the new version answers.
+- [Eye] **[ADDED]** **Visitors Keep Browsing During an Update**
+  The old version answers until the new one is ready, and then has up to 30 seconds to finish its requests. A scan that takes longer has to be started again. Pages that were open before the update keep working, because the files they load stay for 30 days.
+- [ShieldCheck] **[IMPROVED]** **A Failed Update Leaves the Running Version Alone**
+  When the download, the build or the start of the new version fails, the version you have keeps running. The Updater page says which step failed and why, and the database backup made right before the migration is there if you need it.
+- [FileText] **[IMPROVED]** **One Last Restart for This Update**
+  The updater you have now installs this version, so run npm run build and restart once more. Docker installs update by pulling the new image, as before. An install without room for a second copy of the app is updated the old way, and the log says so.
+
+---
+
 ## v4.3.10 - January 2, 2027
 **Server Secrets in Front-End Settings and Open Cloud Access Rules**
 
@@ -3486,7 +3520,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 124
-- **Total changes documented:** 1206
-- **Latest:** v4.3.10 (January 2, 2027) - Server Secrets in Front-End Settings and Open Cloud Access Rules
+- **Total releases:** 126
+- **Total changes documented:** 1214
+- **Latest:** v4.4.1 (January 2, 2027) - Private Keys in JSON and Open Rules of More Databases
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

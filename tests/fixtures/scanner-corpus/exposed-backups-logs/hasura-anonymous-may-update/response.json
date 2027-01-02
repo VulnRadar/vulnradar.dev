@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/metadata.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"version\": 3,\n  \"tables\": [\n    {\n      \"table\": {\n        \"schema\": \"public\",\n        \"name\": \"orders\"\n      },\n      \"select_permissions\": [\n        {\n          \"role\": \"anonymous\",\n          \"permission\": {\n            \"columns\": [\n              \"id\"\n            ],\n            \"filter\": {}\n          }\n        }\n      ],\n      \"update_permissions\": [\n        {\n          \"role\": \"anonymous\",\n          \"permission\": {\n            \"columns\": [\n              \"status\"\n            ],\n            \"filter\": {},\n            \"check\": null\n          }\n        }\n      ]\n    }\n  ]\n}"
+}

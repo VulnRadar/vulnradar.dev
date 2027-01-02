@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/appwrite.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\n  \"projectId\": \"shop\",\n  \"collections\": [\n    {\n      \"$id\": \"orders\",\n      \"$permissions\": [\n        \"create(\\\"any\\\")\",\n        \"read(\\\"users\\\")\",\n        \"update(\\\"user:owner\\\")\"\n      ],\n      \"name\": \"orders\"\n    }\n  ]\n}"
+}
