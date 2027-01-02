@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The role names one repository.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}

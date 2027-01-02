@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only a service of the cloud takes the role.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}

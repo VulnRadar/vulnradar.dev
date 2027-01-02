@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only the delivery network reads the files.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}

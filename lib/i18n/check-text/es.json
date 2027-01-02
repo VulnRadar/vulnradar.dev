@@ -2323,5 +2323,7 @@
   "These database rules let everyone in": "Estas reglas de la base de datos dejan entrar a cualquiera",
   "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.": "La dirección analizada respondió con reglas de Firebase o Supabase que permiten a extraños cambiar o leer lo que guarda la base de datos.",
   "An AI model's answer is run as code or SQL": "La respuesta de un modelo de IA se ejecuta como código o SQL",
-  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "El código del servidor pregunta a un modelo de lenguaje y ejecuta la respuesta como programa, comando o consulta a la base de datos sin ningún límite."
+  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "El código del servidor pregunta a un modelo de lenguaje y ejecuta la respuesta como programa, comando o consulta a la base de datos sin ningún límite.",
+  "These cloud access rules let everyone in": "Estas reglas de acceso a la nube dejan entrar a cualquiera",
+  "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "La dirección analizada respondió con reglas de acceso de Amazon o Google Cloud que permiten a extraños escribir archivos o asumir un rol."
 }

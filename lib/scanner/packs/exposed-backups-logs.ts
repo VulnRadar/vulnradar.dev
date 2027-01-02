@@ -474,16 +474,6 @@ function supabaseHole({ body, path }: PageContext): string | null {
   return null;
 }
 
-/** For the linear-time test. */
-export const DATABASE_RULE_PATTERNS: readonly RegExp[] = [
-  FIRESTORE_ALLOW,
-  OPEN_UNTIL_A_DATE,
-  ONLY_SIGNED_IN,
-  USES_SUPABASE,
-  RLS_OFF,
-  POLICY,
-];
-
 function openDatabaseRules(ctx: PageContext): string | null {
   if (ctx.isHtml || RULES_TO_SHOW.test(ctx.path)) return null;
   const hole =
@@ -493,8 +483,139 @@ function openDatabaseRules(ctx: PageContext): string | null {
   );
 }
 
+interface PolicyStatement {
+  Effect?: unknown;
+  Principal?: unknown;
+  Action?: unknown;
+  Condition?: unknown;
+}
+const listOf = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter((v) => typeof v === "string");
+/** Reading a public file, and calling a function that is a public address. */
+const MEANT_FOR_EVERYONE =
+  /^(?:[\w-]{1,40}:(?:Get|List|Describe|Head|BatchGet|BatchCheck)\w{0,60}\*?|lambda:InvokeFunction(?:Url)?|execute-api:Invoke)$/i;
+
+/** A policy of Amazon's cloud, written as JSON. */
+function amazonHole(body: string): string | null {
+  if (!/^\s*\{/.test(body) || !/"Statement"\s{0,5}:/.test(body)) return null;
+  let policy: { Statement?: unknown };
+  try {
+    policy = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  const statements = policy.Statement;
+  for (const s of (Array.isArray(statements)
+    ? statements
+    : [statements]) as (PolicyStatement | null)[]) {
+    if (!s || s.Effect !== "Allow" || !s.Principal) continue;
+    const who = s.Principal as { AWS?: unknown; Federated?: unknown };
+    const actions = listOf(s.Action);
+    const limits = JSON.stringify(s.Condition ?? "");
+    if (
+      listOf(who.Federated).some((f) =>
+        f.endsWith("oidc-provider/token.actions.githubusercontent.com"),
+      ) &&
+      !/actions\.githubusercontent\.com:(?:sub|repository|job_workflow_ref)/.test(
+        limits,
+      )
+    )
+      return "lets a workflow in any GitHub repository take the role";
+    if (s.Condition || ![s.Principal, ...listOf(who.AWS)].includes("*"))
+      continue;
+    const open = actions.find((action) => !MEANT_FOR_EVERYONE.test(action));
+    if (open) return `lets anyone use ${open}`;
+  }
+  return null;
+}
+
+/** The same in Terraform: an open bucket, or a role for allUsers. */
+const TERRAFORM_ACL = /^\s{0,20}acl\s{0,20}=\s{0,20}"public-read-write"/m;
+const TERRAFORM_BINDING =
+  /^resource\s{1,5}"google_\w{1,60}_iam_(?:member|binding)"[^{\n]{0,200}\{([^}]{1,1000})\}/gm;
+
+function terraformHole(body: string): string | null {
+  if (!/^resource\s{1,5}"/m.test(body)) return null;
+  if (TERRAFORM_ACL.test(body))
+    return "lets anyone add and replace files in a bucket";
+  for (const [, block] of body.matchAll(TERRAFORM_BINDING)) {
+    const role = /\brole\s{0,20}=\s{0,20}"([^"\n]{1,120})"/.exec(block)?.[1];
+    if (
+      role &&
+      /"all(?:Authenticated)?Users"/.test(block) &&
+      !/(?:viewer|invoker|reader|get)$/i.test(role)
+    )
+      return `gives everyone the role ${role}`;
+  }
+  return null;
+}
+
+function openCloudRights({ isHtml, path, body }: PageContext): string | null {
+  if (isHtml || RULES_TO_SHOW.test(path)) return null;
+  const hole = amazonHole(body) ?? terraformHole(body);
+  return (
+    hole &&
+    `The address answered with access rules for a cloud. One of them ${hole}.`
+  );
+}
+
+/** For the linear-time test. */
+export const RULE_PATTERNS: readonly RegExp[] = [
+  FIRESTORE_ALLOW,
+  OPEN_UNTIL_A_DATE,
+  ONLY_SIGNED_IN,
+  USES_SUPABASE,
+  RLS_OFF,
+  POLICY,
+  TERRAFORM_ACL,
+  TERRAFORM_BINDING,
+];
+
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      id: "served-cloud-rights-open",
+      method: "body-pattern",
+      title: "These cloud access rules let everyone in",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.",
+      riskImpact:
+        "With a rule like this, no password is needed. Anyone who knows the name of the bucket can replace your files with their own, and anyone who can take the role can use everything it reaches.",
+      explanation:
+        "The check reads the answer as a policy of Amazon's cloud in JSON, or as Terraform. It reports a rule for everyone that allows more than reading, a role that any GitHub repository can take because the rule does not name yours, a bucket anyone may write to, and a Google Cloud role for all users that can change things. Public reading, which a website's own files need, is not reported, nor is a rule with a condition. Whether these rules are the ones in use was not tested.",
+      fixSteps: [
+        "Name who may come in instead of *: an account, a role or a service.",
+        "For GitHub Actions, add a condition on token.actions.githubusercontent.com:sub with your own repository and branch.",
+        "Turn on Block Public Access for buckets that do not serve a website, and use signed links for uploads.",
+        "Look at the files and the access log for changes nobody on your team made, and take the file off the web server.",
+      ],
+      codeExamples: [
+        {
+          label: "A role only one repository can take",
+          language: "json",
+          code: '"Condition": {\n  "StringEquals": {\n    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",\n    "token.actions.githubusercontent.com:sub": "repo:your-org/your-repo:ref:refs/heads/main"\n  }\n}',
+        },
+      ],
+      references: [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+        "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services",
+      ],
+      cwe: "CWE-732",
+      owasp: "A01:2021",
+      seoDescription:
+        "Finds cloud access rules that let anyone write to a bucket or take a role, such as Principal * with s3:PutObject, and shows how to close them.",
+      evidenceClass: "observed",
+      confidence: 88,
+      evidenceNote:
+        "The scanner read the rules themselves. It did not send anything to the cloud.",
+      tier: "exploitable",
+      run(ctx) {
+        const evidence = openCloudRights(ctx);
+        return evidence ? { evidence } : null;
+      },
+    },
     {
       id: "served-database-rules-open",
       method: "body-pattern",

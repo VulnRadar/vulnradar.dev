@@ -2323,5 +2323,7 @@
   "These database rules let everyone in": "このデータベースのルールは誰でも受け入れます",
   "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.": "スキャンしたアドレスが、第三者にデータベースの内容の変更や読み取りを許す Firebase または Supabase のルールを返しました。",
   "An AI model's answer is run as code or SQL": "AIモデルの回答がコードやSQLとして実行されます",
-  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "サーバーのコードが言語モデルに質問し、その回答を制限なしにプログラム、コマンド、データベースのクエリとして実行しています。"
+  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "サーバーのコードが言語モデルに質問し、その回答を制限なしにプログラム、コマンド、データベースのクエリとして実行しています。",
+  "These cloud access rules let everyone in": "このクラウドのアクセスルールは誰でも受け入れます",
+  "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "スキャンしたアドレスが、第三者にファイルの書き込みやロールの引き受けを許す Amazon または Google Cloud のアクセスルールを返しました。"
 }

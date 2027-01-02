@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The rule for everyone is a refusal.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}
