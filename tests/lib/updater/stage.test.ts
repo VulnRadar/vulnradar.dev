@@ -96,9 +96,10 @@ describe("prepareStage", () => {
     }).scan();
     expect(found).toContain("flex");
     expect(found).not.toContain("grid");
-    expect(() =>
-      execFileSync("git", ["ls-files"], { cwd: root, stdio: "pipe" }),
-    ).toThrow(/not a git repository/);
+    expect(
+      () => execFileSync("git", ["ls-files"], { cwd: root, stdio: "pipe" }),
+      // Newer versions of git word it as "does not point to a valid repository".
+    ).toThrow(/fatal: .*repository/);
     await complete();
     expect(existsSync(path.join(root, ".git"))).toBe(false);
   });
