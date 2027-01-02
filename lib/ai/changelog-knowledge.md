@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.9 - January 2, 2027
+**Open Database Rules and AI Answers Run as Code**
+
+Two new checks: one reads Firebase and Supabase rules that let strangers change or copy a database, the other finds server code that runs what an AI model answered. Unpacked archives, proxies and old YAML readers are covered better.
+
+### Changes
+- [Database] **[ADDED]** **Database Rules That Let Everyone In**
+  When an address hands out Firestore, Storage or Realtime Database rules, or SQL for Supabase, a scan now says which rule lets anyone, or everyone who signs up, change the data. Lists that are meant to be public are not reported.
+- [Code] **[ADDED]** **AI Answers Run as Code or SQL**
+  Server code that passes the answer of a language model to eval, a shell command or a database query is now reported. An answer that is only shown, saved or used to pick a prepared query is not.
+- [FileText] **[IMPROVED]** **Archives, Proxies and Old YAML**
+  A scan now finds archives unpacked to the file names written inside them, a proxy that goes wherever the visitor says, YAML read with a schema that can build functions, and an Apollo server with its CSRF protection off.
+- [Eye] **[IMPROVED]** **Escaped Templates Left Alone**
+  An EJS, Mustache or Nunjucks template that escapes the name it prints is no longer reported as unsafe HTML. One that prints it raw still is.
+
+---
+
 ## v4.3.8 - January 2, 2027
 **Account Mistakes in Server Code and Free Names at More Services**
 
@@ -3452,7 +3469,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 122
-- **Total changes documented:** 1198
-- **Latest:** v4.3.8 (January 2, 2027) - Account Mistakes in Server Code and Free Names at More Services
+- **Total releases:** 123
+- **Total changes documented:** 1202
+- **Latest:** v4.3.9 (January 2, 2027) - Open Database Rules and AI Answers Run as Code
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
