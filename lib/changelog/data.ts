@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.4",
+    date: "January 2, 2027",
+    title: "Debug Mode and Forged Requests in Server Code",
+    highlights: false,
+    summary:
+      "Two new checks read server code left open to the public: one finds code that shows its errors to visitors, the other finds code that turns off the check against forged requests.",
+    changes: [
+      {
+        icon: Bug,
+        label: "Errors Shown and Form Checks Turned Off",
+        desc: "The new checks know how Flask, Django, Express, PHP, ASP.NET, Rails, Laravel and Spring write these settings. They stay quiet when the setting only runs on a developer's own computer, and when a signature or an API token does the checking instead.",
+        category: "added",
+      },
+      {
+        icon: Code,
+        label: "More Ways to Write the Same Mistake",
+        desc: "Risky database queries and open fields in Laravel, unfiltered page output in Django, and Go and Java code that lets every website read its answers are now found too.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Session Keys in Source Code",
+        desc: "A key that signs sign-in sessions, written straight into Express or Flask code, is now found.",
+        category: "added",
+      },
+      {
+        icon: FileText,
+        label: "Programs That Mention an Error",
+        desc: "Python and PHP code that only mentions an error message or reads back data it stored itself, and guides that show an error as an example, are no longer reported as a leak.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Scripts That Are Not Settings Files",
+        desc: "Installers and other shell scripts are no longer called an exposed .env file. Version numbers and made-up example numbers no longer count as addresses or personal data.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "Checked on Real Programs",
+        desc: "These rules were tried on thousands of real Python, PHP, shell and JavaScript files and 500 documentation pages, and the false alarms they showed are fixed.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.3.3",
     date: "January 2, 2027",
     title: "Exposed Server Code in More Languages",

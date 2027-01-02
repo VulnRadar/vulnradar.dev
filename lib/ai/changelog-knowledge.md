@@ -20,6 +20,27 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.4 - January 2, 2027
+**Debug Mode and Forged Requests in Server Code**
+
+Two new checks read server code left open to the public: one finds code that shows its errors to visitors, the other finds code that turns off the check against forged requests.
+
+### Changes
+- [Bug] **[ADDED]** **Errors Shown and Form Checks Turned Off**
+  The new checks know how Flask, Django, Express, PHP, ASP.NET, Rails, Laravel and Spring write these settings. They stay quiet when the setting only runs on a developer's own computer, and when a signature or an API token does the checking instead.
+- [Code] **[ADDED]** **More Ways to Write the Same Mistake**
+  Risky database queries and open fields in Laravel, unfiltered page output in Django, and Go and Java code that lets every website read its answers are now found too.
+- [Key] **[ADDED]** **Session Keys in Source Code**
+  A key that signs sign-in sessions, written straight into Express or Flask code, is now found.
+- [FileText] **[FIXED]** **Programs That Mention an Error**
+  Python and PHP code that only mentions an error message or reads back data it stored itself, and guides that show an error as an example, are no longer reported as a leak.
+- [Settings] **[FIXED]** **Scripts That Are Not Settings Files**
+  Installers and other shell scripts are no longer called an exposed .env file. Version numbers and made-up example numbers no longer count as addresses or personal data.
+- [Search] **[FIXED]** **Checked on Real Programs**
+  These rules were tried on thousands of real Python, PHP, shell and JavaScript files and 500 documentation pages, and the false alarms they showed are fixed.
+
+---
+
 ## v4.3.3 - January 2, 2027
 **Exposed Server Code in More Languages**
 
@@ -3355,7 +3376,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 117
-- **Total changes documented:** 1172
-- **Latest:** v4.3.3 (January 2, 2027) - Exposed Server Code in More Languages
+- **Total releases:** 118
+- **Total changes documented:** 1178
+- **Latest:** v4.3.4 (January 2, 2027) - Debug Mode and Forged Requests in Server Code
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
