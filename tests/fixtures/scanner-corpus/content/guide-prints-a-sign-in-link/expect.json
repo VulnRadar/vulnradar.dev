@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A guide that prints an authorization address as text. Nobody signs in through it.",
+  "mustFire": [],
+  "mustNotFire": ["oauth-state-missing"]
+}

@@ -78,3 +78,42 @@ export function hasNonceOrHash(directive: string): boolean {
 export function ignoredByStrictDynamic(directive: string): boolean {
   return directive.includes("'strict-dynamic'") && hasNonceOrHash(directive);
 }
+
+/** How much a source list lets through, higher is more. Only ever compared. */
+function looseness(directive: string): number {
+  const list = directive.toLowerCase();
+  if (/\s'none'$/.test(list)) return -1;
+  const openSource = /\s(?:\*|https?:|data:|blob:)(?=\s|$)/.test(list);
+  return (
+    (list.includes("'unsafe-inline'") && !hasNonceOrHash(list) ? 4 : 0) +
+    (openSource && !ignoredByStrictDynamic(list) ? 2 : 0) +
+    (list.includes("'unsafe-eval'") ? 1 : 0)
+  );
+}
+
+/**
+ * Several policies written as the one they add up to. A browser enforces every
+ * policy it gets, so what one allows and another forbids is forbidden: each
+ * directive is taken from the policy that allows the least.
+ */
+export function combinedPolicy(policies: readonly string[]): string {
+  const given = policies.map((policy) => policy.trim()).filter(Boolean);
+  if (given.length < 2) return given[0] ?? "";
+  const names = [...new Set(given.flatMap(directiveNames))];
+  return names
+    .map((name) => {
+      const fallsBack = /-src(?:-elem|-attr)?$/.test(name);
+      return given
+        .flatMap((policy) => {
+          if (!fallsBack)
+            return directivesFor(policy, name).filter((d) =>
+              cspHasDirective(d, name),
+            );
+          const base = name.replace(/-(?:elem|attr)$/, "");
+          const own = cspHasDirective(policy, name) ? name : base;
+          return directivesFor(policy, own).map((d) => d.replace(/^\S+/, name));
+        })
+        .reduce((a, b) => (looseness(b) < looseness(a) ? b : a));
+    })
+    .join("; ");
+}

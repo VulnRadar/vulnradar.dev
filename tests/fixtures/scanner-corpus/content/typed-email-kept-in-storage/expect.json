@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The form remembers the email address, not the password.",
+  "mustFire": [],
+  "mustNotFire": ["storage-api-usage"]
+}

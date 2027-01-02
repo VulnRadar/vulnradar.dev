@@ -471,6 +471,10 @@ function carriesPassword(address: string): boolean {
   );
 }
 
+/** `form.password.value`, or `getElementById("pwd").value`. */
+const TYPED_PASSWORD =
+  /(?<!(?:show|hide|remember|save)[_-]?)(?:password|passwd|pwd)(?:_?(?:field|input|el))?["'`]?\s{0,5}[\])]?\s{0,5}[?!]?\.value\b/i;
+
 /** What somebody who makes a link decides: the address, the referrer, the name. */
 const PAGE_ADDRESS =
   /(?<![\w$.])(?:(?:window|document|self|top|parent)\.)?location(?:\.(?:hash|search|href|pathname)(?![\w$])|(?![\w$.:]))|\bdocument\.(?:URL|referrer|documentURI|baseURI)\b|\bwindow\.name\b/;
@@ -514,6 +518,10 @@ function pageAddressSinks(script: string): string[] {
 const LINK_TEXT_CHECKED =
   /\.(?:includes|has|test|match|startsWith|hasOwnProperty)\(|sanitiz|escape|purify|allowed|valid|\.origin\b/i;
 
+/** DOMPurify options that let an event handler or a srcdoc through. */
+const KEEPS_HANDLERS =
+  /\bsanitize\s*\([^;]{0,500}\b(?:ADD|ALLOWED)_ATTR\s*:\s*\[[^\]]{0,300}["'`](?:on[a-z]{3,30}|srcdoc)["'`]/;
+
 /** The places a script puts a parameter of the page's address in, by way of a variable. */
 function linkTextSinks(script: string): string[] {
   if (!/\blocation\b|document\.URL/.test(script) || looksBundled(script))
@@ -528,7 +536,10 @@ function linkTextSinks(script: string): string[] {
     for (const { callee, args, index } of callsTo(script, sink, {
       lines: true,
     })) {
-      const value = args[which] ?? "";
+      // A cleaner told to keep onclick and the like cleans nothing.
+      const value = KEEPS_HANDLERS.test(args[which] ?? "")
+        ? args[which].replace(/\bsanitize\s*\(/g, "(")
+        : (args[which] ?? "");
       // "/frames/" + page stays on the site.
       if (whole && !/^(?:`\$\{|[A-Za-z_$])/.test(value)) continue;
       if (!holdsLinkText(script, value, index, whole)) continue;
@@ -552,6 +563,10 @@ function linkTextSinks(script: string): string[] {
     "insertAdjacentHTML with a link parameter",
     /\.insertAdjacentHTML\s*\(/g,
     1,
+  );
+  add(
+    "createContextualFragment with a link parameter",
+    /\.createContextualFragment\s*\(/g,
   );
   add(
     "jQuery .html() with a link parameter",
@@ -1892,6 +1907,13 @@ const rawDetectors: Record<string, DetectFn> = {
       ...storedCredentials(body, "localStorage", names, { reads: true }),
       ...storedCredentials(body, "sessionStorage", names, { reads: true }),
     ];
+    // Under any name, when the value is what was typed in a password field.
+    if (matches.length === 0)
+      for (const { args } of callsTo(
+        body,
+        /(?<![\w$])(?:local|session)Storage\s{0,5}\.\s{0,5}setItem\s{0,5}\(/g,
+      ))
+        if (TYPED_PASSWORD.test(args[1] ?? "")) matches.push(args[0]);
     return matches.length > 0
       ? `Found ${pluralize(matches.length, "sensitive storage API usage")}.`
       : null;
@@ -2119,7 +2141,9 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!urls) return null;
     for (const u of urls) {
       if (!/client_id=|response_type=/i.test(u)) continue;
-      if (!/state=/i.test(u)) {
+      // RFC 9700 section 4.7.1: PKCE, or a nonce in OpenID Connect, stops the
+      // same forged sign-in a state does.
+      if (!/(?:state|code_challenge|nonce)=/i.test(u)) {
         return "OAuth authorization URL without state parameter - CSRF risk.";
       }
     }
@@ -3485,6 +3509,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * page as served and keeps it.
  */
 const READS_CODE = new Set([
+  "oauth-state-missing",
   "data-uri-script",
   "spring-boot-actuator",
   "xxe-server-xml",

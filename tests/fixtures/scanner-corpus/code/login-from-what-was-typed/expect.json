@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The login is read from the form and sent. Nothing is written in the page.",
+  "mustFire": [],
+  "mustNotFire": ["insecure-auth"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "sandbox without a value is the strictest sandbox there is.",
+  "mustFire": [],
+  "mustNotFire": ["iframe-third-party-without-sandbox"]
+}

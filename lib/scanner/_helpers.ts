@@ -10,6 +10,7 @@
 // `<tag\b[^>]*>[\s\S]*?</tag\s*>` copies of the exact shape it was written to
 // replace, which is why they stayed quadratic after every detector that used
 // that shape had been fixed.
+import { combinedPolicy } from "./checks/_csp-shape";
 import {
   openTags,
   remembered,
@@ -263,8 +264,7 @@ export function getEffectiveCsp(headers: Headers, body: string): string {
     metaTag?.match(/content="([^"]*)"/i)?.[1] ??
     metaTag?.match(/content='([^']*)'/i)?.[1] ??
     "";
-  if (headerCsp && metaCsp) return `${headerCsp}; ${metaCsp}`;
-  return headerCsp || metaCsp;
+  return combinedPolicy([...headerCsp.split(","), metaCsp]);
 }
 
 /**

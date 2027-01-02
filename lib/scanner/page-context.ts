@@ -17,6 +17,7 @@ import {
   type Element,
   type Token,
 } from "./html/tokenizer";
+import { combinedPolicy } from "./checks/_csp-shape";
 import {
   getSetCookies,
   isAuthoredInlineScript,
@@ -670,16 +671,14 @@ export function buildPageContext(
   })();
   // A <meta http-equiv="Content-Security-Policy"> is equally binding.
   const cspMeta =
-    metas.find((m) => m.httpEquiv === "content-security-policy")?.content ??
-    null;
+    metas.find((m) => m.httpEquiv === "content-security-policy")?.content ?? "";
+  const enforced = combinedPolicy([...(cspHeader ?? "").split(","), cspMeta]);
 
-  const csp = cspHeader
-    ? parseCsp(cspHeader, false)
-    : cspMeta
-      ? parseCsp(cspMeta, false)
-      : cspReportOnly
-        ? parseCsp(cspReportOnly, true)
-        : null;
+  const csp = enforced
+    ? parseCsp(enforced, false)
+    : cspReportOnly
+      ? parseCsp(cspReportOnly, true)
+      : null;
 
   const framework = detectFramework(body);
 

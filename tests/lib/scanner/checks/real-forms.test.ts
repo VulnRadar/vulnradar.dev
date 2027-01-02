@@ -1092,7 +1092,7 @@ const HEADERS: [header: string, id: string, values: string[]][] = [
       "script-src http://cdn.example.test",
       "default-src 'self' http://cdn.example.test",
       "script-src 'self'; script-src-elem HTTP:",
-      "default-src 'self', script-src http://cdn.example.test",
+      "frame-ancestors 'none', script-src http://cdn.example.test",
       "script-src 'strict-dynamic' http://cdn.example.test",
     ],
   ],
@@ -1123,7 +1123,7 @@ const HEADERS: [header: string, id: string, values: string[]][] = [
     [
       "script-src 'self' 'unsafe-eval'",
       "default-src 'self' 'unsafe-eval'",
-      "default-src 'self', script-src 'unsafe-eval'",
+      "frame-ancestors 'none', script-src 'unsafe-eval'",
       "Script-Src 'Unsafe-Eval'",
     ],
   ],
