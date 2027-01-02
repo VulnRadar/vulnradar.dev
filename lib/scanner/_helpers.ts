@@ -285,7 +285,10 @@ export function getSetCookies(headers: Headers): string[] {
 }
 
 /** What an attribute of a cookie is set to. A value can hold `path=` itself. */
-function attributeOf(cookie: string, attribute: string): string | undefined {
+export function attributeOf(
+  cookie: string,
+  attribute: string,
+): string | undefined {
   return cookie
     .split(";")
     .slice(1)

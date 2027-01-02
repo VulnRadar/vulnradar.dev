@@ -6,6 +6,7 @@
  */
 
 import {
+  attributeOf,
   isSameSiteNone,
   getSetCookies,
   parseCookieName,
