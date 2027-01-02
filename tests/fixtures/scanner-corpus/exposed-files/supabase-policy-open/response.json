@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/supabase/migrations/0002_policies.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "create table public.profiles (id uuid primary key, email text);\nalter table public.profiles enable row level security;\ncreate policy \"all\" on public.profiles for all using (true) with check (true);\n"
+}

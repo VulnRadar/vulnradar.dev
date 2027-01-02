@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "from flask import Flask, request, session, jsonify\napp = Flask(__name__)\n\n@app.post('/ask')\ndef ask():\n    code = client.chat.completions.create(model='m', messages=[{'role': 'user', 'content': request.json['q']}]).choices[0].message.content\n    exec(code)\n    return ''\n"
+}

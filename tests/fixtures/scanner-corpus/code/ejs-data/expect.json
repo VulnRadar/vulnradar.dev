@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "<%= escapes what it prints.",
+  "mustFire": [],
+  "mustNotFire": ["code-xss-response-html"]
+}

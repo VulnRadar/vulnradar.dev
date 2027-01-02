@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/database.rules.json",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "{\n  \"rules\": {\n    \"users\": {\n      \"$uid\": { \".read\": \"auth.uid === $uid\", \".write\": \"auth.uid === $uid\" }\n    }\n  }\n}\n"
+}

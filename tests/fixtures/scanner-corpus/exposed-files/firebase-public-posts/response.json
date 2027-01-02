@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/firestore.rules",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /posts/{id} {\n      allow read: if true;\n      allow write: if request.auth.uid == resource.data.author;\n    }\n  }\n}\n"
+}

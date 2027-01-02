@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Posts that everyone may read and only the author may change.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

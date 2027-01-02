@@ -392,8 +392,156 @@ function serverSetup(ctx: PageContext): string | null {
   return `The address answered with ${kind[0]}.${hole ? ` One of its settings also ${hole[1]}.` : ""} No setting is copied into this report.`;
 }
 
+/** allow read, write; with no condition, one that is always true, or a date. */
+const FIRESTORE_ALLOW =
+  /\ballow\s{1,5}([a-z, \t]{4,60}?)\s{0,5}(?:;|:\s{0,5}if\s{1,5}([^;]{1,300});)/g;
+/** schema.sql and supabase/seed.sql are the real ones here. */
+const RULES_TO_SHOW =
+  /(?:^|[^a-z])(?:samples?|examples?|demo|tests?|tutorials?|courses?|lessons?)(?=[^a-z]|$)/i;
+const OPEN_UNTIL_A_DATE =
+  /^request\.time\s{0,5}<\s{0,5}timestamp\.date\([^)]{0,40}\)$/;
+const ONLY_SIGNED_IN = /^request\.auth(?:\.uid)?\s{0,5}!=\s{0,5}null$/;
+
+function firestoreHole(body: string): string | null {
+  if (!/\bservice\s{1,5}(?:cloud\.firestore|firebase\.storage)\b/.test(body))
+    return null;
+  const rules = body.replace(/\/\/[^\n]*/g, "");
+  for (const { 1: verbs, 2: condition, index } of rules.matchAll(
+    FIRESTORE_ALLOW,
+  )) {
+    const test = condition?.trim() ?? "true";
+    // A public list of posts is normal; letting anyone change it is not.
+    if (!/\b(?:write|update|delete)\b/.test(verbs)) continue;
+    if (test === "true") return "lets anyone change or delete what is stored";
+    if (OPEN_UNTIL_A_DATE.test(test))
+      return "lets anyone read and change everything until a date (the test mode of Firebase)";
+    // The match block the rule stands in begins a few lines up.
+    const block = rules
+      .slice(Math.max(0, index - 400), index)
+      .match(/\bmatch\s{1,5}\S{1,200}/g)
+      ?.at(-1);
+    if (ONLY_SIGNED_IN.test(test) && /=\*\*\}/.test(block ?? ""))
+      return "lets everyone who signs up change everything that is stored";
+  }
+  return null;
+}
+
+function realtimeHole(body: string): string | null {
+  if (!/^\s*\{\s{0,50}"rules"\s{0,5}:\s{0,5}\{/.test(body)) return null;
+  if (/"\.write"\s{0,5}:\s{0,5}"?true"?\s{0,5}[,}\n]/.test(body))
+    return "lets anyone change what is stored";
+  return /"rules"\s{0,5}:\s{0,5}\{\s{0,50}(?:"\.write"[^\n,]{0,200},\s{0,50})?"\.read"\s{0,5}:\s{0,5}"?true"?\s{0,5}[,}\n]/.test(
+    body,
+  )
+    ? "lets anyone read the whole database"
+    : null;
+}
+
+const USES_SUPABASE =
+  /supabase|\bauth\.(?:uid\(\)|users\b)|\bservice_role\b|\bto\s{1,5}"?(?:anon|authenticated)\b/i;
+const RLS_OFF =
+  /\balter\s{1,5}table\s{1,5}(?:if\s{1,5}exists\s{1,5})?(?:only\s{1,5})?([\w".]{1,120})\s{1,5}disable\s{1,5}row\s{1,5}level\s{1,5}security/gi;
+const POLICY = /\bcreate\s{1,5}policy\b[^;]{1,1500};/gi;
+
+function supabaseHole({ body, path }: PageContext): string | null {
+  if (!USES_SUPABASE.test(body) && !/supabase/i.test(path)) return null;
+  const sql = body.replace(/--[^\n]*/g, "");
+  const lower = sql.toLowerCase();
+  // shortcut: the first 200 tables, raise it if a schema really has more.
+  for (const { 1: table, index } of [...sql.matchAll(RLS_OFF)].slice(0, 200))
+    if (
+      !lower.includes(
+        `${table.toLowerCase()} enable row level security`,
+        index + 10,
+      )
+    )
+      return `turns row level security off for ${table.replace(/"/g, "")}, so the public key reads and changes it`;
+  for (const [policy] of sql.matchAll(POLICY)) {
+    if (!/\busing\s{0,5}\(\s{0,5}\(?\s{0,5}true\s{0,5}\)/i.test(policy))
+      continue;
+    // Reading for everyone is often meant. With no "for", it is every action.
+    if (/\bfor\s{1,5}(?:select|insert)\b/i.test(policy)) continue;
+    const roles = /\bto\s{1,5}([\w", ]{1,120})/i.exec(policy)?.[1] ?? "public";
+    if (
+      /^"?(?:service_role|postgres|supabase_admin|dashboard_user)\b/i.test(
+        roles,
+      )
+    )
+      continue;
+    const table = /\bon\s{1,5}([\w".]{1,120})/i.exec(policy)?.[1] ?? "a table";
+    return `lets ${/authenticated/i.test(roles) ? "everyone who signs up" : "anyone"} change every row of ${table.replace(/"/g, "")}`;
+  }
+  return null;
+}
+
+/** For the linear-time test. */
+export const DATABASE_RULE_PATTERNS: readonly RegExp[] = [
+  FIRESTORE_ALLOW,
+  OPEN_UNTIL_A_DATE,
+  ONLY_SIGNED_IN,
+  USES_SUPABASE,
+  RLS_OFF,
+  POLICY,
+];
+
+function openDatabaseRules(ctx: PageContext): string | null {
+  if (ctx.isHtml || RULES_TO_SHOW.test(ctx.path)) return null;
+  const hole =
+    firestoreHole(ctx.body) ?? realtimeHole(ctx.body) ?? supabaseHole(ctx);
+  return (
+    hole && `The address answered with database rules. One of them ${hole}.`
+  );
+}
+
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      id: "served-database-rules-open",
+      method: "body-pattern",
+      title: "These database rules let everyone in",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.",
+      riskImpact:
+        "Firebase and Supabase are asked straight from the browser with a key that is public. The rules are the only lock, so with an open rule anyone can change, delete or copy the data without touching your site.",
+      explanation:
+        "The check reads the answer as a file of rules: Firestore and Storage rules, the JSON of the Realtime Database, or SQL with row level security policies for Supabase. It reports writing that is open to everyone or to everyone who signs up, row level security that is turned off, and a database that can be read as a whole. A list that anyone may read, and a form that anyone may add to, are not reported. Whether these rules are the ones in use was not tested.",
+      fixSteps: [
+        "Tie every rule to the owner of the row: request.auth.uid == userId in Firebase, auth.uid() = user_id in Supabase.",
+        "Turn on row level security for every table in the public schema, then add only the policies the app needs.",
+        "Look at the data for changes nobody on your team made, and take the rules file off the web server.",
+      ],
+      codeExamples: [
+        {
+          label: "Firestore",
+          language: "javascript",
+          code: "match /users/{userId} {\n  allow read, write: if request.auth.uid == userId;\n}",
+        },
+        {
+          label: "Supabase",
+          language: "sql",
+          code: 'alter table profiles enable row level security;\ncreate policy "own row" on profiles for all\n  using (auth.uid() = id) with check (auth.uid() = id);',
+        },
+      ],
+      references: [
+        "https://firebase.google.com/docs/rules/insecure-rules",
+        "https://supabase.com/docs/guides/database/postgres/row-level-security",
+      ],
+      cwe: "CWE-862",
+      owasp: "A01:2021",
+      seoDescription:
+        "Finds Firebase and Supabase rules that let anyone change or read your database, such as allow write: if true, and shows how to close them.",
+      evidenceClass: "observed",
+      confidence: 88,
+      evidenceNote:
+        "The scanner read the rules themselves. It did not send anything to the database.",
+      tier: "exploitable",
+      run(ctx) {
+        const evidence = openDatabaseRules(ctx);
+        return evidence ? { evidence } : null;
+      },
+    },
     {
       id: "served-server-setup-file",
       method: "body-pattern",

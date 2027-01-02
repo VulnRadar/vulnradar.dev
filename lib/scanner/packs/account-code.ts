@@ -3,6 +3,8 @@ import {
   callsTo,
   isInComment,
   isServerCode,
+  namesIn,
+  pickedFrom,
   setBefore,
 } from "../checks/_sinks";
 
@@ -12,7 +14,8 @@ import {
  * Mistakes in the code around a login that no single dangerous call gives
  * away: a password kept as typed, an admin page that believes a cookie, a
  * reset link built from a header the visitor sends, a page that goes on after
- * the redirect, and a payment message nobody checked. Each one reads only
+ * the redirect, and a payment message nobody checked. Beside them, an AI
+ * model's answer that is run. Each one reads only
  * server code (isServerCode), never a page or a script for the browser.
  */
 
@@ -189,6 +192,45 @@ function believesPayment(body: string): string | null {
   return null;
 }
 
+/** A call to a language model, and the text in its answer. */
+const ASKS_A_MODEL =
+  /\b(?:completions\.create|messages\.create|responses\.create|generateText|generateContent|generate_content|invoke_model|converse|ollama\.(?:chat|generate))\s{0,5}\(/;
+const MODEL_ANSWER =
+  /\bchoices\[0\]!?\.message\b|\.content\[0\]!?\.text\b|\.output_text\b|\bresponse\.text\b/;
+const RUNS_IT =
+  /(?<![\w$.])(?:eval|exec|execSync)\s{0,5}\(|\bnew\s{1,5}Function\s{0,5}\(|\bvm\.(?:runIn\w{1,20}|compileFunction)\s{0,5}\(|\bchild_process\.exec(?:Sync)?\s{0,5}\(|\bos\.system\s{0,5}\(|\bsubprocess\.\w{1,20}\s{0,5}\(|(?<![\w$.])(?:db|pool|client|conn|connection|sql|cursor|cur|knex|prisma|sequelize)\.(?:query|execute|raw|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)\s{0,5}\(|\bread_sql(?:_query)?\s{0,5}\(/g;
+
+/** Whether a value is what a model answered, through a few variables. */
+function fromModel(
+  body: string,
+  value: string,
+  at: number,
+  depth = 3,
+): boolean {
+  if (MODEL_ANSWER.test(value) || ASKS_A_MODEL.test(value)) return true;
+  // REPORTS[plan.report] picks one of the queries the code holds.
+  if (/^[\w$.]{1,60}\[(?!["'\d])[^\]]{1,80}\]!?$/.test(value.trim()))
+    return false;
+  return (
+    depth > 0 &&
+    namesIn(body, value).some((name) =>
+      [...setBefore(body, name, at), ...pickedFrom(body, name)].some(
+        (v) => v !== value && fromModel(body, v, at, depth - 1),
+      ),
+    )
+  );
+}
+
+function runsModelAnswer(body: string): string | null {
+  if (!ASKS_A_MODEL.test(body)) return null;
+  for (const { callee, args, index } of callsTo(body, RUNS_IT))
+    if (args[0] && fromModel(body, args[0], index))
+      return /query|execute|raw|unsafe|read_sql/i.test(callee)
+        ? "The code sends what a language model answered to the database as SQL."
+        : "The code runs what a language model answered as a program.";
+  return null;
+}
+
 /** Every pattern this pack runs over text from the scanned site, for the linear-time test. */
 export const ACCOUNT_CODE_PATTERNS: readonly RegExp[] = [
   COMPARES_PASSWORD,
@@ -212,9 +254,12 @@ export const ACCOUNT_CODE_PATTERNS: readonly RegExp[] = [
   PAID,
   READS_MESSAGE,
   CHECKS_MESSAGE,
+  ASKS_A_MODEL,
+  MODEL_ANSWER,
+  RUNS_IT,
 ];
 
-/** What the five have in common: read from a file, never tried. */
+/** What they have in common: read from a file, never tried. */
 const SHARED = {
   category: "code",
   method: "body-pattern",
@@ -406,6 +451,39 @@ export const pack: CheckPack = {
       seoDescription:
         "Finds webhook code that accepts a payment message without checking its signature, so anyone can fake an order, and how to check it.",
       run: finds(believesPayment),
+    },
+    {
+      ...SHARED,
+      id: "code-model-answer-run",
+      title: "An AI model's answer is run as code or SQL",
+      severity: "high",
+      description:
+        "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.",
+      riskImpact:
+        "Whoever writes the question, or a text the model reads, can talk it into other commands. The server then runs them with its own rights: reading every table, deleting data, or taking the machine over.",
+      explanation:
+        "The check reads server code that the address hands out. It follows the text of a model's answer, such as choices[0].message.content, into eval, exec, a shell command or a database query. An answer that is only shown, saved or parsed as JSON is not reported. The check cannot see a database account that may only read, or a sandbox around the code.",
+      fixSteps: [
+        "Let the model choose from actions you wrote, with values your code checks, instead of writing code or SQL.",
+        "If it has to write SQL, run it with a database account that can only read the tables meant for that person, inside a read-only transaction with a time limit.",
+        "If it has to write code, run it in a separate sandbox with no network and no secrets, never in the web server.",
+      ],
+      codeExamples: [
+        {
+          label: "Node.js: the model picks, your code runs",
+          language: "javascript",
+          code: "const { report, year } = Choice.parse(JSON.parse(answer));\nconst sql = REPORTS[report]; // queries you wrote\nconst { rows } = await db.query(sql, [year]);",
+        },
+      ],
+      references: [
+        "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/",
+        "https://cwe.mitre.org/data/definitions/94.html",
+      ],
+      cwe: "CWE-94",
+      owasp: "A03:2021",
+      seoDescription:
+        "Finds server code that runs an AI model's answer with eval, exec or as SQL, and shows how to let the model choose without giving it control.",
+      run: finds(runsModelAnswer),
     },
   ],
   tlsChecks: [],

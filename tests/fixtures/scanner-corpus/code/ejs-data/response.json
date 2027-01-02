@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst ejs = require('ejs');\napp.get('/hi', (req, res) => { res.send(ejs.render('<p>Hi <%= name %></p>', { name: req.query.name })); });\n"
+}

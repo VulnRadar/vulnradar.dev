@@ -627,7 +627,7 @@ export function setBefore(body: string, name: string, at: number): string[] {
 }
 
 /** The names an expression uses, and the variables in a string of PHP. */
-function namesIn(body: string, expr: string): string[] {
+export function namesIn(body: string, expr: string): string[] {
   const names =
     withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [];
   const php = /^\s*<\?php/.test(body) ? (expr.match(/\$\w+/g) ?? []) : [];

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/schema.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "create policy \"read\" on public.posts for select to anon using (true);\ncreate policy \"own\" on public.posts for update to authenticated using (auth.uid() = author);\n"
+}

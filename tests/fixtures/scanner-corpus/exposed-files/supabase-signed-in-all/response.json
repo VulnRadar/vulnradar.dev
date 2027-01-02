@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/schema.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "create policy \"team\" on public.notes for all to authenticated using (true);\n"
+}

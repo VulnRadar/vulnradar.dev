@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { pack } from "@/lib/scanner/packs/exposed-backups-logs";
+import {
+  DATABASE_RULE_PATTERNS,
+  pack,
+} from "@/lib/scanner/packs/exposed-backups-logs";
+import { buildPageContext } from "@/lib/scanner/page-context";
 import type { PathProbeCheck, ProbeResponse } from "@/lib/scanner/packs/types";
 import { loadCorpus, runCase } from "../corpus/_harness";
-import { adversarialSubjects } from "../inventory/_assert-linear";
+import { adversarialSubjects, assertLinear } from "../inventory/_assert-linear";
 
 /**
  * The exposed-backups-logs pack: every check over its corpus cases (the same
@@ -34,9 +38,9 @@ const answer = (
 };
 
 describe("the pack's declarations", () => {
-  it("holds 15 path probes, seven page checks and nothing else", () => {
+  it("holds 15 path probes, eight page checks and nothing else", () => {
     expect(probes).toHaveLength(15);
-    expect(pack.pageChecks).toHaveLength(7);
+    expect(pack.pageChecks).toHaveLength(8);
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
     expect(pack.referenced).toHaveLength(0);
@@ -275,5 +279,58 @@ describe("the pack stays inside the per-page time budget", () => {
         expect(took, `${check.id} on ${shape}`).toBeLessThan(1000);
       }
     }
+  });
+});
+
+describe("database rules", () => {
+  const rules = (body: string, path = "/supabase/schema.sql") => {
+    const check = pack.pageChecks.find(
+      (c) => c.id === "served-database-rules-open",
+    )!;
+    const hit = check.run(
+      buildPageContext(
+        `https://shop.example.test${path}`,
+        new Headers({ "content-type": "text/plain" }),
+        body,
+      ),
+    );
+    return hit && "evidence" in hit ? hit.evidence : null;
+  };
+
+  it("names the table and who gets in", () => {
+    expect(
+      rules("alter table public.orders disable row level security;"),
+    ).toContain("row level security off for public.orders");
+    expect(
+      rules('CREATE POLICY "x" ON "public"."notes" USING (true);'),
+    ).toContain("lets anyone change every row of public.notes");
+  });
+
+  it("is quiet when the table is locked again further down", () => {
+    expect(
+      rules(
+        "alter table orders disable row level security;\ncopy orders from stdin;\nalter table orders enable row level security;",
+      ),
+    ).toBeNull();
+  });
+
+  it("does not read a rule that is commented out, or a sample", () => {
+    const open = (line: string) =>
+      `service cloud.firestore {\n  match /databases/{d}/documents {\n    match /{x=**} {\n      ${line}\n    }\n  }\n}`;
+    expect(rules(open("allow write;"), "/firestore.rules")).toContain(
+      "lets anyone change",
+    );
+    expect(
+      rules(open("// allow write: if true;"), "/firestore.rules"),
+    ).toBeNull();
+    expect(rules(open("allow write;"), "/examples/firestore.rules")).toBeNull();
+  });
+
+  it("runs in linear time on adversarial input", () => {
+    for (const re of DATABASE_RULE_PATTERNS) assertLinear(re);
+    const many = "alter table a disable row level security;".repeat(6000);
+    const started = performance.now();
+    rules(`supabase ${many} alter table a enable row level security`);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });

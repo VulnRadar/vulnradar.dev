@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/schema.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "create table public.profiles (id uuid primary key, email text);\nalter table public.profiles enable row level security;\ncreate policy \"own\" on public.profiles for select using (auth.uid() = id);\n"
+}

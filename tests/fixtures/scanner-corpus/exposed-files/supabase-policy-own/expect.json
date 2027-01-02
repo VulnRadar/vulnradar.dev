@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Each row belongs to one account.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

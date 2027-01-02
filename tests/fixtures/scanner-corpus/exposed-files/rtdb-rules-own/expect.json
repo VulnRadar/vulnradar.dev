@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Each account reaches its own data.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}
