@@ -314,8 +314,121 @@ function openTool({ isHtml, body }: PageContext): string | null {
   return null;
 }
 
+/** The setup files of a server, by what they open with and what they hold. */
+const SERVER_SETUP: [
+  name: string,
+  opens: RegExp,
+  holds: RegExp,
+  min: number,
+][] = [
+  [
+    "an nginx setup file",
+    /^(?:server|upstream|map|http|events|stream|user|worker_\w+|include|load_module|pid|error_log|limit_\w+|log_format|proxy_\w+|ssl_\w+|gzip\w*)\b[^:=]*[;{]/,
+    /^(?:listen|server_name|root|proxy_pass|fastcgi_pass|ssl_certificate(?:_key)?)\s[^;]{1,300};/,
+    2,
+  ],
+  [
+    "an Apache setup file",
+    /^(?:<(?:VirtualHost|IfModule|Directory)\b|Listen\s|Define\s|ServerRoot\s|LoadModule\s)/,
+    /^(?:<VirtualHost\s|DocumentRoot\s|ServerName\s|ServerRoot\s|ProxyPass\s|SSLCertificate\w*\s)/,
+    3,
+  ],
+  [
+    "the setup file of an SSH server",
+    /^(?:Port|Include|ListenAddress|AddressFamily|HostKey|Protocol|PermitRootLogin|PasswordAuthentication)\s/,
+    /^(?:PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|PubkeyAuthentication|AuthorizedKeysFile|AllowUsers|AllowGroups|KbdInteractiveAuthentication|ChallengeResponseAuthentication|UsePAM|X11Forwarding)\s{1,10}\S/,
+    3,
+  ],
+  [
+    "a PHP setup file",
+    /^\[PHP\]$/,
+    /^(?:display_errors|expose_php|memory_limit|disable_functions|open_basedir|allow_url_\w+|error_log|upload_tmp_dir)\s{0,10}=/,
+    2,
+  ],
+  [
+    "the access list of a PostgreSQL server",
+    /^(?:local|host(?:no)?(?:ssl|gssenc)?)\s/,
+    /^(?:local|host(?:no)?(?:ssl|gssenc)?)\s{1,80}\S{1,100}\s{1,80}\S{1,100}\s{1,80}(?:\S{1,100}\s{1,80})?(?:trust|md5|scram-sha-256|password|peer|ident|cert|reject|ldap|gss)\b/,
+    1,
+  ],
+];
+
+/** Settings that are a hole on their own, whoever reads the file. */
+const SETUP_HOLES: [found: RegExp, says: string][] = [
+  [
+    /^[ \t]{0,40}autoindex\s{1,10}on;/m,
+    "lists the files of a folder to every visitor",
+  ],
+  [
+    /^[ \t]{0,40}location\s{1,10}(?:\^~\s{1,10})?\/[^\s{]{0,200}[^\s{/]\s{0,10}\{[^{}]{0,1000}\balias\s[^;{}]{1,300}\/;/m,
+    "lets a visitor step out of a folder (a location without a closing slash beside an alias with one)",
+  ],
+  [
+    /^PermitEmptyPasswords\s{1,10}yes\b/m,
+    "accepts logins with an empty password",
+  ],
+  [
+    /^allow_url_include\s{0,10}=\s{0,10}(?:on|1)\b/im,
+    "lets PHP run code from another server",
+  ],
+  [
+    /^host(?:no)?(?:ssl|gssenc)?\s{1,80}\S{1,100}\s{1,80}\S{1,100}\s{1,80}(?:0\.0\.0\.0\/0|::\/0|all)\s{1,80}trust\b/m,
+    "lets any address into the database without a password",
+  ],
+];
+
+function serverSetup(ctx: PageContext): string | null {
+  if (!dataFileLines(ctx)) return null;
+  // php.ini explains itself for hundreds of lines.
+  const lines = linesOf(ctx.body, 3000)
+    .map((line) => line.trim())
+    .filter((line) => line && !/^[#;]/.test(line));
+  const kind = SERVER_SETUP.find(
+    ([, opens, holds, min]) =>
+      opens.test(lines[0] ?? "") && countMatching(lines, holds) >= min,
+  );
+  if (!kind) return null;
+  const hole = SETUP_HOLES.find(([found]) => found.test(ctx.body));
+  return `The address answered with ${kind[0]}.${hole ? ` One of its settings also ${hole[1]}.` : ""} No setting is copied into this report.`;
+}
+
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      id: "served-server-setup-file",
+      method: "body-pattern",
+      title: "This address serves a server's own setup file",
+      category: "information-disclosure",
+      severity: "medium",
+      description:
+        "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.",
+      riskImpact:
+        "The file shows how the server is put together: folders, internal addresses, which accounts may log in, and what is not protected. That saves an attacker most of the guessing.",
+      explanation:
+        "The check reads the answer as a file. It has to open with a setting of that program and hold more of them, such as server_name and proxy_pass for nginx or PermitRootLogin for SSH. A web page that shows such settings is never read this way, and files named as samples or documentation are left out. When the file has a setting that is a hole on its own, such as a folder listing or a database that trusts every address, the report names it.",
+      fixSteps: [
+        "Take the file off the web server. Setup files belong in /etc, not in the web root.",
+        "Look at what it named: close internal addresses from outside, and correct any setting the report points out.",
+        "Deploy only the folder that is meant to be public, so files beside it are never copied along.",
+      ],
+      codeExamples: denyExamples("[.](conf|ini)$", "[.](conf|ini)$"),
+      references: [
+        WSTG_BACKUPS,
+        "https://cwe.mitre.org/data/definitions/538.html",
+      ],
+      cwe: "CWE-538",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds an address on your site that hands out an nginx, Apache, PHP, SSH or PostgreSQL setup file, and how to take it down.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer itself is the file: the scanner read its settings.",
+      tier: "exploitable",
+      run(ctx) {
+        const evidence = serverSetup(ctx);
+        return evidence ? { evidence } : null;
+      },
+    },
     {
       id: "served-tool-without-login",
       method: "body-pattern",

@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.6",
+    date: "January 2, 2027",
+    title: "Server Setup Files and More Leaked Keys",
+    highlights: false,
+    summary:
+      "A new check finds setup files of your server that anyone can open. Keys of ten more services are found too, and ordinary Docker Compose files no longer look like a password leak.",
+    changes: [
+      {
+        icon: Settings,
+        label: "Setup Files Anyone Can Open",
+        desc: "The new check recognizes setup files of nginx, Apache, PHP, SSH and PostgreSQL. It also names a dangerous setting when there is one, such as a database that trusts every address.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Keys of Ten More Services",
+        desc: "Keys of Supabase, Netlify, Heroku, Fly.io, AWS Bedrock, 1Password, NVIDIA, PostHog, Langfuse and GitLab are now known by their shape. Passwords in a Dockerfile or a cloud-init file are found as well.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Encrypted Secrets Are Not Leaks",
+        desc: "A password that Kubernetes Sealed Secrets or SOPS has encrypted is made to be shared, and is no longer reported.",
+        category: "fixed",
+      },
+      {
+        icon: Database,
+        label: "Docker Compose Files",
+        desc: "A database address that only names the setting with the password is no longer called a leaked password.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.3.5",
     date: "January 2, 2027",
     title: "Open Tools and Forgotten Setup Files",

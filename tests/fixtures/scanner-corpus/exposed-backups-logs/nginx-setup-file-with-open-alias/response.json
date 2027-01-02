@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/nginx.conf",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "server {\n  listen 443 ssl;\n  server_name shop.example.test;\n  root /var/www/shop;\n  location /static {\n    alias /var/www/static/;\n  }\n}\n"
+}

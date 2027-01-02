@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/sshd_config",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPermitEmptyPasswords yes\nX11Forwarding no\n"
+}

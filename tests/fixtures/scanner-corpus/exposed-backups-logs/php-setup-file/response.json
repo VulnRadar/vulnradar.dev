@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/php.ini",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "[PHP]\ndisplay_errors = On\nallow_url_include = On\nexpose_php = On\nmemory_limit = 256M\n"
+}

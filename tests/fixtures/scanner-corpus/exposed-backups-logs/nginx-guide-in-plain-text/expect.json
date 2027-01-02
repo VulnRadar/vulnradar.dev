@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A guide opens with a sentence; the setup file is only quoted in it.",
+  "mustFire": [],
+  "mustNotFire": ["served-server-setup-file"]
+}

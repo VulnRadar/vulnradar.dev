@@ -90,6 +90,7 @@
   "rabbitmq-management-api-open": "exploitable",
   "served-database-dump": "exploitable",
   "served-log-file": "exploitable",
+  "served-server-setup-file": "exploitable",
   "served-storage-listing": "exploitable",
   "served-table-of-personal-data": "exploitable",
   "served-tool-without-login": "exploitable",
