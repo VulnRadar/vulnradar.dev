@@ -123,6 +123,21 @@ describe("a scan that did not test everything", () => {
     expect(gradeByRules([], { scanners: ["headers"] }).grade).toBeNull();
   });
 
+  it("counts a cookie without a flag only when it is a sign-in", () => {
+    const secure = (names: string, id = "page-cookie-missing-secure") =>
+      gradeByRules([
+        {
+          id: `${id}--abc`,
+          evidence: `1 of 3 cookie(s) missing Secure: ${names}.`,
+          confidence: 97,
+        },
+      ]).grade;
+    expect(secure("theme, _ga, SERVERID")).toBe("A+");
+    expect(secure("csrftoken", "cookie-secure-missing")).toBe("A+");
+    expect(secure("theme, connect.sid (session-like)")).toBe("C");
+    expect(secure("authtoken")).toBe("C");
+  });
+
   it("keeps the letter when what was not tested could not change it", () => {
     const graded = (id: string, part: string) =>
       gradeByRules(sure(id), { incomplete: [part] }).grade;

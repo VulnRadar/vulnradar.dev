@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "Signing out deletes two cookies. The headers carry no value that could be read or sent.",
+  "mustFire": [],
+  "mustNotFire": [
+    "cookie-secure-missing",
+    "cookie-httponly-missing",
+    "cookie-samesite-missing",
+    "page-cookie-missing-secure",
+    "page-cookie-missing-httponly",
+    "page-cookie-missing-samesite",
+    "code-cookie-missing-secure-http"
+  ]
+}

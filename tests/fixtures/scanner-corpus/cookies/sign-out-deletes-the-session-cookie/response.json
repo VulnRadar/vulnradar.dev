@@ -1,0 +1,12 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": [
+      "session=; Path=/; Max-Age=0",
+      "auth_token=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT"
+    ]
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Signed out</title>\n</head>\n<body>\n<main>\n<h1>Signed out</h1>\n<p>You are signed out.</p></main>\n</body>\n</html>\n"
+}
