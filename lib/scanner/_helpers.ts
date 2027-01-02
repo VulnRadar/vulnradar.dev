@@ -1109,7 +1109,7 @@ export function findAwsAccessKeyIds(text: string): string[] {
 const DATABASE_LOGIN =
   /:\/\/([^\s"'<>:/]{0,256}):([^\s"'<>@]{1,512})@([^\s"'<>]+)/;
 const PLACEHOLDER_PASSWORD =
-  /^(?:[{<$[*]|%[A-Z_]+%$|&lt;|x{3}|your|my[-_]?password$|pass(?:word|wd)$)/i;
+  /^(?:[{<$[*]|%[A-Z_]+%$|&lt;|x{3}|your|my[-_]?(?:secret[-_]?)?(?:password|pw)$|pass(?:word|wd)$)/i;
 const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])(?![\w.-])/i;
 
 /** Whether the password a guide or a template shows is a blank to fill in. */

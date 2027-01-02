@@ -11,6 +11,7 @@ import {
   extractScriptContents,
   getEffectiveCsp,
   getHeader,
+  isPlausibleCredentialValue,
   readsAsWords,
   withDocBlocksStripped,
   withProseStripped,
@@ -314,33 +315,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "debug-info-in-page-js": (_url, _headers, body) => {
-    const patterns = [
-      /"DATABASE_URL"\s*:/i,
-      /__NEXT_DATA__[^}]{0,500}(?:password|secret|private)/i,
-    ];
-    for (const p of patterns) {
-      if (p.test(body)) {
-        return "Sensitive configuration data serialized into page JavaScript. Review server-side props for secret exposure.";
-      }
-    }
-    const hydration =
-      /window\.__(?:ENV|CONFIG|APP_CONFIG|INITIAL_STATE)__\s*=\s*\{([^}]{0,500})/i.exec(
-        body,
-      );
-    if (hydration) {
-      // Same normalize-then-whole-word-match reasoning as
-      // localstorage-sensitive-data above: a bare "key" substring matches
-      // apiKey/siteKey/publicKey (Firebase, reCAPTCHA, Stripe publishable
-      // key) which are vendor-documented as safe client-side and routinely
-      // land in SSR hydration state -- so "key" is only matched via the
-      // explicit privateKey case, not as a standalone word.
-      const normalized = hydration[1]
-        .replace(/[_-]/g, "|")
-        .replace(/([a-z0-9])([A-Z])/g, "$1|$2");
-      if (/\b(?:password|secret|token|private\|?key)\b/i.test(normalized)) {
-        return "Sensitive configuration data serialized into page JavaScript. Review server-side props for secret exposure.";
-      }
-    }
+    if (/"DATABASE_URL"\s*:/i.test(body) || stateHoldsSecret(body))
+      return "Sensitive configuration data serialized into page JavaScript. Review server-side props for secret exposure.";
     return null;
   },
 
@@ -656,6 +632,33 @@ const withoutDocBlocks = withDocBlocksStripped(rawDetectors);
  * stripProse's view: tags, behavioural attributes and authored script.
  */
 const withoutProse = withProseStripped(rawDetectors);
+
+/**
+ * Whether the data a page hands to its own scripts has a secret in it: a name
+ * that ends in password, secret, token or private key, with a value somebody
+ * could use. The words alone are in labels ("Forgot password?"), in settings
+ * ("passwordResetUrl") and in the text of any page about them.
+ */
+function stateHoldsSecret(body: string): boolean {
+  for (const state of body.matchAll(
+    /__NEXT_DATA__["'][^>]{0,200}>|window\.__(?:ENV|CONFIG|APP_CONFIG|INITIAL_STATE)__\s*=\s*\{/gi,
+  )) {
+    const start = state.index + state[0].length;
+    for (const [, name, value] of body
+      .slice(start, start + 5000)
+      .split("</script", 1)[0]
+      .matchAll(
+        /\b([\w$-]{0,60}(?:password|passwd|secret|token|private[_-]?key))["']?\s{0,5}:\s{0,5}["']([^"'\s\\]{6,2000})["']/gi,
+      )) {
+      // A CSRF token belongs in the page, and pk. is Mapbox's public token.
+      if (/[cx]srf|public|captcha/i.test(name) || /^pk[._]/.test(value))
+        continue;
+      if (/\d|^.{20}/.test(value) && isPlausibleCredentialValue(value))
+        return true;
+    }
+  }
+  return false;
+}
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
   Object.entries(rawDetectors).map(([id]) => [
