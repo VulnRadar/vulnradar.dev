@@ -26,6 +26,7 @@ import {
   isComputed,
   isPage,
   looksBundled,
+  MADE_HARMLESS,
   PROTO_WRITE,
   readsRequest,
   withoutStrings,
@@ -270,25 +271,50 @@ function writtenAs(body: string, arg: string, at: number): string[] {
 }
 
 const RUNS_SQL =
-  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe)|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
+  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
 const SQL_TEXT =
-  /^\s{0,20}[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
+  /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
+/**
+ * What a visitor sent, read inside the query itself: Express, Flask and Django,
+ * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
+ */
+const READ_IN_PLACE =
+  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?])))/;
+/** Code in a language whose request object no browser script has. */
+const READS_LIKE_A_SERVER =
+  /(?<![\w$])(?:request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())/;
+/** Rails: the text of a condition with the visitor's own in it. */
+const RAILS_CONDITION =
+  /\.(?:where|having|order|joins|find_by_sql|execute)\b[\s(]{1,5}"[^"\n]{0,300}#\{\s{0,5}params\b(?![^}\n]{0,80}\.to_[if]\b)/;
+const CAST_TO_NUMBER =
+  /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;
+
 /**
  * Whether a server runs a query with something in its text that an earlier
  * line took out of the request. A tagged template such as sql`...` sends its
  * values apart from the text, and so does a list of parameters.
  */
 function queriesWithVisitorText(body: string): boolean {
-  if (!isServerCode(body)) return false;
-  for (const { callee, args, index } of callsTo(body, RUNS_SQL)) {
-    const query = /_query/.test(callee) && args[1] ? args[1] : args[0];
-    for (const text of writtenAs(body, query, index)) {
+  if (isPage(body)) return false;
+  if (RAILS_CONDITION.test(body)) return true;
+  if (!isServerCode(body) && !READS_LIKE_A_SERVER.test(body)) return false;
+  const php = /^\s*<\?php/.test(body);
+  for (const { args, index } of callsTo(body, RUNS_SQL)) {
+    // The connection or a context can come before the query.
+    const queries = args
+      .slice(0, 2)
+      .flatMap((arg) => writtenAs(body, arg, index));
+    for (const text of queries) {
       if (!SQL_TEXT.test(text)) continue;
       if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
       if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
         continue;
       if (visitorValues(body, text, index).some((v) => !CUT_TO_SIZE.test(v)))
         return true;
+      const left = text
+        .replace(MADE_HARMLESS, "0")
+        .replace(CAST_TO_NUMBER, "0");
+      if (READ_IN_PLACE.test(php ? left : withoutStrings(left))) return true;
     }
   }
   return false;

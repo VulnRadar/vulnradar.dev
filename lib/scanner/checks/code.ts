@@ -1046,7 +1046,7 @@ const SQL_JOINED_TO_REQUEST = new RegExp(
   "i",
 );
 const SQL_FILLED_FROM_REQUEST = new RegExp(
-  String.raw`\.query\s*\(\s*\`${SQL_START}[^\`]{0,2000}\$\{${REQUEST_SOURCE}`,
+  String.raw`\.query\s*\(\s*\`${SQL_START}[^\`]{0,2000}\$\{${REQUEST_SOURCE}(?![^}\`]{0,80}(?:[=!]=|(?<!\?)\?(?![.?])))`,
   "i",
 );
 

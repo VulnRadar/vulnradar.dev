@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/User.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "var cmd = new SqlCommand(\"SELECT name FROM users WHERE id = \" + Request.QueryString[\"id\"], conn);\n"
+}

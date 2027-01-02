@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/main.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "package main\n\nfunc user(w http.ResponseWriter, r *http.Request) {\n\tid := r.FormValue(\"id\")\n\tq := fmt.Sprintf(\"SELECT name FROM users WHERE id = %s\", id)\n\trows, _ := db.Query(q)\n}\n"
+}

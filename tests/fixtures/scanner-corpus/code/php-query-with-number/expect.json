@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A number, a cast and a choice between two fixed words.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-sql-string-concat"]
+}

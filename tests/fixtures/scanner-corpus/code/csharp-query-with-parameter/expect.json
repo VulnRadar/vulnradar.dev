@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The value is a parameter of the command.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-sql-string-concat"]
+}

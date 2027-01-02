@@ -575,9 +575,9 @@ export function isServerCode(body: string): boolean {
   );
 }
 
-/** Where a route, an exported function or a Python function begins. */
+/** Where a route, an exported function or a Python, Go or Java function begins. */
 const HANDLER_START =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|all|use)\s{0,5}\(\s{0,20}["'`]\/|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?(?:function|const)\b|^(?:async\s{1,5})?def\s/gm;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|all|use)\s{0,5}\(\s{0,20}["'`]\/|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?(?:function|const)\b|^(?:async\s{1,5})?def\s|^func\s|^[ \t]{0,8}(?:public|private|protected)\s/gm;
 
 /**
  * The code before `at` in the same handler. Every route has an `id` or an
@@ -593,7 +593,7 @@ function handlerBefore(body: string, at: number): string {
 /** What `name` was set to before `at` in the same handler, the last one last. */
 export function setBefore(body: string, name: string, at: number): string[] {
   const set = new RegExp(
-    `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}\\+?=(?![=>])`,
+    `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`,
     "g",
   );
   // shortcut: the last 10, raise it if a name really is set more often.
@@ -613,7 +613,7 @@ function namesIn(body: string, expr: string): string[] {
 
 /** Opens with what a visitor sent, and does not only ask about it. */
 const FROM_VISITOR =
-  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$_(?:GET|POST|REQUEST)\b)(?![^?]{0,200}\?(?![.?]))/;
+  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^?]{0,200}\?(?![.?]))/;
 
 /**
  * What the variables in an expression took from the request on an earlier

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only one of two fixed words reaches the query.",
+  "mustFire": [],
+  "mustNotFire": ["code-sqli-template-literal-query", "vibe-sql-string-concat"]
+}

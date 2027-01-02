@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["vibe-sql-string-concat"],
+  "mustNotFire": []
+}

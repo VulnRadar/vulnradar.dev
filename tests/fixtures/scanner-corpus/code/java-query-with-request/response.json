@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/User.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "public void doGet() {\n  String id = request.getParameter(\"id\");\n  ResultSet rs = st.executeQuery(\"SELECT name FROM users WHERE id = \" + id);\n}\n"
+}
