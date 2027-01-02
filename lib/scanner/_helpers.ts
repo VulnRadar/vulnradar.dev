@@ -1192,6 +1192,8 @@ export function isPlausibleCredentialValue(value: string): boolean {
   if (/^\p{Lu}\p{L}*$/u.test(v)) return false; // "Password", "Contraseña"
   // A form rule: "required|min:8".
   if (/\b(?:required|nullable|min|max)[:|]/i.test(v)) return false;
+  // ArkType's: "string>=8", "8<=string<=64", "string.trim".
+  if (/^string[<>.|?[]|[<>]=?string\b/.test(v)) return false;
   return !CREDENTIAL_VALUE_PLACEHOLDERS.has(v.toLowerCase());
 }
 
