@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.4.0",
+    date: "January 2, 2027",
+    title: "Updates Without a Build or a Restart",
+    highlights: true,
+    summary:
+      "Press Update now and the rest happens by itself: VulnRadar builds the new version beside the running one and switches over. For this one update you still build and restart by hand, because the old updater installs it.",
+    changes: [
+      {
+        icon: ServerCog,
+        label: "Update Now Does the Whole Update",
+        desc: "The in-app updater used to stop after copying files and left the build and the restart to you. It now builds the new version in a folder of its own, backs up and migrates the database, and switches over once the new version answers.",
+        category: "added",
+      },
+      {
+        icon: Eye,
+        label: "Visitors Keep Browsing During an Update",
+        desc: "The old version answers until the new one is ready, and finishes the requests and scans it has. Pages that were open before the update keep working, because the files they load stay for 30 days.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A Failed Update Leaves the Running Version Alone",
+        desc: "When the download, the build or the start of the new version fails, the version you have was never touched and keeps running. The Updater page says which step failed and why.",
+        category: "improved",
+      },
+      {
+        icon: FileText,
+        label: "One Last Restart for This Update",
+        desc: "The updater you have now installs this version, so run npm run build and restart once more. Docker installs update by pulling the new image, as before. An install without room for a second copy of the app is updated the old way, and the log says so.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.10",
     date: "January 2, 2027",
     title: "Server Secrets in Front-End Settings and Open Cloud Access Rules",

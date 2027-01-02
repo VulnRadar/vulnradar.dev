@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 4.3.x   | :white_check_mark: |
-| < 4.3   | :x:                |
+| 4.4.x   | :white_check_mark: |
+| < 4.4   | :x:                |
 
 Only the latest minor line receives security fixes. When a new minor ships,
 this table moves with it.

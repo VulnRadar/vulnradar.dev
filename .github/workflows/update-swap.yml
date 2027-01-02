@@ -16,8 +16,6 @@ on:
       - scripts/ci/update-swap.mjs
       - scripts/ci/fake-releases.mjs
       - .github/workflows/update-swap.yml
-  push:
-    branches: [feat/update-without-restart]
   workflow_dispatch:
 
 concurrency:
