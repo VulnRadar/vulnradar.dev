@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A section of the language specification and the arc of an icon.",
+  "mustFire": [],
+  "mustNotFire": ["hardcoded-ip-addresses"]
+}

@@ -3254,6 +3254,13 @@ const rawDetectors: Record<string, DetectFn> = {
         const after = text.slice(at + ip.length, at + ip.length + 2);
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
+        // A comment that opens with a section of a specification:
+        // "19.4.3.5 Symbol.prototype".
+        if (
+          /(?:\/\/|\*)\s*$/.test(before) &&
+          /^\s+[A-Z][a-z]/.test(text.slice(at + ip.length, at + ip.length + 4))
+        )
+          return false;
         // An icon's outline kept in a script: "12 1.6.8.8 0 1 1-.02a.5".
         const outline =
           (/[\d\s.,acehlmqstvz-]{0,24}$/i.exec(before)?.[0] ?? "") +
@@ -3261,7 +3268,11 @@ const rawDetectors: Record<string, DetectFn> = {
           (/^[\d\s.,acehlmqstvz-]{0,24}/i.exec(
             text.slice(at + ip.length, at + ip.length + 24),
           )?.[0] ?? "");
-        if (/-\.\d|(?<![a-z])[achlmqstvz]-?\.?\d|\dz/i.test(outline))
+        if (
+          /-\.\d|(?<![a-z])[achlmqstvz]-?\.?\d|\dz|[\s,]0[\s,][01][\s,][01][\s,]/i.test(
+            outline,
+          )
+        )
           return false;
         // Introduced as a version: v1.2.3.4, version: 1.2.3.4, pkg@1.2.3.4,
         // jquery/1.2.3.4, ?ver=1.2.3.4.
