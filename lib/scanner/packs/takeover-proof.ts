@@ -248,6 +248,108 @@ export const SERVICES = {
   },
 } satisfies Record<string, Service>;
 
+type NamedService = Pick<Service, "name" | "target" | "unclaimed"> & {
+  /** A page that is missing on a live site says the same: read only at "/". */
+  atRoot?: boolean;
+};
+
+/** Smaller services, each with the text can-i-take-over-xyz lists for it. */
+export const OTHER_SERVICES: readonly NamedService[] = [
+  {
+    name: "Ghost",
+    target: /(?:^|\.)ghost\.io$/,
+    unclaimed: /Failed to resolve DNS path for this host/i,
+  },
+  {
+    name: "ReadMe",
+    target: /(?:^|\.)readme(?:ssl\.com|\.io)$/,
+    unclaimed:
+      /The creators of this project are still working on making everything perfect/i,
+  },
+  {
+    name: "YouTrack",
+    target: /(?:^|\.)(?:youtrack\.cloud|myjetbrains\.com)$/,
+    unclaimed: /is not a registered InCloud YouTrack/i,
+  },
+  {
+    name: "Canny",
+    target: /(?:^|\.)canny\.io$/,
+    unclaimed: /There is no such company\. Did you enter the right URL/i,
+  },
+  {
+    name: "Uberflip",
+    target: /(?:^|\.)uberflip\.com$/,
+    unclaimed: /The URL you['’]ve accessed does not provide a hub/i,
+  },
+  {
+    name: "Pingdom",
+    target: /(?:^|\.)pingdom\.com$/,
+    unclaimed: /Sorry, couldn['’]t find the status page/i,
+  },
+  {
+    name: "SurveySparrow",
+    target: /(?:^|\.)surveysparrow\.com$/,
+    unclaimed: /\bAccount not found\b/i,
+  },
+  {
+    name: "Hatena Blog",
+    target: /(?:^|\.)hatenablog\.com$/,
+    unclaimed: /404 Blog is not found/i,
+  },
+  {
+    name: "Worksites",
+    target: /(?:^|\.)worksites\.net$/,
+    unclaimed:
+      /the website you(?:['’]|&rsquo;)re looking for doesn(?:['’]|&rsquo;)t exist/i,
+  },
+  {
+    name: "UptimeRobot",
+    target: /(?:^|\.)stats\.uptimerobot\.com$/,
+    unclaimed: /\bpage not found\b/i,
+    atRoot: true,
+  },
+  {
+    name: "Strikingly",
+    target: /(?:^|\.)strikinglydns\.com$/,
+    unclaimed: /\bpage not found\b/i,
+    atRoot: true,
+  },
+  {
+    name: "Helpjuice",
+    target: /(?:^|\.)helpjuice\.com$/,
+    unclaimed: /We could not find what you['’]re looking for/i,
+    atRoot: true,
+  },
+  {
+    name: "Anima",
+    target: /(?:^|\.)animaapp\.io$/,
+    unclaimed: /The page you were looking for does not exist/i,
+    atRoot: true,
+  },
+  {
+    name: "Gemfury",
+    target: /(?:^|\.)furyns\.com$/,
+    unclaimed: /404: This page could not be found/i,
+    atRoot: true,
+  },
+  {
+    name: "Agile CRM",
+    target: /(?:^|\.)agilecrm\.com$/,
+    unclaimed: /Sorry, this page is no longer available/i,
+    atRoot: true,
+  },
+];
+
+const OTHER: Service = {
+  name: "the service",
+  target: /$^/,
+  unclaimed: /$^/,
+  claim: "opening an account there and adding the hostname to it",
+  keep: "keep the hostname connected to your account there until the CNAME is gone",
+  exampleTarget: "yourorg.ghost.io",
+  references: [CAN_I_TAKE_OVER],
+};
+
 /** Shared by the checks and the test, so the test can walk every service. */
 export const SERVICE_LIST: readonly Service[] = Object.values(SERVICES);
 
@@ -275,7 +377,7 @@ function metaFor(s: Service): Omit<PackCheckMeta, "id"> {
     fixSteps: [
       `Remove the CNAME record if nothing should be served from this hostname.`,
       `If the site is still wanted, ${s.keep}, then check that the hostname loads your content.`,
-      `Delete the DNS record before you delete the ${s.name} resource it points at, never after.`,
+      "Delete the DNS record before you delete what it points at, never after.",
       "List every CNAME in your zones and compare each target with a resource you own, on a schedule.",
     ],
     codeExamples: [
@@ -308,7 +410,7 @@ function metaFor(s: Service): Omit<PackCheckMeta, "id"> {
 /** The first name of the chain on the service's domain, and whether it ends the chain. */
 function targetOf(
   ctx: DnsPackContext,
-  s: Service,
+  s: Pick<Service, "target">,
 ): { name: string; last: boolean } | null {
   const at = ctx.cnameChain.findIndex((n) => s.target.test(n));
   return at === -1
@@ -318,8 +420,9 @@ function targetOf(
 
 async function detect(
   ctx: DnsPackContext,
-  s: Service,
+  s: NamedService & Pick<Service, "nxdomain">,
 ): Promise<CheckHit | null> {
+  if (s.atRoot && ctx.path !== "/") return null;
   const target = targetOf(ctx, s);
   if (!target) return null;
 
@@ -380,6 +483,22 @@ export const pack: CheckPack = {
     { ...check(SERVICES.zendesk), id: "takeover-zendesk" },
     { ...check(SERVICES.tumblr), id: "takeover-tumblr" },
     { ...check(SERVICES.wordpressCom), id: "takeover-wordpress-com" },
+    {
+      ...metaFor(OTHER),
+      id: "takeover-other-service",
+      title: "Subdomain Takeover: Unclaimed Name at a Hosted Service",
+      description:
+        "The host's CNAME points at a service such as Ghost, ReadMe or Canny, which says nobody owns this name. Whoever claims it controls the hostname.",
+      seoDescription:
+        "Finds a CNAME to Ghost, ReadMe, Canny and other services where the name is unclaimed, so anyone can take over the subdomain.",
+      async run(ctx) {
+        for (const s of OTHER_SERVICES) {
+          const hit = await detect(ctx, s);
+          if (hit) return hit;
+        }
+        return null;
+      },
+    },
   ] satisfies readonly DnsPackCheck[],
   pathProbes: [],
   referenced: [],

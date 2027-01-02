@@ -1025,6 +1025,22 @@ describe("checkDanglingCNAME", () => {
     expect(finding.confidence).toBe(80);
   });
 
+  it.each([
+    "acme.z6.web.core.windows.net",
+    "acme.azurefd.net",
+    "acme.eastus.azurecontainer.io",
+    "acme.azure-api.net",
+    "acme.trydiscourse.com",
+  ])("names %s as one that hands out free names", async (target) => {
+    cnameTo(target);
+    dnsMock.resolve4.mockRejectedValue(dnsError("ENOTFOUND"));
+    const [finding] = await checkDanglingCNAME(
+      "shop.example.com",
+      "https://shop.example.com",
+    );
+    expect(finding.title).toMatch(/Takeover/i);
+  });
+
   it("does not call a SERVFAIL dangling: the nameserver failed, not the target", async () => {
     cnameTo("old-shop.herokuapp.com");
     dnsMock.resolve4.mockRejectedValue(dnsError("ESERVFAIL"));

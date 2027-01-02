@@ -476,6 +476,8 @@
   "The host's CNAME points at Zendesk, and Zendesk answered for the name with its own text for an unclaimed one. Whoever claims that name controls what this hostname serves.": "ホストのCNAMEはZendeskを指しており、Zendeskはこの名前に対して未取得の名前向けの独自の文面を返しました。この名前を取得した人が、このホスト名の配信内容を操作できます。",
   "Subdomain Takeover: Unclaimed Tumblr Name": "サブドメインテイクオーバー: 未取得のTumblr名",
   "The host's CNAME points at Tumblr, and Tumblr answered for the name with its own text for an unclaimed one. Whoever claims that name controls what this hostname serves.": "ホストのCNAMEはTumblrを指しており、Tumblrはこの名前に対して未取得の名前向けの独自の文面を返しました。この名前を取得した人が、このホスト名の配信内容を操作できます。",
+  "Subdomain Takeover: Unclaimed Name at a Hosted Service": "サブドメインテイクオーバー: ホスティングサービスの未取得の名前",
+  "The host's CNAME points at a service such as Ghost, ReadMe or Canny, which says nobody owns this name. Whoever claims it controls the hostname.": "ホストのCNAMEはGhost、ReadMe、Cannyなどのサービスを指していますが、そのサービスはこの名前の所有者がいないと答えています。取得した人がこのホスト名を支配できます。",
   "Subdomain Takeover: Unclaimed WordPress.com Name": "サブドメインテイクオーバー: 未取得のWordPress.com名",
   "The host's CNAME points at WordPress.com, and WordPress.com answered for the name with its own text for an unclaimed one. Whoever claims that name controls what this hostname serves.": "ホストのCNAMEはWordPress.comを指しており、WordPress.comはこの名前に対して未取得の名前向けの独自の文面を返しました。この名前を取得した人が、このホスト名の配信内容を操作できます。",
   "DMARC Record Has a Tag With an Invalid Value": "DMARCレコードに無効な値のタグがある",

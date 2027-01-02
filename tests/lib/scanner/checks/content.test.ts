@@ -191,6 +191,26 @@ const fixtures: DetectorFixtures = {
       expect: "fire",
     },
     {
+      description: "the frame Heroku's own page loads fires",
+      body: '<html><body><iframe src="//www.herokucdn.com/error-pages/no-such-app.html"></iframe></body></html>',
+      expect: "fire",
+    },
+    {
+      description: "an unclaimed Squarespace address fires",
+      body: "<html><head><title>Squarespace - No Such Account</title></head><body></body></html>",
+      expect: "fire",
+    },
+    {
+      description: "a site's own answer about an account or an app",
+      body: '{"error":"No such account"}',
+      expect: "skip",
+    },
+    {
+      description: "an app store that lacks the app somebody asked for",
+      body: "<html><head><title>Add-ons</title></head><body><p>No such app: calendar</p></body></html>",
+      expect: "skip",
+    },
+    {
       description: "regression: a long page quoting the fingerprint",
       body: `<html><body><p>${"Release notes. ".repeat(200)}</p><p>Squarespace answers No Such Account for an unclaimed domain.</p></body></html>`,
       expect: "skip",

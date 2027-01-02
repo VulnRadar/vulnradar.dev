@@ -104,6 +104,7 @@
   "takeover-github-pages": "exploitable",
   "takeover-help-scout": "exploitable",
   "takeover-heroku": "exploitable",
+  "takeover-other-service": "exploitable",
   "takeover-pantheon": "exploitable",
   "takeover-read-the-docs": "exploitable",
   "takeover-s3-bucket": "exploitable",

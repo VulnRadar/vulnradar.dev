@@ -3441,7 +3441,11 @@ const rawDetectors: Record<string, DetectFn> = {
         name: "GitHub Pages",
         pattern: /There isn't a GitHub Pages site here/i,
       },
-      { name: "Heroku", pattern: /No such app/i },
+      {
+        name: "Heroku",
+        pattern:
+          /<title>\s{0,20}(?:Heroku \| )?No such app\s{0,20}<\/title>|\/error-pages\/no-such-app\.html/i,
+      },
       { name: "Fastly", pattern: /Fastly error: unknown domain/i },
       {
         name: "Pantheon",
@@ -3452,7 +3456,10 @@ const rawDetectors: Record<string, DetectFn> = {
         name: "Shopify",
         pattern: /Sorry, this shop is currently unavailable/i,
       },
-      { name: "Squarespace", pattern: /No Such Account/i },
+      {
+        name: "Squarespace",
+        pattern: /Squarespace\b[^<]{0,40}No Such Account/i,
+      },
       { name: "Netlify", pattern: /Not Found - Request ID:/i },
     ];
     // An unclaimed-domain response is the provider's whole page, a sentence or

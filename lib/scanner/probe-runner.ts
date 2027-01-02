@@ -791,6 +791,7 @@ export async function runDnsPacks(
     withChecks.map(async (pack) => {
       const ctx: DnsPackContext = {
         hostname: lower(records.hostname),
+        path: new URL(url).pathname,
         records,
         cnameChain,
         resolve: packResolver(records, cnameChain, lookup),

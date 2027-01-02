@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A CNAME to Ghost and Ghost's own unclaimed text.",
+  "mustFire": ["takeover-other-service"],
+  "mustNotFire": []
+}
