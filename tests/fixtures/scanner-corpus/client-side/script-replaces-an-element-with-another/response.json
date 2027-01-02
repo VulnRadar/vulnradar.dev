@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/assets/morph.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript"
+  },
+  "body": "function morph(from, to) {\n  if (from.replaceSelf === true) return (from.outerHTML = to.outerHTML);\n}\n"
+}

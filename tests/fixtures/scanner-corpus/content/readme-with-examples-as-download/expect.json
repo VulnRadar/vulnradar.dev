@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "The same file, from a server that does not know the type.",
+  "mustFire": [],
+  "mustNotFire": [
+    "page-stack-trace-disclosed",
+    "debug-indicators",
+    "exposed-error-messages",
+    "code-xss-response-html",
+    "supply-chain-cdn-script-unpinned-version"
+  ]
+}

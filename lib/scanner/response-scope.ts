@@ -83,6 +83,33 @@ export function scopeOf(id: string, category?: Category): CheckScope {
   return "any";
 }
 
+const SECRET =
+  /secret|token|credential|private-key|connection-string|api-key|-key-exposed$|jwt-in-html|card-pattern|ssn-pattern|env-file/;
+
+/**
+ * Whether a check has anything to read in a Markdown file. The file runs
+ * nothing, and the code, pages and errors in it are examples: what it can
+ * give away is a secret.
+ */
+export function readsMarkdown(id: string, category: Category): boolean {
+  if (category === "code" || category === "vibe-code")
+    return /^hardcoded-(?:secrets|credentials)$/.test(id);
+  return (
+    category === "secrets-extended" ||
+    scopeOf(id, category) === "origin" ||
+    SECRET.test(id)
+  );
+}
+
+/** By its media type, or by its name: nginx sends .md as a download. */
+export function isMarkdownFile(url: string, info?: ResponseInfo): boolean {
+  if (!info || isHtmlContentType(info.contentType)) return false;
+  return (
+    info.contentType.includes("markdown") ||
+    /^[^?#]{1,2000}\.(?:md|mdx|markdown)(?:[?#]|$)/i.test(url)
+  );
+}
+
 /** Same rule PageContext applies: an absent Content-Type is read as HTML. */
 export function isHtmlContentType(contentType: string): boolean {
   return contentType === "" || contentType.includes("html");

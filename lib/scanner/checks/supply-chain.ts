@@ -476,6 +476,8 @@ const rawDetectors: Record<string, DetectFn> = {
     let m: RegExpExecArray | null;
     while ((m = gitDeps.exec(body)) !== null) {
       const spec = m[2];
+      // Where the package itself is kept, not something it installs.
+      if (m[1] === "url" || m[1] === "repository") continue;
       // A 40-character hex fragment is an immutable commit pin; a branch or
       // tag name, or no fragment at all, is not.
       if (/#[0-9a-f]{40}$/i.test(spec)) continue;

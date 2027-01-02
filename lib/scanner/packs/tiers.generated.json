@@ -92,6 +92,7 @@
   "served-log-file": "exploitable",
   "served-storage-listing": "exploitable",
   "served-table-of-personal-data": "exploitable",
+  "served-tool-without-login": "exploitable",
   "storybook-index-public": "informational",
   "takeover-azure-cloudapp": "hardening",
   "takeover-azure-traffic-manager": "hardening",

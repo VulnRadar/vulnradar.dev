@@ -223,6 +223,52 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.5",
+    date: "January 2, 2027",
+    title: "Open Tools and Forgotten Setup Files",
+    highlights: false,
+    summary:
+      "A new check finds databases, AI model servers and admin tools that let any visitor in without a login. Passwords in many more kinds of setup file are found too.",
+    changes: [
+      {
+        icon: Database,
+        label: "Tools Left Open Without a Login",
+        desc: "The new check recognizes Ollama, Qdrant, Weaviate, CouchDB, Mongo Express, Redis Commander, Flower, object stores and Kubernetes when they show their data to anyone. A login page or a welcome line is not reported.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Passwords in More Setup Files",
+        desc: "Passwords left in Redis, Mosquitto, Tomcat, Maven, FileZilla, Docker and mail settings are now found, and so are passwords typed into a saved command history and WireGuard private keys.",
+        category: "added",
+      },
+      {
+        icon: Code,
+        label: "Exposed Java, Go, C# and Ruby Code",
+        desc: "When a server hands out its own source, the scanner now also finds files, outside requests, redirects and page text that a visitor can control in Java, Go, C# and Ruby, and PHP commands written in backticks.",
+        category: "added",
+      },
+      {
+        icon: FileText,
+        label: "README Files Are Not Running Code",
+        desc: "A Markdown file is now only searched for leaked secrets. The code and the errors it shows as examples are no longer reported.",
+        category: "fixed",
+      },
+      {
+        icon: Code,
+        label: "Calmer on Popular Libraries",
+        desc: "Two safe pieces of code, one in Chart.js and one in Livewire, are no longer reported. A form rule written as text is no longer called a password.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Fewer False Alarms in Setup Files",
+        desc: "A package.json file that names its own repository is no longer reported for an unpinned dependency, and an API description with one old operation is no longer called outdated.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.3.4",
     date: "January 2, 2027",
     title: "Debug Mode and Forged Requests in Server Code",

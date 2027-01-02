@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The merge used by Chart.js, which refuses the dangerous keys.",
+  "mustFire": [],
+  "mustNotFire": ["code-proto-pollution-recursive-merge"]
+}

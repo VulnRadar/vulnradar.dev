@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The visitor only picks a parameter.",
+  "mustFire": [],
+  "mustNotFire": ["ssrf-vulnerability"]
+}

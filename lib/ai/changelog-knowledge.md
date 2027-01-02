@@ -20,6 +20,27 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.5 - January 2, 2027
+**Open Tools and Forgotten Setup Files**
+
+A new check finds databases, AI model servers and admin tools that let any visitor in without a login. Passwords in many more kinds of setup file are found too.
+
+### Changes
+- [Database] **[ADDED]** **Tools Left Open Without a Login**
+  The new check recognizes Ollama, Qdrant, Weaviate, CouchDB, Mongo Express, Redis Commander, Flower, object stores and Kubernetes when they show their data to anyone. A login page or a welcome line is not reported.
+- [Key] **[ADDED]** **Passwords in More Setup Files**
+  Passwords left in Redis, Mosquitto, Tomcat, Maven, FileZilla, Docker and mail settings are now found, and so are passwords typed into a saved command history and WireGuard private keys.
+- [Code] **[ADDED]** **Exposed Java, Go, C# and Ruby Code**
+  When a server hands out its own source, the scanner now also finds files, outside requests, redirects and page text that a visitor can control in Java, Go, C# and Ruby, and PHP commands written in backticks.
+- [FileText] **[FIXED]** **README Files Are Not Running Code**
+  A Markdown file is now only searched for leaked secrets. The code and the errors it shows as examples are no longer reported.
+- [Code] **[FIXED]** **Calmer on Popular Libraries**
+  Two safe pieces of code, one in Chart.js and one in Livewire, are no longer reported. A form rule written as text is no longer called a password.
+- [Settings] **[FIXED]** **Fewer False Alarms in Setup Files**
+  A package.json file that names its own repository is no longer reported for an unpinned dependency, and an API description with one old operation is no longer called outdated.
+
+---
+
 ## v4.3.4 - January 2, 2027
 **Debug Mode and Forged Requests in Server Code**
 
@@ -3376,7 +3397,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 118
-- **Total changes documented:** 1178
-- **Latest:** v4.3.4 (January 2, 2027) - Debug Mode and Forged Requests in Server Code
+- **Total releases:** 119
+- **Total changes documented:** 1184
+- **Latest:** v4.3.5 (January 2, 2027) - Open Tools and Forgotten Setup Files
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

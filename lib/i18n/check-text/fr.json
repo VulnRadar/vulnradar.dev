@@ -2301,5 +2301,7 @@
   "Server Code Shows Its Errors to Visitors": "Le code serveur montre ses erreurs aux visiteurs",
   "Source code that the site hands out leaves debug mode on, or sends the details of an error to the visitor.": "Le code source que le site distribue laisse le mode débogage activé, ou envoie au visiteur les détails d'une erreur.",
   "Server Code Switches Off CSRF Protection": "Le code serveur désactive la protection CSRF",
-  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "Le code source que le site distribue désactive la vérification du framework qu'un formulaire vient bien du site lui-même."
+  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "Le code source que le site distribue désactive la vérification du framework qu'un formulaire vient bien du site lui-même.",
+  "This address serves a data or admin tool without a login": "Cette adresse sert un outil de données ou d'administration sans connexion",
+  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "L'adresse analysée a répondu comme une base de données, un serveur de modèles, un cluster ou un outil de files d'attente qui laisse entrer n'importe quel visiteur."
 }

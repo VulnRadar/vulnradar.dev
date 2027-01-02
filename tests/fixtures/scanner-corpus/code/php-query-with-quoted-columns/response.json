@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$t = $_GET[\"t\"];\n$sql = \"SELECT `id` FROM `shop` WHERE `id` = 1\";\n$x = $t;\n\n"
+}

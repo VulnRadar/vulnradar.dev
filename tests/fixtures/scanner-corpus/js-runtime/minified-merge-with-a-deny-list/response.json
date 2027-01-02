@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/assets/chart.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript"
+  },
+  "body": "function c(s){if(A(s))return s.map(c);if(I(s)){let t=Object.create(null),e=Object.keys(s),i=e.length,n=0;for(;n<i;++n)t[e[n]]=c(s[e[n]]);return t}return s}function v(s){return[\"__proto__\",\"prototype\",\"constructor\"].indexOf(s)===-1}function m(s,t,e){if(!v(s))return;let n=t[s],r=e[s];I(n)&&I(r)?g(n,r):t[s]=c(r)}\n"
+}

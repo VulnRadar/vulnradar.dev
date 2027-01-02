@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/A.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "using System.IO;\nusing Microsoft.AspNetCore.Mvc;\npublic class FilesController : Controller {\n  public async Task<IActionResult> Proxy() {\n    var url = Request.Query[\"url\"];\n    return Content(await new HttpClient().GetStringAsync(url));\n  }\n}\n\n"
+}

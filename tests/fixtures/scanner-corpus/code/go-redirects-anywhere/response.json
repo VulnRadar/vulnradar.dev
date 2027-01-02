@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "package main\n\nimport \"net/http\"\n\nfunc handler(w http.ResponseWriter, r *http.Request) {\n\thttp.Redirect(w, r, r.URL.Query().Get(\"next\"), 302)\n}\n\n"
+}

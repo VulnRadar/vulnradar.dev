@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/collections",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"result\": {\"collections\": [{\"name\": \"support_chats\"}]}, \"status\": \"ok\", \"time\": 1e-05}"
+}

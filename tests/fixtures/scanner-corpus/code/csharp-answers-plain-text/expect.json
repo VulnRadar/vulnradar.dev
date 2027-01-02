@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Content() without a type is plain text.",
+  "mustFire": [],
+  "mustNotFire": ["code-xss-response-html"]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$host = $_GET[\"host\"];\necho `ping -c 1 $host`;\n\n"
+}

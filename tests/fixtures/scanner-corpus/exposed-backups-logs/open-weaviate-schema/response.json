@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/v1/schema",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"classes\": [{\"class\": \"Customer\", \"vectorizer\": \"text2vec-openai\", \"properties\": [{\"dataType\": [\"text\"], \"name\": \"email\"}]}]}"
+}

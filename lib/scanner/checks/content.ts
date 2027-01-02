@@ -395,10 +395,11 @@ const FORM_PROCESSOR_HOSTS = [
 ];
 
 /**
- * Characters of text a reader would see, whitespace collapsed, with script
- * and style removed. One forward pass over the body.
+ * Whether a reader would see more than `limit` characters of text, whitespace
+ * collapsed, with script and style removed. One forward pass over the body,
+ * which ends as soon as the answer is known.
  */
-function visibleTextLength(body: string): number {
+function showsMoreTextThan(limit: number, body: string): boolean {
   const html = stripTagElements(body, ["script", "style"]);
   let inTag = false;
   let lastSpace = true;
@@ -414,10 +415,10 @@ function visibleTextLength(body: string): number {
       continue;
     }
     const space = c === 32 || c === 10 || c === 13 || c === 9;
-    if (!space || !lastSpace) count++;
+    if ((!space || !lastSpace) && ++count > limit) return true;
     lastSpace = space;
   }
-  return count;
+  return false;
 }
 
 const PUBLIC_RESOLVERS = new Set([
@@ -2479,8 +2480,12 @@ const rawDetectors: Record<string, DetectFn> = {
       /\bnew\s{1,5}(?:SAXBuilder|SAXReader)\s{0,5}\(/,
       /\b(?:simplexml_load_(?:string|file)|libxml_[a-z]\w{0,40})\s{0,5}\(/i,
       /\bxmllint\s{1,5}--?\w/,
+      /->load(?:XML)?\([^;\n]{1,200}\bLIBXML_(?:NOENT|DTDLOAD)\b/,
       /\buse\s{1,5}XML::Simple\b|\bXML::Simple\s{0,5}->/,
     ];
+    // Java, told to refuse what an attack needs.
+    if (/disallow-doctype-decl["']\s{0,5},\s{0,5}true\b/.test(body))
+      return null;
     for (const p of patterns) {
       if (p.test(body)) return "Server-side XML parsing library in use.";
     }
@@ -2598,6 +2603,15 @@ const rawDetectors: Record<string, DetectFn> = {
       )
     ) {
       return "Private key material detected in source.";
+    }
+    // WireGuard's is one line: 32 bytes in Base64.
+    if (
+      /^\s{0,20}\[Interface\]/m.test(body) &&
+      /^[ \t]{0,20}PrivateKey[ \t]{0,5}=[ \t]{0,5}[A-Za-z0-9+/]{43}=[ \t]{0,5}\r?$/m.test(
+        body,
+      )
+    ) {
+      return "WireGuard private key detected in source.";
     }
     return null;
   },
@@ -3260,7 +3274,10 @@ const rawDetectors: Record<string, DetectFn> = {
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
         // __version__ = "3.5.0.1", version="1.0.0.0"
-        if (/version_{0,2}\s{0,3}[:=]\s{0,3}["']$/i.test(before)) return false;
+        // and C#'s AssemblyVersion("1.2.0.4")
+        if (/version_{0,2}\s{0,3}[:=(]\s{0,3}["']$/i.test(before)) return false;
+        // 4.0.0.0 names a whole network, which no server has as its address.
+        if (ip.endsWith(".0.0.0")) return false;
         // requests<2.32.0.0
         if (/\w(?:[~<>!=]=|<)\s?$/.test(before)) return false;
         // A comment that opens with a section of a specification:
@@ -3423,7 +3440,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // An unclaimed-domain response is the provider's whole page, a sentence or
     // two. The same sentence inside a long page is somebody writing about
     // takeovers; this product's own changelog quoted one.
-    if (visibleTextLength(body) > 2000) return null;
+    if (showsMoreTextThan(2000, body)) return null;
     for (const { name, pattern } of fingerprints) {
       if (pattern.test(body)) {
         return `Dangling DNS / subdomain takeover fingerprint detected (${name}): the CNAME target appears unclaimed and could be registered by an attacker.`;

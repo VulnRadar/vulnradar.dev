@@ -681,9 +681,47 @@ const NAMED_THEN_SET =
 const ANSIBLE_LOGIN =
   /(?<![\w])(ansible_(?:ssh_|become_)?pass(?:word)?)=["']?([^\s"'#]{6,100})/g;
 
+/** Redis and Mosquitto: the name, a space and the value. */
+const SPACED_SETTING =
+  /^[ \t]{0,20}(requirepass|masterauth|(?:bridge_)?remote_password)[ \t]{1,20}["']?([^\s"'#]{6,100})["']?[ \t]{0,20}\r?$/gm;
+/** What PostgreSQL connects with: host=db user=app password=... */
+const CONNECTION_SETTINGS =
+  /\buser=[^\s'"]{1,100}\s[^\n]{0,200}?\b(password)=([^\s'"]{6,100})/g;
+/** A password typed into a command, as a shell history keeps it. */
+const COMMAND_LOGIN =
+  /(?:^|[\s;&|])(mysql(?:dump|admin)?[ \t](?:[^\n]{0,200}[ \t])?-p|sshpass[ \t]{1,5}-p[ \t]{0,5})["']?([^\s"']{6,100})/gm;
+const MSMTP_PASSWORD =
+  /^[ \t]{0,20}(password)[ \t]{1,20}(\S{6,100})[ \t]{0,20}\r?$/gm;
+/** tomcat-users.xml, then Maven's settings.xml. */
+const XML_LOGINS = [
+  /<user\s[^<>]{0,300}?\b(password)="([^"<>]{6,100})"/g,
+  /<username>[^<>]{1,100}<\/username>\s{0,40}<(password)>([^<>]{6,100})<\//g,
+];
+const FILEZILLA_LOGIN = /<Pass encoding="base64">([\w+/=]{8,200})<\/Pass>/g;
+const DOCKER_LOGIN = /"auth"\s{0,5}:\s{0,5}"([\w+/=]{8,400})"/g;
+
+function decoded(base64: string): string {
+  try {
+    return atob(base64);
+  } catch {
+    return "";
+  }
+}
+
+function xmlPassword(body: string): string | null {
+  for (const pairs of XML_LOGINS)
+    for (const [, name, value] of body.matchAll(pairs))
+      if (isChosenPassword(value)) return name;
+  for (const [, value] of body.matchAll(FILEZILLA_LOGIN))
+    if (isChosenPassword(decoded(value))) return "Pass";
+  return null;
+}
+
 /** The name of a setting that holds a password, in a file that is only settings. */
 function passwordSetting(body: string): string | null {
   const php = /^\s*<\?php/.test(body);
+  if (/^\s*<(?:\?xml|tomcat-users|settings|FileZilla3)\b/.test(body))
+    return xmlPassword(body);
   if (isPage(body) && !php) return null;
   // [client] opens a section of an .ini file, not a list.
   const json = /^\s*(?:\{|\[\s*[[{"])/.test(body);
@@ -692,6 +730,10 @@ function passwordSetting(body: string): string | null {
     if (/"(?:openapi|swagger|\$schema)"\s{0,5}:/.test(body)) return null;
     for (const [, name, value] of body.matchAll(JSON_SETTING))
       if (isChosenPassword(value)) return name;
+    if (/"auths"\s{0,5}:/.test(body))
+      for (const [, value] of body.matchAll(DOCKER_LOGIN))
+        if (isChosenPassword(decoded(value).replace(/^[^:]*:/, "")))
+          return "auth";
     return null;
   }
   if (php) {
@@ -716,7 +758,18 @@ function passwordSetting(body: string): string | null {
     return null;
   for (const [, name, , value] of body.matchAll(SETTING_LINE))
     if (isChosenPassword(value)) return name;
-  for (const pairs of [NETRC_LOGIN, NAMED_THEN_SET, ANSIBLE_LOGIN])
+  const spaced = [
+    NETRC_LOGIN,
+    NAMED_THEN_SET,
+    ANSIBLE_LOGIN,
+    SPACED_SETTING,
+    CONNECTION_SETTINGS,
+    COMMAND_LOGIN,
+  ];
+  // "password" and a word is a sentence unless a mail server is set up here.
+  if (/^account[ \t]/m.test(body) && /^[ \t]{0,20}host[ \t]/m.test(body))
+    spaced.push(MSMTP_PASSWORD);
+  for (const pairs of spaced)
     for (const [, name, value] of body.matchAll(pairs))
       if (isChosenPassword(value)) return name;
   for (const [, value] of body.matchAll(PGPASS_LINE))
@@ -867,6 +920,10 @@ function filtersByVisitorObject(
       !/String\s*\(|\.(?:toString|trim|toLowerCase)\(/.test(value),
   );
 }
+
+/** Requests to an address, in Go, Java, PHP, C# and Ruby; the address is last. */
+const FETCHES_ADDRESS =
+  /(?<![\w$.])http\.(?:Get|Head)\s{0,5}\(|\bURL\s{1,5}\w{1,40}\s{0,5}=\s{0,5}new\s{1,5}URL\s{0,5}\(|\bnew\s{1,5}URL\s{0,5}\((?=[^()\n]{1,200}\)\s{0,5}\.\s{0,5}open)|(?<![\w$>:])curl_init\s{0,5}\(|\bcurl_setopt\s{0,5}\((?=[^,()\n]{1,60},\s{0,5}CURLOPT_URL\b)|\.Get(?:String|Stream|ByteArray)?Async\s{0,5}\(|\bWebRequest\.Create\s{0,5}\(|\b(?:URI\.open|HTTParty\.get|Faraday\.get|RestClient\.get)\s{0,5}\(/g;
 
 /** A look at a value before it is used. */
 const LOOKS_AT_VALUE =
@@ -1060,7 +1117,8 @@ function skipsProtoKey(body: string, fn: string): boolean {
   return (
     COMPARES_PROTO_KEY.test(fn) ||
     (/\.(?:has|includes|indexOf|test)\s*\(/.test(fn) &&
-      /(?<!\w\[)["'`]__proto__["'`]/.test(body))
+      // Minified, a list after return reads like obj["__proto__"].
+      /(?<!\w\[)["'`]__proto__["'`]|["'`]__proto__["'`]\s{0,5},/.test(body))
   );
 }
 
@@ -1127,7 +1185,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "outerhtml-xss-sink": (_url, _headers, body) => {
-    const matches = body.match(/\.outerHTML\s*=(?!\s*["'])/g) || [];
+    // Another element's own markup was on the page already.
+    const matches =
+      body.match(
+        /\.outerHTML\s*=(?!=)(?!\s*["'])(?!\s*[\w$.]{1,80}\.(?:outer|inner)HTML\b(?!\s*[.+[]))/g,
+      ) || [];
     if (matches.length < 1) return null;
     return `Found ${matches.length} outerHTML assignment(s) - potential XSS sink.`;
   },
@@ -1380,7 +1442,24 @@ const rawDetectors: Record<string, DetectFn> = {
       ))
         if (holdsVisitorText(body, args[0], index))
           return "Command injection patterns detected.";
+      // Backticks run what is between them; in a string they quote a column.
+      for (const { 1: command, index } of body.matchAll(/`([^`\n]{1,300})`/g))
+        if (
+          command.includes("$") &&
+          !isInString(body, index) &&
+          holdsVisitorText(body, command, index)
+        )
+          return "Command injection patterns detected.";
     }
+    // C#: what is joined into the arguments can end one and begin another.
+    if (isServerCode(body))
+      for (const { args, index } of callsTo(body, /\bProcess\.Start\s*\(/g))
+        if (
+          args.some(
+            (arg) => /\+|^\$"/.test(arg) && holdsVisitorText(body, arg, index),
+          )
+        )
+          return "Command injection patterns detected.";
     // Ruby hands one string to a shell, and a list of them to the program.
     if (
       !isPage(body) &&
@@ -1419,6 +1498,15 @@ const rawDetectors: Record<string, DetectFn> = {
               (onServer && !/^\s*(?:req|request)\.(?!url\s*\.)/.test(target))),
         )
       )
+        return "SSRF risk: User input in URL fetch";
+    }
+    if (!isServerCode(code)) return null;
+    for (const { args, index } of callsTo(code, FETCHES_ADDRESS)) {
+      const address = args.at(-1) ?? "";
+      // The start is written out, so the visitor only picks what comes after.
+      if (/^\(?\$?["'`]https?:\/\/[^"'`{}$#/]{1,200}\//i.test(address))
+        continue;
+      if (holdsVisitorText(code, address, index))
         return "SSRF risk: User input in URL fetch";
     }
     return null;
@@ -1506,7 +1594,11 @@ const rawDetectors: Record<string, DetectFn> = {
       // between: `USER:"user"` and, far down the same minified line,
       // `RESET_USER_PASSWORD:"reset_user_password"` are no pair.
       /\b([\w$]{0,30}?)(?:username|user|login)\s*[:=]\s*["'][^"']+["']\s*[,;\n][^{}]{0,200}?\b\1(?:password|passwd|pwd)\s*[:=]\s*["']([^"']+)["']/gi;
-    for (const m of body.matchAll(credPairPattern)) {
+    // The password half is rare and quick to look for, the pair is not.
+    const pairs = /(?:password|passwd|pwd)\s*[:=]\s*["']/i.test(body)
+      ? body.matchAll(credPairPattern)
+      : [];
+    for (const m of pairs) {
       if (isPlausibleCredentialValue(m[2])) {
         found.push("Hardcoded credentials");
         break;
@@ -2129,7 +2221,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-mongoose-find-user": (_url, _headers, body) => {
-    if (isPage(body)) return null;
+    // Rails: User.find(params[:id]).
+    if (isPage(body) || /^class \w{1,60} < /m.test(body)) return null;
     // $(form).find(query.selector) looks for an element.
     for (const { args, index } of callsTo(
       body,
@@ -2388,10 +2481,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // _.merge is code-proto-pollution-lodash-merge's job. The import names
     // these helpers too, and may give them another name.
     const alias =
+      /["'](?:deepmerge|deep-extend)["']/.test(body) &&
       /(?:import\s+([\w$]{1,60})\s+from\s*|\b([\w$]{1,60})\s*=\s*require\s*\(\s*)["'](?:deepmerge|deep-extend)["']/.exec(
         body,
       );
-    const name = escapeRegExp(alias?.[1] ?? alias?.[2] ?? "");
+    const name = escapeRegExp((alias && (alias[1] ?? alias[2])) || "");
     const merges = new RegExp(
       `(?:_\\.mergeWith|\\bdeep-?extend|\\bdeepmerge(?:\\.all)?|\\bextend${name ? `|(?<![\\w$.])${name}` : ""})\\s*\\(`,
       "gi",
@@ -3146,7 +3240,7 @@ const rawDetectors: Record<string, DetectFn> = {
           return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
-      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])|\bgetWriter\(\)\s{0,5}\.\s{0,5}(?:print(?:ln)?|write|append)\s*\(|\bfmt\.Fprint(?:f|ln)?\s*\(|\brender\s{1,5}html:\s{0,5}(?=["'])|(?<![\w$.])Content\s*\((?=[^\n]{1,400}["']text\/html)/g,
       { lines: true },
     )) {
       const options = args.slice(1).join();
@@ -3159,6 +3253,9 @@ const rawDetectors: Record<string, DetectFn> = {
         )
       )
         continue;
+      // Go names the answer first, then the text, then what goes in it.
+      if (/Fprint/.test(callee))
+        args.splice(0, args.length, args.slice(1).join(" + "));
       const answers = /^[A-Za-z_$][\w$]*$/.test(args[0])
         ? setBefore(body, args[0], index)
         : [args[0]];

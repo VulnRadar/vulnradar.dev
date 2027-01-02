@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The markup comes from an element, not from text.",
+  "mustFire": [],
+  "mustNotFire": ["outerhtml-xss-sink"]
+}

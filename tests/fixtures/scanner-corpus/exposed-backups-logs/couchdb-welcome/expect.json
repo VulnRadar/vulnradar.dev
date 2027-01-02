@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "CouchDB greets every visitor, also with a login set.",
+  "mustFire": [],
+  "mustNotFire": ["served-tool-without-login"]
+}

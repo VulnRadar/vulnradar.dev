@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/A.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "using System.IO;\nusing Microsoft.AspNetCore.Mvc;\npublic class FilesController : Controller {\n  public IActionResult Ping() {\n    var h = Request.Query[\"host\"];\n    Process.Start(\"cmd.exe\", \"/c ping \" + h);\n    return Ok();\n  }\n}\n\n"
+}

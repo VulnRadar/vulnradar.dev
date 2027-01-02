@@ -97,8 +97,8 @@ export const detectors: Record<string, DetectFn> = {
     const sensitive = [
       // Require an attached value so a bare mention ("CSRF token injected by
       // server") doesn't get treated the same as an actual embedded credential.
-      /(?:password|passwd|pwd)\s*[:=]\s*['"]?[^\s'">]{4,}/i,
-      /(?:api[_-]?key|secret|token)\s*[:=]\s*['"]?[^\s'">]{6,}/i,
+      /(?:password|passwd|pwd)\s*[:=]\s*['"]?(?!<)[^\s'">]{4,}/i,
+      /(?:api[_-]?key|secret|token)\s*[:=]\s*['"]?(?!<)[^\s'">]{6,}/i,
       // TODO|FIXME|XXX|HACK removed: appears in virtually every real
       // website's production HTML (<!-- TODO: add favicon --> etc.), the
       // same reason it was already stripped from content.ts's

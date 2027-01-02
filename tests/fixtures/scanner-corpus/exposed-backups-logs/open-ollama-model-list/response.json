@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/tags",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"models\": [{\"name\": \"llama3:latest\", \"model\": \"llama3:latest\", \"modified_at\": \"2026-12-01T10:00:00Z\", \"size\": 4661224676, \"digest\": \"365c0bd3c000\", \"details\": {\"format\": \"gguf\", \"family\": \"llama\"}}]}"
+}

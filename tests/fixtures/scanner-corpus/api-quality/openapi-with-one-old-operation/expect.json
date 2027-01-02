@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "One described operation is old; this answer is not.",
+  "mustFire": [],
+  "mustNotFire": ["api-deprecation-header-missing"]
+}

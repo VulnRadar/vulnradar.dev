@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The finished path has to stay in the folder.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-path-traversal"]
+}

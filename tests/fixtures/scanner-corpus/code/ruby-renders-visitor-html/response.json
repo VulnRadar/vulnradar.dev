@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "class FilesController < ApplicationController\n  def show\n    render html: \"<h1>#{params[:q]}</h1>\".html_safe\n  end\nend\n\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The address says where the package is kept; nothing is installed from it.",
+  "mustFire": [],
+  "mustNotFire": ["supply-chain-git-dependency-unpinned"]
+}

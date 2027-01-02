@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/assets/forms.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript"
+  },
+  "body": "import { type } from \"arktype\";\n\nexport const signIn = type({\n  username: \"string>1\",\n  password: \"8<=string<=64\",\n});\nexport const signUp = type({ username: \"string.trim\", password: \"string>=8\" });\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Rails looks up one id and passes the name on its own.",
+  "mustFire": [],
+  "mustNotFire": ["code-sqli-mongoose-find-user", "vibe-sql-string-concat"]
+}

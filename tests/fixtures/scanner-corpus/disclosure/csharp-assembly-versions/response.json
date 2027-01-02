@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/Properties/AssemblyInfo.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "using System.Reflection;\n\n[assembly: AssemblyTitle(\"Shop\")]\n[assembly: AssemblyVersion(\"1.2.0.4\")]\n[assembly: AssemblyFileVersion(\"1.2.0.4\")]\n[assembly: GeneratedCode(\"Builder\", \"4.0.0.0\")]\n"
+}
