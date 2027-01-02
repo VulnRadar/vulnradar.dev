@@ -254,6 +254,18 @@ describe("visitorValues in Ruby", () => {
 });
 
 describe("holdsLinkText", () => {
+  it("knows a value the file set above an exported function", () => {
+    const top = 'const q = new URLSearchParams(location.search).get("q");\n';
+    const use = "export const Show = () => <p innerHTML={q} />;";
+    expect(holdsLinkText(top + use, "q", (top + use).length)).toBe(true);
+    // One inside another function is that function's own.
+    const other = `function read() {\n  ${top}}\n`;
+    expect(holdsLinkText(other + use, "q", (other + use).length)).toBe(false);
+    // And the handler's own value counts before the file's.
+    const own = 'export const Show = () => { const q = "Hi"; return q; };';
+    expect(holdsLinkText(top + own, "q", (top + own).length)).toBe(false);
+  });
+
   const holds = (script: string, expr: string, raw = false) =>
     holdsLinkText(script, expr, script.length, raw);
 

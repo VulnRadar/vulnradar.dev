@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/app.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "import D from \"dompurify\";\nconst q = new URLSearchParams(location.search).get(\"q\");\nexport const Result = () => <div innerHTML={D.sanitize(q)} />;\n"
+}

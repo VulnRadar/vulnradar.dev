@@ -600,22 +600,30 @@ function handlerBefore(body: string, at: number): string {
   return before.slice(start);
 }
 
-/** What `name` was set to before `at` in the same handler, the last one last. */
+/**
+ * What `name` was set to before `at` in the same handler, the last one last.
+ * A name the handler does not set is one of the file's own, set at the start
+ * of a line.
+ */
 export function setBefore(body: string, name: string, at: number): string[] {
-  const set = new RegExp(
-    `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`,
-    "g",
-  );
+  const set = `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`;
   const handler = handlerBefore(body, at);
-  // shortcut: the last 10, raise it if a name really is set more often.
-  return [...handler.matchAll(set)]
-    .filter((m) => !isInComment(handler, m.index))
-    .slice(-10)
-    .map(
-      (m) =>
-        expressionsFrom(handler, m.index + m[0].length, { lines: true })
-          .list[0],
-    );
+  const values = (code: string, pattern: RegExp) =>
+    // shortcut: the last 10, raise it if a name really is set more often.
+    [...code.matchAll(pattern)]
+      .filter((m) => !isInComment(code, m.index))
+      .slice(-10)
+      .map(
+        (m) =>
+          expressionsFrom(code, m.index + m[0].length, { lines: true }).list[0],
+      );
+  const here = values(handler, new RegExp(set, "g"));
+  if (here.length > 0) return here;
+  const end = at - handler.length;
+  return values(
+    body.slice(Math.max(0, end - 3000), end),
+    new RegExp(`^(?:export )?(?:const|let|var) ${set}`, "gm"),
+  );
 }
 
 /** The names an expression uses, and the variables in a string of PHP. */
