@@ -52,6 +52,8 @@ jobs:
       DATABASE_URL: postgresql://vulnradar:ci_swap_password@localhost:5432/vulnradar
       DATABASE_SSL: "false"
       APP_URL: http://localhost:3000
+      # With the address above: plain HTTP is meant, so no redirect to https.
+      HOST_BIND: 127.0.0.1
       API_KEY_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 
     steps:

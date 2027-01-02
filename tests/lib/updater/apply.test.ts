@@ -71,6 +71,11 @@ const backups = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/backup/update-backup", () => backups);
 
+const mockPrepareStage = vi.fn();
+vi.mock("@/lib/updater/stage", () => ({
+  prepareStage: (...a: unknown[]) => mockPrepareStage(...a),
+}));
+
 const mockReadFile = vi.fn();
 const mockWriteFile = vi.fn();
 const mockStatfs = vi.fn();
@@ -134,6 +139,7 @@ function installHappyPath() {
     JSON.stringify({ scripts: { start: "node server.mjs" } }),
   );
   mockWriteFile.mockResolvedValue(undefined);
+  mockPrepareStage.mockResolvedValue("this test updates in place");
   mockStatfs.mockResolvedValue({ bavail: 1_000_000, bsize: 4096 });
   mockCopyTreeOverlay.mockResolvedValue({
     filesCopied: 10,
@@ -698,6 +704,87 @@ describe("runUpdateJob: install and migrate", () => {
     const copyStep = finished.steps.find((s) => s.name === "copy");
     expect(copyStep?.status).toBe("failed");
     expect(copyStep?.detail).toContain("ENOSPC");
+  });
+});
+
+describe("runUpdateJob: an install that can swap itself", () => {
+  const order: string[] = [];
+  const stage = {
+    root: "/app/.cache/updater/stage",
+    complete: async () => void order.push("complete"),
+    swap: vi.fn(),
+  };
+  const failAt = (step: string) =>
+    mockRunCommand.mockImplementation(async (cmd: string, args: string[]) => {
+      if (cmd === "npm") order.push(args.join(" "));
+      return { code: args.includes(step) ? 1 : 0, timedOut: false };
+    });
+
+  beforeEach(() => {
+    order.length = 0;
+    mockPrepareStage.mockResolvedValue(stage);
+    stage.swap.mockImplementation(async () => void order.push("swap"));
+    backups.backUpBeforeUpdate.mockImplementation(async () => {
+      order.push("backup");
+      return { ok: true };
+    });
+    failAt("nothing");
+  });
+
+  it("builds in the copy, and only then touches the database and swaps", async () => {
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(order).toEqual([
+      "ci --include=dev",
+      "run build",
+      "complete",
+      "backup",
+      "run db:migrate -- --yes",
+      "swap",
+    ]);
+    expect(mockCopyTreeOverlay.mock.calls[0]![1]).toBe(stage.root);
+    expect(mockPruneExtraneous.mock.calls[0]![1]).toBe(stage.root);
+    for (const [cmd, , options] of mockRunCommand.mock.calls)
+      if (cmd === "npm") expect(options.cwd).toBe(stage.root);
+    expect(getJob(job.id)!.status).toBe("completed");
+  });
+
+  it("does not hand the running server's own variables to the build", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://localhost:3000");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://example.test");
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const build = mockRunCommand.mock.calls.find(([, args]) =>
+      (args as string[]).includes("build"),
+    )!;
+    expect(build[2].env).not.toHaveProperty("NEXT_RUNTIME");
+    expect(build[2].env).not.toHaveProperty("__NEXT_PRIVATE_ORIGIN");
+    expect(build[2].env.NEXT_PUBLIC_APP_URL).toBe("https://example.test");
+  });
+
+  it("leaves the database and the running version alone when the build fails", async () => {
+    failAt("build");
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(order).toEqual(["ci --include=dev", "run build"]);
+    expect(getJob(job.id)!.error).toMatch(/keeps running and nothing was/);
+  });
+
+  it("fails, and says why, when the new version does not start", async () => {
+    stage.swap.mockRejectedValue(new Error("it stopped (1)"));
+    const job = createJob("v9.9.9", 1)!;
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const done = getJob(job.id)!;
+    expect(done.status).toBe("failed");
+    expect(done.steps.find((s) => s.name === "switch")).toMatchObject({
+      status: "failed",
+      detail: "it stopped (1)",
+    });
   });
 });
 

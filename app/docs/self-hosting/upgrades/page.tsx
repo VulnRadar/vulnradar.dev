@@ -276,7 +276,7 @@ node scripts/backup-db.mjs`}
           <p>
             The first start of a new version backs up the database before it
             changes anything, whether you pulled a new image or new code. The
-            in-app updater does it earlier, before it copies a file. It is a
+            in-app updater takes one itself, before it changes anything. It is a
             normal backup: same folder, same key, pruned after{" "}
             <InlineCode>BACKUP_RETENTION_DAYS</InlineCode>. On a start, a backup
             from the last hour counts and no second one is taken. The app
@@ -855,10 +855,10 @@ docker compose logs -f app`}
             <InlineCode>/local/...</InlineCode>) is never touched: put your own
             static files there. <InlineCode>.env.example</InlineCode> is
             refreshed with each release and <InlineCode>.env</InlineCode> is
-            left alone. It then copies the files over the app directory, runs{" "}
-            <InlineCode>npm ci --include=dev</InlineCode> (the build needs the
-            dev dependencies), then <InlineCode>npm run db:migrate</InlineCode>,
-            which takes the pre-migration backup first. An install whose running
+            left alone. It then puts the new version together in a folder of its
+            own, runs <InlineCode>npm ci --include=dev</InlineCode> and the
+            build there, then <InlineCode>npm run db:migrate</InlineCode>, which
+            takes the pre-migration backup first. An install whose running
             version has no published release cannot use the updater, and it says
             so before changing anything.
           </p>
@@ -871,10 +871,23 @@ docker compose logs -f app`}
             <InlineCode>npm run build</InlineCode>.
           </p>
           <p>
-            It stops there. It does not build and it does not restart: when the
-            log says it is done, run <InlineCode>npm run build</InlineCode> and
-            restart the process yourself. It also refuses to install a release
-            older than the one running.
+            Then the new version takes over. It starts beside the old one,
+            visitors move to it once it answers, and the old one finishes what
+            it has and stops, so there is nothing to restart. If a step before
+            that fails, the version you have keeps running. While it works, the
+            update needs disk space for a second copy of the app and memory for
+            a build next to the running one.
+          </p>
+          <p>
+            Three kinds of install are updated in their own folder instead: one
+            that was not started with <InlineCode>npm start</InlineCode> or{" "}
+            <InlineCode>node server.mjs</InlineCode>, one without the disk space
+            for a copy, and one where a source folder is a link or a mount. The
+            log says so, and when it is done you run{" "}
+            <InlineCode>npm run build</InlineCode> and restart the process
+            yourself. So does the update to 4.4.0, because the updater before it
+            does that one. A new version of Node.js always needs a restart. The
+            updater refuses to install a release older than the one running.
           </p>
           <p>
             The official Docker image sets{" "}

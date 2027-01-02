@@ -38,7 +38,7 @@
   "Every outbound email attempt, most recent first, with a redacted preview. The status is the mail server's accept or reject, which is not the same as delivered.": "送信を試みたすべてのメールを新しい順に、伏せ字のプレビュー付きで表示します。ステータスはメールサーバーの受け付けか拒否であり、配達されたことではありません。",
   "Runs a database backup on demand and lists the recent local backups. Uses pg_dump when it is installed and a built-in dumper when it is not.": "必要なときにデータベースのバックアップを実行し、最近のローカルのバックアップを一覧します。pg_dump があれば使い、なければ組み込みのダンパーを使います。",
   "Updater": "アップデーター",
-  "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button.": "GitHub で新しいリリースを確認し、スーパー管理者はソースのチェックアウトに適用できます。チェックサムと署名を検証し、依存関係をインストールし、データベースを移行します。ビルドと再起動は自分で行います。公式 Docker イメージと Vercel では、ボタンの代わりに使えない理由を表示します。",
+  "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. It is built beside the running app, which then switches to it. On the official Docker image and on Vercel it shows why it is unavailable instead of a button.": "GitHub で新しいリリースを確認し、スーパー管理者はソースのチェックアウトに適用できます。チェックサムと署名を検証し、依存関係をインストールし、データベースを移行します。稼働中のアプリの隣でビルドし、そのあと切り替えます。公式 Docker イメージと Vercel では、ボタンの代わりに使えない理由を表示します。",
   "Users": "ユーザー",
   "People": "ユーザー管理",
   "The user directory. Search matches name, email and user id, and filters and sorting apply across every account. Open an account for its details and the actions your role allows.": "ユーザー一覧。検索は名前、メール、ユーザー id に一致し、絞り込みと並べ替えは全アカウントに適用されます。アカウントを開くと詳細と、ロールで許される操作が表示されます。",
