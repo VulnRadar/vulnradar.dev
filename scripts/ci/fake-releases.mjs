@@ -1,12 +1,12 @@
 /**
  * Loaded into the app with --import by update-swap.mjs: answers the updater's
- * requests to GitHub from the releases in FAKE_RELEASES. The signature files
+ * requests to GitHub from the releases in the folder after `?`. The signature files
  * have to be there but are empty, because nothing here can sign.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const dir = process.env.FAKE_RELEASES;
+const dir = decodeURIComponent(new URL(import.meta.url).search.slice(1));
 const LATEST = "v99.0.0";
 const host = "https://releases.test/";
 const realFetch = globalThis.fetch;

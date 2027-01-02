@@ -47,8 +47,7 @@ function start() {
     env: {
       ...process.env,
       NODE_ENV: "production",
-      NODE_OPTIONS: `--import=${fakeReleases}`,
-      FAKE_RELEASES: releases,
+      NODE_OPTIONS: `--import=${fakeReleases}?${encodeURIComponent(releases)}`,
       VULNRADAR_UPDATER_ALLOW_UNSIGNED: "true",
     },
   });

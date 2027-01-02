@@ -126,7 +126,7 @@ describe("the apply-update re-auth dialog", () => {
     const html = updateDialog(false);
     expect(html).toContain(STEP_UP);
     expect(html).not.toMatch(PASSWORD_INPUT);
-    expect(html).toContain("installs v4.0.0");
+    expect(html).toContain("downloads and verifies v4.0.0");
   });
 
   it("still asks an account with a password for it", () => {
