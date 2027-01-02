@@ -443,7 +443,7 @@ export const detectors: Record<string, DetectFn> = {
   "csp-no-default-src": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    if (csp.includes("default-src")) return null;
+    if (cspHasDirective(csp, "default-src")) return null;
     const scripts = cspHasDirective(csp, "script-src", "script-src-elem")
       ? ""
       : " It has no script-src either, so it does not limit scripts.";

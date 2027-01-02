@@ -75,6 +75,19 @@ describe("the grade of a page with careful headers", () => {
     expect(framing("'self' *.example.test")).toBe("A+");
   });
 
+  it("reads two policies as both applying, and names in any case", () => {
+    const two = (...sent: string[]) =>
+      letter({ "content-security-policy": sent });
+    expect(
+      two("frame-ancestors 'none'", "default-src 'none'; base-uri 'none'"),
+    ).toBe("A+");
+    expect(
+      two(`default-src 'self' 'unsafe-inline'; ${LOCKED}`, "script-src 'self'"),
+    ).toBe("A+");
+    expect(two(`script-src *; ${LOCKED}`, "img-src 'self'")).toBe("B");
+    expect(two(`DEFAULT-SRC 'SELF'; ${LOCKED.toUpperCase()}`)).toBe("A+");
+  });
+
   it("does not fall for a cookie that is not a sign-in, or is deleted", () => {
     expect(
       cookies("theme=dark; Path=/", "_ga=GA1.1.12.67; Path=/", "SERVERID=web3"),
