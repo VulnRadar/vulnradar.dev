@@ -223,6 +223,58 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.3",
+    date: "January 2, 2027",
+    title: "Exposed Server Code in More Languages",
+    highlights: false,
+    summary:
+      "Scans now read server code left open to the public in PHP, Python, Go, Java, C# and Ruby, and stay quiet on well-known libraries.",
+    changes: [
+      {
+        icon: Database,
+        label: "Database Queries Built From Visitor Input",
+        desc: "When a site serves its own source code, scans now find visitor input joined straight into a database query in PHP, Python, Go, Java, C# and Ruby. Queries that pass the value separately stay quiet.",
+        category: "added",
+      },
+      {
+        icon: Code,
+        label: "Commands, Files and Redirects in Server Code",
+        desc: "Scans also find visitor input that reaches a system command, a file name, a redirect or the page itself in exposed PHP, and the same for commands in Ruby and files in Python and Go.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Logins in Exposed Setup Files",
+        desc: "A password or access token is now found in exposed Kubernetes, Ansible and PostgreSQL password files, and in shell scripts. A Social Security number with its label is found even when it is the only one.",
+        category: "added",
+      },
+      {
+        icon: ScanSearch,
+        label: "Well-Known Libraries",
+        desc: "Scripts from popular libraries no longer set off warnings about messages between windows, forbidden object keys, random retry delays or hashes that protect nothing. This was checked on 562 library files.",
+        category: "fixed",
+      },
+      {
+        icon: Lock,
+        label: "Locked Storage Buckets",
+        desc: 'An Amazon S3 address that only answers "access denied" is no longer called a missing bucket.',
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "Numbers That Are Not Addresses",
+        desc: "Icon outlines, chart coordinates and section numbers in code comments no longer count as IP addresses.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Saved Settings and Theme Scripts",
+        desc: "Settings a page saved in the visitor's own browser, and the small script that sets a theme before the page shows, are no longer reported as risky input.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.3.2",
     date: "January 2, 2027",
     title: "Broken Email Records, and Calmer Scans of Security Guides",

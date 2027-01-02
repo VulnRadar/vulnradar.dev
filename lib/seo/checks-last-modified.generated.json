@@ -80,8 +80,8 @@
     "lastModified": "2027-01-01"
   },
   "/checks/category/information-disclosure": {
-    "hash": "707c987328a46f88",
-    "lastModified": "2027-01-01"
+    "hash": "ace4fa4b155360ab",
+    "lastModified": "2027-01-02"
   },
   "/checks/category/reputation": {
     "hash": "b5ebdf05ccfc055a",
@@ -584,8 +584,8 @@
     "lastModified": "2026-12-29"
   },
   "aws-s3-nosuchbucket-error": {
-    "hash": "de61d1315fa6f0db",
-    "lastModified": "2026-12-09"
+    "hash": "619aefd1a85c910b",
+    "lastModified": "2027-01-02"
   },
   "base-tag": {
     "hash": "c018d63d5e88e2cb",
@@ -3632,8 +3632,8 @@
     "lastModified": "2026-12-09"
   },
   "ssn-pattern": {
-    "hash": "510cd36d87c96851",
-    "lastModified": "2026-12-09"
+    "hash": "2acccd1686d937e8",
+    "lastModified": "2027-01-02"
   },
   "ssrf-vectors": {
     "hash": "0882d32bc9ff3690",

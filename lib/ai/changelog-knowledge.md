@@ -20,6 +20,29 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.3 - January 2, 2027
+**Exposed Server Code in More Languages**
+
+Scans now read server code left open to the public in PHP, Python, Go, Java, C# and Ruby, and stay quiet on well-known libraries.
+
+### Changes
+- [Database] **[ADDED]** **Database Queries Built From Visitor Input**
+  When a site serves its own source code, scans now find visitor input joined straight into a database query in PHP, Python, Go, Java, C# and Ruby. Queries that pass the value separately stay quiet.
+- [Code] **[ADDED]** **Commands, Files and Redirects in Server Code**
+  Scans also find visitor input that reaches a system command, a file name, a redirect or the page itself in exposed PHP, and the same for commands in Ruby and files in Python and Go.
+- [Key] **[ADDED]** **Logins in Exposed Setup Files**
+  A password or access token is now found in exposed Kubernetes, Ansible and PostgreSQL password files, and in shell scripts. A Social Security number with its label is found even when it is the only one.
+- [ScanSearch] **[FIXED]** **Well-Known Libraries**
+  Scripts from popular libraries no longer set off warnings about messages between windows, forbidden object keys, random retry delays or hashes that protect nothing. This was checked on 562 library files.
+- [Lock] **[FIXED]** **Locked Storage Buckets**
+  An Amazon S3 address that only answers "access denied" is no longer called a missing bucket.
+- [Search] **[FIXED]** **Numbers That Are Not Addresses**
+  Icon outlines, chart coordinates and section numbers in code comments no longer count as IP addresses.
+- [Settings] **[FIXED]** **Saved Settings and Theme Scripts**
+  Settings a page saved in the visitor's own browser, and the small script that sets a theme before the page shows, are no longer reported as risky input.
+
+---
+
 ## v4.3.2 - January 2, 2027
 **Broken Email Records, and Calmer Scans of Security Guides**
 
@@ -3332,7 +3355,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 116
-- **Total changes documented:** 1165
-- **Latest:** v4.3.2 (January 2, 2027) - Broken Email Records, and Calmer Scans of Security Guides
+- **Total releases:** 117
+- **Total changes documented:** 1172
+- **Latest:** v4.3.3 (January 2, 2027) - Exposed Server Code in More Languages
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
