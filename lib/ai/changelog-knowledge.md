@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.6 - January 2, 2027
+**Server Setup Files and More Leaked Keys**
+
+A new check finds setup files of your server that anyone can open. Keys of ten more services are found too, and ordinary Docker Compose files no longer look like a password leak.
+
+### Changes
+- [Settings] **[ADDED]** **Setup Files Anyone Can Open**
+  The new check recognizes setup files of nginx, Apache, PHP, SSH and PostgreSQL. It also names a dangerous setting when there is one, such as a database that trusts every address.
+- [Key] **[ADDED]** **Keys of Ten More Services**
+  Keys of Supabase, Netlify, Heroku, Fly.io, AWS Bedrock, 1Password, NVIDIA, PostHog, Langfuse and GitLab are now known by their shape. Passwords in a Dockerfile or a cloud-init file are found as well.
+- [Key] **[FIXED]** **Encrypted Secrets Are Not Leaks**
+  A password that Kubernetes Sealed Secrets or SOPS has encrypted is made to be shared, and is no longer reported.
+- [Database] **[FIXED]** **Docker Compose Files**
+  A database address that only names the setting with the password is no longer called a leaked password.
+
+---
+
 ## v4.3.5 - January 2, 2027
 **Open Tools and Forgotten Setup Files**
 
@@ -3397,7 +3414,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 119
-- **Total changes documented:** 1184
-- **Latest:** v4.3.5 (January 2, 2027) - Open Tools and Forgotten Setup Files
+- **Total releases:** 120
+- **Total changes documented:** 1188
+- **Latest:** v4.3.6 (January 2, 2027) - Server Setup Files and More Leaked Keys
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

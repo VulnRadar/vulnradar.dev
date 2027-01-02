@@ -827,6 +827,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "sensitive-meta-tags",
   "served-database-dump",
   "served-log-file",
+  "served-server-setup-file",
   "served-storage-listing",
   "served-table-of-personal-data",
   "served-tool-without-login",
