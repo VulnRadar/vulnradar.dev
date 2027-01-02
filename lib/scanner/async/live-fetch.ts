@@ -291,6 +291,16 @@ export async function checkRobotsTxt(origin: string): Promise<Vulnerability[]> {
   return findings;
 }
 
+/** A file to copy, whose date is always six to twelve months away. */
+function securityTxtExample(): string {
+  const now = new Date();
+  const expires =
+    now.getUTCMonth() < 6
+      ? `${now.getUTCFullYear()}-12-31`
+      : `${now.getUTCFullYear() + 1}-06-30`;
+  return `Contact: mailto:security@yourdomain.com\nExpires: ${expires}T23:59:59Z\nPreferred-Languages: en`;
+}
+
 export async function checkSecurityTxt(
   origin: string,
 ): Promise<Vulnerability[]> {
@@ -346,9 +356,9 @@ export async function checkSecurityTxt(
   ]);
 
   // A 200 is not a security.txt: an SPA answers every path with its HTML
-  // shell, which used to suppress the missing finding and then draw a
-  // "no Expires field" one against markup. Only text/plain or a Contact line
-  // counts, and never a body that opens as an HTML document.
+  // shell, and other servers with "Not found" as plain text. Only a Contact
+  // line counts, or an Expires line in text/plain, and never a body that opens
+  // as an HTML document.
   const readCandidate = async (
     settled: PromiseSettledResult<Response>,
   ): Promise<{ url: string; body: string } | null> => {
@@ -361,7 +371,8 @@ export async function checkSecurityTxt(
     const ct = settled.value.headers?.get?.("content-type") ?? "";
     if (/^\s*<(?:!doctype|html)\b/i.test(body)) return null;
     const isFile =
-      /^[ \t]*Contact[ \t]*:/im.test(body) || /^\s*text\/plain/i.test(ct);
+      /^[ \t]*Contact[ \t]*:/im.test(body) ||
+      (/^\s*text\/plain/i.test(ct) && /^[ \t]*Expires[ \t]*:/im.test(body));
     return isFile ? { url: settled.value.url, body } : null;
   };
   const [wellKnownFile, rootFile] = await Promise.all([
@@ -387,7 +398,7 @@ export async function checkSecurityTxt(
           {
             label: "security.txt",
             language: "text",
-            code: "Contact: mailto:security@yourdomain.com\nExpires: 2026-12-31T23:59:59z\nPreferred-Languages: en",
+            code: securityTxtExample(),
           },
         ],
       ),
@@ -402,18 +413,25 @@ export async function checkSecurityTxt(
 
   // Anchored at the start of a line: every RFC 9116 comment begins with #, so
   // "# Expires: see our policy page" is prose about the field, not the field.
-  const expires = /^[ \t]*Expires[ \t]*:[ \t]*(\S+)[ \t]*$/im.exec(body);
-  if (!expires) {
+  const expires = /^[ \t]*Expires[ \t]*:[ \t]*(\S[^\r\n]{0,80}?)[ \t]*$/im.exec(
+    body,
+  );
+  const expiresAt = Date.parse(expires?.[1] ?? "");
+  if (!expires || !Number.isFinite(expiresAt)) {
     return [
       makeVuln(
         origin,
         A.securityTxtMissingExpires,
-        "The security.txt file has no Expires field, which RFC 9116 requires.",
-        `${hit.url} was served without an Expires line.`,
+        expires
+          ? "The Expires field of the security.txt file is not a date that can be read, and RFC 9116 requires one."
+          : "The security.txt file has no Expires field, which RFC 9116 requires.",
+        expires
+          ? `${hit.url} declares Expires: ${expires[1]}.`
+          : `${hit.url} was served without an Expires line.`,
         "Expires is what tells a researcher whether the contact details in front of them are still maintained. Without it there is nothing to distinguish a file reviewed last month from one written four years ago by somebody who has since left, and the addresses in an unmaintained file are usually the ones that no longer reach anyone.",
         "RFC 9116 lists exactly two required fields, Contact and Expires, and says the file should not be used past its expiry. The field exists to force a review rather than to describe one.",
         [
-          "Add an Expires line no more than a year out.",
+          "Add an Expires line no more than a year out, with the date written as in the example.",
           "Put the renewal in the same calendar as the certificate renewals it will sit next to.",
           `Verify: curl -s ${new URL(".well-known/security.txt", origin).toString()}`,
         ],
@@ -421,15 +439,14 @@ export async function checkSecurityTxt(
           {
             label: "security.txt",
             language: "text",
-            code: "Contact: mailto:security@yourdomain.com\nExpires: 2027-12-31T23:59:59z\nPreferred-Languages: en",
+            code: securityTxtExample(),
           },
         ],
       ),
     ];
   }
 
-  const expiresAt = Date.parse(expires[1]);
-  if (Number.isFinite(expiresAt) && expiresAt < Date.now()) {
+  if (expiresAt < Date.now()) {
     const daysAgo = Math.floor((Date.now() - expiresAt) / 86400000);
     return [
       makeVuln(
@@ -448,7 +465,7 @@ export async function checkSecurityTxt(
           {
             label: "security.txt",
             language: "text",
-            code: "Contact: mailto:security@yourdomain.com\nExpires: 2027-12-31T23:59:59z\nPreferred-Languages: en",
+            code: securityTxtExample(),
           },
         ],
       ),

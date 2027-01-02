@@ -2635,6 +2635,13 @@ describe("checkSecurityTxt", () => {
     expect(findings[0].title).toMatch(/no expires/i);
   });
 
+  it("suggests a date that is still ahead", async () => {
+    serveSecurityTxt("Contact: mailto:security@example.com");
+    const [finding] = await checkSecurityTxt("https://example.com");
+    const date = /Expires: (\S+)/.exec(finding.codeExamples[0].code)?.[1];
+    expect(Date.parse(date ?? "")).toBeGreaterThan(Date.now());
+  });
+
   it("does not read a commented-out Expires as the field", async () => {
     // Every RFC 9116 comment begins with #, so prose about the field is not
     // the field, and the line anchor is what separates them.

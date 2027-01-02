@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The limit after the address is part of the DMARC format, not of the domain.",
+  "mustFire": [],
+  "mustNotFire": [
+    "email-dmarc-rua-external-unauthorized",
+    "email-dmarc-rua-invalid-uri"
+  ]
+}

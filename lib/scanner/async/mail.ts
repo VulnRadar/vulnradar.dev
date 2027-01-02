@@ -280,6 +280,8 @@ interface SpfWalkResult {
   lookupCount: number;
   loop: boolean;
   loopAt?: string;
+  /** The record in the chain that passes every sender, by ending in +all. */
+  openAt?: string;
 }
 
 /**
@@ -319,6 +321,7 @@ async function walkSpfChain(
     let count = 0;
     let loop = false;
     let loopAt: string | undefined;
+    let openAt = spfAll(spf)?.sign === "+" ? key : undefined;
 
     // Collect every lookup mechanism up front with a FRESH regex (a new
     // RegExp from the shared pattern's source), not the stateful module-level
@@ -343,6 +346,8 @@ async function walkSpfChain(
       ) {
         const sub = await walkSpfChain(m[2], ancestors, budget);
         count += sub.lookupCount;
+        // "-include:" and its like do not pass what the other record passes.
+        if (!/^\s*[-~?]/.test(m[0])) openAt ??= sub.openAt;
         if (sub.loop) {
           loop = true;
           loopAt = sub.loopAt;
@@ -363,13 +368,14 @@ async function walkSpfChain(
       count++; // the redirect= fetch itself is a lookup
       const sub = await walkSpfChain(redirectMatch[1], ancestors, budget);
       count += sub.lookupCount;
+      openAt ??= sub.openAt;
       if (sub.loop) {
         loop = true;
         loopAt = sub.loopAt;
       }
     }
 
-    return { lookupCount: count, loop, loopAt };
+    return { lookupCount: count, loop, loopAt, openAt };
   } finally {
     ancestors.delete(key);
   }
@@ -408,6 +414,25 @@ export async function checkSPFChain(
     ];
   }
 
+  // The domain's own +all is checkSPF's finding.
+  const { openAt } = result;
+  if (openAt && openAt !== domain.toLowerCase().replace(/\.$/, "")) {
+    return [
+      makeVuln(
+        url,
+        A.weakSpfRecordAll,
+        `The SPF record for ${domain} uses the record at ${openAt}, which ends in +all and allows any server to send email as your domain.`,
+        `Following include: and redirect= from ${domain} reached ${openAt}, whose SPF record ends in +all.`,
+        "An include passes every sender the other record passes. This one passes everybody, so anyone can send email that passes SPF for your domain, whatever your own record ends in.",
+        "SPF with +all means 'allow all senders' which defeats the purpose of having SPF at all.",
+        [
+          `Remove ${openAt} from your SPF record, or ask whoever runs it to end the record in -all or ~all.`,
+          "Audit which mail servers need to be in your SPF record.",
+        ],
+      ),
+    ];
+  }
+
   if (result.lookupCount > 10) {
     return [
       makeVuln(
@@ -431,19 +456,28 @@ export async function checkSPFChain(
   return [];
 }
 
+/** The tag every DMARC record starts with. Anything but ; after it voids it. */
+const DMARC_RECORD = /^v\s*=\s*DMARC1\s*(?:;|$)/;
+
 /**
  * Looks up _dmarc.<hostname> and returns the v=DMARC1 record, or null if
  * genuinely absent (ENODATA/ENOTFOUND/ENOENT). Rethrows on a transient DNS
  * error (timeout, SERVFAIL) so the caller can skip rather than
  * false-positive "missing".
  */
-async function lookupDmarcTxt(hostname: string): Promise<string | null> {
+async function lookupDmarcTxt(
+  hostname: string,
+  onUnreadable?: (record: string) => void,
+): Promise<string | null> {
   const records = await withDeadline(
     resolveTxtOnce(`_dmarc.${hostname}`),
     DNS_LOOKUP_TIMEOUT_MS,
   );
   const flat = records.map((r) => r.join(""));
-  return flat.find((r) => /^v\s*=\s*DMARC1/.test(r)) ?? null;
+  const record = flat.find((r) => DMARC_RECORD.test(r));
+  const near = record ? undefined : flat.find((r) => /^v\s*=\s*DMARC1/.test(r));
+  if (near) onUnreadable?.(near);
+  return record ?? null;
 }
 
 /** One tag of a DMARC record, which may have spaces around its equals sign. */
@@ -457,8 +491,9 @@ export async function checkDMARC(
 ): Promise<Vulnerability[]> {
   const findings: Vulnerability[] = [];
   let dmarc: string | null;
+  let unreadable = "";
   try {
-    dmarc = await lookupDmarcTxt(domain);
+    dmarc = await lookupDmarcTxt(domain, (record) => (unreadable = record));
   } catch (err: unknown) {
     const code =
       err && typeof err === "object" && "code" in err
@@ -492,12 +527,18 @@ export async function checkDMARC(
       makeVuln(
         url,
         A.missingDmarcRecord,
-        "No DMARC (Domain-based Message Authentication) record was found.",
-        `No TXT record at _dmarc.${domain} starting with 'v=DMARC1', and no organizational-domain policy to inherit from either.`,
+        unreadable
+          ? "The DMARC record cannot be read, so mail receivers act as if there were none."
+          : "No DMARC (Domain-based Message Authentication) record was found.",
+        unreadable
+          ? `The record at _dmarc.${domain} has something other than a semicolon after v=DMARC1: ${unreadable.slice(0, 200)}`
+          : `No TXT record at _dmarc.${domain} starting with 'v=DMARC1', and no organizational-domain policy to inherit from either.`,
         "Without DMARC, there is no policy telling email receivers how to handle messages that fail SPF/DKIM checks.",
         "DMARC builds on SPF and DKIM to provide email authentication.",
         [
-          "Add a TXT record at _dmarc.yourdomain.com.",
+          unreadable
+            ? "Separate the tags with semicolons only: no commas and no backslashes."
+            : "Add a TXT record at _dmarc.yourdomain.com.",
           "Start with p=none to monitor, then move to p=quarantine or p=reject.",
           "Include a rua= tag to receive aggregate reports.",
         ],
@@ -513,13 +554,16 @@ export async function checkDMARC(
     return findings;
   }
 
-  const policy = dmarcTag(dmarc, "p")?.toLowerCase();
+  // Without p= a receiver falls back to none (RFC 7489 section 6.6.3).
+  const policy = dmarcTag(dmarc, "p")?.toLowerCase() ?? "none";
   if (policy === "none") {
     findings.push(
       makeVuln(
         url,
         A.dmarcPolicySetToNone,
-        "DMARC record exists but policy is set to 'none', meaning failed emails are still delivered.",
+        dmarcTag(dmarc, "p")
+          ? "DMARC record exists but policy is set to 'none', meaning failed emails are still delivered."
+          : "DMARC record exists but has no p= tag, which receivers read as 'none', meaning failed emails are still delivered.",
         `DMARC record: ${dmarc}`,
         "With p=none, DMARC only monitors but does not prevent spoofed emails from being delivered.",
         "A DMARC policy of 'none' is useful for initial monitoring but should be upgraded to 'quarantine' or 'reject'.",

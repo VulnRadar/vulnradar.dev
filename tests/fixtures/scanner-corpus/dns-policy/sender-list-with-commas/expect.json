@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Commas between the terms void the whole record.",
+  "mustFire": ["email-spf-syntax-error"],
+  "mustNotFire": []
+}

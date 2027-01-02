@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Help</title>\n</head>\n<body>\n<main>\n<h1>Help</h1>\n<p>If you see <samp>Fatal error: Uncaught Error in index.php on line 3</samp>, update the plugin.</p>\n<p>\"You have an error in your SQL syntax; check the manual\" means a quote is missing.</p></main>\n</body>\n</html>\n"
+}

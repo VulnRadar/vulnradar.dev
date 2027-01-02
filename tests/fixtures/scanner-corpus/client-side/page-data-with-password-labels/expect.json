@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Labels, settings, a CSRF token and a public map token. None of them opens anything.",
+  "mustFire": [],
+  "mustNotFire": ["debug-info-in-page-js"]
+}

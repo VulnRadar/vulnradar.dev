@@ -945,9 +945,10 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "secret-private-key-pem": (_url, _headers, body) => {
     if (!body) return null;
-    // See private-key-exposed: PGP armor ends its header in BLOCK.
+    // See private-key-exposed: PGP armor ends its header in BLOCK, and key
+    // text has to follow it.
     if (
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----/.test(
+      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,200}?[A-Za-z0-9+/]{40}/.test(
         body,
       )
     ) {

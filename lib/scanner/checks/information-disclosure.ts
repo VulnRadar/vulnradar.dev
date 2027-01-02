@@ -69,7 +69,7 @@ const SQL_ERROR_BY_DRIVER: [name: string, pattern: RegExp][] = [
   ],
   [
     "MySQL",
-    /"code"\s{0,5}:\s{0,5}"ER_[A-Z_]{4,60}"|"sqlMessage"\s{0,5}:\s{0,5}"./,
+    /"code"\s{0,5}:\s{0,5}"ER_[A-Z_]{4,60}"|"sqlMessage"\s{0,5}:\s{0,5}".|\bER_[A-Z_]{4,60}: [A-Z]/,
   ],
   ["SQLite", /\bSQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE)\w{0,30}: \S/],
   ["Prisma", /Invalid `(?:\w{1,60}\.){1,4}\w{1,60}\(\)` invocation\b/],
@@ -144,13 +144,13 @@ export const detectors: Record<string, DetectFn> = {
     );
     const patterns = [
       /SQL syntax[^<]{0,80}MySQL/i,
-      /ORA-\d{5}/,
+      /ORA-\d{5}:/,
       /Microsoft\s+SQL\s+Server[^<]{0,80}Driver/i,
-      /PostgreSQL[^<]{0,80}ERROR:/i,
-      /pg_query\(\)/i,
+      /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
+      /pg_query\(\): \S/i,
       /sqlite3?\.OperationalError/i,
       /SQLSTATE\[/i,
-      /mysql_fetch/i,
+      /mysqli?_fetch_\w{1,20}\(\)(?::| expects)/i,
       // As an error prints it, not the DOMException constant SQLException that
       // sits in lists of browser globals.
       /SqlException\s*[:(]|SqlClient\.SqlException/i,

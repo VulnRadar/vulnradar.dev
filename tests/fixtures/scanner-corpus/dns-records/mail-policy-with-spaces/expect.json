@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Spaces around the signs are allowed, and p may come later.",
+  "mustFire": [],
+  "mustNotFire": ["dmarc-record", "email-dmarc-p-none"]
+}

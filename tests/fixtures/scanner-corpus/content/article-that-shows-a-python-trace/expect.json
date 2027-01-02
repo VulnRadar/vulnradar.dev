@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The trace is shown as code on a page that does not declare itself an article.",
+  "mustFire": [],
+  "mustNotFire": [
+    "exposed-error-messages",
+    "debug-indicators",
+    "page-stack-trace-disclosed"
+  ]
+}

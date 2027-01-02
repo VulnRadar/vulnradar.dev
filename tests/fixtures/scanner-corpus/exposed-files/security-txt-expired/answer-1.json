@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.well-known/security.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "Contact: mailto:security@shop.example.test\nExpires: 2024-06-30T23:59:59Z\n"
+}

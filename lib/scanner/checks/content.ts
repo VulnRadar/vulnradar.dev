@@ -568,6 +568,11 @@ function linkTextSinks(script: string): string[] {
     "createContextualFragment with a link parameter",
     /\.createContextualFragment\s*\(/g,
   );
+  add("setHTMLUnsafe with a link parameter", /\.setHTMLUnsafe\s*\(/g);
+  add(
+    "React's raw HTML with a link parameter",
+    /\bdangerouslySetInnerHTML\s*:\s*\{\s*__html\s*:/g,
+  );
   add(
     "jQuery .html() with a link parameter",
     /(?:\$\([^()\n]{0,100}\)|\$[\w$]{1,40})\.html\s*\(/g,
@@ -1678,7 +1683,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // A trace quoted in a <code> element (a highlighted snippet in an article)
     // is being shown, not thrown. Servers that print a trace into the page put
     // it in a bare <pre>, which stays in view.
-    const body = stripTagElements(rawBody, ["code"]);
+    const body = stripTagElements(rawBody, ["code", "kbd", "samp"]);
     const found: string[] = [];
     if (headers.has("x-debug-token")) found.push("X-Debug-Token header");
     if (headers.has("x-debug-token-link"))
@@ -1722,7 +1727,7 @@ const rawDetectors: Record<string, DetectFn> = {
         // error, which is how any page about MySQL errors reads.
         name: "MySQL error",
         pattern:
-          /\bmysqli?_\w+\(\):\s|You have an error in your SQL syntax; check the manual/i,
+          /\bmysqli?_\w+\(\):\s|You have an error in your SQL syntax; check the manual that corresponds to your \w{1,20} server version for the right syntax to use near/i,
       },
       {
         name: "PostgreSQL error",
@@ -1738,7 +1743,13 @@ const rawDetectors: Record<string, DetectFn> = {
         pattern: /Traceback \(most recent call last\)|SyntaxError at \//i,
       },
     ];
-    const page = stripArticleQuotes(body);
+    // An error shown as code is an example on any page, article or not. A
+    // server prints its own in a bare <pre> or in the text.
+    const page = stripTagElements(stripArticleQuotes(body), [
+      "code",
+      "kbd",
+      "samp",
+    ]);
     const found: string[] = [];
     for (const { name, pattern } of patterns) {
       if (pattern.test(page)) found.push(name);
@@ -1787,8 +1798,8 @@ const rawDetectors: Record<string, DetectFn> = {
       /SQL syntax[^<]{0,80}MySQL/i,
       /ORA-\d{5}:/,
       /Microsoft SQL[^<]{0,80}Driver/i,
-      /PostgreSQL[^<]{0,80}ERROR:/i,
-      /pg_query\(\)|pg_exec\(\)/i,
+      /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
+      /pg_(?:query|exec)\(\): \S/i,
       /sqlite3?\.OperationalError/i,
       /SQLSTATE\[/,
     ];
@@ -2970,11 +2981,14 @@ const rawDetectors: Record<string, DetectFn> = {
       const type = attrs.type?.trim().toLowerCase();
       if (type ? type !== "text" : /[:[]type\]?\s*=/i.test(tag)) return false;
       if (/one-time-code/i.test(attrs.autocomplete ?? "")) return false;
+      // The page's own word for it. "new-password" is not taken: it is the
+      // usual trick to keep a browser from filling in an address.
+      if (/\bcurrent-password\b/i.test(attrs.autocomplete ?? "")) return true;
       return [attrs.name, attrs.id].some(
         (name) =>
           name &&
-          /password|passwd|pwd/i.test(name) &&
-          !ABOUT_PASSWORD.test(name),
+          ((/password|passwd|pwd/i.test(name) && !ABOUT_PASSWORD.test(name)) ||
+            PASSWORD_ELSEWHERE.test(name)),
       );
     });
     if (shown.length > 0)
@@ -3539,6 +3553,10 @@ const READS_CODE = new Set([
 ]);
 
 const withoutProse = withProseStripped(rawDetectors);
+
+/** A field named password in German, French, Spanish, Portuguese, Dutch or Polish. */
+const PASSWORD_ELSEWHERE =
+  /(?:^|[_\-.[])(?:passwort|kennwort|mot[_-]?de[_-]?passe|mdp|contrase(?:n|ñ|ny)a|senha|wachtwoord|haslo)\]?$/i;
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
   Object.entries(rawDetectors).map(([id, fn]) => [

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Advice about such logins on a page with nothing to log in to.",
+  "mustFire": [],
+  "mustNotFire": ["default-credentials"]
+}

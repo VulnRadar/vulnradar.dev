@@ -398,15 +398,27 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     name: "Facebook Token",
     pattern: /EAA(?<=["']EAA)[0-9A-Za-z]{100,}(?=["'])/g,
   },
-  { name: "RSA Private Key", pattern: /-----BEGIN RSA PRIVATE KEY-----/g },
-  { name: "EC Private Key", pattern: /-----BEGIN EC PRIVATE KEY-----/g },
+  // The header line alone is how a page writes about keys: key text follows it
+  // in a real one. Looked ahead for, so none of it ends up in the evidence.
+  {
+    name: "RSA Private Key",
+    pattern:
+      /-----BEGIN RSA PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
+  },
+  {
+    name: "EC Private Key",
+    pattern:
+      /-----BEGIN EC PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
+  },
   {
     name: "PGP Private Key",
-    pattern: /-----BEGIN PGP PRIVATE KEY BLOCK-----/g,
+    pattern:
+      /-----BEGIN PGP PRIVATE KEY BLOCK-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
   },
   {
     name: "SSH Private Key",
-    pattern: /-----BEGIN (?:OPENSSH |DSA )?PRIVATE KEY-----/g,
+    pattern:
+      /-----BEGIN (?:OPENSSH |DSA )?PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
   },
   {
     name: "Generic Secret",
@@ -938,8 +950,19 @@ function navigatesToInput(code: string, expr: string): boolean {
 }
 
 /** Whether anything in the script looks at the address before it is used. */
-function isCheckedAddress(code: string, name: string): boolean {
+function isCheckedAddress(script: string, name: string): boolean {
   const id = escapeRegExp(name);
+  // "//other.site" starts with a slash, and "other.site/?example.com" has the
+  // right name in it: tests that let another site through are no look at all.
+  const code = /["'`]\/[/\\]/.test(script)
+    ? script
+    : script.replace(
+        new RegExp(
+          `(?<![\\w$.])${id}\\s{0,5}\\??\\.\\s{0,5}(?:startsWith\\(\\s{0,5}(["'\`])(?:/|https?(?:://[\\w.-]{0,100})?)\\1|(?:includes|indexOf)\\(\\s{0,5}(["'\`])(?:https?://)?[\\w-]{1,60}(?:\\.[\\w-]{1,60}){1,5}\\2)\\s{0,5}\\)`,
+          "g",
+        ),
+        "",
+      );
   return new RegExp(
     `(?<![\\w$.])${id}\\s*\\??\\.\\s*(?:startsWith|match|indexOf|includes|origin|host)|(?:\\.(?:test|has|includes)|new\\s+URL|\\b\\w{0,40}(?:[vV]alid|[sS]afe|[aA]llow|[cC]heck|[lL]ocal|[rR]elative|[iI]nternal|[sS]ame|[tT]rust|[sS]anit)\\w{0,40}|\\bis[A-Z]\\w{0,40})\\s*\\(\\s*${id}(?![\\w$])`,
   ).test(code);
@@ -1555,6 +1578,21 @@ const rawDetectors: Record<string, DetectFn> = {
         .toLowerCase();
       if (/default|change|please|first login|documentation/.test(before))
         continue;
+      // With no password field on the page, the words around the pair have to
+      // be about signing in. "Default" right after it is writing about such
+      // logins, not offering one.
+      if (!/type=["']?password/i.test(page)) {
+        const after = body
+          .slice(match.index, match.index + 100)
+          .replace(/<[^>]*>/g, " ");
+        if (
+          /\bdefault\b/i.test(after) ||
+          !/log.?in|log.?on|sign.?in|passw|\bpwd\b|user|credential|account|anmeld|connexion|senha|contrase/i.test(
+            `${before} ${after}`,
+          )
+        )
+          continue;
+      }
       return `Default credentials reference: ${d}`;
     }
     return null;
@@ -2828,7 +2866,15 @@ const rawDetectors: Record<string, DetectFn> = {
     const modes = Array.from(
       body.matchAll(/\bpk_(live|test)_([0-9a-zA-Z]{20,})/g),
     )
-      .filter(([, , value]) => !isFillerValue(value))
+      // Clerk spells its keys the same way: the address of its API and a $,
+      // in base64.
+      .filter(
+        ([, , value]) =>
+          !isFillerValue(value) &&
+          !/^[\w.-]+\.[a-z]{2,}\$/i.test(
+            Buffer.from(value, "base64").toString("latin1"),
+          ),
+      )
       .map(([, mode]) => mode);
     if (modes.includes("live"))
       return "Stripe live publishable key in client source - rotate if unintended.";

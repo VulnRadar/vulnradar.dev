@@ -1,0 +1,12 @@
+{
+  "comment": "The key is made up: the address in it is an example name.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n</head>\n<body>\n<main>\n<h1>Shop</h1>\n<script>window.__clerk_publishable_key=\"{{fake1}}\"</script></main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["pk_live_", "Y2xlcmsuc2hvcC5leGFtcGxlLnRlc3Qk"]
+  }
+}

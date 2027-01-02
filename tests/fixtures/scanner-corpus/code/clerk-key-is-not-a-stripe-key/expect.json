@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Clerk's public keys share Stripe's pk_live_ beginning.",
+  "mustFire": [],
+  "mustNotFire": ["code-stripe-publishable-key"]
+}

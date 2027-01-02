@@ -122,6 +122,7 @@ export const kind: CorpusKind = {
     "email-spf-macro-mechanism",
     "email-spf-multiple-records",
     "email-spf-redirect-ignored-with-all",
+    "email-spf-syntax-error",
   ]),
   applies: (c: CorpusCase) => results.has(c.id),
   run: (c: CorpusCase) => ({ fired: results.get(c.id) ?? [], errored: [] }),

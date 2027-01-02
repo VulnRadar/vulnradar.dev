@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The slash after the host closes it, so no other host can follow.",
+  "mustFire": [],
+  "mustNotFire": ["open-redirect-client-js", "vibe-open-redirect"]
+}

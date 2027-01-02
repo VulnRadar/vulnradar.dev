@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Router passwords</title>\n</head>\n<body>\n<main>\n<h1>Router passwords</h1>\n<p>Common passwords are 123456, password and admin/admin. The default login of many routers is the same.</p></main>\n</body>\n</html>\n"
+}

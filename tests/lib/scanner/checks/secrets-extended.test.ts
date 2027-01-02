@@ -29,8 +29,13 @@ const fixtures: DetectorFixtures = {
     {
       description:
         "regression (false negative): an armored PGP key, whose header ends in BLOCK, fires",
-      body: "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGJ0\n-----END PGP PRIVATE KEY BLOCK-----",
+      body: `-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n${"lQOYBGJ0".repeat(8)}\n-----END PGP PRIVATE KEY BLOCK-----`,
       expect: "fire",
+    },
+    {
+      description: "the header line in a sentence, with no key after it",
+      body: "A key file begins with -----BEGIN RSA PRIVATE KEY----- and stays on the server.",
+      expect: "skip",
     },
     {
       description: "a PGP public key block does not fire",

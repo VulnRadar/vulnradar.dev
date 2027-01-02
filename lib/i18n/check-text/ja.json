@@ -1560,6 +1560,8 @@
   "The SPF record contains both an all mechanism and a redirect= modifier, so the redirect is dead. RFC 7208 section 6.1 says redirect is ignored whenever an all mechanism is present.": "SPFレコードに all メカニズムと redirect= 修飾子の両方があるため、redirect は機能しません。RFC 7208の6.1節では、all メカニズムがある場合、redirect は常に無視されます。",
   "SPF record uses macro expansion": "SPFレコードがマクロ展開を使用",
   "The SPF record contains a macro expansion, which builds a DNS name out of the incoming message. Parts such as the sender's local part or the client IP are substituted into a name that is then queried.": "SPFレコードにマクロ展開があり、受信メッセージからDNS名を組み立てます。送信者のローカル部やクライアントIPなどが名前に埋め込まれ、その名前が問い合わせられます。",
+  "SPF record with a syntax error": "構文エラーのあるSPFレコード",
+  "The domain's SPF record contains a term that is not valid SPF, so mail receivers ignore the whole record.": "ドメインのSPFレコードに、SPFとして正しくない項目が含まれています。そのため、メールの受信側はレコード全体を無視します。",
   "SPF include target publishes no SPF record": "SPFのinclude先がSPFレコードを公開していない",
   "An include: mechanism names a domain that resolves but publishes no v=spf1 TXT record. That makes the whole SPF evaluation a permanent error, not just the one mechanism.": "include: メカニズムが指定するドメインは名前解決できますが、v=spf1 のTXTレコードを公開していません。そのメカニズムだけでなく、SPFの評価全体が永続的なエラーになります。",
   "Multiple DMARC records published": "DMARCレコードが複数公開されている",

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A second slash is refused, so the address stays on this site.",
+  "mustFire": [],
+  "mustNotFire": ["open-redirect-client-js", "vibe-open-redirect"]
+}
