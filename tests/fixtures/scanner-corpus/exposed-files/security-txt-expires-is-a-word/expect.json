@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Expires has to be a date.",
+  "mustFire": ["security-txt"],
+  "mustNotFire": []
+}

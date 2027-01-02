@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Signed, in lower case and with Windows line endings: all allowed.",
+  "mustFire": [],
+  "mustNotFire": ["security-txt"]
+}
