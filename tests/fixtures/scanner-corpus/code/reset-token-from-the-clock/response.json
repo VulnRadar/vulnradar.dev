@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/forgot', async (req, res) => { const resetToken = Date.now().toString(36); await saveToken(req.body.email, resetToken); res.end(); });\n"
+}

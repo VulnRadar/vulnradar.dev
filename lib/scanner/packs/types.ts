@@ -134,6 +134,8 @@ export interface PackMainResponse {
 
 export interface DnsPackContext {
   hostname: string;
+  /** The path of the scanned address, "/" for the site itself. */
+  path?: string;
   /** The scanned host's records, already resolved by the DNS branch. */
   records: DnsRecords;
   /** The scanned host's CNAME chain in order, empty when it has none. */

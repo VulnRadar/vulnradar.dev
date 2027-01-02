@@ -32,6 +32,9 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "rate-limiting": "missing-rate-limit",
   "vibe-no-rate-limit": "missing-rate-limit",
 
+  // The same comparison: the password is kept as typed, and == is slow to say so.
+  "vibe-timing-attack-risk": "secret-compared-directly",
+
   // Sensitive values written to localStorage / sessionStorage.
   "localstorage-sensitive": "client-storage-sensitive",
   "sessionstorage-tokens": "client-storage-sensitive",

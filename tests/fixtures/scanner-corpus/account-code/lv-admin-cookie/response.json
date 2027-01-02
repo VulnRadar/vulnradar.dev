@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\nnamespace App\\Http\\Controllers;\n\nclass AccountController extends Controller {\n  public function admin(Request $request) { if ($request->cookie('role') === 'admin') { return $this->stats(); } }\n}\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "class AccountsController < ApplicationController\n  def login\n    user = User.find_by(email: params[:email])\n    session[:user_id] = user.id if user&.authenticate(params[:password])\n  end\nend\n"
+}

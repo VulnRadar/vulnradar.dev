@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "export async function POST(request: Request) {\n  const event = await request.json();\n  switch (event.type) {\n    case 'checkout.session.completed':\n      await activate(event.data.object.customer);\n  }\n  return Response.json({ ok: true });\n}\n"
+}

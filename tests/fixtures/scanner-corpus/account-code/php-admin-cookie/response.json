@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/account.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\nif ($_COOKIE['admin'] == '1') { show_admin(); }\n"
+}

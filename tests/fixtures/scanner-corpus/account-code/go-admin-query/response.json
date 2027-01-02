@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "package main\n\nimport \"net/http\"\n\nfunc admin(w http.ResponseWriter, r *http.Request) {\n\tif r.URL.Query().Get(\"admin\") == \"1\" {\n\t\tstats(w)\n\t}\n}\n"
+}

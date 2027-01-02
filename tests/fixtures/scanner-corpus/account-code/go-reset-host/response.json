@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "package main\n\nimport \"net/http\"\n\nfunc forgot(w http.ResponseWriter, r *http.Request) {\n\ttoken := make32(r.FormValue(\"email\"))\n\tsendMail(r.FormValue(\"email\"), \"https://\"+r.Host+\"/reset?token=\"+token)\n}\n"
+}

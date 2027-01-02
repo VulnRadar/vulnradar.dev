@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's text rebuilt for the fixture.",
+  "url": "https://app.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>The Acme blog</title></head><body><h1>The Acme blog</h1><p>News from the workshop, once a month.</p></body></html>\n"
+}

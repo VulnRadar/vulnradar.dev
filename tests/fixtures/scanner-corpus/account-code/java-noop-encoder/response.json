@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import org.springframework.web.bind.annotation.*;\n\n@RestController\npublic class Account {\n  @Bean\n  public PasswordEncoder encoder() { return NoOpPasswordEncoder.getInstance(); }\n}\n"
+}

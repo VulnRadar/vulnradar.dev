@@ -53,6 +53,7 @@ import { pack as supplyChainScripts } from "./supply-chain-scripts";
 import { pack as errorDisclosure } from "./error-disclosure";
 import { pack as advisories } from "./advisories";
 import { pack as apiSecurity } from "./api-security";
+import { pack as accountCode } from "./account-code";
 
 export const PACKS: readonly CheckPack[] = [
   cspDepth,
@@ -75,6 +76,7 @@ export const PACKS: readonly CheckPack[] = [
   errorDisclosure,
   advisories,
   apiSecurity,
+  accountCode,
 ];
 
 /** The detection method each non-page kind stands on. */

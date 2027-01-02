@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<script>\nconst abc = \"abcdefghijklmnopqrstuvwxyz\";\nlet v = \"\";\nfor (let i = 0; i < 64; i++) v += abc[Math.floor(Math.random() * 26)];\nsessionStorage.setItem(\"code_verifier\", v);\n</script>\n</main>\n</body>\n</html>\n"
+}

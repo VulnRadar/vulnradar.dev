@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The address of a status page itself has no page behind it.",
+  "mustFire": ["takeover-other-service"],
+  "mustNotFire": []
+}

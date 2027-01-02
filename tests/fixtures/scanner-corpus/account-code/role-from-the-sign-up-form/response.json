@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/signup', async (req, res) => { await User.create({ email: req.body.email, role: req.body.role, password: await hash(req.body.password) }); res.end(); });\n"
+}

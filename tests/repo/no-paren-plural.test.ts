@@ -53,7 +53,6 @@ const BASELINE: Record<string, number> = {
   "lib/scanner/checks/page-checks/links.ts": 2,
   "lib/scanner/checks/page-checks/mixed-content.ts": 4,
   "lib/scanner/checks/page-checks/scripts.ts": 2,
-  "lib/scanner/checks/secrets-extended.ts": 2,
   "lib/scanner/checks/supply-chain.ts": 3,
   "lib/scanner/ssl-grade.ts": 1,
   "lib/scanner/stale-scan-sweep.ts": 2,

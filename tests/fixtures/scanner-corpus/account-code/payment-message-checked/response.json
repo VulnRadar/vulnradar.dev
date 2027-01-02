@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/webhook', express.raw({ type: '*/*' }), async (req, res) => { const e = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], process.env.WEBHOOK_SECRET); if (e.type === 'checkout.session.completed') await activate(e.data.object.customer); res.end(); });\n"
+}

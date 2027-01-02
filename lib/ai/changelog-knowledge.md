@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.8 - January 2, 2027
+**Account Mistakes in Server Code and Free Names at More Services**
+
+Five new checks read published server code for mistakes around accounts: passwords kept as typed, admin rights a visitor can set, and resets that can be taken over. Another new check finds names anyone can claim at fifteen more services.
+
+### Changes
+- [Lock] **[ADDED]** **Login, Reset and Payment Code**
+  When a server hands out its own code, a scan now reports passwords stored or compared without hashing, an admin page that believes a cookie, a reset link that follows a header, a PHP page that goes on after its redirect, and payment messages that nobody checks.
+- [Link2] **[ADDED]** **Names Anyone Can Claim**
+  A subdomain that still points at a deleted account of Ghost, ReadMe, Canny, YouTrack, UptimeRobot or ten other services is now reported when the service itself says the name belongs to nobody.
+- [Key] **[IMPROVED]** **Guessable Tokens and Cheap Password Hashes**
+  Reset tokens made from the time or a plain random number, passwords in plain SHA-256 or with a very low cost, and one fixed key that opens an admin page are now found.
+- [ShieldCheck] **[IMPROVED]** **Redirects and Sign-ins Started by Scripts**
+  An open redirect is found whatever the script calls its variables. Sign-ins that a script or a client library starts are read like sign-in links, including the implicit flow and plain PKCE.
+- [Eye] **[IMPROVED]** **Sign-in Answers Left Alone**
+  The form that carries a SAML or OpenID answer to another site is no longer reported, and a short error message alone no longer counts as a name that can be taken over.
+
+---
+
 ## v4.3.7 - January 2, 2027
 **Secrets in Page Data and Code of Newer Frameworks**
 
@@ -3433,7 +3452,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 121
-- **Total changes documented:** 1193
-- **Latest:** v4.3.7 (January 2, 2027) - Secrets in Page Data and Code of Newer Frameworks
+- **Total releases:** 122
+- **Total changes documented:** 1198
+- **Latest:** v4.3.8 (January 2, 2027) - Account Mistakes in Server Code and Free Names at More Services
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

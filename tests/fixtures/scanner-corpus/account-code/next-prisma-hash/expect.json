@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The hash is stored, not the password.",
+  "mustFire": [],
+  "mustNotFire": ["code-password-kept-as-typed"]
+}

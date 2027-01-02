@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "from django.http import HttpResponse\n\ndef login(request):\n    user = User.objects.get(email=request.POST['email'])\n    if user.check_password(request.POST['password']):\n        request.session['user'] = user.id\n    return HttpResponse('')\n"
+}

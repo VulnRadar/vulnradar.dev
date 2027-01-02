@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "export async function POST(request: Request) {\n  const { email, password } = await request.json();\n  await prisma.user.create({ data: { email, password } });\n  return Response.json({ ok: true });\n}\n"
+}

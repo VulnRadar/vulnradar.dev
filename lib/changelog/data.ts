@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.8",
+    date: "January 2, 2027",
+    title: "Account Mistakes in Server Code and Free Names at More Services",
+    highlights: false,
+    summary:
+      "Five new checks read published server code for mistakes around accounts: passwords kept as typed, admin rights a visitor can set, and resets that can be taken over. Another new check finds names anyone can claim at fifteen more services.",
+    changes: [
+      {
+        icon: Lock,
+        label: "Login, Reset and Payment Code",
+        desc: "When a server hands out its own code, a scan now reports passwords stored or compared without hashing, an admin page that believes a cookie, a reset link that follows a header, a PHP page that goes on after its redirect, and payment messages that nobody checks.",
+        category: "added",
+      },
+      {
+        icon: Link2,
+        label: "Names Anyone Can Claim",
+        desc: "A subdomain that still points at a deleted account of Ghost, ReadMe, Canny, YouTrack, UptimeRobot or ten other services is now reported when the service itself says the name belongs to nobody.",
+        category: "added",
+      },
+      {
+        icon: Key,
+        label: "Guessable Tokens and Cheap Password Hashes",
+        desc: "Reset tokens made from the time or a plain random number, passwords in plain SHA-256 or with a very low cost, and one fixed key that opens an admin page are now found.",
+        category: "improved",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Redirects and Sign-ins Started by Scripts",
+        desc: "An open redirect is found whatever the script calls its variables. Sign-ins that a script or a client library starts are read like sign-in links, including the implicit flow and plain PKCE.",
+        category: "improved",
+      },
+      {
+        icon: Eye,
+        label: "Sign-in Answers Left Alone",
+        desc: "The form that carries a SAML or OpenID answer to another site is no longer reported, and a short error message alone no longer counts as a name that can be taken over.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.7",
     date: "January 2, 2027",
     title: "Secrets in Page Data and Code of Newer Frameworks",

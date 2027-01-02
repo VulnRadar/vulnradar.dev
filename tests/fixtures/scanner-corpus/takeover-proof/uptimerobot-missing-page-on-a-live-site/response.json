@@ -1,0 +1,9 @@
+{
+  "comment": "Synthetic: an example.test host and a documentation-range address, with the service's text rebuilt for the fixture.",
+  "url": "https://app.example.test/old/report",
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html><head><title>Not found</title></head><body><h1>Page not found</h1></body></html>\n"
+}

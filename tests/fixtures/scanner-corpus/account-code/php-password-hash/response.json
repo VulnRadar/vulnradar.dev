@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/account.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$hash = password_hash($_POST['password'], PASSWORD_DEFAULT);\n$db->prepare('INSERT INTO users (email, password) VALUES (?, ?)')->execute([$_POST['email'], $hash]);\n"
+}

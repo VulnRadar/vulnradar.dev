@@ -260,6 +260,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "takeover-zendesk",
       "takeover-tumblr",
       "takeover-wordpress-com",
+      "takeover-other-service",
       "cloud-s3-bucket-unclaimed",
       "cloud-gcs-bucket-unclaimed",
       "cloud-s3-compatible-bucket-unclaimed",

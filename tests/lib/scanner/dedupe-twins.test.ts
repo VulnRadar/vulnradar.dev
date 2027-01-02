@@ -361,6 +361,8 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
     "legacy medium on the scanned answer, the callback probe low",
   "timing-allow-origin-wildcard":
     "the wildcard itself is low, the same header beside Server-Timing info",
+  "secret-compared-directly":
+    "a slow comparison is medium, a password kept as typed is high",
   "hsts-max-age":
     "a short max-age is low, a max-age of zero that switches HSTS off medium",
 };

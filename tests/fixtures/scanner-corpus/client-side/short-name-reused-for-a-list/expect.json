@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The same letter holds the address in one function and a fixed list in the next.",
+  "mustFire": [],
+  "mustNotFire": ["open-redirect-client-js"]
+}

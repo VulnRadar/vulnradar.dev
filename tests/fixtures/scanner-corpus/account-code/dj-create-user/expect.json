@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "create_user hashes.",
+  "mustFire": [],
+  "mustNotFire": ["code-password-kept-as-typed"]
+}

@@ -1,0 +1,12 @@
+{
+  "comment": "Random characters; the value opens nothing.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/oauth/token\">\n<input type=\"hidden\" name=\"grant_type\" value=\"password\">\n<input type=\"hidden\" name=\"client_id\" value=\"web\">\n<input type=\"hidden\" name=\"client_secret\" value=\"{{fake1}}\">\n<input name=\"username\" autocomplete=\"username\">\n<input type=\"password\" name=\"password\" autocomplete=\"current-password\">\n<button>Sign in</button>\n</form>\n</main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["q7Rk2mVx9TzB4nLw", "8YcH3sDf6GjP1aQe"]
+  }
+}

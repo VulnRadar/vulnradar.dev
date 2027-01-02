@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst bcrypt = require('bcrypt');\napp.post('/signup', async (req, res) => { const hash = await bcrypt.hash(req.body.password, 12); await db.query('INSERT INTO users (email, password) VALUES ($1, $2)', [req.body.email, hash]); res.end(); });\n"
+}

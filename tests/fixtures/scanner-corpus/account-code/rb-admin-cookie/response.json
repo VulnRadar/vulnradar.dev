@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "class AccountsController < ApplicationController\n  def admin\n    render json: stats if cookies[:admin] == '1'\n  end\nend\n"
+}

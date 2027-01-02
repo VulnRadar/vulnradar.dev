@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SERVICE_LIST, pack } from "@/lib/scanner/packs/takeover-proof";
+import {
+  OTHER_SERVICES,
+  SERVICE_LIST,
+  pack,
+} from "@/lib/scanner/packs/takeover-proof";
 import { PACKS } from "@/lib/scanner/packs";
 import {
   DNS_MAIN_RESPONSE_CHARS,
@@ -71,8 +75,8 @@ function ctxOf(
 }
 
 describe("the takeover-proof pack", () => {
-  it("is 16 dns checks, one per service, and nothing else", () => {
-    expect(CHECKS).toHaveLength(16);
+  it("is 16 dns checks for one service each, one for the rest, and nothing else", () => {
+    expect(CHECKS).toHaveLength(17);
     expect(SERVICE_LIST).toHaveLength(16);
     for (const list of [
       pack.pageChecks,
@@ -146,7 +150,7 @@ describe("the takeover-proof pack", () => {
 
 describe("the fingerprints", () => {
   it("run in linear time", () => {
-    for (const s of SERVICE_LIST) {
+    for (const s of [...SERVICE_LIST, ...OTHER_SERVICES]) {
       assertLinear(s.target);
       if (s.unclaimed) assertLinear(s.unclaimed);
     }
@@ -266,6 +270,62 @@ describe("what a check refuses to call a takeover", () => {
       ),
     ).toBeNull();
     expect(await github().run(ctxOf(["site.github.io"], null))).toBeNull();
+  });
+
+  it("names the smaller service that says the name is free", async () => {
+    const other = byId("takeover-other-service");
+    const said: Record<string, [string, string]> = {
+      Ghost: ["a.ghost.io", "Failed to resolve DNS path for this host"],
+      ReadMe: [
+        "a.readme.io",
+        "The creators of this project are still working on making everything perfect!",
+      ],
+      YouTrack: [
+        "a.youtrack.cloud",
+        "a.youtrack.cloud is not a registered InCloud YouTrack",
+      ],
+      Canny: [
+        "a.canny.io",
+        "There is no such company. Did you enter the right URL?",
+      ],
+      Uberflip: [
+        "read.uberflip.com",
+        "The URL you've accessed does not provide a hub.",
+      ],
+      Pingdom: ["stats.pingdom.com", "Sorry, couldn't find the status page"],
+      SurveySparrow: ["a.surveysparrow.com", "Account not found."],
+      "Hatena Blog": ["hatenablog.com", "404 Blog is not found"],
+      Worksites: [
+        "a.worksites.net",
+        "Hello! Sorry, but the website you&rsquo;re looking for doesn&rsquo;t exist.",
+      ],
+      UptimeRobot: ["stats.uptimerobot.com", "page not found"],
+      Strikingly: ["s.strikinglydns.com", "PAGE NOT FOUND."],
+      Helpjuice: [
+        "a.helpjuice.com",
+        "We could not find what you're looking for.",
+      ],
+      Anima: ["a.animaapp.io", "The page you were looking for does not exist."],
+      Gemfury: ["a.furyns.com", "404: This page could not be found."],
+      "Agile CRM": [
+        "a.agilecrm.com",
+        "Sorry, this page is no longer available.",
+      ],
+    };
+    expect(Object.keys(said)).toEqual(OTHER_SERVICES.map((s) => s.name));
+    for (const s of OTHER_SERVICES) {
+      const [cname, text] = said[s.name]!;
+      const ask = (path: string, chain = [cname]) =>
+        other.run({
+          ...ctxOf(chain, { status: 404, body: `<p>${text}</p>` }),
+          path,
+        });
+      expect(await ask("/"), s.name).toMatchObject({
+        evidence: expect.stringContaining(`${cname} (${s.name})`),
+      });
+      expect(await ask("/", ["elsewhere.test"]), s.name).toBeNull();
+      expect((await ask("/old")) === null, s.name).toBe(s.atRoot === true);
+    }
   });
 
   it("needs the text for a service whose names always resolve", async () => {

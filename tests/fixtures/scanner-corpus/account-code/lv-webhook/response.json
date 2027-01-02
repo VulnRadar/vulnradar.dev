@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\nnamespace App\\Http\\Controllers;\n\nclass AccountController extends Controller {\n  public function hook(Request $request) { $e = json_decode($request->getContent(), true); if ($e['type'] === 'checkout.session.completed') { activate($e['data']['object']['customer']); } }\n}\n"
+}

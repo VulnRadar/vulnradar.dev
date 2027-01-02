@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A missing page deeper on the site says nothing about who owns the name.",
+  "mustFire": [],
+  "mustNotFire": ["takeover-other-service"]
+}

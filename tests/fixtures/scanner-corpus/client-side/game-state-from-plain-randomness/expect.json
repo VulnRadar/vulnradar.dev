@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The state of a game, not of a sign-in.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-weak-random"]
+}

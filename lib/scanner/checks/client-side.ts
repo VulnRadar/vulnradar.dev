@@ -30,7 +30,7 @@ import {
   rawVueBinding,
   withoutStrings,
 } from "./_sinks";
-import { opensAnyAddress } from "./code";
+import { opensAnyAddress, opensPickedAddress } from "./code";
 import { openTags } from "./_tag-scan";
 
 // Example/test credentials a vendor publishes in its own docs and that get
@@ -272,9 +272,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "open-redirect-client-js": (_url, _headers, body) => {
-    for (const { args } of callsTo(body, NAVIGATES, { lines: true })) {
+    for (const { args, index } of callsTo(body, NAVIGATES, { lines: true })) {
       // Two arguments is a string's replace, on a field called location.
-      if (args.length === 1 && opensAnyAddress(body, args[0])) {
+      if (
+        args.length === 1 &&
+        (opensAnyAddress(body, args[0]) ||
+          opensPickedAddress(body, args[0], index))
+      ) {
         return "Client-side location assignment from URL parameters without validation: open redirect risk.";
       }
     }

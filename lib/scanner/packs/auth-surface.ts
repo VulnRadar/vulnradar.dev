@@ -8,6 +8,7 @@ import type {
   ProbeResponse,
 } from "./types";
 import { pluralize } from "@/lib/ui/plural";
+import { callsTo } from "../checks/_sinks";
 import { isRecord, mediaType } from "./_probe-helpers";
 
 /**
@@ -203,6 +204,8 @@ const SECRET_PARAM =
 interface SignInLink {
   url: URL;
   responseTypes: string[];
+  /** Started by a script of the page, not by a link. */
+  inScript?: true;
 }
 
 /** Every link on the page that is a complete authorization request. */
@@ -227,6 +230,77 @@ function signInLinks(ctx: PageContext): SignInLink[] {
   return out;
 }
 
+/** A whole address in a script, up to where something is joined to it. */
+const ADDRESS_IN_SCRIPT = /["'`](https?:\/\/[^"'`\s]{10,2000})/g;
+/** What a sign-in is set up with: a query, or a client library's settings. */
+const SIGN_IN_SETTINGS =
+  /\bnew\s{1,5}(?:[\w$]{1,40}\.)?(?:URLSearchParams|UserManager|OidcClient|WebAuth)\s{0,5}\(/g;
+const SETTING =
+  /(?<![\w$])(response_?type|client_?id|redirect_?uri|code_challenge(?:_method)?|authority|domain)["']?\s{0,5}:\s{0,5}(?:(["'`])([^"'`\n]{1,300})\2|[\w$.]{1,60})/gi;
+
+/** The same requests, as the page's own scripts put them together. */
+function scriptSignIns(ctx: PageContext): SignInLink[] {
+  const out: SignInLink[] = [];
+  const add = (url: URL) => {
+    const type = url.searchParams.get("response_type");
+    const client = url.searchParams.get("client_id");
+    if (!type || !client || PLACEHOLDER.test(client)) return;
+    out.push({
+      url,
+      responseTypes: type.trim().split(/[\s+]+/),
+      inScript: true,
+    });
+  };
+  for (const { code } of ctx.scripts) {
+    if (!/response_?type/i.test(code)) continue;
+    const addresses = [...code.matchAll(ADDRESS_IN_SCRIPT)].flatMap((m) => {
+      const url = URL.parse(m[1]);
+      return url ? [{ url, at: m.index }] : [];
+    });
+    for (const { url } of addresses)
+      if (AUTHORIZE_PATH.test(url.pathname)) add(url);
+    for (const { args, index } of callsTo(code, SIGN_IN_SETTINGS)) {
+      const given = new Map<string, string>();
+      for (const [, name, , value] of (args[0] ?? "").matchAll(SETTING))
+        given.set(
+          name
+            .replace(/(type|id|uri)$/i, "_$1")
+            .replace("__", "_")
+            .toLowerCase(),
+          value ?? "-",
+        );
+      const named = given.get("authority") ?? given.get("domain");
+      const near = addresses.findLast(
+        ({ url, at }) =>
+          Math.abs(index - at) < 300 && AUTHORIZE_PATH.test(url.pathname),
+      );
+      const base = named
+        ? URL.parse(/^https?:/i.test(named) ? named : `https://${named}`)
+        : near?.url;
+      if (!base) continue;
+      const url = new URL(base.origin + base.pathname);
+      for (const [name, value] of given)
+        if (name !== "authority" && name !== "domain")
+          url.searchParams.set(name, value);
+      add(url);
+    }
+  }
+  return out;
+}
+
+const signIns = (ctx: PageContext): SignInLink[] => [
+  ...signInLinks(ctx),
+  ...scriptSignIns(ctx),
+];
+
+/** "2 links on the page start a sign-in", or a script that does. */
+function starts(hits: readonly SignInLink[]): string {
+  const links = hits.filter((l) => !l.inScript).length;
+  return links > 0
+    ? `${pluralize(links, "link")} on the page ${verb(links, "start")} a sign-in`
+    : "A script on the page starts a sign-in";
+}
+
 /** The link as evidence: its address with every secret-looking value blanked. */
 function linkShown(url: URL): string {
   const query = new URLSearchParams();
@@ -242,7 +316,7 @@ const verb = (n: number, many: string, one = `${many}s`): string =>
 const where = (l: SignInLink): string => `${l.url.origin}${l.url.pathname}`;
 
 const LINK_NOTE =
-  "Read from a link in the page's markup. The scanner did not follow the link.";
+  "Read from a link or a script of the page. The scanner did not follow it.";
 
 // Path probes
 
@@ -689,7 +763,7 @@ const pageChecks: readonly PackPageCheck[] = [
     riskImpact:
       "The token sits in the URL fragment of the page the user returns to. Browser history, a crash report, an analytics script or any script on that page can read it, and nothing ties it to the client that asked for it.",
     explanation:
-      "The scanner read every link on the page and picked the ones that are complete authorization requests: an authorization endpoint path, a response_type and a real client_id (sample values such as YOUR_CLIENT_ID are skipped). One had a response type of token without code. This check differs from api-oauth-implicit-flow-response-type-token, which only reads the URL the scan was pointed at, in that it reads every sign-in link on the page, which is where a site usually starts the flow. A response type of id_token alone is not reported: it signs the user in and returns no access token.",
+      "The scanner read every link on the page and the scripts written into it, and picked the ones that are complete authorization requests: an authorization endpoint path, a response_type and a real client_id (sample values such as YOUR_CLIENT_ID are skipped). One had a response type of token without code. This check differs from api-oauth-implicit-flow-response-type-token, which only reads the URL the scan was pointed at, in that it reads every sign-in link on the page, which is where a site usually starts the flow. A response type of id_token alone is not reported: it signs the user in and returns no access token.",
     fixSteps: [
       "Switch the client to the authorization code flow with PKCE (response_type=code with a code_challenge) and exchange the code on the back channel or with fetch.",
       "Register the client with the implicit grant turned off so the server refuses the old request.",
@@ -713,7 +787,7 @@ const pageChecks: readonly PackPageCheck[] = [
     seoDescription:
       "Finds a page that links to an OAuth sign-in using response_type=token, which returns the access token in the URL.",
     run(ctx): CheckHit | null {
-      const hits = signInLinks(ctx).filter(
+      const hits = signIns(ctx).filter(
         (l) =>
           l.responseTypes.includes("token") &&
           !l.responseTypes.includes("code"),
@@ -721,7 +795,7 @@ const pageChecks: readonly PackPageCheck[] = [
       if (hits.length === 0) return null;
       const first = hits[0]!;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with response_type=${first.responseTypes.join(" ")} at ${where(first)}.`,
+        evidence: `${starts(hits)} with response_type=${first.responseTypes.join(" ")} at ${where(first)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((l) => excerpt("link", linkShown(l.url))),
@@ -743,7 +817,7 @@ const pageChecks: readonly PackPageCheck[] = [
     riskImpact:
       "The authorization code or token comes back to the user's browser over an unencrypted request. Anyone on the network path can read it and use it before the legitimate client does.",
     explanation:
-      "The scanner read every link on the page and picked the ones that are complete authorization requests, then read each one's redirect_uri. A cleartext redirect to localhost, 127.0.0.1 or ::1 is skipped, since RFC 8252 allows it for native apps. This check differs from api-oauth-authorize-redirect-uri-insecure, which only reads the URL the scan was pointed at, in that it reads every sign-in link on the page. The server may refuse the request, so the finding is about what the page asks for.",
+      "The scanner read every link on the page and the scripts written into it, and picked the ones that are complete authorization requests, then read each one's redirect_uri. A cleartext redirect to localhost, 127.0.0.1 or ::1 is skipped, since RFC 8252 allows it for native apps. This check differs from api-oauth-authorize-redirect-uri-insecure, which only reads the URL the scan was pointed at, in that it reads every sign-in link on the page. The server may refuse the request, so the finding is about what the page asks for.",
     fixSteps: [
       "Change the redirect_uri to an https:// address and register that exact address with the authorization server.",
       "Have the server reject non-https redirect URIs for web clients.",
@@ -767,13 +841,13 @@ const pageChecks: readonly PackPageCheck[] = [
     seoDescription:
       "Finds a page that links to an OAuth sign-in whose redirect_uri is plain http, so codes and tokens return unencrypted.",
     run(ctx): CheckHit | null {
-      const hits = signInLinks(ctx).flatMap((l) => {
+      const hits = signIns(ctx).flatMap((l) => {
         const target = cleartextUrl(l.url.searchParams.get("redirect_uri"));
         return target ? [{ link: l, target }] : [];
       });
       if (hits.length === 0) return null;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with a plain http redirect_uri, for example ${shortText(hits[0]!.target.href, 120)}.`,
+        evidence: `${starts(hits.map((h) => h.link))} with a plain http redirect_uri, for example ${shortText(hits[0]!.target.href, 120)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((h) => excerpt("link", linkShown(h.link.url))),
@@ -794,7 +868,7 @@ const pageChecks: readonly PackPageCheck[] = [
     riskImpact:
       "PKCE only helps if an attacker who sees the authorization request cannot compute the verifier. With plain they read it from the request, so a stolen authorization code can still be redeemed.",
     explanation:
-      "The scanner read every link on the page and picked the ones that are complete authorization requests, then looked for code_challenge_method=plain next to a code_challenge. It is rated low because it is one weak setting in an otherwise PKCE-protected flow, and because a link that carries a fixed challenge may be a template the real client replaces.",
+      "The scanner read every link on the page and the scripts written into it, and picked the ones that are complete authorization requests, then looked for code_challenge_method=plain next to a code_challenge. It is rated low because it is one weak setting in an otherwise PKCE-protected flow, and because a link that carries a fixed challenge may be a template the real client replaces.",
     fixSteps: [
       "Send code_challenge_method=S256 and a challenge that is the SHA-256 hash of the verifier, base64url encoded.",
       "Generate a fresh verifier for every sign-in, and keep it in the user's session, not in the link.",
@@ -817,14 +891,14 @@ const pageChecks: readonly PackPageCheck[] = [
     seoDescription:
       "Finds a page that links to an OAuth sign-in with PKCE method plain, which gives no protection against code interception.",
     run(ctx): CheckHit | null {
-      const hits = signInLinks(ctx).filter(
+      const hits = signIns(ctx).filter(
         (l) =>
           l.url.searchParams.get("code_challenge_method") === "plain" &&
           l.url.searchParams.has("code_challenge"),
       );
       if (hits.length === 0) return null;
       return {
-        evidence: `${pluralize(hits.length, "link")} on the page ${verb(hits.length, "start")} a sign-in with code_challenge_method=plain at ${where(hits[0]!)}.`,
+        evidence: `${starts(hits)} with code_challenge_method=plain at ${where(hits[0]!)}.`,
         excerpts: hits
           .slice(0, 3)
           .map((l) => excerpt("link", linkShown(l.url))),
@@ -876,7 +950,22 @@ const pageChecks: readonly PackPageCheck[] = [
           secret !== null && secret.length >= 8 && !PLACEHOLDER.test(secret)
         );
       });
-      if (hits.length === 0) return null;
+      if (hits.length === 0) {
+        const form = ctx.forms.find((f) =>
+          f.inputs.some(
+            (i) =>
+              /^client_?secret$/i.test(i.name ?? "") &&
+              (i.value?.length ?? 0) >= 8 &&
+              !PLACEHOLDER.test(i.value!),
+          ),
+        );
+        return (
+          (form && {
+            evidence: `A form on the page sends a client_secret to ${form.resolvedAction ?? ctx.url}. The value is in the page and is not shown here.`,
+          }) ??
+          null
+        );
+      }
       return {
         evidence: `${pluralize(hits.length, "sign-in link")} on the page ${verb(hits.length, "carry", "carries")} a client_secret parameter, for example to ${where(hits[0]!)}. The value is not shown.`,
         excerpts: hits
@@ -893,6 +982,9 @@ export const AUTH_SURFACE_PATTERNS: readonly RegExp[] = [
   AUTHORIZE_PATH,
   PLACEHOLDER,
   SECRET_PARAM,
+  ADDRESS_IN_SCRIPT,
+  SIGN_IN_SETTINGS,
+  SETTING,
 ];
 
 export const pack: CheckPack = {
