@@ -456,7 +456,9 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const [, n] of stripped.matchAll(labelled)) {
       if (
         issued(n) &&
-        !/^(?:123-45-6789|078-05-1120|219-09-9999|(\d)\1\1-\1\1-\1{4})$/.test(n)
+        !/^(?:123-45-6789|078-05-1120|219-09-9999|(\d)\1\1-(\d)\2-(\d)\3{3})$/.test(
+          n,
+        )
       )
         return "A value labelled as a US Social Security Number found in source.";
     }

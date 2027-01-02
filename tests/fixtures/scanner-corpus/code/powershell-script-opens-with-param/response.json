@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/powershell-script-opens-with-param.ps1",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "param([string]$Name)\nAdd-Type -AssemblyName System.Speech\nWrite-Output \"Hello $Name\"\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Without a session cookie there is nothing to forge.",
+  "mustFire": [],
+  "mustNotFire": ["code-csrf-protection-off"]
+}

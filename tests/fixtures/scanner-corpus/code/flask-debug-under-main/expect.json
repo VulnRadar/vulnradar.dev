@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only runs when a developer starts the file by hand, for this computer alone.",
+  "mustFire": [],
+  "mustNotFire": ["code-debug-mode-on"]
+}

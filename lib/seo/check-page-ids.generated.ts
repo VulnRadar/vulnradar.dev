@@ -216,6 +216,8 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "code-cors-request-origin",
   "code-csp-missing-trusted-types",
   "code-csp-no-trustedtypes",
+  "code-csrf-protection-off",
+  "code-debug-mode-on",
   "code-deser-base64-eval",
   "code-deser-dotnet-binaryformatter",
   "code-deser-java-objectinputstream",

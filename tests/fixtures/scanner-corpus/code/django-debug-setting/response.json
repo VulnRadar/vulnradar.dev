@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/django-debug-setting.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import os\nDEBUG = True\nALLOWED_HOSTS = [\"*\"]\nINSTALLED_APPS = [\"django.contrib.admin\"]\n"
+}

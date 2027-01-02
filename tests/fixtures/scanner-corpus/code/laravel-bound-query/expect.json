@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The value is bound, and only the name can be set.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-sql-string-concat", "vibe-mass-assignment"]
+}

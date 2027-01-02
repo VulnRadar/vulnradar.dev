@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Arguments of a call and a version number.",
+  "mustFire": [],
+  "mustNotFire": ["supply-chain-env-file-exposed", "hardcoded-ip-addresses"]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/crypt.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "__version__ = \"3.5.0.1\"\nFILE_KEY = b\"x\"\n\ndef read():\n    return Encryption(\n        V=version,\n        R=revision,\n        P=flags,\n    )\n"
+}

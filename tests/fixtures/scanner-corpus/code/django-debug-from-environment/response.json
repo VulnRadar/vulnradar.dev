@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/django-debug-from-environment.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import os\nDEBUG = os.environ.get(\"DEBUG\") == \"1\"\nALLOWED_HOSTS = [\"www.example.test\"]\n"
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "debug-indicators",
+    "exposed-error-messages",
+    "page-stack-trace-disclosed"
+  ],
+  "mustNotFire": []
+}

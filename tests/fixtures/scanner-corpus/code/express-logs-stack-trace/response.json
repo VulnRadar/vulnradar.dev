@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/express-logs-stack-trace.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const express = require(\"express\");\nconst app = express();\napp.use((err, req, res, next) => {\n  console.error(err.stack);\n  res.status(500).send(\"Something went wrong\");\n});\n"
+}

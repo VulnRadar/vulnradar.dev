@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/worker-tells-parent-about-error.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const { createServer } = require(\"http\");\nconst server = createServer((req, res) => res.end(\"ok\"));\nprocess.on(\"uncaughtException\", (error) => {\n  process.send([1, error.message, error.stack]);\n  process.stderr.write(`${error.stack}\\n`);\n});\nserver.listen(3000);\n"
+}

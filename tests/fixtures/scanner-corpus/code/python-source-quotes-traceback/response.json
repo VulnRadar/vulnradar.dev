@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/python-source-quotes-traceback.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import sys\n\ndef show(tb):\n    \"\"\"\n    >>> show(None)\n    Traceback (most recent call last):\n    ...\n    ValueError: no traceback\n    \"\"\"\n    print(\"Traceback (most recent call last):\", file=sys.stderr)\n"
+}

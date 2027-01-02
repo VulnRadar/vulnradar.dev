@@ -27,6 +27,7 @@ import {
   withProseStripped,
   externalEntityDeclarationAt,
   type EvidenceFn as DetectFn,
+  printsPythonTrace,
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { safeFetch } from "../safe-fetch";
@@ -1614,11 +1615,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // scoped popup-to-opener communication pattern -- so it isn't
     // indistinguishable from an actual reverse-tabnabbing sink like
     // window.opener.location. Asking whether the opener is still open and
-    // bringing it to the front reach nothing in it either.
+    // bringing it to the front reach nothing in it either. A Python class
+    // calls self.opener.open().
     // shortcut: the first 200 references, as callsTo reads calls.
     const openerUsage = [
       ...body.matchAll(
-        /(?<![\w$.])(?:(?:window|self|top|parent)\.opener\s*\??\.\s*(?!(?:postMessage|closed|focus)\b)\w+|opener\??\.location\b)/g,
+        /(?<![\w$.])(?:(?:window|self|top|parent)\.opener\s*\??\.\s*(?!(?:postMessage|closed|focus|open|addheaders)\b)\w+|opener\??\.location\b)/g,
       ),
     ]
       .slice(0, 200)
@@ -1688,8 +1690,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (headers.has("x-debug-token")) found.push("X-Debug-Token header");
     if (headers.has("x-debug-token-link"))
       found.push("X-Debug-Token-Link header");
-    if (body.includes("Traceback (most recent call last)"))
-      found.push("Python traceback");
+    if (printsPythonTrace(body)) found.push("Python traceback");
     if (body.includes("at Object.<anonymous>") && body.includes(".js:"))
       found.push("Node.js stack trace");
     if (/SQLSTATE\[/i.test(body)) found.push("SQL error");
@@ -1740,7 +1741,7 @@ const rawDetectors: Record<string, DetectFn> = {
       },
       {
         name: "Django error",
-        pattern: /Traceback \(most recent call last\)|SyntaxError at \//i,
+        pattern: /SyntaxError at \//i,
       },
     ];
     // An error shown as code is an example on any page, article or not. A
@@ -1754,6 +1755,7 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const { name, pattern } of patterns) {
       if (pattern.test(page)) found.push(name);
     }
+    if (printsPythonTrace(page)) found.push("Python error");
     return found.length > 0
       ? `Error messages exposed: ${found.join(", ")}`
       : null;
@@ -1800,7 +1802,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /Microsoft SQL[^<]{0,80}Driver/i,
       /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
       /pg_(?:query|exec)\(\): \S/i,
-      /sqlite3?\.OperationalError/i,
+      /sqlite3?\.OperationalError(?::|\) (?:no such|near|unable|unrecognized|incomplete|attempt|database|table|disk|too many)\b)/i,
       /SQLSTATE\[/,
     ];
     for (const p of patterns) {
@@ -2422,7 +2424,10 @@ const rawDetectors: Record<string, DetectFn> = {
     // A picture's address, a checksum and a cache key protect nothing. A
     // secret near the call is insecure-crypto's to report.
     // shortcut: the first 200 calls, as callsTo reads them.
+    const php = /^\s*<\?php/.test(body);
     for (const m of [...body.matchAll(hashes)].slice(0, 200)) {
+      // PHP joins text with a dot: $key.md5($state).
+      if (php && m[0].startsWith(".")) continue;
       const near = body.slice(Math.max(0, m.index - 80), m.index + 120);
       if (
         !/avatar|checksum|content-?md5|\betag|cache|\bfile|\bblob/i.test(near)
@@ -3254,6 +3259,10 @@ const rawDetectors: Record<string, DetectFn> = {
         const after = text.slice(at + ip.length, at + ip.length + 2);
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
+        // __version__ = "3.5.0.1", version="1.0.0.0"
+        if (/version_{0,2}\s{0,3}[:=]\s{0,3}["']$/i.test(before)) return false;
+        // requests<2.32.0.0
+        if (/\w(?:[~<>!=]=|<)\s?$/.test(before)) return false;
         // A comment that opens with a section of a specification:
         // "19.4.3.5 Symbol.prototype".
         if (
@@ -3277,7 +3286,7 @@ const rawDetectors: Record<string, DetectFn> = {
         // Introduced as a version: v1.2.3.4, version: 1.2.3.4, pkg@1.2.3.4,
         // jquery/1.2.3.4, ?ver=1.2.3.4.
         if (
-          /(?:\bv|\bver|\bversion|\brelease|\bbuild|\bsection-?|§|#|@|[a-z]\/|=)\s*$/i.test(
+          /(?:\bv|\bver|\bversion|\brelease|\bbuild|\bsince|\bchapter|\breference|\bsect(?:\.|ion-?)?|§|#|@|[a-z]\/|=)\s*$/i.test(
             before,
           )
         )

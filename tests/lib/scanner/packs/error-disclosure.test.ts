@@ -101,7 +101,7 @@ describe("the corpus cases", () => {
     "codeigniter-php-error-block": /controllers\/Orders\.php line 27/,
     "php-exception-trace-with-frames": /3 file frames.*quoted argument/,
     "dotnet-stack-trace-source-lines": /frames? with a source file and line/,
-    "stack-frame-container-path": /\/(?:var\/task|app), /,
+    "stack-frame-container-path": /\/(?:var\/task|app|srv), /,
     "coldfusion-error-page": /detail\.cfm line 18/,
     "classic-asp-script-error":
       /800a000[0-9a-f].*\/shop\/(?:cart|total)\.asp line (?:88|41)/,

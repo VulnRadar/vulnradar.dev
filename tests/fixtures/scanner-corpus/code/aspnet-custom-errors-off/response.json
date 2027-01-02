@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/aspnet-custom-errors-off.config",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?xml version=\"1.0\"?>\n<configuration><system.web><customErrors mode=\"Off\" /></system.web></configuration>\n"
+}

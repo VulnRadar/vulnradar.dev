@@ -2297,5 +2297,9 @@
   "Requests go through a public CORS proxy": "リクエストが公開 CORS プロキシを経由しています",
   "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.": "ページのスクリプトが corsproxy.io などの無料の公開プロキシ経由でリクエストを送信しています。プロキシの運営者は、その内容をすべて読み取り、変更できます。",
   "A login token is put in a page address": "ログイントークンがページのアドレスに入れられています",
-  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "スクリプトが /app?access_token= のようにログイントークンを含むアドレスを開いています。ログ、閲覧履歴、他のサイトからトークンを読み取られる可能性があります。"
+  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "スクリプトが /app?access_token= のようにログイントークンを含むアドレスを開いています。ログ、閲覧履歴、他のサイトからトークンを読み取られる可能性があります。",
+  "Server Code Shows Its Errors to Visitors": "サーバーコードがエラーの詳細を訪問者に見せている",
+  "Source code that the site hands out leaves debug mode on, or sends the details of an error to the visitor.": "サイトが配信しているソースコードで、デバッグモードが有効のままか、エラーの詳細が訪問者に送られています。",
+  "Server Code Switches Off CSRF Protection": "サーバーコードが CSRF 対策を無効にしている",
+  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "サイトが配信しているソースコードが、フォームがサイト自身から送られたかを確かめるフレームワークの機能を無効にしています。"
 }

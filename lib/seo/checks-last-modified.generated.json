@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "edacc1e62f2de32f",
+    "hash": "f71c3584650f758b",
     "lastModified": "2027-01-02"
   },
   "/checks/category/active-probes": {
@@ -48,8 +48,8 @@
     "lastModified": "2027-01-01"
   },
   "/checks/category/code": {
-    "hash": "83c9ea0433abe85c",
-    "lastModified": "2027-01-01"
+    "hash": "cc9d8c439766a47b",
+    "lastModified": "2027-01-02"
   },
   "/checks/category/configuration": {
     "hash": "8521f55fa1c283c8",
@@ -958,6 +958,14 @@
   "code-csp-no-trustedtypes": {
     "hash": "e6fa3d24aedf0618",
     "lastModified": "2026-12-09"
+  },
+  "code-csrf-protection-off": {
+    "hash": "da10db5496f12a68",
+    "lastModified": "2027-01-02"
+  },
+  "code-debug-mode-on": {
+    "hash": "d35b1851e5008f3e",
+    "lastModified": "2027-01-02"
   },
   "code-deser-base64-eval": {
     "hash": "36d6d8b192e391a4",

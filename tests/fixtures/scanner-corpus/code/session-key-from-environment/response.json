@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/session-key-from-environment.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const express = require(\"express\");\nconst app = express();\napp.use(session({ resave: false, secret: process.env.SESSION_SECRET }));\n"
+}

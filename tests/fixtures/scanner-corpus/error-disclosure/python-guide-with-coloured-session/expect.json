@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "A guide that shows an error, the way the Python manual does.",
+  "mustFire": [],
+  "mustNotFire": [
+    "debug-indicators",
+    "exposed-error-messages",
+    "page-stack-trace-disclosed",
+    "sql-error-in-page",
+    "sql-error-exposure"
+  ]
+}

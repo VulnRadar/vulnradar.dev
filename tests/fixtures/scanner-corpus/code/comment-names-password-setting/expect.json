@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The comment names the setting, not the password.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-password-in-comment"]
+}

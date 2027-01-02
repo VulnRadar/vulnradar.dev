@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Off unless the environment says so.",
+  "mustFire": [],
+  "mustNotFire": ["code-debug-mode-on"]
+}

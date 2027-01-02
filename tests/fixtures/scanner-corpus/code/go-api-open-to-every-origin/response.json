@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/go-api-open-to-every-origin.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "package main\n\nfunc h(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set(\"Access-Control-Allow-Origin\", r.Header.Get(\"Origin\"))\n\tw.Header().Set(\"Access-Control-Allow-Credentials\", \"true\")\n}\n"
+}

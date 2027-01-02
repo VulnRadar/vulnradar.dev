@@ -191,12 +191,23 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "supply-chain-env-file-exposed": (_url, _headers, body) => {
     // .env file fingerprint: lines of KEY=value with common secret names
-    const envLines = trimmedLines(body).filter((l) =>
-      /^[A-Z_]+=/.test(l),
-    ).length;
+    // A line ending in a comma is an argument in a program.
+    const lines = trimmedLines(body).filter((l) => !l.endsWith(","));
+    const envLines = lines.filter((l) => /^[A-Z_]+=/.test(l)).length;
+    // A shell script sets names too, but most of its lines run something.
+    if (
+      (body.startsWith("#!") ||
+        lines.some((l) => /^(?:fi|done|esac|cd|echo)\b/.test(l))) &&
+      envLines * 2 < lines.filter((l) => l && !l.startsWith("#")).length
+    )
+      return null;
     if (envLines >= 3) {
-      const hasSecrets =
-        /(?:PASSWORD|SECRET|KEY|TOKEN|API|DSN|DATABASE_URL)\s*=/i.test(body);
+      // On a line of its own: key=None is an argument in a program.
+      const hasSecrets = lines.some((l) =>
+        /^(?:export\s{1,5})?[A-Z0-9_]{0,80}(?:PASSWORD|SECRET|KEY|TOKEN|API|DSN|DATABASE_URL)\s{0,5}=/.test(
+          l,
+        ),
+      );
       if (hasSecrets) {
         return `.env configuration file exposed with ${envLines}+ environment variables including secret keys.`;
       }

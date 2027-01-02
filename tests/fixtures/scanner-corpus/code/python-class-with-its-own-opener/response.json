@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/locators.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "class Locator:\n    \"\"\"Since 9.16.0.0. See RFC 7231 Sect. 7.1.1.2.\"\"\"\n\n    def __init__(self):\n        self.opener = build_opener()\n\n    def read(self, address):\n        return self.opener.open(address).read()\n"
+}

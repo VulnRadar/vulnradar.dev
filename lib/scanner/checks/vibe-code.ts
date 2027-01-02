@@ -285,7 +285,7 @@ function writtenAs(body: string, arg: string, at: number): string[] {
 }
 
 const RUNS_SQL =
-  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
+  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|\bDB::(?:select|statement|insert|update|delete|unprepared|raw)|->(?:where|orWhere|orderBy|select|having|groupBy)Raw|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
 const SQL_TEXT =
   /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
 /** Code in a language whose request object no browser script has. */
@@ -304,13 +304,18 @@ function queriesWithVisitorText(body: string): boolean {
   if (isPage(body)) return false;
   if (RAILS_CONDITION.test(body)) return true;
   if (!isServerCode(body) && !READS_LIKE_A_SERVER.test(body)) return false;
-  for (const { args, index } of callsTo(body, RUNS_SQL)) {
+  for (const { callee, args, index } of callsTo(body, RUNS_SQL)) {
     // The connection or a context can come before the query.
     const queries = args
       .slice(0, 2)
       .flatMap((arg) => writtenAs(body, arg, index));
     for (const text of queries) {
-      if (!SQL_TEXT.test(text)) continue;
+      // Laravel's raw methods take a part of a query.
+      if (
+        !/(?:->|::)\w{0,20}raw\s{0,5}\($/i.test(callee) &&
+        !SQL_TEXT.test(text)
+      )
+        continue;
       if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
       if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
         continue;
@@ -396,6 +401,8 @@ const COMMENTED_VALUE_STOPWORDS = new Set([
 function isPlausibleCommentedCredentialValue(value: string): boolean {
   const v = value.trim();
   if (/^["'][\s\S]*["']$/.test(v)) return true;
+  // ADMIN_PASSWORD_HASH names the setting that holds it.
+  if (/^[A-Z]+(?:_[A-Z]+)+$/.test(v)) return false;
   return !COMMENTED_VALUE_STOPWORDS.has(v.toLowerCase());
 }
 
@@ -617,14 +624,27 @@ const rawDetectors: Record<string, DetectFn> = {
       // The module being loaded, not its name anywhere: a link to a page
       // about node-serialize is not an import of it.
       /require\s*\(\s*["']node-serialize["']\s*\)|from\s+["']node-serialize["']/i,
-      // With no classes allowed it only makes plain values.
-      /unserialize\s*\((?![^;\n]{0,200}allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\]))/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) {
         return "Unsafe deserialization of user input detected. Validate schema before using parsed data.";
       }
     }
+    // Not a class's own __unserialize, nor PHP reading back what it stored.
+    const php = /^\s*<\?php/.test(body);
+    for (const { args, index } of callsTo(
+      body,
+      /(?<![\w$]|function )unserialize\s*\(/gi,
+    ))
+      if (
+        !/allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\])/.test(
+          args[1] ?? "",
+        ) &&
+        (!php ||
+          readsInPlace(body, args[0]) ||
+          visitorValues(body, args[0], index).length > 0)
+      )
+        return "Unsafe deserialization of user input detected. Validate schema before using parsed data.";
     return null;
   },
 
@@ -888,6 +908,14 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-mass-assignment": (_url, _headers, body) => {
+    // Laravel: nothing is guarded, so create($request->all()) sets every column.
+    if (
+      /^\s*<\?php/.test(body) &&
+      /\$guarded\s{0,5}=\s{0,5}(?:\[\s{0,5}\]|array\(\s{0,5}\)|false)/.test(
+        body,
+      )
+    )
+      return "The model guards no column, so a request can set any of them.";
     if (!carriesCode(body) || !HAS_WHOLE_BODY.test(body)) return null;
     for (const { callee, args: given, index } of callsTo(
       body,
