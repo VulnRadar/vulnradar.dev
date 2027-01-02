@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/kubernetes-password-value.yml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: shop\n          env:\n            - name: DB_PASSWORD\n              value: k3v9q7m2x8b4\n"
+}

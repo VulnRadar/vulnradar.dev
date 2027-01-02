@@ -311,6 +311,12 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     name: "GCP Service Account",
     pattern: /"type"\s*:\s*"service_account"/g,
   },
+  {
+    name: "Kubernetes login",
+    pattern:
+      /^[ \t]{1,20}(?:token|client-key-data):[ \t]{1,5}["']?[A-Za-z0-9+/=._-]{20,}/gm,
+    holds: /^kind:[ \t]{0,5}["']?Config\b/m,
+  },
   { name: "Stripe Secret Key", pattern: /sk_live_[0-9a-zA-Z]{24,}/g },
   { name: "Stripe Restricted Key", pattern: /rk_live_[0-9a-zA-Z]{24,}/g },
   { name: "Stripe Webhook Secret", pattern: /whsec_[0-9a-zA-Z]{24,}/g },
@@ -661,6 +667,15 @@ const JSON_SETTING =
 const NETRC_LOGIN =
   /^machine\s{1,5}\S{1,200}\s{1,5}login\s{1,5}\S{1,200}\s{1,5}(password)\s{1,5}(\S{6,100})/gm;
 
+/** One line per database: host, port, database, user and password. */
+const PGPASS_LINE =
+  /^[\w.*-]{1,200}:(?:\*|5\d{3}|6432):[\w*-]{1,63}:[\w*.-]{1,63}:(\S{6,100})$/gm;
+/** Kubernetes names the variable on one line and sets it on the next. */
+const NAMED_THEN_SET =
+  /\bname:[ \t]{1,5}["']?(\w{0,60}PASSWORD)["']?[ \t]{0,5}\r?\n[ \t]{1,40}value:[ \t]{1,5}["']?([^\s"'#]{6,100})/gi;
+const ANSIBLE_LOGIN =
+  /(?<![\w])(ansible_(?:ssh_|become_)?pass(?:word)?)=["']?([^\s"'#]{6,100})/g;
+
 /** The name of a setting that holds a password, in a file that is only settings. */
 function passwordSetting(body: string): string | null {
   const php = /^\s*<\?php/.test(body);
@@ -696,8 +711,11 @@ function passwordSetting(body: string): string | null {
     return null;
   for (const [, name, , value] of body.matchAll(SETTING_LINE))
     if (isChosenPassword(value)) return name;
-  for (const [, name, value] of body.matchAll(NETRC_LOGIN))
-    if (isChosenPassword(value)) return name;
+  for (const pairs of [NETRC_LOGIN, NAMED_THEN_SET, ANSIBLE_LOGIN])
+    for (const [, name, value] of body.matchAll(pairs))
+      if (isChosenPassword(value)) return name;
+  for (const [, value] of body.matchAll(PGPASS_LINE))
+    if (isChosenPassword(value)) return ".pgpass";
   return null;
 }
 

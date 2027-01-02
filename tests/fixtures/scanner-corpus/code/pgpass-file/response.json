@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/pgpass-file.pgpass",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "db.example.test:5432:shop:shop:k3v9q7m2x8b4\n"
+}

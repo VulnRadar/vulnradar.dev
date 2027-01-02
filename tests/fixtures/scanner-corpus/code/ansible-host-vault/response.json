@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/ansible-host-vault.ini",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "[web]\nweb1 ansible_host=web.example.test ansible_password=\"{{ vault_web1 }}\"\n"
+}

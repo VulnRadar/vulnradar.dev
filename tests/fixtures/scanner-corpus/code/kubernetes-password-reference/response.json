@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/files/kubernetes-password-reference.yml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: shop\n          env:\n            - name: DB_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: shop\n                  key: password1\n"
+}

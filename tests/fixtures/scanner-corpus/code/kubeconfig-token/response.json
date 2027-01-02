@@ -1,0 +1,12 @@
+{
+  "comment": "The token is made up.",
+  "url": "https://www.example.test/files/kubeconfig-token.yml",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "apiVersion: v1\nkind: Config\nusers:\n- name: admin\n  user:\n    token: {{fake1}}\n",
+  "fakes": {
+    "fake1": ["k3v9q7m2x8b4zk3p", "9vq7lm2xb8nc4tr6wq1"]
+  }
+}
