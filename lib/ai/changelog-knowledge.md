@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.7 - January 2, 2027
+**Secrets in Page Data and Code of Newer Frameworks**
+
+A new check finds passwords, reset tokens and two-factor secrets that a framework has written into a page. Risky code and error answers of many newer tools are recognized as well.
+
+### Changes
+- [Key] **[ADDED]** **Passwords Left in a Page's Own Data**
+  Next.js, Nuxt, Remix, React Router, SvelteKit, Astro, Inertia and Livewire write the data a page starts from into the page. The new check reads that data and reports a password or a token that only the account's owner may get.
+- [Code] **[IMPROVED]** **Server Code of Newer Frameworks**
+  Published code of Hono, Koa, NestJS, FastAPI, Ktor, Deno and Bun is now read with the same care as Express and Flask. That covers commands, files, redirects and requests that a visitor can steer.
+- [ScanSearch] **[IMPROVED]** **Link Text in Newer Browser Code**
+  A scan now notices when text from a link ends up as raw HTML in Solid, Lit or React, in an embedded frame, or decides which script gets loaded.
+- [Bug] **[IMPROVED]** **Error Answers of Newer Tools**
+  Error answers of Nuxt, FastAPI, Laravel, Symfony, Drizzle, SQLite, ClickHouse and PostgREST that show paths or database details are now found.
+- [Settings] **[IMPROVED]** **Keys in Setup Files of AI Tools**
+  A random-looking key in a JSON or YAML setup file, such as one for an MCP server, LiteLLM or Aider, is now reported when its name says what it is for.
+
+---
+
 ## v4.3.6 - January 2, 2027
 **Server Setup Files and More Leaked Keys**
 
@@ -3414,7 +3433,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 120
-- **Total changes documented:** 1188
-- **Latest:** v4.3.6 (January 2, 2027) - Server Setup Files and More Leaked Keys
+- **Total releases:** 121
+- **Total changes documented:** 1193
+- **Latest:** v4.3.7 (January 2, 2027) - Secrets in Page Data and Code of Newer Frameworks
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

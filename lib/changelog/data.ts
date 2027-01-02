@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.7",
+    date: "January 2, 2027",
+    title: "Secrets in Page Data and Code of Newer Frameworks",
+    highlights: false,
+    summary:
+      "A new check finds passwords, reset tokens and two-factor secrets that a framework has written into a page. Risky code and error answers of many newer tools are recognized as well.",
+    changes: [
+      {
+        icon: Key,
+        label: "Passwords Left in a Page's Own Data",
+        desc: "Next.js, Nuxt, Remix, React Router, SvelteKit, Astro, Inertia and Livewire write the data a page starts from into the page. The new check reads that data and reports a password or a token that only the account's owner may get.",
+        category: "added",
+      },
+      {
+        icon: Code,
+        label: "Server Code of Newer Frameworks",
+        desc: "Published code of Hono, Koa, NestJS, FastAPI, Ktor, Deno and Bun is now read with the same care as Express and Flask. That covers commands, files, redirects and requests that a visitor can steer.",
+        category: "improved",
+      },
+      {
+        icon: ScanSearch,
+        label: "Link Text in Newer Browser Code",
+        desc: "A scan now notices when text from a link ends up as raw HTML in Solid, Lit or React, in an embedded frame, or decides which script gets loaded.",
+        category: "improved",
+      },
+      {
+        icon: Bug,
+        label: "Error Answers of Newer Tools",
+        desc: "Error answers of Nuxt, FastAPI, Laravel, Symfony, Drizzle, SQLite, ClickHouse and PostgREST that show paths or database details are now found.",
+        category: "improved",
+      },
+      {
+        icon: Settings,
+        label: "Keys in Setup Files of AI Tools",
+        desc: "A random-looking key in a JSON or YAML setup file, such as one for an MCP server, LiteLLM or Aider, is now reported when its name says what it is for.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.6",
     date: "January 2, 2027",
     title: "Server Setup Files and More Leaked Keys",

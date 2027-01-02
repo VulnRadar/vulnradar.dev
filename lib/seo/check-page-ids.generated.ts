@@ -672,6 +672,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "outdated-js-libs",
   "outerhtml-xss-sink",
   "page-anchor-target-blank-no-noopener",
+  "page-data-holds-account-secret",
   "page-form-missing-csrf-token",
   "page-links-database-backup",
   "page-mixed-content-active",
