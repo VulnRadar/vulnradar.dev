@@ -156,8 +156,9 @@ function isSpfTerm(term: string): boolean {
   const modifier = /^([a-z][a-z0-9._-]*)=(.*)$/i.exec(term);
   if (modifier)
     return !/^(?:redirect|exp)$/i.test(modifier[1]) || isSpfDomain(modifier[2]);
-  const m = /^[-+~?]?([a-z0-9]+)(?::([^/]*(?:\{[^}]*\}[^/]*)*))?(\/.*)?$/i.exec(
-    term,
+  // A macro may hold a slash, which ends the name everywhere else.
+  const m = /^[-+~?]?([a-z0-9]+)(?::([^/]*))?(\/.*)?$/i.exec(
+    term.replace(/%\{[^{}]*\}/g, "%{}"),
   );
   if (!m) return false;
   const [, name, value, length] = m;
