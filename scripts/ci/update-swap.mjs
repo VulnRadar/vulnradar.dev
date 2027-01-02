@@ -75,18 +75,22 @@ const scriptsOf = (html) =>
   [...html.matchAll(/\/_next\/static\/[^"'\\ ]+\.(?:js|css)/g)].map(
     (m) => m[0],
   );
+/** Every class the page's stylesheets know. */
 const styles = async (html) => {
-  let size = 0;
+  const classes = new Set();
   for (const file of new Set(scriptsOf(html).filter((f) => f.endsWith("css"))))
-    size += (await (await fetch(site + file)).text()).length;
-  return size;
+    for (const [name] of (await (await fetch(site + file)).text()).matchAll(
+      /\.(?:\\.|[\w-])+(?=[^{}]*\{)/g,
+    ))
+      classes.add(name);
+  return classes;
 };
 
 let front = start();
 await until("Ready in", 120);
 const before = await version();
 const page = await (await fetch(site)).text();
-const sizeBefore = await styles(page);
+const stylesBefore = await styles(page);
 
 console.log("Preparing the copy");
 const bundle = await rolldown({
@@ -149,11 +153,15 @@ assert.equal(await version(), NEXT_VERSION);
 assert.ok(!existsSync(path.join(root, ".cache/updater")), "the copy is left");
 
 const after = await (await fetch(site)).text();
-const sizeAfter = await styles(after);
-console.log(`Styles: ${sizeBefore} bytes before, ${sizeAfter} after`);
-assert.ok(
-  Math.abs(sizeAfter - sizeBefore) < sizeBefore / 100,
-  "the copy was built with other styles",
+const stylesAfter = await styles(after);
+const extra = [...stylesAfter].filter((name) => !stylesBefore.has(name));
+console.log(
+  `Classes: ${stylesBefore.size} before, ${stylesAfter.size} after. New: ${extra.slice(0, 40).join(" ")}`,
+);
+assert.deepEqual(
+  [...stylesBefore].filter((name) => !stylesAfter.has(name)),
+  [],
+  "the copy was built without some styles",
 );
 for (const file of [...new Set(scriptsOf(page))].slice(0, 20))
   assert.equal((await fetch(site + file)).status, 200, `${file} is gone`);

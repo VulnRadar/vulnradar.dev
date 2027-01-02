@@ -21,6 +21,10 @@ import {
   PROTECTED_PREFIXES,
 } from "@/lib/updater/release-paths";
 
+// turbopackIgnore: a whole install, not files of the project to trace.
+const join = (...parts: string[]) =>
+  path.join(/*turbopackIgnore: true*/ ...parts);
+
 /** Made by npm and by the build, so they come from the stage as a whole. */
 const BUILT = ["node_modules", ".next"];
 const KEPT = [...PROTECTED_NAMES, ...PROTECTED_PREFIXES];
@@ -62,13 +66,13 @@ export async function prepareStage(
   const { dev } = await fs.stat(appRoot);
   for (const name of top) {
     if (!shipped.has(name) && !BUILT.includes(name)) continue;
-    const stat = await fs.lstat(path.join(appRoot, name));
+    const stat = await fs.lstat(join(appRoot, name));
     if (stat.isSymbolicLink() || stat.dev !== dev)
       return `${name} is a link or a mount`;
   }
 
   const sizes = await Promise.all(
-    BUILT.map((name) => sizeOf(path.join(appRoot, name))),
+    BUILT.map((name) => sizeOf(join(appRoot, name))),
   );
   const needMb = ROOM_MB + Math.ceil((sizes[0]! + sizes[1]!) / 1024 / 1024);
   const { bavail, bsize } = await fs.statfs(appRoot);
@@ -76,13 +80,13 @@ export async function prepareStage(
   if (freeMb < needMb)
     return `it needs ${needMb} MB of free disk space and there are ${freeMb} MB`;
 
-  const root = path.join(/*turbopackIgnore: true*/ appRoot, STAGE_DIR);
+  const root = join(appRoot, STAGE_DIR);
   await fs.mkdir(root, { recursive: true });
   const own = top.filter((name) => !shipped.has(name));
   for (const name of top) {
     if (isDotenv(name)) await linkTo(appRoot, root, name);
     else if (shipped.has(name) && !KEPT.includes(name))
-      await fs.cp(path.join(appRoot, name), path.join(root, name), {
+      await fs.cp(join(appRoot, name), join(root, name), {
         recursive: true,
         preserveTimestamps: true,
         verbatimSymlinks: true,
@@ -93,17 +97,17 @@ export async function prepareStage(
       });
   }
   const moves = await movesFor([appRoot, ...releaseRoots], shipped);
-  await fs.writeFile(path.join(root, MOVES_FILE), moves.join("\n"));
+  await fs.writeFile(join(root, MOVES_FILE), moves.join("\n"));
 
   return {
     root,
     async complete() {
       await keepOldAssets(
-        path.join(appRoot, ".next", "static"),
-        path.join(root, ".next", "static"),
+        join(appRoot, ".next", "static"),
+        join(root, ".next", "static"),
       );
       for (const name of WRITTEN_LATER)
-        await fs.mkdir(path.join(appRoot, name), { recursive: true });
+        await fs.mkdir(join(appRoot, name), { recursive: true });
       const links = KEPT.filter((name) => name.includes("/"));
       for (const name of [...own, ...WRITTEN_LATER, ...links])
         if (!PROTECTED_NAMES.includes(name) && name !== ".cache")
@@ -119,7 +123,7 @@ async function sizeOf(dir: string): Promise<number> {
     .catch(() => []);
   let total = 0;
   for (const entry of entries) {
-    const file = path.join(dir, entry.name);
+    const file = join(dir, entry.name);
     if (entry.isDirectory()) total += await sizeOf(file);
     else if (entry.isFile()) total += (await fs.lstat(file)).size;
   }
@@ -128,10 +132,10 @@ async function sizeOf(dir: string): Promise<number> {
 
 /** Links `name` into the stage, unless it has its own or there is none. */
 async function linkTo(from: string, stage: string, name: string) {
-  await fs.access(path.join(from, name)).then(
+  await fs.access(join(from, name)).then(
     () =>
       fs
-        .symlink(path.join(from, name), path.join(stage, name))
+        .symlink(join(from, name), join(stage, name))
         .catch((err: NodeJS.ErrnoException) => {
           if (err.code !== "EEXIST") throw err;
         }),
@@ -155,9 +159,7 @@ async function movesFor(
       continue;
     }
     for (const root of roots)
-      for (const child of await fs
-        .readdir(path.join(root, name))
-        .catch(() => []))
+      for (const child of await fs.readdir(join(root, name)).catch(() => []))
         if (!KEPT.includes(`${name}/${child}`)) moves.add(`${name}/${child}`);
   }
   return [...moves];
@@ -172,10 +174,7 @@ async function keepOldAssets(from: string, to: string): Promise<void> {
     .readdir(from, { withFileTypes: true })
     .catch(() => []);
   for (const entry of entries) {
-    const [old, kept] = [
-      path.join(from, entry.name),
-      path.join(to, entry.name),
-    ];
+    const [old, kept] = [join(from, entry.name), join(to, entry.name)];
     if (entry.isDirectory()) await keepOldAssets(old, kept);
     else if (Date.now() - (await fs.stat(old)).mtimeMs < KEEP_OLD_ASSETS_MS) {
       if (await fs.stat(kept).catch(() => null)) continue;

@@ -299,7 +299,10 @@ export async function runUpdateJob(
         "The last update is not finished: the app still runs from the folder it was built in. Restart it and try again.",
       );
     }
-    const workRoot = path.join(installRoot, UPDATER_DIR);
+    const workRoot = path.join(
+      /*turbopackIgnore: true*/ installRoot,
+      UPDATER_DIR,
+    );
     await fs.rm(workRoot, { recursive: true, force: true });
     await fs.mkdir(workRoot, { recursive: true });
     leftovers = workRoot;
