@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/ask', async (req, res) => { const { text } = await generateText({ model, prompt: req.body.q }); const rows = await pool.query(text); res.json(rows); });\n"
+}

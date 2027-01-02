@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The model picks one of the queries the code holds.",
+  "mustFire": [],
+  "mustNotFire": ["code-model-answer-run"]
+}

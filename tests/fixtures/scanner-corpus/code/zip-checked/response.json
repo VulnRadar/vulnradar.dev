@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst unzipper = require('unzipper');\napp.post('/zip', (req, res) => { req.pipe(unzipper.Parse()).on('entry', (e) => { const to = path.resolve('out', e.path); if (!to.startsWith(path.resolve('out') + path.sep)) return e.autodrain(); e.pipe(fs.createWriteStream(to)); }); res.end(); });\n"
+}

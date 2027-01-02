@@ -262,6 +262,10 @@ const reachesAFile = (value: string) =>
 const CHECKS_THE_PATH =
   /\.starts_?with\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid|in_array|realpath|is_relative_to|commonpath|preg_match|ctype_|HasPrefix|isset\(\s{0,5}\$(?!_)/i;
 
+/** createWriteStream("out/" + entry.path) and new File(dir, entry.getName()). */
+const UNPACKS_TO_ENTRY_NAME =
+  /\b(?:createWriteStream|writeFile(?:Sync)?)\(\s{0,5}[^;\n]{0,120}\b(?:entry|e|file|header)\.(?:path|fileName|entryName)\b|\bnew File\(\s{0,5}\w{1,40}\s{0,5},\s{0,5}\w{1,40}\.getName\(\)\s{0,5}\)/;
+
 /**
  * Whether a server opens a file the visitor names, with the name or the whole
  * path taken out of the request on an earlier line.
@@ -1117,6 +1121,12 @@ const rawDetectors: Record<string, DetectFn> = {
     }
     const fsPattern =
       /fs\.(?:promises\.)?(?:readFile|writeFile|readdir|createReadStream)(?:Sync)?\s*\((?![^)]{0,300}\bbasename\()[^)]{0,300}(?:req\.|request\.)(?:params|query)/i;
+    if (
+      isServerCode(body) &&
+      UNPACKS_TO_ENTRY_NAME.test(body) &&
+      !CHECKS_THE_PATH.test(body)
+    )
+      return "An archive is unpacked to the names written in it, and a name like ../../app.js leaves the folder.";
     if (fsPattern.test(body) || opensNamedFile(body)) {
       return "File system operation using request parameters. Validate path stays within allowed directory.";
     }

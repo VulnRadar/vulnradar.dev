@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst yaml = require('js-yaml');\napp.post('/y', (req, res) => { res.json(yaml.load(req.body.text, { schema: yaml.DEFAULT_FULL_SCHEMA })); });\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/ask', async (req, res) => { const out = await ai.messages.create({ model: 'm', messages: [{ role: 'user', content: req.body.q }] }); res.json(eval(out.content[0].text)); });\n"
+}

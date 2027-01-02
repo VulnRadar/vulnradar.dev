@@ -1277,6 +1277,19 @@ function weakAccountSecret(body: string): string | null {
   return null;
 }
 
+/**
+ * ejs.render("<p><%= name %></p>", { name }) escapes its data, so only the
+ * template is read. One with <%- or {{{ in it puts the data in as it is.
+ */
+function templateOf(html: string): string {
+  if (/<%-|\{\{\{/.test(html)) return html;
+  const [call] = callsTo(
+    html,
+    /^(?:await\s{1,5})?(?:ejs|eta|mustache|nunjucks|handlebars)\.render(?:String)?\s{0,5}\(/gi,
+  );
+  return call?.args[0] ?? html;
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── DOM XSS sinks ─────────────────────────────────────────────────────────
 
@@ -1647,6 +1660,22 @@ const rawDetectors: Record<string, DetectFn> = {
         return "SSRF risk: User input in URL fetch";
     }
     if (!isServerCode(code)) return null;
+    // A proxy that is told where to go.
+    for (const { args } of callsTo(
+      code,
+      /\bcreateProxyMiddleware\s*\(|\bproxy\.(?:web|ws)\s*\(/g,
+    )) {
+      const options = args.at(-1) ?? "";
+      const at = /[{,\s]target\s{0,5}:/.exec(options);
+      if (
+        at &&
+        hostFromRequest(
+          code,
+          expressionsFrom(options, at.index + at[0].length).list[0] ?? "",
+        )
+      )
+        return "A proxy sends the visitor's request to an address the visitor names.";
+    }
     // The whole address, put in a variable first. Python's asynchronous
     // clients are made on one line and asked by a short name on the next.
     const asks =
@@ -1710,6 +1739,13 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "insecure-deserialization": (_url, _headers, body) => {
+    // js-yaml before version 4 builds functions with this schema.
+    if (
+      [...callsTo(body, /\byaml\.load(?:All)?\s*\(/g)].some(({ args }) =>
+        /\bDEFAULT_FULL_SCHEMA\b/.test(args.slice(1).join()),
+      )
+    )
+      return "YAML is read with a schema that can build functions.";
     // safe_load and the safe loaders build plain data and nothing else, and so
     // does js-yaml's own load since version 4.
     const yaml = [...callsTo(body, /\byaml\.(?:unsafe_)?load\s*\(/gi)].some(
@@ -3345,7 +3381,7 @@ const rawDetectors: Record<string, DetectFn> = {
     const provesItself =
       /webhook|signature|hmac|bearer|api_?key|authorization|STATELESS|oauth2ResourceServer|jwt|ActionController::API/i;
     const SWITCHES_OFF =
-      /^[ \t]{0,20}@csrf_exempt\b|\.csrf\(\s{0,5}(?:\w{1,40}\s{0,5}->\s{0,5}\w{1,40}\.disable\(|AbstractHttpConfigurer::disable)|\.csrf\(\)\s{0,20}\.disable\(|\bskip_before_action\s{1,5}:verify_authenticity_token\b|#[ \t]{0,5}["']django\.middleware\.csrf\.CsrfViewMiddleware["']|(?:\$except\s{0,5}=|\bvalidateCsrfTokens\(\s{0,10}except:)\s{0,5}\[\s{0,10}["']\*["']|\bWTF_CSRF_ENABLED["']?\]?\s{0,5}=\s{0,5}False\b/gm;
+      /^[ \t]{0,20}@csrf_exempt\b|\.csrf\(\s{0,5}(?:\w{1,40}\s{0,5}->\s{0,5}\w{1,40}\.disable\(|AbstractHttpConfigurer::disable)|\.csrf\(\)\s{0,20}\.disable\(|\bskip_before_action\s{1,5}:verify_authenticity_token\b|#[ \t]{0,5}["']django\.middleware\.csrf\.CsrfViewMiddleware["']|(?:\$except\s{0,5}=|\bvalidateCsrfTokens\(\s{0,10}except:)\s{0,5}\[\s{0,10}["']\*["']|\bWTF_CSRF_ENABLED["']?\]?\s{0,5}=\s{0,5}False\b|\bcsrfPrevention\s{0,5}:\s{0,5}false\b/gm;
     for (const { index } of body.matchAll(SWITCHES_OFF)) {
       const near = body.slice(Math.max(0, index - 800), index + 800);
       if (!provesItself.test(near) && !/\bTESTING\b|unittest|pytest/.test(near))
@@ -3427,9 +3463,11 @@ const rawDetectors: Record<string, DetectFn> = {
       // Go names the answer first, then the text, then what goes in it.
       if (/Fprint/.test(callee))
         args.splice(0, args.length, args.slice(1).join(" + "));
-      const answers = /^[A-Za-z_$][\w$]*$/.test(args[0])
-        ? setBefore(body, args[0], index)
-        : [args[0]];
+      const answers = (
+        /^[A-Za-z_$][\w$]*$/.test(args[0])
+          ? setBefore(body, args[0], index)
+          : [args[0]]
+      ).map(templateOf);
       if (
         answers.some(
           (html) =>

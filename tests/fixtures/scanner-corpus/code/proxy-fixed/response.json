@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst { createProxyMiddleware } = require('http-proxy-middleware');\napp.use('/api', createProxyMiddleware({ target: 'https://api.example.test', changeOrigin: true }));\n"
+}

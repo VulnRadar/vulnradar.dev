@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Nobody gets in.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

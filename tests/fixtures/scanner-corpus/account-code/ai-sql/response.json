@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/ask', async (req, res) => { const sql = (await ai.chat.completions.create({ model: 'm', messages: [{ role: 'user', content: req.body.q }] })).choices[0].message.content; res.json(await db.query(sql)); });\n"
+}

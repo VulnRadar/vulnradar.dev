@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/database.rules.json",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "{\n  \"rules\": {\n    \".read\": true,\n    \".write\": true\n  }\n}\n"
+}

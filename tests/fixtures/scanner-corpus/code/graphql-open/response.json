@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/api.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst server = new ApolloServer({ typeDefs, resolvers, introspection: true, csrfPrevention: false });\napp.use('/graphql', server.getMiddleware());\n"
+}

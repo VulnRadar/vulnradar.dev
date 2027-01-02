@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The target is written in the code.",
+  "mustFire": [],
+  "mustNotFire": ["ssrf-vulnerability"]
+}

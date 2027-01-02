@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/schema.sql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "create policy \"jobs\" on public.jobs for all to service_role using (true) with check (true);\n"
+}

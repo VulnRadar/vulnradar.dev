@@ -2319,5 +2319,9 @@
   "A protected PHP page still runs after the redirect": "Una página PHP protegida sigue ejecutándose tras la redirección",
   "A PHP page sends visitors without a login to another page but does not stop, so the protected part is sent to them too.": "Una página PHP envía a otra página a los visitantes sin sesión, pero no se detiene, así que también reciben la parte protegida.",
   "Payment messages are accepted from anyone": "Se aceptan mensajes de pago de cualquiera",
-  "Server code acts on a webhook that says a payment went through without checking that the payment provider sent it.": "El código del servidor actúa ante un webhook que dice que un pago se completó sin comprobar que lo envió el proveedor de pagos."
+  "Server code acts on a webhook that says a payment went through without checking that the payment provider sent it.": "El código del servidor actúa ante un webhook que dice que un pago se completó sin comprobar que lo envió el proveedor de pagos.",
+  "These database rules let everyone in": "Estas reglas de la base de datos dejan entrar a cualquiera",
+  "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.": "La dirección analizada respondió con reglas de Firebase o Supabase que permiten a extraños cambiar o leer lo que guarda la base de datos.",
+  "An AI model's answer is run as code or SQL": "La respuesta de un modelo de IA se ejecuta como código o SQL",
+  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "El código del servidor pregunta a un modelo de lenguaje y ejecuta la respuesta como programa, comando o consulta a la base de datos sin ningún límite."
 }
