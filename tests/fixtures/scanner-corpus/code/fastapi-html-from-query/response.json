@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/fastapi-html-from-query.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse, RedirectResponse, FileResponse\nimport os, subprocess, httpx\napp = FastAPI()\n@app.get(\"/hi\", response_class=HTMLResponse)\ndef hi(name: str):\n    return f\"<h1>Hi {name}</h1>\"\n"
+}

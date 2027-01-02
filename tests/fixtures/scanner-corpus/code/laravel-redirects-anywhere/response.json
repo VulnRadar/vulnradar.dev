@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/laravel-redirects-anywhere.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nnamespace App\\Http\\Controllers;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\DB;\nclass ShopController extends Controller {\n  public function show(Request $request) {\n    return redirect($request->input(\"next\"));\n  }\n}\n"
+}

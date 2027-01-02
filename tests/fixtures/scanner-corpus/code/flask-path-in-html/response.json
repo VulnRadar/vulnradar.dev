@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/flask-path-in-html.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from flask import Flask, request, redirect, url_for, render_template\napp = Flask(__name__)\n@app.route(\"/hi/<name>\")\ndef hi(name):\n    return f\"<h1>Hi {name}</h1>\"\n"
+}

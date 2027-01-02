@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/canvas-context-named-ctx.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const ctx = canvas.getContext(\"2d\");\nfunction draw(params) {\n  ctx.fillStyle = params.color;\n  ctx.body = `<b>${params.name}</b>`;\n}\n"
+}

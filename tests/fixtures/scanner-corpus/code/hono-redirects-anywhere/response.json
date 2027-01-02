@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/hono-redirects-anywhere.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Hono } from \"hono\";\nimport { exec, execFile } from \"node:child_process\";\nimport fs from \"node:fs/promises\";\nconst app = new Hono();\napp.get(\"/go\", (c) => c.redirect(c.req.query(\"next\")));\nexport default app;\n"
+}

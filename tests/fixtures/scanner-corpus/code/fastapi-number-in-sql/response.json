@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/fastapi-number-in-sql.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse, RedirectResponse, FileResponse\nimport os, subprocess, httpx\napp = FastAPI()\n@app.get(\"/u/{user_id}\")\ndef u(user_id: int):\n    cur.execute(f\"SELECT * FROM users WHERE id = {user_id}\")\n    return cur.fetchone()\n"
+}

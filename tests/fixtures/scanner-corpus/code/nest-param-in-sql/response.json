@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/nest-param-in-sql.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Controller, Get, Query, Param, Res } from \"@nestjs/common\";\nimport { exec } from \"child_process\";\n@Controller(\"tools\")\nexport class ToolsController {\n  constructor(private readonly db: DataSource) {}\n  @Get(\":id\")\n  one(@Param(\"id\") id: string) {\n    return this.db.query(`SELECT * FROM users WHERE id = ${id}`);\n  }\n}\n"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "The html tag of Hono escapes every value it is given.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-response-html",
+    "vibe-open-redirect",
+    "vibe-sql-string-concat",
+    "vibe-path-traversal",
+    "ssrf-vulnerability",
+    "command-injection"
+  ]
+}

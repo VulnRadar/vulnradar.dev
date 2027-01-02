@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/nest-redirects-to-query.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Controller, Get, Query, Param, Res } from \"@nestjs/common\";\nimport { exec } from \"child_process\";\n@Controller(\"tools\")\nexport class ToolsController {\n  constructor(private readonly db: DataSource) {}\n  @Get(\"go\")\n  go(@Query(\"next\") next: string, @Res() res) {\n    return res.redirect(next);\n  }\n}\n"
+}

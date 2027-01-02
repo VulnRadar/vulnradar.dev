@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/koa-query-in-sql.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const Koa = require(\"koa\");\nconst Router = require(\"@koa/router\");\nconst fs = require(\"fs\");\nconst { exec } = require(\"child_process\");\nconst app = new Koa();\nconst router = new Router();\nrouter.get(\"/u/:id\", async (ctx) => {\n  ctx.body = await db.query(`SELECT * FROM users WHERE id = ${ctx.params.id}`);\n});\napp.use(router.routes());\napp.listen(3000);\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/server-action-to-new-post.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "\"use server\";\nimport { redirect } from \"next/navigation\";\nexport async function create(formData: FormData) {\n  const title = formData.get(\"title\");\n  const post = await prisma.post.create({ data: { title } });\n  redirect(`/posts/${post.id}`);\n}\n"
+}

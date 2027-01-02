@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/flask-path-in-sql.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from flask import Flask, request, redirect, url_for, render_template\napp = Flask(__name__)\n@app.route(\"/u/<name>\")\ndef u(name):\n    cur.execute(\"SELECT * FROM users WHERE name = '\" + name + \"'\")\n    return str(cur.fetchall())\n"
+}

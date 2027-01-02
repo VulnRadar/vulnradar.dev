@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/flask-url-for.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from flask import Flask, request, redirect, url_for, render_template\napp = Flask(__name__)\n@app.route(\"/go\")\ndef go():\n    page = request.args.get(\"page\")\n    return redirect(url_for(\"show\", page=page))\n"
+}

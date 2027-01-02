@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/hono-checks-the-redirect.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Hono } from \"hono\";\nimport { exec, execFile } from \"node:child_process\";\nimport fs from \"node:fs/promises\";\nconst app = new Hono();\napp.get(\"/go\", (c) => {\n  const next = c.req.query(\"next\") ?? \"/\";\n  if (!next.startsWith(\"/\") || next.startsWith(\"//\")) return c.redirect(\"/\");\n  return c.redirect(next);\n});\nexport default app;\n"
+}

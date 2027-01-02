@@ -25,6 +25,7 @@ import {
   GLOBAL_EVAL,
   isComputed,
   isLiteralArgument,
+  isServerCode,
   rawVueBinding,
   withoutStrings,
 } from "./_sinks";
@@ -258,7 +259,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // An AMD module (RequireJS define/require) opens with the same shape and
     // is a script, not a data response wrapped for another origin. A
     // PowerShell script opens with param([string]$name).
-    if (call && !/^(?:define|require|requirejs|param)$/.test(call[1])) {
+    if (
+      call &&
+      !/^(?:define|require|requirejs|param)$/.test(call[1]) &&
+      // Bun.serve({ fetch(req) { is the server's own code.
+      !isServerCode(body)
+    ) {
       return "JSONP callback pattern detected. Any website can load this endpoint and read the response data.";
     }
     return null;

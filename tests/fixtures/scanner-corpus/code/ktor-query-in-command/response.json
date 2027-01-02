@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/ktor-query-in-command.kt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "fun Application.module() {\n  routing {\n    get(\"/ping\") {\n      val host = call.request.queryParameters[\"host\"]\n      Runtime.getRuntime().exec(\"ping -c 1 $host\")\n      call.respondText(\"ok\")\n    }\n  }\n}\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/next-middleware-to-login.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { NextResponse } from \"next/server\";\nexport function middleware(request) {\n  const url = request.nextUrl.clone();\n  url.pathname = \"/login\";\n  return NextResponse.redirect(url);\n}\n"
+}

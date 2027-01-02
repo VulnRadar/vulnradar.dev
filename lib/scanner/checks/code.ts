@@ -861,7 +861,7 @@ const STARTS_WITH_ADDRESS =
 
 /** Parts of a request that a link to this site does not choose freely. */
 const OWN_REQUEST_PART =
-  /^(?:ctx\.)?(?:req|request)\s*\??\.\s*(?:originalUrl|url|path|baseUrl|session|user|host|hostname|headers|protocol|secure|app|route|get)\b/;
+  /^(?:ctx\.)?(?:req|request)\s*\??\.\s*(?:(?:originalUrl|url|path|baseUrl|session|user|host|hostname|headers|protocol|secure|app|route|get)\b|nextUrl\b(?!\s*\.\s*searchParams\b))/;
 
 /** Where the page already is, so going there again changes nothing. */
 const OWN_ADDRESS =
@@ -1082,7 +1082,7 @@ function navigatesToInput(code: string, expr: string): boolean {
 }
 
 /** Whether anything in the script looks at the address before it is used. */
-function isCheckedAddress(script: string, name: string): boolean {
+export function isCheckedAddress(script: string, name: string): boolean {
   const id = escapeRegExp(name);
   // "//other.site" starts with a slash, and "other.site/?example.com" has the
   // right name in it: tests that let another site through are no look at all.
@@ -1486,12 +1486,18 @@ const rawDetectors: Record<string, DetectFn> = {
         )
           return "Command injection patterns detected.";
     }
-    // C#: what is joined into the arguments can end one and begin another.
+    // C#, Java and Kotlin: what is joined in can end one argument and begin
+    // another.
     if (isServerCode(body))
-      for (const { args, index } of callsTo(body, /\bProcess\.Start\s*\(/g))
+      for (const { args, index } of callsTo(
+        body,
+        /\bProcess\.Start\s*\(|\bgetRuntime\(\)\s{0,5}\.\s{0,5}exec\s*\(/g,
+      ))
         if (
           args.some(
-            (arg) => /\+|^\$"/.test(arg) && holdsVisitorText(body, arg, index),
+            (arg) =>
+              /\+|^\$"|"[^"]*\$\{?[a-z]/.test(arg) &&
+              holdsVisitorText(body, arg, index),
           )
         )
           return "Command injection patterns detected.";
@@ -1536,6 +1542,20 @@ const rawDetectors: Record<string, DetectFn> = {
         return "SSRF risk: User input in URL fetch";
     }
     if (!isServerCode(code)) return null;
+    // The whole address, put in a variable first. Python's asynchronous
+    // clients are made on one line and asked by a short name on the next.
+    const asks =
+      /(?<![\w$.])(?:fetch|got|axios(?:\.\w{1,10})?|(?:requests|httpx)\.\w{1,10})\s*\(/g;
+    const client = /(?<![\w$.])(?:client|session|http|c|s)\.(?:get|post)\s*\(/g;
+    const calls = /\b(?:httpx|aiohttp)\b/.test(code) ? [asks, client] : [asks];
+    for (const call of calls)
+      for (const { args, index } of callsTo(code, call))
+        if (
+          /^[\w$]+!?$/.test(args[0]) &&
+          visitorValues(code, args[0], index).some((v) => v[0] !== "<") &&
+          !LOOKS_AT_VALUE.test(code.slice(Math.max(0, index - 500), index))
+        )
+          return "SSRF risk: User input in URL fetch";
     for (const { args, index } of callsTo(code, FETCHES_ADDRESS)) {
       const address = args.at(-1) ?? "";
       // The start is written out, so the visitor only picks what comes after.
@@ -2137,6 +2157,10 @@ const rawDetectors: Record<string, DetectFn> = {
       ) ||
       // The same command as a list: {"/bin/sh", "-c", "ping " + host}.
       /["'](?:\/bin\/)?(?:ba)?sh["']\s*,\s*["']-c["']\s*,\s*(?:"[^"\n]{0,500}"|'[^'\n]{0,500}')\s*\+\s*\w/i.test(
+        body,
+      ) ||
+      // And in Node and Deno: spawn("sh", ["-c", `ping ${host}`]).
+      /["'](?:\/bin\/)?(?:ba)?sh["']\s*,\s*(?:\{\s*args\s*:\s*)?\[\s*["']-c["']\s*,\s*`[^`]{0,500}\$\{/.test(
         body,
       )
     ) {
@@ -3275,7 +3299,7 @@ const rawDetectors: Record<string, DetectFn> = {
           return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
-      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])|\bgetWriter\(\)\s{0,5}\.\s{0,5}(?:print(?:ln)?|write|append)\s*\(|\bfmt\.Fprint(?:f|ln)?\s*\(|\brender\s{1,5}html:\s{0,5}(?=["'])|(?<![\w$.])Content\s*\((?=[^\n]{1,400}["']text\/html)/g,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])|\bgetWriter\(\)\s{0,5}\.\s{0,5}(?:print(?:ln)?|write|append)\s*\(|\bfmt\.Fprint(?:f|ln)?\s*\(|\brender\s{1,5}html:\s{0,5}(?=["'])|(?<![\w$.])Content\s*\((?=[^\n]{1,400}["']text\/html)|(?<![\w$.])(?:c\.html|reply\.send)\s*\(|(?<![\w$.])ctx\.(?:body|response\.body)\s*=(?!=)/g,
       { lines: true },
     )) {
       const options = args.slice(1).join();
@@ -3283,7 +3307,7 @@ const rawDetectors: Record<string, DetectFn> = {
         continue;
       if (/json|text\/plain/i.test(options)) continue;
       if (
-        /text\/plain|\.type\(\s*["'](?:te?xt|json)/i.test(
+        /text\/plain|\.type\(\s*["'](?:te?xt(?!\/html)|json)/i.test(
           body.slice(Math.max(0, index - 300), index),
         )
       )
@@ -3298,6 +3322,8 @@ const rawDetectors: Record<string, DetectFn> = {
         answers.some(
           (html) =>
             /<[a-z][\w-]{0,20}[\s>/]/i.test(html) &&
+            // The html tag of Hono and others escapes what it is given.
+            !/^html\s{0,5}`/.test(html) &&
             holdsVisitorText(body, html, index),
         )
       )

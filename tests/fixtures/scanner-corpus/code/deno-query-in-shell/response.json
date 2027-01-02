@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/deno-query-in-shell.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Deno.serve(async (req) => {\n  const host = new URL(req.url).searchParams.get(\"host\");\n  const cmd = new Deno.Command(\"sh\", { args: [\"-c\", `ping ${host}`] });\n  return new Response((await cmd.output()).stdout);\n});\n"
+}

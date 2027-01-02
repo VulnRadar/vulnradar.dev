@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/ktor-query-in-sql.kt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "fun Application.module() {\n  routing {\n    get(\"/u\") {\n      val id = call.parameters[\"id\"]\n      val rs = stmt.executeQuery(\"SELECT * FROM users WHERE id = $id\")\n      call.respondText(rs.toString())\n    }\n  }\n}\n"
+}

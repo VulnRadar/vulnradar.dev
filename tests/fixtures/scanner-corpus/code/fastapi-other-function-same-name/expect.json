@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "The second function is no route.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-response-html",
+    "vibe-open-redirect",
+    "vibe-sql-string-concat",
+    "vibe-path-traversal",
+    "ssrf-vulnerability",
+    "command-injection"
+  ]
+}

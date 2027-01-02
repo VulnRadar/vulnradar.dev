@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/fastify-sends-query-as-html.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import Fastify from \"fastify\";\nimport { exec } from \"child_process\";\nimport fs from \"fs\";\nconst fastify = Fastify({ logger: true });\nfastify.get(\"/hi\", async (request, reply) => {\n  reply.type(\"text/html\");\n  return reply.send(`<h1>${request.query.name}</h1>`);\n});\nfastify.listen({ port: 3000 });\n"
+}

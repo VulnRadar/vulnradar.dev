@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/ktor-command-from-setting.kt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "fun Application.module() {\n  routing {\n    get(\"/v\") {\n      val dir = System.getenv(\"DIR\")\n      Runtime.getRuntime().exec(\"ls $dir\")\n      call.respondText(\"ok\")\n    }\n  }\n}\n"
+}
