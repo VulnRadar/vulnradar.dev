@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A hint for the password, in German.",
+  "mustFire": [],
+  "mustNotFire": ["password-visible-default"]
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "new-password on a text field is a common way to switch autofill off.",
+  "mustFire": [],
+  "mustNotFire": ["password-visible-default"]
+}

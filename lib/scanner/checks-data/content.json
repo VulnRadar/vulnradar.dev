@@ -2982,7 +2982,7 @@
     "description": "An input whose name or id contains password uses type=\"text\", so what is typed is shown on screen.",
     "evidence": "Password in text field.",
     "riskImpact": "The password can be seen by anyone nearby and captured by screen recording or session-replay tools. Browsers also keep text fields for form autofill and do not treat the value as a password.",
-    "explanation": "A show-password toggle is fine: the field starts as type=\"password\" and flips only when the user asks. The issue is a field that starts visible. The check matches on the name or id, so a field such as password_hint fires as well, and it is worth checking what the field really holds.",
+    "explanation": "A show-password toggle is fine: the field starts as type=\"password\" and flips only when the user asks. The issue is a field that starts visible. The check reads the name, the id and the autocomplete attribute, so look at what the field really holds before changing it.",
     "fixSteps": [
       "Use type=\"password\" for password inputs.",
       "If you offer a reveal button, start hidden and switch only on request.",

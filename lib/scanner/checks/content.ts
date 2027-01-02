@@ -2976,11 +2976,14 @@ const rawDetectors: Record<string, DetectFn> = {
       const type = attrs.type?.trim().toLowerCase();
       if (type ? type !== "text" : /[:[]type\]?\s*=/i.test(tag)) return false;
       if (/one-time-code/i.test(attrs.autocomplete ?? "")) return false;
+      // The page's own word for it. "new-password" is not taken: it is the
+      // usual trick to keep a browser from filling in an address.
+      if (/\bcurrent-password\b/i.test(attrs.autocomplete ?? "")) return true;
       return [attrs.name, attrs.id].some(
         (name) =>
           name &&
-          /password|passwd|pwd/i.test(name) &&
-          !ABOUT_PASSWORD.test(name),
+          ((/password|passwd|pwd/i.test(name) && !ABOUT_PASSWORD.test(name)) ||
+            PASSWORD_ELSEWHERE.test(name)),
       );
     });
     if (shown.length > 0)
@@ -3545,6 +3548,10 @@ const READS_CODE = new Set([
 ]);
 
 const withoutProse = withProseStripped(rawDetectors);
+
+/** A field named password in German, French, Spanish, Portuguese, Dutch or Polish. */
+const PASSWORD_ELSEWHERE =
+  /(?:^|[_\-.[])(?:passwort|kennwort|mot[_-]?de[_-]?passe|mdp|contrase(?:n|ñ|ny)a|senha|wachtwoord|haslo)\]?$/i;
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
   Object.entries(rawDetectors).map(([id, fn]) => [
