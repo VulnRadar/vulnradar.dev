@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>NoMethodError at /orders/7</title></head><body><div id=\"header\"><img src=\"/__sinatra__/500.png\" alt=\"application error\" height=\"161\" width=\"313\" /><h1><strong>NoMethodError</strong> at <strong>/orders/7</strong></h1><h2>undefined method &#39;id&#39; for nil</h2><ul><li><strong>file:</strong> <code>app.rb</code></li><li><strong>location:</strong> <code>block in &lt;main&gt;</code></li><li><strong>line:</strong> 12</li></ul></div><div id=\"backtrace\"><h3>BACKTRACE</h3><p>/srv/shop/app.rb in <strong>block in &lt;main&gt;</strong></p></div></body></html>"
+}

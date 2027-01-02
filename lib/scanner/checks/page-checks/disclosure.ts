@@ -99,6 +99,12 @@ const DEBUG_MODE_MARKERS: {
     re: /ActionController::RoutingError|app\/(?:controllers|models)\/[\w_]+\.rb:\d+:in/,
   },
   {
+    // The picture on its development pages for an error and a missing route.
+    name: "Sinatra",
+    re: /<img src=["'][^"'<>]{0,200}\/__sinatra__\/(?:404|500)\.png/,
+    markup: true,
+  },
+  {
     name: "Flask/Werkzeug",
     // Its name and its "The debugger caught an exception" line are what a
     // page about the debugger quotes; its resource links and script are not.

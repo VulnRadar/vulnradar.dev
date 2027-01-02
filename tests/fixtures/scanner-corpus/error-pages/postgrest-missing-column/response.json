@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"code\": \"42703\", \"details\": null, \"hint\": \"Perhaps you meant to reference the column \\\"users.password\\\".\", \"message\": \"column users.passwrd does not exist\"}"
+}

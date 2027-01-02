@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"error\": true, \"url\": \"/api/orders/7\", \"statusCode\": 500, \"statusMessage\": \"Server Error\", \"message\": \"Cannot read properties of undefined (reading 'id')\", \"stack\": [\"at getOrder (/app/.output/server/chunks/routes/api/orders/_id_.get.mjs:21:30)\", \"at async Object.handler (/app/.output/server/chunks/nitro/nitro.mjs:3012:19)\"]}"
+}

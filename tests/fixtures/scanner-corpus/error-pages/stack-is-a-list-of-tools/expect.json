@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The stack a project is built with.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

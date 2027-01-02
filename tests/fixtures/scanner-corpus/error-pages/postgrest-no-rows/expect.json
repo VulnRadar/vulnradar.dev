@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "PostgREST saying that nothing was found.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

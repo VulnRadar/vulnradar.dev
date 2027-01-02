@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"type\": \"https://tools.ietf.org/html/rfc2616#section-10\", \"title\": \"An error occurred\", \"status\": 500, \"detail\": \"Undefined variable $order\", \"class\": \"ErrorException\", \"trace\": [{\"namespace\": \"App\\\\Controller\", \"class\": \"App\\\\Controller\\\\OrderController\", \"type\": \"->\", \"function\": \"show\", \"file\": \"/srv/app/src/Controller/OrderController.php\", \"line\": 21, \"args\": []}]}"
+}

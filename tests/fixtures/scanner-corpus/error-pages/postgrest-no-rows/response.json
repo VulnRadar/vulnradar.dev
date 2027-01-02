@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"code\": \"PGRST116\", \"details\": \"The result contains 0 rows\", \"hint\": null, \"message\": \"Cannot coerce the result to a single JSON object\"}"
+}

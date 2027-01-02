@@ -65,13 +65,18 @@ const SQL_ERROR_BY_DRIVER: [name: string, pattern: RegExp][] = [
   ["Perl's database driver", /\bDBD::\w{1,40}::\w{1,10} \w{1,40} failed: /],
   [
     "PostgreSQL",
-    /\b(?:column|relation) \\?"[^"\\\n]{1,80}\\?" (?:of relation \\?"[^"\\\n]{1,80}\\?" )?does not exist\b|"code"\s{0,5}:\s{0,5}"(?:22|23|42)\w{3}"[^{}]{0,400}"routine"\s{0,5}:|\bpsycopg2?\.errors\.\w/,
+    /\b(?:column|relation) \\?"[^"\\\n]{1,80}\\?" (?:of relation \\?"[^"\\\n]{1,80}\\?" )?does not exist\b|"code"\s{0,5}:\s{0,5}"(?:22|23|42)\w{3}"[^{}]{0,400}"routine"\s{0,5}:|\bpsycopg2?\.errors\.\w|"code"\s{0,5}:\s{0,5}"(?:22|23|42)\w{3}"[^{}]{0,400}"details"\s{0,5}:[^{}]{0,400}"hint"\s{0,5}:/,
   ],
   [
     "MySQL",
     /"code"\s{0,5}:\s{0,5}"ER_[A-Z_]{4,60}"|"sqlMessage"\s{0,5}:\s{0,5}".|\bER_[A-Z_]{4,60}: [A-Z]/,
   ],
-  ["SQLite", /\bSQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE)\w{0,30}: \S/],
+  [
+    "SQLite",
+    /\bSQLITE_(?:ERROR|CONSTRAINT|MISMATCH|RANGE)\w{0,30}: \S|\bSqliteError: \S/,
+  ],
+  ["Drizzle", /\bFailed query: (?:select|insert|update|delete|with) /i],
+  ["ClickHouse", /\bDB::Exception: \S/],
   ["Prisma", /Invalid `(?:\w{1,60}\.){1,4}\w{1,60}\(\)` invocation\b/],
   [
     "Sequelize",
