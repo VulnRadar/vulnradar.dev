@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/flask-opens-named-file.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from flask import request\n\n@app.get(\"/doc\")\ndef doc():\n    return open(\"docs/\" + request.args[\"file\"]).read()\n"
+}

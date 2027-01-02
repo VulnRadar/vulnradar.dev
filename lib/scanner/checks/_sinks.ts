@@ -644,6 +644,24 @@ export function visitorValues(
 export const MADE_HARMLESS =
   /[\w$.]{0,40}(?:escape|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
 
+/**
+ * What a visitor sent, read where it is used: Express, Flask and Django,
+ * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
+ */
+const READ_IN_PLACE =
+  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
+/** PHP writes a number as `(int) $_GET["id"]`. */
+const CAST_TO_NUMBER =
+  /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;
+
+/** Whether an expression itself reads what a visitor sent, and uses it as it is. */
+export function readsInPlace(body: string, expr: string): boolean {
+  const left = expr.replace(MADE_HARMLESS, "0").replace(CAST_TO_NUMBER, "0");
+  return READ_IN_PLACE.test(
+    /^\s*<\?php/.test(body) ? left : withoutStrings(left),
+  );
+}
+
 /** The address of the page, opened up to read one parameter from it. */
 const OPENS_ADDRESS =
   /^new\s{1,5}URL(?:SearchParams)?\(\s{0,5}(?:window\.|document\.|self\.)?(?:location|URL)\b/;

@@ -26,8 +26,8 @@ import {
   isComputed,
   isPage,
   looksBundled,
-  MADE_HARMLESS,
   PROTO_WRITE,
+  readsInPlace,
   readsRequest,
   withoutStrings,
   isServerCode,
@@ -231,22 +231,26 @@ function promptVariables(body: string, call: string, at: number): string[] {
 }
 
 const OPENS_A_FILE =
-  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download))\s{0,5}\(/g;
+  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download)|readfile|file_get_contents|fopen|open|send_file|os\.(?:Open|ReadFile))\s{0,5}\(/g;
+/** PHP runs the file it is given; the brackets are optional. */
+const PHP_INCLUDES =
+  /(?<![\w$>:])(?:include|require)(?:_once)?\b\s{0,5}([^;\n]{1,200});/g;
 const NAMED_BY_VISITOR =
   /(?<![\w$])(?:req|request)\??\.(?:params?|query|body)\b/;
 /** Cuts a name down to something that cannot leave the folder. */
 const CUT_TO_SIZE =
-  /\b(?:basename|Number|parseInt|encodeURIComponent)\s{0,5}\(/;
+  /\b(?:basename|Number|parseInt|encodeURIComponent|secure_filename|filepath\.Base)\s{0,5}\(/;
 /** A look at the path or its name before the file is opened. */
 const CHECKS_THE_PATH =
-  /\.startsWith\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid/i;
+  /\.starts_?with\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid|in_array|realpath|preg_match|ctype_|HasPrefix|isset\(\s{0,5}\$(?!_)/i;
 
 /**
  * Whether a server opens a file the visitor names, with the name or the whole
  * path taken out of the request on an earlier line.
  */
 function opensNamedFile(body: string): boolean {
-  if (!isServerCode(body)) return false;
+  if (!isServerCode(body) && (isPage(body) || !READS_LIKE_A_SERVER.test(body)))
+    return false;
   for (const { args, index } of callsTo(body, OPENS_A_FILE)) {
     // Express refuses to leave the folder given as root.
     if (/\broot\s{0,5}:/.test(args[1] ?? "")) continue;
@@ -256,11 +260,21 @@ function opensNamedFile(body: string): boolean {
       if (CUT_TO_SIZE.test(path)) continue;
       if (
         NAMED_BY_VISITOR.test(withoutStrings(path)) ||
+        readsInPlace(body, path) ||
         visitorValues(body, path, index).some((v) => !CUT_TO_SIZE.test(v))
       )
         return true;
     }
   }
+  if (/^\s*<\?php/.test(body))
+    for (const { 1: path, index } of body.matchAll(PHP_INCLUDES))
+      if (
+        !CUT_TO_SIZE.test(path) &&
+        !CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)) &&
+        (readsInPlace(body, path) ||
+          visitorValues(body, path, index).some((v) => !CUT_TO_SIZE.test(v)))
+      )
+        return true;
   return false;
 }
 
@@ -274,20 +288,12 @@ const RUNS_SQL =
   /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
 const SQL_TEXT =
   /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
-/**
- * What a visitor sent, read inside the query itself: Express, Flask and Django,
- * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
- */
-const READ_IN_PLACE =
-  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?])))/;
 /** Code in a language whose request object no browser script has. */
 const READS_LIKE_A_SERVER =
   /(?<![\w$])(?:request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())/;
 /** Rails: the text of a condition with the visitor's own in it. */
 const RAILS_CONDITION =
   /\.(?:where|having|order|joins|find_by_sql|execute)\b[\s(]{1,5}"[^"\n]{0,300}#\{\s{0,5}params\b(?![^}\n]{0,80}\.to_[if]\b)/;
-const CAST_TO_NUMBER =
-  /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;
 
 /**
  * Whether a server runs a query with something in its text that an earlier
@@ -298,7 +304,6 @@ function queriesWithVisitorText(body: string): boolean {
   if (isPage(body)) return false;
   if (RAILS_CONDITION.test(body)) return true;
   if (!isServerCode(body) && !READS_LIKE_A_SERVER.test(body)) return false;
-  const php = /^\s*<\?php/.test(body);
   for (const { args, index } of callsTo(body, RUNS_SQL)) {
     // The connection or a context can come before the query.
     const queries = args
@@ -311,10 +316,7 @@ function queriesWithVisitorText(body: string): boolean {
         continue;
       if (visitorValues(body, text, index).some((v) => !CUT_TO_SIZE.test(v)))
         return true;
-      const left = text
-        .replace(MADE_HARMLESS, "0")
-        .replace(CAST_TO_NUMBER, "0");
-      if (READ_IN_PLACE.test(php ? left : withoutStrings(left))) return true;
+      if (readsInPlace(body, text)) return true;
     }
   }
   return false;
@@ -615,7 +617,8 @@ const rawDetectors: Record<string, DetectFn> = {
       // The module being loaded, not its name anywhere: a link to a page
       // about node-serialize is not an import of it.
       /require\s*\(\s*["']node-serialize["']\s*\)|from\s+["']node-serialize["']/i,
-      /unserialize\s*\(/i,
+      // With no classes allowed it only makes plain values.
+      /unserialize\s*\((?![^;\n]{0,200}allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\]))/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) {
@@ -770,6 +773,16 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "vibe-open-redirect": (_url, _headers, body) => {
     if (!carriesCode(body)) return null;
+    if (/^\s*<\?php/.test(body))
+      for (const { args, index } of callsTo(body, /(?<![\w$>:])header\s*\(/g))
+        if (
+          // The address itself, not a part of one on this site.
+          /^["']Location:\s*(?:["']\s*\.\s*)?\$/i.test(args[0]) &&
+          !CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)) &&
+          (readsInPlace(body, args[0]) ||
+            visitorValues(body, args[0], index).length > 0)
+        )
+          return "Redirect using URL/query parameter without visible validation: potential open redirect.";
     for (const { args } of callsTo(body, REDIRECTS, { lines: true })) {
       // A status or the router's options stand beside the address.
       if (args.some((arg) => opensAnyAddress(body, arg))) {

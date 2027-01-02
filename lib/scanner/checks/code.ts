@@ -43,6 +43,7 @@ import {
   keyText,
   pickedFrom,
   rawVueBinding,
+  readsInPlace,
   readsRequest,
   REQUEST_DATA,
   RUNS_ON_A_SERVER,
@@ -639,7 +640,9 @@ function isChosenPassword(value: string): boolean {
   return (
     /\d/.test(value) &&
     /[a-z]/i.test(value) &&
-    !/^process\.|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(value) &&
+    !/^process\.|^\$[\w({]|^`|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(
+      value,
+    ) &&
     !/(?:change|replace|your|example|placeholder|password|passwd)/i.test(
       value,
     ) &&
@@ -650,7 +653,7 @@ function isChosenPassword(value: string): boolean {
 
 /** One setting per line, the way .ini, .properties and YAML files write them. */
 const SETTING_LINE =
-  /^[ \t]{0,40}(?:-[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
+  /^[ \t]{0,40}(?:-[ \t]{1,4}|export[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
 const PHP_SETTING =
   /(?:\bdefine\(\s{0,5}["'](\w{0,60}PASSWORD)["']\s{0,5},|["'](\w{0,60}password)["']\s{0,5}=>)\s{0,5}(["'])([^"'\n]{6,100})\3/gi;
 const JSON_SETTING =
@@ -676,15 +679,20 @@ function passwordSetting(body: string): string | null {
       if (isChosenPassword(value)) return constant ?? key;
     return null;
   }
+  const shell = /^#!.{0,40}\b(?:ba|da|z|k)?sh\b/.test(body);
   // In a program a bare word after = is a variable, and a guide shows samples.
   if (
+    !shell &&
     /^[ \t]{0,40}(?:import|export[ \t]+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
       body,
     )
   )
     return null;
   // A .env file has checks of its own.
-  if ((body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2)
+  if (
+    !shell &&
+    (body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2
+  )
     return null;
   for (const [, name, , value] of body.matchAll(SETTING_LINE))
     if (isChosenPassword(value)) return name;
@@ -837,10 +845,6 @@ function filtersByVisitorObject(
   );
 }
 
-/** A value a visitor typed, read straight from the request. */
-const VISITOR_TEXT =
-  /(?<![\w$])(?:(?:req|request|ctx\.request|c\.req)\??\.(?:params?|query|query_params|body|args|form|values|GET|POST)(?![\w$])|\$_(?:GET|POST|REQUEST)\b)/;
-
 /** A look at a value before it is used. */
 const LOOKS_AT_VALUE =
   /\.(?:includes|has|test|match|fullmatch)\(|in_array|sanit|allowed|valid/i;
@@ -848,8 +852,7 @@ const LOOKS_AT_VALUE =
 /** Whether an expression holds what a visitor typed, here or on an earlier line. */
 function holdsVisitorText(body: string, expr: string, at: number): boolean {
   const left = expr.replace(MADE_HARMLESS, "0");
-  const code = /^\s*<\?php/.test(body) ? left : withoutStrings(left);
-  if (!VISITOR_TEXT.test(code) && visitorValues(body, left, at).length === 0)
+  if (!readsInPlace(body, expr) && visitorValues(body, left, at).length === 0)
     return false;
   return !LOOKS_AT_VALUE.test(body.slice(Math.max(0, at - 500), at));
 }
@@ -1347,6 +1350,22 @@ const rawDetectors: Record<string, DetectFn> = {
       )
         return "Command injection patterns detected.";
     }
+    if (/^\s*<\?php/.test(body)) {
+      for (const { args, index } of callsTo(
+        body,
+        /(?<![\w$>:])(?:system|exec|shell_exec|passthru|popen|proc_open)\s*\(/g,
+      ))
+        if (holdsVisitorText(body, args[0], index))
+          return "Command injection patterns detected.";
+    }
+    // Ruby hands one string to a shell, and a list of them to the program.
+    if (
+      !isPage(body) &&
+      /(?:\b(?:system|exec|spawn|popen)[\s(]{1,5}"|%x[({[]|(?<![\w$])`)[^"`\n]{0,200}#\{\s{0,5}params\b(?![^}\n]{0,80}\.(?:to_[if]|shellescape)\b)/.test(
+        body,
+      )
+    )
+      return "Command injection patterns detected.";
     return null;
   },
 
@@ -3024,6 +3043,16 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-xss-response-html": (_url, _headers, body) => {
     if (!isServerCode(body)) return null;
+    // What PHP echoes is HTML unless a header says otherwise.
+    if (
+      /^\s*<\?php/.test(body) &&
+      !/Content-Type:\s{0,5}(?:application\/|text\/(?!html))/i.test(body)
+    )
+      for (const { 1: text, index } of body.matchAll(
+        /(?:(?<![\w$>:])(?:echo|print)\b|<\?=)\s{0,5}([^;\n]{1,200})/g,
+      ))
+        if (holdsVisitorText(body, text, index))
+          return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
       /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,

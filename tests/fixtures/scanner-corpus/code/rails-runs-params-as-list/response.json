@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/rails-runs-params-as-list.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "class ImagesController < ApplicationController\n  def show\n    system(\"convert\", params[:file], \"out.png\")\n  end\nend\n"
+}

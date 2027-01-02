@@ -1,0 +1,10 @@
+{
+  "kind": "true-positive",
+  "mustFire": [
+    "command-injection",
+    "vibe-path-traversal",
+    "vibe-open-redirect",
+    "code-xss-response-html"
+  ],
+  "mustNotFire": []
+}
