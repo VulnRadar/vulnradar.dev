@@ -197,7 +197,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // A shell script sets names too, but most of its lines run something.
     if (
       (body.startsWith("#!") ||
-        lines.some((l) => /^(?:fi|done|esac)\b/.test(l))) &&
+        lines.some((l) => /^(?:fi|done|esac|cd|echo)\b/.test(l))) &&
       envLines * 2 < lines.filter((l) => l && !l.startsWith("#")).length
     )
       return null;

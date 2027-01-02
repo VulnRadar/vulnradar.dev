@@ -1255,13 +1255,26 @@ export function findAwsSecretKey(text: string): string | null {
 
 /**
  * Whether the text holds a Python error as Python prints it. A source file
- * with functions of its own only writes the line down, in a string or a
- * docstring.
+ * with functions of its own only writes the line down, and a guide shows it
+ * coloured, or below the >>> lines someone typed.
  */
 export function printsPythonTrace(body: string): boolean {
-  return (
-    body.includes("Traceback (most recent call last)") &&
-    (/^\s*<(?:!doctype|html)\b/i.test(body) ||
-      !/^(?:async def|def|class) \w{1,80}[(:]/m.test(body))
-  );
+  const TRACE = "Traceback (most recent call last)";
+  if (!body.includes(TRACE)) return false;
+  if (!/^\s*<(?:!doctype|html)\b/i.test(body))
+    return !/^(?:async def|def|class) \w{1,80}[(:]/m.test(body);
+  // shortcut: the first 50 traces on a page, 3,000 characters back from each.
+  let at = -1;
+  for (let n = 0; n < 50; n++) {
+    at = body.indexOf(TRACE, at + 1);
+    if (at < 0) return false;
+    const before = body.slice(Math.max(0, at - 3000), at);
+    const pre = before.lastIndexOf("<pre");
+    const shown =
+      pre > before.lastIndexOf("</pre>") &&
+      (/(?:&gt;|>){3}|<span class="g/.test(before.slice(pre)) ||
+        /class="highlight[^<>]{0,80}>\s*$/.test(before.slice(0, pre)));
+    if (!shown) return true;
+  }
+  return false;
 }

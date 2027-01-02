@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Databases in Python</title>
+  </head>
+  <body>
+    <main>
+      <h1>Databases in Python</h1>
+      <p>
+        The call raises
+        <a href="#sqlite3.OperationalError" title="sqlite3.OperationalError"
+          >OperationalError</a
+        >
+        when a table is locked.
+      </p>
+      <div class="highlight-python3">
+        <div class="highlight">
+          <pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;CREATE TABLE t(a)&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">OperationalError</span>: <span class="n">attempt to write a readonly database</span>
+</pre>
+        </div>
+      </div>
+      <div class="highlight-none">
+        <div class="highlight">
+          <pre><span></span>*** print_exc:
+Traceback (most recent call last):
+  File &quot;&lt;doctest&gt;&quot;, line 10, in &lt;module&gt;
+</pre>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

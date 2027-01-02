@@ -1801,7 +1801,7 @@ const rawDetectors: Record<string, DetectFn> = {
       /Microsoft SQL[^<]{0,80}Driver/i,
       /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
       /pg_(?:query|exec)\(\): \S/i,
-      /sqlite3?\.OperationalError/i,
+      /sqlite3?\.OperationalError(?::|\) (?:no such|near|unable|unrecognized|incomplete|attempt|database|table|disk|too many)\b)/i,
       /SQLSTATE\[/,
     ];
     for (const p of patterns) {

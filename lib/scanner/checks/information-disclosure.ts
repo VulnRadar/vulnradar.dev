@@ -148,7 +148,7 @@ export const detectors: Record<string, DetectFn> = {
       /Microsoft\s+SQL\s+Server[^<]{0,80}Driver/i,
       /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
       /pg_query\(\): \S/i,
-      /sqlite3?\.OperationalError/i,
+      /sqlite3?\.OperationalError(?::|\) (?:no such|near|unable|unrecognized|incomplete|attempt|database|table|disk|too many)\b)/i,
       /SQLSTATE\[/i,
       /mysqli?_fetch_\w{1,20}\(\)(?::| expects)/i,
       // As an error prints it, not the DOMException constant SQLException that

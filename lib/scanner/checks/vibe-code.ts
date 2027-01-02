@@ -311,7 +311,11 @@ function queriesWithVisitorText(body: string): boolean {
       .flatMap((arg) => writtenAs(body, arg, index));
     for (const text of queries) {
       // Laravel's raw methods take a part of a query.
-      if (!/raw\s{0,5}\($/i.test(callee) && !SQL_TEXT.test(text)) continue;
+      if (
+        !/(?:->|::)\w{0,20}raw\s{0,5}\($/i.test(callee) &&
+        !SQL_TEXT.test(text)
+      )
+        continue;
       if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
       if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
         continue;

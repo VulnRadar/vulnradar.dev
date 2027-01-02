@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Internal Server Error</title>\n</head>\n<body>\n<main>\n<h1>Internal Server Error</h1>\n<pre>Traceback (most recent call last):\n  File \"/srv/app/views.py\", line 41, in show\n    row = db.execute(q)\nsqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such table: orders\n</pre></main>\n</body>\n</html>\n"
+}
