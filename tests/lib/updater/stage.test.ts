@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, promises as fs, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { Scanner } from "@tailwindcss/oxide";
 import { prepareStage, type Stage } from "@/lib/updater/stage";
 import { FRONT_ENV, MOVES_FILE } from "@/lib/server/update-front.mjs";
 
@@ -74,6 +75,21 @@ describe("prepareStage", () => {
     const { root } = await prepare();
     await fs.writeFile(path.join(root, "lib/a.ts"), "changed");
     expect(await fs.readFile(at("app/lib/a.ts"), "utf8")).toBe("app/lib/a.ts");
+  });
+
+  it("is built with the styles of the app, not of its packages", async () => {
+    await put("app/.gitignore", "node_modules/\n/.cache/updater/\n");
+    await put("release/.gitignore");
+    await put("app/lib/a.ts", "flex");
+    const { root, complete } = await prepare();
+    await put(path.relative(dir, path.join(root, "node_modules/x.js")), "grid");
+    const found = new Scanner({
+      sources: [{ base: root, pattern: "**/*", negated: false }],
+    }).scan();
+    expect(found).toContain("flex");
+    expect(found).not.toContain("grid");
+    await complete();
+    expect(existsSync(path.join(root, ".git"))).toBe(false);
   });
 
   it("lists everything the release owns, and nothing of the operator's", async () => {

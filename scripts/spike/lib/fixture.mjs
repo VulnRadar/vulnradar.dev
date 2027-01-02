@@ -23,11 +23,15 @@ export const IMAGE_DOCKERFILE = path.join(REPO_ROOT, "tests/spike/Dockerfile");
 
 /**
  * What `npm start` and the image run that the fixture does not model: the real
- * server.mjs and the one local module it imports. Copied from the repository on
+ * server.mjs and the local modules it imports. Copied from the repository on
  * every run rather than restated under tests/spike/fixture, so what gets
  * measured is the server the product ships.
  */
-export const SERVER_FILES = ["server.mjs", "lib/server/http-front.mjs"];
+export const SERVER_FILES = [
+  "server.mjs",
+  "lib/server/http-front.mjs",
+  "lib/server/update-front.mjs",
+];
 
 /**
  * The versions the fixture runs on are read from the root package.json, not

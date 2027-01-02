@@ -24,6 +24,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
+import { pgPoolOptions } from "../_lib/_lib.db.mjs";
 import { E2E_PASSWORD, seed } from "../../tests/e2e/lib/seed.mjs";
 import {
   assertFreshDatabase,
@@ -113,14 +114,23 @@ const scriptsOf = (html) =>
   [...html.matchAll(/\/_next\/static\/[^"'\\ ]+\.(?:js|css)/g)].map(
     (m) => m[0],
   );
-/** Every class the page's stylesheets know. */
-const styles = async (html) => {
+/** The classes that some public pages use and their stylesheets have. */
+const styledClasses = async () => {
+  const html = (
+    await Promise.all(
+      ["/", "/pricing", "/docs", "/login"].map(async (page) =>
+        (await fetch(site + page)).text(),
+      ),
+    )
+  ).join("");
   const classes = new Set();
+  let css = "";
   for (const file of new Set(scriptsOf(html).filter((f) => f.endsWith("css"))))
-    for (const [name] of (await (await fetch(site + file)).text()).matchAll(
-      /\.(?:\\.|[\w-])+(?=[^{}]*\{)/g,
-    ))
-      classes.add(name);
+    css += (await (await fetch(site + file)).text()).replaceAll("\\", "");
+  for (const [, list] of html.matchAll(/class="([^"]+)"/g))
+    for (const name of list.replaceAll("&amp;", "&").split(/\s+/))
+      if (css.includes(`.${name}`)) classes.add(name);
+  console.log(`Styles: ${css.length} characters, ${classes.size} classes used`);
   return classes;
 };
 
@@ -128,7 +138,7 @@ let front = start();
 await until("Ready in", 120);
 const before = await version();
 const page = await (await fetch(site)).text();
-const stylesBefore = await styles(page);
+const stylesBefore = await styledClasses();
 
 publish(before, before);
 publish(NEXT_VERSION, before);
@@ -136,7 +146,7 @@ publish(NEXT_VERSION, before);
 const { DATABASE_URL: databaseUrl, API_KEY_ENCRYPTION_KEY: encryptionKey } =
   process.env;
 assertLocalDatabase(databaseUrl);
-const db = new pg.Client({ connectionString: databaseUrl });
+const db = new pg.Client({ ...pgPoolOptions(databaseUrl) });
 await db.connect();
 await assertFreshDatabase((text) => db.query(text));
 const { accounts } = await seed({ databaseUrl, encryptionKey });
@@ -203,12 +213,7 @@ assert.deepEqual([...seen.keys()].sort(), [before, NEXT_VERSION].sort());
 assert.equal(await version(), NEXT_VERSION);
 assert.ok(!existsSync(path.join(root, ".cache/updater")), "the copy is left");
 
-const after = await (await fetch(site)).text();
-const stylesAfter = await styles(after);
-const extra = [...stylesAfter].filter((name) => !stylesBefore.has(name));
-console.log(
-  `Classes: ${stylesBefore.size} before, ${stylesAfter.size} after. New: ${extra.slice(0, 40).join(" ")}`,
-);
+const stylesAfter = await styledClasses();
 assert.deepEqual(
   [...stylesBefore].filter((name) => !stylesAfter.has(name)),
   [],
