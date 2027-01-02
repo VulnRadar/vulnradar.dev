@@ -872,22 +872,28 @@ docker compose logs -f app`}
           </p>
           <p>
             Then the new version takes over. It starts beside the old one,
-            visitors move to it once it answers, and the old one finishes what
-            it has and stops, so there is nothing to restart. If a step before
-            that fails, the version you have keeps running. While it works, the
-            update needs disk space for a second copy of the app and memory for
-            a build next to the running one.
+            visitors move to it once it answers, and the old one has up to 30
+            seconds to finish its requests before it stops, so there is nothing
+            to restart. A scan that takes longer has to be started again. If a
+            step before that fails, the version you have keeps running. If it
+            fails after the migration, the database already has the changes of
+            the new version, and the backup from right before it has the state
+            it was in. While it works, the update needs disk space for a second
+            copy of the app and memory for a build next to the running one. A
+            game panel&apos;s disk limit has to allow for both copies, because
+            the updater only sees the free space of the whole machine.
           </p>
           <p>
             Three kinds of install are updated in their own folder instead: one
             that was not started with <InlineCode>npm start</InlineCode> or{" "}
             <InlineCode>node server.mjs</InlineCode>, one without the disk space
-            for a copy, and one where a source folder is a link or a mount. The
-            log says so, and when it is done you run{" "}
-            <InlineCode>npm run build</InlineCode> and restart the process
-            yourself. So does the update to 4.4.0, because the updater before it
-            does that one. A new version of Node.js always needs a restart. The
-            updater refuses to install a release older than the one running.
+            for a copy, and one with a source folder that is a link, a mount, or
+            not the app&apos;s to change. The log says so, and when it is done
+            you run <InlineCode>npm run build</InlineCode> and restart the
+            process yourself. So does the update to 4.4.0, because the updater
+            before it does that one. A new version of Node.js always needs a
+            restart. The updater refuses to install a release older than the one
+            running.
           </p>
           <p>
             The official Docker image sets{" "}

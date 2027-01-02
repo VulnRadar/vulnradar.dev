@@ -239,13 +239,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Eye,
         label: "Visitors Keep Browsing During an Update",
-        desc: "The old version answers until the new one is ready, and finishes the requests and scans it has. Pages that were open before the update keep working, because the files they load stay for 30 days.",
+        desc: "The old version answers until the new one is ready, and then has up to 30 seconds to finish its requests. A scan that takes longer has to be started again. Pages that were open before the update keep working, because the files they load stay for 30 days.",
         category: "added",
       },
       {
         icon: ShieldCheck,
         label: "A Failed Update Leaves the Running Version Alone",
-        desc: "When the download, the build or the start of the new version fails, the version you have was never touched and keeps running. The Updater page says which step failed and why.",
+        desc: "When the download, the build or the start of the new version fails, the version you have keeps running. The Updater page says which step failed and why, and the database backup made right before the migration is there if you need it.",
         category: "improved",
       },
       {

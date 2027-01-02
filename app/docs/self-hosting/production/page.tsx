@@ -775,6 +775,8 @@ Environment=NODE_ENV=production
 Environment=PORT=3000
 ExecStart=/usr/bin/npm start
 Restart=on-failure
+# An update builds the new version. If that runs out of memory, only the build stops.
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target`}

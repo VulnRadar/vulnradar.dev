@@ -29,9 +29,9 @@ Press Update now and the rest happens by itself: VulnRadar builds the new versio
 - [ServerCog] **[ADDED]** **Update Now Does the Whole Update**
   The in-app updater used to stop after copying files and left the build and the restart to you. It now builds the new version in a folder of its own, backs up and migrates the database, and switches over once the new version answers.
 - [Eye] **[ADDED]** **Visitors Keep Browsing During an Update**
-  The old version answers until the new one is ready, and finishes the requests and scans it has. Pages that were open before the update keep working, because the files they load stay for 30 days.
+  The old version answers until the new one is ready, and then has up to 30 seconds to finish its requests. A scan that takes longer has to be started again. Pages that were open before the update keep working, because the files they load stay for 30 days.
 - [ShieldCheck] **[IMPROVED]** **A Failed Update Leaves the Running Version Alone**
-  When the download, the build or the start of the new version fails, the version you have was never touched and keeps running. The Updater page says which step failed and why.
+  When the download, the build or the start of the new version fails, the version you have keeps running. The Updater page says which step failed and why, and the database backup made right before the migration is there if you need it.
 - [FileText] **[IMPROVED]** **One Last Restart for This Update**
   The updater you have now installs this version, so run npm run build and restart once more. Docker installs update by pulling the new image, as before. An install without room for a second copy of the app is updated the old way, and the log says so.
 
