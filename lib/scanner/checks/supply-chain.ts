@@ -191,7 +191,8 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "supply-chain-env-file-exposed": (_url, _headers, body) => {
     // .env file fingerprint: lines of KEY=value with common secret names
-    const lines = trimmedLines(body);
+    // A line ending in a comma is an argument in a program.
+    const lines = trimmedLines(body).filter((l) => !l.endsWith(","));
     const envLines = lines.filter((l) => /^[A-Z_]+=/.test(l)).length;
     if (envLines >= 3) {
       // On a line of its own: key=None is an argument in a program.
