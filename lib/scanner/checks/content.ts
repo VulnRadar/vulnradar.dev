@@ -2119,7 +2119,9 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!urls) return null;
     for (const u of urls) {
       if (!/client_id=|response_type=/i.test(u)) continue;
-      if (!/state=/i.test(u)) {
+      // RFC 9700 section 4.7.1: PKCE, or a nonce in OpenID Connect, stops the
+      // same forged sign-in a state does.
+      if (!/(?:state|code_challenge|nonce)=/i.test(u)) {
         return "OAuth authorization URL without state parameter - CSRF risk.";
       }
     }
@@ -3485,6 +3487,7 @@ const rawDetectors: Record<string, DetectFn> = {
  * page as served and keeps it.
  */
 const READS_CODE = new Set([
+  "oauth-state-missing",
   "data-uri-script",
   "spring-boot-actuator",
   "xxe-server-xml",

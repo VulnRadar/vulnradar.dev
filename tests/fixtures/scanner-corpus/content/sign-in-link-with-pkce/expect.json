@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A sign-in link protected by PKCE instead of a state. The challenge is the example from RFC 7636.",
+  "mustFire": [],
+  "mustNotFire": ["oauth-state-missing"]
+}

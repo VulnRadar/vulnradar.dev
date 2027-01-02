@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>OAuth guide</title>\n</head>\n<body>\n<main>\n<h1>OAuth guide</h1>\n<h1>Connect an app</h1><p>Send people to <code>https://accounts.example.test/oauth/authorize?client_id=abc&amp;redirect_uri=https://app.example.test/callback</code> and read the code that comes back.</p></main>\n</body>\n</html>\n"
+}
