@@ -856,15 +856,15 @@ const REQUEST_ORIGIN =
 const CHECKS_ORIGIN =
   /\.(?:includes|has|test|match|some|find|endsWith|startsWith|indexOf)\(|in_array|[!=]==?\s{0,5}\w{0,20}origin|origin\w{0,20}\s{0,5}[!=]==?|\borigin\s{1,5}(?:not\s{1,5})?in\b|whitelist|trusted|allow(?:ed|list)|valid/i;
 
-/** Text the page or the server holds itself: its own markup, a file, a copy. */
+/** Text the page or the server holds itself: its own markup, a file, a copy, what it saved in this browser. */
 const OWN_TEXT =
-  /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b/;
+  /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b|\b(?:local|session)Storage\b/;
 
 const isOwnText = (expr: string): boolean =>
   !isComputed(expr) ||
   (OWN_TEXT.test(expr) &&
     !REQUEST_DATA.test(expr) &&
-    !UNTRUSTED_SOURCE.test(expr));
+    !UNTRUSTED_SOURCE.test(expr.replace(/\b(?:local|session)Storage\b/g, "")));
 
 /** The sources an Object.assign on the page copies from, past its target. */
 function* assignedSources(body: string): Generator<string> {

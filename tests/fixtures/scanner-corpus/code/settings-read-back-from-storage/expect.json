@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The page saved this itself, in this visitor's own browser.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-proto-pollution-object-assign-proto",
+    "code-object-assign-from-user"
+  ]
+}
