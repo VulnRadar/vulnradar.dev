@@ -1,16 +1,18 @@
 /**
- * Updates the built app in this checkout to a copy of itself with another
- * version number, the way the in-app updater does, while it is being visited.
+ * Presses "Update now" in the app built in this checkout, while it is being
+ * visited, and waits until the new version runs from the install folder.
  *
  * tests/lib/server/update-front.test.ts proves the process that keeps the
- * port, with a small app in place of Next. What it cannot see is here: that
- * Next builds in a folder inside the install, that the build still runs after
- * it moved, and that the styles are all there.
+ * port, with a small app in place of Next. This is the whole path: the admin
+ * route, the update job, a real npm ci and build in the copy, the migration
+ * and the swap. Only GitHub is stood in for (fake-releases.mjs), by releases
+ * made from this commit, so there is no signature and cosign is skipped.
  *
- * Needs `npm run build` first and DATABASE_URL.
+ * Needs `npm run build` first, DATABASE_URL and API_KEY_ENCRYPTION_KEY.
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { createHash, createHmac } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -21,21 +23,21 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { rolldown } from "rolldown";
+import pg from "pg";
+import { E2E_PASSWORD, seed } from "../../tests/e2e/lib/seed.mjs";
+import {
+  assertFreshDatabase,
+  assertLocalDatabase,
+} from "../../tests/e2e/lib/seed-guard.mjs";
 
 const root = process.cwd();
 const site = "http://localhost:3000";
 const NEXT_VERSION = "99.0.0";
 const CONFIG = "lib/config/config-values.ts";
-const temp = mkdtempSync(path.join(os.tmpdir(), "vr-swap-"));
-
-const run = (command, args, cwd = root) =>
-  execFileSync(command, args, { cwd, stdio: "inherit" });
-
-// The update job asks for the swap from inside the app, after a signed release
-// has been downloaded. Here a signal stands in for it.
-const askOnSignal = `import c from "node:cluster";
-if (c.isWorker) process.on("SIGUSR2", () => process.send({ type: "vulnradar:swap" }));`;
+const releases = mkdtempSync(path.join(os.tmpdir(), "vr-releases-"));
+const fakeReleases = pathToFileURL(
+  path.join(import.meta.dirname, "fake-releases.mjs"),
+);
 
 let output = "";
 function start() {
@@ -44,7 +46,9 @@ function start() {
     env: {
       ...process.env,
       NODE_ENV: "production",
-      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(askOnSignal)}`,
+      NODE_OPTIONS: `--import=${fakeReleases}`,
+      FAKE_RELEASES: releases,
+      VULNRADAR_UPDATER_ALLOW_UNSIGNED: "true",
     },
   });
   for (const stream of [front.stdout, front.stderr])
@@ -55,10 +59,11 @@ function start() {
   return front;
 }
 
-async function until(text, seconds) {
-  for (let i = 0; i < seconds * 10; i++) {
+async function until(text, seconds, check = () => {}) {
+  for (let i = 0; i < seconds; i++) {
     if (output.includes(text)) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await check();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   assert.fail(`"${text}" was not printed within ${seconds} seconds`);
 }
@@ -67,6 +72,39 @@ async function stop(front) {
   const ended = new Promise((resolve) => front.once("exit", resolve));
   front.kill("SIGTERM");
   assert.equal(await ended, 0, "the app did not stop cleanly");
+}
+
+/** This commit as a release, with the files the release workflow attaches. */
+function publish(version, from) {
+  const name = `vulnradar-v${version}`;
+  const tarball = path.join(releases, `${name}.tar.gz`);
+  const dir = path.join(releases, name);
+  mkdirSync(dir);
+  const tar = (...args) => execFileSync("tar", args, { cwd: releases });
+  execFileSync("git", ["archive", "-o", path.join(releases, "a.tar"), "HEAD"]);
+  tar("-xf", "a.tar", "-C", dir);
+  const config = path.join(dir, CONFIG);
+  const source = readFileSync(config, "utf8");
+  assert.ok(source.includes(`"${from}"`), `${CONFIG} has no "${from}"`);
+  writeFileSync(config, source.replace(`"${from}"`, `"${version}"`));
+  tar("-czf", tarball, name);
+  const hash = createHash("sha256").update(readFileSync(tarball)).digest("hex");
+  const sums = `${hash}  ${name}.tar.gz\n`;
+  writeFileSync(path.join(releases, `v${version}-sha256sums.txt`), sums);
+}
+
+/** The six digits an authenticator app shows for the seeded secret. */
+function totp(secret) {
+  const bits = [...secret]
+    .map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c))
+    .map((n) => n.toString(2).padStart(5, "0"))
+    .join("");
+  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)));
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const mac = createHmac("sha1", key).update(time).digest();
+  const code = mac.readUInt32BE(mac[19] & 15) & 0x7fffffff;
+  return String(code % 1_000_000).padStart(6, "0");
 }
 
 const version = async () =>
@@ -92,33 +130,33 @@ const before = await version();
 const page = await (await fetch(site)).text();
 const stylesBefore = await styles(page);
 
-console.log("Preparing the copy");
-const bundle = await rolldown({
-  input: "lib/updater/stage.ts",
-  platform: "node",
-  tsconfig: "tsconfig.json",
-});
-const stageFile = path.join(temp, "stage.mjs");
-await bundle.write({ file: stageFile, format: "esm" });
-const release = path.join(temp, "release");
-mkdirSync(release);
-run("git", ["archive", "-o", path.join(temp, "release.tar"), "HEAD"]);
-run("tar", ["-xf", path.join(temp, "release.tar"), "-C", release]);
-process.env.__VULNRADAR_FRONT = "1";
-process.connected = true;
-const { prepareStage } = await import(pathToFileURL(stageFile).href);
-const stage = await prepareStage(root, [release, release]);
-assert.equal(typeof stage, "object", `not staged, because ${stage}`);
+publish(before, before);
+publish(NEXT_VERSION, before);
 
-const config = path.join(stage.root, CONFIG);
-const source = readFileSync(config, "utf8");
-assert.ok(source.includes(`"${before}"`), `${CONFIG} has no "${before}"`);
-writeFileSync(config, source.replace(`"${before}"`, `"${NEXT_VERSION}"`));
-run("npm", ["ci", "--include=dev"], stage.root);
-run("npm", ["run", "build"], stage.root);
-await stage.complete();
+const { DATABASE_URL: databaseUrl, API_KEY_ENCRYPTION_KEY: encryptionKey } =
+  process.env;
+assertLocalDatabase(databaseUrl);
+const db = new pg.Client({ connectionString: databaseUrl });
+await db.connect();
+await assertFreshDatabase((text) => db.query(text));
+const { accounts } = await seed({ databaseUrl, encryptionKey });
+const admin = accounts.profile;
+await db.query("UPDATE users SET role = 'super_admin' WHERE id = $1", [
+  admin.id,
+]);
+await db.end();
 
-console.log("Swapping");
+const updater = (init = {}, query = "") =>
+  fetch(`${site}/api/internal/admin/updater/apply${query}`, {
+    ...init,
+    headers: {
+      cookie: `vulnradar_session=${admin.sessionToken}`,
+      "content-type": "application/json",
+      origin: site,
+    },
+  });
+
+console.log("Pressing Update now");
 const seen = new Map();
 const failures = [];
 let visiting = true;
@@ -139,11 +177,24 @@ const visit = async () => {
   }
 };
 const visitors = Promise.all([visit(), visit(), visit()]);
-const worker = execFileSync("pgrep", ["-P", String(front.pid)], {
-  encoding: "utf8",
+const pressed = await updater({
+  method: "POST",
+  body: JSON.stringify({
+    currentAdminPassword: E2E_PASSWORD,
+    totpCode: totp("JBSWY3DPEHPK3PXP"),
+    targetVersion: NEXT_VERSION,
+  }),
 });
-process.kill(Number(worker), "SIGUSR2");
-await until("Update finished", 300);
+const answer = await pressed.json();
+assert.equal(pressed.status, 202, JSON.stringify(answer));
+let job;
+await until("Update finished", 20 * 60, async () => {
+  const res = await updater({}, `?jobId=${answer.jobId}`);
+  if (res.ok) ({ job } = await res.json());
+  if (job?.status === "failed")
+    assert.fail(`${job.error}\n${job.log.slice(-80).join("\n")}`);
+});
+console.log(job.steps.map((s) => `${s.name}: ${s.status}`).join("\n"));
 visiting = false;
 await visitors;
 
