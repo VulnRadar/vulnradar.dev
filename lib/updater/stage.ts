@@ -81,9 +81,11 @@ export async function prepareStage(
     return `it needs ${needMb} MB of free disk space and there are ${freeMb} MB`;
 
   const root = join(appRoot, STAGE_DIR);
+  await fs.mkdir(root, { recursive: true });
   // An install's .gitignore ignores this folder, and Tailwind then ignores
-  // nothing in it, node_modules included, unless a repository starts here.
-  await fs.mkdir(join(root, ".git"), { recursive: true });
+  // nothing in it, node_modules included, unless a repository starts here. One
+  // that leads nowhere, so that git does not answer for the install's own.
+  await fs.writeFile(join(root, ".git"), "gitdir: none\n");
   const own = top.filter((name) => !shipped.has(name));
   for (const name of top) {
     if (isDotenv(name)) await linkTo(appRoot, root, name);
@@ -104,7 +106,7 @@ export async function prepareStage(
   return {
     root,
     async complete() {
-      await fs.rmdir(join(root, ".git"));
+      await fs.rm(join(root, ".git"));
       await keepOldAssets(
         join(appRoot, ".next", "static"),
         join(root, ".next", "static"),

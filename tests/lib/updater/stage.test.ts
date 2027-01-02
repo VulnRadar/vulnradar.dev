@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { existsSync, promises as fs, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -88,6 +89,9 @@ describe("prepareStage", () => {
     }).scan();
     expect(found).toContain("flex");
     expect(found).not.toContain("grid");
+    expect(() =>
+      execFileSync("git", ["ls-files"], { cwd: root, stdio: "pipe" }),
+    ).toThrow(/not a git repository/);
     await complete();
     expect(existsSync(path.join(root, ".git"))).toBe(false);
   });
