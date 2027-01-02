@@ -24,9 +24,9 @@ const cases = loadCorpus(path.dirname(DIR)).filter((c) =>
 const ids = pack.pageChecks.map((c) => c.id);
 
 describe("client-secrets pack", () => {
-  it("holds 27 page checks and nothing of the other kinds", () => {
-    expect(ids).toHaveLength(27);
-    expect(new Set(ids).size).toBe(27);
+  it("holds 28 page checks and nothing of the other kinds", () => {
+    expect(ids).toHaveLength(28);
+    expect(new Set(ids).size).toBe(28);
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
     expect(pack.pathProbes).toHaveLength(0);
@@ -112,7 +112,7 @@ describe("client-secrets pack", () => {
           : "the page markup";
       for (const f of mine) {
         expect(f.evidence).toMatch(
-          /^An? [A-Za-z][\w ]+ .* in (an inline script|the page markup|the response body): \S{4}\*{4}\S{4}/,
+          /^An? [A-Za-z][\w ]+ .* in (an inline script|the page markup|the response body): (?:\S{4}\*{4}\S{4}|[A-Z_]+[^*]* The values are not repeated here\.$)/,
         );
         expect(f.evidence).toContain(` in ${place}: `);
         const serialized = JSON.stringify(f);

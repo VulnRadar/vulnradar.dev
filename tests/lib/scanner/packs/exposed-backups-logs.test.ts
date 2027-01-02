@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DATABASE_RULE_PATTERNS,
-  pack,
-} from "@/lib/scanner/packs/exposed-backups-logs";
+import { RULE_PATTERNS, pack } from "@/lib/scanner/packs/exposed-backups-logs";
 import { buildPageContext } from "@/lib/scanner/page-context";
 import type { PathProbeCheck, ProbeResponse } from "@/lib/scanner/packs/types";
 import { loadCorpus, runCase } from "../corpus/_harness";
@@ -38,9 +35,9 @@ const answer = (
 };
 
 describe("the pack's declarations", () => {
-  it("holds 15 path probes, eight page checks and nothing else", () => {
+  it("holds 15 path probes, nine page checks and nothing else", () => {
     expect(probes).toHaveLength(15);
-    expect(pack.pageChecks).toHaveLength(8);
+    expect(pack.pageChecks).toHaveLength(9);
     expect(pack.tlsChecks).toHaveLength(0);
     expect(pack.dnsChecks).toHaveLength(0);
     expect(pack.referenced).toHaveLength(0);
@@ -327,10 +324,69 @@ describe("database rules", () => {
   });
 
   it("runs in linear time on adversarial input", () => {
-    for (const re of DATABASE_RULE_PATTERNS) assertLinear(re);
+    for (const re of RULE_PATTERNS) assertLinear(re);
     const many = "alter table a disable row level security;".repeat(6000);
     const started = performance.now();
     rules(`supabase ${many} alter table a enable row level security`);
     expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe("cloud access rules", () => {
+  const rules = (body: string, path = "/infra/policy.json") => {
+    const check = pack.pageChecks.find(
+      (c) => c.id === "served-cloud-rights-open",
+    )!;
+    const hit = check.run(
+      buildPageContext(
+        `https://shop.example.test${path}`,
+        new Headers({ "content-type": "application/json" }),
+        body,
+      ),
+    );
+    return hit && "evidence" in hit ? hit.evidence : null;
+  };
+  const policy = (statement: unknown) =>
+    JSON.stringify({ Version: "2012-10-17", Statement: statement });
+
+  it("names the action that is open, past the ones that only read", () => {
+    expect(
+      rules(
+        policy({
+          Effect: "Allow",
+          Principal: { AWS: ["*"] },
+          Action: ["s3:GetObject*", "s3:DeleteObject"],
+        }),
+      ),
+    ).toContain("lets anyone use s3:DeleteObject");
+  });
+
+  it("names the role everyone gets in Terraform", () => {
+    expect(
+      rules(
+        'resource "google_storage_bucket_iam_binding" "b" {\n  role = "roles/storage.objectAdmin"\n  members = ["allAuthenticatedUsers"]\n}',
+        "/main.tf",
+      ),
+    ).toContain("gives everyone the role roles/storage.objectAdmin");
+  });
+
+  it("does not trip over a function address, a broken file or a sample", () => {
+    const open = policy([
+      null,
+      { Effect: "Allow", Principal: "*", Action: "s3:*" },
+    ]);
+    expect(rules(open)).toContain("s3:*");
+    expect(rules(open, "/examples/policy.json")).toBeNull();
+    expect(rules(open.slice(0, -2))).toBeNull();
+    expect(rules('{"Statement": null}')).toBeNull();
+    expect(
+      rules(
+        policy({
+          Effect: "Allow",
+          Principal: "*",
+          Action: "lambda:InvokeFunctionUrl",
+        }),
+      ),
+    ).toBeNull();
   });
 });

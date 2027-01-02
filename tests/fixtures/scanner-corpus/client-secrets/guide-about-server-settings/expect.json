@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A setup guide that shows the names with samples.",
+  "mustFire": [],
+  "mustNotFire": ["client-secret-server-setting", "database-connection-string"]
+}

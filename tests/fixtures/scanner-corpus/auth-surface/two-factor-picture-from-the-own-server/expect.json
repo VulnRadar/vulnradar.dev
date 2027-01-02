@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The site draws the code itself.",
+  "mustFire": [],
+  "mustNotFire": ["auth-two-factor-key-to-other-site"]
+}

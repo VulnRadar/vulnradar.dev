@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Two-factor</title>\n</head>\n<body>\n<main>\n<h1>Two-factor</h1>\n<h1>Turn on two-factor</h1><p>Scan this code with your app.</p><img alt=\"QR code\" src=\"https://qr.example.net/v1/create/?size=200x200&amp;data=otpauth%3A%2F%2Ftotp%2FShop%3Aanna%3Fsecret%3DKVKFKRCPNZQUYMLX%26issuer%3DShop\"></main>\n</body>\n</html>\n"
+}

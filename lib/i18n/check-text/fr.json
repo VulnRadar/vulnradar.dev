@@ -2323,5 +2323,11 @@
   "These database rules let everyone in": "Ces règles de base de données laissent entrer tout le monde",
   "The scanned address answered with Firebase or Supabase rules that let strangers change or read what the database stores.": "L'adresse analysée a répondu avec des règles Firebase ou Supabase qui laissent des inconnus modifier ou lire ce que la base de données contient.",
   "An AI model's answer is run as code or SQL": "La réponse d'un modèle d'IA est exécutée comme code ou SQL",
-  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "Le code serveur interroge un modèle de langage et exécute la réponse comme programme, commande ou requête de base de données, sans limite."
+  "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "Le code serveur interroge un modèle de langage et exécute la réponse comme programme, commande ou requête de base de données, sans limite.",
+  "These cloud access rules let everyone in": "Ces règles d'accès au cloud laissent entrer tout le monde",
+  "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "L'adresse analysée a répondu avec des règles d'accès Amazon ou Google Cloud qui laissent des inconnus écrire des fichiers ou prendre un rôle.",
+  "The two-factor key is sent to another website": "La clé de double authentification part vers un autre site",
+  "The QR code for an authenticator app is drawn by another website, so the secret key inside it is sent there.": "Le QR code pour l'application d'authentification est dessiné par un autre site, la clé secrète qu'il contient y est donc envoyée.",
+  "Server setting with a secret is sent to the browser": "Un réglage serveur contenant un secret est envoyé au navigateur",
+  "Settings the site sends to every visitor include one only a server should have, such as a mail password or a session secret.": "Les réglages que le site envoie à chaque visiteur en contiennent un que seul un serveur devrait avoir, comme un mot de passe de messagerie ou un secret de session."
 }

@@ -20,6 +20,23 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.10 - January 2, 2027
+**Server Secrets in Front-End Settings and Open Cloud Access Rules**
+
+Three new checks: server settings with a secret that reach the browser, cloud access rules that let anyone in, and a two-factor key sent to another website. Ordinary vendor snippets and short-lived links are left alone.
+
+### Changes
+- [Key] **[ADDED]** **Server Secrets in Front-End Settings**
+  Sites often load settings from window._env_, env.js or config.json. A scan now says when they carry something only the server should have, such as a mail password, a session secret or the address and login of a database.
+- [ServerCog] **[ADDED]** **Cloud Access Rules That Let Anyone In**
+  When an address hands out an Amazon access policy or a Terraform file, a scan now says which rule lets every person on the internet change files, run functions or use the account. Files meant for everyone to read are not reported.
+- [Lock] **[ADDED]** **Two-Factor Keys Sent to a QR Code Service**
+  A page that asks another website to draw the QR code for two-factor sign-in gives that website the key behind every one-time code. A code drawn by the site itself or in the browser is fine.
+- [Link2] **[IMPROVED]** **Vendor Snippets and Short Links Left Alone**
+  Loaders such as PayPal, Calendly or Plausible change behind one address, so a scan no longer asks for a fixed hash. Video, map and tag manager frames, private links that end within the hour and settings forms are quiet too.
+
+---
+
 ## v4.3.9 - January 2, 2027
 **Open Database Rules and AI Answers Run as Code**
 
@@ -3469,7 +3486,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 123
-- **Total changes documented:** 1202
-- **Latest:** v4.3.9 (January 2, 2027) - Open Database Rules and AI Answers Run as Code
+- **Total releases:** 124
+- **Total changes documented:** 1206
+- **Latest:** v4.3.10 (January 2, 2027) - Server Secrets in Front-End Settings and Open Cloud Access Rules
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

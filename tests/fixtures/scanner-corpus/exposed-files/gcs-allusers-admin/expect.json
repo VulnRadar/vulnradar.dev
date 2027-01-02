@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["served-cloud-rights-open"],
+  "mustNotFire": []
+}

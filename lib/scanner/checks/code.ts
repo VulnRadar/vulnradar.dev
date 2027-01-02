@@ -672,7 +672,7 @@ function formatSecretFindings(found: string[]): string | null {
 }
 
 /** A chosen password: letters and digits mixed, not a name from the code or a length. */
-function isChosenPassword(value: string): boolean {
+export function isChosenPassword(value: string): boolean {
   return (
     /\d/.test(value) &&
     /[a-z]/i.test(value) &&

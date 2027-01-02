@@ -58,7 +58,81 @@ export const SRI_EXEMPT_HOSTS: ReadonlySet<string> = new Set([
   "static.hotjar.com",
   "snap.licdn.com",
   "use.typekit.net",
+  // Loaders a vendor hands out as one address and changes behind it.
+  "js.sentry-cdn.com",
+  "js.hs-scripts.com",
+  "js-eu1.hs-scripts.com",
+  "js.hsforms.net",
+  "js-eu1.hsforms.net",
+  "www.paypal.com",
+  "pay.google.com",
+  "accounts.google.com",
+  "applepay.cdn-apple.com",
+  "appleid.cdn-apple.com",
+  "consent.cookiebot.com",
+  "cdn.cookielaw.org",
+  "cdn-cookieyes.com",
+  "cdn.iubenda.com",
+  "assets.calendly.com",
+  "embed.typeform.com",
+  "static.klaviyo.com",
+  "static.zdassets.com",
+  "client.crisp.chat",
+  "embed.tawk.to",
+  "code.tidio.co",
+  "js.driftt.com",
+  "plausible.io",
+  "www.clarity.ms",
+  "cdn.mxpnl.com",
+  "bat.bing.com",
+  "static.ads-twitter.com",
+  "platform.twitter.com",
+  "platform.linkedin.com",
+  "analytics.tiktok.com",
+  "www.tiktok.com",
+  "www.instagram.com",
+  "widget.trustpilot.com",
+  "player.vimeo.com",
+  "www.youtube.com",
+  "kit.fontawesome.com",
 ]);
+
+// Third-party iframes that are widely embedded, functionally required, and
+// documented as needing to run unsandboxed (postMessage, same-origin
+// storage, popups, the Presentation API) -- video players, payment element
+// iframes, and CAPTCHA challenge frames all omit sandbox by design, not by
+// oversight.
+const IFRAME_SANDBOX_EXEMPT_HOSTS = new Set([
+  "www.youtube.com",
+  "youtube.com",
+  "www.youtube-nocookie.com",
+  "youtube-nocookie.com",
+  "player.vimeo.com",
+  "js.stripe.com",
+  "checkout.stripe.com",
+  "www.paypal.com",
+  "challenges.cloudflare.com",
+  "open.spotify.com",
+  "w.soundcloud.com",
+]);
+
+/** Whether a frame is one of those, for both checks that look at sandbox. */
+export function isSandboxExemptEmbed(src: string): boolean {
+  // The address is complete: the caller resolved it, or read http(s) at its start.
+  if (!URL.canParse(src)) return false;
+  const host = new URL(src).hostname;
+  if (IFRAME_SANDBOX_EXEMPT_HOSTS.has(host)) return true;
+  // google.com hosts both unsandboxable Maps/reCAPTCHA embeds and a huge
+  // range of unrelated content, so the exemption is scoped to those specific
+  // embed paths rather than the whole domain.
+  const path = new URL(src).pathname.toLowerCase();
+  // Tag Manager's own snippet: an empty, hidden frame for a page without scripts.
+  if (host === "www.googletagmanager.com") return path === "/ns.html";
+  return (
+    (host === "www.google.com" || host === "google.com") &&
+    (path.startsWith("/maps") || path.startsWith("/recaptcha"))
+  );
+}
 
 function isIpLiteral(host: string): boolean {
   return host.startsWith("[") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);

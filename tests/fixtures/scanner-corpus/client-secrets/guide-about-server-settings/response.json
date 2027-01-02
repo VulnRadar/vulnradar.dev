@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Setup</title>\n</head>\n<body>\n<main>\n<h1>Setup</h1>\n<h1>Set up the server</h1><p>Create a settings file:</p><pre><code>const settings = {\n  SESSION_SECRET: \"k3V8qZ1dW7m2X9b4T6r0N5p1\",\n  SMTP_PASSWORD: \"Gr4nit-Wolke27\"\n};</code></pre><p>Never send these to the browser.</p></main>\n</body>\n</html>\n"
+}

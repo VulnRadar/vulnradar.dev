@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Contact</title>\n<script src=\"https://www.paypal.com/sdk/js?client-id=test\"></script><script src=\"https://assets.calendly.com/assets/external/widget.js\"></script><script defer src=\"https://plausible.io/js/script.js\"></script></head>\n<body>\n<main>\n<h1>Contact</h1>\n<h1>Contact</h1><iframe title=\"Video\" src=\"https://www.youtube.com/embed/aqz-KE-bpKQ\"></iframe><iframe title=\"Map\" src=\"https://www.google.com/maps/embed?pb=1\"></iframe><noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-K3V8QZ1\"></iframe></noscript></main>\n</body>\n</html>\n"
+}

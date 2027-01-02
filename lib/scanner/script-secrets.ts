@@ -118,6 +118,7 @@ export const SCRIPT_CHECKS: ReadonlySet<string> = new Set([
   "client-secret-discord-bot-token",
   "client-secret-supabase-service-role-jwt",
   "client-secret-gcp-service-account-key",
+  "client-secret-server-setting",
 ]);
 
 /**

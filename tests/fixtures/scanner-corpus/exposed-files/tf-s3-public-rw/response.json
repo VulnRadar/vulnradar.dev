@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/main.tf",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "resource \"aws_s3_bucket_acl\" \"up\" {\n  bucket = aws_s3_bucket.up.id\n  acl    = \"public-read-write\"\n}\n"
+}

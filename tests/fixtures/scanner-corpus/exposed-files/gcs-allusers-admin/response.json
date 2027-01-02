@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/main.tf",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "resource \"google_storage_bucket_iam_member\" \"all\" {\n  bucket = \"shop\"\n  role   = \"roles/storage.admin\"\n  member = \"allUsers\"\n}\n"
+}

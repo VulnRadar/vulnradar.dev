@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The condition names one organisation.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}

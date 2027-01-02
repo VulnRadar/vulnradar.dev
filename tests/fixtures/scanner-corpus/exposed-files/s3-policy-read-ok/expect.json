@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Files of a website that everyone may read.",
+  "mustFire": [],
+  "mustNotFire": ["served-cloud-rights-open"]
+}

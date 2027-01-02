@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Two-factor</title>\n</head>\n<body>\n<main>\n<h1>Two-factor</h1>\n<h1>Turn on two-factor</h1><p>Scan this code with your app.</p><canvas id=\"qr\"></canvas><script src=\"/qrcode.js\"></script><script>\nQRCode.toCanvas(document.getElementById(\"qr\"), otpauthUrl);\n</script></main>\n</body>\n</html>\n"
+}
