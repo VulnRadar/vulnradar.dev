@@ -1594,7 +1594,11 @@ const rawDetectors: Record<string, DetectFn> = {
       // between: `USER:"user"` and, far down the same minified line,
       // `RESET_USER_PASSWORD:"reset_user_password"` are no pair.
       /\b([\w$]{0,30}?)(?:username|user|login)\s*[:=]\s*["'][^"']+["']\s*[,;\n][^{}]{0,200}?\b\1(?:password|passwd|pwd)\s*[:=]\s*["']([^"']+)["']/gi;
-    for (const m of body.matchAll(credPairPattern)) {
+    // The password half is rare and quick to look for, the pair is not.
+    const pairs = /(?:password|passwd|pwd)\s*[:=]\s*["']/i.test(body)
+      ? body.matchAll(credPairPattern)
+      : [];
+    for (const m of pairs) {
       if (isPlausibleCredentialValue(m[2])) {
         found.push("Hardcoded credentials");
         break;
@@ -2477,10 +2481,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // _.merge is code-proto-pollution-lodash-merge's job. The import names
     // these helpers too, and may give them another name.
     const alias =
+      /["'](?:deepmerge|deep-extend)["']/.test(body) &&
       /(?:import\s+([\w$]{1,60})\s+from\s*|\b([\w$]{1,60})\s*=\s*require\s*\(\s*)["'](?:deepmerge|deep-extend)["']/.exec(
         body,
       );
-    const name = escapeRegExp(alias?.[1] ?? alias?.[2] ?? "");
+    const name = escapeRegExp((alias && (alias[1] ?? alias[2])) || "");
     const merges = new RegExp(
       `(?:_\\.mergeWith|\\bdeep-?extend|\\bdeepmerge(?:\\.all)?|\\bextend${name ? `|(?<![\\w$.])${name}` : ""})\\s*\\(`,
       "gi",
