@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\": {\"pageProps\": {\"rules\": {\"email\": \"required|email\", \"password\": \"required|min:8|max:72\"}}}, \"page\": \"/profile\", \"buildId\": \"x1\"}</script></body></html>"
+}

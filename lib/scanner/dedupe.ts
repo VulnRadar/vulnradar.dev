@@ -39,6 +39,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "code-auth-sessionstorage-passwords": "client-storage-sensitive",
   "localstorage-sensitive-data": "client-storage-sensitive",
 
+  // A password hash in the page. page-data-holds-account-secret names the
+  // field when the hash sits in the data of a framework.
+  "password-hash-exposed": "account-secret-in-page",
+
   // document.write as an injection sink.
   "document-write-usage": "document-write-sink",
   "document-write-sink": "document-write-sink",

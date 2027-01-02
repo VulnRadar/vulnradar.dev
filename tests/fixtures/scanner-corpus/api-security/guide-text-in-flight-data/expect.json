@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A code example is a piece of text in the data, not a field.",
+  "mustFire": [],
+  "mustNotFire": ["page-data-holds-account-secret"]
+}

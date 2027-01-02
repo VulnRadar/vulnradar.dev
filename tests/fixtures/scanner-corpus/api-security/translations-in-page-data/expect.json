@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Labels of a form, one with a digit in it.",
+  "mustFire": [],
+  "mustNotFire": ["page-data-holds-account-secret"]
+}

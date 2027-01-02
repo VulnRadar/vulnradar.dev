@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The fields the page shows, and no more.",
+  "mustFire": [],
+  "mustNotFire": ["page-data-holds-account-secret"]
+}

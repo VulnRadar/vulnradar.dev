@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The token came in with the address the visitor opened.",
+  "mustFire": [],
+  "mustNotFire": ["page-data-holds-account-secret"]
+}

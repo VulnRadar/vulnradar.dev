@@ -236,6 +236,7 @@ export const GRADE_RULES: readonly GradeRule[] = [
       "served-log-file",
       "served-storage-listing",
       "api-answer-holds-account-secret",
+      "page-data-holds-account-secret",
     ],
   },
   {

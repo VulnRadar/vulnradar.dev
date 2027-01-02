@@ -115,10 +115,22 @@ describe("api-security evidence", () => {
   });
 });
 
+describe("page-data-holds-account-secret evidence", () => {
+  it("names the framework and the field, never the value", () => {
+    const f = fired(
+      "next-flight-data-with-password",
+      "page-data-holds-account-secret",
+    );
+    expect(f?.evidence).toContain("Next.js");
+    expect(f?.evidence).toContain("user.password");
+    expect(JSON.stringify(f)).not.toContain("Winter");
+  });
+});
+
 describe("api-security pack declarations", () => {
-  it("builds six checks", () => {
-    expect(checks).toHaveLength(7);
-    expect(new Set(checks.map((c) => c.id)).size).toBe(7);
+  it("builds eight checks", () => {
+    expect(checks).toHaveLength(8);
+    expect(new Set(checks.map((c) => c.id)).size).toBe(8);
   });
 
   it("sends only GET and leaves quick scans alone", () => {
@@ -130,7 +142,11 @@ describe("api-security pack declarations", () => {
 
   it("runs on every API profile: the api category, never marked browser-only", () => {
     expect(ALWAYS_RUN_CATEGORIES).toContain("api");
-    for (const c of checks) expect(c.category as string, c.id).toBe("api");
+    for (const c of checks)
+      expect(c.category as string, c.id).toBe(
+        // The one that reads a page's own data has no work on an API answer.
+        c.id === "page-data-holds-account-secret" ? "secrets-extended" : "api",
+      );
   });
 
   it("states a class, a CWE and OWASP, an explanation and fix steps for each", () => {

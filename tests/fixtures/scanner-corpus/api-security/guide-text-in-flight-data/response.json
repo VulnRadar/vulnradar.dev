@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><script>self.__next_f.push([1,\"5:[\\\"$\\\",\\\"$L9\\\",null,{\\\"children\\\":\\\"POST /users answers {\\\\\\\"id\\\\\\\":7,\\\\\\\"email\\\\\\\":\\\\\\\"sam@example.test\\\\\\\",\\\\\\\"password\\\\\\\":\\\\\\\"Winter!Tree42\\\\\\\",\\\\\\\"resetToken\\\\\\\":\\\\\\\"{{fake1}}\\\\\\\"}\\\"}]\\n\"])</script></body></html>",
+  "fakes": {
+    "fake1": ["b7f3c9e1a4d2486f", "b0c5e7a91d3f6b28"]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "comment": "Made-up values; they open no account.",
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><div id=\"app\" data-page=\"{&quot;component&quot;: &quot;Profile&quot;, &quot;props&quot;: {&quot;user&quot;: {&quot;id&quot;: &quot;usr_9f2c&quot;, &quot;name&quot;: &quot;Sam&quot;, &quot;email&quot;: &quot;sam@example.test&quot;, &quot;role&quot;: &quot;member&quot;, &quot;plan&quot;: &quot;free&quot;, &quot;twoFactorSecret&quot;: &quot;{{fake1}}&quot;}}, &quot;url&quot;: &quot;/profile&quot;}\"></div></body></html>",
+  "fakes": {
+    "fake1": ["JBSWY3DPK5XX", "E3DEJ5TE6QKU"]
+  }
+}

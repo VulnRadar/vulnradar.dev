@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/reset/b7f3c9e1a4d2486fb0c5e7a91d3f6b28",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><div id=\"app\" data-page=\"{&quot;component&quot;: &quot;Profile&quot;, &quot;props&quot;: {&quot;email&quot;: &quot;sam@example.test&quot;, &quot;resetToken&quot;: &quot;{{fake1}}&quot;}, &quot;url&quot;: &quot;/profile&quot;}\"></div></body></html>",
+  "fakes": {
+    "fake1": ["b7f3c9e1a4d2486f", "b0c5e7a91d3f6b28"]
+  }
+}

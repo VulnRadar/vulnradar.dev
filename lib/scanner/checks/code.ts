@@ -814,7 +814,7 @@ function passwordSetting(body: string): string | null {
 
 /** A stored password hash in full, in the formats that are only used for that. */
 const HASH_FORMATS = String.raw`\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}(?![./A-Za-z0-9])|\$argon2(?:id|i|d)\$v=\d{1,3}\$m=\d{1,8},t=\d{1,4},p=\d{1,4}\$[+/A-Za-z0-9]{11,90}\$[+/A-Za-z0-9]{20,200}|\$(?:apr1|1)\$[./A-Za-z0-9]{1,8}\$[./A-Za-z0-9]{22}(?![./A-Za-z0-9])|\$[56]\$(?:rounds=\d{1,9}\$)?[./A-Za-z0-9]{1,16}\$(?:[./A-Za-z0-9]{86}|[./A-Za-z0-9]{43})(?![./A-Za-z0-9])`;
-const PASSWORD_HASH = new RegExp(HASH_FORMATS);
+export const PASSWORD_HASH = new RegExp(HASH_FORMATS);
 /** The name that data in a page keeps one under, read just before the hash. */
 const NAMES_A_HASH =
   /(?:pass|pwd|hash|digest)\w{0,40}\\?["']?\s{0,3}:\s{0,3}\\?["']$/i;
