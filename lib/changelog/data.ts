@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.4.1",
+    date: "January 2, 2027",
+    title: "Private Keys in JSON and Open Rules of More Databases",
+    highlights: true,
+    summary:
+      "The private key check now reads keys written as JSON, the database rules check reads files of Appwrite, PocketBase, Hasura and Amplify, and a script that posts a message is no longer called JSONP.",
+    changes: [
+      {
+        icon: Key,
+        label: "Private Keys Written as JSON",
+        desc: "Apps for sign-in and push messages often keep their keys as JSON Web Keys. A scan now says when one reaches the browser with its private part, or when an address hands out a shared signing key. Public keys and examples in a guide are left alone.",
+        category: "improved",
+      },
+      {
+        icon: Database,
+        label: "Open Rules in Appwrite, PocketBase, Hasura and Amplify",
+        desc: "A scan already read Firebase and Supabase rules. It now reads the permission files of these backends too and says when anyone may change or delete what is stored. Lists that anyone may read stay unreported.",
+        category: "improved",
+      },
+      {
+        icon: Link2,
+        label: "Code Loaded From an Address in the Link",
+        desc: "A page that imports a module named in its own link lets whoever makes the link run code. A scan now finds this whatever the variable is called.",
+        category: "improved",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Posted Messages Are No Longer Called JSONP",
+        desc: "A script that sends a message to the page around it looks a bit like a JSONP answer. A scan now tells the two apart.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.4.0",
     date: "January 2, 2027",
     title: "Updates Without a Build or a Restart",
