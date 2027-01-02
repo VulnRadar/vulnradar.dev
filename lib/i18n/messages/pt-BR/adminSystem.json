@@ -571,7 +571,7 @@
   },
   "updater": {
     "title": "Atualizador",
-    "subtitle": "Baixe e instale a versão mais recente do GitHub. Quando terminar, você mesmo compila e reinicia o servidor.",
+    "subtitle": "Instale a versão mais recente do GitHub. O site continua no ar enquanto a nova versão é compilada e depois troca para ela.",
     "updateAvailable": "Atualização disponível",
     "upToDate": "Atualizado",
     "refreshLabel": "Atualizar o status da atualização",
@@ -599,7 +599,9 @@
       "verifying": "Verificando",
       "extracting": "Extraindo",
       "installing": "Instalando",
+      "building": "Compilando",
       "migrating": "Migrando",
+      "switching": "Trocando de versão",
       "completed": "Concluída",
       "failed": "Com falha",
       "starting": "Iniciando"
@@ -611,21 +613,24 @@
       "signature": "Verificar a assinatura do cosign",
       "extract": "Extrair o tarball",
       "previous-release": "Obter a versão em execução para comparar",
+      "stage": "Criar uma cópia para atualizar",
       "local-edits": "Mesclar suas alterações de configuração",
       "backup": "Fazer backup do banco de dados",
-      "copy": "Copiar arquivos para o diretório do aplicativo",
-      "prune": "Remover arquivos que a nova versão descartou"
+      "copy": "Copiar os arquivos da versão",
+      "prune": "Remover arquivos que a nova versão descartou",
+      "switch": "Trocar para a nova versão"
     },
     "unsignedTitle": "Esta atualização foi instalada sem verificar a assinatura",
     "unsignedText": "O cosign não estava disponível e VULNRADAR_UPDATER_ALLOW_UNSIGNED está definido, então apenas um checksum da mesma versão foi comparado. Nada prova que veio do projeto.",
     "applied": "Atualização aplicada. Execute <code>npm run build</code> e reinicie o processo do servidor para rodar a nova versão.",
+    "switched": "A nova versão está em execução. Recarregue esta página para usá-la.",
     "halfTitle": "Não reinicie o servidor: esta instalação está atualizada pela metade",
     "halfText": "Arquivos foram copiados antes de esta etapa falhar, então o código no disco está parte antigo, parte novo. Execute \"Atualizar agora\" de novo (repetir a cópia é seguro) antes de qualquer reinício.",
     "startFailed": "Falha ao iniciar a atualização.",
     "dialog": {
       "title": "Aplicar atualização",
-      "description": "Isso baixa, verifica e instala a v{version} sobre os arquivos deste aplicativo e depois executa npm ci e npm run db:migrate (fazendo antes um backup do banco de dados). Não compila nem reinicia o servidor; você faz isso quando terminar.",
-      "descriptionLatest": "Isso baixa, verifica e instala a versão mais recente sobre os arquivos deste aplicativo e depois executa npm ci e npm run db:migrate (fazendo antes um backup do banco de dados). Não compila nem reinicia o servidor; você faz isso quando terminar."
+      "description": "Isto baixa e verifica v{version}, compila em uma cópia deste aplicativo, faz backup e migra o banco de dados e depois troca para ela. O site continua no ar. Se esta instalação não puder trocar sozinha, você compila e reinicia o servidor quando terminar.",
+      "descriptionLatest": "Isto baixa e verifica a versão mais recente, compila em uma cópia deste aplicativo, faz backup e migra o banco de dados e depois troca para ela. O site continua no ar. Se esta instalação não puder trocar sozinha, você compila e reinicia o servidor quando terminar."
     }
   },
   "apiKeys": {

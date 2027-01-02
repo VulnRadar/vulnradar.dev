@@ -9,7 +9,13 @@
  * held to the body cap. And it holds the http.Server, so the shutdown sequence
  * in lib/database/boot/graceful-shutdown.ts can stop accepting connections and
  * drain them before the database pool goes away.
+ *
+ * An install that can update itself runs this file twice: once as the process
+ * that keeps the port (lib/server/update-front.mjs), and as its worker, which
+ * is the server described above.
  */
+import cluster from "node:cluster";
+import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -24,6 +30,7 @@ import {
   trustedProxyCidr,
   varyPagesByLocale,
 } from "./lib/server/http-front.mjs";
+import { runFront, swapsItself } from "./lib/server/update-front.mjs";
 
 /**
  * `env` is read per request rather than once: Next loads .env during
@@ -119,7 +126,11 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  main().catch((err) => {
+  const run =
+    cluster.isPrimary && swapsItself(process.env)
+      ? () => runFront(realpathSync(process.cwd()))
+      : main;
+  run().catch((err) => {
     console.error("Failed to start server:", err);
     process.exit(1);
   });

@@ -571,7 +571,7 @@
   },
   "updater": {
     "title": "Updater",
-    "subtitle": "Lädt die neueste Version von GitHub und installiert sie. Bauen und neu starten musst du den Server danach selbst.",
+    "subtitle": "Installiere die neueste Version von GitHub. Die Seite bleibt erreichbar, während die neue Version gebaut wird, und schaltet dann um.",
     "updateAvailable": "Update verfügbar",
     "upToDate": "Aktuell",
     "refreshLabel": "Update-Status aktualisieren",
@@ -599,7 +599,9 @@
       "verifying": "Wird überprüft",
       "extracting": "Wird entpackt",
       "installing": "Wird installiert",
+      "building": "Wird gebaut",
       "migrating": "Wird migriert",
+      "switching": "Wird umgeschaltet",
       "completed": "Abgeschlossen",
       "failed": "Fehlgeschlagen",
       "starting": "Wird gestartet"
@@ -611,21 +613,24 @@
       "signature": "cosign-Signatur überprüfen",
       "extract": "Tarball entpacken",
       "previous-release": "Laufende Version zum Vergleich abrufen",
+      "stage": "Kopie für das Update anlegen",
       "local-edits": "Deine Konfigurationsänderungen zusammenführen",
       "backup": "Datenbank sichern",
-      "copy": "Dateien ins App-Verzeichnis kopieren",
-      "prune": "Von der neuen Version entfernte Dateien löschen"
+      "copy": "Dateien der Version kopieren",
+      "prune": "Von der neuen Version entfernte Dateien löschen",
+      "switch": "Auf die neue Version umschalten"
     },
     "unsignedTitle": "Dieses Update wurde ohne Signaturprüfung installiert",
     "unsignedText": "cosign war nicht verfügbar und VULNRADAR_UPDATER_ALLOW_UNSIGNED ist gesetzt, daher wurde nur eine Prüfsumme aus derselben Version verglichen. Nichts belegt, dass es vom Projekt stammt.",
     "applied": "Update eingespielt. Führe <code>npm run build</code> aus und starte dann deinen Serverprozess neu, um die neue Version zu nutzen.",
+    "switched": "Die neue Version läuft. Lade diese Seite neu, um sie zu nutzen.",
     "halfTitle": "Server nicht neu starten: Diese Installation ist nur halb aktualisiert",
     "halfText": "Vor dem Fehlschlag wurden bereits Dateien kopiert, der Quellcode auf der Platte ist also teils alt, teils neu. Führe vor jedem Neustart \"Jetzt aktualisieren\" erneut aus (Kopieren kann gefahrlos wiederholt werden).",
     "startFailed": "Das Update konnte nicht gestartet werden.",
     "dialog": {
       "title": "Update einspielen",
-      "description": "Dies lädt v{version} herunter, überprüft und installiert sie über die Dateien dieser App und führt dann npm ci und npm run db:migrate aus (vorher wird die Datenbank gesichert). Der Server wird nicht gebaut oder neu gestartet; das machst du danach selbst.",
-      "descriptionLatest": "Dies lädt die neueste Version herunter, überprüft und installiert sie über die Dateien dieser App und führt dann npm ci und npm run db:migrate aus (vorher wird die Datenbank gesichert). Der Server wird nicht gebaut oder neu gestartet; das machst du danach selbst."
+      "description": "Dies lädt v{version} herunter, überprüft sie, baut sie in einer Kopie dieser App, sichert und migriert die Datenbank und schaltet dann um. Die Seite bleibt erreichbar. Kann diese Installation nicht selbst umschalten, baust du danach und startest den Server neu.",
+      "descriptionLatest": "Dies lädt die neueste Version herunter, überprüft sie, baut sie in einer Kopie dieser App, sichert und migriert die Datenbank und schaltet dann um. Die Seite bleibt erreichbar. Kann diese Installation nicht selbst umschalten, baust du danach und startest den Server neu."
     }
   },
   "apiKeys": {

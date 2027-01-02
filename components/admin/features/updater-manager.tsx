@@ -87,7 +87,9 @@ const JOB_STATUSES = [
   "verifying",
   "extracting",
   "installing",
+  "building",
   "migrating",
+  "switching",
   "completed",
   "failed",
 ] as const;
@@ -112,7 +114,7 @@ function useJobStatusMeta(status: string | undefined): {
   return { label: status || t("starting"), tone: "info" };
 }
 
-/** Steps shown in words. The two npm steps are commands and stay as typed. */
+/** Steps shown in words. The npm steps are commands and stay as typed. */
 const STEP_IDS = [
   "resolve-release",
   "download",
@@ -120,13 +122,16 @@ const STEP_IDS = [
   "signature",
   "extract",
   "previous-release",
+  "stage",
   "local-edits",
   "backup",
   "copy",
   "prune",
+  "switch",
 ] as const;
 const STEP_COMMANDS: Record<string, string> = {
   "npm-ci": "npm ci --include=dev",
+  build: "npm run build",
   "db-migrate": "npm run db:migrate",
 };
 
@@ -226,6 +231,18 @@ export function UpdaterManager() {
       if (res.ok) {
         const data = (await res.json()) as { job: UpdaterJob };
         setJob(data.job);
+      } else if (res.status === 404) {
+        // The process that ran the job is gone. After a swap the new version
+        // answers here, and it says so by what it is running.
+        const now = await fetch(`${API.ADMIN}/updater/status`);
+        if (!now.ok) return;
+        const data = (await now.json()) as UpdaterStatus;
+        setStatus(data);
+        setJob((prev) =>
+          prev && data.status !== "behind"
+            ? { ...prev, status: "completed" }
+            : null,
+        );
       }
     } catch {
       /* ignore, retry on next tick */
@@ -284,6 +301,10 @@ export function UpdaterManager() {
     !!job && job.status !== "completed" && job.status !== "failed";
 
   const jobMeta = useJobStatusMeta(job?.status);
+  // Built in a copy of its own, so the install is never half-updated.
+  const staged = !!job?.steps?.some(
+    (s) => s.name === "stage" && s.status === "done",
+  );
 
   if (loading) {
     // The status card as it is when nothing is wrong: header, the four facts
@@ -551,13 +572,15 @@ export function UpdaterManager() {
             )}
             {job.status === "completed" && (
               <InlineAlert tone="success">
-                {t.rich("applied", {
-                  code: (chunks) => (
-                    <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-background border border-border/60 text-foreground">
-                      {chunks}
-                    </code>
-                  ),
-                })}
+                {staged
+                  ? t("switched")
+                  : t.rich("applied", {
+                      code: (chunks) => (
+                        <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-background border border-border/60 text-foreground">
+                          {chunks}
+                        </code>
+                      ),
+                    })}
               </InlineAlert>
             )}
             {/* The most dangerous message this panel can show, and it used to
@@ -568,6 +591,7 @@ export function UpdaterManager() {
                 the instruction that matters ("do not restart") has to survive
                 being skimmed. */}
             {job.status === "failed" &&
+              !staged &&
               job.steps?.some(
                 (s) => s.name === "copy" && s.status === "done",
               ) && (

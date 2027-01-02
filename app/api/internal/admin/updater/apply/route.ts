@@ -29,10 +29,10 @@ interface ApplyBody {
 /**
  * POST /api/v3/admin/updater/apply
  *
- * Downloads, verifies, and installs a VulnRadar release over the running
- * app directory, then runs npm ci / npm run db:migrate (backing up the
- * database first). Deliberately does NOT run npm run build or restart
- * the process -- the admin builds and restarts manually afterward.
+ * Downloads and verifies a VulnRadar release, builds it in a copy beside the
+ * running app, backs up and migrates the database, and lets the copy take
+ * over. Where that is not possible (lib/updater/stage.ts says why) it installs
+ * over the app directory and the admin builds and restarts by hand.
  *
  * This is, by design, "let a super_admin trigger code execution on the
  * host": gated hard behind the super_admin role (not just admin/staff),

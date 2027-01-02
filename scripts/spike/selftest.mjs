@@ -273,6 +273,7 @@ test("the spike image mirrors the production Dockerfile where the spike depends 
   for (const line of [
     "ENV PORT=3000",
     'ENV HOSTNAME="0.0.0.0"',
+    "ENV VULNRADAR_UPDATER_DISABLED=true",
     "ENV NODE_ENV=production",
     'ENTRYPOINT ["/sbin/tini", "--"]',
     "USER nextjs",
