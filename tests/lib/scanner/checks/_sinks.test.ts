@@ -4,10 +4,13 @@ import {
   callsTo,
   endOfStringLiteral,
   expressionsFrom,
+  holdsLinkText,
   isComputed,
+  isInString,
   isLiteralArgument,
   looksBundled,
   UNTRUSTED_SOURCE,
+  visitorValues,
   withoutStrings,
 } from "@/lib/scanner/checks/_sinks";
 
@@ -212,5 +215,62 @@ describe("reading a call's arguments", () => {
     expect(isComputed(`"a" + name`)).toBe(true);
     expect(buildsRawMarkup(`"<b>" + escapeHtml(name(x)) + "</b>"`)).toBe(false);
     expect(buildsRawMarkup(`escapeHtml(a) + b`)).toBe(true);
+  });
+});
+
+describe("isInString", () => {
+  const at = (src: string) => isInString(src, src.indexOf("HERE"));
+
+  it.each([
+    ["a template that is still open", "x = `some text HERE", true],
+    ["what an open template says after a value", "x = `${a} HERE", true],
+    ["what an open template puts in", "x = `a ${HERE", false],
+    ["an open string on the same line", `x = "some HERE`, true],
+    ["a quote on an earlier line", `it is 5" wide\nHERE`, false],
+    ["the apostrophe of a word", "don't HERE", false],
+    ["code after a closed string", `x = "a"; HERE`, false],
+  ])("%s", (_name, src, expected) => {
+    expect(at(src)).toBe(expected);
+  });
+});
+
+describe("visitorValues in Ruby", () => {
+  const values = (body: string, expr: string) =>
+    visitorValues(body, expr, body.indexOf(expr));
+
+  it("reads the variable a string holds back to the parameter", () => {
+    const expr = `"ping #{host}"`;
+    const body = `class PingController < ApplicationController\n  def show\n    host = params[:host]\n    system(${expr})\n  end\nend\n`;
+    expect(values(body, expr)).toEqual(["params[:host]"]);
+    expect(values(body.replace("params[:host]", '"a"'), expr)).toEqual([]);
+  });
+
+  it("does not take the same signs in another language for a variable", () => {
+    const expr = `"a #{host}"`;
+    expect(values(`const host = req.query.host;\nrun(${expr});`, expr)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("holdsLinkText", () => {
+  const holds = (script: string, expr: string, raw = false) =>
+    holdsLinkText(script, expr, script.length, raw);
+
+  it("follows a parameter through the variable its address is kept in", () => {
+    const read = `const name = params.get("name");\n`;
+    const own = `const params = new URLSearchParams(location.search);\n`;
+    expect(holds(own + read, `"<b>" + name`)).toBe(true);
+    expect(holds(own, `"<b>" + params.get("name")`)).toBe(true);
+    // A map of the page's own has a get() too.
+    expect(holds(`const params = new Map();\n${read}`, `"<b>" + name`)).toBe(
+      false,
+    );
+  });
+
+  it("counts the fragment as it is only when asked to", () => {
+    const script = "const tab = location.hash;\n";
+    expect(holds(script, `"<b>" + tab`)).toBe(false);
+    expect(holds(script, `"<b>" + tab`, true)).toBe(true);
   });
 });
