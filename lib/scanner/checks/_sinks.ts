@@ -228,6 +228,11 @@ function commentAt(src: string, i: number, limit: number): number {
 /** The part of a line before a call that makes the call a comment. */
 const IN_COMMENT = /^\s*(?:#\s|\*\s|\/[/*])|(?:^|[;{}\s])\/\/\s/;
 
+function isInComment(src: string, at: number): boolean {
+  const before = src.slice(Math.max(0, at - 200), at);
+  return IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1));
+}
+
 /**
  * Every call the pattern opens, with its arguments. The pattern is global and
  * ends in `\(`, or in the `=` or `:` that a single value follows. A call
@@ -242,8 +247,7 @@ export function* callsTo(
 ): Generator<{ callee: string; args: string[]; index: number; end: number }> {
   let calls = 0;
   for (const m of src.matchAll(callee)) {
-    const before = src.slice(Math.max(0, m.index - 200), m.index);
-    if (IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1))) continue;
+    if (isInComment(src, m.index)) continue;
     if (++calls > MAX_CALLS) return;
     const { list, end } = expressionsFrom(src, m.index + m[0].length, options);
     yield { callee: m[0], args: list, index: m.index, end };
@@ -602,11 +606,16 @@ export function setBefore(body: string, name: string, at: number): string[] {
     `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`,
     "g",
   );
+  const handler = handlerBefore(body, at);
   // shortcut: the last 10, raise it if a name really is set more often.
-  return Array.from(
-    callsTo(handlerBefore(body, at), set, { lines: true }),
-    ({ args }) => args[0],
-  ).slice(-10);
+  return [...handler.matchAll(set)]
+    .filter((m) => !isInComment(handler, m.index))
+    .slice(-10)
+    .map(
+      (m) =>
+        expressionsFrom(handler, m.index + m[0].length, { lines: true })
+          .list[0],
+    );
 }
 
 /** The names an expression uses, and the variables in a string of PHP. */
