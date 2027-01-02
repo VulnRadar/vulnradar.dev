@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "An include passes whoever the other record passes.",
+  "mustFire": ["email-spf-plus-all"],
+  "mustNotFire": []
+}

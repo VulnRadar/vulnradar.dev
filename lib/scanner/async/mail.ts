@@ -280,6 +280,8 @@ interface SpfWalkResult {
   lookupCount: number;
   loop: boolean;
   loopAt?: string;
+  /** The record in the chain that passes every sender, by ending in +all. */
+  openAt?: string;
 }
 
 /**
@@ -319,6 +321,7 @@ async function walkSpfChain(
     let count = 0;
     let loop = false;
     let loopAt: string | undefined;
+    let openAt = spfAll(spf)?.sign === "+" ? key : undefined;
 
     // Collect every lookup mechanism up front with a FRESH regex (a new
     // RegExp from the shared pattern's source), not the stateful module-level
@@ -343,6 +346,8 @@ async function walkSpfChain(
       ) {
         const sub = await walkSpfChain(m[2], ancestors, budget);
         count += sub.lookupCount;
+        // "-include:" and its like do not pass what the other record passes.
+        if (!/^\s*[-~?]/.test(m[0])) openAt ??= sub.openAt;
         if (sub.loop) {
           loop = true;
           loopAt = sub.loopAt;
@@ -363,13 +368,14 @@ async function walkSpfChain(
       count++; // the redirect= fetch itself is a lookup
       const sub = await walkSpfChain(redirectMatch[1], ancestors, budget);
       count += sub.lookupCount;
+      openAt ??= sub.openAt;
       if (sub.loop) {
         loop = true;
         loopAt = sub.loopAt;
       }
     }
 
-    return { lookupCount: count, loop, loopAt };
+    return { lookupCount: count, loop, loopAt, openAt };
   } finally {
     ancestors.delete(key);
   }
@@ -404,6 +410,25 @@ export async function checkSPFChain(
         ],
         [],
         80,
+      ),
+    ];
+  }
+
+  // The domain's own +all is checkSPF's finding.
+  const { openAt } = result;
+  if (openAt && openAt !== domain.toLowerCase().replace(/\.$/, "")) {
+    return [
+      makeVuln(
+        url,
+        A.weakSpfRecordAll,
+        `The SPF record for ${domain} uses the record at ${openAt}, which ends in +all and allows any server to send email as your domain.`,
+        `Following include: and redirect= from ${domain} reached ${openAt}, whose SPF record ends in +all.`,
+        "An include passes every sender the other record passes. This one passes everybody, so anyone can send email that passes SPF for your domain, whatever your own record ends in.",
+        "SPF with +all means 'allow all senders' which defeats the purpose of having SPF at all.",
+        [
+          `Remove ${openAt} from your SPF record, or ask whoever runs it to end the record in -all or ~all.`,
+          "Audit which mail servers need to be in your SPF record.",
+        ],
       ),
     ];
   }
