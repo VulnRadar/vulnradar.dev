@@ -223,6 +223,58 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.2",
+    date: "January 2, 2027",
+    title: "Broken Email Records, and Calmer Scans of Security Guides",
+    highlights: false,
+    summary:
+      "Scans find SPF and DMARC records that mail servers ignore, and stay quiet on pages that only write about security.",
+    changes: [
+      {
+        icon: Mail,
+        label: "Email Records That Mail Servers Ignore",
+        desc: "One mistyped word makes mail servers ignore a whole SPF record, and a comma in the wrong place does the same to DMARC. Scans now report both, and an SPF include that lets every server send as you.",
+        category: "added",
+      },
+      {
+        icon: Eye,
+        label: "Visible Password Fields in More Languages",
+        desc: "A password field that shows what is typed is now found when its name is in German, French, Spanish, Portuguese, Dutch or Polish, or when only its autocomplete setting says what it is.",
+        category: "added",
+      },
+      {
+        icon: Link2,
+        label: "Redirect Checks That Do Not Hold",
+        desc: "A script that only looks for a leading slash, or for the site's name anywhere in the address, still lets a link send visitors to another site. Scans now report that, and two more ways link text becomes page code.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Pages That Write About Errors and Keys",
+        desc: "A stack trace shown as code, a database error named in a sentence, the first line of a private key and advice about default logins are no longer reported as leaks.",
+        category: "fixed",
+      },
+      {
+        icon: Key,
+        label: "Secrets in Page Data",
+        desc: "Labels, reset addresses and CSRF tokens in a page's data no longer count as secrets, and a Clerk key is no longer called a Stripe key. A real password there is still reported.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "security.txt Dates",
+        desc: 'An Expires line that is not a date no longer passes, and a plain-text "Not found" is no longer taken for the file. The example to copy now always names a date that is still ahead.',
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "DMARC Reports and Unused SPF Parts",
+        desc: "A size limit after a report address no longer reads as another domain, and an SPF include that mail servers never reach is no longer reported.",
+        category: "fixed",
+      },
+    ],
+  },
+  {
     version: "4.3.1",
     date: "January 1, 2027",
     title: "Fewer False Alarms in Page Code",

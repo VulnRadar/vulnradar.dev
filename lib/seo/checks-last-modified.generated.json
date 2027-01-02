@@ -32,8 +32,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "835d4ce97ffc9f6a",
-    "lastModified": "2027-01-01"
+    "hash": "edacc1e62f2de32f",
+    "lastModified": "2027-01-02"
   },
   "/checks/category/active-probes": {
     "hash": "b92bedbb563b5813",
@@ -68,8 +68,8 @@
     "lastModified": "2027-01-01"
   },
   "/checks/category/email": {
-    "hash": "72ecf633b03e7f3a",
-    "lastModified": "2027-01-01"
+    "hash": "61131789af1c78ff",
+    "lastModified": "2027-01-02"
   },
   "/checks/category/headers": {
     "hash": "9bf75fbe521b3f93",
@@ -1999,6 +1999,10 @@
     "hash": "ff3727a61b88cc75",
     "lastModified": "2026-12-09"
   },
+  "email-spf-syntax-error": {
+    "hash": "840cb27c74378c2a",
+    "lastModified": "2027-01-02"
+  },
   "email-spf-void-lookups": {
     "hash": "269f3f7d55319181",
     "lastModified": "2026-12-20"
@@ -2816,8 +2820,8 @@
     "lastModified": "2026-12-09"
   },
   "password-visible-default": {
-    "hash": "c353e159a75d74ab",
-    "lastModified": "2026-12-09"
+    "hash": "0320e258d2a80060",
+    "lastModified": "2027-01-02"
   },
   "path-traversal": {
     "hash": "b63f5d981c060a54",

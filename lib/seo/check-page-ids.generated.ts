@@ -476,6 +476,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "email-spf-ptr-mechanism",
   "email-spf-redirect-ignored-with-all",
   "email-spf-redirect-loop",
+  "email-spf-syntax-error",
   "email-spf-void-lookups",
   "email-tls-rpt-multiple-records",
   "email-tls-rpt-rua-invalid-uri",
