@@ -1060,7 +1060,8 @@ function skipsProtoKey(body: string, fn: string): boolean {
   return (
     COMPARES_PROTO_KEY.test(fn) ||
     (/\.(?:has|includes|indexOf|test)\s*\(/.test(fn) &&
-      /(?<!\w\[)["'`]__proto__["'`]/.test(body))
+      // Minified, a list after return reads like obj["__proto__"].
+      /(?<!\w\[)["'`]__proto__["'`]|["'`]__proto__["'`]\s{0,5},/.test(body))
   );
 }
 
@@ -1127,7 +1128,11 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "outerhtml-xss-sink": (_url, _headers, body) => {
-    const matches = body.match(/\.outerHTML\s*=(?!\s*["'])/g) || [];
+    // Another element's own markup was on the page already.
+    const matches =
+      body.match(
+        /\.outerHTML\s*=(?!=)(?!\s*["'])(?!\s*[\w$.]{1,80}\.(?:outer|inner)HTML\b(?!\s*[.+[]))/g,
+      ) || [];
     if (matches.length < 1) return null;
     return `Found ${matches.length} outerHTML assignment(s) - potential XSS sink.`;
   },

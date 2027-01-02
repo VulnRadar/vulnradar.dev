@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/assets/card.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript"
+  },
+  "body": "fetch(\"/card\").then((r) => r.text()).then((html) => {\n  document.querySelector(\"#card\").outerHTML = html;\n});\n"
+}
