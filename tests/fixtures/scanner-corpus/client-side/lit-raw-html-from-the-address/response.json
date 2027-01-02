@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/app.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "import {html} from \"lit\";import {unsafeHTML} from \"lit/directives/unsafe-html.js\";\nconst q = new URLSearchParams(location.search).get(\"q\");\nexport const t = () => html`<p>${unsafeHTML(q)}</p>`;\n"
+}

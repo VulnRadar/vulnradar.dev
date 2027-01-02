@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/hono-greets-by-query.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Hono } from \"hono\";\nimport { exec, execFile } from \"node:child_process\";\nimport fs from \"node:fs/promises\";\nconst app = new Hono();\napp.get(\"/hi\", (c) => {\n  const name = c.req.query(\"name\");\n  return c.html(`<h1>Hi ${name}</h1>`);\n});\nexport default app;\n"
+}

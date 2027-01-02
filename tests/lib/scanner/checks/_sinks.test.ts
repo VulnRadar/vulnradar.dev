@@ -254,6 +254,18 @@ describe("visitorValues in Ruby", () => {
 });
 
 describe("holdsLinkText", () => {
+  it("knows a value the file set above an exported function", () => {
+    const top = 'const q = new URLSearchParams(location.search).get("q");\n';
+    const use = "export const Show = () => <p innerHTML={q} />;";
+    expect(holdsLinkText(top + use, "q", (top + use).length)).toBe(true);
+    // One inside another function is that function's own.
+    const other = `function read() {\n  ${top}}\n`;
+    expect(holdsLinkText(other + use, "q", (other + use).length)).toBe(false);
+    // And the handler's own value counts before the file's.
+    const own = 'export const Show = () => { const q = "Hi"; return q; };';
+    expect(holdsLinkText(top + own, "q", (top + own).length)).toBe(false);
+  });
+
   const holds = (script: string, expr: string, raw = false) =>
     holdsLinkText(script, expr, script.length, raw);
 
@@ -272,5 +284,60 @@ describe("holdsLinkText", () => {
     const script = "const tab = location.hash;\n";
     expect(holds(script, `"<b>" + tab`)).toBe(false);
     expect(holds(script, `"<b>" + tab`, true)).toBe(true);
+  });
+});
+
+describe("what a framework has handed to a function", () => {
+  const values = (body: string, expr: string) =>
+    visitorValues(body, expr, body.lastIndexOf(expr));
+  const nest = (given: string) =>
+    values(
+      `@Controller("a")\nexport class A {\n  @Get()\n  one(${given}) {\n    return this.db.query(sql + name);\n  }\n}\n`,
+      "sql + name",
+    );
+  const python = (path: string, given: string, between = "") =>
+    values(
+      `@app.get("${path}")\ndef one(${given}):\n${between}    run(sql + name)\n`,
+      "sql + name",
+    );
+
+  it("takes text from a NestJS parameter, and no number", () => {
+    expect(nest(`@Query("name") name: string`)).toHaveLength(1);
+    expect(nest(`@Query("name") name`)).toHaveLength(1);
+    expect(nest(`@Query("name") name: number`)).toEqual([]);
+    expect(nest(`@Query("other") other: string`)).toEqual([]);
+  });
+
+  it("takes text from the function under a Python route", () => {
+    expect(python("/a", "name: str")).toEqual(["request name: str"]);
+    expect(python("/a", `q: int, name: str = "x"`)).toHaveLength(1);
+    expect(python("/a", "name: Optional[str] = None")).toHaveLength(1);
+    expect(python("/a", "name: int")).toEqual([]);
+    expect(python("/a", "name: SortOrder")).toEqual([]);
+    expect(python("/a", "name: str = Depends(current)")).toEqual([]);
+    expect(python("/a", "other: str")).toEqual([]);
+    // No type and not in the path: nothing says where it comes from.
+    expect(python("/a", "name")).toEqual([]);
+  });
+
+  it("marks a part of the path, which holds no slash", () => {
+    expect(python("/a/{name}", "name: str")).toEqual(["<name>"]);
+    expect(python("/a/<name>", "name")).toEqual(["<name>"]);
+    expect(python("/a/<string:name>", "name")).toEqual(["<name>"]);
+    expect(python("/a/<int:name>", "name")).toEqual([]);
+  });
+
+  it("stops where the value is set again or another function begins", () => {
+    expect(python("/a", "name: str", `    name = "x"\n`)).toEqual([]);
+    expect(python("/a", "name: str", "    pass\n\ndef two(name):\n")).toEqual(
+      [],
+    );
+  });
+
+  it("reads the names in a Kotlin string", () => {
+    const expr = `"ping $host"`;
+    const body = `fun Application.module() {\n  val host = call.parameters["host"]\n  exec(${expr})\n}\n`;
+    expect(values(body, expr)).toEqual([`call.parameters["host"]`]);
+    expect(values(body.replace("fun ", ""), expr)).toEqual([]);
   });
 });

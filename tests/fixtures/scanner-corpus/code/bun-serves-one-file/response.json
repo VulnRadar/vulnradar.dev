@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/bun-serves-one-file.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Bun.serve({\n  fetch(req) {\n    const path = new URL(req.url).pathname;\n    return new Response(Bun.file(\"./public/index.html\"));\n  },\n});\n"
+}

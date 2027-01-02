@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sinatra pictures</title></head><body><h1>Where the picture comes from</h1><p>The page loads <code>/__sinatra__/404.png</code>, which the gem holds itself.</p></body></html>"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/bun-html-from-query.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "Bun.serve({\n  fetch(req) {\n    const name = new URL(req.url).searchParams.get(\"name\");\n    return new Response(`<h1>${name}</h1>`, { headers: { \"content-type\": \"text/html\" } });\n  },\n});\n"
+}

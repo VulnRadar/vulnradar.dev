@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"detail\": \"Internal error\", \"traceback\": [\"  File \\\"/app/main.py\\\", line 18, in show\\n    return session[\\\"user\\\"]\\n\"]}"
+}

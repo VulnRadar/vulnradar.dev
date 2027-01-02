@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/koa-answers-json.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const Koa = require(\"koa\");\nconst Router = require(\"@koa/router\");\nconst fs = require(\"fs\");\nconst { exec } = require(\"child_process\");\nconst app = new Koa();\nconst router = new Router();\nrouter.get(\"/hi\", (ctx) => {\n  ctx.body = { name: ctx.query.name };\n});\napp.use(router.routes());\napp.listen(3000);\n"
+}

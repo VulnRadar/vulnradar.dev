@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "Only names on a list are loaded.",
+  "mustFire": [],
+  "mustNotFire": [
+    "dom-xss-sinks",
+    "open-redirect-client-js",
+    "cs-dynamic-import-untrusted-specifier"
+  ]
+}

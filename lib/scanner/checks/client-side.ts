@@ -24,7 +24,9 @@ import {
   callsTo,
   GLOBAL_EVAL,
   isComputed,
+  isPage,
   isLiteralArgument,
+  isServerCode,
   rawVueBinding,
   withoutStrings,
 } from "./_sinks";
@@ -53,7 +55,7 @@ function isPlausibleApiKeyValue(value: string): boolean {
 
 /** Sends the page to an address, by assignment or by a call. */
 const NAVIGATES =
-  /(?<![\w$.])(?:(?:window|document|self|top|parent|globalThis)\.location(?:\.href)?\s*=(?!=)|location\.href\s*=(?!=)|(?:(?:window|document|self|top|parent|globalThis)\.)?location\.(?:assign|replace)\s*\()/g;
+  /(?<![\w$.])(?:(?:window|document|self|top|parent|globalThis)\.location(?:\.href)?\s*=(?!=)|location\.href\s*=(?!=)|(?:(?:window|document|self|top|parent|globalThis)\.)?location\.(?:assign|replace)\s*\(|(?:window\.)?navigation\.navigate\s*\()/g;
 
 /** An `if` about what the signed-in person may do. */
 const ASKS_FOR_A_ROLE =
@@ -258,7 +260,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // An AMD module (RequireJS define/require) opens with the same shape and
     // is a script, not a data response wrapped for another origin. A
     // PowerShell script opens with param([string]$name).
-    if (call && !/^(?:define|require|requirejs|param)$/.test(call[1])) {
+    if (
+      call &&
+      !/^(?:define|require|requirejs|param)$/.test(call[1]) &&
+      // Bun.serve({ fetch(req) { is the server's own code.
+      !isServerCode(body)
+    ) {
       return "JSONP callback pattern detected. Any website can load this endpoint and read the response data.";
     }
     return null;
@@ -526,7 +533,9 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "cs-dynamic-import-untrusted-specifier": (_url, _headers, body) => {
-    const scripts = extractScriptContents(body).join("\n");
+    const scripts = isPage(body)
+      ? extractScriptContents(body).join("\n")
+      : body;
     const imports = /(?<![\w$.])import\s*\(/g;
     // What decides the module: not the base a fixed path is resolved against,
     // nor a key looked up in the page's own list.

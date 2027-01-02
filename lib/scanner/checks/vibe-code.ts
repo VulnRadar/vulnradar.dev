@@ -36,7 +36,7 @@ import {
   visitorValues,
 } from "./_sinks";
 import { isSessionLikeName } from "../cookie-names";
-import { opensAnyAddress } from "./code";
+import { isCheckedAddress, opensAnyAddress } from "./code";
 import { looksLikeErrorAnswer } from "./_not-found";
 import {
   openingTagOf,
@@ -167,9 +167,9 @@ function isOtherRole(name: string, value: string): boolean {
 const REDIRECTS =
   /(?<![\w$.])(?:(?:res|response|reply|ctx|c|next|NextResponse|Response)\.redirect\s*\(|(?:this\.)?\$?router\.(?:push|replace)\s*\(|redirect\s*\(|(?:(?:window|document|self|top)\.)?location\.href\s*=(?!=)|(?:window|document|self|top)\.location\s*=(?!=))/g;
 
-/** The same in Java, Go, C# and Ruby; Go names the address third. */
+/** The same in Java, Go, C#, Ruby and Python; Go names the address third. */
 const SERVER_REDIRECTS =
-  /\.sendRedirect\s*\(|(?<![\w$.])(?:http\.Redirect|Redirect)\s*\(|(?<![\w$.])redirect_to[\s(]{1,3}(?=params\b)/g;
+  /\.sendRedirect\s*\(|(?<![\w$.])(?:http\.Redirect|(?:Http)?(?:Response)?Redirect|RedirectResponse|redirect|(?:NextResponse|Response|res|response|reply|ctx|c)\.redirect)\s*\(|(?<![\w$.])redirect_to[\s(]{1,3}(?=params\b)/g;
 
 const TIMING_EVIDENCE =
   "Direct string equality on security token. Use crypto.timingSafeEqual() to prevent timing attacks.";
@@ -236,7 +236,7 @@ function promptVariables(body: string, call: string, at: number): string[] {
 }
 
 const OPENS_A_FILE =
-  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download)|readfile|file_get_contents|fopen|open|send_file|os\.(?:Open|ReadFile)|(?:System\.IO\.)?File\.(?:ReadAll(?:Text|Bytes|Lines)|OpenRead|Delete|read|open)|PhysicalFile)\s{0,5}\(|(?<![\w$.])send_file\s(?=\s{0,5}[\w"'])/g;
+  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download)|readfile|file_get_contents|fopen|open|send_file|os\.(?:Open|ReadFile)|(?:System\.IO\.)?File\.(?:ReadAll(?:Text|Bytes|Lines)|OpenRead|Delete|read|open)|PhysicalFile|FileResponse|Storage::(?:get|download|delete)|response\(\)->(?:download|file))\s{0,5}\(|(?<![\w$.])send_file\s(?=\s{0,5}[\w"'])/g;
 /** Java and Go: the name is the last of what is given, not the first. */
 const OPENS_NAMED_LAST =
   /\bnew\s{1,5}File(?:InputStream|OutputStream|Reader|Writer)?\s{0,5}\(|(?<![\w$.])(?:Paths\.get|Path\.of|http\.ServeFile)\s{0,5}\(/g;
@@ -247,10 +247,14 @@ const NAMED_BY_VISITOR =
   /(?<![\w$])(?:req|request)\??\.(?:params?|query|body)\b/;
 /** Cuts a name down to something that cannot leave the folder. */
 const CUT_TO_SIZE =
-  /\b(?:basename|Number|parseInt|encodeURIComponent|secure_filename|filepath\.Base|getName|GetFileName)\s{0,5}\(/;
+  /\b(?:basename|Number|parseInt|encodeURIComponent|secure_filename|filepath\.Base|getName|GetFileName|to(?:Int|Long)(?:OrNull)?)\s{0,5}\(/;
+/** What the framework took out of the path of the address holds no slash. */
+const ONE_SEGMENT = /^</;
+const reachesAFile = (value: string) =>
+  !CUT_TO_SIZE.test(value) && !ONE_SEGMENT.test(value);
 /** A look at the path or its name before the file is opened. */
 const CHECKS_THE_PATH =
-  /\.starts_?with\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid|in_array|realpath|preg_match|ctype_|HasPrefix|isset\(\s{0,5}\$(?!_)/i;
+  /\.starts_?with\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid|in_array|realpath|is_relative_to|commonpath|preg_match|ctype_|HasPrefix|isset\(\s{0,5}\$(?!_)/i;
 
 /**
  * Whether a server opens a file the visitor names, with the name or the whole
@@ -269,7 +273,7 @@ function opensNamedFile(body: string): boolean {
       if (
         NAMED_BY_VISITOR.test(withoutStrings(path)) ||
         readsInPlace(body, path) ||
-        visitorValues(body, path, index).some((v) => !CUT_TO_SIZE.test(v))
+        visitorValues(body, path, index).some(reachesAFile)
       )
         return true;
     }
@@ -305,7 +309,7 @@ function writtenAs(body: string, arg: string, at: number): string[] {
 }
 
 const RUNS_SQL =
-  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|\bDB::(?:select|statement|insert|update|delete|unprepared|raw)|->(?:where|orWhere|orderBy|select|having|groupBy)Raw|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
+  /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|\bDB::(?:select|statement|insert|update|delete|unprepared|raw)|(?:->|::)(?:where|orWhere|orderBy|select|having|groupBy)Raw|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
 const SQL_TEXT =
   /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR$@]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
 /** Code in a language whose request object no browser script has. */
@@ -325,17 +329,14 @@ function queriesWithVisitorText(body: string): boolean {
   if (RAILS_CONDITION.test(body)) return true;
   if (!isServerCode(body) && !READS_LIKE_A_SERVER.test(body)) return false;
   for (const { callee, args, index } of callsTo(body, RUNS_SQL)) {
+    // Laravel's raw methods take a part of a query, then its values.
+    const part = /(?:->|::)\w{0,20}raw\s{0,5}\($/i.test(callee);
     // The connection or a context can come before the query.
     const queries = args
-      .slice(0, 2)
+      .slice(0, part ? 1 : 2)
       .flatMap((arg) => writtenAs(body, arg, index));
     for (const text of queries) {
-      // Laravel's raw methods take a part of a query.
-      if (
-        !/(?:->|::)\w{0,20}raw\s{0,5}\($/i.test(callee) &&
-        !SQL_TEXT.test(text)
-      )
-        continue;
+      if (!part && !SQL_TEXT.test(text)) continue;
       if (CUT_TO_SIZE.test(text) || /escape|quote|format/i.test(text)) continue;
       if (CHECKS_THE_PATH.test(body.slice(Math.max(0, index - 500), index)))
         continue;
@@ -831,7 +832,10 @@ const rawDetectors: Record<string, DetectFn> = {
       for (const { callee, args, index } of callsTo(body, SERVER_REDIRECTS, {
         lines: true,
       })) {
-        const address = args[/http/.test(callee) ? 2 : 0] ?? "";
+        const written =
+          args[/http\./.test(callee) ? 2 : /^\d+$/.test(args[0]) ? 1 : 0] ?? "";
+        // new URL(next, base) goes where next says when that names a host.
+        const address = written.replace(/^new\s{1,5}URL\(\s{0,20}/, "");
         const near = body.slice(Math.max(0, index - 500), index);
         if (
           // "/orders?id=" and what follows stays on this site.
@@ -839,8 +843,13 @@ const rawDetectors: Record<string, DetectFn> = {
           !/IsLocalUrl|url\.Parse/.test(near) &&
           !/allow_other_host:\s{0,5}false/.test(args.join()) &&
           !CHECKS_THE_PATH.test(near) &&
+          !(/^[\w$]+$/.test(address) && isCheckedAddress(body, address)) &&
+          // url_for("page", id=id) and route() make an address of this site.
+          !/^(?!(?:request|call|ctx|c|r|params|formData)\b)[\w$.]{1,60}\(/i.test(
+            address,
+          ) &&
           (readsInPlace(body, address) ||
-            visitorValues(body, address, index).length > 0)
+            visitorValues(body, address, index).some((v) => v[0] !== "<"))
         )
           return "Redirect using URL/query parameter without visible validation: potential open redirect.";
       }

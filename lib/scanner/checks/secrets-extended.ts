@@ -19,6 +19,7 @@ import {
   extractScriptContents,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { isPage } from "./_sinks";
 import { htmlComments } from "./_tag-scan";
 
 /**
@@ -228,6 +229,22 @@ const GENERIC_SECRET_ASSIGNMENT =
 const KEY_HEADER =
   /["'`](x-(?!algolia-|typesense-)(?:[a-z0-9]{1,20}-){0,3}(?:api-?key|(?:access|auth|secret|private)-key))["'`]\]?\s{0,5}[:,=]\s{0,5}["'`]([A-Za-z0-9+/=_.-]{20,200})["'`]/gi;
 const KEY_HEADER_MIN_ENTROPY = 3.2;
+
+/**
+ * A key in a setup file or an answer in JSON, and on a line of its own in
+ * YAML. A page is left out: the keys in there are often made to be shown.
+ */
+const KEY_SETTING_NAME = String.raw`[\w-]{0,60}(?:api[-_]?key|(?:auth|bot|api)[-_]?token|(?:secret|private|master|encryption)[-_]?key|[-_]secret)`;
+const KEY_IN_JSON = new RegExp(
+  String.raw`"(${KEY_SETTING_NAME})"\s{0,5}:\s{0,5}"([A-Za-z0-9+/=_.-]{20,200})"`,
+  "gi",
+);
+const KEY_ON_A_LINE = new RegExp(
+  String.raw`^[ \t]{0,40}(?:-[ \t]{1,4})?(${KEY_SETTING_NAME})[ \t]{0,5}:[ \t]{1,5}["']?([A-Za-z0-9+/=_.-]{20,200})["']?[ \t]{0,20}\r?$`,
+  "gim",
+);
+const SHOWN_OR_MADE_UP =
+  /public|publishable|anon|algolia|typesense|meili|site[-_]?key|example|sample|placeholder|change[-_]?me|your[-_]|process\.env|os\.environ|012345|abcdef/i;
 
 /**
  * Value shapes already owned by a dedicated vendor-specific check in this
@@ -646,9 +663,16 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!body) return null;
     const found: { name: string; value: string }[] = [];
     const seen = new Set<string>();
+    const inFile =
+      isPage(body) || /"(?:openapi|swagger)"\s{0,5}:/.test(body.slice(0, 500))
+        ? null
+        : /^\s*[{[]/.test(body)
+          ? KEY_IN_JSON
+          : KEY_ON_A_LINE;
     for (const [pattern, minEntropy] of [
       [GENERIC_SECRET_ASSIGNMENT, GENERIC_SECRET_MIN_ENTROPY],
       [KEY_HEADER, KEY_HEADER_MIN_ENTROPY],
+      ...(inFile ? [[inFile, GENERIC_SECRET_MIN_ENTROPY] as const] : []),
     ] as const)
       for (const [, name, value] of body.matchAll(pattern)) {
         // Already owned by a dedicated vendor-specific check in this file
@@ -656,10 +680,12 @@ const rawDetectors: Record<string, DetectFn> = {
         // skip so the same leaked value isn't reported twice under two ids.
         if (KNOWN_VENDOR_VALUE_FORMAT.test(value)) continue;
         if (shannonEntropy(value) < minEntropy) continue;
-        if (pattern === KEY_HEADER && !/\d/.test(value)) continue;
-        const key = `${name.toLowerCase()}:${value}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
+        if (pattern !== GENERIC_SECRET_ASSIGNMENT && !/\d/.test(value))
+          continue;
+        if (pattern === inFile && SHOWN_OR_MADE_UP.test(`${name} ${value}`))
+          continue;
+        if (seen.has(value)) continue;
+        seen.add(value);
         found.push({ name, value });
         if (found.length >= 5) break;
       }

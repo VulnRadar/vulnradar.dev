@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A file of the repository, not a path on the server.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

@@ -2294,6 +2294,8 @@
   "A link on the page points to a file on this site that is named like a database backup, such as /backup/shop-2026-01.sql.gz.": "ページ内のリンクが、/backup/shop-2026-01.sql.gz のようにデータベースのバックアップと思われる名前の、このサイト上のファイルを指しています。",
   "The API's answer holds a reset token or a login code": "API の応答にリセットトークンまたはログインコードが含まれています",
   "The JSON answer has a password reset token, a one-time login code or a two-factor secret in it, which only the account's owner may get.": "JSON の応答に、アカウントの所有者だけが受け取るべきパスワードリセットトークン、ワンタイムコード、または二要素認証のシークレットが含まれています。",
+  "The page's own data holds a password or a reset token": "ページ自身のデータにパスワードまたはリセットトークンが含まれています",
+  "The data a framework wrote into this page has a password, a password reset token or a two-factor secret in it.": "フレームワークがこのページに書き込んだデータに、パスワード、パスワードリセットトークン、または二要素認証のシークレットが含まれています。",
   "Requests go through a public CORS proxy": "リクエストが公開 CORS プロキシを経由しています",
   "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.": "ページのスクリプトが corsproxy.io などの無料の公開プロキシ経由でリクエストを送信しています。プロキシの運営者は、その内容をすべて読み取り、変更できます。",
   "A login token is put in a page address": "ログイントークンがページのアドレスに入れられています",

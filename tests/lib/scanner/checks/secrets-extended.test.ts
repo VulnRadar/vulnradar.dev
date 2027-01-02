@@ -361,6 +361,22 @@ const fixtures: DetectorFixtures = {
 
   "secret-generic-high-entropy-value": [
     {
+      description: "a key on a line of its own in YAML",
+      body: "models:\n  - openai-api-key: aZ3kQ9mVxT7wLp2RcN8eH1bY6uJ4gD0sK5f\n",
+      expect: "fire",
+      evidenceIncludes: "high-entropy",
+    },
+    {
+      description: "a counted-up test key in a workflow",
+      body: "env:\n  ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef\n",
+      expect: "skip",
+    },
+    {
+      description: "the same key in the JSON of a web page",
+      body: '<!doctype html><script type="application/json">{"widget-api-key":"aZ3kQ9mVxT7wLp2RcN8eH1bY6uJ4gD0sK5f"}</script>',
+      expect: "skip",
+    },
+    {
       description:
         "a high-entropy value assigned to a secret-shaped variable name, no known vendor format",
       body: 'const token = "aZ3kQ9mVxT7wLp2RcN8eH1bY6uJ4gD0sK5f";',

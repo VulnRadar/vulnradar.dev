@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/next-redirect-carries-next.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { NextResponse } from \"next/server\";\nexport async function GET(request: Request) {\n  const next = new URL(request.url).searchParams.get(\"next\");\n  return NextResponse.redirect(new URL(`/login?next=${next}`, request.url));\n}\n"
+}

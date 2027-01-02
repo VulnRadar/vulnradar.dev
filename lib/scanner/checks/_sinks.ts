@@ -228,6 +228,11 @@ function commentAt(src: string, i: number, limit: number): number {
 /** The part of a line before a call that makes the call a comment. */
 const IN_COMMENT = /^\s*(?:#\s|\*\s|\/[/*])|(?:^|[;{}\s])\/\/\s/;
 
+function isInComment(src: string, at: number): boolean {
+  const before = src.slice(Math.max(0, at - 200), at);
+  return IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1));
+}
+
 /**
  * Every call the pattern opens, with its arguments. The pattern is global and
  * ends in `\(`, or in the `=` or `:` that a single value follows. A call
@@ -242,8 +247,7 @@ export function* callsTo(
 ): Generator<{ callee: string; args: string[]; index: number; end: number }> {
   let calls = 0;
   for (const m of src.matchAll(callee)) {
-    const before = src.slice(Math.max(0, m.index - 200), m.index);
-    if (IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1))) continue;
+    if (isInComment(src, m.index)) continue;
     if (++calls > MAX_CALLS) return;
     const { list, end } = expressionsFrom(src, m.index + m[0].length, options);
     yield { callee: m[0], args: list, index: m.index, end };
@@ -551,7 +555,7 @@ export function rawVueBinding(body: string): string | null {
 
 /** What a visitor sent, read from a server framework's request object. */
 export const REQUEST_DATA =
-  /(?<![\w$])(?:req|request|ctx\.request|c\.req)\s*\??\.\s*(?:params?|query|query_params|getParameter|body|args|form|values|cookies|headers|json|data|files?|GET|POST|nextUrl\.searchParams|get_json|get_data)(?![\w$])/;
+  /(?<![\w$])(?:req|request|ctx\.request|c\.req)\s*\??\.\s*(?:params?|query|query_params|getParameter|body|args|form|values|cookies|headers|json|data|files?|GET|POST|nextUrl\.searchParams|get_json|get_data)(?![\w$])|(?<![\w$.])ctx\.(?:query|params)(?![\w$])/;
 
 /**
  * Whether an expression reads what a visitor sent, written in it or in the one
@@ -572,7 +576,7 @@ export function readsRequest(body: string, expr: string): boolean {
 
 /** Marks of code that answers requests, which a page's own script has not. */
 export const RUNS_ON_A_SERVER =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b|^class \w{1,60} < \w{0,60}Controller\b|\bclass \w{1,60}\s{0,5}:\s{0,5}Controller(?:Base)?\b/m;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b|^class \w{1,60} < \w{0,60}Controller\b|^@Controller\(|^["']use server["']|\b(?:Deno|Bun)\.serve\s*\(|\bcall\.respond\w{0,20}\s*[({]|\bclass \w{1,60}\s{0,5}:\s{0,5}Controller(?:Base)?\b/m;
 
 /** Code a server runs, handed out as it is. */
 export function isServerCode(body: string): boolean {
@@ -596,17 +600,30 @@ function handlerBefore(body: string, at: number): string {
   return before.slice(start);
 }
 
-/** What `name` was set to before `at` in the same handler, the last one last. */
+/**
+ * What `name` was set to before `at` in the same handler, the last one last.
+ * A name the handler does not set is one of the file's own, set at the start
+ * of a line.
+ */
 export function setBefore(body: string, name: string, at: number): string[] {
-  const set = new RegExp(
-    `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`,
-    "g",
+  const set = `(?<![\\w$.])${escapeRegExp(name)}\\s{0,5}[+:]?=(?![=>])`;
+  const handler = handlerBefore(body, at);
+  const values = (code: string, pattern: RegExp) =>
+    // shortcut: the last 10, raise it if a name really is set more often.
+    [...code.matchAll(pattern)]
+      .filter((m) => !isInComment(code, m.index))
+      .slice(-10)
+      .map(
+        (m) =>
+          expressionsFrom(code, m.index + m[0].length, { lines: true }).list[0],
+      );
+  const here = values(handler, new RegExp(set, "g"));
+  if (here.length > 0) return here;
+  const end = at - handler.length;
+  return values(
+    body.slice(Math.max(0, end - 3000), end),
+    new RegExp(`^(?:export )?(?:const|let|var) ${set}`, "gm"),
   );
-  // shortcut: the last 10, raise it if a name really is set more often.
-  return Array.from(
-    callsTo(handlerBefore(body, at), set, { lines: true }),
-    ({ args }) => args[0],
-  ).slice(-10);
 }
 
 /** The names an expression uses, and the variables in a string of PHP. */
@@ -621,12 +638,57 @@ function namesIn(body: string, expr: string): string[] {
           (m) => m[1],
         )
       : [];
-  return [...new Set([...names, ...php, ...ruby])].slice(0, 6);
+  const kotlin =
+    expr.includes("$") && /\bfun [\w.]+\(/.test(body)
+      ? Array.from(expr.matchAll(/\$\{?([a-z]\w*)/g), (m) => m[1])
+      : [];
+  return [...new Set([...names, ...php, ...ruby, ...kotlin])].slice(0, 6);
 }
 
 /** Opens with what a visitor sent, and does not only ask about it. */
 const FROM_VISITOR =
-  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|params\[:\w|params\.(?:require|fetch)\()(?![^?]{0,200}\?(?![.?]))/;
+  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|params\[:\w|params\.(?:require|fetch)\(|ctx\.(?:query|params)(?![\w$])|formData\.get\(|call\.(?:request\.)?(?:queryP|p)arameters\b|\$request->(?!(?:user|session|route|headers|attributes|server|files|cookies)\b)\w+(?![\w(]))(?![^?]{0,200}\?(?![.?]))/;
+
+/** Text, or a type that does not say. A number or an enum holds no payload. */
+const IS_TEXT = /^(?:string|any|unknown|(?:Optional\[|Annotated\[)?str\b.*)?$/;
+/** A route of Flask or FastAPI, down to the name of its function. */
+const PYTHON_ROUTE =
+  /^@\w{1,40}\.(?:get|post|put|patch|delete|route|api_route)\(([^\n]{0,300})\n(?:@[^\n]{0,200}\n){0,5}(?:async )?def \w{1,60}\(/gm;
+
+/**
+ * What a framework itself takes out of the request and hands to a function as
+ * text: `@Query("q") q: string` in NestJS, `def find(q: str)` under a route in
+ * FastAPI. A part of the path opens with "<": it holds no slash.
+ */
+function handedIn(body: string, name: string, at: number): string[] {
+  const from = Math.max(0, at - 3000);
+  const before = body.slice(from, at);
+  const nest = [
+    ...before.matchAll(
+      new RegExp(
+        `@(?:Query|Param|Body|Headers)\\([^()\\n]{0,80}\\)\\s{1,5}${escapeRegExp(name)}\\s{0,3}(?::\\s{0,3}(\\w{1,30}))?(?![\\w$])`,
+        "g",
+      ),
+    ),
+  ].at(-1);
+  if (nest) return IS_TEXT.test(nest[1] ?? "") ? [nest[0]] : [];
+  const route = [...before.matchAll(PYTHON_ROUTE)].at(-1);
+  if (!route) return [];
+  const opens = route.index + route[0].length;
+  // Another function has begun since.
+  if (/^(?:async )?def /m.test(before.slice(opens))) return [];
+  const given = expressionsFrom(body, from + opens).list.find(
+    (arg) => /^\w+/.exec(arg)?.[0] === name,
+  );
+  const [, type = "", value = ""] =
+    /^\w+\s{0,5}(?::\s{0,5}([^=]{1,80}?))?\s{0,5}(?:=(.*))?$/s.exec(
+      given ?? "",
+    ) ?? [];
+  if (!given || !IS_TEXT.test(type) || /^\s*Depends\(/.test(value)) return [];
+  const inPath = new RegExp(`[<{](?:string:)?${escapeRegExp(name)}[>}]`);
+  if (inPath.test(route[1])) return [`<${name}>`];
+  return type ? [`request ${given}`] : [];
+}
 
 /**
  * What the variables in an expression took from the request on an earlier
@@ -640,17 +702,20 @@ export function visitorValues(
   again = true,
 ): string[] {
   const handler = handlerBefore(body, at);
-  return namesIn(body, expr).flatMap((name) =>
-    [
+  return namesIn(body, expr).flatMap((name) => {
+    const set = [
       ...new Set([...setBefore(body, name, at), ...pickedFrom(handler, name)]),
-    ].flatMap((value) => {
+    ];
+    // Given a value of its own since: what was handed in is gone.
+    if (set.length === 0) return handedIn(body, name, at);
+    return set.flatMap((value) => {
       if (FROM_VISITOR.test(value)) return [value];
       const from = /^([A-Za-z_$][\w$]*)(?:\??\.[\w$]+)*$/.exec(value)?.[1];
       return again && from && from !== name
         ? visitorValues(body, from, at, false)
         : [];
-    }),
-  );
+    });
+  });
 }
 
 /** Calls that leave nothing of a value but plain text or a number. */
@@ -662,7 +727,7 @@ export const MADE_HARMLESS =
  * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
  */
 const READ_IN_PLACE =
-  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|(?<![\w$.])params\[:\w)(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
+  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|(?<![\w$.])params\[:\w|(?<![\w$.])ctx\.(?:query|params)\b|(?<![\w$.])formData\.get\(|(?<![\w$.])call\.(?:request\.)?(?:queryP|p)arameters\b|\$request->(?!(?:user|session|route|headers|attributes|server|files|cookies)\b)\w+(?![\w(]))(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
 /** PHP writes a number as `(int) $_GET["id"]`. */
 const CAST_TO_NUMBER =
   /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;

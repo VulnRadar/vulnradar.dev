@@ -1,0 +1,12 @@
+{
+  "comment": "Made-up values; they open no account.",
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><script>window.__NUXT__={\"data\": [{\"user\": {\"id\": \"usr_9f2c\", \"name\": \"Sam\", \"email\": \"sam@example.test\", \"role\": \"member\", \"plan\": \"free\", \"twoFactorSecret\": \"{{fake1}}\"}}]}</script></body></html>",
+  "fakes": {
+    "fake1": ["JBSWY3DPK5XX", "E3DEJ5TE6QKU"]
+  }
+}

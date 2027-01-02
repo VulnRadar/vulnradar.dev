@@ -573,8 +573,20 @@ function linkTextSinks(script: string): string[] {
   add("setHTMLUnsafe with a link parameter", /\.setHTMLUnsafe\s*\(/g);
   add(
     "React's raw HTML with a link parameter",
-    /\bdangerouslySetInnerHTML\s*:\s*\{\s*__html\s*:/g,
+    /\bdangerouslySetInnerHTML\s*(?::|=\s*\{)\s*\{\s*__html\s*:/g,
   );
+  add("Solid's raw HTML with a link parameter", /\sinnerHTML=\{/g);
+  add(
+    "Lit's raw HTML with a link parameter",
+    /(?<![\w$.])unsafe(?:HTML|SVG)\s*\(/g,
+  );
+  add(
+    "parseHTMLUnsafe with a link parameter",
+    /\bDocument\.parseHTMLUnsafe\s*\(/g,
+  );
+  add("srcdoc with a link parameter", /\.srcdoc\s*=(?!=)/g, 0, {
+    where: (before) => !/sandbox/.test(before),
+  });
   add(
     "jQuery .html() with a link parameter",
     /(?:\$\([^()\n]{0,100}\)|\$[\w$]{1,40})\.html\s*\(/g,
@@ -586,6 +598,12 @@ function linkTextSinks(script: string): string[] {
   add(
     "timer that runs a link parameter",
     /(?<![\w$.])(?:window\.)?set(?:Timeout|Interval)\s*\(/g,
+    0,
+    { whole: true },
+  );
+  add(
+    "importScripts with a link parameter",
+    /(?<![\w$.])importScripts\s*\(/g,
     0,
     { whole: true },
   );

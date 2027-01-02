@@ -1,0 +1,14 @@
+{
+  "kind": "look-alike",
+  "note": "The server hands out a fixed file.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-response-html",
+    "vibe-open-redirect",
+    "vibe-sql-string-concat",
+    "vibe-path-traversal",
+    "ssrf-vulnerability",
+    "command-injection",
+    "jsonp-callback-endpoint"
+  ]
+}

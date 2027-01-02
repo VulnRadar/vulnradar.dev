@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/server-action-form-in-sql.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "\"use server\";\nimport { db } from \"@/lib/db\";\nexport async function find(formData: FormData) {\n  const q = formData.get(\"q\");\n  return db.query(`SELECT * FROM items WHERE name = '${q}'`);\n}\n"
+}

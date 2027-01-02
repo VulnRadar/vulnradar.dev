@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-data-holds-account-secret"],
+  "mustNotFire": []
+}

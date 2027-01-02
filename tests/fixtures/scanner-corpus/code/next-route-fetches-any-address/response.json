@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/next-route-fetches-any-address.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { NextResponse } from \"next/server\";\nexport async function GET(request: Request) {\n  const { searchParams } = new URL(request.url);\n  const target = searchParams.get(\"url\");\n  const r = await fetch(target!);\n  return new NextResponse(await r.text());\n}\n"
+}

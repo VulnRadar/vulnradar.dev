@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "Flask refuses anything but a number.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-response-html",
+    "vibe-open-redirect",
+    "vibe-sql-string-concat",
+    "vibe-path-traversal",
+    "ssrf-vulnerability",
+    "command-injection"
+  ]
+}

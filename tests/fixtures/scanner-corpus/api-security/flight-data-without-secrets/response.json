@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/profile",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Your profile</title></head><body><main><h1>Your profile</h1><p>Hello Sam</p></main><script>self.__next_f.push([1,\"5:[\\\"$\\\",\\\"$L9\\\",null,{\\\"user\\\":{\\\"id\\\":\\\"usr_9f2c\\\",\\\"name\\\":\\\"Sam\\\",\\\"email\\\":\\\"sam@example.test\\\",\\\"role\\\":\\\"member\\\",\\\"plan\\\":\\\"free\\\"}}]\\n\"])</script></body></html>"
+}

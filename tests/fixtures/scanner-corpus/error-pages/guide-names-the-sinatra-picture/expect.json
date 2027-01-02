@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The address of the picture is in the text, not loaded.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

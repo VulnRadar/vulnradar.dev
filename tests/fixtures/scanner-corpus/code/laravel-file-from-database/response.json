@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/laravel-file-from-database.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nnamespace App\\Http\\Controllers;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\DB;\nclass ShopController extends Controller {\n  public function show(Request $request) {\n    $report = Report::findOrFail($request->id);\n    return Storage::download($report->path);\n  }\n}\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/nest-same-name-in-two-methods.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "import { Controller, Get, Query, Param, Res } from \"@nestjs/common\";\nimport { exec } from \"child_process\";\n@Controller(\"tools\")\nexport class ToolsController {\n  constructor(private readonly db: DataSource) {}\n  @Get(\"a\")\n  a(@Query(\"name\") name: string) {\n    return this.service.find(name);\n  }\n\n  @Get(\"b\")\n  b() {\n    const name = \"fixed\";\n    return this.db.query(`SELECT * FROM users WHERE name = '${name}'`);\n  }\n}\n"
+}

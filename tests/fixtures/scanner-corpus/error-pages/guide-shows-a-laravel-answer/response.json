@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Error answers</title></head><body><h1>Error answers</h1><p>With debug on, Laravel answers like this:</p><pre><code>{\"message\":\"Undefined variable\",\"exception\":\"ErrorException\",\"file\":\"/var/www/html/app/Order.php\",\"line\":21}</code></pre></body></html>"
+}

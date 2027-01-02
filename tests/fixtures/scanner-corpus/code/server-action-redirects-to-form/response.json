@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/server-action-redirects-to-form.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "\"use server\";\nimport { redirect } from \"next/navigation\";\nexport async function login(formData: FormData) {\n  const next = formData.get(\"next\") as string;\n  await signIn(formData);\n  redirect(next);\n}\n"
+}

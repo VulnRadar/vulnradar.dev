@@ -214,6 +214,11 @@ const STACK_FRAME_PATTERN =
   /\bat\s+[\w.$<>[\] ]{0,200}\(?(?:[a-zA-Z]:\\|\/)[^\s"')]{1,500}:\d+:\d+\)?/;
 const INTERNAL_PATH_PATTERN =
   /(?:\/(?:usr|home|opt|etc)\/|\/var\/(?:www|task|lib)\/|\/node_modules\/|site-packages[/\\]|[A-Za-z]:\\(?:Users|inetpub|Windows|Program Files)\\)[^\s"'<>]{2,500}?\.[A-Za-z]{1,4}(?::\d+)?/i;
+/** A trace given as a list: lines of Node or Python, or PHP's own records. */
+const LISTED_TRACE =
+  /"(?:stack|traceback|trace)"\s{0,5}:\s{0,5}\[\s{0,20}"\s{0,8}(?:at [^"\n]{1,300}:\d{1,6}:\d{1,6}\)?"|File \\"[^"\n]{1,300}\\", line \d)/g;
+const PHP_ERROR_PLACE =
+  /"file"\s{0,5}:\s{0,5}"(?:\\?\/|[A-Z]:\\)[^"\n]{2,300}\.php"\s{0,5},\s{0,5}"line"\s{0,5}:\s{0,5}\d/g;
 const DOC_CONTEXT_PATTERN = /```|<code|<pre|\bexample\b|\bdocumentation\b/i;
 
 function precededByDocContext(body: string, matchIndex: number): boolean {
@@ -954,6 +959,11 @@ const rawDetectors: Record<string, DetectFn> = {
         return 'Response body includes a "stack" field containing a full stack trace with internal file paths and line numbers.';
       }
     }
+
+    for (const listed of [LISTED_TRACE, PHP_ERROR_PLACE])
+      for (const { index } of body.matchAll(listed))
+        if (!precededByDocContext(body, index))
+          return "Response body lists the lines of a stack trace with internal file paths and line numbers.";
 
     const messageFields = /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/gi;
     while ((field = messageFields.exec(body)) !== null) {

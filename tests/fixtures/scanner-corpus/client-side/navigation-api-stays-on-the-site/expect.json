@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Another site is turned into the start page.",
+  "mustFire": [],
+  "mustNotFire": ["dom-xss-sinks", "open-redirect-client-js"]
+}

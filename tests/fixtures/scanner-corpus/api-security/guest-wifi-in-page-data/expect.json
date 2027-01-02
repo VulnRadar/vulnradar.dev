@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A password that belongs to nobody, printed for guests.",
+  "mustFire": [],
+  "mustNotFire": ["page-data-holds-account-secret"]
+}

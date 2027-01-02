@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "A sentence about a search, not a statement.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

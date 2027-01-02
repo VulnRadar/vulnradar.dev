@@ -1,0 +1,13 @@
+{
+  "kind": "look-alike",
+  "note": "The name comes from the visitor in the other method only.",
+  "mustFire": [],
+  "mustNotFire": [
+    "code-xss-response-html",
+    "vibe-open-redirect",
+    "vibe-sql-string-concat",
+    "vibe-path-traversal",
+    "ssrf-vulnerability",
+    "command-injection"
+  ]
+}

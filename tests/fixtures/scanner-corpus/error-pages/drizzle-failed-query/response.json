@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/orders/7",
+  "status": 500,
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": "{\"error\": \"Failed query: select \\\"id\\\", \\\"email\\\", \\\"password_hash\\\" from \\\"users\\\" where \\\"users\\\".\\\"id\\\" = $1\\nparams: 7\"}"
+}

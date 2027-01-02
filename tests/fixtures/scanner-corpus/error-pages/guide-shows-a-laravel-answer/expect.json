@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The answer is an example in a guide.",
+  "mustFire": [],
+  "mustNotFire": [
+    "api-verbose-error-internal-path",
+    "sql-error-exposure",
+    "page-debug-mode-enabled"
+  ]
+}

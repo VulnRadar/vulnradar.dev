@@ -1,4 +1,7 @@
 import { excerpt } from "../check-types";
+import { isPlaceholderPassword, isPlausibleCredentialValue } from "../_helpers";
+import { PASSWORD_HASH } from "../checks/code";
+import { pageData } from "../page-data";
 import type { PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck, PathProbeCheck } from "./types";
 import { pluralize } from "@/lib/ui/plural";
@@ -132,14 +135,28 @@ const ACCOUNT_TOKEN_FIELD =
 const LOGIN_CODE_FIELD =
   /^(?:otp|otpcode|onetime(?:code|password|passcode)|(?:login|sms|mfa|2fa|twofactor|verification|passwordreset|reset)code)$/;
 
-/** The path of the first field that holds such a value, or null. */
-function accountSecretField(root: unknown): string | null {
+type FieldTest = (
+  name: string,
+  text: string,
+  record: Record<string, unknown>,
+) => boolean;
+
+/**
+ * The path of the first field that holds such a value, or null. A value that
+ * is in `known`, such as the page's own address, tells nobody anything new.
+ */
+function accountSecretField(
+  root: unknown,
+  known = "",
+  maxDepth = MAX_WALK_DEPTH,
+  alsoCounts: FieldTest = () => false,
+): string | null {
   const queue: { value: unknown; path: string; depth: number }[] = [
     { value: root, path: "", depth: 0 },
   ];
   for (let i = 0; i < queue.length && i < MAX_WALK_NODES; i++) {
     const { value, path, depth } = queue[i]!;
-    if (typeof value !== "object" || value === null || depth > MAX_WALK_DEPTH)
+    if (typeof value !== "object" || value === null || depth > maxDepth)
       continue;
     for (const [key, child] of Object.entries(value)) {
       if (queue.length >= MAX_WALK_NODES) break;
@@ -151,7 +168,9 @@ function accountSecretField(root: unknown): string | null {
       if (typeof child !== "string" && typeof child !== "number") continue;
       const name = key.toLowerCase().replace(/[-_]/g, "");
       const text = String(child);
+      if (known.includes(text)) continue;
       if (LOGIN_CODE_FIELD.test(name) && /^\d{4,8}$/.test(text)) return at;
+      if (alsoCounts(name, text, value as Record<string, unknown>)) return at;
       if (
         ACCOUNT_TOKEN_FIELD.test(name) &&
         /^[\w.~+/=-]{12,2000}$/.test(text) &&
@@ -216,6 +235,99 @@ return Response.json({ ok: true });`,
           evidence: `The field ${field.slice(0, 120)} holds a value only the account's owner may get. The value is not shown here.`,
         }
       : null;
+  },
+};
+
+const PASSWORD_FIELD =
+  /^(?:user|plain(?:text)?|clear(?:text)?|initial|temp(?:orary)?)?(?:password|passwd|pwd)(?:hash|digest)?$/;
+
+/**
+ * A password or its hash in the record of a person. Without somebody it
+ * belongs to, "password" is as often a label, a rule or a field of a form.
+ */
+const isSomeonesPassword: FieldTest = (name, text, record) =>
+  PASSWORD_FIELD.test(name) &&
+  Object.entries(record).some(
+    ([key, value]) =>
+      (/^(?:_?id|uuid|user_?id)$/i.test(key) && /\d/.test(String(value))) ||
+      (/^(?:e-?mail|user_?name|login)$/i.test(key) &&
+        /@|\d|^[a-z][a-z._-]{2,}$/.test(String(value ?? ""))),
+  ) &&
+  (PASSWORD_HASH.test(text) ||
+    (/^[^\s|]{6,200}$/.test(text) &&
+      /\d/.test(text) &&
+      /[a-z]/i.test(text) &&
+      // A sign-in that is printed for everybody to try.
+      !/^(?:demo|test|guest|required|min|max)|example|placeholder/i.test(
+        text,
+      ) &&
+      !isPlaceholderPassword(text) &&
+      isPlausibleCredentialValue(text)));
+
+const accountSecretInPage: PackPageCheck = {
+  id: "page-data-holds-account-secret",
+  title: "The page's own data holds a password or a reset token",
+  category: "secrets-extended",
+  severity: "high",
+  dedupeGroup: "account-secret-in-page",
+  method: "script-analysis",
+  needs: ["body"],
+  evidenceClass: "observed",
+  evidenceNote:
+    "The field and a value in the right form are in the data the page carries.",
+  description:
+    "The data a framework wrote into this page has a password, a password reset token or a two-factor secret in it.",
+  riskImpact:
+    "Everything in a page's data reaches everybody who may open the page, whether it is shown or not. With these values somebody can sign in as that person, finish their password reset or pass their second step.",
+  explanation:
+    "Next.js, Nuxt, Remix, React Router, SvelteKit, Astro, Inertia and Livewire write the data a page starts from into the page itself. When a whole database record is handed over, every column goes along, also the ones the page never shows. The check reads that data the way the framework does and looks at field names such as password, resetToken or totp_secret with a value in the matching form. A password counts only beside an id, an email address or a user name, so labels, form fields and validation rules are not reported, and neither is a code example in a text. A value that is part of the page's own address is left out. The finding names the field and never repeats the value.",
+  fixSteps: [
+    "Hand over only the fields the page shows: pick them by name on the server instead of passing the whole record.",
+    "Mark these columns as hidden in the model, so that they stay out everywhere.",
+    "Change the passwords and end the tokens that were in the page, and set up the two-factor secrets again.",
+  ],
+  codeExamples: [
+    {
+      label: "Next.js: pass the fields, not the record",
+      language: "tsx",
+      code: `const user = await db.user.findUnique({
+  where: { id },
+  select: { id: true, name: true, avatar: true },
+});
+return <Profile user={user} />;`,
+    },
+    {
+      label: "Laravel: keep the columns out of every answer",
+      language: "php",
+      code: `class User extends Authenticatable
+{
+    protected $hidden = [
+        'password', 'remember_token',
+        'two_factor_secret', 'two_factor_recovery_codes',
+    ];
+}`,
+    },
+  ],
+  references: [
+    "https://nextjs.org/docs/app/guides/data-security",
+    "https://cwe.mitre.org/data/definitions/201.html",
+  ],
+  cwe: "CWE-201",
+  owasp: "A01:2021",
+  seoDescription:
+    "Finds a password, a reset token or a two-factor secret in the data that Next.js, Nuxt, Inertia and others write into a page.",
+  tier: "exploitable",
+  run(ctx) {
+    // The page that sets up an authenticator app has to hand its secret over.
+    if (ctx.body.includes("otpauth:")) return null;
+    for (const { from, value } of pageData(ctx)) {
+      const field = accountSecretField(value, ctx.url, 20, isSomeonesPassword);
+      if (field)
+        return {
+          evidence: `The data of this page (${from}) has a value in the field ${field.slice(-120)} that only the account's owner may get. The value is not shown here.`,
+        };
+    }
+    return null;
   },
 };
 
@@ -626,6 +738,7 @@ const paginationDowngrade: PackPageCheck = {
 
 const pageChecks: readonly PackPageCheck[] = [
   accountSecretInAnswer,
+  accountSecretInPage,
   credentialInUrl,
   writesBypassSecurity,
   passwordFlow,
