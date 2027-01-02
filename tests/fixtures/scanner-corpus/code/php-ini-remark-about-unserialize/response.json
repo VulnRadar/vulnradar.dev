@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/php.ini",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "[PHP]\n; overridden by the max_depth option on individual unserialize() calls.\nunserialize_callback_func =\nmemory_limit = 128M\n"
+}

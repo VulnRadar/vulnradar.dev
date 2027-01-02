@@ -1199,7 +1199,12 @@ export function isPlausibleCredentialValue(value: string): boolean {
 
 /** Whether a database address carries a login somebody could use. */
 export function holdsDatabaseLogin(address: string): boolean {
-  const m = DATABASE_LOGIN.exec(address);
+  // ${DB_USER:-shop} stands for a setting, or for what follows the dash.
+  const m = DATABASE_LOGIN.exec(
+    address
+      .replace(/\$\{\w{1,60}:?-([^{}]{1,200})\}/g, "$1")
+      .replace(/\$\{[^{}]{1,300}\}/g, "${SETTING}"),
+  );
   if (!m) return false;
   const [, user, password, host] = m;
   // redis://localhost:6379/0 with an @ further on: a port, not a password.

@@ -2303,5 +2303,7 @@
   "Server Code Switches Off CSRF Protection": "Le code serveur désactive la protection CSRF",
   "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "Le code source que le site distribue désactive la vérification du framework qu'un formulaire vient bien du site lui-même.",
   "This address serves a data or admin tool without a login": "Cette adresse sert un outil de données ou d'administration sans connexion",
-  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "L'adresse analysée a répondu comme une base de données, un serveur de modèles, un cluster ou un outil de files d'attente qui laisse entrer n'importe quel visiteur."
+  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "L'adresse analysée a répondu comme une base de données, un serveur de modèles, un cluster ou un outil de files d'attente qui laisse entrer n'importe quel visiteur.",
+  "This address serves a server's own setup file": "Cette adresse livre un fichier de configuration du serveur",
+  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "L'adresse analysée a répondu avec un fichier de configuration de nginx, Apache, PHP, SSH ou PostgreSQL."
 }

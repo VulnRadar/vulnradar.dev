@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/help/nginx.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "How to put nginx in front of the app\n\nAdd this to your site file:\n\nserver {\n  listen 443 ssl;\n  server_name app.example.test;\n  proxy_pass http://127.0.0.1:3000;\n}\n\nThen reload nginx.\n"
+}

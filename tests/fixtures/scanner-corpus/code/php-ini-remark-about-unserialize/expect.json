@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A remark in a setup file, no code.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-insecure-deserialize"]
+}

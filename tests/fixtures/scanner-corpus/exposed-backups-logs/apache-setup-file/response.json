@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/site.conf",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<VirtualHost *:443>\n  ServerName shop.example.test\n  DocumentRoot /var/www/shop\n  <Directory /var/www/shop>\n    Options Indexes FollowSymLinks\n    Require all granted\n  </Directory>\n</VirtualHost>\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pg_hba.conf",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "# TYPE  DATABASE  USER  ADDRESS  METHOD\nlocal   all   all   trust\nhost    all   all   0.0.0.0/0   trust\n"
+}

@@ -651,7 +651,8 @@ function isChosenPassword(value: string): boolean {
   return (
     /\d/.test(value) &&
     /[a-z]/i.test(value) &&
-    !/^process\.|^\$[\w({]|^`|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(
+    // ENC[...] is a value that SOPS has encrypted.
+    !/^ENC\[|^process\.|^\$[\w({]|^`|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(
       value,
     ) &&
     !/(?:change|replace|your|example|placeholder|password|passwd)/i.test(
@@ -680,6 +681,13 @@ const NAMED_THEN_SET =
   /\bname:[ \t]{1,5}["']?(\w{0,60}PASSWORD)["']?[ \t]{0,5}\r?\n[ \t]{1,40}value:[ \t]{1,5}["']?([^\s"'#]{6,100})/gi;
 const ANSIBLE_LOGIN =
   /(?<![\w])(ansible_(?:ssh_|become_)?pass(?:word)?)=["']?([^\s"'#]{6,100})/g;
+
+/** A Dockerfile: the value stays in the image as well. */
+const DOCKERFILE_SETTING =
+  /^(?:ENV|ARG)[ \t]{1,5}(\w{0,60}PASSWORD)[= \t][ \t]{0,5}["']?([^\s"'#]{6,100})/gm;
+/** The accounts that cloud-init sets up on a new server. */
+const CLOUD_INIT_LOGIN =
+  /\bchpasswd:[ \t]{0,5}\r?\n(?:[ \t]{1,20}expire:[^\n]{0,20}\n)?[ \t]{1,20}list:[ \t]{0,5}\|?[ \t]{0,5}\r?\n[ \t]{1,20}([\w-]{1,32}):([^\s$]{6,100})/g;
 
 /** Redis and Mosquitto: the name, a space and the value. */
 const SPACED_SETTING =
@@ -741,6 +749,8 @@ function passwordSetting(body: string): string | null {
       if (isChosenPassword(value)) return constant ?? key;
     return null;
   }
+  // Encrypted for one cluster, and made to be kept in a public repository.
+  if (/^kind:[ \t]{1,5}SealedSecret\b/m.test(body)) return null;
   const shell = /^#!.{0,40}\b(?:ba|da|z|k)?sh\b/.test(body);
   // In a program a bare word after = is a variable, and a guide shows samples.
   if (
@@ -765,6 +775,8 @@ function passwordSetting(body: string): string | null {
     SPACED_SETTING,
     CONNECTION_SETTINGS,
     COMMAND_LOGIN,
+    DOCKERFILE_SETTING,
+    CLOUD_INIT_LOGIN,
   ];
   // "password" and a word is a sentence unless a mail server is set up here.
   if (/^account[ \t]/m.test(body) && /^[ \t]{0,20}host[ \t]/m.test(body))

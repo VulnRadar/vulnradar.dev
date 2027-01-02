@@ -2303,5 +2303,7 @@
   "Server Code Switches Off CSRF Protection": "サーバーコードが CSRF 対策を無効にしている",
   "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "サイトが配信しているソースコードが、フォームがサイト自身から送られたかを確かめるフレームワークの機能を無効にしています。",
   "This address serves a data or admin tool without a login": "このアドレスはログインなしでデータ用または管理用のツールを公開している",
-  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "スキャンしたアドレスは、誰でも入れるデータベース、モデルサーバー、クラスター、またはキューのツールとして応答しました。"
+  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "スキャンしたアドレスは、誰でも入れるデータベース、モデルサーバー、クラスター、またはキューのツールとして応答しました。",
+  "This address serves a server's own setup file": "このアドレスはサーバー自身の設定ファイルを返しています",
+  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "スキャンしたアドレスは、nginx、Apache、PHP、SSH、PostgreSQL のいずれかの設定ファイルを返しました。"
 }

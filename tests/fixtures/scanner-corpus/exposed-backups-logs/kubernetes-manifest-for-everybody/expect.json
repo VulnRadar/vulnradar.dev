@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Projects publish such a file so people can apply it from its address.",
+  "mustFire": [],
+  "mustNotFire": ["served-server-setup-file"]
+}

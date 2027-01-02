@@ -659,6 +659,8 @@ const rawDetectors: Record<string, DetectFn> = {
       /(?<![\w$]|function )unserialize\s*\(/gi,
     ))
       if (
+        // "unserialize() calls" is a remark about it.
+        args[0] &&
         !/allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\])/.test(
           args[1] ?? "",
         ) &&
