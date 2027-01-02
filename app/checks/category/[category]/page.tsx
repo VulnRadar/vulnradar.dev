@@ -59,7 +59,7 @@ export async function generateMetadata({
     // a 39-character suffix could never survive the clamp). Now the intro is
     // the part that clamps, and the full intro still renders on the page.
     description: clampText(
-      `${count} ${getCategoryLabel(cat).toLowerCase()} checks, each with fix steps and code. ${seo.intro}`,
+      `${count} ${getCategoryLabel(cat).replace(/\b[A-Z][a-z]+/g, (word) => word.toLowerCase())} checks, each with fix steps and code. ${seo.intro}`,
     ),
     path: `/checks/category/${cat}`,
     keywords: seo.keywords,
