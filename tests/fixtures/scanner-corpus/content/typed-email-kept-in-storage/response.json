@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Sign in</title>\n</head>\n<body>\n<main>\n<h1>Sign in</h1>\n<form method=\"post\" action=\"/login\"><label>Email <input name=\"email\" type=\"email\"></label><label>Password <input name=\"password\" type=\"password\"></label><button>Sign in</button></form>\n<script>\ndocument.querySelector(\"form\").addEventListener(\"submit\", (e) => {\n  localStorage.setItem(\"last-email\", e.target.email.value);\n});\n</script></main>\n</body>\n</html>\n"
+}

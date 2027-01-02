@@ -1393,18 +1393,13 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "insecure-auth": (_url, _headers, body) => {
     const patterns = [
-      // Quote-tolerant, so the header as a script writes it
-      // ({ "Authorization": "Basic ..." }) matches, not only as a raw dump.
-      {
-        name: "Basic auth over HTTP",
-        pattern: /Authorization["']?\s*:\s*["']?Basic\s/gi,
-      },
       {
         name: "Password in URL",
         pattern: /[?&](?:password|passwd|pwd)\s*=\s*[^&\s]{3,}/gi,
       },
     ];
     const found: string[] = [];
+    if (basicLoginIn(body)) found.push("Basic login written in the page");
     for (const { name, pattern } of patterns) {
       if (pattern.test(body)) found.push(name);
     }
@@ -3100,6 +3095,29 @@ const READS_PAGE_TEXT = new Set([
  */
 const withoutProse = withProseStripped(rawDetectors);
 const withoutExamples = withDocBlocksStripped(rawDetectors);
+
+/**
+ * An Authorization header with the login itself in it: encoded, or as constant
+ * text inside btoa(). `btoa(user.value + ":" + pass.value)` sends what the
+ * visitor typed and gives nothing away.
+ */
+const BASIC_LOGIN =
+  /Authorization["'`]?\]?\s{0,20}[:,=]\s{0,20}["'`]?Basic\s{1,5}(?:([A-Za-z0-9+/]{8,400}={0,2})(?![\w{])|(?:["']\s{0,20}\+\s{0,20}|\$\{\s{0,20})(?:window\.)?(?:btoa|Buffer\.from)\s{0,5}\(\s{0,20}((?:["'`][^"'`$\n]{0,200}["'`]\s{0,20}(?:\+\s{0,20})?){1,5})[),])/gi;
+
+function basicLoginIn(body: string): boolean {
+  for (const [, encoded, written] of body.matchAll(BASIC_LOGIN)) {
+    let login = (written ?? "").replace(/["'`]\s*\+?\s*["'`]?/g, "");
+    try {
+      if (encoded) login = atob(encoded);
+    } catch {
+      continue;
+    }
+    const colon = login.indexOf(":");
+    if (colon > 0 && isPlausibleCredentialValue(login.slice(colon + 1)))
+      return true;
+  }
+  return false;
+}
 
 export const detectors: Record<string, DetectFn> = Object.fromEntries(
   Object.entries(rawDetectors).map(([id, fn]) => [
