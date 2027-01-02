@@ -8,6 +8,12 @@ import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 const EVIDENCE: Record<string, string> = {
   "page-script-missing-sri": "1 pinned library script (listed first)",
   "page-stylesheet-missing-sri": "1 pinned library stylesheet (listed first)",
+  "csp-wildcard-source": "CSP uses a wildcard source: 'script-src-elem *'.",
+  "page-csp-wildcard-host-source":
+    "Wildcard host source in script-src. Scripts may load from any site.",
+  "csp-no-default-src":
+    "It has no script-src either, so it does not limit scripts.",
+  "page-csp-frame-ancestors-wildcard": "frame-ancestors permits a wildcard: *.",
 };
 const sure = (...ids: string[]) =>
   ids.map((id) => ({

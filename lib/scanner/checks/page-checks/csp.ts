@@ -13,7 +13,7 @@
 import type { PageCheck } from "../../check-types";
 import { excerpt } from "../../check-types";
 import { parseCsp } from "../../page-context";
-import { cspRestrictsContent } from "../_csp-shape";
+import { cspRestrictsContent, ignoredByStrictDynamic } from "../_csp-shape";
 
 function hasSource(list: string[] | null, needle: string): boolean {
   if (!list) return false;
@@ -172,8 +172,11 @@ export const cspChecks: PageCheck[] = [
         }
       }
       if (hits.length === 0) return null;
+      const scripts = csp.effective("script-src") ?? [];
+      const anyScript =
+        scripts.includes("*") && !ignoredByStrictDynamic(scripts.join(" "));
       return {
-        evidence: `Wildcard host source in ${hits.map((h) => h.directive).join(", ")}.`,
+        evidence: `Wildcard host source in ${hits.map((h) => h.directive).join(", ")}.${anyScript ? " Scripts may load from any site." : ""}`,
         excerpts: hits.map((h) => excerpt(`CSP ${h.directive}`, h.value)),
       };
     },

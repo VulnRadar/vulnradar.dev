@@ -61,6 +61,19 @@ const COUNTS_ONLY: ReadonlyMap<string, (evidence: string) => boolean> = new Map<
   ["page-cookie-missing-secure", namesSignInCookie],
   ["page-cookie-missing-samesite", namesSignInCookie],
   // A bad preload token costs no grade.
+  // A wildcard for styles, or *.example.com, still limits scripts.
+  [
+    "page-csp-wildcard-host-source",
+    (e) => e.endsWith("Scripts may load from any site."),
+  ],
+  // connect-src * and the like say nothing about scripts; base-uri * moves them.
+  [
+    "csp-wildcard-source",
+    (e) => /'(?:script-src|base-uri)|allows any origin/.test(e),
+  ],
+  ["csp-no-default-src", (e) => e.endsWith("it does not limit scripts.")],
+  // frame-ancestors *.example.com names who may frame the page.
+  ["page-csp-frame-ancestors-wildcard", (e) => /\s\*(?:\s|\.?$)/.test(e)],
   ["hsts-no-preload", (e) => /is under one year/.test(e)],
   // A file that changes at one address cannot be pinned.
   ["page-script-missing-sri", (e) => /\bpinned library script/.test(e)],
