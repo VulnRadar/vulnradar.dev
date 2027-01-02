@@ -557,6 +557,11 @@ const fixtures: DetectorFixtures = {
       expect: "fire",
     },
     {
+      description: "a locked bucket refusing a stranger",
+      body: "<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>",
+      expect: "skip",
+    },
+    {
       description: "regression: the error code named in prose",
       body: "<p>A NoSuchBucket: response means the bucket does not exist.</p>",
       expect: "skip",

@@ -1,0 +1,9 @@
+{
+  "comment": "The number is made up.",
+  "url": "https://www.example.test/api/applicants/7",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"name\":\"Ann Example\",\"ssn\":\"536-22-8145\"}"
+}

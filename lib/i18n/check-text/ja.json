@@ -1857,7 +1857,7 @@
   "MySQL Access Denied Error Exposed": "MySQLのAccess Deniedエラーが露出",
   "The application returned a raw MySQL 'Access denied for user' error message in the response body. These messages include the database username, host, and whether a password was provided, directly exposing database configuration details.": "アプリケーションがMySQLの生の 'Access denied for user' エラーメッセージをレスポンス本文で返しました。このメッセージにはデータベースのユーザー名、ホスト、パスワードが指定されたかが含まれ、データベース設定の詳細が直接分かります。",
   "AWS S3 NoSuchBucket error pattern exposed": "AWS S3のNoSuchBucketエラーパターンが露出",
-  "S3 bucket hosting returned a 'NoSuchBucket' or 'AccessDenied' XML error response, revealing the bucket name, region, and an x-amz-request-id header that can be correlated with AWS account activity.": "S3バケットのホスティングが 'NoSuchBucket' または 'AccessDenied' のXMLエラーレスポンスを返し、バケット名、リージョン、AWSアカウントの活動と関連付けられる x-amz-request-id ヘッダーを公開しています。",
+  "The address answers with S3's NoSuchBucket error: the storage bucket behind it does not exist, and the error can name it.": "このアドレスはS3のNoSuchBucketエラーを返します。参照先のストレージバケットは存在せず、エラーにその名前が含まれることがあります。",
   "Credentials or keys embedded in HTML comments": "HTMLコメントに認証情報や鍵を埋め込み",
   "HTML comments in the page source contain potentially sensitive information such as developer notes, internal paths, or debug data.": "ページのソースのHTMLコメントに、開発者のメモ、内部パス、デバッグ情報などの機密性のある可能性のある情報が含まれています。",
   "SQL error message in response": "レスポンスにSQLのエラーメッセージ",

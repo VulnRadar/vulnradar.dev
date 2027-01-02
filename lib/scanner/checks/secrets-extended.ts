@@ -448,9 +448,19 @@ const rawDetectors: Record<string, DetectFn> = {
     const stripped = stripExampleContent(body);
     const re = /\b\d{3}-\d{2}-\d{4}\b/g;
     // Area 000, 666 and 9xx, group 00 and serial 0000 are never issued.
-    const matches = (stripped.match(re) || []).filter(
-      (n) => !/^(?:000|666|9)|-00-|-0000$/.test(n),
-    );
+    const issued = (n: string) => !/^(?:000|666|9)|-00-|-0000$/.test(n);
+    // One value is enough where the page says what it is. The numbers below
+    // are the ones forms and leaflets print as an example.
+    const labelled =
+      /(?<![a-z])(?:ssn|social[ _-]?security(?:[ _-]?(?:number|no\.?))?)["']?\s{0,3}[:=]\s{0,3}["']?(\d{3}-\d{2}-\d{4})\b/gi;
+    for (const [, n] of stripped.matchAll(labelled)) {
+      if (
+        issued(n) &&
+        !/^(?:123-45-6789|078-05-1120|219-09-9999|(\d)\1\1-\1\1-\1{4})$/.test(n)
+      )
+        return "A value labelled as a US Social Security Number found in source.";
+    }
+    const matches = (stripped.match(re) || []).filter(issued);
     if (matches.length >= 3)
       return `${matches.length} US SSN-pattern value(s) found in source.`;
     return null;
