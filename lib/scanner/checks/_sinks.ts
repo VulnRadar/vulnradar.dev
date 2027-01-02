@@ -614,9 +614,13 @@ function namesIn(body: string, expr: string): string[] {
   const names =
     withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [];
   const php = /^\s*<\?php/.test(body) ? (expr.match(/\$\w+/g) ?? []) : [];
-  const ruby = /^[ \t]{0,8}def \w/m.test(body)
-    ? Array.from(expr.matchAll(/#\{\s{0,5}([a-z_]\w*)\s{0,5}\}/g), (m) => m[1])
-    : [];
+  const ruby =
+    expr.includes("#{") && /^[ \t]{0,8}def \w/m.test(body)
+      ? Array.from(
+          expr.matchAll(/#\{\s{0,5}([a-z_]\w*)\s{0,5}\}/g),
+          (m) => m[1],
+        )
+      : [];
   return [...new Set([...names, ...php, ...ruby])].slice(0, 6);
 }
 

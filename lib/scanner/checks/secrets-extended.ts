@@ -833,10 +833,16 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!body) return null;
     // "sk.eyJ..." in a sentence says how one starts; a token has all its parts.
     const token = [
-      String.raw`mapbox[_-]?(?:secret|token)${TO_VALUE}sk\.([A-Za-z0-9_.-]{20,})`,
-      String.raw`${KEY_START}sk\.eyJ([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{15,})`,
+      new RegExp(
+        String.raw`mapbox[_-]?(?:secret|token)${TO_VALUE}sk\.([A-Za-z0-9_.-]{20,})`,
+        "gi",
+      ),
+      startingWith(
+        String.raw`sk\.eyJ`,
+        String.raw`([A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{15,})`,
+      ),
     ];
-    if (token.some((shape) => holdsKey(body, new RegExp(shape, "gi")))) {
+    if (token.some((shape) => holdsKey(body, shape))) {
       return "Response contains a Mapbox secret token (sk.*).";
     }
     return null;

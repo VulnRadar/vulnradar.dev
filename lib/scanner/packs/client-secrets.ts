@@ -822,8 +822,11 @@ export const pack: CheckPack = {
         ],
       }),
       id: "client-secret-terraform-cloud-token",
+      // The fixed part first: the pattern starts on any word of 14 characters.
       run: (ctx) =>
-        report(ctx, "A Terraform Cloud API token", scan(ctx, TERRAFORM)),
+        ctx.body.includes(".atlasv1.")
+          ? report(ctx, "A Terraform Cloud API token", scan(ctx, TERRAFORM))
+          : null,
     },
     {
       ...secret({

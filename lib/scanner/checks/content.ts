@@ -395,10 +395,11 @@ const FORM_PROCESSOR_HOSTS = [
 ];
 
 /**
- * Characters of text a reader would see, whitespace collapsed, with script
- * and style removed. One forward pass over the body.
+ * Whether a reader would see more than `limit` characters of text, whitespace
+ * collapsed, with script and style removed. One forward pass over the body,
+ * which ends as soon as the answer is known.
  */
-function visibleTextLength(body: string): number {
+function showsMoreTextThan(limit: number, body: string): boolean {
   const html = stripTagElements(body, ["script", "style"]);
   let inTag = false;
   let lastSpace = true;
@@ -414,10 +415,10 @@ function visibleTextLength(body: string): number {
       continue;
     }
     const space = c === 32 || c === 10 || c === 13 || c === 9;
-    if (!space || !lastSpace) count++;
+    if ((!space || !lastSpace) && ++count > limit) return true;
     lastSpace = space;
   }
-  return count;
+  return false;
 }
 
 const PUBLIC_RESOLVERS = new Set([
@@ -3439,7 +3440,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // An unclaimed-domain response is the provider's whole page, a sentence or
     // two. The same sentence inside a long page is somebody writing about
     // takeovers; this product's own changelog quoted one.
-    if (visibleTextLength(body) > 2000) return null;
+    if (showsMoreTextThan(2000, body)) return null;
     for (const { name, pattern } of fingerprints) {
       if (pattern.test(body)) {
         return `Dangling DNS / subdomain takeover fingerprint detected (${name}): the CNAME target appears unclaimed and could be registered by an attacker.`;
