@@ -2,7 +2,5 @@
   "kind": "look-alike",
   "note": "DOMPurify told to keep target, which runs nothing.",
   "mustFire": [],
-  "mustNotFire": [
-    "dom-xss-sinks"
-  ]
+  "mustNotFire": ["dom-xss-sinks"]
 }
