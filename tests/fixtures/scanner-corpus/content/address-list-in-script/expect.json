@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["hardcoded-ip-addresses"],
+  "mustNotFire": []
+}

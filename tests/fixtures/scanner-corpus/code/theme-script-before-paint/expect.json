@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The page runs its own function; nothing from outside is in it.",
+  "mustFire": [],
+  "mustNotFire": ["code-xss-dangerouslysetinnerhtml-dynamic"]
+}

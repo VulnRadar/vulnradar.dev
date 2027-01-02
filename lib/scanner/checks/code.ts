@@ -1811,7 +1811,18 @@ const rawDetectors: Record<string, DetectFn> = {
     // An attribute in JSX, an object property once it is compiled.
     const html =
       /dangerouslySetInnerHTML\s*(?:=\s*\{\s*\{|:\s*\{)\s*__html\s*:/g;
-    for (const { args } of callsTo(body, html)) {
+    for (const { args, index } of callsTo(body, html)) {
+      // What goes in a <style> element is CSS.
+      if (
+        /<style\b[^<>]{0,200}$|["']style["'],\s*\{[^{}]{0,200}$/.test(
+          body.slice(Math.max(0, index - 220), index),
+        )
+      )
+        continue;
+      // `(${setTheme.toString()})(${settings})`: the page's own function, run
+      // before the first paint.
+      if (/^`\s*!?\(\$\{[\w$.]{1,60}\.toString\(\)\}\)\(/.test(args[0]))
+        continue;
       if (buildsRawMarkup(args[0]) && withoutStrings(args[0]).includes("+")) {
         return "dangerouslySetInnerHTML receives a computed/concatenated string.";
       }

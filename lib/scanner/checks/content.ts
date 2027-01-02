@@ -3254,6 +3254,15 @@ const rawDetectors: Record<string, DetectFn> = {
         const after = text.slice(at + ip.length, at + ip.length + 2);
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
+        // An icon's outline kept in a script: "12 1.6.8.8 0 1 1-.02a.5".
+        const outline =
+          (/[\d\s.,acehlmqstvz-]{0,24}$/i.exec(before)?.[0] ?? "") +
+          ip +
+          (/^[\d\s.,acehlmqstvz-]{0,24}/i.exec(
+            text.slice(at + ip.length, at + ip.length + 24),
+          )?.[0] ?? "");
+        if (/-\.\d|(?<![a-z])[achlmqstvz]-?\.?\d|\dz/i.test(outline))
+          return false;
         // Introduced as a version: v1.2.3.4, version: 1.2.3.4, pkg@1.2.3.4,
         // jquery/1.2.3.4, ?ver=1.2.3.4.
         if (
