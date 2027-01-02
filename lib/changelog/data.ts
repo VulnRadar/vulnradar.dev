@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.10",
+    date: "January 2, 2027",
+    title: "Server Secrets in Front-End Settings and Open Cloud Access Rules",
+    highlights: false,
+    summary:
+      "Three new checks: server settings with a secret that reach the browser, cloud access rules that let anyone in, and a two-factor key sent to another website. Ordinary vendor snippets and short-lived links are left alone.",
+    changes: [
+      {
+        icon: Key,
+        label: "Server Secrets in Front-End Settings",
+        desc: "Sites often load settings from window._env_, env.js or config.json. A scan now says when they carry something only the server should have, such as a mail password, a session secret or the address and login of a database.",
+        category: "added",
+      },
+      {
+        icon: ServerCog,
+        label: "Cloud Access Rules That Let Anyone In",
+        desc: "When an address hands out an Amazon access policy or a Terraform file, a scan now says which rule lets every person on the internet change files, run functions or use the account. Files meant for everyone to read are not reported.",
+        category: "added",
+      },
+      {
+        icon: Lock,
+        label: "Two-Factor Keys Sent to a QR Code Service",
+        desc: "A page that asks another website to draw the QR code for two-factor sign-in gives that website the key behind every one-time code. A code drawn by the site itself or in the browser is fine.",
+        category: "added",
+      },
+      {
+        icon: Link2,
+        label: "Vendor Snippets and Short Links Left Alone",
+        desc: "Loaders such as PayPal, Calendly or Plausible change behind one address, so a scan no longer asks for a fixed hash. Video, map and tag manager frames, private links that end within the hour and settings forms are quiet too.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.9",
     date: "January 2, 2027",
     title: "Open Database Rules and AI Answers Run as Code",
