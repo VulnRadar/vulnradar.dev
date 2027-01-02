@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/schema.graphql",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "type Order @model @auth(rules: [{ allow: public }]) {\n  id: ID!\n  total: Int!\n}\n"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Reading is open to everyone, changing is limited to the row of the session.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

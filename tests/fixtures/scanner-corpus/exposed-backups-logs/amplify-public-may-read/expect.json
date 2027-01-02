@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The public key may only read this list.",
+  "mustFire": [],
+  "mustNotFire": ["served-database-rules-open"]
+}

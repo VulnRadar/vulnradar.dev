@@ -263,6 +263,8 @@ const rawDetectors: Record<string, DetectFn> = {
     if (
       call &&
       !/^(?:define|require|requirejs|param)$/.test(call[1]) &&
+      // Nothing else follows the data: postMessage({ ... }, "*") is a script.
+      /[}\]]\s*\)[\s;]*$/.test(body.slice(-200)) &&
       // Bun.serve({ fetch(req) { is the server's own code.
       !isServerCode(body)
     ) {
@@ -537,10 +539,19 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "cs-dynamic-import-untrusted-specifier": (_url, _headers, body) => {
-    const scripts = isPage(body)
-      ? extractScriptContents(body).join("\n")
-      : body;
+    let scripts = isPage(body) ? extractScriptContents(body).join("\n") : body;
     const imports = /(?<![\w$.])import\s*\(/g;
+    if (!imports.test(scripts)) return null;
+    imports.lastIndex = 0;
+    // `const p = new URLSearchParams(...)`: p.get() reads the address too.
+    const readers = /(?<![\w$.])([\w$]{1,40})\s*=\s*new\s+URLSearchParams\b/g;
+    for (const name of new Set(
+      [...scripts.matchAll(readers)].slice(0, 20).map((found) => found[1]),
+    ))
+      scripts = scripts.replace(
+        new RegExp(`(?<![\\w$.])${escapeRegExp(name)}\\.get\\b`, "g"),
+        "params.get",
+      );
     // What decides the module: not the base a fixed path is resolved against,
     // nor a key looked up in the page's own list.
     const specifier = (arg: string): string =>

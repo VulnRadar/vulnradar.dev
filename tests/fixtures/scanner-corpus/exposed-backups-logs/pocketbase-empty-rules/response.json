@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/pb_schema.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[\n  {\n    \"name\": \"orders\",\n    \"type\": \"base\",\n    \"listRule\": \"\",\n    \"viewRule\": \"\",\n    \"createRule\": \"\",\n    \"updateRule\": \"\",\n    \"deleteRule\": \"\"\n  }\n]"
+}
