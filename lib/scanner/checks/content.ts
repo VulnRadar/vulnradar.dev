@@ -568,6 +568,11 @@ function linkTextSinks(script: string): string[] {
     "createContextualFragment with a link parameter",
     /\.createContextualFragment\s*\(/g,
   );
+  add("setHTMLUnsafe with a link parameter", /\.setHTMLUnsafe\s*\(/g);
+  add(
+    "React's raw HTML with a link parameter",
+    /\bdangerouslySetInnerHTML\s*:\s*\{\s*__html\s*:/g,
+  );
   add(
     "jQuery .html() with a link parameter",
     /(?:\$\([^()\n]{0,100}\)|\$[\w$]{1,40})\.html\s*\(/g,

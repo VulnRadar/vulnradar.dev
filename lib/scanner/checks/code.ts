@@ -950,8 +950,19 @@ function navigatesToInput(code: string, expr: string): boolean {
 }
 
 /** Whether anything in the script looks at the address before it is used. */
-function isCheckedAddress(code: string, name: string): boolean {
+function isCheckedAddress(script: string, name: string): boolean {
   const id = escapeRegExp(name);
+  // "//other.site" starts with a slash, and "other.site/?example.com" has the
+  // right name in it: tests that let another site through are no look at all.
+  const code = /["'`]\/[/\\]/.test(script)
+    ? script
+    : script.replace(
+        new RegExp(
+          `(?<![\\w$.])${id}\\s{0,5}\\??\\.\\s{0,5}(?:startsWith\\(\\s{0,5}(["'\`])(?:/|https?(?:://[\\w.-]{0,100})?)\\1|(?:includes|indexOf)\\(\\s{0,5}(["'\`])(?:https?://)?[\\w-]{1,60}(?:\\.[\\w-]{1,60}){1,5}\\2)\\s{0,5}\\)`,
+          "g",
+        ),
+        "",
+      );
   return new RegExp(
     `(?<![\\w$.])${id}\\s*\\??\\.\\s*(?:startsWith|match|indexOf|includes|origin|host)|(?:\\.(?:test|has|includes)|new\\s+URL|\\b\\w{0,40}(?:[vV]alid|[sS]afe|[aA]llow|[cC]heck|[lL]ocal|[rR]elative|[iI]nternal|[sS]ame|[tT]rust|[sS]anit)\\w{0,40}|\\bis[A-Z]\\w{0,40})\\s*\\(\\s*${id}(?![\\w$])`,
   ).test(code);

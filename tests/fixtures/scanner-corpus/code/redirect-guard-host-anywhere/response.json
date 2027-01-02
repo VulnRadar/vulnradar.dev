@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Signing in</title>\n</head>\n<body>\n<main>\n<h1>Signing in</h1>\n<p>One moment.</p><script>const n=new URLSearchParams(location.search).get(\"next\");if(n.indexOf(\"example.test\")>-1)location.href=n</script></main>\n</body>\n</html>\n"
+}
