@@ -45,6 +45,12 @@ import {
   tagsWith,
 } from "./_tag-scan";
 
+/** if (req.query.key === "open-2026") and $_GET["key"] == "open-2026". */
+const FIXED_KEY_ON_SERVER =
+  /(?:\b(?:req|request)\.(?:query|args|GET|body|form|POST|headers|cookies)(?:\.get\(\s{0,5}|[.[]{1,2})["']?|\$_(?:GET|POST|REQUEST|COOKIE)\[\s{0,5}["'])(?:x-)?(?:(?:admin|api|access|auth|secret)[_-]?)?(?:key|secret|token|password|passwd|pwd|pass|pin|otp|code)\b["']?\s{0,5}[\])]?\s{0,5}={2,3}\s{0,5}(["'])(?=[^"'\s]{0,40}\d)[^"'\s]{6,60}\1/gi;
+const lineBefore = (body: string, at: number) =>
+  body.slice(body.lastIndexOf("\n", at - 1) + 1, at);
+
 function hasScript(body: string): boolean {
   return /<script[\s\S]*?>/i.test(body);
 }
@@ -545,6 +551,10 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-placeholder-auth": (_url, _headers, body) => {
+    if (isServerCode(body))
+      for (const m of body.matchAll(FIXED_KEY_ON_SERVER))
+        if (!/^\s*(?:#|\/\/|\*)/.test(lineBefore(body, m.index)))
+          return "Server code lets a visitor in who sends one fixed value that is written in the code.";
     if (!hasScript(body)) return null;
     const patterns = [
       /(?:password|passwd|pwd)\s*(?:===|==)\s*["'](?:admin|password|pass|secret|12345|test|demo|root|1234|letmein|qwerty)["']/gi,

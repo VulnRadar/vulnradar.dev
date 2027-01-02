@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The session is kept on the server.",
+  "mustFire": [],
+  "mustNotFire": ["code-admin-decided-by-visitor"]
+}

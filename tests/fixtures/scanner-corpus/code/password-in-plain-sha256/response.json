@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\nconst crypto = require('crypto');\napp.post('/signup', async (req, res) => { const hash = crypto.createHash('sha256').update(req.body.password).digest('hex'); await save(req.body.email, hash); res.end(); });\n"
+}

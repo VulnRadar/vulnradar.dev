@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "exit ends the script, so nothing else is sent.",
+  "mustFire": [],
+  "mustNotFire": ["code-page-runs-after-redirect"]
+}

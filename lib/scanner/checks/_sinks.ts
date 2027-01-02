@@ -228,7 +228,7 @@ function commentAt(src: string, i: number, limit: number): number {
 /** The part of a line before a call that makes the call a comment. */
 const IN_COMMENT = /^\s*(?:#\s|\*\s|\/[/*])|(?:^|[;{}\s])\/\/\s/;
 
-function isInComment(src: string, at: number): boolean {
+export function isInComment(src: string, at: number): boolean {
   const before = src.slice(Math.max(0, at - 200), at);
   return IN_COMMENT.test(before.slice(before.lastIndexOf("\n") + 1));
 }
@@ -576,7 +576,7 @@ export function readsRequest(body: string, expr: string): boolean {
 
 /** Marks of code that answers requests, which a page's own script has not. */
 export const RUNS_ON_A_SERVER =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b|^class \w{1,60} < \w{0,60}Controller\b|^@Controller\(|^["']use server["']|\b(?:Deno|Bun)\.serve\s*\(|\bcall\.respond\w{0,20}\s*[({]|\bclass \w{1,60}\s{0,5}:\s{0,5}Controller(?:Base)?\b/m;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b|^class \w{1,60} < \w{0,60}Controller\b|^@(?:Rest)?Controller\b|^["']use server["']|\b(?:Deno|Bun)\.serve\s*\(|\bcall\.respond\w{0,20}\s*[({]|\bclass \w{1,60}\s{0,5}:\s{0,5}Controller(?:Base)?\b/m;
 
 /** Code a server runs, handed out as it is. */
 export function isServerCode(body: string): boolean {

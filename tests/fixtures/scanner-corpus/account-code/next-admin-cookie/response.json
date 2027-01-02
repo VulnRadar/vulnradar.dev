@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "import { cookies } from 'next/headers';\nexport async function GET(request: Request) {\n  const jar = await cookies();\n  if (jar.get('role')?.value !== 'admin') return new Response('no', { status: 403 });\n  return Response.json(await stats());\n}\n"
+}

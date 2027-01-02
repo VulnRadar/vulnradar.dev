@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "using Microsoft.AspNetCore.Mvc;\n\npublic class AccountController : Controller {\n  public IActionResult Admin() { if (Request.Cookies[\"role\"] == \"admin\") return Json(Stats()); return Forbid(); }\n}\n"
+}

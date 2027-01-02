@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import org.springframework.web.bind.annotation.*;\n\n@RestController\npublic class Account {\n  @PostMapping(\"/forgot\")\n  public void forgot(@RequestParam String email) { String token = String.valueOf(new Random().nextInt(999999)); save(email, token); }\n}\n"
+}

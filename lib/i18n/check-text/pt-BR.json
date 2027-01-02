@@ -1045,7 +1045,7 @@
   "Azure Blob upload with container public access": "Upload para Azure Blob com acesso público ao container",
   "The code gives an Azure blob container public access. With the level blob, anyone who knows a file's address can read it. With container, anyone can also list every file.": "O código dá acesso público a um contêiner de blobs do Azure. Com o nível blob, quem souber o endereço de um arquivo pode lê-lo. Com container, qualquer pessoa também pode listar todos os arquivos.",
   "Weak cryptography protecting secrets and tokens": "Criptografia fraca protegendo segredos e tokens",
-  "MD5 or SHA-1 is applied to, or Math.random is used to make, a value whose name says it is a password, token, secret, nonce or salt.": "MD5 ou SHA-1 é aplicado a um valor cujo nome indica ser senha, token, segredo, nonce ou salt, ou Math.random é usado para gerá-lo.",
+  "A password, token or other secret goes through a weak or fast hash, or is made from something guessable such as Math.random or the time.": "Uma senha, um token ou outro segredo passa por um hash fraco ou rápido, ou é criado a partir de algo adivinhável, como Math.random ou a hora.",
   "SQL injection pattern in source": "Padrão de SQL injection no código-fonte",
   "String concatenation or template literals used to build SQL queries with what appears to be user-controlled input.": "Concatenação de strings ou template literals usados para montar consultas SQL com o que parece ser entrada controlada pelo usuário.",
   "Server-Side Request Forgery (SSRF) indicators": "Indícios de Server-Side Request Forgery (SSRF)",
@@ -2309,5 +2309,15 @@
   "This address serves a data or admin tool without a login": "Este endereço serve uma ferramenta de dados ou administração sem login",
   "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "O endereço escaneado respondeu como um banco de dados, servidor de modelos, cluster ou ferramenta de filas que deixa qualquer visitante entrar.",
   "This address serves a server's own setup file": "Este endereço entrega um arquivo de configuração do servidor",
-  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "O endereço escaneado respondeu com um arquivo de configuração do nginx, Apache, PHP, SSH ou PostgreSQL."
+  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "O endereço escaneado respondeu com um arquivo de configuração do nginx, Apache, PHP, SSH ou PostgreSQL.",
+  "Passwords are stored without hashing": "As senhas são salvas sem hash",
+  "Server code stores or compares passwords exactly as people typed them, without hashing them first.": "O código do servidor salva ou compara as senhas exatamente como foram digitadas, sem aplicar um hash antes.",
+  "Admin access rests on something the visitor sends": "O acesso de administrador depende de algo que o visitante envia",
+  "Server code decides who is an admin from a cookie, a header, the page address or the sign-up form, and a visitor can change all of them.": "O código do servidor decide quem é administrador por um cookie, um cabeçalho, o endereço ou o formulário de cadastro, e o visitante pode mudar todos eles.",
+  "A password reset can be taken over": "Uma redefinição de senha pode ser sequestrada",
+  "Server code builds the reset link from a header of the request, or sends the reset or login code back in its answer.": "O código do servidor monta o link de redefinição com um cabeçalho da requisição, ou devolve na resposta o código de redefinição ou de login.",
+  "A protected PHP page still runs after the redirect": "Uma página PHP protegida continua rodando depois do redirecionamento",
+  "A PHP page sends visitors without a login to another page but does not stop, so the protected part is sent to them too.": "Uma página PHP manda visitantes sem login para outra página, mas não para, então a parte protegida também é enviada a eles.",
+  "Payment messages are accepted from anyone": "Mensagens de pagamento são aceitas de qualquer pessoa",
+  "Server code acts on a webhook that says a payment went through without checking that the payment provider sent it.": "O código do servidor age com base em um webhook que diz que um pagamento foi concluído sem verificar se foi o provedor de pagamento que o enviou."
 }

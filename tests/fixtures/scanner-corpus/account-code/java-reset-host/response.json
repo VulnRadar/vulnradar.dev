@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import org.springframework.web.bind.annotation.*;\n\n@RestController\npublic class Account {\n  @PostMapping(\"/forgot\")\n  public void forgot(HttpServletRequest request, @RequestParam String email) { String token = tokens.make(email); mailSender.send(email, \"https://\" + request.getHeader(\"Host\") + \"/reset?token=\" + token); }\n}\n"
+}

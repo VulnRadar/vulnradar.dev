@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "ASP.NET's own hasher.",
+  "mustFire": [],
+  "mustNotFire": ["code-password-kept-as-typed"]
+}

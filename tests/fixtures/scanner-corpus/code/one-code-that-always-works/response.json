@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/verify', async (req, res) => { if (req.body.code === '000000' || req.body.code === await stored(req.body.phone)) return login(req, res); res.status(401).end(); });\n"
+}

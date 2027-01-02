@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "32 random bytes from the system.",
+  "mustFire": [],
+  "mustNotFire": ["insecure-crypto"]
+}

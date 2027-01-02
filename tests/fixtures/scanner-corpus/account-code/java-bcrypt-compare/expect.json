@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "encoder.matches checks the hash.",
+  "mustFire": [],
+  "mustNotFire": ["code-password-kept-as-typed"]
+}

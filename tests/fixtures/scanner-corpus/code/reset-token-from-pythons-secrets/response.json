@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/account.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "import secrets\nfrom flask import Flask, request\napp = Flask(__name__)\n\n@app.post('/forgot')\ndef forgot():\n    token = secrets.token_urlsafe(32)\n    save_token(request.form['email'], token)\n    return ''\n"
+}

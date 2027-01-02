@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "check_password compares the hash.",
+  "mustFire": [],
+  "mustNotFire": ["code-password-kept-as-typed"]
+}

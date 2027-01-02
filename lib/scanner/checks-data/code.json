@@ -2570,10 +2570,10 @@
     "title": "Weak cryptography protecting secrets and tokens",
     "category": "code",
     "severity": "high",
-    "description": "MD5 or SHA-1 is applied to, or Math.random is used to make, a value whose name says it is a password, token, secret, nonce or salt.",
+    "description": "A password, token or other secret goes through a weak or fast hash, or is made from something guessable such as Math.random or the time.",
     "evidence": "A predictable random value or a broken hash is used for a secret at {{url}}.",
     "riskImpact": "MD5 and SHA1 are broken for security purposes. Attackers can forge hashes via collision attacks. DES/RC4 ciphers have been cryptanalyzed and can be brute-forced. Using them for passwords, signatures, or encryption provides false security and actual exposure.",
-    "explanation": "Deprecated algorithms like MD5 and SHA1 are vulnerable to collision attacks. Use SHA-256 or higher for hashing, AES-256-GCM for encryption, and bcrypt/argon2 for password hashing.",
+    "explanation": "Deprecated algorithms like MD5 and SHA1 are vulnerable to collision attacks. Use SHA-256 or higher for hashing, AES-256-GCM for encryption, and bcrypt/argon2 for password hashing. SHA-256 alone is too fast for passwords, and a token made with Math.random, rand() or the time can be worked out: use crypto.randomBytes, random_bytes or Python's secrets module.",
     "fixSteps": [
       "Replace MD5/SHA1 with SHA-256 or SHA-3 for integrity checks",
       "Replace DES/3DES with AES-256-GCM",

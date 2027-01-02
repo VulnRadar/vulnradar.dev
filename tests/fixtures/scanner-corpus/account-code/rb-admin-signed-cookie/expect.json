@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Rails signs this cookie, so a visitor cannot change it.",
+  "mustFire": [],
+  "mustNotFire": ["code-admin-decided-by-visitor"]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/webhook', express.json(), async (req, res) => { if (req.body.type === 'checkout.session.completed') await activate(req.body.data.object.customer); res.end(); });\n"
+}

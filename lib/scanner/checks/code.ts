@@ -61,6 +61,7 @@ import {
   PROTO_WRITE,
   looksBundled,
   storedCredentials,
+  isInComment,
   isServerCode,
   visitorValues,
   setBefore,
@@ -1243,6 +1244,39 @@ function withoutQuotedText(code: string): string {
   return code.replace(/"[^"\n]*(?:"|$)|'[^'\n]*(?:'|$)/g, '""');
 }
 
+/** A token, code or password that server code makes from something guessable. */
+const GUESSABLE_SECRET =
+  /(?<![\w$])\$?\w{0,30}(?:token|otp|passcode|password|secret|api_?key|(?:reset|verification|login)_?code)["']?\s{0,5}:?=\s{0,5}(?![=>])([^;\n]{0,40}?(?:(?<![\w$>:.])(?:uniqid|rand|mt_rand)\(|\bnew Random\(\)|\bRandom\.Shared\.Next|(?<![\w.])rand\.(?:Intn|Int31n?|Int63n?)\(|(?<![\w.])random\.(?:choices?|randint|randrange|random|sample)\(|(?:\bDate\.now\(\)|\bnew Date\(\)\.getTime\(\)))[^;\n]{0,160})/gi;
+/** A random source or a signature in the same value makes it a good one. */
+const WELL_MADE =
+  /random_?(?:bytes|int\(|uuid)|randomUUID|getRandomValues|SystemRandom|secrets\.|nanoid|uuid|\bsign\(|hmac|encrypt/i;
+const FAST_HASH =
+  /(?:\bcreateHash\(\s{0,5}["']sha-?(?:224|256|384|512)["']\s{0,5}\)\s{0,20}\.update\(|\bhash\(\s{0,5}["']sha(?:224|256|384|512)["']\s{0,5},|\bhashlib\.sha(?:224|256|384|512)\()[^;\n)]{0,60}(?<![a-z])(?:password|passwd|pwd)\b/gi;
+const SETS_COST =
+  /\b(?:bcrypt(?:js)?\.(?:hash|hashSync|genSalt|genSaltSync|gensalt)|(?:crypto\.)?pbkdf2(?:Sync)?|(?:hashlib\.)?pbkdf2_hmac)\s{0,5}\(/g;
+
+function weakAccountSecret(body: string): string | null {
+  for (const m of body.matchAll(GUESSABLE_SECRET))
+    if (!isInComment(body, m.index) && !WELL_MADE.test(m[1]))
+      return "A token, code or password is made from the time or a plain random number, so it can be guessed.";
+  // Hashing a long password first is how it is made to fit into bcrypt.
+  if (!/bcrypt|argon2|password_hash\(/i.test(body))
+    for (const m of body.matchAll(FAST_HASH))
+      if (!isInComment(body, m.index))
+        return "A password is hashed with plain SHA-2, which a graphics card tries billions of times a second.";
+  for (const { callee, args } of callsTo(body, SETS_COST)) {
+    const cost = /bcrypt/.test(callee)
+      ? args[/gen_?salt/i.test(callee) ? 0 : 1]
+      : args[/hmac/.test(callee) ? 3 : 2];
+    const given = /^(?:\w{1,20}\s{0,5}=\s{0,5})?(\d{1,9})$/.exec(
+      cost?.trim() ?? "",
+    )?.[1];
+    if (given && Number(given) < (/bcrypt/.test(callee) ? 8 : 10_000))
+      return `A password is hashed with a cost of only ${given}, which makes guessing it cheap.`;
+  }
+  return null;
+}
+
 const rawDetectors: Record<string, DetectFn> = {
   // ── DOM XSS sinks ─────────────────────────────────────────────────────────
 
@@ -1425,6 +1459,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "insecure-crypto": (_url, _headers, body) => {
+    const onServer = isServerCode(body) ? weakAccountSecret(body) : null;
+    if (onServer) return onServer;
     // The secret's name has to sit within a short window of the call, either
     // side. The old patterns ran `.*` to the end of the line, so Math.random()
     // in a minified one-line script matched a "key" 685 characters later (a

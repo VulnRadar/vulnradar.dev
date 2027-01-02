@@ -1045,7 +1045,7 @@
   "Azure Blob upload with container public access": "コンテナーを公開アクセスにしたAzure Blobアップロード",
   "The code gives an Azure blob container public access. With the level blob, anyone who knows a file's address can read it. With container, anyone can also list every file.": "コードがAzure Blobコンテナーを公開アクセスに設定しています。レベルがblobの場合、ファイルのアドレスを知っている人は誰でも読み取れます。containerの場合は、誰でもすべてのファイルを一覧表示できます。",
   "Weak cryptography protecting secrets and tokens": "シークレットやトークンを脆弱な暗号で保護",
-  "MD5 or SHA-1 is applied to, or Math.random is used to make, a value whose name says it is a password, token, secret, nonce or salt.": "名前からパスワード、トークン、シークレット、nonce、ソルトと分かる値に、MD5やSHA-1が適用されているか、Math.random で生成されています。",
+  "A password, token or other secret goes through a weak or fast hash, or is made from something guessable such as Math.random or the time.": "パスワードやトークンなどの秘密の値が、弱いハッシュや高速なハッシュで処理されているか、Math.random や時刻のような推測できる値から作られています。",
   "SQL injection pattern in source": "ソース内のSQLインジェクションパターン",
   "String concatenation or template literals used to build SQL queries with what appears to be user-controlled input.": "ユーザーが制御するとみられる入力を使い、文字列連結やテンプレートリテラルでSQLクエリを組み立てています。",
   "Server-Side Request Forgery (SSRF) indicators": "サーバーサイドリクエストフォージェリ(SSRF)の兆候",
@@ -2309,5 +2309,15 @@
   "This address serves a data or admin tool without a login": "このアドレスはログインなしでデータ用または管理用のツールを公開している",
   "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "スキャンしたアドレスは、誰でも入れるデータベース、モデルサーバー、クラスター、またはキューのツールとして応答しました。",
   "This address serves a server's own setup file": "このアドレスはサーバー自身の設定ファイルを返しています",
-  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "スキャンしたアドレスは、nginx、Apache、PHP、SSH、PostgreSQL のいずれかの設定ファイルを返しました。"
+  "The scanned address answered with a setup file of nginx, Apache, PHP, SSH or PostgreSQL.": "スキャンしたアドレスは、nginx、Apache、PHP、SSH、PostgreSQL のいずれかの設定ファイルを返しました。",
+  "Passwords are stored without hashing": "パスワードがハッシュ化されずに保存されています",
+  "Server code stores or compares passwords exactly as people typed them, without hashing them first.": "サーバーのコードが、入力されたままのパスワードをハッシュ化せずに保存または比較しています。",
+  "Admin access rests on something the visitor sends": "管理者権限が訪問者の送る値で決まっています",
+  "Server code decides who is an admin from a cookie, a header, the page address or the sign-up form, and a visitor can change all of them.": "サーバーのコードが、Cookie、ヘッダー、ページのアドレス、登録フォームの値で管理者かどうかを決めています。どれも訪問者が変更できます。",
+  "A password reset can be taken over": "パスワードの再設定を乗っ取ることができます",
+  "Server code builds the reset link from a header of the request, or sends the reset or login code back in its answer.": "サーバーのコードが、リクエストのヘッダーから再設定リンクを作っているか、再設定やログインのコードを応答に含めて返しています。",
+  "A protected PHP page still runs after the redirect": "保護されたPHPページがリダイレクト後も実行されています",
+  "A PHP page sends visitors without a login to another page but does not stop, so the protected part is sent to them too.": "PHPページがログインしていない訪問者を別のページへ送りますが、処理を止めないため、保護された部分も送信されます。",
+  "Payment messages are accepted from anyone": "支払い通知を誰からでも受け付けています",
+  "Server code acts on a webhook that says a payment went through without checking that the payment provider sent it.": "サーバーのコードが、支払い完了を伝えるWebhookを、決済サービスから送られたものか確かめずに処理しています。"
 }

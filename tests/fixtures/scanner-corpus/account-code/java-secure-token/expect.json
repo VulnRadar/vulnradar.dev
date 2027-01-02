@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "SecureRandom.",
+  "mustFire": [],
+  "mustNotFire": ["insecure-crypto"]
+}

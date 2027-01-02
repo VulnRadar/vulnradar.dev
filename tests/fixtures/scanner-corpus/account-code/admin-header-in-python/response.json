@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/account.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "from flask import Flask, request\napp = Flask(__name__)\n\n@app.get('/admin')\ndef admin():\n    if request.args.get('admin') == 'true':\n        return stats()\n    return '', 403\n"
+}

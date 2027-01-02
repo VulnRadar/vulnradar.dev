@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import org.springframework.web.bind.annotation.*;\n\n@RestController\npublic class Account {\n  @PostMapping(\"/login\")\n  public String login(@RequestParam String email, @RequestParam String password, HttpSession session) {\n    User user = users.findByEmail(email);\n    if (encoder.matches(password, user.getPassword())) session.setAttribute(\"user\", user.getId());\n    return \"ok\";\n  }\n}\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "package main\n\nimport \"net/http\"\n\nfunc forgot(w http.ResponseWriter, r *http.Request) {\n\ttoken := fmt.Sprintf(\"%06d\", rand.Intn(1000000))\n\tsave(r.FormValue(\"email\"), token)\n}\n"
+}

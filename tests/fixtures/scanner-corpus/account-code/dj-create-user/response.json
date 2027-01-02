@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/Account.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/x-python"
+  },
+  "body": "from django.http import HttpResponse\n\ndef signup(request):\n    User.objects.create_user(email=request.POST['email'], password=request.POST['password'])\n    return HttpResponse('')\n"
+}

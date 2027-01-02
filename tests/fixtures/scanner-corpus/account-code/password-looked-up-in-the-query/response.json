@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/server/account.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8"
+  },
+  "body": "const express = require('express');\nconst app = express();\napp.post('/login', async (req, res) => { const r = await db.query('SELECT * FROM users WHERE email = $1 AND password = $2', [req.body.email, req.body.password]); if (r.rows[0]) req.session.user = r.rows[0].id; res.end(); });\n"
+}
