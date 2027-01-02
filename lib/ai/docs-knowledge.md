@@ -1023,7 +1023,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.3.10",
+          "version": "4.4.0",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1615,9 +1615,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.3.10^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.4.0^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.3.10
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.4.0
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1725,7 +1725,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.10 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.4.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1735,7 +1735,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.10/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.4.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1766,7 +1766,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.10 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.4.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -4805,8 +4805,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.10/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.10/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.4.0/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.4.0/.env.example
 ```
 
 ```bash
@@ -4814,7 +4814,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.3.10
+git switch -c local-config v4.4.0
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5051,6 +5051,8 @@ Environment=NODE_ENV=production
 Environment=PORT=3000
 ExecStart=/usr/bin/npm start
 Restart=on-failure
+# An update builds the new version. If that runs out of memory, only the build stops.
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target
@@ -5087,7 +5089,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 > Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
 
 > **INFO: Every update starts with a backup**
-> The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater does it earlier, before it copies a file. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database. If the backup cannot be written, the new version does not start and the log says why. Fix the cause, or go back to the version you ran before. SKIP_UPDATE_BACKUP=true in the environment updates without one, for when you already hold a backup of your own.
+> The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater takes one itself, before it changes anything. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database. If the backup cannot be written, the new version does not start and the log says why. Fix the cause, or go back to the version you ran before. SKIP_UPDATE_BACKUP=true in the environment updates without one, for when you already hold a backup of your own.
 
 > **INFO: Migrations take their own backup**
 > node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
@@ -5208,7 +5210,7 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
 - Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file.
 - Rehearse a restore against a throwaway database before you rely on it.
-- The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater does it earlier, before it copies a file. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database.
+- The first start of a new version backs up the database before it changes anything, whether you pulled a new image or new code. The in-app updater takes one itself, before it changes anything. It is a normal backup: same folder, same key, pruned after BACKUP_RETENTION_DAYS. On a start, a backup from the last hour counts and no second one is taken. The app answers once the backup is done, which takes a few minutes on a large database.
 - If the backup cannot be written, the new version does not start and the log says why. Fix the cause, or go back to the version you ran before. SKIP_UPDATE_BACKUP=true in the environment updates without one, for when you already hold a backup of your own.
 - node scripts/migrate/migrate.mjs writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
 - If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. node scripts/migrate/migrate.mjs --skip-backup is the explicit way past it, for when you already hold a backup of your own.
@@ -5238,9 +5240,11 @@ Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, a
 - It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
 - Without the cosign binary on the host the update stops before downloading anything. On a hosting panel, where you have no root and only the app folder is kept, put the binary at data/bin/cosign in that folder and make it executable; updates leave it alone. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
 - It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
-- Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then copies the files over the app directory, runs npm ci --include=dev (the build needs the dev dependencies), then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
+- Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then puts the new version together in a folder of its own, runs npm ci --include=dev and the build there, then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
 - The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.
-- It stops there. It does not build and it does not restart: when the log says it is done, run npm run build and restart the process yourself. It also refuses to install a release older than the one running.
+- Then the new version takes over. It starts beside the old one, visitors move to it once it answers, and the old one has up to 30 seconds to finish its requests before it stops, so there is nothing to restart. A scan that takes longer has to be started again. If a step before that fails, the version you have keeps running. If it fails after the migration, the database already has the changes of the new version, and the backup from right before it has the state it was in. While it works, the update needs disk space for a second copy of the app and memory for a build next to the running one.
+- A game panel's disk limit has to allow for both copies, because the updater only sees the free space of the whole machine.
+- Three kinds of install are updated in their own folder instead: one that was not started with npm start or node server.mjs, one without the disk space for a copy, and one with a source folder that is a link, a mount, or not the app's to change. The log says so, and when it is done you run npm run build and restart the process yourself. So does the update to 4.4.0, because the updater before it does that one. A new version of Node.js always needs a restart. The updater refuses to install a release older than the one running.
 - The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
 - There are two ways to do it, and the difference is what happens to the database you have now. In place boots 4.0 on the database DATABASE_URL already points at, so that database changes, and the backup you took first is the only way back. Side by side copies it into a new database with db:create and boots 4.0 on the copy, so the old database is never written to and going back is starting the old version again. In place is shorter. Side by side costs a second database and a few minutes of downtime, and is the one to pick when the instance matters more than the time.
 - Either way, read the breaking changes first: two of them (the Stripe endpoint and the sign-in redirect addresses) are settings in other people's dashboards that you change by hand.
@@ -6064,7 +6068,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Error Logs | Operations | Every console.error the app emits, with credentials, API keys, tokens and email addresses scrubbed before storage. |
 | Email Logs | Operations | Every outbound email attempt, most recent first, with a redacted preview. The status is the mail server's accept or reject, which is not the same as delivered. |
 | Backups | Operations | Runs a database backup on demand and lists the recent local backups. Uses pg_dump when it is installed and a built-in dumper when it is not. |
-| Updater | Operations | Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button. |
+| Updater | Operations | Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. It is built beside the running app, which then switches to it. On the official Docker image and on Vercel it shows why it is unavailable instead of a button. |
 | Users | People | The user directory. Search matches name, email and user id, and filters and sorting apply across every account. Open an account for its details and the actions your role allows. |
 | Teams | People | Every team on the platform, to view and manage. Needs the permission to view all teams, which only admin and super admin hold. |
 | Staff | People | The staff directory, with each member's current activity, and staff invites: send one for an email and a role, see the pending ones, revoke one. |

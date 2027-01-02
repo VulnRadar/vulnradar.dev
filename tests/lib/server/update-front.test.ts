@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import { createServer } from "node:net";
@@ -101,14 +101,18 @@ await runFront(${JSON.stringify(root)}, { startLimitMs: 10000, stopLimitMs: 5000
   await write("server.mjs", app("1"));
   await write("lib/gone.txt", "only in 1");
   await write("data/mine.txt", "the operator's");
-  await write(stage("server.mjs"), app("2"));
+  await write("dropped.txt", "only in 1");
+});
+
+/** What an update leaves for the front once its build is done. */
+async function prepareUpdate(start = "") {
+  await write(stage("server.mjs"), app("2", start));
   await write(stage("lib/new.txt"), "only in 2");
   await write(
     stage(MOVES_FILE),
     ["server.mjs", "lib", "dropped.txt"].join("\n"),
   );
-  await write("dropped.txt", "only in 1");
-});
+}
 
 afterEach(async () => {
   if (front && front.exitCode === null) {
@@ -127,6 +131,7 @@ describe("an update that swaps itself in", () => {
   it("answers every request while it happens, and ends in the install folder", async () => {
     await startFront();
     expect((await until(() => ask())).version).toBe("1");
+    await prepareUpdate();
 
     const seen = new Set<string>();
     let failed = 0;
@@ -157,9 +162,9 @@ describe("an update that swaps itself in", () => {
   }, 30_000);
 
   it("leaves the old version alone when the new one does not start, and says why", async () => {
-    await write(stage("server.mjs"), app("2", "process.exit(3);"));
     await startFront();
     await until(() => ask());
+    await prepareUpdate("process.exit(3);");
     await ask("/swap");
     const { result } = await until(async () => {
       const answer = await ask();
@@ -176,6 +181,7 @@ describe("an update that swaps itself in", () => {
   }, 30_000);
 
   it("finishes an update that a restart interrupted", async () => {
+    await prepareUpdate();
     await write(ACTIVE_FILE, "");
     await startFront();
     await until(() => output.includes("Update finished"));
@@ -183,10 +189,17 @@ describe("an update that swaps itself in", () => {
   }, 30_000);
 
   it("starts the install folder when the interrupted copy is no good", async () => {
+    await prepareUpdate("process.exit(3);");
     await write(ACTIVE_FILE, "");
-    await write(stage("server.mjs"), app("2", "process.exit(3);"));
     await startFront();
     expect(await until(() => ask())).toMatchObject({ version: "1", cwd: root });
+  }, 30_000);
+
+  it("deletes the copy of an update that was stopped before the switch", async () => {
+    await prepareUpdate();
+    await startFront();
+    expect((await until(() => ask())).version).toBe("1");
+    expect(existsSync(path.join(root, STAGE_DIR))).toBe(false);
   }, 30_000);
 
   it("ends with the app's own exit code when the app crashes", async () => {
@@ -199,6 +212,45 @@ describe("an update that swaps itself in", () => {
 });
 
 describe("moveHome", () => {
+  beforeEach(() => prepareUpdate());
+
+  it("puts everything back when one path cannot be moved", async () => {
+    const rename = fs.rename.bind(fs);
+    const spy = vi.spyOn(fs, "rename").mockImplementation(async (from, to) => {
+      if (String(to) === path.join(root, "lib")) {
+        spy.mockImplementation(rename);
+        throw new Error("EACCES");
+      }
+      return rename(from, to);
+    });
+    await expect(moveHome(root)).rejects.toThrow("EACCES");
+    spy.mockRestore();
+    expect(await fs.readFile(path.join(root, "server.mjs"), "utf8")).toBe(
+      app("1"),
+    );
+    expect(existsSync(path.join(root, "lib/gone.txt"))).toBe(true);
+    expect(existsSync(path.join(root, "lib/new.txt"))).toBe(false);
+    expect(existsSync(path.join(root, "dropped.txt"))).toBe(true);
+    await moveHome(root);
+    expect(existsSync(path.join(root, "lib/new.txt"))).toBe(true);
+  });
+
+  it("moves what a start needs last", async () => {
+    await write(stage(MOVES_FILE), ["server.mjs", "lib", "app"].join("\n"));
+    await write(stage("app/page.txt"), "2");
+    const spy = vi.spyOn(fs, "rename");
+    await moveHome(root);
+    const home = spy.mock.calls.map(([, to]) =>
+      path.relative(root, String(to)),
+    );
+    spy.mockRestore();
+    expect(home.filter((to) => !to.startsWith(".cache"))).toEqual([
+      "app",
+      "server.mjs",
+      "lib",
+    ]);
+  });
+
   it("can run again after it was interrupted", async () => {
     await moveHome(root);
     await moveHome(root);

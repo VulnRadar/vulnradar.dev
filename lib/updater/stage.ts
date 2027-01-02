@@ -5,7 +5,7 @@
  * lib/server/update-front.mjs runs what is in here and moves it into the
  * install folder afterwards; it documents the whole order.
  */
-import { promises as fs } from "node:fs";
+import { constants, promises as fs } from "node:fs";
 import path from "node:path";
 import {
   FRONT_ENV,
@@ -32,6 +32,7 @@ const KEPT = [...PROTECTED_NAMES, ...PROTECTED_PREFIXES];
 const WRITTEN_LATER = ["backups", "data"];
 /** What npm, the build and a second copy of the source need on top. */
 const ROOM_MB = 1000;
+/** Counted back from the running build, which can itself be older than this. */
 const KEEP_OLD_ASSETS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface Stage {
@@ -65,10 +66,24 @@ export async function prepareStage(
   const top = await fs.readdir(appRoot);
   const { dev } = await fs.stat(appRoot);
   for (const name of top) {
-    if (!shipped.has(name) && !BUILT.includes(name)) continue;
+    if (!shipped.has(name) && !BUILT.includes(name) && name !== ".cache")
+      continue;
     const stat = await fs.lstat(join(appRoot, name));
     if (stat.isSymbolicLink() || stat.dev !== dev)
       return `${name} is a link or a mount`;
+  }
+  const moves = await movesFor(releaseRoots, shipped);
+  for (const name of moves) {
+    const file = join(appRoot, name);
+    const stat = await fs.lstat(file).catch(() => null);
+    // Moving a folder changes the folder itself: one that root built with
+    // sudo cannot be moved by the app.
+    if (stat?.isDirectory())
+      try {
+        await fs.access(file, constants.W_OK);
+      } catch {
+        return `the app may not change ${name}`;
+      }
   }
 
   const sizes = await Promise.all(
@@ -81,10 +96,16 @@ export async function prepareStage(
     return `it needs ${needMb} MB of free disk space and there are ${freeMb} MB`;
 
   const root = join(appRoot, STAGE_DIR);
+  await fs.mkdir(root, { recursive: true });
   // An install's .gitignore ignores this folder, and Tailwind then ignores
-  // nothing in it, node_modules included, unless a repository starts here.
-  await fs.mkdir(join(root, ".git"), { recursive: true });
+  // nothing in it, node_modules included, unless a repository starts here. One
+  // that leads nowhere, so that git does not answer for the install's own.
+  await fs.writeFile(join(root, ".git"), "gitdir: none\n");
   const own = top.filter((name) => !shipped.has(name));
+  for (const name of new Set(moves.map((move) => move.split("/")[0]!)))
+    if (!moves.includes(name))
+      for (const child of await fs.readdir(join(appRoot, name)).catch(() => []))
+        if (!moves.includes(`${name}/${child}`)) own.push(`${name}/${child}`);
   for (const name of top) {
     if (isDotenv(name)) await linkTo(appRoot, root, name);
     else if (shipped.has(name) && !KEPT.includes(name))
@@ -93,26 +114,26 @@ export async function prepareStage(
         preserveTimestamps: true,
         verbatimSymlinks: true,
         filter: (from) =>
-          !KEPT.includes(
-            path.relative(appRoot, from).split(path.sep).join("/"),
-          ),
+          !own.includes(path.relative(appRoot, from).split(path.sep).join("/")),
       });
   }
-  const moves = await movesFor([appRoot, ...releaseRoots], shipped);
   await fs.writeFile(join(root, MOVES_FILE), moves.join("\n"));
 
   return {
     root,
     async complete() {
-      await fs.rmdir(join(root, ".git"));
+      await fs.rm(join(root, ".git"));
+      const built = await fs
+        .stat(join(appRoot, ".next", "BUILD_ID"))
+        .catch(() => null);
       await keepOldAssets(
         join(appRoot, ".next", "static"),
         join(root, ".next", "static"),
+        built?.mtimeMs ?? Date.now(),
       );
       for (const name of WRITTEN_LATER)
         await fs.mkdir(join(appRoot, name), { recursive: true });
-      const links = KEPT.filter((name) => name.includes("/"));
-      for (const name of [...own, ...WRITTEN_LATER, ...links])
+      for (const name of [...own, ...WRITTEN_LATER])
         if (!PROTECTED_NAMES.includes(name) && name !== ".cache")
           await linkTo(appRoot, root, name);
     },
@@ -147,8 +168,8 @@ async function linkTo(from: string, stage: string, name: string) {
 }
 
 /**
- * The paths that go home afterwards. public/ is listed by what is in it,
- * because public/local is the operator's own and never moves.
+ * The paths that go home afterwards. public/ is listed by what the releases
+ * have in it, because the rest is the operator's own and never moves.
  */
 async function movesFor(
   roots: string[],
@@ -172,14 +193,18 @@ async function movesFor(
  * A page opened before the update asks for the old build's scripts when the
  * visitor clicks on. Their names carry a hash, so they never collide.
  */
-async function keepOldAssets(from: string, to: string): Promise<void> {
+async function keepOldAssets(
+  from: string,
+  to: string,
+  builtAt: number,
+): Promise<void> {
   const entries = await fs
     .readdir(from, { withFileTypes: true })
     .catch(() => []);
   for (const entry of entries) {
     const [old, kept] = [join(from, entry.name), join(to, entry.name)];
-    if (entry.isDirectory()) await keepOldAssets(old, kept);
-    else if (Date.now() - (await fs.stat(old)).mtimeMs < KEEP_OLD_ASSETS_MS) {
+    if (entry.isDirectory()) await keepOldAssets(old, kept, builtAt);
+    else if (builtAt - (await fs.stat(old)).mtimeMs < KEEP_OLD_ASSETS_MS) {
       if (await fs.stat(kept).catch(() => null)) continue;
       await fs.mkdir(to, { recursive: true });
       await linkTree(old, kept);

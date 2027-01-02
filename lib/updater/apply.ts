@@ -7,7 +7,7 @@
  * config edits -> prune what the release dropped -> npm ci -> npm run build ->
  * back up the database -> npm run db:migrate -> the new version takes over
  * (lib/updater/stage.ts). Until that last step the running version is not
- * touched, so a failure before it changes nothing.
+ * touched. Its database is, from db:migrate on, and a failure after that says so.
  *
  * An install that cannot be swapped (prepareStage says why) is updated in
  * place: backup first, then the same steps on the install folder itself,
@@ -250,6 +250,7 @@ export async function runUpdateJob(
   // own, same as resolve-release/download/extract's non-exit-code
   // failure paths below.
   let currentStepName: string | null = null;
+  let databaseNote = "";
   function startStep(name: string) {
     currentStepName = name;
     setStep(jobId, name, "running");
@@ -554,6 +555,9 @@ export async function runUpdateJob(
 
     setStatus(jobId, "migrating");
     startStep("db-migrate");
+    databaseNote = updateBackupSkipped()
+      ? " The database may already have the changes of the new version."
+      : " The database may already have the changes of the new version. The backup made right before them has the state it was in.";
     // --yes: explicit, not just relying on this spawned child having no
     // TTY (true, but implicit) -- migrate.mjs's interactive prompts
     // (database picker, target version, destructive-step confirmation)
@@ -601,7 +605,10 @@ export async function runUpdateJob(
       }),
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const why = err instanceof Error ? err.message : String(err);
+    const message = databaseNote
+      ? `${why.replace(/\.$/, "")}.${databaseNote}`
+      : why;
     if (currentStepName) {
       setStep(jobId, currentStepName, "failed", message);
       if (currentStepName === "signature") setCosignResult(jobId, "failed");

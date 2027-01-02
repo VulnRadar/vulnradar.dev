@@ -783,7 +783,7 @@ describe("runUpdateJob: an install that can swap itself", () => {
     expect(done.status).toBe("failed");
     expect(done.steps.find((s) => s.name === "switch")).toMatchObject({
       status: "failed",
-      detail: "it stopped (1)",
+      detail: expect.stringMatching(/^it stopped \(1\)\. The database may/),
     });
   });
 });

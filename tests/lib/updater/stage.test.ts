@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { existsSync, promises as fs, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,6 +28,7 @@ beforeEach(async () => {
     "app/lib/a.ts",
     "app/public/logo.png",
     "app/public/mine.png",
+    "app/public/uploads/first.png",
     "app/public/local/favicon.ico",
     "app/package.json",
     "app/.env",
@@ -34,6 +36,7 @@ beforeEach(async () => {
     "app/backups/db.enc",
     "app/my-database/16GB",
     "app/node_modules/next/index.js",
+    "app/.next/BUILD_ID",
     "app/.next/static/chunks/old.js",
     "app/.next/static/chunks/ancient.js",
     "release/lib/a.ts",
@@ -45,6 +48,10 @@ beforeEach(async () => {
     "previous/dropped/c.ts",
   ])
     await put(file);
+  // A build of 40 days ago, which kept one script from long before it.
+  const built = Date.now() / 1000 - 40 * 24 * 60 * 60;
+  utimesSync(at("app/.next/BUILD_ID"), built, built);
+  utimesSync(at("app/.next/static/chunks/old.js"), built, built);
   utimesSync(at("app/.next/static/chunks/ancient.js"), 0, 0);
 });
 
@@ -56,7 +63,7 @@ afterEach(async () => {
 describe("prepareStage", () => {
   it("copies the source and the settings, and nothing that can be huge", async () => {
     const { root } = await prepare();
-    for (const file of ["lib/a.ts", "public/logo.png", "public/mine.png"])
+    for (const file of ["lib/a.ts", "public/logo.png"])
       expect(existsSync(path.join(root, file)), file).toBe(true);
     expect(await fs.readFile(path.join(root, ".env.local"), "utf8")).toBe(
       "app/.env.local",
@@ -67,6 +74,7 @@ describe("prepareStage", () => {
       ".next",
       "backups",
       "public/local",
+      "public/mine.png",
     ])
       expect(existsSync(path.join(root, file)), file).toBe(false);
   });
@@ -88,6 +96,9 @@ describe("prepareStage", () => {
     }).scan();
     expect(found).toContain("flex");
     expect(found).not.toContain("grid");
+    expect(() =>
+      execFileSync("git", ["ls-files"], { cwd: root, stdio: "pipe" }),
+    ).toThrow(/not a git repository/);
     await complete();
     expect(existsSync(path.join(root, ".git"))).toBe(false);
   });
@@ -103,7 +114,6 @@ describe("prepareStage", () => {
       "node_modules",
       "package.json",
       "public/logo.png",
-      "public/mine.png",
       "public/new.png",
     ]);
   });
@@ -120,6 +130,9 @@ describe("prepareStage", () => {
     );
     expect(await inStage("public/local/favicon.ico")).toContain("favicon");
     expect(await inStage("my-database/16GB")).toContain("16GB");
+    expect(await inStage("public/mine.png")).toContain("mine");
+    await fs.writeFile(path.join(root, "public/uploads/second.png"), "new");
+    expect(existsSync(at("app/public/uploads/second.png"))).toBe(true);
     await fs.writeFile(path.join(root, "backups/new.enc"), "new");
     await fs.writeFile(path.join(root, "data/new"), "new");
     expect(existsSync(at("app/backups/new.enc"))).toBe(true);
@@ -134,6 +147,9 @@ describe("prepareStage", () => {
     await fs.symlink(at("elsewhere"), at("app/lib"), "junction");
     expect(await prepare()).toBe("lib is a link or a mount");
     await fs.unlink(at("app/lib"));
+    const access = vi.spyOn(fs, "access").mockRejectedValueOnce(new Error());
+    expect(await prepare()).toBe("the app may not change node_modules");
+    access.mockRestore();
     vi.spyOn(fs, "statfs").mockResolvedValueOnce({
       bavail: 1024,
       bsize: 1024,
