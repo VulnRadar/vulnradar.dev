@@ -328,6 +328,22 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   { name: "GitHub Token", pattern: /gh[pousr]_[0-9A-Za-z]{36,}/g },
   { name: "GitHub OAuth", pattern: /gho_[0-9A-Za-z]{36,}/g },
   { name: "GitLab Token", pattern: /glpat-[0-9A-Za-z_-]{20,}/g },
+  {
+    name: "GitLab Runner or Pipeline Token",
+    pattern: /\bgl(?:rt|ptt|soat|agent)-[0-9A-Za-z_-]{20,}/g,
+  },
+  { name: "Supabase Access Token", pattern: /\bsbp_[0-9a-f]{40}\b/g },
+  { name: "Netlify Token", pattern: /\bnfp_[A-Za-z0-9]{36}\b/g },
+  { name: "Heroku Key", pattern: /\bHRKU-AA[0-9A-Za-z_-]{58}(?![\w-])/g },
+  {
+    name: "Fly.io Token",
+    pattern: /\b(?:fo1_[\w-]{43}(?![\w-])|fm[12][ar]?_[A-Za-z0-9+/]{100,})/g,
+  },
+  { name: "AWS Bedrock Key", pattern: /\bABSK[A-Za-z0-9+/]{109,269}/g },
+  {
+    name: "1Password Service Account Token",
+    pattern: /\bops_eyJ[A-Za-z0-9+/]{250,}/g,
+  },
   { name: "Bitbucket Token", pattern: /ATBB[0-9A-Za-z]{32,}/g },
   { name: "Slack Token", pattern: /xox[bpras]-[0-9]{10,}-[0-9a-zA-Z-]+/g },
   {
@@ -485,6 +501,13 @@ const ELEVATED_RISK_SECRET_PATTERNS: SecretPattern[] = [
   },
   { name: "HuggingFace Token", pattern: /hf_[A-Za-z0-9]{34,}/g },
   { name: "Replicate Token", pattern: /\br8_[A-Za-z0-9]{37}\b/g },
+  { name: "NVIDIA Key", pattern: /\bnvapi-[A-Za-z0-9_-]{64}(?![\w-])/g },
+  // phc_ is the key PostHog means to be in a page; phx_ reads the account.
+  { name: "PostHog Personal Key", pattern: /\bphx_[A-Za-z0-9_]{43,48}\b/g },
+  {
+    name: "Langfuse Secret Key",
+    pattern: /\bsk-lf-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/g,
+  },
 ];
 
 /** Regex source for the host in front of a Discord webhook path, port and all. */
