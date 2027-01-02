@@ -2599,6 +2599,15 @@ const rawDetectors: Record<string, DetectFn> = {
     ) {
       return "Private key material detected in source.";
     }
+    // WireGuard's is one line: 32 bytes in Base64.
+    if (
+      /^\s{0,20}\[Interface\]/m.test(body) &&
+      /^[ \t]{0,20}PrivateKey[ \t]{0,5}=[ \t]{0,5}[A-Za-z0-9+/]{43}=[ \t]{0,5}\r?$/m.test(
+        body,
+      )
+    ) {
+      return "WireGuard private key detected in source.";
+    }
     return null;
   },
 

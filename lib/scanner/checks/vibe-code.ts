@@ -12,6 +12,7 @@
 
 import { escapeRegExp } from "@/lib/utils/escape";
 import {
+  isPlaceholderPassword,
   withDocBlocksStripped,
   withProseStripped,
   extractScriptContents,
@@ -400,7 +401,9 @@ const COMMENTED_VALUE_STOPWORDS = new Set([
 
 function isPlausibleCommentedCredentialValue(value: string): boolean {
   const v = value.trim();
-  if (/^["'][\s\S]*["']$/.test(v)) return true;
+  // Tomcat ships password="<must-be-changed>" in a comment.
+  if (/^["'][\s\S]*["']$/.test(v))
+    return !isPlaceholderPassword(v.slice(1, -1));
   // ADMIN_PASSWORD_HASH names the setting that holds it.
   if (/^[A-Z]+(?:_[A-Z]+)+$/.test(v)) return false;
   return !COMMENTED_VALUE_STOPWORDS.has(v.toLowerCase());

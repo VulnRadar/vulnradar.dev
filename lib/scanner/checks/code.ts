@@ -681,9 +681,47 @@ const NAMED_THEN_SET =
 const ANSIBLE_LOGIN =
   /(?<![\w])(ansible_(?:ssh_|become_)?pass(?:word)?)=["']?([^\s"'#]{6,100})/g;
 
+/** Redis and Mosquitto: the name, a space and the value. */
+const SPACED_SETTING =
+  /^[ \t]{0,20}(requirepass|masterauth|(?:bridge_)?remote_password)[ \t]{1,20}["']?([^\s"'#]{6,100})["']?[ \t]{0,20}\r?$/gm;
+/** What PostgreSQL connects with: host=db user=app password=... */
+const CONNECTION_SETTINGS =
+  /\buser=[^\s'"]{1,100}\s[^\n]{0,200}?\b(password)=([^\s'"]{6,100})/g;
+/** A password typed into a command, as a shell history keeps it. */
+const COMMAND_LOGIN =
+  /(?:^|[\s;&|])(mysql(?:dump|admin)?[ \t](?:[^\n]{0,200}[ \t])?-p|sshpass[ \t]{1,5}-p[ \t]{0,5})["']?([^\s"']{6,100})/gm;
+const MSMTP_PASSWORD =
+  /^[ \t]{0,20}(password)[ \t]{1,20}(\S{6,100})[ \t]{0,20}\r?$/gm;
+/** tomcat-users.xml, then Maven's settings.xml. */
+const XML_LOGINS = [
+  /<user\s[^<>]{0,300}?\b(password)="([^"<>]{6,100})"/g,
+  /<username>[^<>]{1,100}<\/username>\s{0,40}<(password)>([^<>]{6,100})<\//g,
+];
+const FILEZILLA_LOGIN = /<Pass encoding="base64">([\w+/=]{8,200})<\/Pass>/g;
+const DOCKER_LOGIN = /"auth"\s{0,5}:\s{0,5}"([\w+/=]{8,400})"/g;
+
+function decoded(base64: string): string {
+  try {
+    return atob(base64);
+  } catch {
+    return "";
+  }
+}
+
+function xmlPassword(body: string): string | null {
+  for (const pairs of XML_LOGINS)
+    for (const [, name, value] of body.matchAll(pairs))
+      if (isChosenPassword(value)) return name;
+  for (const [, value] of body.matchAll(FILEZILLA_LOGIN))
+    if (isChosenPassword(decoded(value))) return "Pass";
+  return null;
+}
+
 /** The name of a setting that holds a password, in a file that is only settings. */
 function passwordSetting(body: string): string | null {
   const php = /^\s*<\?php/.test(body);
+  if (/^\s*<(?:\?xml|tomcat-users|settings|FileZilla3)\b/.test(body))
+    return xmlPassword(body);
   if (isPage(body) && !php) return null;
   // [client] opens a section of an .ini file, not a list.
   const json = /^\s*(?:\{|\[\s*[[{"])/.test(body);
@@ -692,6 +730,10 @@ function passwordSetting(body: string): string | null {
     if (/"(?:openapi|swagger|\$schema)"\s{0,5}:/.test(body)) return null;
     for (const [, name, value] of body.matchAll(JSON_SETTING))
       if (isChosenPassword(value)) return name;
+    if (/"auths"\s{0,5}:/.test(body))
+      for (const [, value] of body.matchAll(DOCKER_LOGIN))
+        if (isChosenPassword(decoded(value).replace(/^[^:]*:/, "")))
+          return "auth";
     return null;
   }
   if (php) {
@@ -716,7 +758,18 @@ function passwordSetting(body: string): string | null {
     return null;
   for (const [, name, , value] of body.matchAll(SETTING_LINE))
     if (isChosenPassword(value)) return name;
-  for (const pairs of [NETRC_LOGIN, NAMED_THEN_SET, ANSIBLE_LOGIN])
+  const spaced = [
+    NETRC_LOGIN,
+    NAMED_THEN_SET,
+    ANSIBLE_LOGIN,
+    SPACED_SETTING,
+    CONNECTION_SETTINGS,
+    COMMAND_LOGIN,
+  ];
+  // "password" and a word is a sentence unless a mail server is set up here.
+  if (/^account[ \t]/m.test(body) && /^[ \t]{0,20}host[ \t]/m.test(body))
+    spaced.push(MSMTP_PASSWORD);
+  for (const pairs of spaced)
     for (const [, name, value] of body.matchAll(pairs))
       if (isChosenPassword(value)) return name;
   for (const [, value] of body.matchAll(PGPASS_LINE))
