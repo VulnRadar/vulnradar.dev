@@ -1567,15 +1567,21 @@ const rawDetectors: Record<string, DetectFn> = {
         .toLowerCase();
       if (/default|change|please|first login|documentation/.test(before))
         continue;
-      // A page with no password field that says "default" right after the pair
-      // is writing about such logins, not offering one.
-      if (
-        !/type=["']?password/i.test(page) &&
-        /\bdefault\b/i.test(
-          body.slice(match.index, match.index + 100).replace(/<[^>]*>/g, " "),
+      // With no password field on the page, the words around the pair have to
+      // be about signing in. "Default" right after it is writing about such
+      // logins, not offering one.
+      if (!/type=["']?password/i.test(page)) {
+        const after = body
+          .slice(match.index, match.index + 100)
+          .replace(/<[^>]*>/g, " ");
+        if (
+          /\bdefault\b/i.test(after) ||
+          !/log.?in|log.?on|sign.?in|passw|\bpwd\b|user|credential|account|anmeld|connexion|senha|contrase/i.test(
+            `${before} ${after}`,
+          )
         )
-      )
-        continue;
+          continue;
+      }
       return `Default credentials reference: ${d}`;
     }
     return null;

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop demo</title>\n</head>\n<body>\n<main>\n<h1>Shop demo</h1>\n<p>Open the demo and log in with admin/admin.</p><a href=\"/demo\">Demo</a></main>\n</body>\n</html>\n"
+}
