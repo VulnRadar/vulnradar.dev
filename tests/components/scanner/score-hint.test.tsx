@@ -16,7 +16,6 @@ import {
 import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { Intl } from "../../_helpers/intl";
 import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
-import { GRADE_THRESHOLDS } from "@/lib/scanner/site-grade";
 import { fixFirstLine, fixFirstTitles } from "@/components/scanner/fix-first";
 import { toc } from "@/components/docs/toc/results";
 
@@ -100,21 +99,10 @@ describe("ScoreHint", () => {
     }
   });
 
-  it("gives the grade bands the code uses", () => {
-    expect(GRADE_THRESHOLDS.map((g) => g.grade)).toEqual([
-      "A+",
-      "A",
-      "B",
-      "C",
-      "D",
-      "F",
-    ]);
-    const body = SCORE_HINT_COPY.siteGrade.body[0];
-    expect(body).toContain("1 to 2 is an A");
-    expect(body).toContain("3 to 4 a B");
-    expect(body).toContain("5 to 6 a C");
-    expect(body).toContain("7 to 8 a D");
-    expect(body).toContain("9 to 10 an F");
+  it("says the grade is decided by rules, and when there is none", () => {
+    const body = SCORE_HINT_COPY.siteGrade.body.join(" ");
+    expect(body).toContain("climbs one grade each time every rule");
+    expect(body).toContain("gets no grade");
   });
 
   it("states the severity weights and the band floors getDangerScore uses", () => {

@@ -16,7 +16,8 @@
  *                      write-up (a finding id starts with `<id>--`)
  *   documentationOnly  nothing a scan reports corresponds to it at all
  *
- * dns.json, email.json and tls.json carry them for the async write-ups.
+ * dns.json, email.json, tls.json, configuration.json and
+ * information-disclosure.json carry them for the async write-ups.
  * No entry carries documentationOnly today: the two silent stubs that did
  * (target-blank-no-noopener, open-redirect) were retired with 301s. Their
  * covering PageChecks have documentation objects under their own ids, which
@@ -26,10 +27,12 @@
  * render path.
  */
 
+import configuration from "./checks-data/configuration.json";
 import content from "./checks-data/content.json";
 import dns from "./checks-data/dns.json";
 import email from "./checks-data/email.json";
 import headers from "./checks-data/headers.json";
+import informationDisclosure from "./checks-data/information-disclosure.json";
 import tls from "./checks-data/tls.json";
 
 interface EmissionFields {
@@ -48,7 +51,15 @@ export interface CheckEmission {
 }
 
 const BY_ID = new Map<string, EmissionFields>(
-  [...dns, ...email, ...tls, ...headers, ...content].map((entry) => {
+  [
+    ...dns,
+    ...email,
+    ...tls,
+    ...headers,
+    ...content,
+    ...configuration,
+    ...informationDisclosure,
+  ].map((entry) => {
     const fields = entry as EmissionFields;
     return [fields.id, fields];
   }),

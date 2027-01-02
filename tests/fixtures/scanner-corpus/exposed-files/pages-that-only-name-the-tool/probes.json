@@ -1,0 +1,7 @@
+{
+  "/.htpasswd": "answer-1.json",
+  "/adminer.php": "answer-2.json",
+  "/minio/": "answer-3.json",
+  "/debug/pprof/": "answer-4.json",
+  "/.mcp.json": "answer-5.json"
+}

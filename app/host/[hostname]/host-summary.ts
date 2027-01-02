@@ -5,9 +5,11 @@ import {
 } from "@/lib/scanner/host-reputation";
 import { HOST_ROW_VERIFIED_SQL } from "@/lib/shared/publishable-scan-sql";
 import { strangerVisible } from "@/lib/shared/stranger-view";
+import { scoreOptionsOf } from "@/lib/scanner/score-findings";
 import {
   getSiteGrade,
   isSiteGrade,
+  NOT_GRADED_SQL,
   type SiteGrade,
 } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
@@ -50,10 +52,20 @@ function countOf(counts: unknown, key: string): number {
  * worked out from its findings. A row with neither gets none, and the card
  * leaves the tile out rather than grading an empty list an A+.
  */
-function gradeOf(stored: unknown, findings: unknown): SiteGrade | null {
-  if (isSiteGrade(stored)) return stored;
-  return Array.isArray(findings) && findings.length > 0
-    ? getSiteGrade(findings as Vulnerability[])
+function gradeOf(row: {
+  site_grade: unknown;
+  not_graded?: unknown;
+  incomplete?: unknown;
+  findings: unknown;
+}): SiteGrade | null {
+  if (isSiteGrade(row.site_grade)) return row.site_grade;
+  return row.not_graded !== true &&
+    Array.isArray(row.findings) &&
+    row.findings.length > 0
+    ? getSiteGrade(
+        row.findings as Vulnerability[],
+        scoreOptionsOf({ incomplete: row.incomplete }),
+      )
     : null;
 }
 
@@ -75,6 +87,8 @@ export async function getHostSummary(
     const result = await pool.query(
       `SELECT danger_score, severity_counts, last_scanned_at,
               result_meta->>'siteGrade' AS site_grade,
+              ${NOT_GRADED_SQL} AS not_graded,
+              result_meta->'incomplete' AS incomplete,
               CASE WHEN ${HOST_ROW_VERIFIED_SQL}
                     AND result_meta->>'siteGrade' IN ('A+', 'A', 'B', 'C', 'D', 'F')
                    THEN NULL ELSE findings END AS findings,
@@ -103,7 +117,7 @@ export async function getHostSummary(
       low: countOf(counts, "low"),
       info: countOf(counts, "info"),
       lastScannedAt: row.last_scanned_at ? new Date(row.last_scanned_at) : null,
-      grade: gradeOf(row.site_grade, row.findings),
+      grade: gradeOf(row),
       limited,
     };
   } catch {

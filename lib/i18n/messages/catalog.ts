@@ -19,6 +19,7 @@ import deAssets from "./de/assets.json";
 import deAttackSurface from "./de/attackSurface.json";
 import deAuth from "./de/auth.json";
 import deBadge from "./de/badge.json";
+import deBaseline from "./de/baseline.json";
 import deBilling from "./de/billing.json";
 import deBrand from "./de/brand.json";
 import deBrowser from "./de/browser.json";
@@ -86,6 +87,7 @@ import enAssets from "./en/assets.json";
 import enAttackSurface from "./en/attackSurface.json";
 import enAuth from "./en/auth.json";
 import enBadge from "./en/badge.json";
+import enBaseline from "./en/baseline.json";
 import enBilling from "./en/billing.json";
 import enBrand from "./en/brand.json";
 import enBrowser from "./en/browser.json";
@@ -153,6 +155,7 @@ import esAssets from "./es/assets.json";
 import esAttackSurface from "./es/attackSurface.json";
 import esAuth from "./es/auth.json";
 import esBadge from "./es/badge.json";
+import esBaseline from "./es/baseline.json";
 import esBilling from "./es/billing.json";
 import esBrand from "./es/brand.json";
 import esBrowser from "./es/browser.json";
@@ -220,6 +223,7 @@ import frAssets from "./fr/assets.json";
 import frAttackSurface from "./fr/attackSurface.json";
 import frAuth from "./fr/auth.json";
 import frBadge from "./fr/badge.json";
+import frBaseline from "./fr/baseline.json";
 import frBilling from "./fr/billing.json";
 import frBrand from "./fr/brand.json";
 import frBrowser from "./fr/browser.json";
@@ -287,6 +291,7 @@ import jaAssets from "./ja/assets.json";
 import jaAttackSurface from "./ja/attackSurface.json";
 import jaAuth from "./ja/auth.json";
 import jaBadge from "./ja/badge.json";
+import jaBaseline from "./ja/baseline.json";
 import jaBilling from "./ja/billing.json";
 import jaBrand from "./ja/brand.json";
 import jaBrowser from "./ja/browser.json";
@@ -354,6 +359,7 @@ import ptBRAssets from "./pt-BR/assets.json";
 import ptBRAttackSurface from "./pt-BR/attackSurface.json";
 import ptBRAuth from "./pt-BR/auth.json";
 import ptBRBadge from "./pt-BR/badge.json";
+import ptBRBaseline from "./pt-BR/baseline.json";
 import ptBRBilling from "./pt-BR/billing.json";
 import ptBRBrand from "./pt-BR/brand.json";
 import ptBRBrowser from "./pt-BR/browser.json";
@@ -424,6 +430,7 @@ export const CATALOG = {
     attackSurface: deAttackSurface,
     auth: deAuth,
     badge: deBadge,
+    baseline: deBaseline,
     billing: deBilling,
     brand: deBrand,
     browser: deBrowser,
@@ -493,6 +500,7 @@ export const CATALOG = {
     attackSurface: enAttackSurface,
     auth: enAuth,
     badge: enBadge,
+    baseline: enBaseline,
     billing: enBilling,
     brand: enBrand,
     browser: enBrowser,
@@ -562,6 +570,7 @@ export const CATALOG = {
     attackSurface: esAttackSurface,
     auth: esAuth,
     badge: esBadge,
+    baseline: esBaseline,
     billing: esBilling,
     brand: esBrand,
     browser: esBrowser,
@@ -631,6 +640,7 @@ export const CATALOG = {
     attackSurface: frAttackSurface,
     auth: frAuth,
     badge: frBadge,
+    baseline: frBaseline,
     billing: frBilling,
     brand: frBrand,
     browser: frBrowser,
@@ -700,6 +710,7 @@ export const CATALOG = {
     attackSurface: jaAttackSurface,
     auth: jaAuth,
     badge: jaBadge,
+    baseline: jaBaseline,
     billing: jaBilling,
     brand: jaBrand,
     browser: jaBrowser,
@@ -769,6 +780,7 @@ export const CATALOG = {
     attackSurface: ptBRAttackSurface,
     auth: ptBRAuth,
     badge: ptBRBadge,
+    baseline: ptBRBaseline,
     billing: ptBRBilling,
     brand: ptBRBrand,
     browser: ptBRBrowser,

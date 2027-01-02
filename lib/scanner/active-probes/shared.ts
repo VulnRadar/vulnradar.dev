@@ -26,7 +26,7 @@
  * not just eventually.
  */
 
-import { findAllForms } from "../auth/form-parser";
+import { findAllForms, type DiscoveredForm } from "../auth/form-parser";
 import { safeFetch, validateScanTarget } from "../safe-fetch";
 import { safeReadBody } from "../read-bounded-body";
 import { generateId } from "../_helpers";
@@ -149,10 +149,39 @@ export function buildProbeRequest(
   };
 }
 
+function jsonProbeRequest(
+  form: TestForm,
+  value: string,
+  cancelSignal?: AbortSignal,
+): { url: string; init: RequestInit } {
+  const body = { ...form.json };
+  for (const field of form.testableFields) body[field] = value;
+  return {
+    url: form.action,
+    init: {
+      method: "POST",
+      headers: {
+        "User-Agent": USER_AGENT,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: probeSignal(cancelSignal),
+    },
+  };
+}
+
+/** `json` marks a JSON request a script sends, and holds its fixed values. */
+export type TestForm = DiscoveredForm & { json?: Record<string, unknown> };
+
+/** How a finding names what it was sent through. */
+export function sentThrough(form: TestForm): string {
+  return `${form.json ? "JSON request to" : "form at"} ${form.action}`;
+}
+
 export interface ProbableForm {
   hostname: string;
   /** `index` is the form's place among the page's testable forms. */
-  forms: (ReturnType<typeof findAllForms>[number] & { index: number })[];
+  forms: (TestForm & { index: number })[];
   /** The unprobed page's own HTML, before any payload was submitted --
    *  lets a probe distinguish "the target's response CONTAINS this text
    *  because our payload provoked it" from "this text was already on the
@@ -163,7 +192,7 @@ export interface ProbableForm {
    *  there is none to judge. Once the site limits or challenges the scanner,
    *  nothing more is sent. */
   submit(
-    form: ReturnType<typeof findAllForms>[number],
+    form: TestForm,
     value: string,
   ): Promise<{ headers: Headers; body: string } | null>;
 }
@@ -188,6 +217,8 @@ export async function discoverProbableForms(
   onIncomplete?: () => void,
   probe = "",
   tested = new Set<string>(),
+  find: (html: string) => TestForm[] | Promise<TestForm[]> = (html) =>
+    findAllForms(html, url),
 ): Promise<ProbableForm | null> {
   const notRead = () => {
     onIncomplete?.();
@@ -221,7 +252,7 @@ export async function discoverProbableForms(
     return notRead();
   }
 
-  const keyOf = (form: ReturnType<typeof findAllForms>[number]) => {
+  const keyOf = (form: TestForm) => {
     const { origin, pathname } = new URL(form.action);
     const names = [...Object.keys(form.hiddenFields), ...form.testableFields];
     return JSON.stringify([
@@ -232,7 +263,7 @@ export async function discoverProbableForms(
     ]);
   };
   const onPage = new Set<string>();
-  const forms = findAllForms(html, url)
+  const forms = (await find(html))
     .filter((f) => f.testableFields.length > 0)
     .map((f, index) => ({ ...f, index }))
     .filter((f) => {
@@ -259,14 +290,16 @@ export async function discoverProbableForms(
       if (tested.has(key) && !reserved.has(key)) return null;
       tested.add(key);
       reserved.add(key);
-      const { url: probeUrl, init } = buildProbeRequest(
-        form.action,
-        form.method,
-        form.hiddenFields,
-        form.testableFields,
-        value,
-        cancelSignal,
-      );
+      const { url: probeUrl, init } = form.json
+        ? jsonProbeRequest(form, value, cancelSignal)
+        : buildProbeRequest(
+            form.action,
+            form.method,
+            form.hiddenFields,
+            form.testableFields,
+            value,
+            cancelSignal,
+          );
       try {
         const res = await safeFetch(probeUrl, init, [hostname]);
         const { status, headers } = res;

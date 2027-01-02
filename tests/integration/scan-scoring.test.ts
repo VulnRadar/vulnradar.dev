@@ -201,7 +201,7 @@ describeIntegration("scan scoring and identity", () => {
     const host = hostFor("finalise");
     seededHosts.push(host);
     const url = `https://${host}/`;
-    const X = vuln("xss-reflected--finalise", "critical");
+    const X = vuln("reflected-input-xss--finalise", "critical");
     const Y = vuln("hsts-missing--finalise", "low");
     await verdict(userId, X.id, url, "false_positive");
     const scanId = await seedScan(userId, url, "pending");

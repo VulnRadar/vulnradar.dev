@@ -1425,5 +1425,190 @@
     "cwe": "CWE-306",
     "owasp": "A07:2021",
     "_idx": 70
+  },
+  {
+    "id": "htpasswd-file-exposed",
+    "type": "network-probe",
+    "title": "htpasswd File Exposed",
+    "category": "information-disclosure",
+    "severity": "critical",
+    "description": "The .htpasswd file is publicly accessible. This file contains hashed credentials used for HTTP Basic Authentication.",
+    "seoDescription": "A .htpasswd file anyone can download hands out login names and password hashes. How to move it, block it and change the passwords.",
+    "evidence": "Found by a request to the file's usual address.",
+    "riskImpact": "Every line is a login name and a password hash. Weak passwords are recovered offline, where no lockout or rate limit applies, and then work on the protected area and anywhere else they were reused.",
+    "explanation": "Apache and nginx read this file for HTTP Basic Authentication, and it only needs to be readable by the server, never by a browser. Apache blocks names that start with .ht by default, so a file that answers usually sits behind nginx, on a static host, or in a setup where that default was removed. The scanner asks for /.htpasswd and reports it when the answer has lines in the name:hash format.",
+    "fixSteps": [
+      "Move the file out of the web root, for example to /etc/nginx/.htpasswd, and point auth_basic_user_file or AuthUserFile at the new path.",
+      "Change every password in it, and anywhere else the same password is used.",
+      "Block dotfiles at the web server so the next one is not served either.",
+      "Hash the new passwords with bcrypt: htpasswd -B."
+    ],
+    "codeExamples": [
+      {
+        "label": "nginx",
+        "language": "nginx",
+        "code": "location ~ /\\.(?!well-known) {\n  deny all;\n}"
+      },
+      {
+        "label": "Apache",
+        "language": "apache",
+        "code": "<FilesMatch \"^\\.ht\">\n  Require all denied\n</FilesMatch>"
+      }
+    ],
+    "references": [
+      "https://httpd.apache.org/docs/2.4/programs/htpasswd.html",
+      "https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html"
+    ],
+    "cwe": "CWE-538",
+    "owasp": "A05:2021",
+    "emittedAs": ["async-htpasswd-file-exposed"],
+    "_idx": 71
+  },
+  {
+    "id": "adminer-panel-exposed",
+    "type": "network-probe",
+    "title": "Adminer Database Admin Panel Exposed",
+    "category": "information-disclosure",
+    "severity": "high",
+    "description": "Adminer (formerly phpMinAdmin) database management tool is publicly accessible.",
+    "seoDescription": "Adminer answers on your public site, so anyone can try database logins there. How to remove it or put it behind your own network.",
+    "evidence": "Found by a request to the file's usual address.",
+    "riskImpact": "Anyone can try database logins from the page, without going through your application. Old Adminer versions can also be pointed at a database server the attacker runs, which has been used to read files from the web server.",
+    "explanation": "Adminer is one PHP file, which makes it easy to upload for a quick fix and easy to forget. The page shows a login form for the database itself, so the only thing between a stranger and the data is the database password. The scanner asks for the usual addresses, such as /adminer.php, and reports the page when it is Adminer's own login form.",
+    "fixSteps": [
+      "Delete the file from the server when you are done with it.",
+      "If you need it often, run it on your own machine and reach the database through an SSH tunnel.",
+      "If it has to stay, allow only your own addresses and add a second login in front of it.",
+      "Keep it on the newest version: old ones have known holes."
+    ],
+    "codeExamples": [
+      {
+        "label": "SSH tunnel instead of a public page",
+        "language": "bash",
+        "code": "# The database port of the server, on your own machine:\nssh -N -L 3307:127.0.0.1:3306 user@server.example.com"
+      },
+      {
+        "label": "nginx: only your own address",
+        "language": "nginx",
+        "code": "location = /adminer.php {\n  allow 203.0.113.10;\n  deny all;\n  # the usual PHP settings go here\n}"
+      }
+    ],
+    "references": [
+      "https://www.adminer.org/en/",
+      "https://cwe.mitre.org/data/definitions/284.html"
+    ],
+    "cwe": "CWE-284",
+    "owasp": "A05:2021",
+    "emittedAs": ["async-adminer-database-admin-panel-exposed"],
+    "_idx": 72
+  },
+  {
+    "id": "minio-console-exposed",
+    "type": "network-probe",
+    "title": "MinIO Object Storage Console Exposed",
+    "category": "information-disclosure",
+    "severity": "high",
+    "description": "A MinIO object storage console is publicly accessible. MinIO is an S3-compatible storage system that may contain application data, backups, user uploads, and internal files.",
+    "seoDescription": "The MinIO storage console answers on your public site. How to keep it on your own network, change default logins and limit access keys.",
+    "evidence": "Found by a request to the file's usual address.",
+    "riskImpact": "Whoever signs in can read, replace and delete the stored files. The old default login, minioadmin for both name and password, is the first thing anyone tries.",
+    "explanation": "MinIO serves its files on one port and its admin console on another. Applications need the first, and only administrators need the second, so the console has no reason to be on the public site. A sign-in page that shows does not mean the files are open, and the scanner does not try to sign in.",
+    "fixSteps": [
+      "Serve the console only on your internal network or over a VPN.",
+      "Set MINIO_ROOT_USER and MINIO_ROOT_PASSWORD to long values of your own, and do not use that account in applications.",
+      "Give each application its own access key with a policy for its own bucket.",
+      "Check that no bucket allows anonymous access: mc anonymous get."
+    ],
+    "codeExamples": [
+      {
+        "label": "Keep the console on this machine",
+        "language": "bash",
+        "code": "minio server /data --console-address \"127.0.0.1:9001\""
+      },
+      {
+        "label": "Check a bucket for public access",
+        "language": "bash",
+        "code": "mc anonymous get myminio/uploads"
+      }
+    ],
+    "references": [
+      "https://min.io/docs/minio/linux/administration/minio-console.html",
+      "https://cwe.mitre.org/data/definitions/284.html"
+    ],
+    "cwe": "CWE-284",
+    "owasp": "A05:2021",
+    "emittedAs": ["async-minio-object-storage-console-exposed"],
+    "_idx": 73
+  },
+  {
+    "id": "go-pprof-exposed",
+    "type": "network-probe",
+    "title": "Go pprof Debug Endpoints Exposed",
+    "category": "information-disclosure",
+    "severity": "high",
+    "description": "The Go runtime profiler (net/http/pprof) is reachable on the public site. Its endpoints return heap dumps, full goroutine stack traces, the process command line, and on-demand CPU and execution traces.",
+    "seoDescription": "Go's profiler at /debug/pprof/ is open to anyone, and its heap dumps can hold secrets. How to move it to a private port.",
+    "evidence": "Found by a request to the file's usual address.",
+    "riskImpact": "A heap dump holds what the process had in memory, which can include session tokens, API keys and database passwords. The command line endpoint shows secrets passed as flags.",
+    "explanation": "One import is enough to publish these pages: net/http/pprof adds its handlers to Go's default mux, and any server that uses the default mux then serves them. That is useful on a laptop and easy to ship by accident. The scanner asks for /debug/pprof/ and reports the index page. It does not download a profile.",
+    "fixSteps": [
+      "Use a mux of your own for the public server, so imports cannot add pages to it.",
+      "Serve the profiler from a second server that listens on 127.0.0.1 only, and reach it through an SSH tunnel.",
+      "Block /debug/ at the reverse proxy.",
+      "Replace secrets that were in memory or on the command line while it was open."
+    ],
+    "codeExamples": [
+      {
+        "label": "Go: profiler on a private port",
+        "language": "go",
+        "code": "import _ \"net/http/pprof\"\n\n// The default mux, with pprof on it, only on this machine.\ngo func() { log.Println(http.ListenAndServe(\"127.0.0.1:6060\", nil)) }()\n\n// The public server gets a mux of its own.\nmux := http.NewServeMux()\nlog.Fatal(http.ListenAndServe(\":8080\", mux))"
+      }
+    ],
+    "references": [
+      "https://pkg.go.dev/net/http/pprof",
+      "https://cwe.mitre.org/data/definitions/489.html"
+    ],
+    "cwe": "CWE-489",
+    "owasp": "A05:2021",
+    "emittedAs": ["async-go-pprof-debug-endpoints-exposed"],
+    "_idx": 74
+  },
+  {
+    "id": "mcp-config-exposed",
+    "type": "network-probe",
+    "title": "MCP Server Configuration Exposed",
+    "category": "information-disclosure",
+    "severity": "high",
+    "description": "An MCP server configuration file is publicly accessible. These declare the tools an AI agent may call, and they routinely carry the provider tokens for those tools inline in an env block.",
+    "seoDescription": "An .mcp.json file on your site can give away the tokens your AI tools use. How to take it down, change the tokens and keep it out of builds.",
+    "evidence": "Found by a request to the file's usual address.",
+    "riskImpact": "The tokens in it often open a code host, a database or a cloud account, and they work for whoever has the file. The file also names the internal services the team has connected.",
+    "explanation": "Coding assistants read .mcp.json from the project folder to learn which tools they may call, and many set-up guides put the tool's token straight into its env block. When the project folder is also what gets deployed, the file goes along. The scanner asks for /.mcp.json and reports it when the mcpServers key is there. Values that look like tokens are masked in the report.",
+    "fixSteps": [
+      "Remove the file from the server and publish only your build output.",
+      "Change every token in it.",
+      "Read tokens from environment variables, so the file holds only their names.",
+      "Block dotfiles at the web server."
+    ],
+    "codeExamples": [
+      {
+        "label": ".mcp.json without a secret in it",
+        "language": "json",
+        "code": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"command\": \"github-mcp-server\",\n      \"env\": { \"GITHUB_TOKEN\": \"${GITHUB_TOKEN}\" }\n    }\n  }\n}"
+      },
+      {
+        "label": "nginx: block dotfiles",
+        "language": "nginx",
+        "code": "location ~ /\\.(?!well-known) {\n  deny all;\n}"
+      }
+    ],
+    "references": [
+      "https://modelcontextprotocol.io/",
+      "https://cwe.mitre.org/data/definitions/538.html"
+    ],
+    "cwe": "CWE-538",
+    "owasp": "A05:2021",
+    "emittedAs": ["async-mcp-server-configuration-exposed"],
+    "_idx": 75
   }
 ]

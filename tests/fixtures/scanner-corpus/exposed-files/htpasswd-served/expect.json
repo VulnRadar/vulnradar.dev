@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "A password file with an Apache hash at /.htpasswd. The hash is made up.",
+  "mustFire": ["htpasswd-file-exposed"],
+  "mustNotFire": []
+}

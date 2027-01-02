@@ -1,7 +1,10 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
 import { BENCHMARK_DISTRIBUTION_SQL } from "@/lib/scanner/benchmark";
-import { SCORE_VERSION } from "@/lib/scanner/score-findings";
+import {
+  DANGER_SCORE_SINCE,
+  SCORE_VERSION,
+} from "@/lib/scanner/score-findings";
 import { createUser, describeIntegration, unique } from "./_db";
 
 /**
@@ -122,7 +125,7 @@ describeIntegration("benchmark distribution", () => {
       meta: { dangerScore: 1, scoreVersion: undefined },
     });
     await addScan(u.id, `https://othercurve${suffix}/`, {
-      meta: { dangerScore: 1, scoreVersion: SCORE_VERSION - 1 },
+      meta: { dangerScore: 1, scoreVersion: DANGER_SCORE_SINCE - 1 },
     });
     await addScan(u.id, `https://kept${suffix}/`, {
       meta: { dangerScore: 4, incomplete: [] },

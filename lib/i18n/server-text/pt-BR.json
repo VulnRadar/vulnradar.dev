@@ -890,5 +890,6 @@
   "This is this server's own site.": "Este é o próprio site deste servidor.",
   "Without the part after the question mark, this is not one page.": "Sem a parte depois do ponto de interrogação, isto não é uma única página.",
   "Send action ({0}), id and an optional reason of up to {1} characters.": "Envie action ({0}), id e, se quiser, reason de até {1} caracteres.",
-  "This report no longer exists.": "Esta denúncia não existe mais."
+  "This report no longer exists.": "Esta denúncia não existe mais.",
+  "The baseline label shows the grade and the date, and only those": "O rótulo baseline mostra a nota e a data, e só isso"
 }

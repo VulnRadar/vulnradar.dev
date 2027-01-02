@@ -70,6 +70,7 @@ function params(overrides: Record<string, unknown> = {}) {
       finding({ id: "check-3--a", title: "Low one", severity: "low" }),
       finding({ id: "check-3--b", title: "Low two", severity: "low" }),
     ],
+    siteGrade: "F",
     duration: 1423,
     scannedAt: "2026-03-10T15:30:00.000Z",
     ...overrides,

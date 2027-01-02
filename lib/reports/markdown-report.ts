@@ -151,6 +151,7 @@ export function generateMarkdownReport(
 
   const rating = result.limited?.verdict ?? getSafetyRating(findings);
   lines.push(t("safetyRating", { rating: t(`safety.${rating}`) }));
+  if (result.siteGrade) lines.push(t("siteGrade", { grade: result.siteGrade }));
 
   const counts = severityCounts(findings);
   lines.push(t("counts", counts), "");

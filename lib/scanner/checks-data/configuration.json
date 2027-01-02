@@ -682,5 +682,46 @@
     ],
     "cwe": "CWE-284",
     "owasp": "A05:2021"
+  },
+  {
+    "id": "security-txt",
+    "type": "network-probe",
+    "title": "Missing security.txt",
+    "category": "configuration",
+    "severity": "info",
+    "description": "The site has no security.txt file, or the file has no Expires date or one that has passed. It tells people who find a security problem how to reach you.",
+    "seoDescription": "A security.txt file tells people who find a hole in your site where to report it. What goes in it, where it lives and when it expires.",
+    "evidence": "Found by a request to /.well-known/security.txt.",
+    "riskImpact": "Someone who finds a problem has nowhere to send it. Reports end up in a general inbox or a public post, or are never made.",
+    "explanation": "RFC 9116 puts the file at /.well-known/security.txt and requires two lines: Contact and Expires. Expires is there so nobody trusts an address that stopped being read years ago, and a file past its date should not be used. The scanner reports a missing file, one without Expires and one that has expired.",
+    "fixSteps": [
+      "Create /.well-known/security.txt with a Contact line that somebody reads.",
+      "Add an Expires line with a date less than a year away.",
+      "Put a reminder in the calendar you use for certificate renewals.",
+      "Serve it over HTTPS as text/plain."
+    ],
+    "codeExamples": [
+      {
+        "label": "security.txt",
+        "language": "text",
+        "code": "Contact: mailto:security@yourdomain.com\nExpires: 2027-12-01T00:00:00Z\nPreferred-Languages: en"
+      },
+      {
+        "label": "Check it",
+        "language": "bash",
+        "code": "curl -s https://yourdomain.com/.well-known/security.txt"
+      }
+    ],
+    "references": [
+      "https://www.rfc-editor.org/rfc/rfc9116",
+      "https://securitytxt.org/"
+    ],
+    "cwe": "CWE-1059",
+    "emittedAs": [
+      "async-missing-security-txt",
+      "async-security-txt-has-no-expires-field",
+      "async-security-txt-has-expired"
+    ],
+    "_idx": 47
   }
 ]

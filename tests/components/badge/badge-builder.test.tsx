@@ -51,7 +51,10 @@ import {
   renderLegacyBadgeFor,
 } from "@/lib/badge/svg";
 import { BadgePreview } from "@/components/badge/badge-preview";
-import type { BadgePreviewInfo } from "@/components/badge/badge-builder";
+import {
+  badgeAltText,
+  type BadgePreviewInfo,
+} from "@/components/badge/badge-builder";
 import type { ScanEntry } from "@/components/badge/badge-types";
 import BadgePage from "@/app/badge/page";
 
@@ -391,6 +394,14 @@ describe("switching scans", () => {
       within(dialog).getByText("Discard your badge changes?"),
     ).toBeTruthy();
     expect(option(container, "style:flat").checked).toBe(true);
+  });
+});
+
+describe("the embed's alt text", () => {
+  it("never calls a site secured beside its Baseline grade", () => {
+    expect(badgeAltText(BADGE_PRESETS.baseline, "shop.example.test")).toBe(
+      "VulnRadar Baseline grade",
+    );
   });
 });
 

@@ -567,13 +567,13 @@
           "Config",
           "configuration",
           "Server banner, framework fingerprint, exposed debug endpoints.",
-          "54"
+          "55"
         ],
         [
           "Info disclosure",
           "information-disclosure",
           "Source maps, .env files, .git exposure, stack traces in errors.",
-          "128"
+          "133"
         ],
         [
           "DNS",
@@ -1469,19 +1469,19 @@
           "4 medium hardening gaps, nothing else",
           "Clean",
           "2",
-          "A"
+          "B"
         ],
         [
           "200 low hardening gaps",
           "Clean",
           "2",
-          "A"
+          "B"
         ],
         [
           "5 high hardening gaps",
           "Caution",
           "6",
-          "C"
+          "B"
         ],
         [
           "1 high exploitable finding and 4 medium hardening gaps",
@@ -1499,42 +1499,127 @@
     },
     {
       "route": "/docs/results",
-      "caption": "Each grade, the danger scores it covers, and what it means",
+      "caption": "Each rule, and the grade that needs it",
       "headers": [
-        "Grade",
-        "Score",
-        "Meaning"
+        "Needed for",
+        "Rule",
+        "What has to hold"
       ],
       "rows": [
         [
-          "A+",
-          "0",
-          "No findings above informational."
-        ],
-        [
-          "A",
-          "1 to 2",
-          "Low-severity findings or a few hardening gaps only."
-        ],
-        [
-          "B",
-          "3 to 4",
-          "A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps."
-        ],
-        [
-          "C",
-          "5 to 6",
-          "Several exploitable medium-severity issues, or many high hardening gaps."
+          "D",
+          "HTTPS that browsers trust",
+          "The site answers over HTTPS with a certificate that is valid today, matches the name and comes from a trusted authority."
         ],
         [
           "D",
-          "7 to 8",
-          "Exploitable high-severity issues found."
+          "No private file on the web server",
+          "No .env, no Git, SVN or other source folder, no database dump, no backup of a config file, no key file and no memory dump can be downloaded."
         ],
         [
-          "F",
-          "9 to 10",
-          "A critical exploitable vulnerability the scanner is sure of."
+          "D",
+          "No secret in the page or its scripts",
+          "No private key, server token or password that the scanner recognises for certain is sent to visitors. Keys made to be public do not count."
+        ],
+        [
+          "D",
+          "No proven way in",
+          "Nothing the scanner proved lets a stranger run code, read data or sign in as somebody else. Not listed as malware or phishing either. Probes that send attack values are opt-in, so the report says whether they ran."
+        ],
+        [
+          "C",
+          "No data service open to anyone",
+          "Databases, queues, logs and internal APIs do not answer without a sign-in, and storage buckets do not list their files."
+        ],
+        [
+          "C",
+          "Nobody else can take over the name",
+          "No subdomain or storage address of the site points at a service that a stranger could claim."
+        ],
+        [
+          "C",
+          "No open redirect",
+          "The site does not send visitors to any address a link asks for."
+        ],
+        [
+          "C",
+          "No insecure parts on a secure page",
+          "Scripts, styles and forms on an HTTPS page all use HTTPS, and no script comes from a host known to have been hijacked."
+        ],
+        [
+          "B",
+          "HTTP goes to HTTPS",
+          "Port 80 is closed, or it redirects to HTTPS on the same site first."
+        ],
+        [
+          "B",
+          "Modern TLS only",
+          "TLS 1.2 or newer. TLS 1.0 and 1.1 are refused, and the certificate uses a strong key and signature."
+        ],
+        [
+          "B",
+          "At least three of the four core headers",
+          "Strict-Transport-Security, Content-Security-Policy, protection against framing (frame-ancestors or X-Frame-Options) and X-Content-Type-Options: nosniff. One may be missing."
+        ],
+        [
+          "B",
+          "Sign-in cookies are protected",
+          "Every session cookie has Secure and HttpOnly, is not easy to guess and is not sent with a page that shared caches may keep."
+        ],
+        [
+          "B",
+          "No debug tools or source left out",
+          "No debug page, development server, server status page, profiler, phpinfo page, database admin login or source map with the original code is public."
+        ],
+        [
+          "A",
+          "All four core headers",
+          "The same four headers, with none missing."
+        ],
+        [
+          "A",
+          "A Content Security Policy that really limits scripts",
+          "Enforced, not report-only. No unsafe-inline without a nonce or hash, no wildcard, no data: and no http: source for scripts."
+        ],
+        [
+          "A",
+          "HSTS for at least a year",
+          "max-age is 31536000 or more."
+        ],
+        [
+          "A",
+          "No library with a known hole",
+          "No script on the page is a version with a published vulnerability, when the version is read from the file itself."
+        ],
+        [
+          "A+",
+          "HSTS covers subdomains",
+          "includeSubDomains is set."
+        ],
+        [
+          "A+",
+          "The policy is locked down",
+          "The Content Security Policy also sets object-src, base-uri and frame-ancestors, and does not allow unsafe-eval."
+        ],
+        [
+          "A+",
+          "A safe Referrer-Policy",
+          "Full addresses are not sent to other sites."
+        ],
+        [
+          "A+",
+          "security.txt",
+          "A file at /.well-known/security.txt says how to report a problem, with a Contact and an Expires date that has not passed."
+        ],
+        [
+          "A+",
+          "SameSite on sign-in cookies",
+          "Every session cookie sets SameSite."
+        ],
+        [
+          "A+",
+          "Outside files that can be pinned are pinned",
+          "A script or style from another host whose address names one exact version (such as library@4.17.21/file.js) carries an integrity hash. A file its owner keeps changing under one address cannot be pinned, and some owners ask you not to: Stripe.js, Google Analytics and reCAPTCHA are examples. Those do not count."
         ]
       ]
     },
@@ -4730,7 +4815,7 @@
       "id": "get-finding-types",
       "description": "Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types until API v3 is retired. Limited per address; every answer says how much is left in RateLimit and RateLimit-Policy.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"success\": true,\n  \"count\": 1133,\n  \"categories\": {\n    \"headers\": 156,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
+      "responseExample": "{\n  \"success\": true,\n  \"count\": 1139,\n  \"categories\": {\n    \"headers\": 156,\n    \"ssl\": 14,\n    \"tls\": 31\n  },\n  \"data\": [\n    {\n      \"id\": \"hsts-missing\",\n      \"type\": \"combined\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS.\"\n    },\n    {\n      \"id\": \"csp-missing\",\n      \"type\": \"header-missing\",\n      \"title\": \"Missing Content Security Policy (CSP)\",\n      \"category\": \"headers\",\n      \"severity\": \"medium\",\n      \"description\": \"No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks.\"\n    }\n  ]\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -4894,7 +4979,7 @@
       "id": "get-api-health",
       "description": "Which API versions this server speaks, the retirement date of any that is deprecated, and the current and minimum release of each first-party client, for a client deciding whether to warn its user. It never tells a client to switch API version. This URL keeps working whatever API version is current.",
       "auth": "None. Anyone can call it.",
-      "responseExample": "{\n  \"status\": \"ok\",\n  \"api\": { \"current\": \"v4\", \"supported\": [\"v3\", \"v4\"], \"deprecated\": [] },\n  \"clients\": {\n    \"python-sdk\": {\n      \"minimum\": \"3.0.0b1\",\n      \"latest\": \"4.1.0\"\n    },\n    \"cli\": {\n      \"minimum\": \"0.3.0\",\n      \"latest\": \"0.4.1\"\n    },\n    \"extension\": {\n      \"minimum\": \"0.2.5\",\n      \"latest\": \"0.3.0\"\n    }\n  }\n}",
+      "responseExample": "{\n  \"status\": \"ok\",\n  \"api\": { \"current\": \"v4\", \"supported\": [\"v3\", \"v4\"], \"deprecated\": [] },\n  \"clients\": {\n    \"python-sdk\": {\n      \"minimum\": \"3.0.0b1\",\n      \"latest\": \"4.2.1\"\n    },\n    \"cli\": {\n      \"minimum\": \"0.3.0\",\n      \"latest\": \"0.4.2\"\n    },\n    \"extension\": {\n      \"minimum\": \"0.2.5\",\n      \"latest\": \"0.3.0\"\n    }\n  }\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -4920,7 +5005,7 @@
       "fixed": {
         "verdict": "safe",
         "score": 2,
-        "grade": "A"
+        "grade": "B"
       },
       "unsure": {
         "verdict": "safe",

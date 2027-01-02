@@ -10,6 +10,7 @@
  * them. What the SQL itself does against Postgres is proved in
  * tests/integration/scan-feedback-reputation.test.ts.
  */
+import { GRADE_RULES_VERSION } from "@/lib/scanner/grade-rules";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { getDangerScore } from "@/lib/scanner/safety-rating";
 import { computeAutoTags } from "@/lib/tags/auto-tags";
@@ -141,7 +142,9 @@ describe("recomputeScanScore", () => {
     await recomputeScanScore(123, 42);
 
     const active = [findings[1]] as unknown as Vulnerability[];
-    const expected = scoreFindings(active, new Set(), { incomplete: true });
+    const expected = scoreFindings(active, new Set(), {
+      incomplete: ["dns"],
+    });
     const [update] = callsMatching("UPDATE scan_history");
     const [sql, params] = update as [string, unknown[]];
     expect(sql).toContain("COALESCE(result_meta, '{}'::jsonb) || $2::jsonb");
@@ -150,7 +153,8 @@ describe("recomputeScanScore", () => {
       siteGrade: expected.siteGrade,
       safetyRating: expected.safetyRating,
       engineConfidence: expected.engineConfidence,
-      scoreVersion: 3,
+      gradeRules: { version: GRADE_RULES_VERSION, ...expected.gradeRules },
+      scoreVersion: 4,
     });
     expect(expected.siteGrade).not.toBe("F");
   });

@@ -136,13 +136,13 @@ export default function ChecksDocsPage() {
           redirect, GraphQL introspection, CORS reflection, dangerous HTTP
           methods, X-Forwarded-Host, path traversal, blind SQL injection (by
           comparison and by timing), header injection, XSS in page parameters,
-          and for API scans the API methods check (one OPTIONS and one TRACE
-          request) and GraphQL query depth. They need a verified domain and
-          judge only the responses to their own requests. Path traversal, blind
-          SQL injection, header injection and XSS in page parameters send only
-          GET requests, to parameters the page itself shows, at most{" "}
-          {CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS} in one scan; a scan
-          that reaches the limit is marked not complete. The bare{" "}
+          injection in JSON requests, and for API scans the API methods check
+          (one OPTIONS and one TRACE request) and GraphQL query depth. They need
+          a verified domain and judge only the responses to their own requests.
+          Path traversal, blind SQL injection, header injection and XSS in page
+          parameters send only GET requests, to parameters the page itself
+          shows, at most {CONFIG_SCANNER_ACTIVE_PROBE_SCAN_MAX_REQUESTS} in one
+          scan; a scan that reaches the limit is marked not complete. The bare{" "}
           <InlineCode>active-probes</InlineCode> selector never starts them:
           name each one. What a scan does not test is listed on{" "}
           <Link href="/docs/scanning#not-tested" className={LINK}>
@@ -153,6 +153,14 @@ export default function ChecksDocsPage() {
         <p>
           Contact and comment forms really get submitted: up to 6 test messages
           per form in each scan.
+        </p>
+        <p>
+          The JSON requests test reads the site&apos;s own scripts and sends
+          test text through the requests they make: up to 5 test messages per
+          request in each scan, for at most 10 requests a page. It only finds a
+          request whose address and field names are written out in the script,
+          and it never sends a password field. Real records can be created, so
+          run it on a test copy where you can.
         </p>
       </DocsSection>
 

@@ -202,22 +202,39 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 
 | Scan | Verdict | Score | Grade |
 |---|---|---|---|
-| 4 medium hardening gaps, nothing else | Clean | 2 | A |
-| 200 low hardening gaps | Clean | 2 | A |
-| 5 high hardening gaps | Caution | 6 | C |
+| 4 medium hardening gaps, nothing else | Clean | 2 | B |
+| 200 low hardening gaps | Clean | 2 | B |
+| 5 high hardening gaps | Caution | 6 | B |
 | 1 high exploitable finding and 4 medium hardening gaps | Caution | 7 | D |
 | 2 high exploitable findings | Exploitable | 8 | D |
 
-**Table: Each grade, the danger scores it covers, and what it means**
+**Table: Each rule, and the grade that needs it**
 
-| Grade | Score | Meaning |
+| Needed for | Rule | What has to hold |
 |---|---|---|
-| A+ | 0 | No findings above informational. |
-| A | 1 to 2 | Low-severity findings or a few hardening gaps only. |
-| B | 3 to 4 | A high-severity finding the scanner is sure of, one or two exploitable medium-severity issues, or many hardening gaps. |
-| C | 5 to 6 | Several exploitable medium-severity issues, or many high hardening gaps. |
-| D | 7 to 8 | Exploitable high-severity issues found. |
-| F | 9 to 10 | A critical exploitable vulnerability the scanner is sure of. |
+| D | HTTPS that browsers trust | The site answers over HTTPS with a certificate that is valid today, matches the name and comes from a trusted authority. |
+| D | No private file on the web server | No .env, no Git, SVN or other source folder, no database dump, no backup of a config file, no key file and no memory dump can be downloaded. |
+| D | No secret in the page or its scripts | No private key, server token or password that the scanner recognises for certain is sent to visitors. Keys made to be public do not count. |
+| D | No proven way in | Nothing the scanner proved lets a stranger run code, read data or sign in as somebody else. Not listed as malware or phishing either. Probes that send attack values are opt-in, so the report says whether they ran. |
+| C | No data service open to anyone | Databases, queues, logs and internal APIs do not answer without a sign-in, and storage buckets do not list their files. |
+| C | Nobody else can take over the name | No subdomain or storage address of the site points at a service that a stranger could claim. |
+| C | No open redirect | The site does not send visitors to any address a link asks for. |
+| C | No insecure parts on a secure page | Scripts, styles and forms on an HTTPS page all use HTTPS, and no script comes from a host known to have been hijacked. |
+| B | HTTP goes to HTTPS | Port 80 is closed, or it redirects to HTTPS on the same site first. |
+| B | Modern TLS only | TLS 1.2 or newer. TLS 1.0 and 1.1 are refused, and the certificate uses a strong key and signature. |
+| B | At least three of the four core headers | Strict-Transport-Security, Content-Security-Policy, protection against framing (frame-ancestors or X-Frame-Options) and X-Content-Type-Options: nosniff. One may be missing. |
+| B | Sign-in cookies are protected | Every session cookie has Secure and HttpOnly, is not easy to guess and is not sent with a page that shared caches may keep. |
+| B | No debug tools or source left out | No debug page, development server, server status page, profiler, phpinfo page, database admin login or source map with the original code is public. |
+| A | All four core headers | The same four headers, with none missing. |
+| A | A Content Security Policy that really limits scripts | Enforced, not report-only. No unsafe-inline without a nonce or hash, no wildcard, no data: and no http: source for scripts. |
+| A | HSTS for at least a year | max-age is 31536000 or more. |
+| A | No library with a known hole | No script on the page is a version with a published vulnerability, when the version is read from the file itself. |
+| A+ | HSTS covers subdomains | includeSubDomains is set. |
+| A+ | The policy is locked down | The Content Security Policy also sets object-src, base-uri and frame-ancestors, and does not allow unsafe-eval. |
+| A+ | A safe Referrer-Policy | Full addresses are not sent to other sites. |
+| A+ | security.txt | A file at /.well-known/security.txt says how to report a problem, with a Contact and an Expires date that has not passed. |
+| A+ | SameSite on sign-in cookies | Every session cookie sets SameSite. |
+| A+ | Outside files that can be pinned are pinned | A script or style from another host whose address names one exact version (such as library@4.17.21/file.js) carries an integrity hash. A file its owner keeps changing under one address cannot be pinned, and some owners ask you not to: Stripe.js, Google Analytics and reCAPTCHA are examples. Those do not count. |
 
 **Table: The four kinds of evidence, where each starts, and one real example of each**
 
@@ -279,10 +296,10 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
 - Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
 - The danger score runs from 0 to 10 and is always a whole number. The verdict picks a band and the findings pick the place inside it: exploitable findings count most, hardening gaps a fraction, everything else almost nothing, and each is weighed by how sure the scanner is of it (see Confidence below). That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
-- The curve changed in 4.0, and again in 4.1, which stopped giving an A to a site with a high-severity finding the scanner is sure of, or to one that sends none of the four main security headers (CSP, HSTS, clickjacking protection and nosniff). A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, and so does a 4.0 scan, so do not read scores from different curves against each other as if the site had changed.
+- The curve changed in 4.0, and again in 4.1, which stopped giving an A to a site with a high-severity finding the scanner is sure of, or to one that sends none of the four main security headers (CSP, HSTS, clickjacking protection and nosniff). A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, and so does a 4.0 scan, so do not read scores from different curves against each other as if the site had changed. The letter does not come from this score: rules decide it, as the next section sets out.
 - Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
-- The grade is the danger score as a letter, from one table and nothing else, so a grade can never disagree with the score beside it.
-- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B, and no better than B while a high-severity finding the scanner is sure of is open. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
+- Rules decide the grade, not the danger score. A site starts at F and climbs one grade each time every rule of the next grade holds, so the easiest rule it breaks sets the letter and the report names the rules that hold it back.
+- Only a finding with high confidence breaks a rule. A scan that left out something that could change the letter, or that ran chosen categories only, gets no grade: a letter would claim more than was tested. The danger score beside it still counts everything that was found.
 - Every finding carries a confidence score from 1 to 99: how sure the scanner is that the finding is real. It is not how bad the finding is, which is its severity. The score starts from what the finding stands on, which is one of four kinds of evidence.
 - A check can sit a little off its kind's start when it is stronger or weaker than the rest of its kind. The reasons are on the finding: each step is listed with what it added or took away, from up to five sources.
 - The score maps to three labels, and the label is what the grade reads.
@@ -310,7 +327,7 @@ Every finding has a severity. VulnRadar turns the whole set into a verdict (Clea
 - The report never changes the security grade. It is kept apart as apiQuality, and the grade, the verdict, the danger score, the badge, the benchmark, alerts and a CI gate all read the security findings only. Change the scan's type to anything but an API and the report is hidden, not deleted: change it back and it returns.
 - Allowed methods (active-probes:api-methods ), GraphQL query depth limit ( active-probes:graphql-depth) and GraphQL introspection (active-probes:graphql) send requests that go further than a GET, so like every active probe they run only on a domain you have verified whose server also serves your token file , only at the address that served it, and only when the scan names their probe. Without that the item is Not checked and left out of the score.
 - The bare active-probes selector runs the original 9 probes, the introspection one among them, but not the ones added since, Allowed methods and GraphQL query depth limit included: a schedule saved before those existed does not start sending them. On the result, a Not checked row opens the scan form with its probe already named; through the API, add the selector to scanners.
-- A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for Caution , and a sure high exploitable finding holds the score at 7, grade D. Fix the redirect and the same scan becomes Clean , score 2, grade A, because what is left is hardening only.
+- A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for Caution , and a sure high exploitable finding holds the score at 7, grade D. Fix the redirect and the same scan becomes Clean , score 2, grade B, because what is left is hardening only.
 - Now suppose the scanner is only fairly sure of the redirect, at 70. It then counts as a hardening gap in the verdict and at half weight in the score, and the scan reads Clean , score 4, grade B. The finding is still on the list, with its reasons.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
 
@@ -1006,7 +1023,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
       "tool": {
         "driver": {
           "name": "VulnRadar",
-          "version": "4.2.28",
+          "version": "4.3.0",
           "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
         }
       },
@@ -1598,9 +1615,9 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 > This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
 >
 > ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.2.28^{}"
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.3.0^{}"
 > # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.2.28
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.3.0
 > ```
 
 > **WARNING: This runs in your job, with your secrets**
@@ -1708,7 +1725,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.28 # pinned to this release
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1718,7 +1735,7 @@ jobs:
 
 ```yaml
 include:
-  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
 
 vulnradar_scan:
   variables:
@@ -1735,7 +1752,7 @@ vulnradar_scan:
 
 ```bash
 # VULNRADAR_TOKEN comes from your CI's secret store
-npx --yes vulnradar@0.4.1 scan https://staging.example.com --max-critical 0 --max-high 0
+npx --yes vulnradar@0.4.2 scan https://staging.example.com --max-critical 0 --max-high 0
 ```
 
 ```yaml
@@ -1749,7 +1766,7 @@ jobs:
     steps:
       - name: Scan with VulnRadar
         id: gate
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.2.28 # pinned to this release
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.3.0 # pinned to this release
         with:
           url: https://staging.example.com
           api-key: ${{ secrets.VULNRADAR_TOKEN }}
@@ -1766,7 +1783,7 @@ jobs:
 - name: Scan with VulnRadar
   env:
     VULNRADAR_TOKEN: ${{ secrets.VULNRADAR_TOKEN }}
-  run: npx --yes vulnradar@0.4.1 scan https://staging.example.com --report sarif --out results.sarif
+  run: npx --yes vulnradar@0.4.2 scan https://staging.example.com --report sarif --out results.sarif
 - name: Upload to code scanning
   if: always()
   uses: github/codeql-action/upload-sarif@v3
@@ -4074,7 +4091,7 @@ Every check the engine can report: id, type, title, category, severity and descr
 ```json
 {
   "success": true,
-  "count": 1133,
+  "count": 1139,
   "categories": {
     "headers": 156,
     "ssl": 14,
@@ -4243,11 +4260,11 @@ Which API versions this server speaks, the retirement date of any that is deprec
   "clients": {
     "python-sdk": {
       "minimum": "3.0.0b1",
-      "latest": "4.1.0"
+      "latest": "4.2.1"
     },
     "cli": {
       "minimum": "0.3.0",
-      "latest": "0.4.1"
+      "latest": "0.4.2"
     },
     "extension": {
       "minimum": "0.2.5",
@@ -4499,7 +4516,7 @@ How the VulnRadar API changes without breaking you: what a version promises, how
 
 ### Code examples
 ```text
-{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"4.1.0"},"cli":{"minimum":"0.3.0","latest":"0.4.1"},"extension":{"minimum":"0.2.5","latest":"0.3.0"}}}
+{"status":"ok","api":{"current":"v4","supported":["v3","v4"],"deprecated":[{"version":"v3","sunset":"2027-06-24T00:00:00.000Z"}]},"clients":{"python-sdk":{"minimum":"3.0.0b1","latest":"4.2.1"},"cli":{"minimum":"0.3.0","latest":"0.4.2"},"extension":{"minimum":"0.2.5","latest":"0.3.0"}}}
 ```
 
 ## Migrating to API v4
@@ -4581,7 +4598,7 @@ Every difference between the v3 and v4 VulnRadar API, the path of each operation
 - The web app's own routes moved to /api/internal. They are not part of this table because they never were part of the API: they take a browser session, not a key.
 - B1 to B6 are the six contract changes. The rest are smaller and each touches one or two operations. The operation cards in the API reference show the ones that apply to them.
 - Update to the latest release, 0.3.0. Browsers update extensions on their own. There is nothing to configure: the address is built in. An older copy keeps working through the window, and a 410 does not clear the key it has stored, so updating is all it needs.
-- Update to the latest release, 0.4.1. If you pin it in CI, change the pin. A self-hosted server needs its v4 base in --api-base or VULNRADAR_API_BASE. The CLI reads both v3 and v4 replies, so a self-hosted server older than 4.0 works with its v3 base.
+- Update to the latest release, 0.4.2. If you pin it in CI, change the pin. A self-hosted server needs its v4 base in --api-base or VULNRADAR_API_BASE. The CLI reads both v3 and v4 replies, so a self-hosted server older than 4.0 works with its v3 base.
 - Move the pin to the latest scan-gate release. Its default base is the v4 one, and it reads v3 and v4 replies, so a self-hosted server on either works. On a self-hosted server set api-base-url to that server's v4 base. Do not change the base on an old pin and stop there: the v4 create answer has no scanId, so the job fails reading it.
 - Take the template from the release you run, or copy its job again. It reads v3 and v4 replies and logs a line when the server calls its API version deprecated. Set VR_API_BASE to your server's v4 base.
 - These are not API operations but addresses that Stripe, the sign-in providers, load balancers, mailboxes and other people's pages hold. In 4.0.0 they moved to addresses with no version in them. The old ones are served by the same code until v3 retires, with the same headers as every other v3 answer, and then stop like the rest of v3.
@@ -4788,8 +4805,8 @@ Run VulnRadar on your own server with Docker, from the prebuilt image or your ow
 
 ### Code examples
 ```bash
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/docker-compose.yml
-curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.2.28/.env.example
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/docker-compose.yml
+curl -O https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.3.0/.env.example
 ```
 
 ```bash
@@ -4797,7 +4814,7 @@ git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
 
 # Work from the release tag, never main, on a branch of your own.
-git switch -c local-config v4.2.28
+git switch -c local-config v4.3.0
 
 # Generate a 32-byte API encryption key (64 hex chars).
 # Paste it into API_KEY_ENCRYPTION_KEY in the next step.
@@ -5611,8 +5628,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,130+ checks: 595 deterministic, 538 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
-- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,130+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 1,135+ checks: 601 deterministic, 538 heuristic back, each with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `TOTAL_CHECKS_LABEL` (build tier; string; default "1,135+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects, staff SSO, referral links, security.txt and some notification emails. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else (pages, canonical and social tags, sitemap.xml, reports, other emails) reads the same two variables when the server starts, so set one and restart to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
 - `DISCORD_INVITE_URL` (build tier; url; default "https://discord.gg/Y7R6hdGbNe"; env NEXT_PUBLIC_DISCORD_INVITE_URL): Discord invite URL. Community link shown in the footer and support pages.
@@ -5659,7 +5676,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: SEO
 - `SEO_TAGLINE` (build tier; string; default "Web Vulnerability Scanner"; min 1; max 200): Tagline. Short pitch used as the default meta description and OpenGraph description.
 - `SEO_KEYWORDS` (build tier; string; default "vulnerability scanner, web security scanner, website security check, security headers scanner, SSL TLS scanner, open source security scanner, OWASP scanner, API security testing, self-hosted vulnerability scanner, CI security scanning, vulnerability assessment, vulnerability assessment pricing, vulnerability management pricing, vulnerability scanning service pricing, api scanner online, online vulnerability scanner"; max 1000): Keywords. Comma-separated terms to rank for. Keep them honest: stuffing unrelated terms is penalised.
-- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=fb0cce4b"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
+- `SEO_OG_IMAGE` (build tier; string; default "/og-image.png?v=3a3cffe3"; min 1; max 512): Social card image. Path relative to the app root. 1200x630 renders without cropping on every major network.
 - `SEO_OG_IMAGE_WIDTH` (build tier; int; default 1200; min 200; max 4096): Social card width. Pixel width declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_HEIGHT` (build tier; int; default 630; min 200; max 4096): Social card height. Pixel height declared to social networks. Must match the real image.
 - `SEO_OG_IMAGE_ALT` (build tier; string; default "VulnRadar wordmark and the headline Scan any website for security issues, beside a sample result card for example.com with grade A, the verdict Nothing exploitable found, a findings bar, a risk score of 2 out of 10 and an SSL grade of A+."; min 1; max 420): Social card alt text. One plain sentence saying what the social card image shows, for people who cannot see it. Keep it under 420 characters.
@@ -6640,8 +6657,8 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 | TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 31 |
 | Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 153 |
 | Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 42 |
-| Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 54 |
-| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 128 |
+| Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 55 |
+| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 133 |
 | DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 49 |
 | Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 42 |
 | API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 96 |
@@ -6657,12 +6674,13 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 ### Notes
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
-- Of the 1,130+ checks, 595 are deterministic and 538 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
+- Of the 1,135+ checks, 601 are deterministic and 538 are heuristic. The split is counted from the check definitions on every build, so it cannot drift from the code.
 - A deterministic check stands on a fact the response, a record or a handshake gives directly: a header that is missing, a cookie flag, a certificate parameter, a DNS record, a file that came back, a canary that reflected. Its evidence class is proof or observed. A heuristic check matches a pattern that usually means the problem but that harmless content can match too, such as a regular expression over the page or a version mapped to an advisory. Its evidence class is inferred or heuristic, and its finding carries a lower confidence to say so.
 - The class is read in this order: what the check declares, then the per-check table in lib/scanner/evidence-class.ts, then the default for its detection method. A check whose class can change from one finding to the next is counted as heuristic, so the deterministic number is never inflated.
-- The opt-in active probes number 16: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
+- The opt-in active probes number 17: reflected XSS, error-based SQL injection, template injection, command injection, open redirect, GraphQL introspection, CORS reflection, dangerous HTTP methods, X-Forwarded-Host, path traversal, blind SQL injection (by comparison and by timing), header injection, XSS in page parameters, injection in JSON requests, and for API scans the API methods check (one OPTIONS and one TRACE request) and GraphQL query depth. They need a verified domain and judge only the responses to their own requests.
 - Path traversal, blind SQL injection, header injection and XSS in page parameters send only GET requests, to parameters the page itself shows, at most 300 in one scan; a scan that reaches the limit is marked not complete. The bare active-probes selector never starts them: name each one. What a scan does not test is listed on Scanning a site .
 - Contact and comment forms really get submitted: up to 6 test messages per form in each scan.
+- The JSON requests test reads the site's own scripts and sends test text through the requests they make: up to 5 test messages per request in each scan, for at most 10 requests a page. It only finds a request whose address and field names are written out in the script, and it never sends a password field. Real records can be created, so run it on a test copy where you can.
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of 145 curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
 - Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids. The lookup covers 66 products.
 - Python, Ruby and Perl versions are listed only, because an operating system fixes them without changing the number.

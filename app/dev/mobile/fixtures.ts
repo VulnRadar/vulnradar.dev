@@ -114,6 +114,7 @@ export const LAB_SHARES: Share[] = [
   expiresAt: i % 2 === 0 ? null : new Date(Date.now() + 6 * DAY).toISOString(),
   publiclyListed: i % 2 === 1,
   summary: SUMMARY,
+  siteGrade: "B" as const,
   findings: [makeFinding(i)],
   findingsCount: 8 + i,
 }));

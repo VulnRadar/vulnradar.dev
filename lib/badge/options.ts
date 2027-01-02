@@ -9,7 +9,16 @@
  * (renderLegacyBadge in lib/badge/svg.ts).
  */
 
-export const BADGE_LABELS = ["secured", "brand", "host"] as const;
+/**
+ * The version of the grade rules (lib/scanner/grade-rules.ts), here because the
+ * badge prints it and the builder's bundle must not carry every rule.
+ */
+export const GRADE_RULES_VERSION = "1.0";
+
+/** How old the scan behind a Baseline badge may be before its grade comes off. */
+export const BASELINE_BADGE_MAX_AGE_DAYS = 30;
+
+export const BADGE_LABELS = ["secured", "brand", "host", "baseline"] as const;
 /** Also the order the parts are always drawn in, whatever order was sent. */
 export const BADGE_PARTS = [
   "status",
@@ -109,6 +118,13 @@ export function parseBadgeOptions(input: unknown): ParsedBadgeOptions {
       error: "Parts must be one to five different values from the list",
     };
   }
+  // The Baseline badge says one thing: this grade, by these rules, on this day.
+  if (o.label === "baseline" && !isBaselineParts(parts)) {
+    return {
+      ok: false,
+      error: "The baseline label shows the grade and the date, and only those",
+    };
+  }
   // The compact style is the small one; a large compact badge is a contradiction.
   if (o.style === "compact" && o.size === "large") {
     return { ok: false, error: "The compact style has no large size" };
@@ -128,6 +144,15 @@ export function parseBadgeOptions(input: unknown): ParsedBadgeOptions {
   };
 }
 
+export const BASELINE_PARTS = ["grade", "date"] as const;
+
+function isBaselineParts(parts: readonly unknown[]): boolean {
+  return (
+    parts.length === BASELINE_PARTS.length &&
+    BASELINE_PARTS.every((part) => parts.includes(part))
+  );
+}
+
 function invalid(key: string): ParsedBadgeOptions {
   return { ok: false, error: `Invalid value for "${key}"` };
 }
@@ -141,10 +166,12 @@ const BASE = {
   theme: "dark",
 } as const;
 
-/** "grade-date" is the badge since 3.8.0; "status" is the look before it. */
+/** "grade-date" is the badge since 3.8.0; "status" is the look before it;
+ * "baseline" is the grade rules' own badge. */
 export const BADGE_PRESETS = {
   "grade-date": { ...BASE, parts: ["grade", "date"] },
   status: { ...BASE, parts: ["status"] },
+  baseline: { ...BASE, label: "baseline", parts: BASELINE_PARTS },
 } as const satisfies Record<string, BadgeOptions>;
 
 export type BadgePresetName = keyof typeof BADGE_PRESETS;

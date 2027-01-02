@@ -151,7 +151,11 @@ describe("upsertHostReputation", () => {
     await upsertHostReputation({
       url: "https://phish.example/",
       findings: [
-        { id: "x--1", severity: "critical", title: "SQL Injection" },
+        {
+          id: "sql-injection-error-based--1",
+          severity: "critical",
+          title: "SQL Injection",
+        },
       ] as Vulnerability[],
       summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
       scanId: 56,
@@ -162,7 +166,11 @@ describe("upsertHostReputation", () => {
         siteGrade: "A+",
         safetyRating: "safe",
         engineConfidence: 97,
-        diffAgainst: { previousScanId: 41, newIds: [], fixedIds: ["x--1"] },
+        diffAgainst: {
+          previousScanId: 41,
+          newIds: [],
+          fixedIds: ["sql-injection-error-based--1"],
+        },
         previousGrade: "A",
         scamCheck: { verdict: "high-risk", reasons: [], notChecked: [] },
       },

@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.mcp.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"name\":\"orders\",\"description\":\"Order lookups\",\"version\":\"1.0\"}"
+}

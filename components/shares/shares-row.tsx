@@ -18,7 +18,6 @@ import { useNow } from "@/lib/ui/clock";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { getSiteGrade } from "@/lib/scanner/site-grade";
 import { ActionMenu } from "@/components/shared/action-menu";
 import { InfoHint } from "@/components/shared/info-hint";
 import { useCopyFeedback } from "@/components/shared/copy-feedback";
@@ -48,7 +47,6 @@ export function SharesRow({
   const { copied, copy } = useCopyFeedback();
   const severity = getSeverityInfo(share);
   const expiry = formatExpiry(share.expiresAt, t, now);
-  const grade = getSiteGrade(share.findings);
 
   return (
     <div
@@ -64,8 +62,7 @@ export function SharesRow({
         className={cn("absolute inset-y-0 left-0 w-[3px]", severity.rail)}
       />
 
-      {/* The grade, worked out from the findings the row already holds, as the
-          scan result's own tile does. */}
+      {/* The grade stored with the scan, as the result's own tile shows it. */}
       <span
         aria-hidden
         className={cn(
@@ -74,7 +71,7 @@ export function SharesRow({
           severity.color,
         )}
       >
-        {grade}
+        {share.siteGrade ?? "-"}
       </span>
 
       {/* Report */}

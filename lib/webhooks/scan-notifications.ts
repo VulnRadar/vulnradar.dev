@@ -137,7 +137,8 @@ export interface ScanNotificationParams {
    * The grade the scan row stores, scored without the findings the owner
    * marked as false positives. Omitted, the grade is taken from `findings`.
    */
-  siteGrade?: SiteGrade;
+  /** Null when the scan did not finish what the grade needs. */
+  siteGrade?: SiteGrade | null;
 }
 
 /**
@@ -284,16 +285,15 @@ export function buildScanCompletedBody(
   }
 
   if (webhookType === "teams") {
+    const siteGrade =
+      params.siteGrade === undefined
+        ? getSiteGrade(findings, { incomplete: params.incomplete })
+        : params.siteGrade;
     // The grade is a whole-site letter, so a repository scan carries none
     // rather than one that grades something that is not a site.
     const grade =
-      target.kind === "url"
-        ? [
-            {
-              title: "Grade",
-              value: params.siteGrade ?? getSiteGrade(findings),
-            },
-          ]
+      target.kind === "url" && siteGrade
+        ? [{ title: "Grade", value: siteGrade }]
         : [];
     return JSON.stringify(
       teamsCardMessage(

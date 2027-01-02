@@ -147,6 +147,8 @@
   "probeCrlfInjectionDescription": "Ajoute un saut de ligne et un en-tête de test aux paramètres de page et signale s'il revient comme véritable en-tête de réponse.",
   "probeXssParameterLabel": "XSS dans les paramètres de page",
   "probeXssParameterDescription": "Place un mot aléatoire dans les paramètres de page et vérifie, partout où il s'affiche, si une valeur peut sortir de cet emplacement et faire partie de la page.",
+  "probeJsonBodyLabel": "Injection dans les requêtes JSON",
+  "probeJsonBodyDescription": "Trouve les requêtes JSON envoyées par les scripts du site et place un texte de test dans leurs champs : jusqu'à 5 messages pour chacune, 10 requêtes par page. Signale les erreurs de base de données et le texte qui revient calculé.",
   "ctaLabel": "Site ou URL à scanner",
   "ctaButton": "Scanner"
 }

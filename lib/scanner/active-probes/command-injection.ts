@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { Vulnerability } from "../types";
-import { buildFinding, discoverProbableForms } from "./shared";
+import {
+  buildFinding,
+  discoverProbableForms,
+  sentThrough,
+  type ProbableForm,
+} from "./shared";
 
 // Same "evaluated vs. literal" trick as ssti.ts's polyglot expression, aimed
 // at OS command injection instead of a template engine: $(( )) is POSIX
@@ -50,9 +55,17 @@ export async function checkCommandInjectionProbe(
     "command-injection",
     testedForms,
   );
-  if (!discovered) return [];
-  const { forms, submit } = discovered;
+  return discovered
+    ? probeFormsForCommandInjection(url, discovered, cancelSignal)
+    : [];
+}
 
+/** The probe itself, over forms already found. */
+export async function probeFormsForCommandInjection(
+  url: string,
+  { forms, submit }: Pick<ProbableForm, "forms" | "submit">,
+  cancelSignal?: AbortSignal,
+): Promise<Vulnerability[]> {
   const findings: Vulnerability[] = [];
 
   for (const form of forms) {
@@ -68,7 +81,7 @@ export async function checkCommandInjectionProbe(
         "os-command-injection",
         url,
         distinguisher,
-        `A shell metacharacter and a tagged arithmetic expression submitted through the form at ${form.action} came back with the expression evaluated (computed result present in the response), indicating the input reaches a shell command rather than being treated as inert text.`,
+        `A shell metacharacter and a tagged arithmetic expression submitted through the ${sentThrough(form)} came back with the expression evaluated (computed result present in the response), indicating the input reaches a shell command rather than being treated as inert text.`,
         90,
         "Active canary probe (shell arithmetic evaluation, form submission)",
       );

@@ -142,6 +142,7 @@ describe("GET /api/v3/shares", () => {
         scannedAt: "2024-01-01T00:00:00.000Z",
         token: "tok_1",
         publiclyListed: true,
+        siteGrade: null,
         summary: { score: 90 },
         findings: [{ id: "a" }, { id: "b" }],
         findingsCount: 2,

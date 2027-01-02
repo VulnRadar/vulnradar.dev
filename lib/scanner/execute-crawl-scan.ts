@@ -1389,7 +1389,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     const score = scoreFindings(
       allFindings,
       await getFalsePositiveIds(authedUserId),
-      { incomplete: incomplete.length > 0 },
+      { incomplete, scanners: scanners ?? undefined },
     );
     const mergedSummary = score.summary;
 

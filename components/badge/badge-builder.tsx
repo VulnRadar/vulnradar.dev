@@ -13,6 +13,8 @@ import {
   BADGE_PRESETS,
   BADGE_SIZES,
   BADGE_STYLES,
+  BASELINE_BADGE_MAX_AGE_DAYS,
+  BASELINE_PARTS,
   BADGE_THEMES,
   DEFAULT_BADGE_PRESET,
   parseBadgeOptions,
@@ -37,7 +39,7 @@ import { cn } from "@/lib/ui/utils";
 
 /** What GET API.BADGE_SITE says the badge shows right now; null is Link Expired. */
 export interface BadgePreviewInfo {
-  data: BadgeData & { status: BadgeStatus; grade: string };
+  data: BadgeData & { status: BadgeStatus };
   /** result_meta.scoreVersion of the scan; null predates version 2. */
   scoreVersion: number | null;
   /** The original badge, drawn by the server so its date matches the embed. */
@@ -136,6 +138,8 @@ export function useBadgeBuilder(url: string) {
     value: BadgeOptions[K],
   ) {
     const next = { ...current, [key]: value } as BadgeOptions;
+    // The Baseline badge shows the grade and the date, and only those.
+    if (next.label === "baseline") next.parts = BASELINE_PARTS;
     // The compact style has no large size (parseBadgeOptions refuses it).
     edit(next.style === "compact" ? { ...next, size: "default" } : next);
   }
@@ -199,6 +203,7 @@ export function badgeAltText(
 ): string {
   if (options?.label === "host" && host) return `${host} security badge`;
   if (options?.label === "brand") return APP_NAME;
+  if (options?.label === "baseline") return `${APP_NAME} Baseline grade`;
   return `Secured by ${APP_NAME}`;
 }
 
@@ -250,6 +255,7 @@ export function previewImages(
 const PRESET_NAMES: Record<BadgePresetName, string> = {
   "grade-date": "presetGradeDate",
   status: "presetStatus",
+  baseline: "presetBaseline",
 };
 const PART_NAMES: Record<BadgePart, string> = {
   status: "partStatus",
@@ -473,6 +479,7 @@ export function BadgeBuilderControls({
   const isCustom = preset === "custom";
   const onlyPart = current.parts.length === 1;
   const showsDate = current.parts.includes("date");
+  const isBaseline = current.label === "baseline";
   const example = (part: BadgePart, options: BadgeOptions = current) =>
     data ? badgePartText(part, options, data) : null;
 
@@ -541,11 +548,25 @@ export function BadgeBuilderControls({
               )}
             </OptionRow>
           ))}
+          {isBaseline && (
+            <p
+              data-baseline-note
+              className="m-0 mt-2 text-[12.5px] leading-relaxed text-muted-foreground"
+            >
+              {t("baselineNote", { days: BASELINE_BADGE_MAX_AGE_DAYS })}
+            </p>
+          )}
         </Group>
 
         <Group
           legend={t("groupShow")}
-          hint={onlyPart ? t("showHintLast") : t("showHintAtLeast")}
+          hint={
+            isBaseline
+              ? t("showHintBaseline")
+              : onlyPart
+                ? t("showHintLast")
+                : t("showHintAtLeast")
+          }
         >
           {BADGE_PARTS.map((part) => {
             const on = current.parts.includes(part);
@@ -556,7 +577,7 @@ export function BadgeBuilderControls({
                 name="parts"
                 value={part}
                 checked={on}
-                disabled={on && onlyPart}
+                disabled={isBaseline || (on && onlyPart)}
                 onChange={(checked) => builder.togglePart(part, checked)}
                 example={example(part)}
               >

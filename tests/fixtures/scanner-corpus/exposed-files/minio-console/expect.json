@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "MinIO's console sign-in page at /minio/.",
+  "mustFire": ["minio-console-exposed"],
+  "mustNotFire": []
+}

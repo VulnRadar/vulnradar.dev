@@ -147,6 +147,8 @@ export function projectScan(source: JsonObject, id: unknown): V4Scan {
   for (const key of SCAN_KEPT_KEYS) {
     const value = source[key];
     if (value === undefined) continue;
+    // A scan without a grade sends no siteGrade: the field was always optional.
+    if (key === "siteGrade" && value === null) continue;
     const reshape = RESHAPE[key];
     scan[key] = reshape ? reshape(value) : value;
   }

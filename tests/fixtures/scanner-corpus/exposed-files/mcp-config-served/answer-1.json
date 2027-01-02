@@ -1,0 +1,8 @@
+{
+  "url": "https://shop.example.test/.mcp.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"mcpServers\":{\"orders\":{\"command\":\"npx\",\"args\":[\"orders-mcp\"],\"env\":{\"ORDERS_URL\":\"https://shop.example.test/api\"}}}}"
+}

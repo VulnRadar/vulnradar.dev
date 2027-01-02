@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Adminer's own sign-in page at /adminer.php.",
+  "mustFire": ["adminer-panel-exposed"],
+  "mustNotFire": []
+}

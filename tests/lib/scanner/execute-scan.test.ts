@@ -1257,7 +1257,7 @@ describe("executeScan scores what the owner has not ruled out", () => {
     } as Vulnerability;
   }
 
-  const X = vuln("xss-reflected--x", "critical");
+  const X = vuln("sql-injection-error-based--x", "critical");
   const Y = vuln("hsts-missing--y", "low");
   const Z = vuln("csp-missing--z", "medium");
 

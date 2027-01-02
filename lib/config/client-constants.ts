@@ -680,6 +680,8 @@ export const ROUTES = {
   REFERRAL_LINK: "/r",
   GDPR_REQUEST: "/legal/privacy#gdpr",
   CHANGELOG: "/changelog",
+  /** The rules behind the letter grade (app/baseline). */
+  BASELINE: "/baseline",
   /** What the next releases bring (app/roadmap). */
   ROADMAP: "/roadmap",
   DOCS: "/docs",

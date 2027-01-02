@@ -147,6 +147,8 @@
   "probeCrlfInjectionDescription": "Fügt Seitenparametern einen Zeilenumbruch und einen Test-Header hinzu und meldet, wenn dieser als echter Antwort-Header zurückkommt.",
   "probeXssParameterLabel": "XSS in Seitenparametern",
   "probeXssParameterDescription": "Setzt ein zufälliges Wort in Seitenparameter ein und prüft überall, wo es ausgegeben wird, ob ein Wert dort ausbrechen und Teil der Seite werden kann.",
+  "probeJsonBodyLabel": "Injection in JSON-Anfragen",
+  "probeJsonBodyDescription": "Findet die JSON-Anfragen, die die eigenen Skripte der Seite senden, und setzt Testtext in ihre Felder: bis zu 5 Nachrichten pro Anfrage, 10 Anfragen pro Seite. Meldet Datenbankfehler und Text, der berechnet zurückkommt.",
   "ctaLabel": "Zu scannende Website oder URL",
   "ctaButton": "Scannen"
 }

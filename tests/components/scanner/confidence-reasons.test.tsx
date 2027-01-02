@@ -184,7 +184,7 @@ describe("ConfidenceReasons", () => {
     expect(container.textContent).toContain("<b>bold</b>");
   });
 
-  it("says how much the finding counts toward the grade, from the evidence only", () => {
+  it("says how much the finding counts, from the evidence only", () => {
     const grade = (confidence: number, factors: ConfidenceFactor[]) =>
       mount(
         <ConfidenceReasons
@@ -192,13 +192,13 @@ describe("ConfidenceReasons", () => {
         />,
       ).container.textContent;
     expect(grade(HIGH, [evidence(HIGH)])).toContain(
-      "Counts fully toward the grade.",
+      "Counts fully toward the risk score, and can break a grade rule.",
     );
     expect(grade(MEDIUM, [evidence(MEDIUM)])).toContain(
-      "Counts half toward the grade.",
+      "Counts half toward the risk score and never breaks a grade rule.",
     );
     expect(grade(LOW, [evidence(LOW)])).toContain(
-      "Counts a quarter and never decides the verdict.",
+      "Counts a quarter and never decides the verdict or the grade.",
     );
     // An AI verdict lowers what is shown and never what the grade counts.
     expect(
@@ -206,7 +206,9 @@ describe("ConfidenceReasons", () => {
         evidence(HIGH),
         { source: "ai", effect: MEDIUM - HIGH, reason: "The AI doubts it." },
       ]),
-    ).toContain("Counts fully toward the grade.");
+    ).toContain(
+      "Counts fully toward the risk score, and can break a grade rule.",
+    );
   });
 
   it("shows the score alone for a scan from before 4.0", () => {

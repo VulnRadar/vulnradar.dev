@@ -1,5 +1,5 @@
 /**
- * The grade curve over 2,000 synthetic scans: every letter happens, none
+ * The danger score curve over 2,000 synthetic scans: every letter happens, none
  * swallows the scale, and every scan lands where its golden row says.
  *
  * tests/fixtures/scoring/finding-sets.json was drawn once from the check
@@ -18,8 +18,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { getSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
+import type { SiteGrade } from "@/lib/scanner/site-grade";
 import { tierOf } from "@/lib/scanner/finding-tier";
+import { scoreLetter } from "./_score-letter";
 import {
   CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
   CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
@@ -131,7 +132,7 @@ function goldenGrade(findings: Finding[]): SiteGrade {
 }
 
 describe("the grade distribution over 2,000 synthetic scans", () => {
-  const grades = sets.map((findings) => getSiteGrade(findings));
+  const grades = sets.map((findings) => scoreLetter(findings));
   const histogram = new Map<SiteGrade, number>();
   for (const g of grades) histogram.set(g, (histogram.get(g) ?? 0) + 1);
 

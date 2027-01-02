@@ -20,7 +20,7 @@ Route: /
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 1,130+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 1,135+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
 ### About VulnRadar: Who Builds It and Why
 Route: /about
@@ -76,6 +76,13 @@ Also known as: embed snippet readme svg
 
 Pick a scan, choose what the badge says, and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
+### The VulnRadar Baseline: How a Site Is Graded
+Route: /baseline
+Access: public, no account needed
+Page title: The VulnRadar Baseline: How a Site Is Graded
+
+This page exists at /baseline. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
 ### Brand kit
 Route: /brand
 Access: public, no account needed
@@ -115,7 +122,7 @@ Route: /checks
 Access: public, no account needed
 Page title: Every Web Vulnerability Check, With Fixes
 
-1,130+ checks across 18 categories. Most have a page here: what the check detects, why it matters and how to fix it.
+1,135+ checks across 18 categories. Most have a page here: what the check detects, why it matters and how to fix it.
 
 ### Compare scans
 Route: /compare
@@ -192,7 +199,7 @@ Route: /landing
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 1,130+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 1,135+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
 ### Notifications
 Route: /notifications

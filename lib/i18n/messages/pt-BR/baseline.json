@@ -1,0 +1,24 @@
+{
+  "version": "Versão {version}",
+  "title": "A Baseline do {app}",
+  "intro": "{count} regras decidem a nota de cada site que escaneamos. Um site começa em F e sobe uma nota cada vez que todas as regras da próxima nota são cumpridas. A regra mais fácil que ele descumpre define a letra.",
+  "notes": {
+    "sure": "Só um achado de que o scanner tem certeza descumpre uma regra.",
+    "unfinished": "Se um escaneamento não conseguiu verificar algo que poderia mudar a nota, não há nota, e o relatório diz isso.",
+    "outside": "Tudo aqui é verificado de fora, como um visitante vê o site.",
+    "optIn": "Testes que enviam valores de ataque só rodam quando o dono pede. O relatório diz se eles rodaram."
+  },
+  "step": "Para chegar a {grade}",
+  "stepFirst": "{count, plural, one {# regra} other {# regras}}. Descumpra uma e a nota é F.",
+  "stepNext": "{count, plural, one {# regra a mais} other {# regras a mais}}, além das anteriores.",
+  "basedOn": "Baseada em: {sources}",
+  "guides": "{count, plural, one {# guia de correção} other {# guias de correção}}",
+  "limits": {
+    "heading": "O que uma nota não diz",
+    "body": "Uma nota descreve o que era visível de fora no dia do escaneamento. Não é um certificado nem uma auditoria, e um A+ não significa que um site não tenha falhas. O código atrás de um login e tudo o que está no servidor ficam sem ser vistos."
+  },
+  "reuse": {
+    "heading": "Use estas regras",
+    "body": "O texto pode ser reutilizado livremente, inclusive comercialmente, sob a <license>CC BY 4.0</license>, desde que você dê crédito ao {app}. Alguma regra está errada ou faltando? <contact>Conte para nós</contact>. O texto em inglês é o que vale."
+  }
+}

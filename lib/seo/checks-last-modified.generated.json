@@ -32,7 +32,7 @@
     "lastModified": "2026-12-09"
   },
   "/checks": {
-    "hash": "06fdcd58c4d2f9a7",
+    "hash": "835d4ce97ffc9f6a",
     "lastModified": "2027-01-01"
   },
   "/checks/category/active-probes": {
@@ -52,7 +52,7 @@
     "lastModified": "2027-01-01"
   },
   "/checks/category/configuration": {
-    "hash": "e6940fa233f36f6e",
+    "hash": "8521f55fa1c283c8",
     "lastModified": "2027-01-01"
   },
   "/checks/category/content": {
@@ -80,7 +80,7 @@
     "lastModified": "2027-01-01"
   },
   "/checks/category/information-disclosure": {
-    "hash": "2a3f41b48be99c5d",
+    "hash": "707c987328a46f88",
     "lastModified": "2027-01-01"
   },
   "/checks/category/reputation": {
@@ -150,6 +150,10 @@
   "admin-endpoint": {
     "hash": "1842f13cc832070d",
     "lastModified": "2026-12-09"
+  },
+  "adminer-panel-exposed": {
+    "hash": "401d37cd37e82b3f",
+    "lastModified": "2027-01-01"
   },
   "airflow-api-unauthenticated": {
     "hash": "ce281332e10ab351",
@@ -2279,6 +2283,10 @@
     "hash": "ddd2d00ce5cb00b2",
     "lastModified": "2026-12-09"
   },
+  "go-pprof-exposed": {
+    "hash": "2401784be1d69475",
+    "lastModified": "2027-01-01"
+  },
   "golang-panic-trace-exposed": {
     "hash": "b8ad3dba2a97375a",
     "lastModified": "2026-12-09"
@@ -2366,6 +2374,10 @@
   "html-injection-patterns": {
     "hash": "fb08a4ad9d6936f1",
     "lastModified": "2026-12-09"
+  },
+  "htpasswd-file-exposed": {
+    "hash": "6fdcd56110c437eb",
+    "lastModified": "2027-01-01"
   },
   "http-request-smuggling": {
     "hash": "0412aaf64941915d",
@@ -2603,6 +2615,10 @@
     "hash": "184abc813db6e6a2",
     "lastModified": "2026-12-09"
   },
+  "mcp-config-exposed": {
+    "hash": "df4114c60d281ac8",
+    "lastModified": "2027-01-01"
+  },
   "meta-redirect-no-url": {
     "hash": "992d59e928f8d50a",
     "lastModified": "2026-12-09"
@@ -2614,6 +2630,10 @@
   "meta-refresh": {
     "hash": "59755d8e20185a30",
     "lastModified": "2026-12-09"
+  },
+  "minio-console-exposed": {
+    "hash": "30a6da090ca1a53d",
+    "lastModified": "2027-01-01"
   },
   "mixed-protocol-content": {
     "hash": "a5ce83937aaa1f7b",
@@ -3338,6 +3358,10 @@
   "secret-vultr-api-key": {
     "hash": "97d8cbcab0c11047",
     "lastModified": "2026-12-09"
+  },
+  "security-txt": {
+    "hash": "072e6682105cc19f",
+    "lastModified": "2027-01-01"
   },
   "sendgrid-key-exposed": {
     "hash": "e58333b5718e72e2",

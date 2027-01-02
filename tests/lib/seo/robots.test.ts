@@ -40,3 +40,12 @@ describe("robots.txt and the OpenAPI document", () => {
     expect(allowsOf(own!)).toEqual(["/"]);
   });
 });
+
+describe("robots.txt and Cloudflare's own addresses", () => {
+  it("keeps every group off /cdn-cgi/", () => {
+    for (const group of groups)
+      expect([group.disallow].flat(), String(group.userAgent)).toContain(
+        "/cdn-cgi/",
+      );
+  });
+});

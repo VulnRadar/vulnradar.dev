@@ -22,7 +22,7 @@ import {
   VERDICT_TONE,
   VERDICT_WORD,
   WORKED_EXAMPLE,
-  gradeRows,
+  gradeRuleRows,
   scenarioRows,
   scoreOf,
 } from "./results-data";
@@ -276,7 +276,9 @@ export default function ResultsDocsPage() {
           clickjacking protection and nosniff). A scan from before 4.0 keeps the
           score it was given on the old curve until it is scanned or recomputed
           again, and so does a 4.0 scan, so do not read scores from different
-          curves against each other as if the site had changed.
+          curves against each other as if the site had changed. The letter does
+          not come from this score: rules decide it, as the next section sets
+          out.
         </p>
         <DocsTable
           caption="Scans of different shapes and the verdict, score and grade each one produces"
@@ -306,25 +308,26 @@ export default function ResultsDocsPage() {
 
       <DocsSection id="grade" title="Grade">
         <p>
-          The grade is the danger score as a letter, from one table and nothing
-          else, so a grade can never disagree with the score beside it.
+          Rules decide the grade, not the danger score. A site starts at F and
+          climbs one grade each time every rule of the next grade holds, so the
+          easiest rule it breaks sets the letter and the report names the rules
+          that hold it back.
         </p>
         <DocsTable
-          caption="Each grade, the danger scores it covers, and what it means"
+          caption="Each rule, and the grade that needs it"
           columns={[
-            { key: "grade", header: "Grade" },
-            { key: "range", header: "Score" },
-            { key: "meaning", header: "Meaning", className: "w-[60%]" },
+            { key: "grade", header: "Needed for" },
+            { key: "rule", header: "Rule", className: "w-[30%]" },
+            { key: "text", header: "What has to hold", className: "w-[55%]" },
           ]}
-          data={gradeRows()}
+          data={gradeRuleRows()}
         />
         <p>
-          Because the score is held inside the verdict&rsquo;s band, a Clean
-          site can only grade A+, A or B, and no better than B while a
-          high-severity finding the scanner is sure of is open. A Caution site
-          lands in C or D, and an Exploitable one in D or F. A finding the
-          scanner is less sure of weighs less in all of this, as the next
-          section sets out.
+          Only a finding with high confidence breaks a rule. A scan that left
+          out something that could change the letter, or that ran chosen
+          categories only, gets no grade: a letter would claim more than was
+          tested. The danger score beside it still counts everything that was
+          found.
         </p>
       </DocsSection>
 

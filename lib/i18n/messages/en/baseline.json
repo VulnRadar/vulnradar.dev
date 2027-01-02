@@ -1,0 +1,24 @@
+{
+  "version": "Version {version}",
+  "title": "The {app} Baseline",
+  "intro": "{count} rules decide the grade of every site we scan. A site starts at F and climbs one grade each time every rule of the next grade holds. The easiest rule it breaks sets the letter.",
+  "notes": {
+    "sure": "Only a finding the scanner is sure of breaks a rule.",
+    "unfinished": "If a scan could not check something that could change the letter, there is no grade, and the report says so.",
+    "outside": "Everything here is checked from outside, the way a visitor sees the site.",
+    "optIn": "Tests that send attack values only run when the owner asks for them. The report says whether they ran."
+  },
+  "step": "To reach {grade}",
+  "stepFirst": "{count, plural, one {# rule} other {# rules}}. Break one and the grade is F.",
+  "stepNext": "{count, plural, one {# more rule} other {# more rules}} on top of the ones above.",
+  "basedOn": "Based on: {sources}",
+  "guides": "{count, plural, one {# fix guide} other {# fix guides}}",
+  "limits": {
+    "heading": "What a grade does not say",
+    "body": "A grade describes what was visible from outside on the day of the scan. It is not a certificate or an audit, and an A+ does not mean a site has no holes. The code behind a login and everything on the server stay unseen."
+  },
+  "reuse": {
+    "heading": "Use these rules",
+    "body": "The text is free to reuse, also commercially, under <license>CC BY 4.0</license>, as long as you credit {app}. Found a rule that is wrong or missing? <contact>Tell us</contact>. The English text is the binding one."
+  }
+}

@@ -890,5 +890,6 @@
   "This is this server's own site.": "これはこのサーバー自身のサイトです。",
   "Without the part after the question mark, this is not one page.": "疑問符より後ろの部分がないと、1 つのページを示しません。",
   "Send action ({0}), id and an optional reason of up to {1} characters.": "action ({0})、id、任意で {1} 文字以内の reason を送信してください。",
-  "This report no longer exists.": "この報告はもう存在しません。"
+  "This report no longer exists.": "この報告はもう存在しません。",
+  "The baseline label shows the grade and the date, and only those": "ラベル baseline に表示できるのは評価と日付だけです"
 }

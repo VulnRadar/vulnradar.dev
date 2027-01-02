@@ -167,6 +167,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href={ROUTES.BASELINE} className={listLinkClass}>
+                  {t("baseline")}
+                </Link>
+              </li>
+              <li>
                 <Link href={ROUTES.ROADMAP} className={listLinkClass}>
                   {t("roadmap")}
                 </Link>

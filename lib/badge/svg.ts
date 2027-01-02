@@ -11,10 +11,25 @@
 import { BRAND } from "@/lib/config/brand";
 import { APP_NAME } from "@/lib/config/client-constants";
 import { pluralize } from "@/lib/ui/plural";
-import type { BadgeOptions, BadgePart, BadgeStyle } from "./options";
+import {
+  GRADE_RULES_VERSION,
+  type BadgeOptions,
+  type BadgePart,
+  type BadgeStyle,
+} from "./options";
 
 export type BadgeStatus = "safe" | "caution" | "unsafe";
 export type BadgeState = BadgeStatus | "neutral";
+
+/** What a Baseline badge prints instead of a grade it cannot stand behind. */
+export const BASELINE_REFUSALS = {
+  unverified: "Domain not verified",
+  outdated: "Out of date",
+  ungraded: "Not graded",
+} as const;
+
+export type BaselineBadge =
+  { grade: string } | { refused: keyof typeof BASELINE_REFUSALS };
 
 /** What a badge can show. Any field is null when the scan has no value. */
 export interface BadgeData {
@@ -26,6 +41,8 @@ export interface BadgeData {
   checksRun: number | null;
   /** ASCII hostname (an IDN arrives as punycode from new URL().hostname). */
   host: string | null;
+  /** For the baseline label only. Absent reads as not graded. */
+  baseline?: BaselineBadge;
 }
 
 /**
@@ -133,7 +150,7 @@ export function renderExpiredBadge(): string {
  */
 export function renderLegacyBadgeFor(data: {
   status: BadgeStatus;
-  grade: string;
+  grade: string | null;
   scannedAt: string | null;
 }): string {
   const color = {
@@ -146,7 +163,11 @@ export function renderLegacyBadgeFor(data: {
     day: "numeric",
     year: "numeric",
   });
-  return renderLegacyBadge(data.status, `${data.grade} - ${scanDate}`, color);
+  return renderLegacyBadge(
+    data.status,
+    data.grade ? `${data.grade} - ${scanDate}` : scanDate,
+    color,
+  );
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -186,6 +207,8 @@ export function badgeLabelText(
   host: string | null,
 ): string {
   if (label === "brand") return APP_NAME;
+  if (label === "baseline")
+    return `${APP_NAME} Baseline ${GRADE_RULES_VERSION}`;
   if (label === "host" && host) {
     return host.length > HOST_MAX ? `${host.slice(0, HOST_MAX - 3)}...` : host;
   }
@@ -247,8 +270,27 @@ export function badgePartText(
   }
 }
 
+/** The data a badge draws from: the baseline label has its own grade and colour. */
+function baselineData(data: BadgeData): BadgeData {
+  const b = data.baseline;
+  if (!b || "refused" in b) return { ...data, grade: null, status: null };
+  const status =
+    b.grade === "D" || b.grade === "F"
+      ? "unsafe"
+      : b.grade === "C"
+        ? "caution"
+        : "safe";
+  return { ...data, grade: b.grade, status };
+}
+
 /** The value text: the chosen parts that have a value, in BADGE_PARTS order. */
 export function badgeValueText(options: BadgeOptions, data: BadgeData): string {
+  if (options.label === "baseline") {
+    const b = data.baseline;
+    if (!b || "refused" in b)
+      return BASELINE_REFUSALS[b ? b.refused : "ungraded"];
+    data = baselineData(data);
+  }
   const texts = options.parts
     .map((part) => badgePartText(part, options, data))
     .filter((t): t is string => t !== null);
@@ -264,7 +306,8 @@ export function renderBadgeSvg(options: BadgeOptions, data: BadgeData): string {
   const m = metrics(options.style, options.size === "large");
   const label = badgeLabelText(options.label, data.host);
   const value = badgeValueText(options, data);
-  const fill = BADGE_STATE_FILLS[data.status ?? "neutral"];
+  const { status } = options.label === "baseline" ? baselineData(data) : data;
+  const fill = BADGE_STATE_FILLS[status ?? "neutral"];
   const labelW = label.length * LABEL_CHAR * m.scale;
   const valueW = value.length * VALUE_CHAR * m.scale;
   const y = r1(m.height / 2 + (m.font * 4) / 11);

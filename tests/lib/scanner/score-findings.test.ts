@@ -59,7 +59,9 @@ describe("scoreFindings", () => {
   });
 
   it("lowers the engine confidence for an incomplete scan, as it always did", () => {
-    expect(scoreFindings([Y], new Set(), { incomplete: true })).toMatchObject({
+    expect(
+      scoreFindings([Y], new Set(), { incomplete: ["dns"] }),
+    ).toMatchObject({
       engineConfidence: getEngineConfidence([Y], true),
     });
   });
@@ -70,6 +72,7 @@ describe("scoreFindings", () => {
     ).toEqual([
       "dangerScore",
       "engineConfidence",
+      "gradeRules",
       "safetyRating",
       "scoreVersion",
       "siteGrade",
@@ -77,8 +80,8 @@ describe("scoreFindings", () => {
   });
 
   it("stamps the grade curve's version, so old and new grades are never compared", () => {
-    expect(SCORE_VERSION).toBe(3);
-    expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(3);
+    expect(SCORE_VERSION).toBe(4);
+    expect(scoreMeta(scoreFindings([X], new Set())).scoreVersion).toBe(4);
   });
 });
 

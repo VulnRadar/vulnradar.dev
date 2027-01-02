@@ -147,6 +147,8 @@
   "probeCrlfInjectionDescription": "Adds a line break and a test header to page parameters and flags one whose test header comes back as a real response header.",
   "probeXssParameterLabel": "XSS in page parameters",
   "probeXssParameterDescription": "Puts a random word in page parameters and, wherever it is printed, checks whether a value can break out of that spot and become part of the page.",
+  "probeJsonBodyLabel": "Injection in JSON requests",
+  "probeJsonBodyDescription": "Finds the JSON requests the site's own scripts send and puts test text in their fields: up to 5 messages to each, 10 requests a page. Flags database errors and text that comes back computed.",
   "ctaLabel": "Site or URL to scan",
   "ctaButton": "Scan it"
 }

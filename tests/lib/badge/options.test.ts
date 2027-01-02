@@ -48,6 +48,13 @@ describe("parseBadgeOptions", () => {
     },
   );
 
+  it("holds the baseline label to the grade and the date", () => {
+    const baseline = { ...VALID, label: "baseline" };
+    expect(parseBadgeOptions(baseline).ok).toBe(true);
+    for (const parts of [["grade"], ["grade", "date", "risk"], ["status"]])
+      expect(parseBadgeOptions({ ...baseline, parts }).ok).toBe(false);
+  });
+
   it("accepts every part", () => {
     for (const part of BADGE_PARTS) {
       expect(parseBadgeOptions({ ...VALID, parts: [part] }).ok, part).toBe(

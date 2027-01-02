@@ -346,6 +346,12 @@ export interface ScanResult {
    */
   siteGrade?: SiteGrade;
   /**
+   * The rules behind the grade (lib/scanner/grade-rules.ts): the ids of those
+   * that do not hold and those this scan could not check. Left out of reports
+   * for strangers, where a rule's name would say what was found.
+   */
+  gradeRules?: { version?: string; broken: string[]; unchecked: string[] };
+  /**
    * The `siteGrade` of the previous complete scan of the same site, stored in
    * result_meta.previousGrade so the result can say "Grade C to B since 12
    * Nov" without a second request (the date is diffAgainst.previousScannedAt).

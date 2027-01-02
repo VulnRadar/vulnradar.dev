@@ -29,6 +29,7 @@ const share: Share = {
   expiresAt: null,
   publiclyListed: true,
   summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+  siteGrade: "B" as const,
   findings: [],
   findingsCount: 0,
 };

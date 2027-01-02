@@ -1,3 +1,4 @@
+import type { SiteGrade } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 
@@ -24,6 +25,8 @@ export interface Share {
     low: number;
     info: number;
   };
+  /** The letter stored with the scan; null when it was not graded. */
+  siteGrade: SiteGrade | null;
   findings: Vulnerability[];
   findingsCount: number;
 }

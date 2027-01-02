@@ -14,6 +14,8 @@
  * VulnRadar ships as "checks".
  */
 
+import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
+import { getCheckEmission } from "@/lib/scanner/check-emission";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -298,6 +300,10 @@ describe("detection coverage (no silent no-ops)", () => {
       if (ASYNC_ONLY_CATEGORIES.has(def.category)) continue;
       if (PAGE_CHECK_IDS.has(def.id)) continue;
       if (PACK_CHECK_IDS.has(def.id)) continue;
+      // The write-up of a probe built in code, named in its emittedAs.
+      const { emittedAs } = getCheckEmission(def.id);
+      if (emittedAs.length > 0 && emittedAs.every((id) => getAsyncCheckDef(id)))
+        continue;
       if (CATEGORIES_WITH_INLINE_DETECTORS.has(def.category) === false) {
         // Unknown category without inline detector — not async-only.
         missing.push({ id: def.id, category: def.category });
