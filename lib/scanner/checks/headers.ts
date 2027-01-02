@@ -1486,7 +1486,9 @@ export const detectors: Record<string, DetectFn> = {
         return false;
       }
       if (srcHost === pageHost) return false;
-      if (/\bsandbox\s*=/i.test(tag)) return false;
+      // With or without a value: a bare `sandbox` is the strictest one.
+      if (/\ssandbox(?=[\s=/>])/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""')))
+        return false;
       return !isSandboxExemptEmbed(src);
     });
     if (noSandbox.length > 0) {

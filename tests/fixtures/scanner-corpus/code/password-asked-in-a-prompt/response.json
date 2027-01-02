@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Members</title>\n</head>\n<body>\n<main>\n<h1>Members</h1>\n<p id=\"out\">Ready</p>\n<script>\nconst pw = prompt(\"Password\");\nif (pw === \"sommer-kiesel-77\") location.href = \"/members-area.html\";\n</script></main>\n</body>\n</html>\n"
+}

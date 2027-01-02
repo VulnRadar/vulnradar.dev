@@ -221,6 +221,15 @@ const GENERIC_SECRET_ASSIGNMENT =
   /\b(token|secret|api[-_]?key|access[-_]?key|private[-_]?key|auth[-_]?key)\b\s*[:=]\s*["']([A-Za-z0-9+/=_.-]{20,200})["']/gi;
 
 /**
+ * A key a script sends in a request header of its own ("X-Api-Key"). The
+ * header says what the value is for, so a plain hex key counts here too.
+ * Algolia's and Typesense's are the search keys made to be shown.
+ */
+const KEY_HEADER =
+  /["'`](x-(?!algolia-|typesense-)(?:[a-z0-9]{1,20}-){0,3}(?:api-?key|(?:access|auth|secret|private)-key))["'`]\]?\s{0,5}[:,=]\s{0,5}["'`]([A-Za-z0-9+/=_.-]{20,200})["'`]/gi;
+const KEY_HEADER_MIN_ENTROPY = 3.2;
+
+/**
  * Value shapes already owned by a dedicated vendor-specific check in this
  * file or in code.ts: every distinctive prefix from code.ts's
  * `hardcoded-secrets` pattern list, plus the prefixes the ~50 `secret-*`
@@ -614,21 +623,23 @@ const rawDetectors: Record<string, DetectFn> = {
     if (!body) return null;
     const found: { name: string; value: string }[] = [];
     const seen = new Set<string>();
-    let m: RegExpExecArray | null;
-    GENERIC_SECRET_ASSIGNMENT.lastIndex = 0;
-    while ((m = GENERIC_SECRET_ASSIGNMENT.exec(body))) {
-      const [, name, value] = m;
-      // Already owned by a dedicated vendor-specific check in this file
-      // (hardcoded-secrets or one of the secret-* detectors below) --
-      // skip so the same leaked value isn't reported twice under two ids.
-      if (KNOWN_VENDOR_VALUE_FORMAT.test(value)) continue;
-      if (shannonEntropy(value) < GENERIC_SECRET_MIN_ENTROPY) continue;
-      const key = `${name.toLowerCase()}:${value}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      found.push({ name, value });
-      if (found.length >= 5) break;
-    }
+    for (const [pattern, minEntropy] of [
+      [GENERIC_SECRET_ASSIGNMENT, GENERIC_SECRET_MIN_ENTROPY],
+      [KEY_HEADER, KEY_HEADER_MIN_ENTROPY],
+    ] as const)
+      for (const [, name, value] of body.matchAll(pattern)) {
+        // Already owned by a dedicated vendor-specific check in this file
+        // (hardcoded-secrets or one of the secret-* detectors below) --
+        // skip so the same leaked value isn't reported twice under two ids.
+        if (KNOWN_VENDOR_VALUE_FORMAT.test(value)) continue;
+        if (shannonEntropy(value) < minEntropy) continue;
+        if (pattern === KEY_HEADER && !/\d/.test(value)) continue;
+        const key = `${name.toLowerCase()}:${value}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        found.push({ name, value });
+        if (found.length >= 5) break;
+      }
     if (found.length === 0) return null;
     const redacted = found
       .map((f) => `${f.name}: ${redactSecret(f.value)}`)

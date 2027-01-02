@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The server judges the password; the page only asks for it.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-placeholder-auth"]
+}
