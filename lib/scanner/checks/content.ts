@@ -27,6 +27,7 @@ import {
   withProseStripped,
   externalEntityDeclarationAt,
   type EvidenceFn as DetectFn,
+  printsPythonTrace,
 } from "../_helpers";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { safeFetch } from "../safe-fetch";
@@ -1688,8 +1689,7 @@ const rawDetectors: Record<string, DetectFn> = {
     if (headers.has("x-debug-token")) found.push("X-Debug-Token header");
     if (headers.has("x-debug-token-link"))
       found.push("X-Debug-Token-Link header");
-    if (body.includes("Traceback (most recent call last)"))
-      found.push("Python traceback");
+    if (printsPythonTrace(body)) found.push("Python traceback");
     if (body.includes("at Object.<anonymous>") && body.includes(".js:"))
       found.push("Node.js stack trace");
     if (/SQLSTATE\[/i.test(body)) found.push("SQL error");
@@ -1740,7 +1740,7 @@ const rawDetectors: Record<string, DetectFn> = {
       },
       {
         name: "Django error",
-        pattern: /Traceback \(most recent call last\)|SyntaxError at \//i,
+        pattern: /SyntaxError at \//i,
       },
     ];
     // An error shown as code is an example on any page, article or not. A
@@ -1754,6 +1754,7 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const { name, pattern } of patterns) {
       if (pattern.test(page)) found.push(name);
     }
+    if (printsPythonTrace(page)) found.push("Python error");
     return found.length > 0
       ? `Error messages exposed: ${found.join(", ")}`
       : null;
@@ -2422,7 +2423,10 @@ const rawDetectors: Record<string, DetectFn> = {
     // A picture's address, a checksum and a cache key protect nothing. A
     // secret near the call is insecure-crypto's to report.
     // shortcut: the first 200 calls, as callsTo reads them.
+    const php = /^\s*<\?php/.test(body);
     for (const m of [...body.matchAll(hashes)].slice(0, 200)) {
+      // PHP joins text with a dot: $key.md5($state).
+      if (php && m[0].startsWith(".")) continue;
       const near = body.slice(Math.max(0, m.index - 80), m.index + 120);
       if (
         !/avatar|checksum|content-?md5|\betag|cache|\bfile|\bblob/i.test(near)

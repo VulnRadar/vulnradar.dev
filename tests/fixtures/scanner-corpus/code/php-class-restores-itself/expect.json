@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "PHP restores what the program stored itself, and the hash names a stored result.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-insecure-deserialize", "weak-crypto"]
+}

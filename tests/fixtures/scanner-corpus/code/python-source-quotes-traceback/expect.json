@@ -1,0 +1,10 @@
+{
+  "kind": "look-alike",
+  "note": "The program writes the line down; nothing went wrong here.",
+  "mustFire": [],
+  "mustNotFire": [
+    "debug-indicators",
+    "exposed-error-messages",
+    "page-stack-trace-disclosed"
+  ]
+}

@@ -191,12 +191,15 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "supply-chain-env-file-exposed": (_url, _headers, body) => {
     // .env file fingerprint: lines of KEY=value with common secret names
-    const envLines = trimmedLines(body).filter((l) =>
-      /^[A-Z_]+=/.test(l),
-    ).length;
+    const lines = trimmedLines(body);
+    const envLines = lines.filter((l) => /^[A-Z_]+=/.test(l)).length;
     if (envLines >= 3) {
-      const hasSecrets =
-        /(?:PASSWORD|SECRET|KEY|TOKEN|API|DSN|DATABASE_URL)\s*=/i.test(body);
+      // On a line of its own: key=None is an argument in a program.
+      const hasSecrets = lines.some((l) =>
+        /^(?:export\s{1,5})?[A-Z0-9_]{0,80}(?:PASSWORD|SECRET|KEY|TOKEN|API|DSN|DATABASE_URL)\s{0,5}=/.test(
+          l,
+        ),
+      );
       if (hasSecrets) {
         return `.env configuration file exposed with ${envLines}+ environment variables including secret keys.`;
       }

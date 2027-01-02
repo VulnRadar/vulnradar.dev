@@ -18,6 +18,7 @@ import {
   NODE_STACK_FRAME,
   stripProse,
   WERKZEUG_DEBUGGER_MARKUP,
+  printsPythonTrace,
 } from "../../_helpers";
 
 /**
@@ -200,7 +201,7 @@ export const disclosureChecks: PageCheck[] = [
         withoutExamples(ctx.body) + "\n" + ctx.comments.join("\n");
       for (const { name, re } of STACK_TRACE_PATTERNS) {
         const m = haystack.match(re);
-        if (m) {
+        if (m && (name !== "Python" || printsPythonTrace(haystack))) {
           return {
             evidence: `A ${name}-style stack trace or interpreter error appears in the response.`,
             excerpts: [excerpt("stack trace", m[0])],

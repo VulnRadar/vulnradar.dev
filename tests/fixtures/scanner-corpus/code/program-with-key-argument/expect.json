@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The settings are a window size and a title.",
+  "mustFire": [],
+  "mustNotFire": ["supply-chain-env-file-exposed"]
+}

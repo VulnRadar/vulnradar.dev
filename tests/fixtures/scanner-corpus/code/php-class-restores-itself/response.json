@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/php-class-restores-itself.php.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nclass Calculation\n{\n    public function __unserialize(array $data): void\n    {\n        $this->state = $data[\"state\"];\n    }\n    public function load(): array\n    {\n        $key = $this->name.md5(json_encode($this->state));\n        return unserialize($this->store->get($key));\n    }\n}\n"
+}

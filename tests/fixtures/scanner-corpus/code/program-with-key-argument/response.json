@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/program-with-key-argument.sh",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "#!/bin/sh\nWIDTH=8\nHEIGHT=4\nTITLE=notes\nopen_window --key=None --width=\"$WIDTH\"\n"
+}

@@ -1252,3 +1252,16 @@ export function findAwsSecretKey(text: string): string | null {
   }
   return null;
 }
+
+/**
+ * Whether the text holds a Python error as Python prints it. A source file
+ * with functions of its own only writes the line down, in a string or a
+ * docstring.
+ */
+export function printsPythonTrace(body: string): boolean {
+  return (
+    body.includes("Traceback (most recent call last)") &&
+    (/^\s*<(?:!doctype|html)\b/i.test(body) ||
+      !/^(?:async def|def|class) \w{1,80}[(:]/m.test(body))
+  );
+}

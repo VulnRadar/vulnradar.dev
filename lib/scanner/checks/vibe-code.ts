@@ -618,14 +618,27 @@ const rawDetectors: Record<string, DetectFn> = {
       // The module being loaded, not its name anywhere: a link to a page
       // about node-serialize is not an import of it.
       /require\s*\(\s*["']node-serialize["']\s*\)|from\s+["']node-serialize["']/i,
-      // With no classes allowed it only makes plain values.
-      /unserialize\s*\((?![^;\n]{0,200}allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\]))/i,
     ];
     for (const p of patterns) {
       if (p.test(body)) {
         return "Unsafe deserialization of user input detected. Validate schema before using parsed data.";
       }
     }
+    // Not a class's own __unserialize, nor PHP reading back what it stored.
+    const php = /^\s*<\?php/.test(body);
+    for (const { args, index } of callsTo(
+      body,
+      /(?<![\w$]|function )unserialize\s*\(/gi,
+    ))
+      if (
+        !/allowed_classes["']\s{0,5}=>\s{0,5}(?:false|\[\s{0,5}\])/.test(
+          args[1] ?? "",
+        ) &&
+        (!php ||
+          readsInPlace(body, args[0]) ||
+          visitorValues(body, args[0], index).length > 0)
+      )
+        return "Unsafe deserialization of user input detected. Validate schema before using parsed data.";
     return null;
   },
 
