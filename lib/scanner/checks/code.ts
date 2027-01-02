@@ -398,15 +398,27 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     name: "Facebook Token",
     pattern: /EAA(?<=["']EAA)[0-9A-Za-z]{100,}(?=["'])/g,
   },
-  { name: "RSA Private Key", pattern: /-----BEGIN RSA PRIVATE KEY-----/g },
-  { name: "EC Private Key", pattern: /-----BEGIN EC PRIVATE KEY-----/g },
+  // The header line alone is how a page writes about keys: key text follows it
+  // in a real one. Looked ahead for, so none of it ends up in the evidence.
+  {
+    name: "RSA Private Key",
+    pattern:
+      /-----BEGIN RSA PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
+  },
+  {
+    name: "EC Private Key",
+    pattern:
+      /-----BEGIN EC PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
+  },
   {
     name: "PGP Private Key",
-    pattern: /-----BEGIN PGP PRIVATE KEY BLOCK-----/g,
+    pattern:
+      /-----BEGIN PGP PRIVATE KEY BLOCK-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
   },
   {
     name: "SSH Private Key",
-    pattern: /-----BEGIN (?:OPENSSH |DSA )?PRIVATE KEY-----/g,
+    pattern:
+      /-----BEGIN (?:OPENSSH |DSA )?PRIVATE KEY-----(?=[\s\S]{0,200}?[A-Za-z0-9+/]{40})/g,
   },
   {
     name: "Generic Secret",
@@ -1554,6 +1566,15 @@ const rawDetectors: Record<string, DetectFn> = {
         .slice(Math.max(0, match.index - 150), match.index)
         .toLowerCase();
       if (/default|change|please|first login|documentation/.test(before))
+        continue;
+      // A page with no password field that says "default" right after the pair
+      // is writing about such logins, not offering one.
+      if (
+        !/type=["']?password/i.test(page) &&
+        /\bdefault\b/i.test(
+          body.slice(match.index, match.index + 100).replace(/<[^>]*>/g, " "),
+        )
+      )
         continue;
       return `Default credentials reference: ${d}`;
     }
