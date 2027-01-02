@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "The mechanism is called ip4.",
+  "mustFire": ["email-spf-syntax-error"],
+  "mustNotFire": []
+}

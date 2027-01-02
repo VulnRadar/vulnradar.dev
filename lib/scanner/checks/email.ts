@@ -39,6 +39,7 @@ export const detectors: Record<string, DetectFn> = {
   "email-dmarc-subdomain-policy-weaker": () => null,
   "email-dkim-weak-key": () => null,
   "email-spf-multiple-records": () => null,
+  "email-spf-syntax-error": () => null,
   "email-spf-all-mechanism-missing": () => null,
   "email-spf-redirect-ignored-with-all": () => null,
   "email-spf-macro-mechanism": () => null,
@@ -71,6 +72,7 @@ export const detectors: Record<string, DetectFn> = {
 import type { Vulnerability, Severity } from "../types";
 import { generateId, withDeadline } from "../_helpers";
 import { resolveTxtOnce, resolveMxOnce } from "../dns-memo";
+import { isIP, isIPv4 } from "node:net";
 import { safeFetch } from "../safe-fetch";
 import { safeReadBody } from "../read-bounded-body";
 import { SCANNER_UA } from "../user-agent";
@@ -148,6 +150,54 @@ async function txtRecords(name: string): Promise<string[] | null> {
 
 // ── SPF ─────────────────────────────────────────────────────────────────
 
+/** Whether one term of an SPF record is written as RFC 7208 section 12 has it. */
+function isSpfTerm(term: string): boolean {
+  // A modifier. Unknown ones are allowed, and read by nobody.
+  const modifier = /^([a-z][a-z0-9._-]*)=(.*)$/i.exec(term);
+  if (modifier)
+    return !/^(?:redirect|exp)$/i.test(modifier[1]) || isSpfDomain(modifier[2]);
+  const m = /^[-+~?]?([a-z0-9]+)(?::([^/]*(?:\{[^}]*\}[^/]*)*))?(\/.*)?$/i.exec(
+    term,
+  );
+  if (!m) return false;
+  const [, name, value, length] = m;
+  switch (name.toLowerCase()) {
+    case "all":
+      return value === undefined && length === undefined;
+    case "include":
+    case "exists":
+      return value !== undefined && isSpfDomain(value) && length === undefined;
+    case "ptr":
+      return (
+        (value === undefined || isSpfDomain(value)) && length === undefined
+      );
+    case "a":
+    case "mx":
+      return (
+        (value === undefined || isSpfDomain(value)) &&
+        (length === undefined ||
+          /^(?:\/\d{1,2})?(?:\/\/\d{1,3})?$/.test(length))
+      );
+    case "ip4":
+      return (
+        isIPv4(value ?? "") &&
+        (length === undefined || /^\/(?:[12]?\d|3[0-2])$/.test(length))
+      );
+    case "ip6":
+      return (
+        isIP(value ?? "") === 6 &&
+        (length === undefined || /^\/(?:\d{1,2}|1[01]\d|12[0-8])$/.test(length))
+      );
+    default:
+      return false;
+  }
+}
+
+/** A name, or one with macros. Only what can be no name at all is refused. */
+function isSpfDomain(value: string): boolean {
+  return value.includes("%{") || /^[^\s/,;:"'()<>@]+\.?$/.test(value);
+}
+
 /**
  * Every SPF finding that can be read off the apex TXT set, plus the one
  * that needs a bounded second round of lookups (unresolvable include).
@@ -198,6 +248,38 @@ export async function checkSpfRecordQuality(
 
   const record = spfRecords[0].trim();
   const terms = record.split(/\s+/).slice(1);
+
+  const broken = terms.find((t) => !isSpfTerm(t));
+  if (broken !== undefined) {
+    findings.push(
+      makeEmailVuln(
+        "email-spf-syntax-error",
+        url,
+        "SPF record with a syntax error",
+        "medium",
+        `The SPF record for ${domain} contains "${broken.slice(0, 80)}", which is not valid SPF. One term that cannot be read makes the whole record a permanent error.`,
+        `SPF record for ${domain}: "${record.slice(0, 200)}"`,
+        "A receiver that cannot read one term stops and returns permerror. The rest of the record, including the -all at the end, is not applied, so the domain is left without a working sender policy while the record looks like it is in place.",
+        "RFC 7208 section 4.6 has the receiver check the whole record before it uses any of it. The usual causes are small: ipv4: instead of ip4:, a comma or semicolon between terms, a space after a colon, or an address with nothing in front of it.",
+        [
+          `Correct or remove "${broken.slice(0, 80)}".`,
+          "Separate terms with single spaces only, and write addresses as ip4: or ip6: followed by the address.",
+          "Check the corrected record with an SPF validator before publishing it.",
+          `Verify with: dig +short TXT ${domain} | grep spf1`,
+        ],
+        [
+          {
+            label: "Terms separated by spaces",
+            language: "dns",
+            code: `; wrong\n; "v=spf1 mx, ipv4:192.0.2.1, -all"\n\n; right\n${domain}. IN TXT "v=spf1 mx ip4:192.0.2.1 -all"`,
+          },
+        ],
+        90,
+      ),
+    );
+    // As with two records: a policy nobody applies is not worth judging.
+    return findings;
+  }
 
   const allTerm = terms.find((t) => /^[-~+?]?all$/i.test(t));
   const redirect = terms.find((t) => /^redirect=/i.test(t));
@@ -297,7 +379,10 @@ export async function checkSpfRecordQuality(
   }
 
   // Bounded second round: does each include: target actually publish SPF?
-  const includeTargets = terms
+  // Nothing after the first all is ever read.
+  const includeTargets = (
+    allTerm ? terms.slice(0, terms.indexOf(allTerm)) : terms
+  )
     .filter((t) => /^include:/i.test(t))
     .map((t) => t.slice("include:".length))
     .filter((t) => t.length > 0 && !t.includes("%"))
@@ -436,7 +521,14 @@ export async function checkDmarcReporting(
   // internal.
   const externalTargets = uris
     .filter((u) => /^mailto:/i.test(u))
-    .map((u) => u.slice("mailto:".length).split("@")[1]?.toLowerCase())
+    // "!10m" after an address is the largest report it takes.
+    .map((u) =>
+      u
+        .slice("mailto:".length)
+        .replace(/!\d+[kmgt]?$/i, "")
+        .split("@")[1]
+        ?.toLowerCase(),
+    )
     .filter(
       (d): d is string =>
         !!d && registrableDomain(d) !== registrableDomain(domain),

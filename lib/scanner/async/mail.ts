@@ -431,19 +431,28 @@ export async function checkSPFChain(
   return [];
 }
 
+/** The tag every DMARC record starts with. Anything but ; after it voids it. */
+const DMARC_RECORD = /^v\s*=\s*DMARC1\s*(?:;|$)/;
+
 /**
  * Looks up _dmarc.<hostname> and returns the v=DMARC1 record, or null if
  * genuinely absent (ENODATA/ENOTFOUND/ENOENT). Rethrows on a transient DNS
  * error (timeout, SERVFAIL) so the caller can skip rather than
  * false-positive "missing".
  */
-async function lookupDmarcTxt(hostname: string): Promise<string | null> {
+async function lookupDmarcTxt(
+  hostname: string,
+  onUnreadable?: (record: string) => void,
+): Promise<string | null> {
   const records = await withDeadline(
     resolveTxtOnce(`_dmarc.${hostname}`),
     DNS_LOOKUP_TIMEOUT_MS,
   );
   const flat = records.map((r) => r.join(""));
-  return flat.find((r) => /^v\s*=\s*DMARC1/.test(r)) ?? null;
+  const record = flat.find((r) => DMARC_RECORD.test(r));
+  const near = record ? undefined : flat.find((r) => /^v\s*=\s*DMARC1/.test(r));
+  if (near) onUnreadable?.(near);
+  return record ?? null;
 }
 
 /** One tag of a DMARC record, which may have spaces around its equals sign. */
@@ -457,8 +466,9 @@ export async function checkDMARC(
 ): Promise<Vulnerability[]> {
   const findings: Vulnerability[] = [];
   let dmarc: string | null;
+  let unreadable = "";
   try {
-    dmarc = await lookupDmarcTxt(domain);
+    dmarc = await lookupDmarcTxt(domain, (record) => (unreadable = record));
   } catch (err: unknown) {
     const code =
       err && typeof err === "object" && "code" in err
@@ -492,12 +502,18 @@ export async function checkDMARC(
       makeVuln(
         url,
         A.missingDmarcRecord,
-        "No DMARC (Domain-based Message Authentication) record was found.",
-        `No TXT record at _dmarc.${domain} starting with 'v=DMARC1', and no organizational-domain policy to inherit from either.`,
+        unreadable
+          ? "The DMARC record cannot be read, so mail receivers act as if there were none."
+          : "No DMARC (Domain-based Message Authentication) record was found.",
+        unreadable
+          ? `The record at _dmarc.${domain} has something other than a semicolon after v=DMARC1: ${unreadable.slice(0, 200)}`
+          : `No TXT record at _dmarc.${domain} starting with 'v=DMARC1', and no organizational-domain policy to inherit from either.`,
         "Without DMARC, there is no policy telling email receivers how to handle messages that fail SPF/DKIM checks.",
         "DMARC builds on SPF and DKIM to provide email authentication.",
         [
-          "Add a TXT record at _dmarc.yourdomain.com.",
+          unreadable
+            ? "Separate the tags with semicolons only: no commas and no backslashes."
+            : "Add a TXT record at _dmarc.yourdomain.com.",
           "Start with p=none to monitor, then move to p=quarantine or p=reject.",
           "Include a rua= tag to receive aggregate reports.",
         ],
@@ -513,13 +529,16 @@ export async function checkDMARC(
     return findings;
   }
 
-  const policy = dmarcTag(dmarc, "p")?.toLowerCase();
+  // Without p= a receiver falls back to none (RFC 7489 section 6.6.3).
+  const policy = dmarcTag(dmarc, "p")?.toLowerCase() ?? "none";
   if (policy === "none") {
     findings.push(
       makeVuln(
         url,
         A.dmarcPolicySetToNone,
-        "DMARC record exists but policy is set to 'none', meaning failed emails are still delivered.",
+        dmarcTag(dmarc, "p")
+          ? "DMARC record exists but policy is set to 'none', meaning failed emails are still delivered."
+          : "DMARC record exists but has no p= tag, which receivers read as 'none', meaning failed emails are still delivered.",
         `DMARC record: ${dmarc}`,
         "With p=none, DMARC only monitors but does not prevent spoofed emails from being delivered.",
         "A DMARC policy of 'none' is useful for initial monitoring but should be upgraded to 'quarantine' or 'reject'.",

@@ -618,6 +618,36 @@
     "_idx": 22
   },
   {
+    "id": "email-spf-syntax-error",
+    "type": "network-probe",
+    "title": "SPF record with a syntax error",
+    "category": "email",
+    "severity": "medium",
+    "description": "The domain's SPF record contains a term that is not valid SPF, so mail receivers ignore the whole record.",
+    "evidence": "The SPF record for {{url}} contains a term that is not valid SPF.",
+    "riskImpact": "A receiver that cannot read one term stops and returns permerror. The rest of the record, including the -all at the end, is not applied, so the domain is left without a working sender policy while the record looks like it is in place.",
+    "explanation": "RFC 7208 section 4.6 has the receiver check the whole record before it uses any of it. The usual causes are small: ipv4: instead of ip4:, a comma or semicolon between terms, a space after a colon, or an address with nothing in front of it. A modifier this check does not know is allowed, as the standard says, and is not reported.",
+    "fixSteps": [
+      "Correct or remove the term named in the evidence.",
+      "Separate terms with single spaces only, and write addresses as ip4: or ip6: followed by the address.",
+      "Check the corrected record with an SPF validator before publishing it, then look it up again once the old one has expired from caches."
+    ],
+    "codeExamples": [
+      {
+        "label": "Terms separated by spaces",
+        "language": "dns",
+        "code": "; wrong: a comma after each term, and ipv4 for ip4\n; \"v=spf1 mx, ipv4:192.0.2.1, -all\"\n\n; right\nexample.com. IN TXT \"v=spf1 mx ip4:192.0.2.1 -all\""
+      }
+    ],
+    "references": [
+      "https://datatracker.ietf.org/doc/html/rfc7208#section-4.6",
+      "https://datatracker.ietf.org/doc/html/rfc7208#section-12"
+    ],
+    "cwe": "CWE-16",
+    "owasp": "A05:2021",
+    "_idx": 37
+  },
+  {
     "id": "email-spf-all-mechanism-missing",
     "type": "network-probe",
     "title": "SPF record has no all mechanism",

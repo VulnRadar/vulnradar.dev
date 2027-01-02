@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Receivers ignore a record whose tags are not separated by semicolons.",
+  "mustFire": ["dmarc-record"],
+  "mustNotFire": []
+}

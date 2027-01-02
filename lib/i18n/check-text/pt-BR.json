@@ -1560,6 +1560,8 @@
   "The SPF record contains both an all mechanism and a redirect= modifier, so the redirect is dead. RFC 7208 section 6.1 says redirect is ignored whenever an all mechanism is present.": "O registro SPF contém um mecanismo all e um modificador redirect=, então o redirect é inútil. A seção 6.1 da RFC 7208 diz que redirect é ignorado sempre que há um mecanismo all.",
   "SPF record uses macro expansion": "Registro SPF usa expansão de macros",
   "The SPF record contains a macro expansion, which builds a DNS name out of the incoming message. Parts such as the sender's local part or the client IP are substituted into a name that is then queried.": "O registro SPF contém uma expansão de macro, que monta um nome DNS a partir da mensagem recebida. Partes como o local part do remetente ou o IP do cliente são inseridas em um nome que depois é consultado.",
+  "SPF record with a syntax error": "Registro SPF com erro de sintaxe",
+  "The domain's SPF record contains a term that is not valid SPF, so mail receivers ignore the whole record.": "O registro SPF do domínio contém um termo que não é SPF válido, então quem recebe os e-mails ignora o registro inteiro.",
   "SPF include target publishes no SPF record": "Alvo de include SPF não publica registro SPF",
   "An include: mechanism names a domain that resolves but publishes no v=spf1 TXT record. That makes the whole SPF evaluation a permanent error, not just the one mechanism.": "Um mecanismo include: cita um domínio que resolve, mas não publica registro TXT v=spf1. Isso torna toda a avaliação SPF um erro permanente, e não apenas esse mecanismo.",
   "Multiple DMARC records published": "Vários registros DMARC publicados",

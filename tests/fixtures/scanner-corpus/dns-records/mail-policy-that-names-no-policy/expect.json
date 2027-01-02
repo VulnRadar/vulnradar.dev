@@ -1,0 +1,6 @@
+{
+  "kind": "true-positive",
+  "note": "Without p= receivers treat the policy as none.",
+  "mustFire": ["email-dmarc-p-none"],
+  "mustNotFire": ["dmarc-record"]
+}

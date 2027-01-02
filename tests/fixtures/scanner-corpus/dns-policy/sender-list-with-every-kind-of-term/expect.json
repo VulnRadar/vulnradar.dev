@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Every form RFC 7208 allows, in both cases, with a modifier nobody knows.",
+  "mustFire": [],
+  "mustNotFire": ["email-spf-syntax-error"]
+}
