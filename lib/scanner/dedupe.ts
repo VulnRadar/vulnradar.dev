@@ -42,6 +42,10 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "code-auth-sessionstorage-passwords": "client-storage-sensitive",
   "localstorage-sensitive-data": "client-storage-sensitive",
 
+  // A secret under a telling name: js-runtime-nuxt-state-secret-key,
+  // page-inline-script-high-entropy-secret and client-secret-server-setting.
+  "secret-generic-high-entropy-value": "nuxt-state-secret",
+
   // A password hash in the page. page-data-holds-account-secret names the
   // field when the hash sits in the data of a framework.
   "password-hash-exposed": "account-secret-in-page",

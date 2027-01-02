@@ -6,6 +6,7 @@ import {
   shannonEntropy,
   stripExampleContent,
 } from "../_helpers";
+import { isChosenPassword } from "../checks/code";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import type { PageContext } from "../page-context";
 import type { CheckPack, PackPageCheck } from "./types";
@@ -89,7 +90,7 @@ function scan(
   return found;
 }
 
-function where(ctx: PageContext, f: Found): string {
+function where(ctx: PageContext, f: Pick<Found, "token" | "anchor">): string {
   if (!ctx.isHtml) return "the response body";
   return ctx.inlineScript.includes(f.anchor ?? f.token)
     ? "an inline script"
@@ -124,6 +125,46 @@ function report(
 const B = String.raw`(?<![A-Za-z0-9_-])`;
 const E = String.raw`(?![A-Za-z0-9_-])`;
 const bounded = (source: string) => new RegExp(B + source + E, "g");
+
+/** The names a server's settings have. Any other name can be a label or a form field. */
+const SERVER_PASSWORD =
+  /\b((?:[A-Z][A-Z0-9]{0,20}_){0,3}(?:DB|DATABASE|POSTGRES|PG|MYSQL|MARIADB|MONGO|MONGODB|REDIS|SMTP|MAIL|EMAIL|ADMIN|ROOT|FTP|SFTP|SSH|LDAP)_(?:[A-Z]{1,12}_)?PASS(?:WORD)?)["']?\s{0,5}[:=]\s{0,5}(["'])([^"'\s]{6,100})\2/g;
+const SERVER_SECRET =
+  /\b((?:[A-Z][A-Z0-9]{0,20}_){0,3}(?:(?:JWT|SESSION|NEXTAUTH|AUTH|COOKIE|WEBHOOK|SIGNING|APP|CLIENT|CRON|TOKEN)_SECRET(?:_KEY)?|ENCRYPTION_KEY|TWILIO_AUTH_TOKEN)|(?:jwt|session|cookie)Secret|twilioAuthToken|[a-z]{3,12}ClientSecret)["']?\s{0,5}[:=]\s{0,5}(["'])([\w+/=.-]{16,128})\2/g;
+/** Formats that a check of their own reports. */
+const OWN_FORMAT = /^(?:GOCSPX-|[a-z]{2,6}_)/;
+
+function serverSettings(ctx: PageContext): CheckHit | null {
+  if (!ctx.isHtml && !ctx.isJson && !/javascript/.test(ctx.contentType ?? ""))
+    return null;
+  // Most pages hold none of these, and the two patterns are slow to say so.
+  if (
+    !/_PASS|_SECRET|_KEY|_TOKEN|Secret["']?\s{0,5}[:=]|AuthToken/.test(ctx.body)
+  )
+    return null;
+  const text = searchText(ctx.body);
+  const names = new Set<string>();
+  for (const [, name, , value] of text.matchAll(SERVER_PASSWORD))
+    if (isChosenPassword(value!)) names.add(name!);
+  for (const [, name, , value] of text.matchAll(SERVER_SECRET))
+    if (
+      /\d/.test(value!) &&
+      /[a-z]/i.test(value!) &&
+      !/PAYPAL|STRIPE/.test(name!) &&
+      !OWN_FORMAT.test(value!) &&
+      !/change|replace/i.test(value!) &&
+      !looksLikePlaceholder(value!)
+    )
+      names.add(name!);
+  if (names.size === 0) return null;
+  const shown = [...names].slice(0, 5);
+  return {
+    evidence: `A setting meant for the server in ${where(ctx, { token: shown[0]! })}: ${shown.join(", ")}. The values are not repeated here.`,
+    excerpts: shown.map((name) =>
+      excerpt(name, `${name}: "..."`, lineAt(ctx.body, ctx.body.indexOf(name))),
+    ),
+  };
+}
 
 // ── Decoders for the checks that verify structure ──────────────────────────
 
@@ -314,6 +355,9 @@ const SERVICE_ACCOUNT_EMAIL =
 
 /** Every pattern above, for the linear-time test. */
 export const PATTERNS: readonly RegExp[] = [
+  SERVER_PASSWORD,
+  SERVER_SECRET,
+  OWN_FORMAT,
   SLACK_APP,
   OPENAI_SERVICE,
   SHOPIFY,
@@ -441,6 +485,35 @@ const proxy = (label: string, env: string, call: string): CodeExample => ({
 
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      ...secret({
+        title: "Server setting with a secret is sent to the browser",
+        severity: "high",
+        description:
+          "Settings the site sends to every visitor include one only a server should have, such as a mail password or a session secret.",
+        riskImpact:
+          "Anyone can read the value in the page source. With a session or JWT secret they can sign themselves in as any user, and with a database or mail password they can use that service directly.",
+        explanation:
+          "Front ends often load their settings from window._env_, env.js or config.json, and it is easy to pass on the server's settings along with the public ones. The name says what the value opens, and the value itself is random or a chosen password, not a placeholder.",
+        evidenceNote:
+          "The name of the setting says it belongs on a server; whether the value still works was not tried.",
+        rotate:
+          "Change the value now, then send the browser a short list of public settings instead of everything the server has.",
+        code: {
+          label: "Sending only public settings",
+          language: "typescript",
+          code: '// app/env.js/route.ts: name every setting the browser needs, never pass on process.env\nexport function GET() {\n  const settings = { apiUrl: process.env.PUBLIC_API_URL };\n  return new Response(`window._env_ = ${JSON.stringify(settings)}`, {\n    headers: { "Content-Type": "text/javascript" },\n  });\n}',
+        },
+        references: [
+          "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+        ],
+        evidenceClass: "observed",
+        confidence: 88,
+        dedupeGroup: "nuxt-state-secret",
+      }),
+      id: "client-secret-server-setting",
+      run: (ctx) => serverSettings(ctx),
+    },
     {
       ...secret({
         title: "Slack app-level token in the page",

@@ -1,0 +1,9 @@
+{
+  "kind": "look-alike",
+  "note": "The vendor changes each file behind one address, so no hash can pin it, and these frames break in a sandbox.",
+  "mustFire": [],
+  "mustNotFire": [
+    "page-script-missing-sri",
+    "page-third-party-iframe-no-sandbox"
+  ]
+}

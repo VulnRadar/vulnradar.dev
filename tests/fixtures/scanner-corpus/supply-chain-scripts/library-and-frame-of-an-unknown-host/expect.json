@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-script-missing-sri", "page-third-party-iframe-no-sandbox"],
+  "mustNotFire": []
+}

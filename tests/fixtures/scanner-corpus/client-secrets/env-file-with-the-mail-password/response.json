@@ -1,0 +1,12 @@
+{
+  "comment": "A made-up password.",
+  "url": "https://www.example.test/env.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "body": "window.__ENV = {\n  \"API_URL\": \"https://api.example.test\",\n  \"SMTP_HOST\": \"mail.example.test\",\n  \"SMTP_PASSWORD\": \"{{fake1}}\",\n};\n",
+  "fakes": {
+    "fake1": ["Gr4nit-", "Wolke27!"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/env.js",
+  "status": 200,
+  "headers": {
+    "content-type": "application/javascript; charset=utf-8"
+  },
+  "body": "window.__ENV = {\n  \"API_URL\": \"https://api.example.test\",\n  \"SMTP_PASSWORD\": \"\",\n  \"JWT_SECRET\": \"__JWT_SECRET__\",\n  \"SESSION_SECRET\": \"change-me-in-production-1\",\n  \"PASSWORD_RESET_URL\": \"/account/reset\",\n  \"WRONG_PASSWORD\": \"auth/wrong-password-2\",\n  \"ADMIN_PASSWORD_LABEL\": \"Passwort2\",\n  \"CLIENT_SECRET_HELP\": \"see-the-guide-for-version-2\",\n  \"DATABASE_URL\": \"postgresql://user:password@localhost:5432/app\",\n};\n"
+}

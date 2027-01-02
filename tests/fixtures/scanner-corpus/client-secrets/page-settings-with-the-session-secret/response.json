@@ -1,0 +1,12 @@
+{
+  "comment": "A made-up value.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Shop</title>\n<script>window._env_ = { API_URL: \"https://api.example.test\", SESSION_SECRET: \"{{fake1}}\" };</script></head>\n<body>\n<main>\n<h1>Shop</h1>\n<h1>Shop</h1><div id=\"root\"></div></main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["9f2c7b1e4d8a4c06", "b3e5a7d91f08c264"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Contact</title>\n<script src=\"https://static.example.net/lib/4.2.1/tools.min.js\"></script></head>\n<body>\n<main>\n<h1>Contact</h1>\n<h1>Contact</h1><iframe title=\"Chat\" src=\"https://chat.example.net/room/4\"></iframe></main>\n</body>\n</html>\n"
+}

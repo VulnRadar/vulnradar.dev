@@ -21,6 +21,7 @@
   "client-secret-postman-api-key": "exploitable",
   "client-secret-pulumi-token": "exploitable",
   "client-secret-sentry-auth-token": "exploitable",
+  "client-secret-server-setting": "exploitable",
   "client-secret-service-api-key": "exploitable",
   "client-secret-shippo-live-token": "exploitable",
   "client-secret-shopify-admin-token": "exploitable",

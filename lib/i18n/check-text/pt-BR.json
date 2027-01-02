@@ -2327,5 +2327,7 @@
   "These cloud access rules let everyone in": "Estas regras de acesso à nuvem deixam qualquer um entrar",
   "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "O endereço escaneado respondeu com regras de acesso da Amazon ou do Google Cloud que deixam estranhos gravar arquivos ou assumir uma função.",
   "The two-factor key is sent to another website": "A chave de dois fatores é enviada a outro site",
-  "The QR code for an authenticator app is drawn by another website, so the secret key inside it is sent there.": "O código QR para o app autenticador é desenhado por outro site, então a chave secreta dentro dele é enviada para lá."
+  "The QR code for an authenticator app is drawn by another website, so the secret key inside it is sent there.": "O código QR para o app autenticador é desenhado por outro site, então a chave secreta dentro dele é enviada para lá.",
+  "Server setting with a secret is sent to the browser": "Configuração do servidor com um segredo é enviada ao navegador",
+  "Settings the site sends to every visitor include one only a server should have, such as a mail password or a session secret.": "As configurações que o site envia a cada visitante incluem uma que só um servidor deveria ter, como uma senha de e-mail ou um segredo de sessão."
 }

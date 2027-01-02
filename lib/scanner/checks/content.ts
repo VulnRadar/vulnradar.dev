@@ -2651,7 +2651,11 @@ const rawDetectors: Record<string, DetectFn> = {
     // without them these patterns match Microsoft's own ADO.NET doc example
     // and the generic Prisma/TypeORM/node-postgres "Getting Started"
     // placeholder verbatim.
-    const html = stripExampleContent(body);
+    // A page's own scripts count: window._env_ is where a front end keeps it.
+    const html = [
+      stripExampleContent(body),
+      ...extractScriptContents(body),
+    ].join("\n");
     // Bounded, and the user run stops at its first colon, because the body is
     // the scanned site's own. With both runs free to hold anything, every
     // start tried every colon with every @ after it: repeated "mongodb://a"

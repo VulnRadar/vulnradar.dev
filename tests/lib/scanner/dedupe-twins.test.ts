@@ -311,6 +311,8 @@ describe("script and stylesheet SRI", () => {
 const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   // Credentials and tokens: how bad the finding is depends on what was found.
   "secret-aws-key": "an access key id alone is rated below a secret key",
+  "nuxt-state-secret":
+    "a setting named as a server's is high, a random value under a token-like name medium",
   "client-storage-sensitive":
     "rated by what is stored, from tokens to passwords",
 

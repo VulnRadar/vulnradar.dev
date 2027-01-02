@@ -1050,11 +1050,10 @@ const pageChecks: readonly PackPageCheck[] = [
     tier: "exploitable",
     run(ctx): CheckHit | null {
       const host = twoFactorKeyGoesTo(ctx);
-      return (
-        host && {
-          evidence: `The QR code for an authenticator app is drawn by ${host}, so the key in it is sent there. The key is not shown here.`,
-        }
-      );
+      if (!host) return null;
+      return {
+        evidence: `The QR code for an authenticator app is drawn by ${host}, so the key in it is sent there. The key is not shown here.`,
+      };
     },
   },
 ];
