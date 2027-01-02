@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/comment-names-password-setting.ts",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "/** One shared password: ADMIN_PASSWORD_HASH holds its hash. */\nexport const sharedPassword = () => read(\"hash\");\n"
+}

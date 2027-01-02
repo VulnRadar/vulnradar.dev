@@ -256,8 +256,9 @@ const rawDetectors: Record<string, DetectFn> = {
     const jsonpResponseShape = /^\s*([\w$.]{1,80})\(\s*[{[]/;
     const call = jsonpResponseShape.exec(body);
     // An AMD module (RequireJS define/require) opens with the same shape and
-    // is a script, not a data response wrapped for another origin.
-    if (call && !/^(?:define|require|requirejs)$/.test(call[1])) {
+    // is a script, not a data response wrapped for another origin. A
+    // PowerShell script opens with param([string]$name).
+    if (call && !/^(?:define|require|requirejs|param)$/.test(call[1])) {
       return "JSONP callback pattern detected. Any website can load this endpoint and read the response data.";
     }
     return null;

@@ -194,6 +194,13 @@ const rawDetectors: Record<string, DetectFn> = {
     // A line ending in a comma is an argument in a program.
     const lines = trimmedLines(body).filter((l) => !l.endsWith(","));
     const envLines = lines.filter((l) => /^[A-Z_]+=/.test(l)).length;
+    // A shell script sets names too, but most of its lines run something.
+    if (
+      (body.startsWith("#!") ||
+        lines.some((l) => /^(?:fi|done|esac)\b/.test(l))) &&
+      envLines * 2 < lines.filter((l) => l && !l.startsWith("#")).length
+    )
+      return null;
     if (envLines >= 3) {
       // On a line of its own: key=None is an argument in a program.
       const hasSecrets = lines.some((l) =>

@@ -3054,7 +3054,7 @@ const rawDetectors: Record<string, DetectFn> = {
       return found("turns display_errors on");
     for (const { args, index } of callsTo(
       body,
-      /\.(?:send|json|end|write)\s*\(|\breturn\s(?=\s{0,5}(?:str\(\s{0,5})?traceback\.format_exc\()/g,
+      /(?<!\b(?:process|parent\w{0,20}|worker|_?std(?:err|out)|log(?:ger)?))\.(?:send|json|end|write)\s*\(|\breturn\s(?=\s{0,5}(?:str\(\s{0,5})?traceback\.format_exc\()/g,
       { lines: true },
     )) {
       if (

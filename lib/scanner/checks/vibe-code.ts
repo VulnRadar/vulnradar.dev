@@ -397,6 +397,8 @@ const COMMENTED_VALUE_STOPWORDS = new Set([
 function isPlausibleCommentedCredentialValue(value: string): boolean {
   const v = value.trim();
   if (/^["'][\s\S]*["']$/.test(v)) return true;
+  // ADMIN_PASSWORD_HASH names the setting that holds it.
+  if (/^[A-Z]+(?:_[A-Z]+)+$/.test(v)) return false;
   return !COMMENTED_VALUE_STOPWORDS.has(v.toLowerCase());
 }
 

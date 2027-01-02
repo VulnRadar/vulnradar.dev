@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/install-script-sets-names.sh",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "#!/usr/bin/env bash\nset -euo pipefail\nAPP_DIR=/srv/app\nLOG_FILE=/var/log/app.log\nAPI_URL=https://api.example.test\nset_env() {\n  SETENV_KEY=\"$1\" SETENV_VAL=\"$2\" awk -f set.awk \"$APP_DIR/settings\"\n}\nif [ ! -d \"$APP_DIR\" ]; then\n  mkdir -p \"$APP_DIR\"\nfi\nset_env NAME \"$(hostname)\"\necho \"installed\" >> \"$LOG_FILE\"\n"
+}

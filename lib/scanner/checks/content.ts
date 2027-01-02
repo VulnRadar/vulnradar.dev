@@ -3260,6 +3260,8 @@ const rawDetectors: Record<string, DetectFn> = {
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
         // __version__ = "3.5.0.1", version="1.0.0.0"
         if (/version_{0,2}\s{0,3}[:=]\s{0,3}["']$/i.test(before)) return false;
+        // requests<2.32.0.0
+        if (/\w(?:[~<>!=]=|<)\s?$/.test(before)) return false;
         // A comment that opens with a section of a specification:
         // "19.4.3.5 Symbol.prototype".
         if (
