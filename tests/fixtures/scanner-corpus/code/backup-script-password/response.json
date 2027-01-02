@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/backup-script-password.sh",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "#!/bin/sh\nexport DB_HOST=db\nexport DB_PASSWORD=k3v9q7m2x8b4\nmysqldump shop > /backup/shop.sql\n"
+}

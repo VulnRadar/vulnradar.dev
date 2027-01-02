@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Settings</title>\n</head>\n<body>\n<main>\n<h1>Settings</h1>\n<p>One moment.</p><script>function put(o, a, k, v) { o[a][\"__proto__\"][k] = v; }</script></main>\n</body>\n</html>\n"
+}

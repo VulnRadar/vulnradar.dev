@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The password is looked up in the vault.",
+  "mustFire": [],
+  "mustNotFire": ["hardcoded-credentials"]
+}

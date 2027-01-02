@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/php-page-runs-visitor-text.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\n$host = $_POST[\"host\"];\nexec(\"ping -c 1 $host\", $out);\nrequire \"pages/\" . $_GET[\"page\"];\necho \"Hello \" . $_GET[\"name\"];\nheader(\"Location: \" . $_GET[\"next\"]);\n"
+}

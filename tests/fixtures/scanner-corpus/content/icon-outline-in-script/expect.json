@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Curve coordinates with four numbers in a row, not an address.",
+  "mustFire": [],
+  "mustNotFire": ["hardcoded-ip-addresses"]
+}

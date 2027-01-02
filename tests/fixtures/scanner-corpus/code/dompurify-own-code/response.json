@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Notes</title>\n</head>\n<body>\n<main>\n<h1>Notes</h1>\n<p>One moment.</p><script>/*! DOMPurify */ function init(dirty) { var doc; try { doc = new DOMParser().parseFromString(\"<b></b>\" + dirty, PARSER_TYPE); } catch (e) {} if (!doc) doc = impl.createDocument(NS, \"template\", null); body.insertBefore(text, doc.body.childNodes[0]); }</script></main>\n</body>\n</html>\n"
+}

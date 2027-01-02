@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The password comes from a file and from outside.",
+  "mustFire": [],
+  "mustNotFire": ["hardcoded-credentials"]
+}

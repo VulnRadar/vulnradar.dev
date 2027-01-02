@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/users_controller.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "class UsersController < ApplicationController\n  def show\n    @user = User.where(\"id = ?\", params[:id])\n  end\nend\n"
+}

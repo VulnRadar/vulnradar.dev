@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The number every form prints as its example.",
+  "mustFire": [],
+  "mustNotFire": ["ssn-pattern"]
+}

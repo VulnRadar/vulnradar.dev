@@ -43,6 +43,7 @@ import {
   keyText,
   pickedFrom,
   rawVueBinding,
+  readsInPlace,
   readsRequest,
   REQUEST_DATA,
   RUNS_ON_A_SERVER,
@@ -247,7 +248,21 @@ function weakCallProtectingSecret(html: string, callPattern: RegExp): boolean {
   for (const m of body.matchAll(callPattern)) {
     if (++seen > CRYPTO_MAX_CALLS) return false;
     const from = Math.max(0, m.index - CRYPTO_CONTEXT_CHARS);
-    const to = m.index + m[0].length + CRYPTO_CONTEXT_CHARS;
+    let to = m.index + m[0].length + CRYPTO_CONTEXT_CHARS;
+    // On a minified line the next 80 characters are another statement, so only
+    // what a random number is put in counts.
+    if (
+      m[0].startsWith("Math") &&
+      body.slice(m.index, m.index + 1000).indexOf("\n") === -1 &&
+      m.index + 1000 < body.length
+    )
+      to = m.index;
+    // A wait before the next try is meant to be a guess.
+    if (
+      m[0].startsWith("Math") &&
+      /backoff|jitter|delay|retry|\bwait/i.test(body.slice(from, m.index))
+    )
+      continue;
     if (namesASecret(body.slice(from, to))) return true;
   }
   return false;
@@ -295,6 +310,12 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
   {
     name: "GCP Service Account",
     pattern: /"type"\s*:\s*"service_account"/g,
+  },
+  {
+    name: "Kubernetes login",
+    pattern:
+      /^[ \t]{1,20}(?:token|client-key-data):[ \t]{1,5}["']?[A-Za-z0-9+/=._-]{20,}/gm,
+    holds: /^kind:[ \t]{0,5}["']?Config\b/m,
   },
   { name: "Stripe Secret Key", pattern: /sk_live_[0-9a-zA-Z]{24,}/g },
   { name: "Stripe Restricted Key", pattern: /rk_live_[0-9a-zA-Z]{24,}/g },
@@ -625,7 +646,9 @@ function isChosenPassword(value: string): boolean {
   return (
     /\d/.test(value) &&
     /[a-z]/i.test(value) &&
-    !/^process\.|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(value) &&
+    !/^process\.|^\$[\w({]|^`|^\w+\(|^[A-Z_]{4,}\d?$|^\d+ ?[a-z]{1,6}$/.test(
+      value,
+    ) &&
     !/(?:change|replace|your|example|placeholder|password|passwd)/i.test(
       value,
     ) &&
@@ -636,13 +659,22 @@ function isChosenPassword(value: string): boolean {
 
 /** One setting per line, the way .ini, .properties and YAML files write them. */
 const SETTING_LINE =
-  /^[ \t]{0,40}(?:-[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
+  /^[ \t]{0,40}(?:-[ \t]{1,4}|export[ \t]{1,4})?([\w.-]{0,60}(?:password|passwd|pwd))[ \t]{0,20}[:=][ \t]{0,20}(["']?)([^\s"'#,;]{6,100})\2[ \t]{0,20};?[ \t]{0,20}\r?$/gim;
 const PHP_SETTING =
   /(?:\bdefine\(\s{0,5}["'](\w{0,60}PASSWORD)["']\s{0,5},|["'](\w{0,60}password)["']\s{0,5}=>)\s{0,5}(["'])([^"'\n]{6,100})\3/gi;
 const JSON_SETTING =
   /"([\w.-]{0,60}password)"\s{0,5}:\s{0,5}"([^"\n]{6,100})"/gi;
 const NETRC_LOGIN =
   /^machine\s{1,5}\S{1,200}\s{1,5}login\s{1,5}\S{1,200}\s{1,5}(password)\s{1,5}(\S{6,100})/gm;
+
+/** One line per database: host, port, database, user and password. */
+const PGPASS_LINE =
+  /^[\w.*-]{1,200}:(?:\*|5\d{3}|6432):[\w*-]{1,63}:[\w*.-]{1,63}:(\S{6,100})$/gm;
+/** Kubernetes names the variable on one line and sets it on the next. */
+const NAMED_THEN_SET =
+  /\bname:[ \t]{1,5}["']?(\w{0,60}PASSWORD)["']?[ \t]{0,5}\r?\n[ \t]{1,40}value:[ \t]{1,5}["']?([^\s"'#]{6,100})/gi;
+const ANSIBLE_LOGIN =
+  /(?<![\w])(ansible_(?:ssh_|become_)?pass(?:word)?)=["']?([^\s"'#]{6,100})/g;
 
 /** The name of a setting that holds a password, in a file that is only settings. */
 function passwordSetting(body: string): string | null {
@@ -662,20 +694,28 @@ function passwordSetting(body: string): string | null {
       if (isChosenPassword(value)) return constant ?? key;
     return null;
   }
+  const shell = /^#!.{0,40}\b(?:ba|da|z|k)?sh\b/.test(body);
   // In a program a bare word after = is a variable, and a guide shows samples.
   if (
+    !shell &&
     /^[ \t]{0,40}(?:import|export[ \t]+(?:default|const|function)|const|let|var|function|def|class|return)\b|=>|^```|^(?:openapi|swagger):/m.test(
       body,
     )
   )
     return null;
   // A .env file has checks of its own.
-  if ((body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2)
+  if (
+    !shell &&
+    (body.match(/^(?:export )?[A-Z][A-Z0-9_]{2,}=/gm) ?? []).length >= 2
+  )
     return null;
   for (const [, name, , value] of body.matchAll(SETTING_LINE))
     if (isChosenPassword(value)) return name;
-  for (const [, name, value] of body.matchAll(NETRC_LOGIN))
-    if (isChosenPassword(value)) return name;
+  for (const pairs of [NETRC_LOGIN, NAMED_THEN_SET, ANSIBLE_LOGIN])
+    for (const [, name, value] of body.matchAll(pairs))
+      if (isChosenPassword(value)) return name;
+  for (const [, value] of body.matchAll(PGPASS_LINE))
+    if (isChosenPassword(value)) return ".pgpass";
   return null;
 }
 
@@ -823,10 +863,6 @@ function filtersByVisitorObject(
   );
 }
 
-/** A value a visitor typed, read straight from the request. */
-const VISITOR_TEXT =
-  /(?<![\w$])(?:(?:req|request|ctx\.request|c\.req)\??\.(?:params?|query|query_params|body|args|form|values|GET|POST)(?![\w$])|\$_(?:GET|POST|REQUEST)\b)/;
-
 /** A look at a value before it is used. */
 const LOOKS_AT_VALUE =
   /\.(?:includes|has|test|match|fullmatch)\(|in_array|sanit|allowed|valid/i;
@@ -834,8 +870,7 @@ const LOOKS_AT_VALUE =
 /** Whether an expression holds what a visitor typed, here or on an earlier line. */
 function holdsVisitorText(body: string, expr: string, at: number): boolean {
   const left = expr.replace(MADE_HARMLESS, "0");
-  const code = /^\s*<\?php/.test(body) ? left : withoutStrings(left);
-  if (!VISITOR_TEXT.test(code) && visitorValues(body, left, at).length === 0)
+  if (!readsInPlace(body, expr) && visitorValues(body, left, at).length === 0)
     return false;
   return !LOOKS_AT_VALUE.test(body.slice(Math.max(0, at - 500), at));
 }
@@ -848,15 +883,15 @@ const REQUEST_ORIGIN =
 const CHECKS_ORIGIN =
   /\.(?:includes|has|test|match|some|find|endsWith|startsWith|indexOf)\(|in_array|[!=]==?\s{0,5}\w{0,20}origin|origin\w{0,20}\s{0,5}[!=]==?|\borigin\s{1,5}(?:not\s{1,5})?in\b|whitelist|trusted|allow(?:ed|list)|valid/i;
 
-/** Text the page or the server holds itself: its own markup, a file, a copy. */
+/** Text the page or the server holds itself: its own markup, a file, a copy, what it saved in this browser. */
 const OWN_TEXT =
-  /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b/;
+  /\.(?:textContent|innerHTML|innerText|dataset|getAttribute)\b|\bJSON5?\.stringify\s*\(|\breadFile(?:Sync)?\s*\(|\bprocess\.env\b|\b(?:local|session)Storage\b/;
 
 const isOwnText = (expr: string): boolean =>
   !isComputed(expr) ||
   (OWN_TEXT.test(expr) &&
     !REQUEST_DATA.test(expr) &&
-    !UNTRUSTED_SOURCE.test(expr));
+    !UNTRUSTED_SOURCE.test(expr.replace(/\b(?:local|session)Storage\b/g, "")));
 
 /** The sources an Object.assign on the page copies from, past its target. */
 function* assignedSources(body: string): Generator<string> {
@@ -1032,7 +1067,7 @@ const SQL_JOINED_TO_REQUEST = new RegExp(
   "i",
 );
 const SQL_FILLED_FROM_REQUEST = new RegExp(
-  String.raw`\.query\s*\(\s*\`${SQL_START}[^\`]{0,2000}\$\{${REQUEST_SOURCE}`,
+  String.raw`\.query\s*\(\s*\`${SQL_START}[^\`]{0,2000}\$\{${REQUEST_SOURCE}(?![^}\`]{0,80}(?:[=!]=|(?<!\?)\?(?![.?])))`,
   "i",
 );
 
@@ -1199,7 +1234,14 @@ const rawDetectors: Record<string, DetectFn> = {
     // as a pollution sink. This naturally excludes defensive guards like
     // `key === '__proto__'`, which never put a `:` or `]` after the literal,
     // and callsTo leaves out a comment that explains one.
-    const keys = [...callsTo(body, /["'`]__proto__["'`]\s*[:\]]/g)];
+    // A list that ends in the name is what a guard looks it up in, and
+    // `"__proto__": null` is an object made without one.
+    const keys = [
+      ...callsTo(
+        body,
+        /[\w$)\]]\s*(?:\?\.\s*)?\[\s*["'`]__proto__["'`]\s*\]|["'`]__proto__["'`]\s*(?:\]\s*)?:(?!\s*null\b)/g,
+      ),
+    ];
     if (keys.length > 0)
       found.push(`${keys[0].callee.slice(0, 25)} (${keys.length})`);
     for (const p of patterns) {
@@ -1326,6 +1368,22 @@ const rawDetectors: Record<string, DetectFn> = {
       )
         return "Command injection patterns detected.";
     }
+    if (/^\s*<\?php/.test(body)) {
+      for (const { args, index } of callsTo(
+        body,
+        /(?<![\w$>:])(?:system|exec|shell_exec|passthru|popen|proc_open)\s*\(/g,
+      ))
+        if (holdsVisitorText(body, args[0], index))
+          return "Command injection patterns detected.";
+    }
+    // Ruby hands one string to a shell, and a list of them to the program.
+    if (
+      !isPage(body) &&
+      /(?:\b(?:system|exec|spawn|popen)[\s(]{1,5}"|%x[({[]|(?<![\w$])`)[^"`\n]{0,200}#\{\s{0,5}params\b(?![^}\n]{0,80}\.(?:to_[if]|shellescape)\b)/.test(
+        body,
+      )
+    )
+      return "Command injection patterns detected.";
     return null;
   },
 
@@ -1803,7 +1861,18 @@ const rawDetectors: Record<string, DetectFn> = {
     // An attribute in JSX, an object property once it is compiled.
     const html =
       /dangerouslySetInnerHTML\s*(?:=\s*\{\s*\{|:\s*\{)\s*__html\s*:/g;
-    for (const { args } of callsTo(body, html)) {
+    for (const { args, index } of callsTo(body, html)) {
+      // What goes in a <style> element is CSS.
+      if (
+        /<style\b[^<>]{0,200}$|["']style["'],\s*\{[^{}]{0,200}$/.test(
+          body.slice(Math.max(0, index - 220), index),
+        )
+      )
+        continue;
+      // `(${setTheme.toString()})(${settings})`: the page's own function, run
+      // before the first paint.
+      if (/^`\s*!?\(\$\{[\w$.]{1,60}\.toString\(\)\}\)\(/.test(args[0]))
+        continue;
       if (buildsRawMarkup(args[0]) && withoutStrings(args[0]).includes("+")) {
         return "dangerouslySetInnerHTML receives a computed/concatenated string.";
       }
@@ -1868,6 +1937,9 @@ const rawDetectors: Record<string, DetectFn> = {
       // Plain XML is data. SVG and XHTML run what they hold, as HTML does.
       if (/^["'`](?:text|application)\/xml/i.test(args[1] ?? "")) continue;
       if (!buildsRawMarkup(args[0])) continue;
+      // DOMPurify itself, which parses a page to clean it.
+      if (/^[\w$]{1,40}$/.test(args[1] ?? "") && /\bDOMPurify\b/.test(body))
+        continue;
       const after = body.slice(end + 1, end + 2001);
       // Read back as text, which is how a page decodes &amp;.
       if (
@@ -2989,6 +3061,16 @@ const rawDetectors: Record<string, DetectFn> = {
 
   "code-xss-response-html": (_url, _headers, body) => {
     if (!isServerCode(body)) return null;
+    // What PHP echoes is HTML unless a header says otherwise.
+    if (
+      /^\s*<\?php/.test(body) &&
+      !/Content-Type:\s{0,5}(?:application\/|text\/(?!html))/i.test(body)
+    )
+      for (const { 1: text, index } of body.matchAll(
+        /(?:(?<![\w$>:])(?:echo|print)\b|<\?=)\s{0,5}([^;\n]{1,200})/g,
+      ))
+        if (holdsVisitorText(body, text, index))
+          return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
       /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,

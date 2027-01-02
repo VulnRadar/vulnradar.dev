@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/server.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "app.get(\"/users\", (req, res) => {\n  db.query(`SELECT name FROM users ORDER BY name ${req.query.d === \"desc\" ? \"DESC\" : \"ASC\"}`);\n});\n"
+}

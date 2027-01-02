@@ -722,21 +722,19 @@ export const detectors: Record<string, DetectFn> = {
   // ── Cloud / DB error fingerprints ────────────────────────────────────────
 
   "aws-s3-nosuchbucket-error": (_url, _headers, body) => {
-    if (
-      /<Code>NoSuchBucket<\/Code>/i.test(body) ||
-      /<Code>AccessDenied<\/Code>/i.test(body) ||
-      /<Code>SlowDown<\/Code>/i.test(body)
-    ) {
-      return "AWS S3 XML error response (NoSuchBucket / AccessDenied / SlowDown) detected. Front S3 with CloudFront and genericize error pages.";
+    // AccessDenied is what a locked bucket is supposed to answer, and it names
+    // neither the bucket nor its region.
+    if (/<Code>NoSuchBucket<\/Code>/i.test(body)) {
+      return "AWS S3 answered NoSuchBucket: the bucket this address points at does not exist.";
     }
     // The S3 website endpoint's HTML error page lists its fields as
     // <li>Code: NoSuchBucket</li>. The code names written in prose are how
     // every article about S3 errors reads.
     if (
-      /<li>\s*Code:\s*(?:NoSuchBucket|AccessDenied)\s*<\/li>/i.test(body) ||
+      /<li>\s*Code:\s*NoSuchBucket\s*<\/li>/i.test(body) ||
       /<li>\s*Message:\s*The specified bucket does not exist/i.test(body)
     ) {
-      return "AWS S3 error message exposed in body (NoSuchBucket / bucket does not exist). Front S3 with CloudFront and genericize error pages.";
+      return "AWS S3 answered NoSuchBucket: the bucket this address points at does not exist.";
     }
     return null;
   },

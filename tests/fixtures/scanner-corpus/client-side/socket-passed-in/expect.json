@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Only a socket has a binaryType; no other page can write to it.",
+  "mustFire": [],
+  "mustNotFire": ["postmessage-no-origin-check"]
+}

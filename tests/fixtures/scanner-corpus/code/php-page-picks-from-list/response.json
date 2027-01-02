@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/php-page-picks-from-list.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nif (in_array($_GET[\"page\"], [\"home\", \"about\"], true)) include $_GET[\"page\"] . \".php\";\n"
+}

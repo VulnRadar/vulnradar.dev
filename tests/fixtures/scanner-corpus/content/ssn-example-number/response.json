@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Apply</title>\n</head>\n<body>\n<main>\n<h1>Apply</h1>\n<p>Write your Social Security number with dashes.</p><p>SSN: 123-45-6789</p></main>\n</body>\n</html>\n"
+}

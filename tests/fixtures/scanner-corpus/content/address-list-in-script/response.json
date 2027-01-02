@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/nodes.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "var nodes = [\"8.34.208.17\", \"8.34.208.18-8.34.208.40\"];\n"
+}

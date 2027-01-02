@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "Each value is escaped, cut down, cast or only asked about.",
+  "mustFire": [],
+  "mustNotFire": [
+    "command-injection",
+    "vibe-path-traversal",
+    "vibe-open-redirect",
+    "code-xss-response-html",
+    "vibe-insecure-deserialize"
+  ]
+}

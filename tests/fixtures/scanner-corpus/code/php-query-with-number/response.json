@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/user.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\n$a = mysqli_query($db, \"SELECT name FROM users WHERE id = \" . intval($_GET[\"id\"]));\n$b = mysqli_query($db, \"SELECT name FROM users WHERE id = \" . (int) $_GET[\"id\"]);\n$c = $db->query(\"SELECT name FROM users ORDER BY name \" . ($_GET[\"d\"] == \"desc\" ? \"DESC\" : \"ASC\"));\n"
+}

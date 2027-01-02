@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Names the secret that holds it.",
+  "mustFire": [],
+  "mustNotFire": ["hardcoded-credentials"]
+}

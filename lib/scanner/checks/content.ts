@@ -2417,15 +2417,22 @@ const rawDetectors: Record<string, DetectFn> = {
     // and reported HIGH for it: a page about cryptography scored worse than
     // a page that actually used MD5. The fifth pattern, /\bECBD[A-Z]?\b/,
     // was presumably meant to be ECB and matched nothing in any language.
+    const hashes =
+      /\.(?:md5|sha1)\s*\(|\bcrypto\.createHash\s*\(\s*["'](?:md5|sha1)["']|\bMessageDigest\.getInstance\s*\(\s*["'](?:MD5|SHA-?1)["']|\bhashlib\s*\.\s*(?:md5|sha1)\s*\(/gi;
+    // A picture's address, a checksum and a cache key protect nothing. A
+    // secret near the call is insecure-crypto's to report.
+    // shortcut: the first 200 calls, as callsTo reads them.
+    for (const m of [...body.matchAll(hashes)].slice(0, 200)) {
+      const near = body.slice(Math.max(0, m.index - 80), m.index + 120);
+      if (
+        !/avatar|checksum|content-?md5|\betag|cache|\bfile|\bblob/i.test(near)
+      )
+        return "Weak cryptographic algorithm reference detected.";
+    }
     const patterns: RegExp[] = [
-      /\.md5\s*\(/i,
-      /\.sha1\s*\(/i,
-      /\bcrypto\.createHash\s*\(\s*["'](?:md5|sha1)["']/i,
       /\bcreateCipheriv?\s*\(\s*["'](?:des|des3|rc2|rc4|bf|blowfish)[\w-]*["']/i,
       /\bCryptoJS\s*\.\s*(?:DES|TripleDES|RC4(?:Drop)?)\b/,
       /\b(?:Cipher|KeyGenerator|SecretKeyFactory)\.getInstance\s*\(\s*["'](?:DES|DESede|RC2|RC4|ARCFOUR|Blowfish)\b/i,
-      /\bMessageDigest\.getInstance\s*\(\s*["'](?:MD5|SHA-?1)["']/i,
-      /\bhashlib\s*\.\s*(?:md5|sha1)\s*\(/i,
       // ECB mode, named the way OpenSSL, Node and the JCE name it. ECB
       // encrypts each block independently, so identical plaintext blocks
       // produce identical ciphertext and the shape of the data survives
@@ -3247,6 +3254,26 @@ const rawDetectors: Record<string, DetectFn> = {
         const after = text.slice(at + ip.length, at + ip.length + 2);
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
+        // A comment that opens with a section of a specification:
+        // "19.4.3.5 Symbol.prototype".
+        if (
+          /(?:\/\/|\*)\s*$/.test(before) &&
+          /^\s+[A-Z][a-z]/.test(text.slice(at + ip.length, at + ip.length + 4))
+        )
+          return false;
+        // An icon's outline kept in a script: "12 1.6.8.8 0 1 1-.02a.5".
+        const outline =
+          (/[\d\s.,acehlmqstvz-]{0,24}$/i.exec(before)?.[0] ?? "") +
+          ip +
+          (/^[\d\s.,acehlmqstvz-]{0,24}/i.exec(
+            text.slice(at + ip.length, at + ip.length + 24),
+          )?.[0] ?? "");
+        if (
+          /-\.\d|(?<![a-z])[achlmqstvz]-?\.?\d|\dz|[\s,]0[\s,][01][\s,][01][\s,]/i.test(
+            outline,
+          )
+        )
+          return false;
         // Introduced as a version: v1.2.3.4, version: 1.2.3.4, pkg@1.2.3.4,
         // jquery/1.2.3.4, ?ver=1.2.3.4.
         if (

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/icons.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript"
+  },
+  "body": "var icon = { d: \"M1.5 12a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z\" };\n"
+}

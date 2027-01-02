@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Checklist</title>\n</head>\n<body>\n<main>\n<h1>Checklist</h1>\n<p>Ticks are kept in this browser.</p><script>const state = {};\ntry { Object.assign(state, JSON.parse(localStorage.getItem(\"checklist\") || \"{}\")); } catch (_) {}</script></main>\n</body>\n</html>\n"
+}

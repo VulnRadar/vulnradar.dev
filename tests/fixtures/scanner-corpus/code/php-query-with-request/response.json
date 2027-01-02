@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/user.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\n$r = mysqli_query($db, \"SELECT name FROM users WHERE id = \" . $_GET[\"id\"]);\n"
+}

@@ -2025,7 +2025,7 @@
     "description": "Social Security Number pattern in content.",
     "evidence": "Content-level finding for `information-disclosure-ssn-pattern` on the response body.",
     "riskImpact": "Severe privacy violation, identity theft risk.",
-    "explanation": "The check fires on three or more values shaped like NNN-NN-NNNN outside code samples. Phone extensions, part numbers and test data can have this shape, so read the values before escalating. If they are real, this is a reportable breach in many US states, with notification duties that begin when you learn of it. Involve whoever owns privacy or legal right away.",
+    "explanation": "The check fires on a value shaped like NNN-NN-NNNN that is labelled as a Social Security Number, or on three or more such values without a label, outside code samples. Phone extensions, part numbers and test data can have this shape, so read the values before escalating. If they are real, this is a reportable breach in many US states, with notification duties that begin when you learn of it. Involve whoever owns privacy or legal right away.",
     "fixSteps": [
       "Confirm whether the values are real Social Security Numbers.",
       "Take the page down rather than editing it in place, then purge CDN caches and request removal from search engines.",

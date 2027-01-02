@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/php-page-cleans-visitor-text.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nsystem(\"ping -c 1 \" . escapeshellarg($_GET[\"host\"]));\nrequire __DIR__ . \"/vendor/autoload.php\";\nreadfile(\"docs/\" . basename($_GET[\"file\"]));\necho \"Hello \" . htmlspecialchars($_GET[\"name\"]);\necho (int) $_GET[\"page\"];\necho isset($_GET[\"all\"]) ? \"yes\" : \"no\";\nheader(\"Location: /item.php?id=\" . $_GET[\"id\"]);\n$seen = unserialize($_COOKIE[\"seen\"], [\"allowed_classes\" => false]);\n"
+}

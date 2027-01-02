@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Profile</title>\n</head>\n<body>\n<main>\n<h1>Profile</h1>\n<p>One moment.</p><script>img.src = \"https://www.gravatar.com/avatar/\" + CryptoJS.MD5(email) + \"?d=mp\";\n\n\n\nform.append(\"checksum\", lib.md5(fileBytes));</script></main>\n</body>\n</html>\n"
+}

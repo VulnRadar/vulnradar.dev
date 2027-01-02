@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A picture address and an upload checksum protect nothing.",
+  "mustFire": [],
+  "mustNotFire": ["weak-crypto"]
+}
