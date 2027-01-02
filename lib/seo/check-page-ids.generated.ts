@@ -829,6 +829,7 @@ export const CHECK_PAGE_IDS: readonly string[] = [
   "served-log-file",
   "served-storage-listing",
   "served-table-of-personal-data",
+  "served-tool-without-login",
   "server-header-disclosure",
   "server-header-truncated",
   "server-info",

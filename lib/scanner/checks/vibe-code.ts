@@ -278,7 +278,7 @@ function opensNamedFile(body: string): boolean {
     const name = args.at(-1) ?? "";
     // The path is made first and looked at after.
     const around = body.slice(Math.max(0, index - 500), end + 400);
-    if (/^\[/.test(args[0]) || CUT_TO_SIZE.test(name)) continue;
+    if (args[0]?.startsWith("[") || CUT_TO_SIZE.test(name)) continue;
     if (CHECKS_THE_PATH.test(around) || /\.normalize\(/.test(around)) continue;
     if (
       readsInPlace(body, name) ||
