@@ -1271,9 +1271,10 @@ export function printsPythonTrace(body: string): boolean {
     const before = body.slice(Math.max(0, at - 3000), at);
     const pre = before.lastIndexOf("<pre");
     const shown =
-      pre > before.lastIndexOf("</pre>") &&
-      (/(?:&gt;|>){3}|<span class="g/.test(before.slice(pre)) ||
-        /class="highlight[^<>]{0,80}>\s*$/.test(before.slice(0, pre)));
+      /<span class="g[a-z]">[ |]{0,20}$/.test(before) ||
+      (pre > before.lastIndexOf("</pre>") &&
+        (/(?:&gt;|>){3}|<span class="g/.test(before.slice(pre)) ||
+          /class="highlight[^<>]{0,80}>\s*$/.test(before.slice(0, pre))));
     if (!shown) return true;
   }
   return false;

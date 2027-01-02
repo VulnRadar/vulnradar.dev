@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The opener fetches pages for the program, and the numbers are a version and a section.",
+  "mustFire": [],
+  "mustNotFire": ["window-opener-abuse", "hardcoded-ip-addresses"]
+}

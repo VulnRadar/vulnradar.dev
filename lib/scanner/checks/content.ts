@@ -1615,11 +1615,12 @@ const rawDetectors: Record<string, DetectFn> = {
     // scoped popup-to-opener communication pattern -- so it isn't
     // indistinguishable from an actual reverse-tabnabbing sink like
     // window.opener.location. Asking whether the opener is still open and
-    // bringing it to the front reach nothing in it either.
+    // bringing it to the front reach nothing in it either. A Python class
+    // calls self.opener.open().
     // shortcut: the first 200 references, as callsTo reads calls.
     const openerUsage = [
       ...body.matchAll(
-        /(?<![\w$.])(?:(?:window|self|top|parent)\.opener\s*\??\.\s*(?!(?:postMessage|closed|focus)\b)\w+|opener\??\.location\b)/g,
+        /(?<![\w$.])(?:(?:window|self|top|parent)\.opener\s*\??\.\s*(?!(?:postMessage|closed|focus|open|addheaders)\b)\w+|opener\??\.location\b)/g,
       ),
     ]
       .slice(0, 200)
@@ -3285,7 +3286,7 @@ const rawDetectors: Record<string, DetectFn> = {
         // Introduced as a version: v1.2.3.4, version: 1.2.3.4, pkg@1.2.3.4,
         // jquery/1.2.3.4, ?ver=1.2.3.4.
         if (
-          /(?:\bv|\bver|\bversion|\brelease|\bbuild|\bsection-?|§|#|@|[a-z]\/|=)\s*$/i.test(
+          /(?:\bv|\bver|\bversion|\brelease|\bbuild|\bsince|\bchapter|\breference|\bsect(?:\.|ion-?)?|§|#|@|[a-z]\/|=)\s*$/i.test(
             before,
           )
         )
