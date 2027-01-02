@@ -223,6 +223,40 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.9",
+    date: "January 2, 2027",
+    title: "Open Database Rules and AI Answers Run as Code",
+    highlights: false,
+    summary:
+      "Two new checks: one reads Firebase and Supabase rules that let strangers change or copy a database, the other finds server code that runs what an AI model answered. Unpacked archives, proxies and old YAML readers are covered better.",
+    changes: [
+      {
+        icon: Database,
+        label: "Database Rules That Let Everyone In",
+        desc: "When an address hands out Firestore, Storage or Realtime Database rules, or SQL for Supabase, a scan now says which rule lets anyone, or everyone who signs up, change the data. Lists that are meant to be public are not reported.",
+        category: "added",
+      },
+      {
+        icon: Code,
+        label: "AI Answers Run as Code or SQL",
+        desc: "Server code that passes the answer of a language model to eval, a shell command or a database query is now reported. An answer that is only shown, saved or used to pick a prepared query is not.",
+        category: "added",
+      },
+      {
+        icon: FileText,
+        label: "Archives, Proxies and Old YAML",
+        desc: "A scan now finds archives unpacked to the file names written inside them, a proxy that goes wherever the visitor says, YAML read with a schema that can build functions, and an Apollo server with its CSRF protection off.",
+        category: "improved",
+      },
+      {
+        icon: Eye,
+        label: "Escaped Templates Left Alone",
+        desc: "An EJS, Mustache or Nunjucks template that escapes the name it prints is no longer reported as unsafe HTML. One that prints it raw still is.",
+        category: "improved",
+      },
+    ],
+  },
+  {
     version: "4.3.8",
     date: "January 2, 2027",
     title: "Account Mistakes in Server Code and Free Names at More Services",
