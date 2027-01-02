@@ -1678,7 +1678,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // A trace quoted in a <code> element (a highlighted snippet in an article)
     // is being shown, not thrown. Servers that print a trace into the page put
     // it in a bare <pre>, which stays in view.
-    const body = stripTagElements(rawBody, ["code"]);
+    const body = stripTagElements(rawBody, ["code", "kbd", "samp"]);
     const found: string[] = [];
     if (headers.has("x-debug-token")) found.push("X-Debug-Token header");
     if (headers.has("x-debug-token-link"))
@@ -1722,7 +1722,7 @@ const rawDetectors: Record<string, DetectFn> = {
         // error, which is how any page about MySQL errors reads.
         name: "MySQL error",
         pattern:
-          /\bmysqli?_\w+\(\):\s|You have an error in your SQL syntax; check the manual/i,
+          /\bmysqli?_\w+\(\):\s|You have an error in your SQL syntax; check the manual that corresponds to your \w{1,20} server version for the right syntax to use near/i,
       },
       {
         name: "PostgreSQL error",
@@ -1738,7 +1738,13 @@ const rawDetectors: Record<string, DetectFn> = {
         pattern: /Traceback \(most recent call last\)|SyntaxError at \//i,
       },
     ];
-    const page = stripArticleQuotes(body);
+    // An error shown as code is an example on any page, article or not. A
+    // server prints its own in a bare <pre> or in the text.
+    const page = stripTagElements(stripArticleQuotes(body), [
+      "code",
+      "kbd",
+      "samp",
+    ]);
     const found: string[] = [];
     for (const { name, pattern } of patterns) {
       if (pattern.test(page)) found.push(name);
@@ -1787,8 +1793,8 @@ const rawDetectors: Record<string, DetectFn> = {
       /SQL syntax[^<]{0,80}MySQL/i,
       /ORA-\d{5}:/,
       /Microsoft SQL[^<]{0,80}Driver/i,
-      /PostgreSQL[^<]{0,80}ERROR:/i,
-      /pg_query\(\)|pg_exec\(\)/i,
+      /PostgreSQL[^<]{0,80}ERROR:\s{1,3}(?:syntax|relation|column|invalid|duplicate|permission|operator|function|untermin|type|current)/i,
+      /pg_(?:query|exec)\(\): \S/i,
       /sqlite3?\.OperationalError/i,
       /SQLSTATE\[/,
     ];

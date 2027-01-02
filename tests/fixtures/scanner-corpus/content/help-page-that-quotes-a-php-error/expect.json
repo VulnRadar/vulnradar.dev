@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Both messages are quoted, and the second is not what a server prints in full.",
+  "mustFire": [],
+  "mustNotFire": ["exposed-error-messages", "debug-indicators"]
+}

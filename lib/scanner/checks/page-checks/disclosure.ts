@@ -109,6 +109,10 @@ const DEBUG_MODE_MARKERS: {
     name: "ASP.NET",
     re: /Server Error in '\/' Application|A potentially dangerous Request\.(?:Form|QueryString) value was detected/,
   },
+  {
+    name: "ColdFusion",
+    re: /The error occurred in\s{0,5}(?:<b>)?[^<\n]{1,300}\.cf[mc]: line \d/i,
+  },
 ];
 
 /**
@@ -223,7 +227,7 @@ export const disclosureChecks: PageCheck[] = [
     riskImpact:
       "Debug error pages typically include the full stack trace, the offending source line, local variable values, and environment configuration; Werkzeug's interactive debugger in particular allows arbitrary code execution from the browser if reachable.",
     explanation:
-      "Matched against known debug-page markers for Django, Laravel, Symfony, Rails, Flask/Werkzeug, and ASP.NET. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
+      "Matched against known debug-page markers for Django, Laravel, Symfony, Rails, Flask/Werkzeug, ASP.NET, and ColdFusion. Werkzeug's debugger is recognised by the resource links and script its page serves, not by its name, which any article about it contains. This confirms the page's shape, not that every request shows it: a scan only sees the one response fetched.",
     fixSteps: [
       "Set the framework's debug flag to false in production (DEBUG=False for Django, APP_DEBUG=false for Laravel, config.consider_all_requests_local = false for Rails).",
       "Confirm the Werkzeug interactive debugger is disabled or PIN-protected in any environment reachable from the internet.",

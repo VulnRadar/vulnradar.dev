@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>SQL course</title>\n</head>\n<body>\n<main>\n<h1>SQL course</h1>\n<p>The old mysql_fetch_array and pg_query() functions are gone from PHP 8.</p>\n<p>We teach MySQL and PostgreSQL. Lines that start with ERROR: in the log are covered in week two. ORA-01017 means the login was refused.</p></main>\n</body>\n</html>\n"
+}

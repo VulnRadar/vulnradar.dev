@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>How to read a stack trace</title>\n</head>\n<body>\n<main>\n<h1>How to read a stack trace</h1>\n<p>Here is an example:</p>\n<pre><code>Traceback (most recent call last):\n  File \"app.py\", line 3, in &lt;module&gt;\nZeroDivisionError: division by zero</code></pre>\n<p>The last line names the error.</p></main>\n</body>\n</html>\n"
+}
