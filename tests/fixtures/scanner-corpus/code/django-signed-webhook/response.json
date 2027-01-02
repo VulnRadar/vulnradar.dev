@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/django-signed-webhook.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "@csrf_exempt\ndef paid(request):\n    check_signature(request.headers[\"Stripe-Signature\"], request.body)\n"
+}

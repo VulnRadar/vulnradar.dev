@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/rails-skips-csrf-check.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "class PaymentsController < ApplicationController\n  skip_before_action :verify_authenticity_token\n  def create\n  end\nend\n"
+}

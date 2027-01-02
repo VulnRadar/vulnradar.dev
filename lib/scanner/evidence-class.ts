@@ -520,6 +520,8 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
     "code-deser-ruby-marshal-load",
     "code-deser-yaml-load",
     "code-cors-request-origin",
+    "code-csrf-protection-off",
+    "code-debug-mode-on",
     "code-eval-groovyshell",
     "code-eval-php-assert-string",
     "code-eval-request-input",

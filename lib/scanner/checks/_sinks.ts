@@ -566,7 +566,7 @@ export function readsRequest(body: string, expr: string): boolean {
 
 /** Marks of code that answers requests, which a page's own script has not. */
 export const RUNS_ON_A_SERVER =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(/m;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b/m;
 
 /** Code a server runs, handed out as it is. */
 export function isServerCode(body: string): boolean {
@@ -613,7 +613,7 @@ function namesIn(body: string, expr: string): string[] {
 
 /** Opens with what a visitor sent, and does not only ask about it. */
 const FROM_VISITOR =
-  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^?]{0,200}\?(?![.?]))/;
+  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^?]{0,200}\?(?![.?]))/;
 
 /**
  * What the variables in an expression took from the request on an earlier
@@ -649,7 +649,7 @@ export const MADE_HARMLESS =
  * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
  */
 const READ_IN_PLACE =
-  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
+  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
 /** PHP writes a number as `(int) $_GET["id"]`. */
 const CAST_TO_NUMBER =
   /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/django-form-without-csrf.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from django.views.decorators.csrf import csrf_exempt\nfrom django.utils.safestring import mark_safe\n\n@csrf_exempt\ndef transfer(request):\n    pay(request.POST[\"to\"])\n    return HttpResponse(mark_safe(\"<b>\" + request.POST[\"to\"] + \"</b>\"))\n"
+}

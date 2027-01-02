@@ -1,0 +1,12 @@
+{
+  "comment": "The key is made up.",
+  "url": "https://www.example.test/src/session-key-in-source.js",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "const express = require(\"express\");\nconst app = express();\napp.use(session({ resave: false, secret: \"{{fake1}}\" }));\n",
+  "fakes": {
+    "fake1": ["k3v9q7m2", "x8b4zk3p"]
+  }
+}

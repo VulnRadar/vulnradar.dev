@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/spring-token-api.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "http.csrf(csrf -> csrf.disable())\n    .sessionManagement(s -> s.sessionCreationPolicy(STATELESS));\n"
+}

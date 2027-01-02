@@ -3129,6 +3129,67 @@
     "owasp": "A03:2021"
   },
   {
+    "id": "code-debug-mode-on",
+    "type": "body-pattern",
+    "title": "Server Code Shows Its Errors to Visitors",
+    "category": "code",
+    "severity": "medium",
+    "description": "Source code that the site hands out leaves debug mode on, or sends the details of an error to the visitor.",
+    "evidence": "The source code leaves debug mode on.",
+    "riskImpact": "Error details tell an attacker file paths, library versions, queries and sometimes passwords. Flask's debugger can run code for anyone who gets past its PIN.",
+    "explanation": "Debug settings are there for the developer's own computer: Flask's debug=True, Django's DEBUG = True, customErrors set to Off in ASP.NET, display_errors in PHP, or a handler that answers with err.stack. Running on a live site, each of them turns any crash into a description of how the site works. This finding reads the source code, so the running server may be set up differently.",
+    "fixSteps": [
+      "Turn debug mode off for the live site, and read the setting from the environment so that off is what happens when nothing is set.",
+      "Answer errors with a short message and a reference number, and write the details to the server log.",
+      "Stop serving the source file itself: nobody but you needs to read it."
+    ],
+    "codeExamples": [
+      {
+        "label": "Keep the details in the log",
+        "language": "javascript",
+        "code": "// BAD: the visitor gets the stack trace\napp.use((err, req, res, next) => res.status(500).send(err.stack));\n\n// GOOD\napp.use((err, req, res, next) => {\n  console.error(err);\n  res.status(500).send(\"Something went wrong\");\n});"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/489.html"
+    ],
+    "_idx": 217,
+    "cwe": "CWE-489",
+    "owasp": "A05:2021"
+  },
+  {
+    "id": "code-csrf-protection-off",
+    "type": "body-pattern",
+    "title": "Server Code Switches Off CSRF Protection",
+    "category": "code",
+    "severity": "medium",
+    "description": "Source code that the site hands out turns off the framework's own check that a form came from the site itself.",
+    "evidence": "The source code switches off the framework's own protection against forged requests.",
+    "riskImpact": "Another website can make a signed-in visitor's browser send a request here, such as changing an email address or making a payment, without the visitor noticing.",
+    "explanation": "Django, Rails, Laravel, Spring and Flask-WTF add a secret token to each form and refuse a request without it. @csrf_exempt, skip_before_action :verify_authenticity_token, csrf.disable() and an except list of * switch that off. That is right for an address that only takes signed webhooks or API tokens, and VulnRadar stays quiet when the code nearby shows one. SameSite=Lax cookies stop many of these requests, but not all.",
+    "fixSteps": [
+      "Switch the protection back on and add the framework's token to your forms and scripts.",
+      "If one address really has to go without it, exempt only that one, and check a signature or an API token there.",
+      "Set SameSite=Lax or Strict on the session cookie as a second lock.",
+      "Stop serving the source file itself: nobody but you needs to read it."
+    ],
+    "codeExamples": [
+      {
+        "label": "Exempt one signed address, not the site",
+        "language": "python",
+        "code": "# BAD: a form that moves money, with no check\n@csrf_exempt\ndef transfer(request): ...\n\n# GOOD: leave the decorator off\ndef transfer(request): ..."
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/352.html"
+    ],
+    "_idx": 218,
+    "cwe": "CWE-352",
+    "owasp": "A01:2021"
+  },
+  {
     "id": "code-cors-request-origin",
     "type": "body-pattern",
     "title": "Server code allows every site that asks, with cookies",

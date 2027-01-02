@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/laravel-raw-query.php.txt",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\nclass User extends Model\n{\n    protected $guarded = [];\n}\nRoute::get(\"/u\", fn (Request $request) => DB::select(\"SELECT * FROM users WHERE id = \" . $request->input(\"id\")));\n"
+}

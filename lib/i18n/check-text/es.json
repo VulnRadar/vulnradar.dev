@@ -2297,5 +2297,9 @@
   "Requests go through a public CORS proxy": "Las solicitudes pasan por un proxy CORS público",
   "A script on the page sends requests through a free public proxy such as corsproxy.io, whose owner can read and change everything in them.": "Un script de la página envía solicitudes por un proxy público gratuito como corsproxy.io, cuyo dueño puede leer y cambiar todo lo que llevan.",
   "A login token is put in a page address": "Un token de acceso se pone en la dirección de una página",
-  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "Un script abre una dirección con un token de acceso, como /app?access_token=, donde los registros, el historial y otros sitios pueden recogerlo."
+  "A script opens an address with a login token in it, such as /app?access_token=, where logs, history and other sites can pick it up.": "Un script abre una dirección con un token de acceso, como /app?access_token=, donde los registros, el historial y otros sitios pueden recogerlo.",
+  "Server Code Shows Its Errors to Visitors": "El código del servidor muestra sus errores a los visitantes",
+  "Source code that the site hands out leaves debug mode on, or sends the details of an error to the visitor.": "El código fuente que entrega el sitio deja el modo de depuración activado o envía al visitante los detalles de un error.",
+  "Server Code Switches Off CSRF Protection": "El código del servidor desactiva la protección CSRF",
+  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "El código fuente que entrega el sitio desactiva la comprobación del framework de que un formulario viene del propio sitio."
 }

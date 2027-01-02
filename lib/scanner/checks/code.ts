@@ -398,6 +398,11 @@ const CRITICAL_SECRET_PATTERNS: SecretPattern[] = [
     pattern: /rediss?:\/\/[^:]{1,256}:[^\s@"'<>]{1,512}@[^\s"'<>]{5,}/g,
     accept: holdsDatabaseLogin,
   },
+  {
+    name: "Session signing key",
+    pattern:
+      /(?<![\w$.])(?:session|cookieSession|expressSession)\(\s{0,20}\{[^{}]{0,300}?\bsecret\s{0,5}:\s{0,5}["'][^"'\n]{6,100}["']|\bapp\.(?:secret_key|config\[["']SECRET_KEY["']\])\s{0,5}=\s{0,5}["'][^"'\n]{6,100}["']/g,
+  },
   { name: "OAuth Token", pattern: /ya29\.[0-9A-Za-z_-]{68,}/g },
   {
     name: "OpenAI Key",
@@ -877,7 +882,7 @@ function holdsVisitorText(body: string, expr: string, at: number): boolean {
 
 /** The address of the page a request came from, which that page's owner picks. */
 const REQUEST_ORIGIN =
-  /^(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:headers\??(?:\.origin\b|\[\s*["']origin["']|\.get\(\s*["']origin["'])|(?:get|header)\(\s*["']origin["'])|\$_SERVER\[\s*["']HTTP_ORIGIN["'])/i;
+  /^(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:headers\??(?:\.origin\b|\[\s*["']origin["']|\.get\(\s*["']origin["'])|(?:get|header)\(\s*["']origin["'])|\$_SERVER\[\s*["']HTTP_ORIGIN["']|r\.Header\.Get\(\s*["']Origin["']|request\.getHeader\(\s*["']Origin["'])/i;
 
 /** That address compared with something, or looked up in a list. */
 const CHECKS_ORIGIN =
@@ -3016,6 +3021,74 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
+  "code-debug-mode-on": (_url, _headers, body) => {
+    if (isPage(body) || /^```/m.test(body)) return null;
+    const found = (what: string) => `The source code ${what}.`;
+    if (
+      /<customErrors\b[^>]{0,200}\bmode\s{0,5}=\s{0,5}["']Off["']/i.test(body)
+    )
+      return found("turns custom error pages off (customErrors)");
+    if (
+      /^DEBUG\s{0,5}=\s{0,5}True\b/m.test(body) &&
+      /^(?:ALLOWED_HOSTS|INSTALLED_APPS)\s{0,5}=/m.test(body) &&
+      !/^DEBUG\s{0,5}=\s{0,5}(?!True\b)\S/m.test(body)
+    )
+      return found("sets DEBUG = True for Django");
+    // Under this guard a production server never runs the line, unless the
+    // file is started by hand for every address.
+    const guarded = /^if __name__ ==/m.test(body);
+    for (const { args } of callsTo(body, /(?<![\w$.])app\.run\s*\(/g)) {
+      const options = args.join();
+      if (
+        /\bdebug\s*=\s*True\b/.test(options) &&
+        (!guarded || /["']0\.0\.0\.0["']/.test(options))
+      )
+        return found("starts Flask with debug=True");
+    }
+    if (!isServerCode(body)) return null;
+    if (
+      /\bini_set\(\s{0,5}["']display_errors["']\s{0,5},\s{0,5}(?:1|true|["'](?:1|on|true)["'])\s{0,5}\)/i.test(
+        body,
+      )
+    )
+      return found("turns display_errors on");
+    for (const { args, index } of callsTo(
+      body,
+      /\.(?:send|json|end|write)\s*\(|\breturn\s(?=\s{0,5}(?:str\(\s{0,5})?traceback\.format_exc\()/g,
+      { lines: true },
+    )) {
+      if (
+        args.some((arg) =>
+          /(?<![\w$.])(?:err|error|ex|exc|e)\.stack\b|\btraceback\.format_exc\(/.test(
+            withoutStrings(arg),
+          ),
+        ) &&
+        !/NODE_ENV|\bis_?dev|development|\bdebug\b/i.test(
+          body.slice(Math.max(0, index - 300), index + 200),
+        )
+      )
+        return found("sends the stack trace of an error to the visitor");
+    }
+    return null;
+  },
+
+  "code-csrf-protection-off": (_url, _headers, body) => {
+    if (isPage(body) || /^```/m.test(body)) return null;
+    const found =
+      "The source code switches off the framework's own protection against forged requests.";
+    // A caller that proves itself another way has no cookie to ride on.
+    const provesItself =
+      /webhook|signature|hmac|bearer|api_?key|authorization|STATELESS|oauth2ResourceServer|jwt|ActionController::API/i;
+    const SWITCHES_OFF =
+      /^[ \t]{0,20}@csrf_exempt\b|\.csrf\(\s{0,5}(?:\w{1,40}\s{0,5}->\s{0,5}\w{1,40}\.disable\(|AbstractHttpConfigurer::disable)|\.csrf\(\)\s{0,20}\.disable\(|\bskip_before_action\s{1,5}:verify_authenticity_token\b|#[ \t]{0,5}["']django\.middleware\.csrf\.CsrfViewMiddleware["']|(?:\$except\s{0,5}=|\bvalidateCsrfTokens\(\s{0,10}except:)\s{0,5}\[\s{0,10}["']\*["']|\bWTF_CSRF_ENABLED["']?\]?\s{0,5}=\s{0,5}False\b/gm;
+    for (const { index } of body.matchAll(SWITCHES_OFF)) {
+      const near = body.slice(Math.max(0, index - 800), index + 800);
+      if (!provesItself.test(near) && !/\bTESTING\b|unittest|pytest/.test(near))
+        return found;
+    }
+    return null;
+  },
+
   "code-cors-request-origin": (_url, _headers, body) => {
     if (!isServerCode(body)) return null;
     const found =
@@ -3073,7 +3146,7 @@ const rawDetectors: Record<string, DetectFn> = {
           return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
-      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
       { lines: true },
     )) {
       const options = args.slice(1).join();

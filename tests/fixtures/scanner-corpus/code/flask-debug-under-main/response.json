@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/flask-debug-under-main.py",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "from flask import Flask\napp = Flask(__name__)\n\nif __name__ == \"__main__\":\n    app.run(debug=True)\n"
+}

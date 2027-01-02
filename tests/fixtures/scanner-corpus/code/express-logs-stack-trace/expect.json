@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The trace goes to the log, not to the visitor.",
+  "mustFire": [],
+  "mustNotFire": ["code-debug-mode-on"]
+}
