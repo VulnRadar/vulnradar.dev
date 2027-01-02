@@ -2301,5 +2301,7 @@
   "Server Code Shows Its Errors to Visitors": "サーバーコードがエラーの詳細を訪問者に見せている",
   "Source code that the site hands out leaves debug mode on, or sends the details of an error to the visitor.": "サイトが配信しているソースコードで、デバッグモードが有効のままか、エラーの詳細が訪問者に送られています。",
   "Server Code Switches Off CSRF Protection": "サーバーコードが CSRF 対策を無効にしている",
-  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "サイトが配信しているソースコードが、フォームがサイト自身から送られたかを確かめるフレームワークの機能を無効にしています。"
+  "Source code that the site hands out turns off the framework's own check that a form came from the site itself.": "サイトが配信しているソースコードが、フォームがサイト自身から送られたかを確かめるフレームワークの機能を無効にしています。",
+  "This address serves a data or admin tool without a login": "このアドレスはログインなしでデータ用または管理用のツールを公開している",
+  "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.": "スキャンしたアドレスは、誰でも入れるデータベース、モデルサーバー、クラスター、またはキューのツールとして応答しました。"
 }

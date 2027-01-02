@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"couchdb\": \"Welcome\", \"version\": \"3.3.2\", \"git_sha\": \"11a234070\", \"uuid\": \"85fb71bf700c17267fef77535820e371\", \"vendor\": {\"name\": \"The Apache Software Foundation\"}}"
+}

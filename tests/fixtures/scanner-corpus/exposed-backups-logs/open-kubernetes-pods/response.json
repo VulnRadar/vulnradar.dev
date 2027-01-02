@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/api/v1/pods",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"kind\": \"PodList\", \"apiVersion\": \"v1\", \"metadata\": {\"resourceVersion\": \"1200\"}, \"items\": [{\"metadata\": {\"name\": \"shop-1\", \"namespace\": \"default\"}, \"spec\": {\"nodeName\": \"n1\"}}]}"
+}

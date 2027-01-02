@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/_all_dbs",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[\"_replicator\", \"_users\", \"customers\", \"orders\"]"
+}

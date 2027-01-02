@@ -3,7 +3,7 @@ import type { CheckPack, ProbeResponse } from "./types";
 import type { PageContext } from "../page-context";
 import { isPlausibleCredentialValue } from "../_helpers";
 import { pluralize } from "@/lib/ui/plural";
-import { pathOf } from "./_probe-helpers";
+import { isRecord, pathOf } from "./_probe-helpers";
 import { tagsWith } from "../checks/_tag-scan";
 import { startTagAttributes } from "../html/tokenizer";
 
@@ -244,8 +244,123 @@ function privateColumns(lines: readonly string[]): [string[], number] | null {
   return rows.length < 2 ? null : [fields, rows.length];
 }
 
+/** Lists a cluster only hands to a signed-in client. */
+const CLUSTER_LIST =
+  /^(?:Pod|Secret|ConfigMap|Node|Namespace|Service|Deployment)List$/;
+
+const holds = (
+  value: unknown,
+  test: (item: Record<string, unknown>) => unknown,
+) => Array.isArray(value) && value.some((item) => isRecord(item) && test(item));
+
+/**
+ * The tool that answered, and what it let the visitor see. Each one is a page
+ * or a list the tool keeps back once a login is set; a version or a welcome
+ * line it gives to everybody is not enough.
+ */
+function openTool({ isHtml, body }: PageContext): string | null {
+  if (isHtml) {
+    const title = /<title[^>]{0,80}>([^<]{1,120})<\/title>/i.exec(body)?.[1];
+    if (!title) return null;
+    if (
+      /\bMongo Express\b/.test(title) &&
+      /\bhref="[^"]{0,80}\/db\//.test(body)
+    )
+      return "Mongo Express, with its list of databases";
+    if (/^\s*Redis Commander\b/.test(title) && /\bid="keyTree"/.test(body))
+      return "Redis Commander, with its tree of keys";
+    if (/\bFlower\b/.test(title) && /\bid="workers-table"/.test(body))
+      return "Flower, the control page for Celery workers";
+    if (/^\s*Envoy Admin\b/.test(title) && body.includes("quitquitquit"))
+      return "the admin page of Envoy, which can also shut it down";
+    return null;
+  }
+  // Ollama has no login of its own, so an answer is an open one.
+  if (/^\s{0,20}Ollama is running\s{0,20}$/.test(body)) return "Ollama";
+  if (/^\s*(?:<\?xml[^>]{0,100}>\s*)?<ListAllMyBucketsResult\b/.test(body))
+    return body.includes("<Bucket>")
+      ? "an object store, with the names of its buckets"
+      : null;
+  if (!/^\s*[[{]/.test(body)) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (Array.isArray(data))
+    return data.includes("_users") || data.includes("_replicator")
+      ? "CouchDB, with the names of its databases"
+      : null;
+  if (!isRecord(data)) return null;
+  if (holds(data.models, (m) => m.digest && isRecord(m.details)))
+    return "Ollama, with the models it runs";
+  if (
+    isRecord(data.result) &&
+    data.status === "ok" &&
+    typeof data.time === "number" &&
+    holds(data.result.collections, (c) => c.name)
+  )
+    return "Qdrant, with the names of its collections";
+  if (holds(data.classes, (c) => c.class && c.vectorizer))
+    return "Weaviate, with the classes of its data";
+  if (
+    typeof data.kind === "string" &&
+    CLUSTER_LIST.test(data.kind) &&
+    data.apiVersion &&
+    holds(data.items, (i) => i.metadata)
+  )
+    return `a Kubernetes API, with its ${data.kind}`;
+  return null;
+}
+
 export const pack: CheckPack = {
   pageChecks: [
+    {
+      id: "served-tool-without-login",
+      method: "body-pattern",
+      title: "This address serves a data or admin tool without a login",
+      category: "information-disclosure",
+      severity: "high",
+      description:
+        "The scanned address answered as a database, model server, cluster or queue tool that lets any visitor in.",
+      riskImpact:
+        "Tools like these are made for a private network. Whoever reaches one can usually read what it stores, and often change it, delete it or run work on your hardware.",
+      explanation:
+        "The check reads the answer of the scanned address and looks for a page or a list that the tool keeps back once a login is set: the databases in Mongo Express or CouchDB, the keys in Redis Commander, the workers in Flower, the models in Ollama, the collections in Qdrant, the classes in Weaviate, the buckets of an object store, or a list from a Kubernetes API. A version number, a login page and a refusal are not reported. The names in the lists are not copied into the report.",
+      fixSteps: [
+        "Bind the tool to 127.0.0.1 or to a private network, and close its port in the firewall.",
+        "If people need it from outside, put a VPN or a proxy with a login in front of it, and turn on the tool's own login where it has one.",
+        "Look through the access log for visitors you do not know, and change any password or key the tool could show.",
+      ],
+      codeExamples: [
+        {
+          label: "Docker Compose: reachable from this server only",
+          language: "yaml",
+          code: 'services:\n  ollama:\n    image: ollama/ollama\n    ports:\n      - "127.0.0.1:11434:11434"',
+        },
+      ],
+      references: [
+        "https://cwe.mitre.org/data/definitions/306.html",
+        "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
+      ],
+      cwe: "CWE-306",
+      owasp: "A05:2021",
+      seoDescription:
+        "Finds Ollama, CouchDB, Qdrant, Mongo Express, Kubernetes and similar tools that answer any visitor without a login, and how to close them.",
+      evidenceClass: "proof",
+      evidenceNote:
+        "The answer itself is the tool's own page or list, given without a login.",
+      tier: "exploitable",
+      run(ctx) {
+        const tool = openTool(ctx);
+        return tool
+          ? {
+              evidence: `The address answered as ${tool}, without asking for a login.`,
+            }
+          : null;
+      },
+    },
     {
       id: "served-database-dump",
       method: "body-pattern",

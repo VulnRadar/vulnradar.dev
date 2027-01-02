@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "body": "<html><head><title>Flower</title></head><body><a class=\"navbar-brand\" href=\"/\">Flower</a><table id=\"workers-table\"><tr><th>Worker</th></tr></table></body></html>"
+}

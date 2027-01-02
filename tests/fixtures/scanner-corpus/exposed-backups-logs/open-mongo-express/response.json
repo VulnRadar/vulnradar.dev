@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "body": "<html><head><title>Home - Mongo Express</title></head><body><h1>Mongo Express</h1><h2>Databases</h2><a href=\"/db/shop/\">shop</a></body></html>"
+}
