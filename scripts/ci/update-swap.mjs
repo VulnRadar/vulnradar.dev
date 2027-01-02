@@ -135,7 +135,8 @@ const styledClasses = async () => {
 
 let front = start();
 await until("Ready in", 120);
-const before = await version();
+const { version: before } = JSON.parse(readFileSync("package.json", "utf8"));
+assert.equal(await version(), before);
 const page = await (await fetch(site)).text();
 const stylesBefore = await styledClasses();
 
