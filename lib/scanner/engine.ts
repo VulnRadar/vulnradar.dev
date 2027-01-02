@@ -41,6 +41,8 @@ import {
   scopeApplies,
   scopeOf,
   type CheckScope,
+  isMarkdownFile,
+  readsMarkdown,
   type ResponseInfo,
 } from "./response-scope";
 import { dedupeFindings } from "./dedupe";
@@ -405,7 +407,12 @@ function* checkPasses(
     origin: scopeApplies("origin", responseInfo),
     "html-document": scopeApplies("html-document", responseInfo),
   };
+  const isMarkdown = isMarkdownFile(detectUrl, responseInfo);
   const inScope = (id: string, checkCategory: Category): boolean => {
+    if (isMarkdown && !readsMarkdown(id, checkCategory)) {
+      checksSkipped++;
+      return false;
+    }
     let scope = scopes.get(id);
     if (!scope) scopes.set(id, (scope = scopeOf(id, checkCategory)));
     if (applies[scope]) return true;

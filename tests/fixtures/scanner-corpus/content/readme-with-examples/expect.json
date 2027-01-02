@@ -1,0 +1,12 @@
+{
+  "kind": "look-alike",
+  "note": "A Markdown file runs nothing: the code and the error in it are examples.",
+  "mustFire": [],
+  "mustNotFire": [
+    "page-stack-trace-disclosed",
+    "debug-indicators",
+    "exposed-error-messages",
+    "code-xss-response-html",
+    "supply-chain-cdn-script-unpinned-version"
+  ]
+}

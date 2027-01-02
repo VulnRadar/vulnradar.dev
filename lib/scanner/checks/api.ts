@@ -972,6 +972,8 @@ const rawDetectors: Record<string, DetectFn> = {
     const looksLikeJson =
       /application\/json/i.test(contentType) || /^\s*[{[]/.test(body);
     if (!looksLikeJson) return null;
+    // A description of an API marks single operations, not this answer.
+    if (/"(?:openapi|swagger|\$schema|\$defs)"\s{0,5}:/.test(body)) return null;
     const selfReportsDeprecated =
       /"deprecated"\s*:\s*true/i.test(body) ||
       /"(?:status|message)"\s*:\s*"[^"]*\bdeprecated\b[^"]*"/i.test(body);
