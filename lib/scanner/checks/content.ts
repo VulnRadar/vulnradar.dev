@@ -3273,7 +3273,10 @@ const rawDetectors: Record<string, DetectFn> = {
         // Part of a longer dotted run, so not an address at either end of it.
         if (/[\d.]$/.test(before) || /^\.\d/.test(after)) return false;
         // __version__ = "3.5.0.1", version="1.0.0.0"
-        if (/version_{0,2}\s{0,3}[:=]\s{0,3}["']$/i.test(before)) return false;
+        // and C#'s AssemblyVersion("1.2.0.4")
+        if (/version_{0,2}\s{0,3}[:=(]\s{0,3}["']$/i.test(before)) return false;
+        // 4.0.0.0 names a whole network, which no server has as its address.
+        if (ip.endsWith(".0.0.0")) return false;
         // requests<2.32.0.0
         if (/\w(?:[~<>!=]=|<)\s?$/.test(before)) return false;
         // A comment that opens with a section of a specification:
