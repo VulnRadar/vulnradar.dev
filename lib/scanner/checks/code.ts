@@ -247,7 +247,15 @@ function weakCallProtectingSecret(html: string, callPattern: RegExp): boolean {
   for (const m of body.matchAll(callPattern)) {
     if (++seen > CRYPTO_MAX_CALLS) return false;
     const from = Math.max(0, m.index - CRYPTO_CONTEXT_CHARS);
-    const to = m.index + m[0].length + CRYPTO_CONTEXT_CHARS;
+    let to = m.index + m[0].length + CRYPTO_CONTEXT_CHARS;
+    // On a minified line the next 80 characters are another statement, so only
+    // what a random number is put in counts.
+    if (
+      m[0].startsWith("Math") &&
+      body.slice(m.index, m.index + 1000).indexOf("\n") === -1 &&
+      m.index + 1000 < body.length
+    )
+      to = m.index;
     if (namesASecret(body.slice(from, to))) return true;
   }
   return false;
@@ -1868,6 +1876,9 @@ const rawDetectors: Record<string, DetectFn> = {
       // Plain XML is data. SVG and XHTML run what they hold, as HTML does.
       if (/^["'`](?:text|application)\/xml/i.test(args[1] ?? "")) continue;
       if (!buildsRawMarkup(args[0])) continue;
+      // DOMPurify itself, which parses a page to clean it.
+      if (/^[\w$]{1,40}$/.test(args[1] ?? "") && /\bDOMPurify\b/.test(body))
+        continue;
       const after = body.slice(end + 1, end + 2001);
       // Read back as text, which is how a page decodes &amp;.
       if (

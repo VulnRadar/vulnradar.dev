@@ -150,6 +150,15 @@ const rawDetectors: Record<string, DetectFn> = {
       const receiver = body.slice(Math.max(0, m.index - 40), m.index);
       if (NON_WINDOW_MESSAGE_TARGET.test(receiver)) continue;
       const name = /([\w$]{1,60})\s*\??\.\s*$/.exec(receiver)?.[1];
+      // `node ? w.on("message", f) : w.addEventListener("message", f)` is a
+      // worker: a window has no .on().
+      if (
+        name &&
+        /([\w$]{1,60})\.on\(\s*["']message["'][^()]{0,30}\)\s*:\s*[\w$]{1,60}\.$/.exec(
+          body.slice(Math.max(0, m.index - 160), m.index),
+        )?.[1] === name
+      )
+        continue;
       // A minified name says nothing, but what it was made as does.
       if (
         name &&

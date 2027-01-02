@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Render</title>\n</head>\n<body>\n<main>\n<h1>Render</h1>\n<p>One moment.</p><script>var w = makeWorker();\nnode ? w.on(\"message\", run) : w.addEventListener(\"message\", run, false);</script></main>\n</body>\n</html>\n"
+}
