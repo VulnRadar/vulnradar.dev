@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.rb",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "class FilesController < ApplicationController\n  def back\n    redirect_to params[:next]\n  end\nend\n\n"
+}

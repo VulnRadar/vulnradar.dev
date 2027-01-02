@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Encode.forHtml escapes the text.",
+  "mustFire": [],
+  "mustNotFire": ["code-xss-response-html"]
+}

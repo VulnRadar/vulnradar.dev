@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$ch = curl_init($_GET[\"url\"]);\ncurl_exec($ch);\n\n"
+}

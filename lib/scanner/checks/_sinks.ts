@@ -269,14 +269,20 @@ export function withoutStrings(expr: string): string {
     }
     const text = expr.slice(i, end);
     // Python's r, b and u are part of the string, and f makes it interpolate.
-    const prefix = /(?:^|\W)([rbuf]{1,2})$/i.exec(out.slice(-3))?.[1] ?? "";
+    // C# writes $"...{x}".
+    const prefix =
+      /(?:^|\W)([rbuf]{1,2}|\$@?)$/i.exec(out.slice(-3))?.[1] ?? "";
     if (prefix) out = out.slice(0, -prefix.length);
     const holes =
       expr[i] === "`"
         ? text.match(INTERPOLATION)
-        : /f/i.test(prefix) && text.match(/\{[^{}]*/g);
+        : /[f$]/i.test(prefix)
+          ? text.match(/\{[^{}]*/g)
+          : // Ruby on Rails.
+            text.match(/#\{\s{0,5}params\b[^{}]*/g);
     out +=
-      '""' + (holes || []).map((h) => ` + ${h.replace(/^\$?\{/, "")}`).join("");
+      '""' +
+      (holes || []).map((h) => ` + ${h.replace(/^[$#]?\{/, "")}`).join("");
     i = end;
   }
   return out;
@@ -566,7 +572,7 @@ export function readsRequest(body: string, expr: string): boolean {
 
 /** Marks of code that answers requests, which a page's own script has not. */
 export const RUNS_ON_A_SERVER =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b/m;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|use|all|route)\s*\(|\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE|handler|loader|action)\b|\((?:req|request),\s*res(?:ponse)?\s*[,)]|\bmodule\.exports\b|\bexports\.handler\b|\bres\.(?:send|json|status|render|end)\s*\(|^@\w+\.\w+\(|^(?:async )?def \w{1,60}\(request\b|\bhttp\.ResponseWriter\b|\bHttpServletRe(?:quest|sponse)\b|^class \w{1,60} < \w{0,60}Controller\b|\bclass \w{1,60}\s{0,5}:\s{0,5}Controller(?:Base)?\b/m;
 
 /** Code a server runs, handed out as it is. */
 export function isServerCode(body: string): boolean {
@@ -577,7 +583,7 @@ export function isServerCode(body: string): boolean {
 
 /** Where a route, an exported function or a Python, Go or Java function begins. */
 const HANDLER_START =
-  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|all|use)\s{0,5}\(\s{0,20}["'`]\/|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?(?:function|const)\b|^(?:async\s{1,5})?def\s|^func\s|^[ \t]{0,8}(?:public|private|protected)\s/gm;
+  /\b(?:app|router|server|fastify|api)\.(?:get|post|put|patch|delete|all|use)\s{0,5}\(\s{0,20}["'`]\/|\bexport\s{1,5}(?:default\s{1,5})?(?:async\s{1,5})?(?:function|const)\b|^[ \t]{0,8}(?:async\s{1,5})?def\s|^func\s|^[ \t]{0,8}(?:public|private|protected)\s/gm;
 
 /**
  * The code before `at` in the same handler. Every route has an `id` or an
@@ -608,12 +614,15 @@ function namesIn(body: string, expr: string): string[] {
   const names =
     withoutStrings(expr).match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) ?? [];
   const php = /^\s*<\?php/.test(body) ? (expr.match(/\$\w+/g) ?? []) : [];
-  return [...new Set([...names, ...php])].slice(0, 6);
+  const ruby = /^[ \t]{0,8}def \w/m.test(body)
+    ? Array.from(expr.matchAll(/#\{\s{0,5}([a-z_]\w*)\s{0,5}\}/g), (m) => m[1])
+    : [];
+  return [...new Set([...names, ...php, ...ruby])].slice(0, 6);
 }
 
 /** Opens with what a visitor sent, and does not only ask about it. */
 const FROM_VISITOR =
-  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^?]{0,200}\?(?![.?]))/;
+  /^\(?\s{0,5}(?:await\s{1,5})?(?:(?:String|str)\s{0,5}\(\s{0,5})?(?:(?:(?:ctx|c)\.)?(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|json\(\)|get_json\(\))(?![\w$])|(?:new URL\((?:req|request)\.url\)|[\w$]{1,40})?\.?searchParams\.get\(|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST)\b|request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|params\[:\w|params\.(?:require|fetch)\()(?![^?]{0,200}\?(?![.?]))/;
 
 /**
  * What the variables in an expression took from the request on an earlier
@@ -642,14 +651,14 @@ export function visitorValues(
 
 /** Calls that leave nothing of a value but plain text or a number. */
 export const MADE_HARMLESS =
-  /[\w$.]{0,40}(?:escape|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
+  /[\w$.]{0,40}(?:escape|encode\.for|encode|sanitiz|purif|clean|strip|specialchars|stringify|entities|number|parseint|parsefloat|intval|\bint)\w{0,20}\s?\((?:[^()]|\([^()]*\))*\)/gi;
 
 /**
  * What a visitor sent, read where it is used: Express, Flask and Django,
  * then PHP, Java, C# and Go. Asking about it ("asc" or not) puts nothing in.
  */
 const READ_IN_PLACE =
-  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
+  /(?:(?<![\w$])(?:req|request)\??\.(?:params?|query|body|args|form|values|GET|POST|getParameter\()|\$request->(?:input|get|query|post)\(|\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w$])Request\.(?:QueryString|Query|Form)\b|(?<![\w$])r\.(?:URL\.Query\(\)|(?:Post)?FormValue\()|(?<![\w$.])params\[:\w)(?![^+;}]{0,80}(?:[=!]=|(?<!\?)\?(?![.?>])))/;
 /** PHP writes a number as `(int) $_GET["id"]`. */
 const CAST_TO_NUMBER =
   /\(\s{0,5}(?:int|integer|float|bool)\s{0,5}\)\s{0,5}\$_\w+(?:\[[^\]\n]{0,60}\])?/g;

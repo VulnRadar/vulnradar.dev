@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "File.basename leaves no folder in the name.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-path-traversal"]
+}

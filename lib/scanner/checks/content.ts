@@ -2479,8 +2479,12 @@ const rawDetectors: Record<string, DetectFn> = {
       /\bnew\s{1,5}(?:SAXBuilder|SAXReader)\s{0,5}\(/,
       /\b(?:simplexml_load_(?:string|file)|libxml_[a-z]\w{0,40})\s{0,5}\(/i,
       /\bxmllint\s{1,5}--?\w/,
+      /->load(?:XML)?\([^;\n]{1,200}\bLIBXML_(?:NOENT|DTDLOAD)\b/,
       /\buse\s{1,5}XML::Simple\b|\bXML::Simple\s{0,5}->/,
     ];
+    // Java, told to refuse what an attack needs.
+    if (/disallow-doctype-decl["']\s{0,5},\s{0,5}true\b/.test(body))
+      return null;
     for (const p of patterns) {
       if (p.test(body)) return "Server-side XML parsing library in use.";
     }

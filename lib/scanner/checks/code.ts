@@ -921,6 +921,10 @@ function filtersByVisitorObject(
   );
 }
 
+/** Requests to an address, in Go, Java, PHP, C# and Ruby; the address is last. */
+const FETCHES_ADDRESS =
+  /(?<![\w$.])http\.(?:Get|Head)\s{0,5}\(|\bURL\s{1,5}\w{1,40}\s{0,5}=\s{0,5}new\s{1,5}URL\s{0,5}\(|\bnew\s{1,5}URL\s{0,5}\((?=[^()\n]{1,200}\)\s{0,5}\.\s{0,5}open)|(?<![\w$>:])curl_init\s{0,5}\(|\bcurl_setopt\s{0,5}\((?=[^,()\n]{1,60},\s{0,5}CURLOPT_URL\b)|\.Get(?:String|Stream|ByteArray)?Async\s{0,5}\(|\bWebRequest\.Create\s{0,5}\(|\b(?:URI\.open|HTTParty\.get|Faraday\.get|RestClient\.get)\s{0,5}\(/g;
+
 /** A look at a value before it is used. */
 const LOOKS_AT_VALUE =
   /\.(?:includes|has|test|match|fullmatch)\(|in_array|sanit|allowed|valid/i;
@@ -1438,7 +1442,24 @@ const rawDetectors: Record<string, DetectFn> = {
       ))
         if (holdsVisitorText(body, args[0], index))
           return "Command injection patterns detected.";
+      // Backticks run what is between them; in a string they quote a column.
+      for (const { 1: command, index } of body.matchAll(/`([^`\n]{1,300})`/g))
+        if (
+          command.includes("$") &&
+          !isInString(body, index) &&
+          holdsVisitorText(body, command, index)
+        )
+          return "Command injection patterns detected.";
     }
+    // C#: what is joined into the arguments can end one and begin another.
+    if (isServerCode(body))
+      for (const { args, index } of callsTo(body, /\bProcess\.Start\s*\(/g))
+        if (
+          args.some(
+            (arg) => /\+|^\$"/.test(arg) && holdsVisitorText(body, arg, index),
+          )
+        )
+          return "Command injection patterns detected.";
     // Ruby hands one string to a shell, and a list of them to the program.
     if (
       !isPage(body) &&
@@ -1477,6 +1498,15 @@ const rawDetectors: Record<string, DetectFn> = {
               (onServer && !/^\s*(?:req|request)\.(?!url\s*\.)/.test(target))),
         )
       )
+        return "SSRF risk: User input in URL fetch";
+    }
+    if (!isServerCode(code)) return null;
+    for (const { args, index } of callsTo(code, FETCHES_ADDRESS)) {
+      const address = args.at(-1) ?? "";
+      // The start is written out, so the visitor only picks what comes after.
+      if (/^\(?\$?["'`]https?:\/\/[^"'`{}$#/]{1,200}\//i.test(address))
+        continue;
+      if (holdsVisitorText(code, address, index))
         return "SSRF risk: User input in URL fetch";
     }
     return null;
@@ -2187,7 +2217,8 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "code-sqli-mongoose-find-user": (_url, _headers, body) => {
-    if (isPage(body)) return null;
+    // Rails: User.find(params[:id]).
+    if (isPage(body) || /^class \w{1,60} < /m.test(body)) return null;
     // $(form).find(query.selector) looks for an element.
     for (const { args, index } of callsTo(
       body,
@@ -3204,7 +3235,7 @@ const rawDetectors: Record<string, DetectFn> = {
           return "The server writes text from the request into its HTML without escaping it.";
     for (const { callee, args, index } of callsTo(
       body,
-      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])/g,
+      /\bres(?:ponse)?\.(?:send|end|write)\s*\(|\b(?:(?:Next)?Response|HTMLResponse|HttpResponse|make_response)\s*\(|\bmark_safe\s*\(|\b(?:return|echo)\s(?=\s{0,5}f?["'])|\bgetWriter\(\)\s{0,5}\.\s{0,5}(?:print(?:ln)?|write|append)\s*\(|\bfmt\.Fprint(?:f|ln)?\s*\(|\brender\s{1,5}html:\s{0,5}(?=["'])|(?<![\w$.])Content\s*\((?=[^\n]{1,400}["']text\/html)/g,
       { lines: true },
     )) {
       const options = args.slice(1).join();
@@ -3217,6 +3248,9 @@ const rawDetectors: Record<string, DetectFn> = {
         )
       )
         continue;
+      // Go names the answer first, then the text, then what goes in it.
+      if (/Fprint/.test(callee))
+        args.splice(0, args.length, args.slice(1).join(" + "));
       const answers = /^[A-Za-z_$][\w$]*$/.test(args[0])
         ? setBefore(body, args[0], index)
         : [args[0]];

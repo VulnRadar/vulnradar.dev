@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A File object is made in memory; nothing is opened.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-path-traversal"]
+}

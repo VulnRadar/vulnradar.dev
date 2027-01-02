@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The name is written in the code.",
+  "mustFire": [],
+  "mustNotFire": ["vibe-path-traversal"]
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/A.java",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "import java.io.*;\nimport javax.servlet.http.*;\npublic class A extends HttpServlet {\n  protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {\n    String q = request.getParameter(\"q\");\n    response.getWriter().println(\"<h1>Results for \" + Encode.forHtml(q) + \"</h1>\");\n  }\n}\n\n"
+}

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.go",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "package main\n\nimport \"net/http\"\n\nfunc handler(w http.ResponseWriter, r *http.Request) {\n\tresp, err := http.Get(r.URL.Query().Get(\"url\"))\n\tif err != nil { return }\n\tio.Copy(w, resp.Body)\n}\n\n"
+}

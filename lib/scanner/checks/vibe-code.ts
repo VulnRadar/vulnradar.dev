@@ -167,6 +167,10 @@ function isOtherRole(name: string, value: string): boolean {
 const REDIRECTS =
   /(?<![\w$.])(?:(?:res|response|reply|ctx|c|next|NextResponse|Response)\.redirect\s*\(|(?:this\.)?\$?router\.(?:push|replace)\s*\(|redirect\s*\(|(?:(?:window|document|self|top)\.)?location\.href\s*=(?!=)|(?:window|document|self|top)\.location\s*=(?!=))/g;
 
+/** The same in Java, Go, C# and Ruby; Go names the address third. */
+const SERVER_REDIRECTS =
+  /\.sendRedirect\s*\(|(?<![\w$.])(?:http\.Redirect|Redirect)\s*\(|(?<![\w$.])redirect_to[\s(]{1,3}(?=params\b)/g;
+
 const TIMING_EVIDENCE =
   "Direct string equality on security token. Use crypto.timingSafeEqual() to prevent timing attacks.";
 const SECRET_NAME = String.raw`(?:token|secret|password|signature|hmac|api_?key)`;
@@ -232,7 +236,10 @@ function promptVariables(body: string, call: string, at: number): string[] {
 }
 
 const OPENS_A_FILE =
-  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download)|readfile|file_get_contents|fopen|open|send_file|os\.(?:Open|ReadFile))\s{0,5}\(/g;
+  /(?<![\w$.])(?:(?:fs|fsPromises|fsp)\.(?:promises\.)?(?:readFile|writeFile|appendFile|readdir|createReadStream|createWriteStream|unlink|rm)(?:Sync)?|res\.(?:sendFile|download)|readfile|file_get_contents|fopen|open|send_file|os\.(?:Open|ReadFile)|(?:System\.IO\.)?File\.(?:ReadAll(?:Text|Bytes|Lines)|OpenRead|Delete|read|open)|PhysicalFile)\s{0,5}\(|(?<![\w$.])send_file\s(?=\s{0,5}[\w"'])/g;
+/** Java and Go: the name is the last of what is given, not the first. */
+const OPENS_NAMED_LAST =
+  /\bnew\s{1,5}File(?:InputStream|OutputStream|Reader|Writer)?\s{0,5}\(|(?<![\w$.])(?:Paths\.get|Path\.of|http\.ServeFile)\s{0,5}\(/g;
 /** PHP runs the file it is given; the brackets are optional. */
 const PHP_INCLUDES =
   /(?<![\w$>:])(?:include|require)(?:_once)?\b\s{0,5}([^;\n]{1,200});/g;
@@ -240,7 +247,7 @@ const NAMED_BY_VISITOR =
   /(?<![\w$])(?:req|request)\??\.(?:params?|query|body)\b/;
 /** Cuts a name down to something that cannot leave the folder. */
 const CUT_TO_SIZE =
-  /\b(?:basename|Number|parseInt|encodeURIComponent|secure_filename|filepath\.Base)\s{0,5}\(/;
+  /\b(?:basename|Number|parseInt|encodeURIComponent|secure_filename|filepath\.Base|getName|GetFileName)\s{0,5}\(/;
 /** A look at the path or its name before the file is opened. */
 const CHECKS_THE_PATH =
   /\.starts_?with\(|\bbasename\(|\.(?:relative|normalize|test|match)\(|\.includes\(|\.has\(|sanit|allowed|valid|in_array|realpath|preg_match|ctype_|HasPrefix|isset\(\s{0,5}\$(?!_)/i;
@@ -267,6 +274,18 @@ function opensNamedFile(body: string): boolean {
         return true;
     }
   }
+  for (const { args, index, end } of callsTo(body, OPENS_NAMED_LAST)) {
+    const name = args.at(-1) ?? "";
+    // The path is made first and looked at after.
+    const around = body.slice(Math.max(0, index - 500), end + 400);
+    if (/^\[/.test(args[0]) || CUT_TO_SIZE.test(name)) continue;
+    if (CHECKS_THE_PATH.test(around) || /\.normalize\(/.test(around)) continue;
+    if (
+      readsInPlace(body, name) ||
+      visitorValues(body, name, index).some((v) => !CUT_TO_SIZE.test(v))
+    )
+      return true;
+  }
   if (/^\s*<\?php/.test(body))
     for (const { 1: path, index } of body.matchAll(PHP_INCLUDES))
       if (
@@ -288,7 +307,7 @@ function writtenAs(body: string, arg: string, at: number): string[] {
 const RUNS_SQL =
   /(?:\.(?:query|execute|raw|prepare|all|get|run|exec|each|unsafe|\$queryRawUnsafe|\$executeRawUnsafe|executeQuery|executeUpdate|prepareStatement|(?:Query|QueryRow|Exec)(?:Context)?)|\bnew\s{1,5}\w{0,20}Command|\bDB::(?:select|statement|insert|update|delete|unprepared|raw)|->(?:where|orWhere|orderBy|select|having|groupBy)Raw|->(?:query|exec|prepare)|\b(?:mysqli|pg)_query)\s{0,5}\(/g;
 const SQL_TEXT =
-  /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
+  /^\s{0,20}(?:(?:fmt\.)?[sS]printf\(\s{0,5})?[fFrR$@]{0,2}["'`]{1,3}\s{0,40}(?:(?:SELECT|DELETE)\b[\s\S]{1,400}?\bFROM|(?:INSERT|REPLACE)\s{1,20}INTO|UPDATE\b[\s\S]{1,200}?\bSET)\b/i;
 /** Code in a language whose request object no browser script has. */
 const READS_LIKE_A_SERVER =
   /(?<![\w$])(?:request\.getParameter\(|Request\.(?:QueryString|Query|Form)\b|r\.(?:URL\.Query\(\)|(?:Post)?FormValue\())/;
@@ -806,6 +825,23 @@ const rawDetectors: Record<string, DetectFn> = {
             visitorValues(body, args[0], index).length > 0)
         )
           return "Redirect using URL/query parameter without visible validation: potential open redirect.";
+    if (isServerCode(body))
+      for (const { callee, args, index } of callsTo(body, SERVER_REDIRECTS, {
+        lines: true,
+      })) {
+        const address = args[/http/.test(callee) ? 2 : 0] ?? "";
+        const near = body.slice(Math.max(0, index - 500), index);
+        if (
+          // "/orders?id=" and what follows stays on this site.
+          !/^[$@]{0,2}["'`]/.test(address) &&
+          !/IsLocalUrl|url\.Parse/.test(near) &&
+          !/allow_other_host:\s{0,5}false/.test(args.join()) &&
+          !CHECKS_THE_PATH.test(near) &&
+          (readsInPlace(body, address) ||
+            visitorValues(body, address, index).length > 0)
+        )
+          return "Redirect using URL/query parameter without visible validation: potential open redirect.";
+      }
     for (const { args } of callsTo(body, REDIRECTS, { lines: true })) {
       // A status or the router's options stand beside the address.
       if (args.some((arg) => opensAnyAddress(body, arg))) {
@@ -919,6 +955,16 @@ const rawDetectors: Record<string, DetectFn> = {
       )
     )
       return "The model guards no column, so a request can set any of them.";
+    // PHP makes a variable of every field; Rails lets every one of them through.
+    if (
+      (/^\s*<\?php/.test(body) &&
+        /(?<![\w$>:])extract\(\s{0,5}\$_(?:GET|POST|REQUEST)\s{0,5}\)/.test(
+          body,
+        )) ||
+      (isServerCode(body) &&
+        /(?<![\w$.])params\b[\w.(): ]{0,80}\.permit!/.test(body))
+    )
+      return "The code takes every field of the request as it comes, so a visitor can set ones the form never showed.";
     if (!carriesCode(body) || !HAS_WHOLE_BODY.test(body)) return null;
     for (const { callee, args: given, index } of callsTo(
       body,

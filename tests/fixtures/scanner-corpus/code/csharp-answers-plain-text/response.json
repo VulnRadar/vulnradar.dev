@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/A.cs",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "using System.IO;\nusing Microsoft.AspNetCore.Mvc;\npublic class FilesController : Controller {\n  public IActionResult S() {\n    var n = Request.Query[\"n\"];\n    return Content(\"Hello \" + n);\n  }\n}\n\n"
+}

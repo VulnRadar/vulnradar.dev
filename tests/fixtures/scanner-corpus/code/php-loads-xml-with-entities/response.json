@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/src/a.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "body": "<?php\n$d = new DOMDocument();\n$d->loadXML(file_get_contents(\"php://input\"), LIBXML_NOENT);\n\n"
+}
