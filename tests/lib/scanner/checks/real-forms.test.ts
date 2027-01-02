@@ -567,7 +567,7 @@ const IN_PAGE: Record<string, string[]> = {
     `Object.assign(state, JSON.parse(event.data))`,
   ],
   "code-proto-pollution-object-assign-proto": [
-    `Object.assign(state, JSON.parse(localStorage.getItem("s")))`,
+    `Object.assign(state, JSON.parse(localStorage.getItem("s") || location.hash.slice(1)))`,
     `Object.assign(state,JSON.parse(this.responseText));`,
     `Object.assign(o, JSON.parse(decodeURIComponent(location.hash.slice(1))))`,
     `var raw = atob(part); Object.assign(o, JSON.parse(raw));`,

@@ -40,7 +40,6 @@
     "api-soap-soapaction-injection",
     "api-verbose-error-internal-path",
     "api-wadl-document-exposed",
-    "aws-s3-nosuchbucket-error",
     "cache-control-no-store-missing-tokens",
     "cache-poisoning-unkeyed-header",
     "code-cmdi-bin-sh-concat",
