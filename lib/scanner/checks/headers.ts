@@ -420,7 +420,7 @@ export const detectors: Record<string, DetectFn> = {
   "csp-base-uri-missing": (_url, headers, body) => {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
-    if (csp.includes("base-uri")) return null;
+    if (cspHasDirective(csp, "base-uri")) return null;
     return "CSP exists but no base-uri directive.";
   },
 
@@ -428,8 +428,8 @@ export const detectors: Record<string, DetectFn> = {
     const csp = getEffectiveCsp(headers, body);
     if (!csp) return null;
     if (!cspRestrictsContent(csp)) return null;
-    if (csp.includes("object-src")) return null;
-    if (/default-src\s+'none'/.test(csp)) return null;
+    if (cspHasDirective(csp, "object-src")) return null;
+    if (/default-src\s+'none'/i.test(csp)) return null;
     return "CSP exists but no object-src directive.";
   },
 
