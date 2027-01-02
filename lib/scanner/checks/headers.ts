@@ -36,16 +36,9 @@ import {
   tagElements,
   tagsWith,
 } from "./_tag-scan";
+import { isSandboxExemptEmbed } from "./_subresource";
 
 const h = getHeader;
-
-function hostnameOf(url: string): string | null {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Whether a login identifier input tells the browser what it is. Any
@@ -1615,23 +1608,6 @@ function isPostAuthPath(url: string): boolean {
   );
 }
 
-// Third-party iframes that are widely embedded, functionally required, and
-// documented as needing to run unsandboxed (postMessage, same-origin
-// storage, popups, the Presentation API) -- video players, payment element
-// iframes, and CAPTCHA challenge frames all omit sandbox by design, not by
-// oversight.
-const IFRAME_SANDBOX_EXEMPT_HOSTS = new Set([
-  "www.youtube.com",
-  "youtube.com",
-  "www.youtube-nocookie.com",
-  "youtube-nocookie.com",
-  "player.vimeo.com",
-  "js.stripe.com",
-  "checkout.stripe.com",
-  "www.paypal.com",
-  "challenges.cloudflare.com",
-]);
-
 /**
  * Read a tag's real `src` attribute value, quoted or not. Requiring the
  * attribute-name boundary (leading whitespace) keeps a lazy-load
@@ -1644,20 +1620,6 @@ function getTagSrc(tag: string): string | null {
   if (!m) return null;
   const value = (m[1] ?? m[2] ?? m[3] ?? "").trim();
   return value || null;
-}
-
-function isSandboxExemptEmbed(src: string): boolean {
-  const host = hostnameOf(src);
-  if (!host) return false;
-  if (IFRAME_SANDBOX_EXEMPT_HOSTS.has(host)) return true;
-  // google.com hosts both unsandboxable Maps/reCAPTCHA embeds and a huge
-  // range of unrelated content, so the exemption is scoped to those specific
-  // embed paths rather than the whole domain.
-  const path = new URL(src).pathname.toLowerCase();
-  return (
-    (host === "www.google.com" || host === "google.com") &&
-    (path.startsWith("/maps") || path.startsWith("/recaptcha"))
-  );
 }
 
 /**

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/2fa.php.bak",
+  "status": 200,
+  "headers": {
+    "content-type": "text/plain"
+  },
+  "body": "<?php\n$otpauth = 'otpauth://totp/Shop:' . $user->email . '?secret=' . $secret;\n$img = 'https://chart.example.net/chart?cht=qr&chs=200x200&chl=' . urlencode($otpauth);\necho json_encode(['qr' => $img]);\n"
+}

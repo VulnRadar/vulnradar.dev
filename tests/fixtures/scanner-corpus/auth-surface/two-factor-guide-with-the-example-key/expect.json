@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "The key is the one every guide uses.",
+  "mustFire": [],
+  "mustNotFire": ["auth-two-factor-key-to-other-site"]
+}

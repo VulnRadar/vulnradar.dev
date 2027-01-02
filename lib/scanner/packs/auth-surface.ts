@@ -9,6 +9,7 @@ import type {
 } from "./types";
 import { pluralize } from "@/lib/ui/plural";
 import { callsTo } from "../checks/_sinks";
+import { classifySubresource } from "../checks/_subresource";
 import { isRecord, mediaType } from "./_probe-helpers";
 
 /**
@@ -228,6 +229,40 @@ function signInLinks(ctx: PageContext): SignInLink[] {
     out.push({ url, responseTypes: type.trim().split(/[\s+]+/) });
   }
   return out;
+}
+
+/** An otpauth link inside another address, encoded once or twice. */
+const KEY_IN_ADDRESS =
+  /otpauth(?::|%3A|%253A).{0,400}?secret(?:=|%3D|%253D)([A-Z2-7]{10,128})/i;
+/** The key every guide uses. */
+const SAMPLE_KEY = /JBSWY3DPEHPK3PXP/i;
+/** "https://qr.example/?data=" + encodeURIComponent(otpauthUrl) */
+const JOINS_KEY =
+  /["'`](https?:\/\/[^"'`\s$]{4,300})(?:["'`]\s{0,5}[.+]\s{0,5}|\$\{\s{0,5})(?:[\w.]{1,40}\(\s{0,5})?\$?[\w$.>-]{0,40}otp(?:auth|_?ur[il]|_?link)/gi;
+
+/** The other website that draws the QR code of an authenticator app. */
+function twoFactorKeyGoesTo(ctx: PageContext): string | null {
+  const elsewhere = (address: string) => {
+    const whose = classifySubresource(address, ctx.url);
+    return whose && !whose.startsWith("same-")
+      ? new URL(address, ctx.url).hostname
+      : null;
+  };
+  for (const { tag, attrs } of ctx.elements) {
+    const src = /^(?:img|iframe|embed|object)$/.test(tag)
+      ? (attrs["src"] ?? attrs["data"])
+      : null;
+    const key = src && KEY_IN_ADDRESS.exec(src)?.[1];
+    const host = key && !SAMPLE_KEY.test(key) && elsewhere(src);
+    if (host) return host;
+  }
+  for (const [, address] of (ctx.isHtml ? ctx.inlineScript : ctx.body).matchAll(
+    JOINS_KEY,
+  )) {
+    const host = /qr|chart/i.test(address) && elsewhere(address);
+    if (host) return host;
+  }
+  return null;
 }
 
 /** A whole address in a script, up to where something is joined to it. */
@@ -954,6 +989,8 @@ const pageChecks: readonly PackPageCheck[] = [
         const form = ctx.forms.find((f) =>
           f.inputs.some(
             (i) =>
+              // A field someone types into is the settings of a sign-in.
+              i.type === "hidden" &&
               /^client_?secret$/i.test(i.name ?? "") &&
               (i.value?.length ?? 0) >= 8 &&
               !PLACEHOLDER.test(i.value!),
@@ -974,6 +1011,52 @@ const pageChecks: readonly PackPageCheck[] = [
       };
     },
   },
+  {
+    id: "auth-two-factor-key-to-other-site",
+    shortTitle: "Two-factor key sent to another website",
+    title: "The two-factor key is sent to another website",
+    category: "api",
+    severity: "high",
+    method: "dom-structure",
+    evidenceClass: "observed",
+    evidenceNote:
+      "Read from the address of a picture on the page, or from code that builds one. The key is not shown.",
+    description:
+      "The QR code for an authenticator app is drawn by another website, so the secret key inside it is sent there.",
+    riskImpact:
+      "The key in that QR code makes every future one-time code. The other website, and anyone who reads its logs, can make the same codes, so the second factor no longer protects the account.",
+    explanation:
+      "The check looks for a picture or frame from another site whose address holds an otpauth: link with its secret, and for code that joins such a link to the address of a QR code service. A QR code drawn by the page itself or by its own server is not reported, nor is the example key from the documentation.",
+    fixSteps: [
+      "Draw the QR code yourself: in the browser from the otpauth link, or on your server as a data: picture.",
+      "Keep the key out of the address of any request: addresses end up in logs and in the browser's history.",
+      "Ask people who set up two-factor through the other website to set it up again, which gives them a new key.",
+    ],
+    codeExamples: [
+      {
+        label: "Node.js: draw it on your server",
+        language: "javascript",
+        code: "import QRCode from 'qrcode';\n\nconst picture = await QRCode.toDataURL(otpauthUrl); // stays on your server",
+      },
+    ],
+    references: [
+      "https://github.com/google/google-authenticator/wiki/Key-Uri-Format",
+      "https://cwe.mitre.org/data/definitions/201.html",
+    ],
+    cwe: "CWE-201",
+    owasp: "A04:2021",
+    seoDescription:
+      "Finds a two-factor QR code drawn by an outside service, which hands that service the secret key behind every one-time code.",
+    tier: "exploitable",
+    run(ctx): CheckHit | null {
+      const host = twoFactorKeyGoesTo(ctx);
+      return (
+        host && {
+          evidence: `The QR code for an authenticator app is drawn by ${host}, so the key in it is sent there. The key is not shown here.`,
+        }
+      );
+    },
+  },
 ];
 
 /** Every pattern this pack runs over text from the scanned site, for the linear-time test. */
@@ -985,6 +1068,8 @@ export const AUTH_SURFACE_PATTERNS: readonly RegExp[] = [
   ADDRESS_IN_SCRIPT,
   SIGN_IN_SETTINGS,
   SETTING,
+  KEY_IN_ADDRESS,
+  JOINS_KEY,
 ];
 
 export const pack: CheckPack = {

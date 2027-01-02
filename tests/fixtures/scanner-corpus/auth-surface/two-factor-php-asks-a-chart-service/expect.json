@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["auth-two-factor-key-to-other-site"],
+  "mustNotFire": []
+}

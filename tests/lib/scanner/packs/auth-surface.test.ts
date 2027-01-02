@@ -141,11 +141,11 @@ describe("auth-surface evidence", () => {
 });
 
 describe("auth-surface pack declarations", () => {
-  it("builds eleven checks, seven probes and four page checks", () => {
-    expect(checks).toHaveLength(11);
-    expect(new Set(checks.map((c) => c.id)).size).toBe(11);
+  it("builds twelve checks, seven probes and five page checks", () => {
+    expect(checks).toHaveLength(12);
+    expect(new Set(checks.map((c) => c.id)).size).toBe(12);
     expect(pack.pathProbes).toHaveLength(7);
-    expect(pack.pageChecks).toHaveLength(4);
+    expect(pack.pageChecks).toHaveLength(5);
     for (const list of [pack.tlsChecks, pack.dnsChecks, pack.referenced])
       expect(list).toEqual([]);
   });

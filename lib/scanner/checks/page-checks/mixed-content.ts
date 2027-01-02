@@ -12,6 +12,7 @@
 import type { PageCheck } from "../../check-types";
 import { excerpt } from "../../check-types";
 import type { Element } from "../../html/tokenizer";
+import { isSandboxExemptEmbed } from "../_subresource";
 
 function isHttp(resolved: string | null): boolean {
   return resolved !== null && resolved.startsWith("http://");
@@ -113,7 +114,10 @@ export const mixedContentChecks: PageCheck[] = [
     needs: ["html"],
     run(ctx) {
       const offending = ctx.frames.filter(
-        (f) => f.thirdParty && f.sandbox === null,
+        (f) =>
+          f.thirdParty &&
+          f.sandbox === null &&
+          !(f.resolved && isSandboxExemptEmbed(f.resolved)),
       );
       if (offending.length === 0) return null;
       return {

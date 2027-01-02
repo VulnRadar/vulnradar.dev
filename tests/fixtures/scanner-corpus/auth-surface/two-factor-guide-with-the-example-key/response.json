@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>How two-factor works</title>\n</head>\n<body>\n<main>\n<h1>How two-factor works</h1>\n<p>An example:</p><img alt=\"QR code\" src=\"https://qr.example.net/v1/create/?data=otpauth%3A%2F%2Ftotp%2FExample%3Falice%3Fsecret%3DJBSWY3DPEHPK3PXP\"></main>\n</body>\n</html>\n"
+}

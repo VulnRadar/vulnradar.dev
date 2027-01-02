@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "Settings someone types in, not a sign-in.",
+  "mustFire": [],
+  "mustNotFire": ["auth-oauth-link-client-secret"]
+}

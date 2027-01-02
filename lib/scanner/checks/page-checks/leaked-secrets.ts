@@ -73,6 +73,20 @@ function looksLikePlaceholder(value: string): boolean {
   return unique <= 3;
 }
 
+/**
+ * Whether every signed link on the page ends within the hour, which is how a
+ * page is meant to hand out a private file.
+ */
+function endsWithinAnHour(body: string, prefix: "X-Amz" | "X-Goog"): boolean {
+  const signed = body.match(new RegExp(`[?&]${prefix}-Signature=`, "gi")) ?? [];
+  const lives = [
+    ...body.matchAll(new RegExp(`[?&]${prefix}-Expires=(\\d{1,9})`, "gi")),
+  ].map((m) => Number(m[1]));
+  return (
+    lives.length >= signed.length && lives.every((seconds) => seconds <= 3600)
+  );
+}
+
 export const leakedSecretChecks: PageCheck[] = [
   {
     id: "page-inline-script-high-entropy-secret",
@@ -167,7 +181,7 @@ export const leakedSecretChecks: PageCheck[] = [
       // the shape only a real signing produces.
       const body = plainAmpersands(ctx.body);
       const sig = body.match(/[?&]X-Amz-Signature=([0-9a-f]{64})\b/i);
-      if (!sig) return null;
+      if (!sig || endsWithinAnHour(body, "X-Amz")) return null;
       const cred = body.match(
         /[?&]X-Amz-Credential=(?!AKIAIOSFODNN7EXAMPLE)[A-Z0-9]{16,}(?:%2F|\/)/i,
       );
@@ -291,7 +305,7 @@ export const leakedSecretChecks: PageCheck[] = [
     run(ctx) {
       const body = plainAmpersands(ctx.body);
       const sig = body.match(/[?&]X-Goog-Signature=([0-9a-f]{64,})/i);
-      if (!sig) return null;
+      if (!sig || endsWithinAnHour(body, "X-Goog")) return null;
       if (!/[?&]X-Goog-Credential=/i.test(body)) return null;
       return {
         evidence:

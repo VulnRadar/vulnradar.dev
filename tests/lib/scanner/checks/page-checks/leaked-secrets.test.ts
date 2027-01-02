@@ -11,6 +11,16 @@ const fixtures: PageCheckFixtures = {
       evidenceIncludes: "pre-signed URL",
     },
     {
+      description: "a link that ends after five minutes is how it should be",
+      body: '<a href="https://acme-reports.s3.us-east-1.amazonaws.com/q3.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3XZQ7PLMN4RTUVWY%2F20260907%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260907T101500Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=c9f1a4b2e7d03f8916aa5c4be2107d3f9b8e6a1c50d47f23ba9e18c6d5074f3a">Q3 report</a>',
+      expect: "skip",
+    },
+    {
+      description: "one long-lived link beside a short one",
+      body: '<a href="https://acme-reports.s3.us-east-1.amazonaws.com/q3.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3XZQ7PLMN4RTUVWY%2F20260907%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260907T101500Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=c9f1a4b2e7d03f8916aa5c4be2107d3f9b8e6a1c50d47f23ba9e18c6d5074f3a">Q3 report</a><a href="https://acme-reports.s3.us-east-1.amazonaws.com/q3.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3XZQ7PLMN4RTUVWY%2F20260907%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260907T101500Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=c9f1a4b2e7d03f8916aa5c4be2107d3f9b8e6a1c50d47f23ba9e18c6d5074f3a">Q3 report</a>',
+      expect: "fire",
+    },
+    {
       description: "documentation naming the parameters is not a signature",
       body: "<p>Sign the request and pass X-Amz-Signature and X-Amz-Credential in the query string.</p>",
       expect: "skip",

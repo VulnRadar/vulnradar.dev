@@ -1,0 +1,12 @@
+{
+  "comment": "Made up.",
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Single sign-on</title>\n</head>\n<body>\n<main>\n<h1>Single sign-on</h1>\n<form method=\"post\" action=\"/admin/sso\"><input name=\"client_id\" value=\"shop-web\"><input name=\"client_secret\" type=\"text\" value=\"{{fake1}}\"><button>Save</button></form></main>\n</body>\n</html>\n",
+  "fakes": {
+    "fake1": ["Wq8Rt1Yv6Xb2", "Lm9Pd4Hs7Jf0Gc"]
+  }
+}

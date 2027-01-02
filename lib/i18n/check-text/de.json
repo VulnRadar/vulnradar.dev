@@ -2325,5 +2325,7 @@
   "An AI model's answer is run as code or SQL": "Die Antwort eines KI-Modells läuft als Code oder SQL",
   "Server code asks a language model and runs the answer as a program, a command or a database query without a limit.": "Servercode fragt ein Sprachmodell und führt die Antwort ohne Grenze als Programm, Befehl oder Datenbankabfrage aus.",
   "These cloud access rules let everyone in": "Diese Cloud-Zugriffsregeln lassen jeden hinein",
-  "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "Die gescannte Adresse lieferte Zugriffsregeln für Amazon oder Google Cloud, mit denen Fremde Dateien schreiben oder eine Rolle übernehmen können."
+  "The scanned address answered with access rules for Amazon or Google Cloud that let strangers write files or take a role.": "Die gescannte Adresse lieferte Zugriffsregeln für Amazon oder Google Cloud, mit denen Fremde Dateien schreiben oder eine Rolle übernehmen können.",
+  "The two-factor key is sent to another website": "Der Zwei-Faktor-Schlüssel geht an eine andere Website",
+  "The QR code for an authenticator app is drawn by another website, so the secret key inside it is sent there.": "Den QR-Code für eine Authenticator-App zeichnet eine andere Website, deshalb wird der geheime Schlüssel darin dorthin gesendet."
 }
