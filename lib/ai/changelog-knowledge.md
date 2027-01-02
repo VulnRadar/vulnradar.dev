@@ -20,6 +20,25 @@ admin, cli, extension, accessibility, selfhost.
 
 ---
 
+## v4.3.1 - January 1, 2027
+**Fewer False Alarms in Page Code**
+
+Scans tell a written-down login from one the visitor types, and find more keys left in scripts.
+
+### Changes
+- [Key] **[FIXED]** **Logins the Visitor Types**
+  A page that sends what the visitor typed in its login form is no longer reported as having a password written in it. A login that really is in the page still is.
+- [ScanSearch] **[ADDED]** **More Secrets and Script Mistakes Found**
+  Scans now find keys sent in a script's own request headers, pages that check a password in the browser after asking for it, typed passwords kept in browser storage, and link text that is turned into page code.
+- [ShieldCheck] **[FIXED]** **Two Security Policies Read as One**
+  When a page sends more than one Content Security Policy, scans and the grade now judge what they allow together, as browsers do.
+- [Search] **[FIXED]** **Sign-In Links and Sandboxed Frames**
+  A sign-in link protected by PKCE, one printed in a guide, and a frame with a plain sandbox attribute are no longer reported.
+- [Eye] **[CHANGED]** **Browser Extension 0.3.2**
+  The Chrome and Firefox stores have version 0.3.2 of the extension. Browsers update it on their own.
+
+---
+
 ## v4.3.0 - January 1, 2027 **(highlights)**
 **A Grade Built on Public Rules**
 
@@ -3290,7 +3309,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 114
-- **Total changes documented:** 1153
-- **Latest:** v4.3.0 (January 1, 2027) - A Grade Built on Public Rules
+- **Total releases:** 115
+- **Total changes documented:** 1158
+- **Latest:** v4.3.1 (January 1, 2027) - Fewer False Alarms in Page Code
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

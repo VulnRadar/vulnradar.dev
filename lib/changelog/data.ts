@@ -223,6 +223,46 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "4.3.1",
+    date: "January 1, 2027",
+    title: "Fewer False Alarms in Page Code",
+    highlights: false,
+    summary:
+      "Scans tell a written-down login from one the visitor types, and find more keys left in scripts.",
+    changes: [
+      {
+        icon: Key,
+        label: "Logins the Visitor Types",
+        desc: "A page that sends what the visitor typed in its login form is no longer reported as having a password written in it. A login that really is in the page still is.",
+        category: "fixed",
+      },
+      {
+        icon: ScanSearch,
+        label: "More Secrets and Script Mistakes Found",
+        desc: "Scans now find keys sent in a script's own request headers, pages that check a password in the browser after asking for it, typed passwords kept in browser storage, and link text that is turned into page code.",
+        category: "added",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Two Security Policies Read as One",
+        desc: "When a page sends more than one Content Security Policy, scans and the grade now judge what they allow together, as browsers do.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "Sign-In Links and Sandboxed Frames",
+        desc: "A sign-in link protected by PKCE, one printed in a guide, and a frame with a plain sandbox attribute are no longer reported.",
+        category: "fixed",
+      },
+      {
+        icon: Eye,
+        label: "Browser Extension 0.3.2",
+        desc: "The Chrome and Firefox stores have version 0.3.2 of the extension. Browsers update it on their own.",
+        category: "changed",
+      },
+    ],
+  },
+  {
     version: "4.3.0",
     date: "January 1, 2027",
     title: "A Grade Built on Public Rules",
